@@ -6,11 +6,11 @@
  *   so checks like `typeof localStorage !== 'undefined'` evaluate to false without
  *   triggering Node's experimental localStorage getter warning.
  */
-const MARK = "__chatLabWarningFilter";
+const MARK = "__chartermWarningFilter";
 
 type ProcessWithMark = typeof process & {
   [MARK]?: boolean;
-  __chatLabSqliteWarningFilter?: boolean;
+  __chartermSqliteWarningFilter?: boolean;
 };
 
 if (
@@ -33,7 +33,7 @@ if (typeof process !== "undefined" && typeof process.emitWarning === "function")
   const proc = process as ProcessWithMark;
   if (!proc[MARK]) {
     proc[MARK] = true;
-    proc.__chatLabSqliteWarningFilter = true;
+    proc.__chartermSqliteWarningFilter = true;
     const original = process.emitWarning.bind(process);
     process.emitWarning = ((warning: string | Error, ...args: unknown[]) => {
       let code: string | undefined;

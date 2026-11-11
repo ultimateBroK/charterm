@@ -10,7 +10,7 @@ Dự án hỗ trợ 6 bộ nhận diện thương hiệu cá nhân trong `lib/br
 
 | Id | Tên hiển thị | Logo Mark | Màu chủ đạo | Phù hợp khi… |
 |:---|:---|:---|:---|:---|
-| **`chat-lab`** (Default) | Chat Lab | `emerald-tile` | Emerald `#10b981` | Giữ giao diện nguyên bản, đồng bộ hiệu ứng neon aurora |
+| **`charterm`** (Default) | Charterm | `emerald-tile` | Emerald `#00df81` | Giữ giao diện nguyên bản, đồng bộ hiệu ứng neon aurora |
 | **`fx-desk`** | FX Desk | `candle-bar` (3 nến) | Teal / Cyan | Phong cách giao diện trader tổ chức chuyên nghiệp |
 | **`gridline`** | Gridline | Monogram **GL** | Slate | Phong cách tối giản, giao diện đơn sắc (monochrome) |
 | **`pulse-room`** | Pulse Room | `pulse-ring` | Violet | Tập trung vào nhịp đập phiên giao dịch & Killzones |
@@ -74,7 +74,7 @@ Các file HTML sinh ra có dung lượng nhẹ, tự chứa toàn bộ tài nguy
 Dự án sử dụng **Pixi** (`pixi.toml`) để quản lý các tác vụ nền và xử lý dữ liệu tin tức:
 
 ### Cấu hình `pixi.toml`
-- **Workspace:** `chat-test`
+- **Workspace:** `charterm`
 - **Channel:** `conda-forge`
 - **Python Version:** `>=3.13,<3.14`
 - **Core Dependencies:**
@@ -101,10 +101,10 @@ pixi run smc-backtest
 ### Chạy bằng Docker
 ```bash
 # Build Docker image nội bộ
-docker build -t chat-lab:local .
+docker build -t charterm:local .
 
 # Chạy container với file môi trường .env.local
-docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
+docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 ```
 
 ### Progressive Web App (PWA)

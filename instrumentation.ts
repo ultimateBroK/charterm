@@ -7,7 +7,7 @@
  * No node:* imports here — everything is read via loadRuntimeMcpConfig(), so the
  * file stays clean for the Edge Runtime bundle (it only ever executes in Node).
  */
-const INSTRUMENTATION_PATCH_KEY = Symbol.for("chart_lab.instrumentation_network_patches_applied");
+const INSTRUMENTATION_PATCH_KEY = Symbol.for("charterm.instrumentation_network_patches_applied");
 type GlobalWithInstrumentationPatch = typeof globalThis & { [INSTRUMENTATION_PATCH_KEY]?: boolean };
 
 function isBenign(err: unknown, seen = new Set<unknown>()): boolean {
@@ -291,7 +291,7 @@ export async function register() {
   }
 }
 
-const MAINTENANCE_TIMER_KEY = Symbol.for("chart_lab.maintenance_timer_started");
+const MAINTENANCE_TIMER_KEY = Symbol.for("charterm.maintenance_timer_started");
 type GlobalWithMaintenance = typeof globalThis & { [MAINTENANCE_TIMER_KEY]?: boolean };
 
 function startServerMaintenanceLoop() {

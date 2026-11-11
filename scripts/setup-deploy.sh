@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 #
-# setup-deploy.sh — reproducible deployment script for the chat-test (Chart Lab)
+# setup-deploy.sh — reproducible deployment script for Charterm
 # forex desk. Run on a fresh machine to deploy the server + systemd user service
 # + 24/7 MT5/Telegram monitoring. The desktop app entry is installed by the user
-# via the Chrome PWA ("Install Chart Lab" from http://localhost:3000).
+# via the Chrome PWA ("Install Charterm" from http://localhost:3000).
 #
-# Mode (CHAT_TEST_MODE): "dev" (default) runs `rsbuild dev` with HMR so code edits
+# Mode (CHARTERM_MODE): "dev" (default) runs `rsbuild dev` with HMR so code edits
 # reflect instantly; "prod" builds + runs `bun run start` (production server).
 #
 # Usage:
 #   bash scripts/setup-deploy.sh [PROJECT_DIR]          # dev mode (default)
-#   CHAT_TEST_MODE=prod bash scripts/setup-deploy.sh     # production mode
+#   CHARTERM_MODE=prod bash scripts/setup-deploy.sh     # production mode
 #
 # Safe & idempotent: re-running overwrites the generated config with identical
 # content and is a no-op for already-running pieces. It never touches git state
@@ -23,7 +23,7 @@ PROJECT="${1:-$(dirname "$SCRIPT_DIR")}"
 PROJECT="$(cd "$PROJECT" && pwd)"
 HOME_DIR="$HOME"
 BUN="${BUN:-/usr/bin/bun}"
-MODE="${CHAT_TEST_MODE:-dev}"
+MODE="${CHARTERM_MODE:-${CHAT_TEST_MODE:-dev}}"
 
 echo "==> Project: $PROJECT  (mode: $MODE)"
 
@@ -67,21 +67,21 @@ fi
 # --- 2. systemd user service -----------------------------------------------
 SERVICE_DIR="$HOME_DIR/.config/systemd/user"
 mkdir -p "$SERVICE_DIR"
-SERVICE="$SERVICE_DIR/chat-test.service"
+SERVICE="$SERVICE_DIR/charterm.service"
 
 if [ "$MODE" = "prod" ]; then
   EXEC="$BUN run start"
   NODE_ENV_LINE="Environment=NODE_ENV=production"
-  DESC="TanStack Start production server (chat-test)"
+  DESC="TanStack Start production server (charterm)"
 else
   EXEC="$BUN run dev"
   NODE_ENV_LINE="# dev mode (HMR) — rsbuild dev sets development"
-  DESC="TanStack Start dev server (chat-test, HMR)"
+  DESC="TanStack Start dev server (charterm, HMR)"
 fi
 
 cat > "$SERVICE" <<EOF
 [Unit]
-Description=Chart Lab forex desk — $DESC
+Description=Charterm forex desk — $DESC
 After=network-online.target
 Wants=network-online.target
 
@@ -142,13 +142,13 @@ if [ "$MODE" = "prod" ]; then
 fi
 
 # --- 5. enable + start the service ------------------------------------------
-echo "==> Enabling + starting chat-test.service"
+echo "==> Enabling + starting charterm.service"
 systemctl --user daemon-reload
-systemctl --user enable --now chat-test.service
+systemctl --user enable --now charterm.service
 
 echo
 echo "==> DONE. (mode: $MODE)"
 echo "    Server:  http://localhost:3000  (LAN: http://<this-ip>:3000)"
-echo "    Install the app: open http://localhost:3000 in Chrome -> 'Install Chart Lab'"
+echo "    Install the app: open http://localhost:3000 in Chrome -> 'Install Charterm'"
 echo "    MT5/Telegram config: $CONFIG"
-echo "    View logs:  journalctl --user -u chat-test -f"
+echo "    View logs:  journalctl --user -u charterm -f"

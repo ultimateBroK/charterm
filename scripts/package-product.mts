@@ -166,7 +166,7 @@ function runDist() {
   ok(`wrote ${out}`);
 
   console.log("\nDist packaging complete.");
-  console.log("  Next: docker build -t chat-lab:local .");
+  console.log("  Next: docker build -t charterm:local .");
   console.log("  Or:   bun start\n");
 }
 

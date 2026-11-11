@@ -1155,7 +1155,7 @@ export function formatTestMessage(config: TelegramNotificationConfig): string {
         : "Congratulations! Your Telegram Bot connection is working properly."
     )}</i>`,
     `━━━━━━━━━━━━━━━━━━━━━`,
-    `• <b>${isVi ? "Hệ thống" : "System"}:</b> <code>Chat Lab MT5 Monitor</code>`,
+    `• <b>${isVi ? "Hệ thống" : "System"}:</b> <code>Charterm MT5 Monitor</code>`,
     `• <b>${isVi ? "Ngôn ngữ" : "Language"}:</b> <code>${escapeHtml(config.language)}</code>`,
     `• <b>${isVi ? "Thông báo mở lệnh" : "Notify Opening"}:</b> <code>${escapeHtml(config.notifyTradeOpening ? (isVi ? "BẬT" : "YES") : (isVi ? "TẮT" : "NO"))}</code>`,
     `• <b>${isVi ? "Thông báo đóng lệnh" : "Notify Closing"}:</b> <code>${escapeHtml(config.notifyTradeClosing ? (isVi ? "BẬT" : "YES") : (isVi ? "TẮT" : "NO"))}</code>`,

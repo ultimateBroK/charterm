@@ -74,6 +74,8 @@ import {
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
+import { LAB_SETTINGS_KEY } from "@/lib/lab-settings";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
 import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
@@ -337,7 +339,7 @@ export function TerminalCanvas({
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("chat-lab:settings");
+      const raw = getMigratedLocalStorageItem(LAB_SETTINGS_KEY, "chat-lab:settings");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.dataSource === "gate" || parsed.dataSource === "mt5") {
@@ -350,10 +352,10 @@ export function TerminalCanvas({
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
     setDataSource(nextSource);
     try {
-      const raw = localStorage.getItem("chat-lab:settings");
+      const raw = getMigratedLocalStorageItem(LAB_SETTINGS_KEY, "chat-lab:settings");
       const parsed = raw ? JSON.parse(raw) : {};
       parsed.dataSource = nextSource;
-      localStorage.setItem("chat-lab:settings", JSON.stringify(parsed));
+      localStorage.setItem(LAB_SETTINGS_KEY, JSON.stringify(parsed));
     } catch {}
   }, []);
 

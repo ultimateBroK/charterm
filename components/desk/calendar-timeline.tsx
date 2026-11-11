@@ -69,7 +69,7 @@ export function createDefaultCurrencySet(): Set<string> {
 }
 
 export const CALENDAR_FILTER_STORAGE_KEY = "desk:calendar:filters";
-export const CALENDAR_FILTER_CHANGED_EVENT = "chat-lab:calendar-filter-changed";
+export const CALENDAR_FILTER_CHANGED_EVENT = "charterm:calendar-filter-changed";
 
 export type CalendarFilterState = {
   impacts: ImpactLevel[];

@@ -45,7 +45,7 @@ export async function performMcpHandshake(
   endpoint: string,
   headers: Record<string, string>,
   timeoutMs = 5000,
-  clientName = "chat-lab-mt5",
+  clientName = "charterm-mt5",
   clientVersion = "1.0.0",
 ): Promise<string | null> {
   const signal = AbortSignal.timeout(timeoutMs);
@@ -103,7 +103,7 @@ export async function callMcpTool<T = any>(
   const endpoint = options.endpoint?.trim() || "http://127.0.0.1:22346/mcp";
   const apiKey = options.apiKey?.trim();
   const timeoutMs = options.timeoutMs ?? 3000;
-  const clientName = options.clientName ?? "chat-lab-mt5";
+  const clientName = options.clientName ?? "charterm-mt5";
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

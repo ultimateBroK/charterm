@@ -168,25 +168,40 @@ export async function fetchProviderModels(
 
 // ── Client-side API key management ──────────────────────────────
 
-const API_KEYS_KEY = "chat-lab:api-keys";
+const API_KEYS_KEY = "charterm:api-keys";
+const LEGACY_API_KEYS_KEY = "chat-lab:api-keys";
 
 export type ApiKeys = Partial<Record<ProviderId, string>>;
+
+function readEmbeddedApiKeys(settingsKey: string): ApiKeys {
+  try {
+    const rawSettings = localStorage.getItem(settingsKey);
+    const parsedSettings = rawSettings ? JSON.parse(rawSettings) : null;
+    return parsedSettings?.apiKeys && typeof parsedSettings.apiKeys === "object"
+      ? (parsedSettings.apiKeys as ApiKeys)
+      : {};
+  } catch {
+    return {};
+  }
+}
 
 export function loadApiKeys(): ApiKeys {
   if (typeof window === "undefined") return {};
   try {
+    const legacyRaw = localStorage.getItem(LEGACY_API_KEYS_KEY);
+    const legacyKeys = legacyRaw ? (JSON.parse(legacyRaw) as ApiKeys) : {};
     const raw = localStorage.getItem(API_KEYS_KEY);
     const keysFromApiKeys = raw ? (JSON.parse(raw) as ApiKeys) : {};
 
-    // Fallback: also check if stored in chat-lab:settings
-    const rawSettings = localStorage.getItem("chat-lab:settings");
-    const parsedSettings = rawSettings ? JSON.parse(rawSettings) : null;
-    const keysFromSettings =
-      parsedSettings?.apiKeys && typeof parsedSettings.apiKeys === "object"
-        ? (parsedSettings.apiKeys as ApiKeys)
-        : {};
+    const keysFromLegacySettings = readEmbeddedApiKeys("chat-lab:settings");
+    const keysFromSettings = readEmbeddedApiKeys("charterm:settings");
 
-    return { ...keysFromSettings, ...keysFromApiKeys };
+    return {
+      ...keysFromLegacySettings,
+      ...legacyKeys,
+      ...keysFromSettings,
+      ...keysFromApiKeys,
+    };
   } catch {
     return {};
   }
@@ -215,6 +230,12 @@ export function deleteApiKey(providerId: ProviderId) {
     const existing = loadApiKeys();
     delete existing[providerId];
     localStorage.setItem(API_KEYS_KEY, JSON.stringify(existing));
+    const legacyRaw = localStorage.getItem(LEGACY_API_KEYS_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as ApiKeys;
+      delete legacy[providerId];
+      localStorage.setItem(LEGACY_API_KEYS_KEY, JSON.stringify(legacy));
+    }
   } catch {
     /* ignore */
   }
@@ -224,6 +245,7 @@ export function clearApiKeys() {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(API_KEYS_KEY);
+    localStorage.removeItem(LEGACY_API_KEYS_KEY);
   } catch {
     /* ignore */
   }

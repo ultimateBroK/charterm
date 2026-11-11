@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📊 Chart Lab — Research Desk
+# 📊 Charterm — Research Desk
 ### Nền Tảng Nghiên Cứu Forex Chuyên Sâu · AI Copilot (DeepSeek / LM Studio)
 
 <p align="center">
@@ -27,9 +27,9 @@
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
 | **AI Providers** | DeepSeek (`deepseek-chat`, `deepseek-reasoner` với Thinking ON / `reasoningEffort: max`) + LM Studio (Local LLM, OpenAI-compatible) |
 | **AI Workflow** | PtcRunner (Plan-Then-Commit), Swarm Committee, Task DAG, Grounding Gate anti-hallucination |
-| **SMC Acceleration** | Rust FFI Core (`crates/chartlab_core` qua Bun FFI dlopen) với 3 tầng fallback (Rust FFI <0.2ms ➔ TypeScript in-memory ~1ms ➔ Python subprocess ~600ms) |
+| **SMC Acceleration** | Rust FFI Core (`crates/charterm_core` qua Bun FFI dlopen) với 3 tầng fallback (Rust FFI <0.2ms ➔ TypeScript in-memory ~1ms ➔ Python subprocess ~600ms) |
 | **Charts & Rendering** | WebGL2 AuroraChart (Instanced GPU rendering & smooth decay), Lightweight Charts 5, EvilCharts (Recharts 3), `@xyflow/react` 12 |
-| **Database** | Dual SQLite Architecture: Drizzle ORM (`data/chat-lab.sqlite`) + Dedicated WAL Candle DB (`data/market-history.sqlite`) |
+| **Database** | Dual SQLite Architecture: Drizzle ORM (`data/charterm.sqlite`) + Dedicated WAL Candle DB (`data/market-history.sqlite`) |
 | **Data Feeds & Streaming** | 3-Tier Multi-Feed (MT5 Local MCP <5ms → Gate TradFi WS → Gate REST token-bucket), SSE candle stream (`/api/desk/candle-stream`), Dukascopy, Forex Factory / FXEmpire |
 | **MT5 & Automation** | MT5 Native MCP Client (ports 22345–22350, JSON-RPC HTTP), Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), MT5 Webhooks, Telegram Bot Suite (`grammy` + Sharp charts) |
 | **Styling & Design** | Tailwind CSS 4 + AMOLED Obsidian tokens + Framer Motion + WebGL2 shaders |
@@ -159,8 +159,8 @@ pixi run fetch-news    # Chạy script cào tin tức thị trường tự độ
 
 ### Docker Container
 ```bash
-docker build -t chat-lab:local .
-docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
+docker build -t charterm:local .
+docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 ```
 
 ---

@@ -21,8 +21,12 @@ import {
   GaugeValue,
 } from "@/components/gauge";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+const RAIL_CARD_CHALLENGE_KEY = "charterm:rail-card-challenge";
+const LEGACY_RAIL_CARD_CHALLENGE_KEY = "chat-lab:rail-card-challenge";
 type ChallengeMetersProps = {
   risk: RiskGuardCalculation | null;
   className?: string;
@@ -40,7 +44,10 @@ export function ChallengeMeters({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("chat-lab:rail-card-challenge");
+      const saved = getMigratedLocalStorageItem(
+        RAIL_CARD_CHALLENGE_KEY,
+        LEGACY_RAIL_CARD_CHALLENGE_KEY,
+      );
       if (saved !== null) setIsCollapsed(saved === "true" || saved === "1");
     } catch {
       /* ignore */
@@ -52,7 +59,7 @@ export function ChallengeMeters({
       const next = !prev;
       if (typeof window !== "undefined") {
         try {
-          localStorage.setItem("chat-lab:rail-card-challenge", next ? "true" : "false");
+          localStorage.setItem(RAIL_CARD_CHALLENGE_KEY, next ? "true" : "false");
         } catch {
           /* ignore */
         }

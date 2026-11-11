@@ -109,7 +109,7 @@ function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
  */
 export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
   const storage = useMemo(() => createSqliteApiStorage(), []);
-  const prefix = "chat-lab:";
+  const prefix = "charterm:";
 
   const adapter = useMemo((): RemoteThreadListAdapter => {
     const base = createLocalStorageAdapter({

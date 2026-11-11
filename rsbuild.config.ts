@@ -147,7 +147,7 @@ function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean 
 
 // Intercept client reset/abort errors directly on Node HTTP/net prototypes and console/stderr
 // so that abortIncoming() in node:_http_server and Connect/TanStack Start handlers never leak noisy errors.
-const RSBUILD_PATCH_KEY = Symbol.for("chart_lab.rsbuild_network_patches_applied");
+const RSBUILD_PATCH_KEY = Symbol.for("charterm.rsbuild_network_patches_applied");
 type GlobalWithPatch = typeof globalThis & { [RSBUILD_PATCH_KEY]?: boolean };
 const globalPatchStore = globalThis as GlobalWithPatch;
 
@@ -279,7 +279,7 @@ export default defineConfig({
       "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV || "development"),
       "process.env.NEXT_PUBLIC_DESK_AURORA": JSON.stringify(env?.NEXT_PUBLIC_DESK_AURORA ?? ""),
       "process.env.NEXT_PUBLIC_DEEPSEEK_MODEL": JSON.stringify(env?.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-flash"),
-      "process.env.NEXT_PUBLIC_BRAND_ID": JSON.stringify(env?.NEXT_PUBLIC_BRAND_ID ?? "chat-lab"),
+      "process.env.NEXT_PUBLIC_BRAND_ID": JSON.stringify(env?.NEXT_PUBLIC_BRAND_ID ?? "charterm"),
     },
   },
   splitChunks: {

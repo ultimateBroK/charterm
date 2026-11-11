@@ -1,5 +1,5 @@
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
-import { safeJsonParse } from "@/lib/common/storage";
+import { getMigratedLocalStorageItem, safeJsonParse } from "@/lib/common/storage";
 
 export type TradeJournalGrade = "A+" | "A" | "B" | "C" | "D";
 export type TradeJournalEmotion =
@@ -43,11 +43,12 @@ export const COMMON_EMOTIONS: { id: TradeJournalEmotion; labelVi: string; labelE
   { id: "Revenge", labelVi: "Cay cú / Gỡ gạc", labelEn: "Revenge", color: "rose" },
 ];
 
-const STORAGE_KEY = "chat-lab:trade-journal-notes";
+const STORAGE_KEY = "charterm:trade-journal-notes";
+const LEGACY_STORAGE_KEY = "chat-lab:trade-journal-notes";
 
 export function getJournalEntries(): Record<number, TradeJournalEntry> {
   if (typeof window === "undefined") return {};
-  const raw = window.localStorage.getItem(STORAGE_KEY);
+  const raw = getMigratedLocalStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY);
   return safeJsonParse<Record<number, TradeJournalEntry>>(raw, {});
 }
 

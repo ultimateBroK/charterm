@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
 /**
  * Global MT5 Auto-Connect Component.
  * Runs silently on app mount to ensure the server-side MT5 background worker
  * is initialized and auto-detected immediately, regardless of which page the user enters first
- * (e.g. Chart Lab /canvas, Chat, Zen, etc.).
+ * (e.g. Charterm /, Chat, Portfolio, etc.).
  */
 export function Mt5AutoConnect() {
   const initializedRef = useRef(false);
@@ -19,7 +20,10 @@ export function Mt5AutoConnect() {
       let mcpEndpoint = "http://127.0.0.1:22346/mcp";
       let apiKey = "";
 
-      const savedMcp = localStorage.getItem("chat-lab:mt5-mcp-config");
+      const savedMcp = getMigratedLocalStorageItem(
+        "charterm:mt5-mcp-config",
+        "chat-lab:mt5-mcp-config",
+      );
       if (savedMcp) {
         const parsed = JSON.parse(savedMcp);
         if (parsed.endpoint) mcpEndpoint = parsed.endpoint;
@@ -32,8 +36,14 @@ export function Mt5AutoConnect() {
         }
       }
 
-      const savedRefresh = localStorage.getItem("chat-lab:mt5-auto-refresh");
-      const savedTg = localStorage.getItem("chat-lab:telegram-config");
+      const savedRefresh = getMigratedLocalStorageItem(
+        "charterm:mt5-auto-refresh",
+        "chat-lab:mt5-auto-refresh",
+      );
+      const savedTg = getMigratedLocalStorageItem(
+        "charterm:telegram-config",
+        "chat-lab:telegram-config",
+      );
 
       const url = new URL("/api/mt5/account", window.location.href);
       url.searchParams.set("mcpEndpoint", mcpEndpoint);

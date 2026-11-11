@@ -43,13 +43,17 @@ import {
   saveLabSettings,
   type LabSettings,
 } from "@/lib/lab-settings";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
 import { SettingsSheet } from "./settings-sheet";
 import { useDeskContext } from "./desk-providers";
-const THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
+const THREAD_RAIL_KEY = "charterm:thread-rail-collapsed";
+const LEGACY_THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
+const DESK_MODE_KEY = "charterm:desk-mode";
+const LEGACY_DESK_MODE_KEY = "chat-lab:desk-mode";
 
 const ThreadTitle: FC = () => {
   const { t } = useI18n();
@@ -65,7 +69,8 @@ const ThreadTitle: FC = () => {
   );
 };
 
-const CHAT_LIST_WIDTH_KEY = "chat-lab:chat-list-width";
+const CHAT_LIST_WIDTH_KEY = "charterm:chat-list-width";
+const LEGACY_CHAT_LIST_WIDTH_KEY = "chat-lab:chat-list-width";
 const DEFAULT_CHAT_LIST_WIDTH = 260;
 const MIN_CHAT_LIST_WIDTH = 210;
 const MAX_CHAT_LIST_WIDTH = 460;
@@ -82,7 +87,9 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
 
   useEffect(() => {
     try {
-      const savedWidth = Number(localStorage.getItem(CHAT_LIST_WIDTH_KEY));
+      const savedWidth = Number(
+        getMigratedLocalStorageItem(CHAT_LIST_WIDTH_KEY, LEGACY_CHAT_LIST_WIDTH_KEY),
+      );
       if (
         savedWidth &&
         savedWidth >= MIN_CHAT_LIST_WIDTH &&
@@ -353,10 +360,10 @@ function ChatInner({
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
+      if (getMigratedLocalStorageItem(THREAD_RAIL_KEY, LEGACY_THREAD_RAIL_KEY) === "1") {
         setRailCollapsed(true);
       }
-      const savedMode = localStorage.getItem("chat-lab:desk-mode");
+      const savedMode = getMigratedLocalStorageItem(DESK_MODE_KEY, LEGACY_DESK_MODE_KEY);
       if (savedMode === "solo" || savedMode === "swarm") {
         setDeskMode(savedMode);
       }
@@ -368,7 +375,7 @@ function ChatInner({
   const handleDeskModeChange = (mode: "solo" | "swarm") => {
     setDeskMode(mode);
     try {
-      localStorage.setItem("chat-lab:desk-mode", mode);
+      localStorage.setItem(DESK_MODE_KEY, mode);
     } catch {}
   };
   const location = useLocation();
@@ -390,8 +397,8 @@ function ChatInner({
         setDynamicPrompt(customEvent.detail.query);
       }
     };
-    window.addEventListener("chat-lab:open-copilot", handleCopilotOpen);
-    return () => window.removeEventListener("chat-lab:open-copilot", handleCopilotOpen);
+    window.addEventListener("charterm:open-copilot", handleCopilotOpen);
+    return () => window.removeEventListener("charterm:open-copilot", handleCopilotOpen);
   }, []);
 
   const effectivePrompt = dynamicPrompt || q;
@@ -461,8 +468,8 @@ function ChatInner({
     const handleNewThread = () => {
       aui.threads.switchToNewThread();
     };
-    window.addEventListener("chat-lab:new-thread", handleNewThread);
-    return () => window.removeEventListener("chat-lab:new-thread", handleNewThread);
+    window.addEventListener("charterm:new-thread", handleNewThread);
+    return () => window.removeEventListener("charterm:new-thread", handleNewThread);
   }, [aui]);
 
   // The drawer has no desk topbar to portal into, so it carries its own header.
@@ -708,11 +715,11 @@ export function ChatWorkspace({
         );
       }
     };
-    window.addEventListener("chat-lab:settings-changed", handleSettingsChanged);
-    window.addEventListener("chat-lab:locale-changed", handleLocaleChanged);
+    window.addEventListener("charterm:settings-changed", handleSettingsChanged);
+    window.addEventListener("charterm:locale-changed", handleLocaleChanged);
     return () => {
-      window.removeEventListener("chat-lab:settings-changed", handleSettingsChanged);
-      window.removeEventListener("chat-lab:locale-changed", handleLocaleChanged);
+      window.removeEventListener("charterm:settings-changed", handleSettingsChanged);
+      window.removeEventListener("charterm:locale-changed", handleLocaleChanged);
     };
   }, []);
 
@@ -736,13 +743,13 @@ export function ChatWorkspace({
             "x-ai-provider": current.provider,
             "x-ai-model": current.modelId,
             "x-active-symbol": activeSym,
-            "x-desk-mode": typeof window !== "undefined" ? localStorage.getItem("chat-lab:desk-mode") || "solo" : "solo",
+            "x-desk-mode": getMigratedLocalStorageItem(DESK_MODE_KEY, LEGACY_DESK_MODE_KEY) || "solo",
             ...(apiKey ? { "x-api-key": apiKey } : {}),
           };
         },
         body: () => {
           const current = loadLabSettings();
-          const deskMode = typeof window !== "undefined" ? localStorage.getItem("chat-lab:desk-mode") || "solo" : "solo";
+          const deskMode = getMigratedLocalStorageItem(DESK_MODE_KEY, LEGACY_DESK_MODE_KEY) || "solo";
           const activeSym = desk?.activeSymbol || (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
           return {
             thinking: current.thinking,

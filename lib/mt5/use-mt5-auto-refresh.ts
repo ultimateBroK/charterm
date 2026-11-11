@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
-export const MT5_AUTO_REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
-export const MT5_AUTO_REFRESH_EVENT = "chat-lab:mt5-auto-refresh-change";
+export const MT5_AUTO_REFRESH_STORAGE_KEY = "charterm:mt5-auto-refresh";
+const LEGACY_MT5_AUTO_REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
+export const MT5_AUTO_REFRESH_EVENT = "charterm:mt5-auto-refresh-change";
 
 export const DEFAULT_AUTO_REFRESH_SEC = 1;
 
@@ -12,7 +14,10 @@ export const AUTO_REFRESH_OPTIONS = [0.5, 1, 2, 3, 5, 10, 0] as const;
 function getStoredRefreshSec(): number {
   if (typeof window === "undefined") return DEFAULT_AUTO_REFRESH_SEC;
   try {
-    const saved = localStorage.getItem(MT5_AUTO_REFRESH_STORAGE_KEY);
+    const saved = getMigratedLocalStorageItem(
+      MT5_AUTO_REFRESH_STORAGE_KEY,
+      LEGACY_MT5_AUTO_REFRESH_STORAGE_KEY,
+    );
     if (saved !== null) {
       const parsed = parseFloat(saved);
       if (!isNaN(parsed) && parsed >= 0) {

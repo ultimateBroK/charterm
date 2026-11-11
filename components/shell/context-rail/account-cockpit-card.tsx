@@ -6,6 +6,7 @@ import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/common/formatting";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import {
@@ -36,7 +37,10 @@ export function AccountCockpitCard({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("chat-lab:rail-card-account");
+      const saved = getMigratedLocalStorageItem(
+        "charterm:rail-card-account",
+        "chat-lab:rail-card-account",
+      );
       if (saved !== null) setIsCollapsed(saved === "true" || saved === "1");
     } catch {
       /* ignore */
@@ -49,7 +53,7 @@ export function AccountCockpitCard({
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem(
-            "chat-lab:rail-card-account",
+            "charterm:rail-card-account",
             next ? "true" : "false",
           );
         } catch {

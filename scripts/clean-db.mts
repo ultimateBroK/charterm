@@ -11,7 +11,7 @@ import { getDb, kvList, kvSet } from "../lib/db/sqlite.ts";
 import { DEFAULT_WATCHLIST } from "../lib/desk/defaults.ts";
 import { WATCHLIST_PREF_KEY } from "../lib/desk/prefs.ts";
 
-const DB = path.join(process.cwd(), "data", "chat-lab.sqlite");
+const DB = path.join(process.cwd(), "data", "charterm.sqlite");
 
 function main() {
   console.log("▸ Cleaning database…");

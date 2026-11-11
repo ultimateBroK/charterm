@@ -125,11 +125,11 @@ export function DeskProviders({
         );
       }
     };
-    window.addEventListener("chat-lab:settings-changed", handleSettingsChanged);
-    window.addEventListener("chat-lab:locale-changed", handleLocaleChanged);
+    window.addEventListener("charterm:settings-changed", handleSettingsChanged);
+    window.addEventListener("charterm:locale-changed", handleLocaleChanged);
     return () => {
-      window.removeEventListener("chat-lab:settings-changed", handleSettingsChanged);
-      window.removeEventListener("chat-lab:locale-changed", handleLocaleChanged);
+      window.removeEventListener("charterm:settings-changed", handleSettingsChanged);
+      window.removeEventListener("charterm:locale-changed", handleLocaleChanged);
     };
   }, []);
 

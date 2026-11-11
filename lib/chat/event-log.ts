@@ -91,7 +91,8 @@ export interface EventFilter {
   endTime?: number;
 }
 
-const STORAGE_KEY = "chart_lab_committee_events_v1";
+const STORAGE_KEY = "charterm_committee_events_v1";
+const LEGACY_STORAGE_KEY = "chart_lab_committee_events_v1";
 
 /**
  * Append-Only Event Store
@@ -107,7 +108,9 @@ export class SessionEventStore {
   private loadFromStorage(): void {
     if (typeof window === "undefined" || !window.localStorage) return;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw =
+        window.localStorage.getItem(STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -253,6 +256,7 @@ export class SessionEventStore {
     if (typeof window !== "undefined" && window.localStorage) {
       try {
         window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
       } catch {
         // Ignore
       }

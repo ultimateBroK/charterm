@@ -2,14 +2,14 @@
  * Brand presets for personal (non-commercial) product packaging.
  *
  * Chọn 1 id qua:
- *   NEXT_PUBLIC_BRAND_ID=chat-lab   (client + metadata)
- *   DEFAULT_BRAND_ID=chat-lab       (server fallback)
+ *   NEXT_PUBLIC_BRAND_ID=charterm   (client + metadata)
+ *   DEFAULT_BRAND_ID=charterm       (server fallback)
  *
  * Xem docs/3-operations/branding-packaging.md để so sánh visual + gợi ý logo.
  */
 
 export type BrandId =
-  | "chat-lab"
+  | "charterm"
   | "fx-desk"
   | "gridline"
   | "pulse-room"
@@ -55,20 +55,20 @@ export type BrandPreset = {
 };
 
 export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
-  "chat-lab": {
-    id: "chat-lab",
-    name: "Chart Lab",
+  charterm: {
+    id: "charterm",
+    name: "Charterm",
     tagline: "Forex ICT/SMC · calendar · sessions · DeepSeek Flash",
-    title: "Chart Lab · Research Desk",
+    title: "Charterm · Research Desk",
     description:
-      "Chart Lab: Research Desk + assistant-ui & Gate TradFi",
+      "Charterm: Institutional price action terminal, SMC quant & AI copilot",
     mark: "emerald-tile",
-    monogram: "CL",
+    monogram: "CT",
     markFrom: "from-emerald-400",
     markTo: "to-emerald-700",
     glow: "rgba(0, 223, 129, 0.65)",
     accent: "#00df81",
-    vibe: "Lab terminal — Caribbean Green & Dark Pine palette từ Pinterest.",
+    vibe: "Terminal giao dịch Charterm — Caribbean Green & Dark Pine palette.",
   },
   "fx-desk": {
     id: "fx-desk",
@@ -149,22 +149,24 @@ export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
 
 export const BRAND_IDS = Object.keys(BRAND_PRESETS) as BrandId[];
 
-export const DEFAULT_BRAND_ID: BrandId = "chat-lab";
+export const DEFAULT_BRAND_ID: BrandId = "charterm";
 
 export function isBrandId(value: string): value is BrandId {
   return value in BRAND_PRESETS;
 }
 
 /**
- * Active brand: NEXT_PUBLIC_BRAND_ID → DEFAULT_BRAND_ID → chat-lab.
+ * Active brand: NEXT_PUBLIC_BRAND_ID → DEFAULT_BRAND_ID → charterm.
  * Safe on both client and server (public env only).
  */
 export function getActiveBrandId(): BrandId {
   const envObj = typeof process !== "undefined" ? process.env : undefined;
   const fromPublic = envObj?.NEXT_PUBLIC_BRAND_ID?.trim();
+  if (fromPublic === "chat-lab") return "charterm";
   if (fromPublic && isBrandId(fromPublic)) return fromPublic;
 
   const fromDefault = envObj?.DEFAULT_BRAND_ID?.trim();
+  if (fromDefault === "chat-lab") return "charterm";
   if (fromDefault && isBrandId(fromDefault)) return fromDefault;
 
   return DEFAULT_BRAND_ID;

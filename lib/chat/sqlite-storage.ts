@@ -1,5 +1,6 @@
 import type { AsyncStorageLike } from "@assistant-ui/core/react";
 import { getClientId } from "@/lib/chat/client-id";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
 /**
  * AsyncStorageLike adapter backed by SQLite database (/api/storage):
@@ -29,8 +30,11 @@ function getMemoryCache(key: string): string | null | undefined {
 }
 
 export function createSqliteApiStorage(
-  fallbackPrefix = "chat-lab-fallback:",
+  fallbackPrefix = "charterm-fallback:",
 ): AsyncStorageLike {
+  const legacyFallbackPrefix =
+    fallbackPrefix === "charterm-fallback:" ? "chat-lab-fallback:" : null;
+
   return {
     async getItem(key) {
       const fullKey = fallbackPrefix + key;
@@ -58,6 +62,9 @@ export function createSqliteApiStorage(
             memoryCache.delete(key);
             try {
               localStorage.removeItem(fullKey);
+              if (legacyFallbackPrefix) {
+                localStorage.removeItem(legacyFallbackPrefix + key);
+              }
             } catch {
               /* ignore */
             }
@@ -76,7 +83,9 @@ export function createSqliteApiStorage(
 
       // 3. Fallback to localStorage
       try {
-        const localValue = localStorage.getItem(fullKey);
+        const localValue = legacyFallbackPrefix
+          ? getMigratedLocalStorageItem(fullKey, legacyFallbackPrefix + key)
+          : localStorage.getItem(fullKey);
         if (localValue != null) {
           setMemoryCache(key, localValue);
           return localValue;
@@ -118,6 +127,9 @@ export function createSqliteApiStorage(
 
       try {
         localStorage.removeItem(fullKey);
+        if (legacyFallbackPrefix) {
+          localStorage.removeItem(legacyFallbackPrefix + key);
+        }
       } catch {
         /* ignore */
       }

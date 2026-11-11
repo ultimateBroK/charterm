@@ -13,7 +13,7 @@ Tài liệu chi tiết về kiến trúc 2 cơ sở dữ liệu SQLite độc l�
 │                                 RESEARCH DESK BACKEND                                   │
 ├───────────────────────────────────────────┬─────────────────────────────────────────────┤
 │ 1. MAIN APPLICATION DB                    │ 2. DEDICATED CANDLE DB                      │
-│ File: data/chat-lab.sqlite                │ File: data/market-history.sqlite            │
+│ File: data/charterm.sqlite                │ File: data/market-history.sqlite            │
 │ Engine: Drizzle ORM + node:sqlite         │ Engine: node:sqlite (WAL Mode)              │
 │ Schema: 3 bảng Drizzle ORM cốt lõi        │ Schema: historical_candles (High Throughput)│
 │ - kv (Key-Value persistence)              │ - PRAGMA journal_mode = WAL                 │
@@ -33,7 +33,7 @@ Tài liệu chi tiết về kiến trúc 2 cơ sở dữ liệu SQLite độc l�
 
 ## 2. Main Application DB Schema (`lib/db/schema.ts`)
 
-Cơ sở dữ liệu chính `data/chat-lab.sqlite` được quản lý chặt chẽ qua Drizzle ORM với **3 bảng dữ liệu cốt lõi** (`lib/db/schema.ts`):
+Cơ sở dữ liệu chính `data/charterm.sqlite` được quản lý chặt chẽ qua Drizzle ORM với **3 bảng dữ liệu cốt lõi** (`lib/db/schema.ts`):
 
 ```typescript
 import { sqliteTable, text, integer, real, uniqueIndex, index } from "drizzle-orm/sqlite-core";
@@ -174,7 +174,7 @@ Cung cấp các hàm API thao tác dữ liệu cấu hình phi cấu trúc kết
 - `desk:dataSource` — Nguồn dữ liệu hiện tại (`"mt5"` | `"gate"` | `"auto"`).
 - `mt5:account:snapshot` — Dữ liệu tài khoản MT5 (Balance, Equity, Margin, Positions) mới nhất.
 - `mt5:risk-guard:config` — Cấu hình hạn mức rủi ro quỹ Prop Firm (Goat, FTMO, The5ers, E8).
-- `chat-lab:threads:*` — Danh sách các luồng hội thoại AI và tin nhắn tương ứng (phân tách theo `X-Client-ID`).
+- `charterm:threads:*` — Danh sách các luồng hội thoại AI và tin nhắn tương ứng (phân tách theo `X-Client-ID`).
 - `desk:trade-journal:trades` — Dữ liệu nhật ký giao dịch và backtesting cá nhân.
 ---
 

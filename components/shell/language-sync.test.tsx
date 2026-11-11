@@ -144,12 +144,12 @@ describe("UI Language & Settings Synchronization", () => {
       expect(storage[LOCALE_STORAGE_KEY]).toBe("en");
       expect(
         eventsDispatched.some(
-          (e) => e.type === "chat-lab:locale-changed" && e.detail === "en"
+          (e) => e.type === "charterm:locale-changed" && e.detail === "en"
         )
       ).toBe(true);
       expect(
         eventsDispatched.some(
-          (e) => e.type === "chat-lab:settings-changed" && e.detail.locale === "en"
+          (e) => e.type === "charterm:settings-changed" && e.detail.locale === "en"
         )
       ).toBe(true);
     } finally {

@@ -18,6 +18,7 @@ import {
   type ApiKeys,
   type ProviderId,
 } from "@/lib/ai/providers";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
 export type LabSettings = {
   thinking: boolean;
@@ -32,7 +33,8 @@ export type LabSettings = {
   apiKeys: ApiKeys;
 };
 
-export const LAB_SETTINGS_KEY = "chat-lab:settings";
+export const LAB_SETTINGS_KEY = "charterm:settings";
+const LEGACY_LAB_SETTINGS_KEY = "chat-lab:settings";
 
 export const DEFAULT_LAB_SETTINGS: LabSettings = {
   thinking: true,
@@ -54,7 +56,7 @@ export function loadLabSettings(): LabSettings {
   const apiKeys = loadApiKeys();
 
   try {
-    const raw = localStorage.getItem(LAB_SETTINGS_KEY);
+    const raw = getMigratedLocalStorageItem(LAB_SETTINGS_KEY, LEGACY_LAB_SETTINGS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<LabSettings>;
       if (typeof parsed.thinking === "boolean") thinking = parsed.thinking;
@@ -104,10 +106,10 @@ export function saveLabSettings(settings: LabSettings) {
   persistLocale(settings.locale);
   try {
     window.dispatchEvent(
-      new CustomEvent("chat-lab:settings-changed", { detail: settings }),
+      new CustomEvent("charterm:settings-changed", { detail: settings }),
     );
     window.dispatchEvent(
-      new CustomEvent("chat-lab:locale-changed", { detail: settings.locale }),
+      new CustomEvent("charterm:locale-changed", { detail: settings.locale }),
     );
   } catch {
     /* ignore */

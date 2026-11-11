@@ -16,7 +16,7 @@ import {
 } from "../lib/signals/jev-bridge";
 
 async function main() {
-  console.log("=== Chart Lab Memory & Footprint Verification ===");
+  console.log("=== Charterm Memory & Footprint Verification ===");
   const initialMem = process.memoryUsage();
   console.log(`Initial RSS: ${(initialMem.rss / 1024 / 1024).toFixed(2)} MB`);
   console.log(`Initial Heap Used: ${(initialMem.heapUsed / 1024 / 1024).toFixed(2)} MB`);

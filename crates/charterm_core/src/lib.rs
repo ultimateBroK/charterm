@@ -50,9 +50,9 @@ fn json_error(msg: &str) -> *mut c_char {
 }
 
 /// Executes SMC scan on JSON input: `{ "bars": [...], "swing_length": 5 }` or raw bars array `[...]`
-/// Returns a heap-allocated C string containing JSON output. Must be freed with `chartlab_free_string`.
+/// Returns a heap-allocated C string containing JSON output. Must be freed with `charterm_free_string`.
 #[no_mangle]
-pub unsafe extern "C" fn chartlab_smc_scan(input_ptr: *const u8, input_len: usize) -> *mut c_char {
+pub unsafe extern "C" fn charterm_smc_scan(input_ptr: *const u8, input_len: usize) -> *mut c_char {
     if input_ptr.is_null() || input_len == 0 {
         return json_error("Empty or null input buffer");
     }
@@ -79,9 +79,9 @@ pub unsafe extern "C" fn chartlab_smc_scan(input_ptr: *const u8, input_len: usiz
 }
 
 /// Executes SMC backtest on JSON input: `{ "bars": [...], "initialBalance": 10000, ... }`
-/// Returns a heap-allocated C string containing JSON output. Must be freed with `chartlab_free_string`.
+/// Returns a heap-allocated C string containing JSON output. Must be freed with `charterm_free_string`.
 #[no_mangle]
-pub unsafe extern "C" fn chartlab_smc_backtest(input_ptr: *const u8, input_len: usize) -> *mut c_char {
+pub unsafe extern "C" fn charterm_smc_backtest(input_ptr: *const u8, input_len: usize) -> *mut c_char {
     if input_ptr.is_null() || input_len == 0 {
         return json_error("Empty or null input buffer");
     }
@@ -106,9 +106,9 @@ pub unsafe extern "C" fn chartlab_smc_backtest(input_ptr: *const u8, input_len: 
     }
 }
 
-/// Frees a C string allocated by `chartlab_smc_scan` or `chartlab_smc_backtest`.
+/// Frees a C string allocated by `charterm_smc_scan` or `charterm_smc_backtest`.
 #[no_mangle]
-pub unsafe extern "C" fn chartlab_free_string(ptr: *mut c_char) {
+pub unsafe extern "C" fn charterm_free_string(ptr: *mut c_char) {
     if !ptr.is_null() {
         drop(CString::from_raw(ptr));
     }
@@ -123,7 +123,7 @@ use wasm_bindgen::prelude::*;
 
 #[cfg(feature = "wasm")]
 #[wasm_bindgen]
-pub fn wasm_chartlab_smc_scan(input_json: &str) -> String {
+pub fn wasm_charterm_smc_scan(input_json: &str) -> String {
     if let Ok(parsed) = serde_json::from_str::<ScanInput>(input_json) {
         let res = smc_scan(&parsed.bars, parsed.swing_length);
         serde_json::to_string(&res).unwrap_or_else(|e| format!("{{\"error\":\"{}\"}}", e))
@@ -137,7 +137,7 @@ pub fn wasm_chartlab_smc_scan(input_json: &str) -> String {
 
 #[cfg(feature = "wasm")]
 #[wasm_bindgen]
-pub fn wasm_chartlab_smc_backtest(input_json: &str) -> String {
+pub fn wasm_charterm_smc_backtest(input_json: &str) -> String {
     if let Ok(parsed) = serde_json::from_str::<BacktestInput>(input_json) {
         let res = smc_backtest(&parsed.bars, &parsed.options);
         serde_json::to_string(&res).unwrap_or_else(|e| format!("{{\"error\":\"{}\"}}", e))

@@ -42,7 +42,7 @@ test("each preset id matches its record key and has required fields", () => {
 });
 
 test("DEFAULT_BRAND_ID is a valid brand", () => {
-  assert.equal(DEFAULT_BRAND_ID, "chat-lab");
+  assert.equal(DEFAULT_BRAND_ID, "charterm");
   assert.ok(isBrandId(DEFAULT_BRAND_ID));
 });
 
@@ -67,10 +67,13 @@ test("getActiveBrandId falls back to DEFAULT_BRAND_ID env then constant", () => 
   assert.equal(getActiveBrandId(), DEFAULT_BRAND_ID);
 });
 
-test("getActiveBrandId ignores invalid env values", () => {
+test("getActiveBrandId ignores invalid env values and maps legacy chat-lab", () => {
   process.env.NEXT_PUBLIC_BRAND_ID = "not-a-brand";
   delete process.env.DEFAULT_BRAND_ID;
   assert.equal(getActiveBrandId(), DEFAULT_BRAND_ID);
+
+  process.env.NEXT_PUBLIC_BRAND_ID = "chat-lab";
+  assert.equal(getActiveBrandId(), "charterm");
 });
 
 test("getBrand resolves explicit ids and the active default", () => {

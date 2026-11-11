@@ -18,9 +18,11 @@ import { DEFAULT_MT5_MCP_CONFIG } from "@/lib/mt5/mcp-client";
 import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { cn } from "@/lib/utils";
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { ConfigCard } from "@/components/ui/config-card";
 
-const STORAGE_KEY = "chat-lab:mt5-mcp-config";
+const STORAGE_KEY = "charterm:mt5-mcp-config";
+const LEGACY_STORAGE_KEY = "chat-lab:mt5-mcp-config";
 
 type McpConfigPanelProps = {
   onConnected?: () => void;
@@ -44,7 +46,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = getMigratedLocalStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY);
       if (saved) {
         setConfig({ ...DEFAULT_MT5_MCP_CONFIG, ...JSON.parse(saved) });
       }

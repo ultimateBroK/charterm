@@ -2,7 +2,7 @@
 import "./suppress-sqlite-warning";
 
 import { DatabaseSync, type StatementSync } from "node:sqlite";
-import { mkdirSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, existsSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { runMigrations } from "./migrate";
 
@@ -26,7 +26,32 @@ export function getCachedStatement(db: DatabaseSync, sql: string): StatementSync
 function dbPath() {
   const dir = path.join(process.cwd(), "data");
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  return path.join(dir, "chat-lab.sqlite");
+  const target = path.join(dir, "charterm.sqlite");
+  const legacy = path.join(dir, "chat-lab.sqlite");
+
+  if (!existsSync(target) && existsSync(legacy)) {
+    const tempTarget = path.join(dir, "charterm.sqlite.migrating");
+    try {
+      if (existsSync(tempTarget)) rmSync(tempTarget, { force: true });
+      const legacyDb = new DatabaseSync(legacy);
+      try {
+        legacyDb.exec(`VACUUM INTO '${tempTarget.replace(/'/g, "''")}'`);
+      } finally {
+        legacyDb.close();
+      }
+      renameSync(tempTarget, target);
+    } catch {
+      try {
+        if (existsSync(tempTarget)) rmSync(tempTarget, { force: true });
+        copyFileSync(legacy, tempTarget);
+        renameSync(tempTarget, target);
+      } catch {
+        /* fallback to fresh DB if legacy copy fails */
+      }
+    }
+  }
+
+  return target;
 }
 
 export function getDb(): DatabaseSync {
@@ -91,10 +116,11 @@ export function kvGetFallback(keySuffix: string): string | null {
   return row?.value ?? null;
 }
 
-export function kvGetMergedThreads(keySuffix: string = "chat-lab:threads"): string | null {
-  const rows = getDb()
-    .prepare("SELECT value FROM kv WHERE key LIKE ? ORDER BY updated_at DESC")
-    .all(`%:${keySuffix}`) as Array<{ value: string }>;
+export function kvGetMergedThreads(keySuffix: string = "charterm:threads"): string | null {
+  const suffixes =
+    keySuffix === "charterm:threads" ? [keySuffix, "chat-lab:threads"] : [keySuffix];
+  const stmt = getDb().prepare("SELECT value FROM kv WHERE key LIKE ? ORDER BY updated_at DESC");
+  const rows = suffixes.flatMap((suffix) => stmt.all(`%:${suffix}`) as Array<{ value: string }>);
 
   const map = new Map<string, any>();
   for (const r of rows) {

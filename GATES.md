@@ -46,13 +46,13 @@ STATUS: VERIFIED PASS (860 pass, 0 fail — 83 files)
 CHECK: bun x tsc --noEmit && bun run build
 EXPECT: exit 0
 STATUS: VERIFIED PASS (exit code 0; "✓ built in 588ms")
-NOTE: `bun run build` overwrites the `dist/` that `chat-test.service` serves from, and
+NOTE: `bun run build` overwrites the `dist/` that `charterm.service` serves from, and
 the unit only rebuilds in its `ExecStartPre` — so a manual build leaves the live server
 emitting chunk names that no longer exist. On 2026-10-18 exactly that happened: the
 browser hit `Failed to fetch dynamically imported module:
 /assets/_desk.macro-C5AiE5Cl.js`, because a missing `/assets/*` used to fall through to
 SSR and come back as `200 text/html`. Pair any manual build with
-`systemctl --user restart chat-test.service`, or run it while the unit is stopped.
+`systemctl --user restart charterm.service`, or run it while the unit is stopped.
 
 ## Gate 10: Chat Composer Contract
 CHECK: bun test lib/chat/

@@ -3,7 +3,10 @@
  * Automatically generated and stored in browser localStorage.
  */
 
-const CLIENT_ID_KEY = "chat-lab:client-id";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+
+const CLIENT_ID_KEY = "charterm:client-id";
+const LEGACY_CLIENT_ID_KEY = "chat-lab:client-id";
 
 export function getClientId(): string {
   if (typeof window === "undefined") {
@@ -11,7 +14,7 @@ export function getClientId(): string {
   }
 
   try {
-    let clientId = localStorage.getItem(CLIENT_ID_KEY);
+    let clientId = getMigratedLocalStorageItem(CLIENT_ID_KEY, LEGACY_CLIENT_ID_KEY);
     if (!clientId) {
       const randomSuffix =
         typeof crypto !== "undefined" && crypto.randomUUID

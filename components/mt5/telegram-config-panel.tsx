@@ -33,9 +33,11 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { ConfigCard } from "@/components/ui/config-card";
 
-const STORAGE_KEY = "chat-lab:telegram-config";
+const STORAGE_KEY = "charterm:telegram-config";
+const LEGACY_STORAGE_KEY = "chat-lab:telegram-config";
 
 type TelegramConfigPanelProps = {
   onConfigChange?: (config: TelegramNotificationConfig) => void;
@@ -68,7 +70,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   // Load configuration from localStorage on mount and sync language when locale changes
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = getMigratedLocalStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         const parsedChatIds = Array.isArray(parsed.chatIds) && parsed.chatIds.length > 0

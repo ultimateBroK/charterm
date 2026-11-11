@@ -1,7 +1,7 @@
 [workspace]
 authors = ["Nguyen Duc Hieu <hieuteo03@gmail.com>"]
 channels = ["conda-forge"]
-name = "chat-test"
+name = "charterm"
 platforms = ["linux-64"]
 version = "0.1.0"
 

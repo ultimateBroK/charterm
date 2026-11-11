@@ -1,6 +1,6 @@
 # Đặc tả Kiến trúc & Giao diện Hệ thống
 
-Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, động cơ đồ họa biểu đồ, hạ tầng streaming dữ liệu, lịch thị trường và design tokens của **Chart Lab — Research Desk**.
+Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, động cơ đồ họa biểu đồ, hạ tầng streaming dữ liệu, lịch thị trường và design tokens của **Charterm — Research Desk**.
 
 ---
 
@@ -12,7 +12,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │ Browser Client (Responsive Workstation · AMOLED Obsidian Tokens · Dual Clock UTC/UTC+7) │
 │ ├─ Core Hubs (4): Terminal (/) · Macro (/macro) · Portfolio (/portfolio) · Chat (/chat) │
-│ │   GET /api/desk/*     → lib/desk → lib/forex & Rust FFI Core (crates/chartlab_core)   │
+│ │   GET /api/desk/*     → lib/desk → lib/forex & Rust FFI Core (crates/charterm_core)   │
 │ │   SSE /api/desk/candle-stream → useCandleStream (rAF micro-batching)                  │
 │ │   POST /api/desk/signals/* → Signal Reconciler & No-Repaint Anchor Storage            │
 │ │   POST /api/mt5/*     → MT5 MCP Client & Risk Guard Storage                           │
@@ -51,7 +51,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 | **Core Routes** | `src/routes/*` | Cấu hình định tuyến TanStack Router: 4 Hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx` kèm subtab `?tab=shadow`, `_desk.chat*.tsx`), API Splat (`api.$.ts`) và Bảng chuyển hướng vĩnh viễn (`$.tsx`). |
 | **Terminal Workstation** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*` | Bàn làm việc hợp nhất gồm Biểu đồ, Vela Bar Replay, Interactive Drawing Tools, Zero-Obstruction Strategy Dock, Khay MT5 dưới đáy, `CommandPalette` (Ctrl+K), `AdhdPerformanceHud` và `DeskCard`. |
 | **Aurora Institutional Chart Engine** | `components/charts/aurora/*` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`) với chế độ Canvas 2D fallback chuẩn cho các lớp chỉ báo và nến. |
-| **Rust FFI SMC Core** | `crates/chartlab_core`, `lib/forex/smc/` | Động cơ SMC viết bằng Rust (CDYLIB) qua Bun FFI dlopen, quét FVG/OB/Swings/BOS/CHOCH <0.2ms với 3 tầng fallback. |
+| **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Động cơ SMC viết bằng Rust (CDYLIB) qua Bun FFI dlopen, quét FVG/OB/Swings/BOS/CHOCH <0.2ms với 3 tầng fallback. |
 | **Market Schedule** | `lib/forex/market-schedule.ts` | Lịch giao dịch theo từng lớp tài sản (Forex, Metals, Crypto, Indices), tính toán ngắt cuối tuần 3 chế độ và countdown đếm ngược. |
 | **Streaming Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts` | Server singleton điều phối luồng dữ liệu 3 tầng (MT5 MCP <5ms ➔ Gate TradFi WS ➔ Gate REST token-bucket). |
 | **Desk REST & Signals** | `src/routes/api.$.ts`, `lib/desk/*` | 35 REST APIs phục vụ dữ liệu tài chính, nến lịch sử, lịch kinh tế, tín hiệu (`/api/desk/signals/*`), storage KV và SSE candle stream. |
@@ -59,7 +59,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 | **MT5 MCP & Guard** | `lib/mt5/mcp-client.ts`, `lib/mt5/prop-firm-reset.ts` | JSON-RPC HTTP Client kết nối MT5 Native MCP (cổng 22345–22350), tự động dò cổng, và engine tính toán drawdown reset quỹ prop firm. |
 | **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Điều hướng tín hiệu phân tích, báo cáo snapshot tài khoản, và vẽ biểu đồ PNG qua thư viện Sharp. |
 | **Chat & AI Tools** | `app/api/chat/*`, `lib/tools/*`, `lib/ai/*` | StreamText AI SDK v7, 17 Zod Tools, AI Workflow (PtcRunner, Task DAG, Grounding Gate), prompt router và bộ nhớ giao dịch `trade_memory`. |
-| **Dual Database** | `lib/db/*`, `lib/forex/candle-storage.ts` | 2 cơ sở dữ liệu SQLite độc lập: `data/chat-lab.sqlite` (`kv`, `trade_memories`, `trading_signals`) và `data/market-history.sqlite` (`historical_candles` WAL mode). |
+| **Dual Database** | `lib/db/*`, `lib/forex/candle-storage.ts` | 2 cơ sở dữ liệu SQLite độc lập: `data/charterm.sqlite` (`kv`, `trade_memories`, `trading_signals`) và `data/market-history.sqlite` (`historical_candles` WAL mode). |
 
 ---
 
@@ -166,8 +166,8 @@ Server singleton `lib/forex/market-feed-hub.ts` tự động quản trị và đ
   - Tự động kích hoạt cơ chế vá khoảng trống thời gian (**Gap Healing**) khi người dùng chuyển tab và quay lại (`visibilitychange`) hoặc phát hiện chênh lệch mốc thời gian nến.
 
 
-### 5.3. Rust FFI SMC Acceleration (`crates/chartlab_core`)
-Động cơ tính toán Smart Money Concepts hiệu năng cao được viết bằng ngôn ngữ Rust trong thư mục `crates/chartlab_core`, biên dịch thành thư viện động (`libchartlab_core.so` trên Linux, `.dylib` trên macOS):
+### 5.3. Rust FFI SMC Acceleration (`crates/charterm_core`)
+Động cơ tính toán Smart Money Concepts hiệu năng cao được viết bằng ngôn ngữ Rust trong thư mục `crates/charterm_core`, biên dịch thành thư viện động (`libcharterm_core.so` trên Linux, `.dylib` trên macOS):
 - **Cơ chế Nạp Bun FFI:** Sử dụng API `dlopen` của Bun runtime để gọi trực tiếp các hàm C ABI từ TypeScript:
   - `scan_fvg_c`: Quét Fair Value Gaps (Bullish & Bearish).
   - `scan_order_blocks_c`: Nhận diện Order Blocks có cấu trúc bẻ gãy thanh khoản.

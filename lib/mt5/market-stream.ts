@@ -113,7 +113,7 @@ export async function callMt5Tool<T = any>(
       endpoint,
       apiKey,
       timeoutMs,
-      clientName: "chat-lab-mt5-stream",
+      clientName: "charterm-mt5-stream",
     });
     consecutiveFailures = 0;
     return result;

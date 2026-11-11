@@ -55,7 +55,7 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/telegram/send-account-growth/route"),
 };
 
-const SERVER_WORKER_BOOTED = Symbol.for("chart_lab.server_worker_booted");
+const SERVER_WORKER_BOOTED = Symbol.for("charterm.server_worker_booted");
 
 function ensureServerWorker() {
   if ((globalThis as Record<string | symbol, unknown>)[SERVER_WORKER_BOOTED] || typeof window !== "undefined") return;

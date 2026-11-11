@@ -30,7 +30,7 @@ const themeStore = new Store<ThemeStoreState>({
   resolvedTheme: "dark",
 });
 
-let currentStorageKey = "chat-lab-theme";
+let currentStorageKey = "charterm-theme";
 let currentAttribute = "class";
 
 function getSystemTheme(): "light" | "dark" {
@@ -59,7 +59,7 @@ function applyTheme(resolved: "light" | "dark", attribute = currentAttribute) {
 export function ThemeProvider({
   children,
   defaultTheme = "dark",
-  storageKey = "chat-lab-theme",
+  storageKey = "charterm-theme",
   attribute = "class",
   enableSystem = false,
 }: ThemeProviderProps) {
@@ -69,7 +69,11 @@ export function ThemeProvider({
   React.useEffect(() => {
     let initialTheme: Theme = defaultTheme;
     try {
-      const stored = localStorage.getItem(storageKey);
+      let stored = localStorage.getItem(storageKey);
+      if (stored === null && storageKey === "charterm-theme") {
+        stored = localStorage.getItem("chat-lab-theme");
+        if (stored) localStorage.setItem(storageKey, stored);
+      }
       if (stored === "light" || stored === "dark" || stored === "system") {
         initialTheme = stored;
       }

@@ -2,7 +2,7 @@
  * Native SMC (Smart Money Concepts) Acceleration Bridge.
  *
  * Primary execution path:
- * - Bun FFI dlopen of native Rust library `crates/chartlab_core` (`libchartlab_core.so` / `.dylib`).
+ * - Bun FFI dlopen of native Rust library `crates/charterm_core` (`libcharterm_core.so` / `.dylib`).
  * - Executes Swing Points, FVGs, Order Blocks, Liquidity, and BOS/CHOCH in < 0.2 ms.
  *
  * Fallback tier 1: Native TypeScript in-memory analysis (`analyzeSmc` in `lib/forex/smc/run.ts`) in ~1 ms.
@@ -23,9 +23,9 @@ import { analyzeSmc } from "./run";
 export type SmcEngineType = "rust-ffi" | "typescript-fallback" | "python-process";
 
 interface NativeSymbols {
-  chartlab_smc_scan: (ptr: any, len: bigint) => any;
-  chartlab_smc_backtest: (ptr: any, len: bigint) => any;
-  chartlab_free_string: (ptr: any) => void;
+  charterm_smc_scan: (ptr: any, len: bigint) => any;
+  charterm_smc_backtest: (ptr: any, len: bigint) => any;
+  charterm_free_string: (ptr: any) => void;
 }
 interface BunFfi {
   dlopen: (
@@ -52,10 +52,10 @@ function resolveLibPath(): string | null {
   const isDarwin = process.platform === "darwin";
   const isWindows = process.platform === "win32";
   const libName = isWindows
-    ? "chartlab_core.dll"
+    ? "charterm_core.dll"
     : isDarwin
-    ? "libchartlab_core.dylib"
-    : "libchartlab_core.so";
+    ? "libcharterm_core.dylib"
+    : "libcharterm_core.so";
 
   const candidates = [
     path.resolve(process.cwd(), "target/release", libName),
@@ -90,15 +90,15 @@ function initNativeSymbols(): NativeSymbols | null {
     }
 
     const { symbols } = ffi.dlopen(libPath, {
-      chartlab_smc_scan: {
+      charterm_smc_scan: {
         args: ["ptr", "u64"],
         returns: "ptr",
       },
-      chartlab_smc_backtest: {
+      charterm_smc_backtest: {
         args: ["ptr", "u64"],
         returns: "ptr",
       },
-      chartlab_free_string: {
+      charterm_free_string: {
         args: ["ptr"],
         returns: "void",
       },
@@ -148,13 +148,13 @@ export async function runNativeSmcScan(
       const payload = JSON.stringify({ bars, swing_length: swingLength });
       const buf = Buffer.from(payload);
 
-      const resPtr = symbols.chartlab_smc_scan(ffi.ptr(buf), BigInt(buf.length));
+      const resPtr = symbols.charterm_smc_scan(ffi.ptr(buf), BigInt(buf.length));
       if (!resPtr) {
         throw new Error("Rust FFI returned null pointer");
       }
 
       const resStr = new ffi.CString(resPtr).toString();
-      symbols.chartlab_free_string(resPtr);
+      symbols.charterm_free_string(resPtr);
       const parsed = JSON.parse(resStr);
       if (parsed.error) {
         throw new Error(parsed.error);
@@ -250,13 +250,13 @@ export async function runNativeSmcBacktest(
       });
       const buf = Buffer.from(payload);
 
-      const resPtr = symbols.chartlab_smc_backtest(ffi.ptr(buf), BigInt(buf.length));
+      const resPtr = symbols.charterm_smc_backtest(ffi.ptr(buf), BigInt(buf.length));
       if (!resPtr) {
         throw new Error("Rust FFI returned null pointer");
       }
 
       const resStr = new ffi.CString(resPtr).toString();
-      symbols.chartlab_free_string(resPtr);
+      symbols.charterm_free_string(resPtr);
       const parsed = JSON.parse(resStr);
       if (parsed.error) {
         throw new Error(parsed.error);

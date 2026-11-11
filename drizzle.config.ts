@@ -5,6 +5,6 @@ export default defineConfig({
   schema: "./lib/db/schema.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: "./data/chat-lab.sqlite",
+    url: "./data/charterm.sqlite",
   },
 });

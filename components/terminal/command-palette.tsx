@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
+import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -310,7 +311,7 @@ export function CommandPalette({
                 <span>{isVi ? "↵ chọn" : "↵ select"}</span>
                 <span>{isVi ? "ESC thoát" : "ESC close"}</span>
               </div>
-              <span>Chart Lab Terminal v2</span>
+              <span>{`${getBrand().name} Terminal v2`}</span>
             </div>
           </motion.div>
         </div>

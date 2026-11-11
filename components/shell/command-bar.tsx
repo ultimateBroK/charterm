@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { useI18n } from "@/lib/i18n";
+import { getBrand } from "@/lib/brand";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -69,6 +70,7 @@ export function CommandBar({
   onSettingsOpenChange,
   className,
 }: CommandBarProps) {
+  const brand = getBrand();
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const location = useLocation();
@@ -135,11 +137,11 @@ export function CommandBar({
       <Link
         to="/"
         className="shrink-0 flex items-center gap-2 transition-opacity hover:opacity-85 group mr-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
-        title="Chart Lab — Terminal"
+        title={`${brand.name} · Terminal`}
       >
         <ProductLogo markClassName="size-5" showName={false} />
         <span className="font-bold text-xs tracking-tight text-foreground hidden sm:inline group-hover:text-primary transition-colors">
-          Chart Lab
+          {brand.name}
         </span>
       </Link>
 

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useI18n } from "@/lib/i18n";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
 import type { DeskSessionResponse } from "@/lib/desk";
 import {
@@ -44,7 +45,10 @@ export function SessionCockpitCard({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("chat-lab:rail-card-session");
+      const saved = getMigratedLocalStorageItem(
+        "charterm:rail-card-session",
+        "chat-lab:rail-card-session",
+      );
       if (saved !== null) return setIsCollapsed(saved === "true" || saved === "1");
     } catch {
       /* ignore */
@@ -57,7 +61,7 @@ export function SessionCockpitCard({
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem(
-            "chat-lab:rail-card-session",
+            "charterm:rail-card-session",
             next ? "true" : "false",
           );
         } catch {

@@ -1,6 +1,6 @@
 {
-  "name": "Chart Lab",
-  "short_name": "Chart Lab",
+  "name": "Charterm",
+  "short_name": "Charterm",
   "description": "Personal forex research desk with SMC tools and DeepSeek reasoning",
   "id": "/",
   "start_url": "/",

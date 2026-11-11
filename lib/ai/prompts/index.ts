@@ -11,7 +11,7 @@ export { SYSTEM_STRUCTURE } from "./system-structure";
 export { SYSTEM_TRADING } from "./system-trading";
 
 /**
- * System prompt hoàn chỉnh cho Chart Lab assistant.
+ * System prompt hoàn chỉnh cho Charterm assistant.
  * Thứ tự: core (persona + routing) → trading (MT5 + Top-Down + template)
  * → formatting (output rules) → structure (khung sườn response — đứng cuối để rule cấu trúc gần điểm sinh output nhất).
  * Giữ phần tĩnh này đứng TRƯỚC mọi nội dung động (timestamp, client system) để tận dụng prompt caching.

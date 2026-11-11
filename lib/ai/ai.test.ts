@@ -273,8 +273,21 @@ describe("api key storage helpers", () => {
 
   it("returns an empty object when stored JSON is corrupt", () => {
     const store = installLocalStorage();
-    store.set("chat-lab:api-keys", "{not json");
+    store.set("charterm:api-keys", "{not json");
     assert.deepEqual(loadApiKeys(), {});
+  });
+
+  it("reads and merges legacy chat-lab:api-keys transparently", () => {
+    const store = installLocalStorage();
+    store.set("chat-lab:api-keys", JSON.stringify({ deepseek: "sk-legacy" }));
+    assert.deepEqual(loadApiKeys(), { deepseek: "sk-legacy" });
+    saveApiKeys({ qwen: "sk-qwen" });
+    assert.deepEqual(JSON.parse(store.get("charterm:api-keys")!), {
+      deepseek: "sk-legacy",
+      qwen: "sk-qwen",
+    });
+    clearApiKeys();
+    assert.equal(store.get("chat-lab:api-keys"), undefined);
   });
 
   it("clears stored keys", () => {

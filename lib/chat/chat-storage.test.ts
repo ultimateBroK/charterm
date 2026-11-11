@@ -78,7 +78,14 @@ test("getClientId generates then reuses a stored id", () => {
   const second = getClientId();
   assert.equal(second, first);
   // persisted to localStorage under the expected key
-  assert.equal(ls.getItem("chat-lab:client-id"), first);
+  assert.equal(ls.getItem("charterm:client-id"), first);
+});
+
+test("getClientId migrates legacy chat-lab:client-id", () => {
+  ls.setItem("chat-lab:client-id", "client_legacy_123");
+  const got = getClientId();
+  assert.equal(got, "client_legacy_123");
+  assert.equal(ls.getItem("charterm:client-id"), "client_legacy_123");
 });
 
 test("getClientId returns a fallback when localStorage throws", () => {
@@ -103,7 +110,7 @@ test("getItem returns server value and caches it locally", async () => {
   const store = createSqliteApiStorage();
   const got = await store.getItem("k-server");
   assert.equal(got, "server-val");
-  assert.equal(ls.getItem("chat-lab-fallback:k-server"), "server-val");
+  assert.equal(ls.getItem("charterm-fallback:k-server"), "server-val");
   // request is scoped by client id header
   assert.ok(calls[0].url.includes("k-server"));
   const headers = calls[0].init?.headers as Record<string, string>;
@@ -111,16 +118,18 @@ test("getItem returns server value and caches it locally", async () => {
 });
 
 test("getItem purges local cache when server returns null", async () => {
-  ls.setItem("chat-lab-fallback:k-null", "stale");
+  ls.setItem("charterm-fallback:k-null", "stale");
+  ls.setItem("chat-lab-fallback:k-null", "stale-legacy");
   stubFetch(() => jsonResponse({ value: null }));
   const store = createSqliteApiStorage();
   const got = await store.getItem("k-null");
   assert.equal(got, null);
+  assert.equal(ls.getItem("charterm-fallback:k-null"), null);
   assert.equal(ls.getItem("chat-lab-fallback:k-null"), null);
 });
 
 test("getItem falls back to localStorage when the network fails", async () => {
-  ls.setItem("chat-lab-fallback:k-net", "cached-local");
+  ls.setItem("charterm-fallback:k-net", "cached-local");
   stubFetch(() => {
     throw new Error("offline");
   });
@@ -129,11 +138,22 @@ test("getItem falls back to localStorage when the network fails", async () => {
   assert.equal(got, "cached-local");
 });
 
+test("getItem migrates legacy chat-lab-fallback prefix when offline", async () => {
+  ls.setItem("chat-lab-fallback:k-legacy-net", "cached-legacy");
+  stubFetch(() => {
+    throw new Error("offline");
+  });
+  const store = createSqliteApiStorage();
+  const got = await store.getItem("k-legacy-net");
+  assert.equal(got, "cached-legacy");
+  assert.equal(ls.getItem("charterm-fallback:k-legacy-net"), "cached-legacy");
+});
+
 test("setItem writes local cache and PUTs to the server", async () => {
   const calls = stubFetch(() => jsonResponse({ ok: true }));
   const store = createSqliteApiStorage();
   await store.setItem("k-set", "payload");
-  assert.equal(ls.getItem("chat-lab-fallback:k-set"), "payload");
+  assert.equal(ls.getItem("charterm-fallback:k-set"), "payload");
   const put = calls.find((c) => c.init?.method === "PUT");
   assert.ok(put, "expected a PUT request");
   const body = JSON.parse(String(put!.init?.body));
@@ -146,14 +166,16 @@ test("setItem still caches locally when the server PUT fails", async () => {
   });
   const store = createSqliteApiStorage();
   await store.setItem("k-set-offline", "kept");
-  assert.equal(ls.getItem("chat-lab-fallback:k-set-offline"), "kept");
+  assert.equal(ls.getItem("charterm-fallback:k-set-offline"), "kept");
 });
 
 test("removeItem clears local cache and DELETEs on the server", async () => {
-  ls.setItem("chat-lab-fallback:k-del", "bye");
+  ls.setItem("charterm-fallback:k-del", "bye");
+  ls.setItem("chat-lab-fallback:k-del", "bye-legacy");
   const calls = stubFetch(() => jsonResponse({ ok: true }));
   const store = createSqliteApiStorage();
   await store.removeItem("k-del");
+  assert.equal(ls.getItem("charterm-fallback:k-del"), null);
   assert.equal(ls.getItem("chat-lab-fallback:k-del"), null);
   const del = calls.find((c) => c.init?.method === "DELETE");
   assert.ok(del, "expected a DELETE request");

@@ -20,7 +20,7 @@ export const en: Messages = {
     blog: "Research Blog",
     overview: "Overview",
     watchlist: "Watchlist",
-    analyze: "SMC & Chart Lab",
+    analyze: "SMC & Charterm",
     backtest: "Trade Journal",
     corr: "Correlation Matrix",
     calendar: "Macro Calendar",

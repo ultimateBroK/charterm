@@ -81,7 +81,7 @@ test("loadLabSettings merges a stored partial payload", () => {
       modelId: "my-local-llama",
     }),
   );
-  ls.setItem("chat-lab:api-keys", JSON.stringify({ lmstudio: "sk-test" }));
+  ls.setItem("charterm:api-keys", JSON.stringify({ lmstudio: "sk-test" }));
 
   const s = loadLabSettings();
   assert.equal(s.thinking, false);
@@ -126,9 +126,32 @@ test("saveLabSettings persists settings and separates api keys", () => {
   // api keys are stored separately, not in the main blob
   assert.equal(stored.apiKeys, undefined);
   assert.equal(stored.provider, "deepseek");
-  assert.deepEqual(JSON.parse(ls.getItem("chat-lab:api-keys")!), { deepseek: "sk-ds" });
+  assert.deepEqual(JSON.parse(ls.getItem("charterm:api-keys")!), { deepseek: "sk-ds" });
   // locale is persisted for first-paint detection
-  assert.equal(ls.getItem("chat-lab:locale"), "en");
+  assert.equal(ls.getItem("charterm:locale"), "en");
+});
+
+test("loadLabSettings migrates legacy chat-lab keys transparently", () => {
+  ls.setItem(
+    "chat-lab:settings",
+    JSON.stringify({
+      thinking: false,
+      locale: "en",
+      dataSource: "mt5",
+      provider: "lmstudio",
+      modelId: "my-legacy-local",
+    }),
+  );
+  ls.setItem("chat-lab:api-keys", JSON.stringify({ lmstudio: "sk-migrated" }));
+
+  const s = loadLabSettings();
+  assert.equal(s.thinking, false);
+  assert.equal(s.locale, "en");
+  assert.equal(s.dataSource, "mt5");
+  assert.equal(s.provider, "lmstudio");
+  assert.equal(s.modelId, "my-legacy-local");
+  assert.deepEqual(s.apiKeys, { lmstudio: "sk-migrated" });
+  assert.ok(ls.getItem(LAB_SETTINGS_KEY));
 });
 
 test("save then load round-trips the settings", () => {

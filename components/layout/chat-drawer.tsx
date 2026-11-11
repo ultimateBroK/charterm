@@ -56,7 +56,7 @@ export type ChatDrawerProps = {
 export function openCopilotDrawer(query?: string) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
-    new CustomEvent("chat-lab:open-copilot", {
+    new CustomEvent("charterm:open-copilot", {
       detail: { query },
     })
   );
@@ -95,7 +95,7 @@ function CopilotDrawerHeader({
               size="icon-xs"
               className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
               onClick={() => {
-                window.dispatchEvent(new CustomEvent("chat-lab:new-thread"));
+                window.dispatchEvent(new CustomEvent("charterm:new-thread"));
               }}
             >
               <PlusIcon className="size-3.5 text-primary" />
@@ -174,8 +174,8 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
       }
     };
     updateModelLabel();
-    window.addEventListener("chat-lab:settings-changed", updateModelLabel);
-    return () => window.removeEventListener("chat-lab:settings-changed", updateModelLabel);
+    window.addEventListener("charterm:settings-changed", updateModelLabel);
+    return () => window.removeEventListener("charterm:settings-changed", updateModelLabel);
   }, []);
 
   // Listen for Ctrl+J / Cmd+J globally to toggle Chat Drawer
@@ -204,8 +204,8 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
       setOpen(true);
       setHasOpenedOnce(true);
     };
-    window.addEventListener("chat-lab:open-copilot", handleOpenCopilot);
-    return () => window.removeEventListener("chat-lab:open-copilot", handleOpenCopilot);
+    window.addEventListener("charterm:open-copilot", handleOpenCopilot);
+    return () => window.removeEventListener("charterm:open-copilot", handleOpenCopilot);
   }, []);
 
   return (

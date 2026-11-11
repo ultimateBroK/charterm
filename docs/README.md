@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📚 Hệ Thống Tài Liệu: Chart Lab · Research Desk
+# 📚 Hệ Thống Tài Liệu: Charterm · Research Desk
 ### Trung Tâm Kiến Trúc, Hướng Dẫn Vận Hành & Hợp Đồng Kỹ Thuật
 
 <p align="center">
@@ -60,7 +60,7 @@ docs/trading-guide/
 ### 2. Kiến trúc & Kỹ thuật (Architecture)
 - **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Phân tầng TanStack Start (Rsbuild) + React 19, Động cơ biểu đồ Aurora Institutional (WebGL2 GPU shader & Canvas 2D fallback), Vela Bar Replay, Interactive Drawings, Rust FFI SMC Acceleration, Strategy Dock & Signal Reconciler, và AMOLED Obsidian design tokens.
 - **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 17 AI tools (`analyze_forex`, `forex_smc`, `batch_scan_workflow`...), AI Workflow (PtcRunner, Task DAG, Grounding Gate), 35 REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*`, `/api/models`, `/api/storage` và System Prompt rules.
-- **[Quản lý Database & Kiến trúc Dual SQLite](./2-architecture/database.md)** — Cấu trúc 2 cơ sở dữ liệu SQLite độc lập: Main App DB (`data/chat-lab.sqlite` với các bảng `kv`, `trade_memories`, `trading_signals` qua Drizzle ORM) và Dedicated Candle DB (`data/market-history.sqlite` với `historical_candles` chế độ WAL) cùng LRU cached statements.
+- **[Quản lý Database & Kiến trúc Dual SQLite](./2-architecture/database.md)** — Cấu trúc 2 cơ sở dữ liệu SQLite độc lập: Main App DB (`data/charterm.sqlite` với các bảng `kv`, `trade_memories`, `trading_signals` qua Drizzle ORM) và Dedicated Candle DB (`data/market-history.sqlite` với `historical_candles` chế độ WAL) cùng LRU cached statements.
 
 ### 3. Vận hành & Đóng gói (Operations)
 - **[Quy trình Phối hợp Tools & Workflows](./3-operations/workflows.md)** — Các chuỗi Pipeline tác vụ AI tools (Pipeline L: Batch Scan & PTC, Pipeline M: Real-time Signal Reconciler & Dispatch, Pipeline N: Shadow Audit, Pipeline O: Bar Replay), kiểm thử MT5 MCP, tự động hóa Telegram (kèm ảnh Sharp chart) và các Anti-patterns cần tránh.

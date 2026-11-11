@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     const scopedKey = getScopedKey(req, key);
     let value = kvGet(scopedKey);
 
-    if (key === "chat-lab:threads") {
+    if (key === "charterm:threads" || key === "chat-lab:threads") {
       let parsed: unknown[] = [];
       try {
         if (value) parsed = JSON.parse(value);
@@ -57,14 +57,18 @@ export async function GET(req: Request) {
       }
 
       if (!value || (Array.isArray(parsed) && parsed.length === 0)) {
-        const merged = kvGetMergedThreads("chat-lab:threads");
+        const merged = kvGetMergedThreads("charterm:threads");
         if (merged) {
           value = merged;
           kvSet(scopedKey, merged);
         }
       }
     } else if (!value) {
-      const fallback = kvGetFallback(key);
+      let fallback = kvGetFallback(key);
+      if (!fallback && key.startsWith("charterm:")) {
+        const legacyKey = `chat-lab:${key.slice("charterm:".length)}`;
+        fallback = kvGet(getScopedKey(req, legacyKey)) ?? kvGetFallback(legacyKey);
+      }
       if (fallback) {
         value = fallback;
         kvSet(scopedKey, fallback);
@@ -114,6 +118,10 @@ export async function DELETE(req: Request) {
     const { key } = validation.data;
     const scopedKey = getScopedKey(req, key);
     kvRemove(scopedKey);
+    if (key.startsWith("charterm:")) {
+      const legacyKey = `chat-lab:${key.slice("charterm:".length)}`;
+      kvRemove(getScopedKey(req, legacyKey));
+    }
     return apiSuccess({ ok: true });
   } catch (err: any) {
     return apiError(err?.message || "Storage delete failed", "STORAGE_ERROR", 500);

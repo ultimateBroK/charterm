@@ -40,10 +40,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
-const MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
-const TG_STORAGE_KEY = "chat-lab:telegram-config";
+const MCP_STORAGE_KEY = "charterm:mt5-mcp-config";
+const LEGACY_MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
+const TG_STORAGE_KEY = "charterm:telegram-config";
+const LEGACY_TG_STORAGE_KEY = "chat-lab:telegram-config";
 
 export function Mt5Dashboard() {
   const { t, locale } = useI18n();
@@ -82,7 +85,7 @@ export function Mt5Dashboard() {
       let endpoint = "http://127.0.0.1:22346/mcp";
       let apiKey = "";
       try {
-        const savedMcp = localStorage.getItem(MCP_STORAGE_KEY);
+        const savedMcp = getMigratedLocalStorageItem(MCP_STORAGE_KEY, LEGACY_MCP_STORAGE_KEY);
         if (savedMcp) {
           const parsed = JSON.parse(savedMcp);
           if (parsed.endpoint) endpoint = parsed.endpoint;
@@ -92,7 +95,7 @@ export function Mt5Dashboard() {
 
       let tgStr = "";
       try {
-        const savedTg = localStorage.getItem(TG_STORAGE_KEY);
+        const savedTg = getMigratedLocalStorageItem(TG_STORAGE_KEY, LEGACY_TG_STORAGE_KEY);
         if (savedTg) tgStr = savedTg;
       } catch (e) {}
 

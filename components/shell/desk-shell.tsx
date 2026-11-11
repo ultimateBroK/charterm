@@ -12,10 +12,12 @@ import { CommandPalette } from "@/components/terminal/command-palette";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
+const TERMINAL_SIDEBAR_COLLAPSED_KEY = "charterm:terminal-sidebar-collapsed";
+const LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
 
 type DeskShellProps = {
   children: ReactNode;
@@ -45,7 +47,10 @@ export function DeskShell({
   useEffect(() => {
     setMounted(true);
     try {
-      const stored = localStorage.getItem(TERMINAL_SIDEBAR_COLLAPSED_KEY);
+      const stored = getMigratedLocalStorageItem(
+        TERMINAL_SIDEBAR_COLLAPSED_KEY,
+        LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY,
+      );
       if (stored !== null) {
         setIsSidebarCollapsed(stored === "1" || stored === "true");
       }

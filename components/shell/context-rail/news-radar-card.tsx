@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useI18n } from "@/lib/i18n";
+import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
 import type { DeskCalendarEvent } from "@/lib/desk";
 import type { ImpactLevel } from "@/components/desk/calendar-timeline";
@@ -65,7 +66,10 @@ export function NewsRadarCard({
       return;
     }
     try {
-      const saved = localStorage.getItem("chat-lab:rail-card-news");
+      const saved = getMigratedLocalStorageItem(
+        "charterm:rail-card-news",
+        "chat-lab:rail-card-news",
+      );
       if (saved !== null) setIsCollapsed(saved === "true" || saved === "1");
     } catch {
       /* ignore */
@@ -78,7 +82,7 @@ export function NewsRadarCard({
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem(
-            "chat-lab:rail-card-news",
+            "charterm:rail-card-news",
             next ? "true" : "false",
           );
         } catch {

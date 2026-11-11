@@ -1,6 +1,6 @@
-# Personal (non-commercial) product image — Chat Lab / brand presets
-# Build:  docker build -t chat-lab:local .
-# Run:    docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
+# Personal (non-commercial) product image — Charterm / brand presets
+# Build:  docker build -t charterm:local .
+# Run:    docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 #
 # Requires DEEPSEEK_API_KEY at runtime (never bake secrets into the image).
 
@@ -14,7 +14,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Brand + model are public build-time knobs (no secrets)
-ARG NEXT_PUBLIC_BRAND_ID=chat-lab
+ARG NEXT_PUBLIC_BRAND_ID=charterm
 ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-flash
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
@@ -47,8 +47,8 @@ RUN mkdir -p data .cache/forex \
 USER bunuser
 EXPOSE 3000
 
-LABEL org.opencontainers.image.title="Chat Lab" \
-      org.opencontainers.image.description="Personal forex chat lab — DeepSeek Flash reasoning max" \
+LABEL org.opencontainers.image.title="Charterm" \
+      org.opencontainers.image.description="Personal forex terminal Charterm — DeepSeek Flash reasoning max" \
       org.opencontainers.image.licenses="UNLICENSED-PERSONAL"
 
 CMD ["bun", "run", "start"]

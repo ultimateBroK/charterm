@@ -1,8 +1,9 @@
 import { DEFAULT_RISK_GUARD_CONFIG, type RiskGuardConfig } from "./risk-calc";
-import { safeJsonParse } from "@/lib/common/storage";
+import { getMigratedLocalStorageItem, safeJsonParse } from "@/lib/common/storage";
 
-export const RISK_GUARD_STORAGE_KEY = "chat-lab:risk-guard-config-v2";
-export const RISK_GUARD_CONFIG_CHANGED_EVENT = "chat-lab:risk-guard-config-changed";
+export const RISK_GUARD_STORAGE_KEY = "charterm:risk-guard-config-v2";
+const LEGACY_RISK_GUARD_STORAGE_KEY = "chat-lab:risk-guard-config-v2";
+export const RISK_GUARD_CONFIG_CHANGED_EVENT = "charterm:risk-guard-config-changed";
 
 export type RiskGuardConfigChangedDetail = {
   config: RiskGuardConfig;
@@ -14,7 +15,10 @@ export type RiskGuardConfigChangedDetail = {
  */
 export function loadRiskGuardConfigFromStorage(): RiskGuardConfig | null {
   if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
-  const saved = localStorage.getItem(RISK_GUARD_STORAGE_KEY);
+  const saved = getMigratedLocalStorageItem(
+    RISK_GUARD_STORAGE_KEY,
+    LEGACY_RISK_GUARD_STORAGE_KEY,
+  );
   if (!saved) return null;
   const parsed = safeJsonParse<Partial<RiskGuardConfig> | null>(saved, null);
   return parsed ? { ...DEFAULT_RISK_GUARD_CONFIG, ...parsed } : null;

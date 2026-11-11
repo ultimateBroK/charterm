@@ -1,4 +1,4 @@
-# Chat Lab (Trading Terminal) Developer & Agent Guidelines
+# Charterm (Trading Terminal) Developer & Agent Guidelines
 
 ## 1. Architecture Overview & Tech Stack
 - **Framework & Bundler**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun runtime).
@@ -9,7 +9,7 @@
   - Bar Replay Engine (`use-bar-replay.ts`): No-lookahead bias historical tape reading with variable speed controls.
   - Interactive Drawing Tools (`drawing-tools.ts`): Magnet snap to OHLC extremes, Trendline, FVG/OB Box, Fib Retracement.
 - **SMC Acceleration (Rust FFI)**:
-  - `crates/chartlab_core`: Compiled Rust cdylib (`libchartlab_core.so` / `.dylib`), loaded via Bun FFI `dlopen`.
+  - `crates/charterm_core`: Compiled Rust cdylib (`libcharterm_core.so` / `.dylib`), loaded via Bun FFI `dlopen`.
   - 3-tier fallback hierarchy: Rust FFI (<0.2ms) -> TypeScript In-Memory (~1ms) -> Python subprocess fallback (~600ms).
 - **Market Data Feeds**:
   - 3-tier multi-feed: MT5 Local MCP Direct (<5ms) -> Gate TradFi WebSocket -> Gate REST token-bucket.
@@ -51,7 +51,7 @@ All page routing is managed by TanStack Router under `src/routes/`:
   - All signals MUST anchor to closed bar timestamps. Repainting on unconfirmed bars is strictly forbidden.
 
 ## 4. Dual SQLite Architecture & Persistence
-- **Main App DB (`data/chat-lab.sqlite`)** via Drizzle ORM (`lib/db/schema.ts`):
+- **Main App DB (`data/charterm.sqlite`)** via Drizzle ORM (`lib/db/schema.ts`):
   - `kv`: Key-Value client storage (`assistant-ui` thread state, client settings keyed by `clientId`).
   - `trade_memories`: Long-term AI trade experience and heuristics.
   - `trading_signals`: Signal engine state, anchor bar `confirmed_bar_time`, scorecard details, MT5 ticket tracking, PnL, realized R:R.

@@ -78,7 +78,7 @@ function RootComponent() {
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("charterm-theme")||localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}}catch(e){}})();`,
           }}
         />
         <HeadContent />
@@ -92,7 +92,7 @@ function RootComponent() {
           attribute="class"
           defaultTheme="dark"
           enableSystem={false}
-          storageKey="chat-lab-theme"
+          storageKey="charterm-theme"
         >
           <TooltipProvider delayDuration={200}>
             <Outlet />
