@@ -63,7 +63,10 @@ const ThreadTitle: FC = () => {
         ?.title,
   );
   return (
-    <span className="hidden min-w-0 max-w-[10rem] truncate text-xs text-muted-foreground sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]">
+    <span
+      aria-current="page"
+      className="hidden min-w-0 max-w-[10rem] truncate text-[12.5px] font-medium text-foreground sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]"
+    >
       {title ?? t.chat.newChat}
     </span>
   );
@@ -221,7 +224,7 @@ const DrawerThreadPopover: FC = () => {
 };
 
 const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
 
@@ -249,12 +252,18 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
         <Button
           variant="ghost"
           size="sm"
+          aria-label={t.chat.threads}
+          title={t.chat.threads}
           className={cn(
-            "h-8 gap-1.5 px-2 text-xs",
+            "h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0",
             !forceVisible && "md:hidden",
           )}
         >
-          {t.chat.threads}
+          <PanelLeftIcon className="size-3.5 shrink-0" />
+          <span className="max-[460px]:hidden">{t.chat.threads}</span>
+          <span className="hidden max-[460px]:inline">
+            {locale === "vi" ? "Chat" : "Chats"}
+          </span>
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -531,8 +540,13 @@ function ChatInner({
 
   const topbarTrailingContent = (
     <>
-      <span className="text-muted-foreground/40 font-mono text-xs shrink-0 select-none">/</span>
-      <div className="flex items-center gap-1.5 min-w-0">
+      <span
+        aria-hidden="true"
+        className="hidden sm:inline text-muted-foreground/45 font-mono text-xs shrink-0 select-none"
+      >
+        /
+      </span>
+      <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <MobileThreadSheet />
         <TooltipIconButton
           variant="ghost"
@@ -560,15 +574,20 @@ function ChatInner({
           </ThreadListNew>
         </TooltipIconButton>
         <ThreadTitle />
-        <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 ml-1.5 shrink-0 shadow-[var(--glass-hairline-specular)]">
+        <div
+          role="group"
+          aria-label={locale === "vi" ? "Chế độ AI Copilot" : "AI Copilot mode"}
+          className="inline-flex items-center bg-muted/50 border border-border/60 rounded-lg p-0.5 ml-1 shrink-0"
+        >
           <button
             type="button"
+            aria-pressed={deskMode === "solo"}
             onClick={() => handleDeskModeChange("solo")}
             className={cn(
-              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors",
+              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring",
               deskMode === "solo"
-                ? "bg-primary/15 text-primary border border-primary/40 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                ? "bg-background dark:bg-card text-foreground border border-border/70 shadow-xs"
+                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60"
             )}
             title={locale === "vi" ? "Chế độ Solo 1-1" : "Solo Mode"}
           >
@@ -576,16 +595,17 @@ function ChatInner({
           </button>
           <button
             type="button"
+            aria-pressed={deskMode === "swarm"}
             onClick={() => handleDeskModeChange("swarm")}
             className={cn(
-              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1",
+              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring",
               deskMode === "swarm"
-                ? "bg-primary/15 text-primary border border-primary/40 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                ? "bg-background dark:bg-card text-foreground border border-border/70 shadow-xs"
+                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60"
             )}
             title={locale === "vi" ? "Hội đồng giao dịch đa tác nhân (HKUDS Swarm)" : "Trading Desk Swarm"}
           >
-            <Users className="h-3 w-3" />
+            <Users className={cn("h-3 w-3", deskMode === "swarm" && "text-primary")} aria-hidden="true" />
             <span>Swarm</span>
           </button>
         </div>

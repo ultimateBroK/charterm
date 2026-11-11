@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useLocation, useLinkProps } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { useMotionSafe } from "@/lib/motion";
 import {
   AlertTriangleIcon,
   Settings2Icon,
@@ -65,6 +65,37 @@ type CommandBarProps = {
   className?: string;
 };
 
+function NavAnchor({
+  to,
+  current = false,
+  className,
+  title,
+  children,
+}: {
+  to: string;
+  current?: boolean;
+  className?: string;
+  title?: string;
+  children: ReactNode;
+}) {
+  const linkProps = useLinkProps({
+    to: to as any,
+    className,
+    title,
+    activeProps: () => ({}),
+    inactiveProps: () => ({}),
+  });
+  const { "data-status": _status, "aria-current": _autoCurrent, ...rest } = linkProps as Record<
+    string,
+    any
+  >;
+  return (
+    <a {...rest} aria-current={current ? "page" : undefined}>
+      {children}
+    </a>
+  );
+}
+
 export function CommandBar({
   onOpenCommandPalette,
   onOpenMobileCockpit,
@@ -78,6 +109,7 @@ export function CommandBar({
   const brand = getBrand();
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const { arcSnappy, shouldReduceMotion } = useMotionSafe();
   const location = useLocation();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
@@ -103,23 +135,56 @@ export function CommandBar({
   const currentTab = searchParams?.get("tab");
 
   const currentHubInfo = useMemo(() => {
-    if (pathname === "/") return { key: "terminal", label: isVi ? "Terminal" : "Terminal", rootHref: "/" };
+    if (pathname === "/") {
+      return { key: "terminal", label: "Terminal", rootHref: "/" };
+    }
     const found = SHELL_HUBS.find((h) => h.href !== "/" && pathname.startsWith(h.href));
-    return found
-      ? { key: found.key, label: isVi ? found.labelVi : found.labelEn, rootHref: found.href }
-      : { key: "terminal", label: isVi ? "Terminal" : "Terminal", rootHref: "/" };
+    if (!found) {
+      return { key: "terminal", label: "Terminal", rootHref: "/" };
+    }
+    const label =
+      found.key === "ai"
+        ? "AI Copilot"
+        : isVi
+          ? found.labelVi
+          : found.labelEn;
+    return { key: found.key, label, rootHref: found.href };
   }, [pathname, isVi]);
 
   const activeSubtabs = HUB_SUBTABS[currentHubInfo.rootHref] || [];
+  const hasSubtabs = activeSubtabs.length > 1;
+  const isChatHub = currentHubInfo.key === "ai";
+  const subnavRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = subnavRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!activeEl) return;
+    const navLeft = nav.scrollLeft;
+    const navRight = navLeft + nav.clientWidth;
+    const elLeft = activeEl.offsetLeft;
+    const elRight = elLeft + activeEl.offsetWidth;
+    if (elLeft < navLeft) {
+      nav.scrollLeft = Math.max(0, elLeft - 8);
+    } else if (elRight > navRight) {
+      nav.scrollLeft = elRight - nav.clientWidth + 8;
+    }
+  }, [currentHubInfo.rootHref, currentTab, locale]);
 
   const isSubtabActive = (tabItem: { id: string; href: string }) => {
     if (pathname === "/") return true;
     if (pathname === "/macro") {
       if (tabItem.id === "sessions") return !currentTab || currentTab === "sessions";
+      if (tabItem.id === "calendar") return currentTab === "calendar" || currentTab === "events";
+      if (tabItem.id === "correlation") return currentTab === "correlation" || currentTab === "matrix";
       return currentTab === tabItem.id;
     }
     if (pathname === "/portfolio") {
       if (tabItem.id === "mt5") return !currentTab || currentTab === "mt5";
+      if (tabItem.id === "backtest") {
+        return currentTab === "backtest" || currentTab === "quant" || currentTab === "journal";
+      }
       return currentTab === tabItem.id;
     }
     if (pathname === "/model-lab") {
@@ -134,68 +199,110 @@ export function CommandBar({
       component="header"
       variant="hud"
       className={cn(
-        "flex items-center gap-1.5 sm:gap-2 h-9 px-2 sm:px-2.5 rounded-xl shrink-0 select-none z-20 transition-all duration-300",
+        "flex items-center gap-2 h-10 px-2.5 sm:px-3 rounded-xl shrink-0 select-none z-20 transition-colors duration-200",
         className
       )}
     >
-      {/* Brand Logo with Link to Home */}
-      <Link
-        to="/"
-        className="shrink-0 flex items-center gap-2 transition-opacity hover:opacity-85 group mr-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
-        title={`${brand.name} · Terminal`}
-      >
-        <ProductLogo markClassName="size-5" showName={false} />
-        <span className="font-bold text-xs tracking-tight text-foreground hidden sm:inline group-hover:text-primary transition-colors">
-          {brand.name}
-        </span>
-      </Link>
-
-      <span className="w-px h-4 bg-border/60" />
-
-      {/* Hub Name + Subtabs */}
-      <div className="flex items-center gap-1 min-w-0 flex-1">
-        <span
-          className={cn(
-            "font-semibold text-xs tracking-tight text-foreground pr-1 shrink-0",
-            activeSubtabs.length > 1 && "hidden md:inline"
-          )}
+      {/* Left Navigation Cluster: Breadcrumb + Inline Underline Section Tabs */}
+      <div className="flex items-center gap-1.5 min-w-0 flex-1 h-full">
+        <nav
+          aria-label={isVi ? "Đường dẫn phân hệ" : "Breadcrumb"}
+          className="flex items-center gap-1.5 min-w-0 shrink-0"
         >
-          {currentHubInfo.label}
-        </span>
+          <NavAnchor
+            to="/"
+            className="shrink-0 inline-flex items-center gap-2 min-h-7 px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+            title={`${brand.name} · Terminal`}
+          >
+            <ProductLogo markClassName="size-5" showName={false} />
+            <span className="font-semibold text-[13px] tracking-tight hidden sm:inline">
+              {brand.name}
+            </span>
+          </NavAnchor>
 
-        {/* Dynamic Sub-tabs for the active hub (visible on mobile & desktop, horizontally scrollable) */}
-        {activeSubtabs.length > 0 && (
-          <div
+          <span
+            aria-hidden="true"
             className={cn(
-              "flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 overflow-x-auto scrollbar-none min-w-0",
-              activeSubtabs.length === 1 && "hidden md:flex"
+              "text-muted-foreground/45 font-mono text-xs shrink-0",
+              isChatHub && "hidden sm:inline"
             )}
           >
-            {activeSubtabs.map((tab) => {
-              const active = isSubtabActive(tab);
-              return (
-                <Link
-                  key={tab.id}
-                  to={tab.href as any}
-                  className={cn(
-                    "relative px-2 sm:px-2.5 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0",
-                    active
-                      ? "text-primary font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="command-bar-subtab-active"
-                      className="absolute inset-0 bg-primary/12 border border-primary/30 rounded-md -z-0"
-                      transition={SPRING_SNAPPY}
-                    />
-                  )}
-                  <span className="relative z-10">{isVi ? tab.labelVi : tab.labelEn}</span>
-                </Link>
-              );
-            })}
-          </div>
+            /
+          </span>
+
+          {hasSubtabs ? (
+            <NavAnchor
+              to={currentHubInfo.rootHref}
+              className="hidden md:inline-flex items-center min-h-7 px-1 rounded-md text-[12.5px] font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+            >
+              {currentHubInfo.label}
+            </NavAnchor>
+          ) : isChatHub ? (
+            <NavAnchor
+              to="/chat"
+              className="hidden sm:inline-flex items-center min-h-7 px-1 rounded-md text-[12.5px] font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+            >
+              {currentHubInfo.label}
+            </NavAnchor>
+          ) : (
+            <NavAnchor
+              to={currentHubInfo.rootHref}
+              current
+              className="inline-flex items-center min-h-7 px-1 rounded-md text-[12.5px] font-semibold tracking-tight text-foreground whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+            >
+              {currentHubInfo.label}
+            </NavAnchor>
+          )}
+        </nav>
+
+        {/* Subtabs rendered only for multi-view hubs (/macro, /portfolio, /model-lab) */}
+        {hasSubtabs && (
+          <>
+            <span
+              aria-hidden="true"
+              className="hidden md:block w-px h-4 bg-border/80 mx-1 shrink-0"
+            />
+            <nav
+              ref={subnavRef}
+              aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
+              className="flex items-stretch h-full gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 snap-x"
+            >
+              {activeSubtabs.map((tab) => {
+                const active = isSubtabActive(tab);
+                return (
+                  <NavAnchor
+                    key={tab.id}
+                    to={tab.href}
+                    current={active}
+                    className={cn(
+                      "group relative inline-flex items-center h-full px-0.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 snap-start",
+                      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring rounded-sm",
+                      active
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "relative z-10 px-2 py-1 rounded-md transition-colors",
+                        !active && "group-hover:bg-muted/50"
+                      )}
+                    >
+                      {isVi ? tab.labelVi : tab.labelEn}
+                    </span>
+                    {active && (
+                      <motion.span
+                        layoutId={`command-bar-subtab-${currentHubInfo.key}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-1.5 bottom-0 h-0 border-b-2 border-primary"
+                        transition={shouldReduceMotion ? { duration: 0 } : arcSnappy}
+                      />
+                    )}
+                  </NavAnchor>
+                );
+              })}
+            </nav>
+          </>
         )}
 
         {/* Portal target for Chat Workspace header controls */}
@@ -209,12 +316,12 @@ export function CommandBar({
           <button
             type="button"
             onClick={onOpenMobileCockpit}
-            className="lg:hidden inline-flex items-center gap-1 py-0.5 px-2 rounded-md border border-primary/35 bg-primary/10 text-[10.5px] h-7 font-mono font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer shrink-0"
+            className="lg:hidden inline-flex items-center gap-1 py-0.5 px-2 rounded-md border border-primary/35 bg-primary/10 text-[10.5px] h-7 font-mono font-semibold text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors cursor-pointer shrink-0"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
             <ShieldCheckIcon className="size-3.5 shrink-0" />
-            <span className="hidden xs:inline">{isVi ? "Cockpit" : "Cockpit"}</span>
+            <span className="hidden min-[400px]:inline">Cockpit</span>
           </button>
         )}
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
@@ -241,14 +348,16 @@ export function CommandBar({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-border/60 bg-muted/30 text-[10.5px] h-6.5 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer"
+          className="hidden sm:inline-flex items-center gap-1.5 px-2 rounded-md border border-border/60 bg-muted/30 text-[10.5px] h-7 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors cursor-pointer"
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
           <span>⌘K</span>
         </button>
 
         {/* 3. AI Copilot Drawer */}
-        <ChatDrawer className="size-7 rounded-md" iconClassName="size-3.5" />
+        {!isChatHub && (
+          <ChatDrawer className="size-7 rounded-md" iconClassName="size-3.5" />
+        )}
 
 
         {/* 5. Theme Toggle */}

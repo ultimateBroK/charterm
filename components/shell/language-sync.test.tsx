@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { SHELL_HUBS } from "@/lib/shell/nav";
-import { HUB_SUBTABS } from "@/components/shell/command-bar";
+import { CommandBar, HUB_SUBTABS } from "@/components/shell/command-bar";
 import { ADHD_PRESETS_META } from "@/lib/desk/indicator-profiles";
 import {
   DEFAULT_LAB_SETTINGS,
@@ -23,7 +23,33 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
 import { DeskProviders } from "@/components/layout/desk-providers";
+
+async function renderCommandBarAt(entry: string, locale: "en" | "vi" = "en") {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const root = createRootRoute({
+    component: () => (
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider defaultTheme="dark">
+          <TooltipProvider>
+            <I18nProvider locale={locale}>
+              <CommandBar />
+            </I18nProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    ),
+  });
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: [entry] }),
+  });
+  await router.load();
+  return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+}
 
 const mockSafeAccount: Mt5AccountSummary = {
   login: 123456,
@@ -306,5 +332,67 @@ describe("UI Language & Settings Synchronization", () => {
       globalThis.document = origDoc;
       globalThis.window = origWin;
     }
+  });
+
+  it("CommandBar omits redundant subtab nav on / and marks Terminal as aria-current=page", async () => {
+    const html = await renderCommandBarAt("/", "en");
+    const anchors = html.match(/<a\b[^>]*>.*?<\/a>/g) ?? [];
+    const currentAnchors = anchors.filter((a) => a.includes('aria-current="page"'));
+    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(html).not.toContain('aria-label="Section views"');
+    expect(currentAnchors).toHaveLength(1);
+    expect(currentAnchors[0]).toContain(">Terminal</a>");
+    expect(html).toContain("lucide-bot");
+  });
+
+  it("CommandBar omits redundant subtab nav and ChatDrawer button on /chat", async () => {
+    const html = await renderCommandBarAt("/chat", "en");
+    const anchors = html.match(/<a\b[^>]*>/g) ?? [];
+    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(html).toContain("AI Copilot");
+    expect(html).not.toContain('aria-label="Section views"');
+    expect(anchors.filter((a) => a.includes('aria-current="page"'))).toHaveLength(0);
+    expect(html).not.toContain("lucide-bot");
+  });
+
+  it("CommandBar renders Section views on /macro and resolves calendar & alias tabs", async () => {
+    const calHtml = await renderCommandBarAt("/macro?tab=calendar", "en");
+    const calCurrent = (calHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(calHtml).toContain('aria-label="Section views"');
+    expect(calCurrent).toHaveLength(1);
+    expect(calCurrent[0]).toContain('href="/macro?tab=calendar"');
+
+    const aliasHtml = await renderCommandBarAt("/macro?tab=events", "vi");
+    const aliasCurrent = (aliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(aliasHtml).toContain('aria-label="Mục con trong phân hệ"');
+    expect(aliasCurrent).toHaveLength(1);
+    expect(aliasCurrent[0]).toContain('href="/macro?tab=calendar"');
+  });
+
+  it("CommandBar resolves portfolio and model-lab subtabs with aria-current=page", async () => {
+    const shadowHtml = await renderCommandBarAt("/portfolio?tab=shadow", "en");
+    const shadowCurrent = (shadowHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(shadowCurrent).toHaveLength(1);
+    expect(shadowCurrent[0]).toContain('href="/portfolio?tab=shadow"');
+
+    const journalAliasHtml = await renderCommandBarAt("/portfolio?tab=journal", "en");
+    const journalCurrent = (journalAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(journalCurrent).toHaveLength(1);
+    expect(journalCurrent[0]).toContain('href="/portfolio?tab=backtest"');
+
+    const labHtml = await renderCommandBarAt("/model-lab?tab=validation", "en");
+    const labCurrent = (labHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(labCurrent).toHaveLength(1);
+    expect(labCurrent[0]).toContain('href="/model-lab?tab=validation"');
   });
 });
