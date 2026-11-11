@@ -42,7 +42,7 @@ export function StatusBar({
   return (
     <footer
       className={cn(
-        "glass-surface backdrop-blur-md flex items-center gap-1.5 sm:gap-3 h-6 px-2.5 rounded-md shrink-0 select-none text-[11px] text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
+        "flex items-center gap-1.5 sm:gap-3 h-6 px-2.5 border-t border-border/60 bg-background shrink-0 select-none text-[11px] text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
         className
       )}
     >
@@ -50,7 +50,7 @@ export function StatusBar({
       <div className="flex items-center gap-1.5 shrink-0">
         <div
           className={cn(
-            "w-2 h-2 rounded-full",
+            "w-1.5 h-1.5 rounded-full",
             isConnected ? "bg-bull" : "bg-bear"
           )}
         />

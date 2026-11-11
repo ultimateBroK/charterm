@@ -91,7 +91,7 @@ export function SettingsSheet({
           )}
         </SheetTrigger>
       )}
-      <SheetContent className="glass-elevated overflow-y-auto p-3.5 sm:p-4 rounded-2xl w-full sm:max-w-[340px]">
+      <SheetContent className="overflow-y-auto overscroll-contain p-3.5 sm:p-4 w-full sm:max-w-[340px] pb-[max(1rem,env(safe-area-inset-bottom))]">
         <SheetHeader className="px-1 pt-1">
           <SheetTitle className="text-base">{t.settings.title}</SheetTitle>
           <SheetDescription className="text-xs">{t.settings.description}</SheetDescription>
@@ -104,7 +104,7 @@ export function SettingsSheet({
               {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}
             </span>
             <span className="inline-flex items-center gap-1 text-[10px] text-bull font-medium font-mono">
-              <span className="size-1.5 rounded-full bg-bull animate-ping" />
+              <span className="size-1.5 rounded-full bg-bull" />
               LIVE
             </span>
           </div>

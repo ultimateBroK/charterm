@@ -21,7 +21,7 @@ export function RailNav({ className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "glass-surface backdrop-blur-md flex flex-col items-center gap-1 w-11 sm:w-12 py-1.5 rounded-xl shrink-0 select-none z-20",
+        "flex flex-col items-center w-10 py-0.5 border-r border-border/60 bg-background shrink-0 select-none z-20",
         className
       )}
     >
@@ -40,21 +40,18 @@ export function RailNav({ className }: RailNavProps) {
             to={hub.href as any}
             title={isVi ? hub.labelVi : hub.labelEn}
             className={cn(
-              "relative flex flex-col items-center justify-center w-9 sm:w-10 h-8.5 sm:h-9 rounded-md text-muted-foreground transition-colors hover:text-foreground",
-              isActive ? "text-primary font-semibold" : "hover:bg-accent/40"
+              "relative flex items-center justify-center w-10 h-9 text-muted-foreground transition-colors hover:text-foreground",
+              isActive ? "text-primary" : "hover:bg-accent/30"
             )}
           >
             {isActive && (
               <motion.span
                 layoutId="rail-nav-active-pill"
-                className="absolute inset-0 rounded-md bg-primary/12 border border-primary/25 shadow-xs -z-0"
+                className="absolute left-0 inset-y-1.5 w-0.5 bg-primary"
                 transition={SPRING_SNAPPY}
               />
             )}
-            <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 relative z-10" />
-            <span className="text-[8.5px] sm:text-[9px] font-medium tracking-tight mt-0.5 leading-none relative z-10">
-              {isVi ? hub.labelVi : hub.labelEn}
-            </span>
+            <Icon className="size-[18px] relative z-10" />
 
           </Link>
         );
@@ -72,7 +69,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "glass-surface backdrop-blur-md md:hidden flex items-center justify-around min-h-11 w-full px-1 pb-[env(safe-area-inset-bottom,0px)] rounded-xl shrink-0 select-none z-20 shadow-[var(--glass-shadow)]",
+        "md:hidden flex items-center justify-around w-full px-1 pb-[env(safe-area-inset-bottom,0px)] border-t border-border/60 bg-background shrink-0 select-none z-20",
         className
       )}
     >
@@ -89,14 +86,14 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             to={hub.href as any}
             title={isVi ? hub.labelVi : hub.labelEn}
             className={cn(
-              "relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground transition-colors hover:text-foreground",
+              "relative flex flex-col items-center justify-center flex-1 h-11 touch-manipulation text-muted-foreground transition-colors hover:text-foreground",
               isActive ? "text-primary font-bold" : ""
             )}
           >
             {isActive && (
               <motion.span
                 layoutId="mobile-nav-active-pill"
-                className="absolute inset-0 rounded-md bg-primary/15 border border-primary/30 shadow-xs -z-0"
+                className="absolute top-0 inset-x-3 h-0.5 bg-primary"
                 transition={SPRING_SNAPPY}
               />
             )}
@@ -113,7 +110,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
         type="button"
         onClick={onOpenSettings}
         title={isVi ? "Cài đặt hệ thống" : "System Settings"}
-        className="relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        className="relative flex flex-col items-center justify-center flex-1 h-11 touch-manipulation text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
       >
         <div className="relative">
           <Settings2Icon className="w-4 h-4" />

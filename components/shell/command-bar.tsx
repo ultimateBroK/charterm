@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
-import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
 export type SubtabItem = {
   id: string;
@@ -195,11 +194,9 @@ export function CommandBar({
   };
 
   return (
-    <LiquidGlass
-      component="header"
-      variant="hud"
+    <header
       className={cn(
-        "flex items-center gap-2 h-10 px-2.5 sm:px-3 rounded-xl shrink-0 select-none z-20 transition-colors duration-200",
+        "flex items-center gap-2 h-9 px-2.5 border-b border-border/60 bg-background shrink-0 select-none z-20",
         className
       )}
     >
@@ -214,8 +211,8 @@ export function CommandBar({
             className="shrink-0 inline-flex items-center gap-2 min-h-7 px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
             title={`${brand.name} · Terminal`}
           >
-            <ProductLogo markClassName="size-5" showName={false} />
-            <span className="font-semibold text-[13px] tracking-tight hidden sm:inline">
+            <ProductLogo markClassName="size-[18px]" showName={false} />
+            <span className="font-semibold text-xs tracking-tight hidden sm:inline">
               {brand.name}
             </span>
           </NavAnchor>
@@ -233,14 +230,14 @@ export function CommandBar({
           {hasSubtabs ? (
             <NavAnchor
               to={currentHubInfo.rootHref}
-              className="hidden md:inline-flex items-center min-h-7 px-1 rounded-md text-[12.5px] font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+              className="hidden md:inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
             >
               {currentHubInfo.label}
             </NavAnchor>
           ) : isChatHub ? (
             <NavAnchor
               to="/chat"
-              className="hidden sm:inline-flex items-center min-h-7 px-1 rounded-md text-[12.5px] font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+              className="hidden sm:inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
             >
               {currentHubInfo.label}
             </NavAnchor>
@@ -248,7 +245,7 @@ export function CommandBar({
             <NavAnchor
               to={currentHubInfo.rootHref}
               current
-              className="inline-flex items-center min-h-7 px-1 rounded-md text-[12.5px] font-semibold tracking-tight text-foreground whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+              className="inline-flex items-center min-h-7 px-1 rounded-md text-xs font-semibold tracking-tight text-foreground whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
             >
               {currentHubInfo.label}
             </NavAnchor>
@@ -383,6 +380,6 @@ export function CommandBar({
           }
         />
       </div>
-    </LiquidGlass>
+    </header>
   );
 }

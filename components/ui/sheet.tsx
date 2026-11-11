@@ -36,7 +36,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 backdrop-blur-[4px] duration-300 ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/50 duration-200 ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -63,11 +63,11 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "glass-elevated fixed z-50 flex flex-col gap-4 shadow-[var(--glass-shadow-elevated)] transform-gpu transition-all data-[state=open]:duration-[240ms] data-[state=open]:ease-[var(--ease-standard)] data-[state=closed]:duration-[180ms] data-[state=closed]:ease-[var(--ease-exit)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:pointer-events-none",
+          "bg-popover text-popover-foreground fixed z-50 flex flex-col gap-4 will-change-transform transform-gpu transition-transform data-[state=open]:duration-[200ms] data-[state=open]:ease-[var(--ease-standard)] data-[state=closed]:duration-[150ms] data-[state=closed]:ease-[var(--ease-exit)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:pointer-events-none",
           side === "right" &&
-            "inset-y-0 right-0 m-2 h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-md rounded-2xl border border-border/20 shadow-[var(--glass-shadow-elevated)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right data-[state=open]:duration-[240ms] data-[state=closed]:duration-[180ms] sm:w-full sm:max-w-md",
+            "inset-y-0 right-0 h-dvh w-full max-w-md border-l border-border/60 sm:m-2 sm:h-[calc(100dvh-1rem)] sm:rounded-xl sm:border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right data-[state=open]:duration-[200ms] data-[state=closed]:duration-[150ms]",
           side === "left" &&
-            "inset-y-0 left-0 m-2 h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-xs rounded-2xl border border-border/20 shadow-[var(--glass-shadow-elevated)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left data-[state=open]:duration-[240ms] data-[state=closed]:duration-[180ms] sm:w-72",
+            "inset-y-0 left-0 h-dvh w-[85vw] max-w-xs border-r border-border/60 sm:m-2 sm:h-[calc(100dvh-1rem)] sm:rounded-xl sm:border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left data-[state=open]:duration-[200ms] data-[state=closed]:duration-[150ms] sm:w-72",
           side === "top" &&
             "inset-x-0 top-0 h-auto border-b max-md:border-none max-md:m-2 max-md:rounded-3xl data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top data-[state=open]:duration-[240ms] data-[state=closed]:duration-[180ms]",
           side === "bottom" &&
