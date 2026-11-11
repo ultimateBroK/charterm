@@ -9,7 +9,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
-import { useDefaultLayout, usePanelRef } from "react-resizable-panels";
+import { useGroupRef, usePanelRef, type Layout, type LayoutChangedMeta } from "react-resizable-panels";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 const HistoryTradesTable = lazy(() =>
   import("@/components/mt5/history-trades-table").then((m) => ({ default: m.HistoryTradesTable }))
@@ -136,19 +136,8 @@ type Mt5AccountResponse = {
 };
 
 const PANEL_IDS = ["chart", "bottom"];
-
-// SSR-safe storage: server không có localStorage (TanStack Start SSR),
-// useDefaultLayout đọc ngay trong render → shim no-op trên server.
-const layoutStorage = {
-  getItem(key: string): string | null {
-    if (typeof window === "undefined") return null;
-    return window.localStorage.getItem(key);
-  },
-  setItem(key: string, value: string): void {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(key, value);
-  },
-};
+const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:${PANEL_IDS.join(":")}`;
+const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 68, bottom: 32 };
 
 const INSTRUMENT_CATEGORIES: Record<string, string> = {
   XAUUSD: "Metals",
@@ -260,51 +249,108 @@ export function TerminalCanvas({
     setSymbolSearch("");
   };
 
-  // P2 gate: layout persistence. react-resizable-panels owns the
-  // localStorage key ("react-resizable-panels:desk-terminal-layout") and only
-  // writes after real user drags/keyboard resizes.
-  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
-    id: "desk-terminal-layout",
-    panelIds: PANEL_IDS,
-    storage: layoutStorage,
-    onlySaveAfterUserInteractions: true,
-  });
-
+  // P2 gate: SSR-safe layout persistence without hydration mismatch.
+  // Always render DEFAULT_TERMINAL_LAYOUT ({ chart: 68, bottom: 32 }) on SSR & initial client hydration
+  // so Panel always mounts with flex-basis: 0px & flex-shrink: 1, then restore saved layout in useEffect.
+  const panelGroupRef = useGroupRef();
   const bottomPanelRef = usePanelRef();
   const [isChartMaximized, setIsChartMaximized] = useState(false);
   const [isTogglingMaximize, setIsTogglingMaximize] = useState(false);
+
+  const ensurePanelFlexBasisZero = useCallback(() => {
+    if (typeof document === "undefined") return;
+    for (const panelId of PANEL_IDS) {
+      const el = document.getElementById(panelId);
+      if (el && el.hasAttribute("data-panel")) {
+        if (el.style.flexBasis !== "0px" && el.style.flexBasis !== "0%") {
+          el.style.flexBasis = "0px";
+        }
+        if (el.style.flexShrink !== "1") {
+          el.style.flexShrink = "1";
+        }
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    ensurePanelFlexBasisZero();
+    try {
+      const raw = window.localStorage.getItem(TERMINAL_LAYOUT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof parsed.chart === "number" &&
+        typeof parsed.bottom === "number" &&
+        Number.isFinite(parsed.chart) &&
+        Number.isFinite(parsed.bottom)
+      ) {
+        panelGroupRef.current?.setLayout({
+          chart: parsed.chart,
+          bottom: parsed.bottom,
+        });
+      }
+    } catch {}
+  }, [ensurePanelFlexBasisZero, panelGroupRef]);
+
+  const onLayoutChanged = useCallback((layout: Layout, meta: LayoutChangedMeta) => {
+    if (!meta.isUserInteraction || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        TERMINAL_LAYOUT_STORAGE_KEY,
+        JSON.stringify(meta.requestedLayout ?? layout),
+      );
+    } catch {}
+  }, []);
 
   const [isPositionHudExpanded, setIsPositionHudExpanded] = useState(false);
 
   const handleOpenPositionsTab = () => {
     setActiveBottomTab("positions");
+    ensurePanelFlexBasisZero();
     const panel = bottomPanelRef.current;
-    if (panel && (isChartMaximized || panel.isCollapsed())) {
-      setIsTogglingMaximize(true);
-      panel.expand();
-      setIsChartMaximized(false);
-      setTimeout(() => {
-        setIsTogglingMaximize(false);
-        window.dispatchEvent(new Event("resize"));
-      }, 260);
+    if (panel) {
+      const size = panel.getSize();
+      if (isChartMaximized || panel.isCollapsed() || size.inPixels <= 36 || size.asPercentage <= 6) {
+        setIsTogglingMaximize(true);
+        panel.expand();
+        if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
+          panel.resize("32%");
+        }
+        setIsChartMaximized(false);
+        setTimeout(() => {
+          setIsTogglingMaximize(false);
+          window.dispatchEvent(new Event("resize"));
+        }, 260);
+      }
     }
   };
   const toggleMaximizeChart = useCallback(() => {
     const panel = bottomPanelRef.current;
     if (!panel) return;
+    ensurePanelFlexBasisZero();
     setIsTogglingMaximize(true);
-    if (isChartMaximized || panel.isCollapsed()) {
+    const size = panel.getSize();
+    const isCurrentlyCollapsed = isChartMaximized || panel.isCollapsed() || size.inPixels <= 36 || size.asPercentage <= 6;
+    if (isCurrentlyCollapsed) {
       panel.expand();
+      if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
+        panel.resize("32%");
+      }
       setIsChartMaximized(false);
     } else {
       panel.collapse();
+      if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
+        panel.resize("32px");
+      }
       setIsChartMaximized(true);
     }
     setTimeout(() => {
       setIsTogglingMaximize(false);
       window.dispatchEvent(new Event("resize"));
     }, 260);
-  }, [isChartMaximized]);
+  }, [isChartMaximized, ensurePanelFlexBasisZero]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -747,8 +793,10 @@ export function TerminalCanvas({
     >
       <ResizablePanelGroup
         orientation="vertical"
+        id="desk-terminal-layout"
         className="h-full w-full"
-        defaultLayout={defaultLayout}
+        groupRef={panelGroupRef}
+        defaultLayout={DEFAULT_TERMINAL_LAYOUT}
         onLayoutChanged={onLayoutChanged}
       >
         {/* TẦNG 1: TRADING CHART (>= 58%) */}
@@ -763,7 +811,7 @@ export function TerminalCanvas({
         >
           {/* Header Bar: Symbol, Timeframe & Controls */}
           <div className="flex items-center justify-between px-2 sm:px-2.5 py-0.5 min-h-[32px] border-b border-border/40 shrink-0 bg-card/20 backdrop-blur-xs">
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-x-auto scrollbar-none py-0.5">
               {/* Interactive Symbol Quick Selector Popover */}
               <Popover
                 open={symbolPopoverOpen}
@@ -775,7 +823,7 @@ export function TerminalCanvas({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-7 rounded-md border border-border/50 bg-muted/30 text-xs font-mono hover:bg-muted/60 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-9 sm:h-7 rounded-md border border-border/50 bg-muted/30 text-xs font-mono hover:bg-muted/60 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
                     title="Đổi cặp giao dịch"
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -879,7 +927,7 @@ export function TerminalCanvas({
                   <button
                     type="button"
                     onClick={() => setTfPopoverOpen((prev) => !prev)}
-                    className="sm:hidden inline-flex items-center gap-1 py-0.5 px-1.5 h-7 rounded-md border border-border/60 bg-muted/40 text-[10.5px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
+                    className="sm:hidden inline-flex items-center gap-1 py-0.5 px-1.5 h-9 sm:h-7 rounded-md border border-border/60 bg-muted/40 text-[10.5px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
                     title={isVi ? "Đổi khung thời gian (Rê chuột hoặc click)" : "Change timeframe (Hover or click)"}
                   >
                     <span className="text-foreground font-semibold uppercase">{timeframe}</span>
@@ -995,7 +1043,7 @@ export function TerminalCanvas({
                 type="button"
                 onClick={toggleMaximizeChart}
                 className={cn(
-                  "hidden sm:inline-flex items-center justify-center size-7 rounded-md border transition-all duration-150 cursor-pointer shrink-0 active:scale-95",
+                  "inline-flex items-center justify-center size-7 rounded-md border transition-all duration-150 cursor-pointer shrink-0 active:scale-95",
                   isChartMaximized
                     ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20 shadow-xs"
                     : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -1038,7 +1086,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-7 rounded-lg border border-border/70 bg-background/85 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none"
+                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/85 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none"
                     >
                       <span
                         className={cn(
@@ -1062,13 +1110,13 @@ export function TerminalCanvas({
                       >
                         {isProfit ? "+" : ""}${pos.profit.toFixed(2)}
                         {ptsFormatted && (
-                          <span className="ml-1 font-normal opacity-85">({ptsFormatted})</span>
+                          <span className="hidden sm:inline ml-1 font-normal opacity-85">({ptsFormatted})</span>
                         )}
                       </span>
                       <button
                         type="button"
                         onClick={handleOpenPositionsTab}
-                        className="ml-0.5 p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        className="ml-0.5 p-1.5 -m-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                         title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                       >
                         <ExternalLinkIcon className="size-3" />
@@ -1232,24 +1280,17 @@ export function TerminalCanvas({
           defaultSize="32%"
           minSize="15%"
           collapsible={true}
-          collapsedSize="0%"
+          collapsedSize="32px"
           panelRef={bottomPanelRef}
           onResize={(size) => {
-            setIsChartMaximized(size.asPercentage <= 2);
+            setIsChartMaximized(size.inPixels <= 36 || size.asPercentage <= 4);
           }}
           className={cn(
             "flex flex-col min-h-0 bg-background/40 overflow-hidden",
             isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
           )}
         >
-          <motion.div
-            animate={{
-              opacity: isChartMaximized ? 0 : 1,
-              y: isChartMaximized ? 12 : 0,
-            }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col h-full w-full min-h-0"
-          >
+          <div className="flex flex-col h-full w-full min-h-0">
           {/* Unified Pro Dock Header (32px h-8) */}
           <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/40 shrink-0 h-8 bg-card/40 backdrop-blur-sm text-xs gap-2 select-none">
             {/* Left: Tab Switcher & Inline Metrics */}
@@ -1257,9 +1298,12 @@ export function TerminalCanvas({
               {/* Tab: Open Positions */}
               <button
                 type="button"
-                onClick={() => setActiveBottomTab("positions")}
+                onClick={() => {
+                  setActiveBottomTab("positions");
+                  if (isChartMaximized) toggleMaximizeChart();
+                }}
                 className={cn(
-                  "relative isolate flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
+                  "relative isolate flex items-center gap-1.5 px-2.5 py-1.5 sm:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "positions"
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -1282,9 +1326,12 @@ export function TerminalCanvas({
               {/* Tab: History Trades */}
               <button
                 type="button"
-                onClick={() => setActiveBottomTab("history")}
+                onClick={() => {
+                  setActiveBottomTab("history");
+                  if (isChartMaximized) toggleMaximizeChart();
+                }}
                 className={cn(
-                  "relative isolate flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
+                  "relative isolate flex items-center gap-1.5 px-2.5 py-1.5 sm:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "history"
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -1305,11 +1352,11 @@ export function TerminalCanvas({
               </button>
 
               {/* Vertical divider */}
-              <div className="h-3.5 w-px bg-border/60 shrink-0 mx-0.5" />
+              <div className="hidden sm:block h-3.5 w-px bg-border/60 shrink-0 mx-0.5" />
 
               {/* Live Inline Metrics according to active tab */}
               {activeBottomTab === "positions" ? (
-                <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
+                <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
                   <span>
                     {filteredDockPositions.length !== positions.length ? (
                       <span>
@@ -1337,7 +1384,7 @@ export function TerminalCanvas({
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
+                <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
                   <span>
                     {filteredDockHistory.length !== history.length ? (
                       <span>
@@ -1370,14 +1417,14 @@ export function TerminalCanvas({
             {/* Right: Search, Pop-out, Collapse/Expand */}
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               {/* Quick Search */}
-              <div className="relative flex items-center">
+              <div className="relative hidden sm:flex items-center">
                 <SearchIcon className="absolute left-2 size-3 text-muted-foreground pointer-events-none" />
                 <input
                   type="text"
                   placeholder={locale === "vi" ? "Lọc mã / ticket..." : "Search..."}
                   value={dockSearchTerm}
                   onChange={(e) => setDockSearchTerm(e.target.value)}
-                  className="w-28 sm:w-40 h-6.5 text-[11px] rounded-md border border-border/50 bg-muted/30 pl-6 pr-5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
+                  className="w-32 sm:w-40 h-9 sm:h-6.5 text-[11px] rounded-md border border-border/50 bg-muted/30 pl-6 pr-5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
                 />
                 {dockSearchTerm && (
                   <button
@@ -1415,7 +1462,7 @@ export function TerminalCanvas({
             </div>
           </div>
           {/* Tab Content with Localized Scroll / Flattened Container */}
-          {activeBottomTab === "positions" && (
+          {!isChartMaximized && activeBottomTab === "positions" && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <OpenPositionsTable
                 positions={positions}
@@ -1427,7 +1474,7 @@ export function TerminalCanvas({
             </div>
           )}
 
-          {activeBottomTab === "history" && (
+          {!isChartMaximized && activeBottomTab === "history" && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <Suspense
                 fallback={
@@ -1447,7 +1494,7 @@ export function TerminalCanvas({
               </Suspense>
             </div>
           )}
-          </motion.div>
+          </div>
         </ResizablePanel>
       </ResizablePanelGroup>
       <ChartSettingsDialog

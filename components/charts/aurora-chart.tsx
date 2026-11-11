@@ -384,7 +384,9 @@ export function AuroraChart({
       if (bgCtx) {
         bgCtx.save();
         bgCtx.scale(dpr, dpr);
-        bgCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        bgCtx.clearRect(0, 0, clearW, clearH);
 
         const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
         const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
@@ -409,7 +411,9 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        ctx.clearRect(0, 0, clearW, clearH);
 
         // Fallback candles if WebGL2 is unavailable
         if (!isWebGLSupported || !glPipeline) {
@@ -478,7 +482,9 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        ctx.clearRect(0, 0, clearW, clearH);
 
         const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
         const lastPrice = lastCandle ? lastCandle.close : null;
@@ -519,7 +525,9 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        ctx.clearRect(0, 0, clearW, clearH);
         hudControllerRef.current.render(ctx, vp, theme, layout.times);
         ctx.restore();
       }
@@ -1046,11 +1054,25 @@ export function AuroraChart({
 
         dimensionsRef.current = { width: w, height: h };
 
+        const currentMainPlotH = getMainPlotHeight(h);
+
+        // Synchronously update viewport dimensions so immediate drawFrame renders with correct coordinates
+        if (viewportRef.current) {
+          viewportRef.current = {
+            ...viewportRef.current,
+            dimensions: {
+              ...viewportRef.current.dimensions,
+              width: w,
+              height: h,
+              plotWidth: Math.max(10, w - priceScaleWidth),
+              plotHeight: Math.max(10, currentMainPlotH),
+            },
+          };
+        }
+
         if (kinematicsRef.current) {
           kinematicsRef.current.setDimensions(w, h, dpr, priceScaleWidth, timeScaleHeight);
         }
-
-        const currentMainPlotH = getMainPlotHeight(h);
 
         // Update 2D Canvas resolutions
         const setupCanvas = (c: HTMLCanvasElement | null) => {

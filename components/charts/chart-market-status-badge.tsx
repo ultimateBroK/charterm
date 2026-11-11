@@ -76,7 +76,7 @@ export function ChartMarketStatusBadge({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 select-none",
+            "inline-flex items-center gap-1.5 px-2 py-0.5 h-9 sm:h-7 rounded-md border text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 select-none",
             status.status === "open"
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
               : status.status === "weekend_closed"
@@ -101,27 +101,27 @@ export function ChartMarketStatusBadge({
           {status.status === "open" ? (
             <>
               <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
+              <span className="hidden sm:inline">{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
             </>
           ) : status.status === "weekend_closed" ? (
             <>
               <MoonIcon className="size-3 text-rose-400 shrink-0" />
-              <span>{isVi ? "Nghỉ Cuối Tuần" : "Weekend Break"}</span>
+              <span className="hidden sm:inline">{isVi ? "Nghỉ Cuối Tuần" : "Weekend Break"}</span>
             </>
           ) : status.status === "daily_break" ? (
             <>
               <ClockIcon className="size-3 text-amber-400 shrink-0" />
-              <span>{isVi ? "Bảo Trì Giữa Ngày" : "Daily Break"}</span>
+              <span className="hidden sm:inline">{isVi ? "Bảo Trì Giữa Ngày" : "Daily Break"}</span>
             </>
           ) : status.status === "holiday_closed" ? (
             <>
               <CalendarIcon className="size-3 text-purple-400 shrink-0" />
-              <span>{isVi ? "Nghỉ Lễ Sàn" : "Holiday Halt"}</span>
+              <span className="hidden sm:inline">{isVi ? "Nghỉ Lễ Sàn" : "Holiday Halt"}</span>
             </>
           ) : (
             <>
               <ClockIcon className="size-3 text-muted-foreground shrink-0" />
-              <span>{isVi ? "Ngoài Phiên" : "Off-hours"}</span>
+              <span className="hidden sm:inline">{isVi ? "Ngoài Phiên" : "Off-hours"}</span>
             </>
           )}
         </button>

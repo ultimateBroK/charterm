@@ -73,7 +73,7 @@ export function ChartTemplateButton({
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            "inline-flex items-center gap-1.5 px-2 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground hover:bg-muted/70 hover:border-primary/40 transition-colors cursor-pointer shrink-0 active:scale-95",
+            "inline-flex items-center gap-1.5 px-2 h-9 sm:h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground hover:bg-muted/70 hover:border-primary/40 transition-colors cursor-pointer shrink-0 active:scale-95",
             open && "border-primary/50 bg-muted/70 text-primary",
             className
           )}
@@ -85,7 +85,7 @@ export function ChartTemplateButton({
           aria-label={isVi ? "Mẫu biểu đồ" : "Chart Template"}
         >
           {renderPresetIcon(activePreset, "size-3.5 shrink-0")}
-          <span className="font-semibold text-xs truncate max-w-[85px] sm:max-w-[100px]">
+          <span className="hidden sm:inline font-semibold text-xs truncate max-w-[100px]">
             {activeLabel}
           </span>
           <ChevronDownIcon
