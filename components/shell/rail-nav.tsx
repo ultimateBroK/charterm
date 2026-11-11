@@ -72,7 +72,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "glass-surface backdrop-blur-md md:hidden flex items-center justify-around h-10.5 w-full px-1 rounded-xl shrink-0 select-none z-20 shadow-[var(--glass-shadow)]",
+        "glass-surface backdrop-blur-md md:hidden flex items-center justify-around min-h-11 w-full px-1 pb-[env(safe-area-inset-bottom,0px)] rounded-xl shrink-0 select-none z-20 shadow-[var(--glass-shadow)]",
         className
       )}
     >

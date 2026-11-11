@@ -114,7 +114,7 @@ const WIN_LOSS_CONFIG = {
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border/40 rounded-2xl p-5 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-border/80 relative overflow-hidden";
+  "glass-surface backdrop-blur-xl border border-border/40 rounded-2xl p-3.5 sm:p-4 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-border/80 relative overflow-hidden";
 
 function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -608,7 +608,7 @@ export function TradingOverviewCard({
 
 
   return (
-    <div className="space-y-4 text-foreground font-sans selection:bg-bull/20">
+    <div className="space-y-2.5 text-foreground font-sans selection:bg-bull/20">
       {/* Section 1: Top 4 compact KPI bento tiles */}
       <OverviewKpiBento data={data} />
 
@@ -617,7 +617,7 @@ export function TradingOverviewCard({
 
       {/* Section 3: Daily net cumulative P&L */}
       <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 relative z-10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 relative z-10">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs" />
             <h3 className="text-base font-bold text-foreground">Daily Net Cumulative P&L</h3>

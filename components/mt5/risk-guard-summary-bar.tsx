@@ -87,14 +87,14 @@ export function RiskGuardSummaryBar({
   const hasTarget = (risk.profitTarget.targetAmount ?? 0) > 0;
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <div className="glass-surface border border-border/40 rounded-2xl p-3.5 sm:p-4 shadow-xs transition-all hover:glass-accent-ring">
-        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
+    <div className={cn("space-y-2", className)}>
+      <div className="glass-surface border border-border/40 rounded-2xl p-2.5 sm:p-3 shadow-xs transition-all hover:glass-accent-ring">
+        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5">
           {/* 1. Prop Model Badge & Safety Status */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <div
               className={cn(
-                "size-10 rounded-xl flex items-center justify-center shrink-0 border transition-transform shadow-xs",
+                "size-9 rounded-xl flex items-center justify-center shrink-0 border transition-transform shadow-xs",
                 risk.overallStatus === "safe"
                   ? "bg-bull/10 text-bull border-bull/25"
                   : risk.overallStatus === "breached"
@@ -103,11 +103,11 @@ export function RiskGuardSummaryBar({
               )}
             >
               {risk.overallStatus === "safe" ? (
-                <ShieldCheckIcon className="size-5" />
+                <ShieldCheckIcon className="size-4" />
               ) : risk.overallStatus === "breached" ? (
-                <ShieldAlertIcon className="size-5" />
+                <ShieldAlertIcon className="size-4" />
               ) : (
-                <AlertTriangleIcon className="size-5" />
+                <AlertTriangleIcon className="size-4" />
               )}
             </div>
 
@@ -137,10 +137,10 @@ export function RiskGuardSummaryBar({
           </div>
 
           {/* 2. Key Drawdown Progress Bars (Daily DD, Max DD, Target) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
             {/* Daily Drawdown */}
-            <div className="glass-inset rounded-xl p-2.5 flex flex-col justify-between">
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
+            <div className="glass-inset rounded-xl p-2 flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[11px] mb-1">
                 <span className="text-muted-foreground font-medium">
                   {isVi ? "Lỗ trong ngày" : "Daily Drawdown"}
                 </span>
@@ -155,15 +155,15 @@ export function RiskGuardSummaryBar({
                   style={{ width: `${dailyUsedPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1.5">
+              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1">
                 <span>{isVi ? "Buffer còn:" : "Buffer:"} <strong className="text-foreground">{formatCurrency(risk.daily.bufferRemaining)}</strong></span>
                 <span>{dailyUsedPercent.toFixed(0)}% {isVi ? "chạm" : "used"}</span>
               </div>
             </div>
 
             {/* Max / Overall Drawdown */}
-            <div className="glass-inset rounded-xl p-2.5 flex flex-col justify-between">
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
+            <div className="glass-inset rounded-xl p-2 flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[11px] mb-1">
                 <span className="text-muted-foreground font-medium">
                   {isVi ? "Lỗ tối đa (Max DD)" : "Max Drawdown"}
                 </span>
@@ -178,15 +178,15 @@ export function RiskGuardSummaryBar({
                   style={{ width: `${maxDdUsedPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1.5">
+              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1">
                 <span>{isVi ? "Khoảng cách:" : "Distance:"} <strong className="text-foreground">{formatCurrency(risk.maxDrawdown.bufferRemaining)}</strong></span>
                 <span>{maxDdUsedPercent.toFixed(0)}% {isVi ? "chạm" : "used"}</span>
               </div>
             </div>
 
             {/* Profit Target (or Trading Days if funded/no target) */}
-            <div className="glass-inset rounded-xl p-2.5 flex flex-col justify-between">
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
+            <div className="glass-inset rounded-xl p-2 flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[11px] mb-1">
                 <span className="text-muted-foreground font-medium flex items-center gap-1">
                   <TargetIcon className="size-3 text-primary" />
                   {isVi ? "Mục tiêu lãi" : "Profit Target"}
@@ -206,7 +206,7 @@ export function RiskGuardSummaryBar({
                   style={{ width: `${hasTarget ? targetProgress : 100}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1.5">
+              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1">
                 <span>
                   {hasTarget
                     ? (isVi ? `Còn thiếu: ${formatCurrency(risk.profitTarget.remainingAmount)}` : `Remaining: ${formatCurrency(risk.profitTarget.remainingAmount)}`)
@@ -226,7 +226,7 @@ export function RiskGuardSummaryBar({
               variant="ghost"
               size="sm"
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="h-8.5 px-2.5 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 gap-1 cursor-pointer"
+              className="h-8 px-2.5 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 gap-1 cursor-pointer"
               title={isVi ? (isExpanded ? "Thu gọn bảng luật" : "Mở rộng nhanh luật quỹ") : (isExpanded ? "Collapse rules" : "Expand rules")}
             >
               <span className="hidden sm:inline">{isExpanded ? (isVi ? "Thu gọn" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}</span>
@@ -239,7 +239,7 @@ export function RiskGuardSummaryBar({
                 variant="outline"
                 size="sm"
                 onClick={onNavigateToRules}
-                className="h-8.5 px-3 rounded-xl text-xs font-semibold gap-1.5 bg-background/60 hover:bg-accent/60 border-border/40 hover:glass-accent-ring text-foreground cursor-pointer shadow-2xs group"
+                className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 bg-background/60 hover:bg-accent/60 border-border/40 hover:glass-accent-ring text-foreground cursor-pointer shadow-2xs group"
               >
                 <span>{isVi ? "Chi tiết luật quỹ & Drawdown" : "Rules & Risk Details"}</span>
                 <ArrowRightIcon className="size-3 text-primary transition-transform group-hover:translate-x-0.5" />

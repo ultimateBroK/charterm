@@ -136,7 +136,7 @@ export function TradingTable<T>({
                   key={col.id}
                   className={cn(
                     "select-none font-mono font-medium text-muted-foreground",
-                    isTerminal ? "h-6 px-2 py-0 text-[10px]" : "h-8 px-3 py-1.5 text-[11px]",
+                    isTerminal ? "h-6 px-2 py-0 text-[10px]" : "h-7.5 px-2.5 py-1 text-[11px]",
                     col.sortable && "cursor-pointer hover:text-foreground transition-colors",
                     alignClass,
                     col.headerClassName,
@@ -222,7 +222,7 @@ export function TradingTable<T>({
                         key={col.id}
                         className={cn(
                           "font-mono tabular-nums",
-                          isTerminal ? "py-1 px-2 text-xs" : "py-2 px-3 text-xs",
+                          isTerminal ? "py-1 px-2 text-xs" : "py-1.5 px-2.5 text-xs",
                           alignClass,
                           col.className,
                         )}

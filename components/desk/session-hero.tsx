@@ -190,12 +190,12 @@ export function SessionHero({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12",
+        "grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12",
         className,
       )}
     >
       {/* Block A: Realtime Clock & Market Status (4 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-4 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-5 lg:col-span-4">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-3 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-3.5 lg:col-span-4">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -221,9 +221,9 @@ export function SessionHero({ className }: { className?: string }) {
             </Badge>
           </div>
 
-          <div className="mt-3 flex items-baseline justify-between">
+          <div className="mt-2 flex items-baseline justify-between">
             <div>
-              <span className="font-mono text-3xl font-black tracking-tight text-foreground tabular-nums sm:text-4xl">
+              <span className="font-mono text-2xl font-black tracking-tight text-foreground tabular-nums sm:text-3xl">
                 {pair.utc7}
               </span>
               <span className="ml-2 font-mono text-xs font-bold text-primary">
@@ -231,7 +231,7 @@ export function SessionHero({ className }: { className?: string }) {
               </span>
             </div>
             <div className="text-right">
-              <span className="font-mono text-sm font-semibold text-muted-foreground tabular-nums">
+              <span className="font-mono text-xs sm:text-sm font-semibold text-muted-foreground tabular-nums">
                 {pair.utc}
               </span>
               <span className="ml-1 font-mono text-[10px] text-muted-foreground/70">
@@ -241,7 +241,7 @@ export function SessionHero({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div className="mt-4 border-t border-border/30 pt-3">
+        <div className="mt-2 border-t border-border/30 pt-2">
           <div className="flex items-center justify-between text-[11px]">
             <span className="text-muted-foreground flex items-center gap-1">
               <GlobeIcon className="size-3 text-muted-foreground" />
@@ -260,7 +260,7 @@ export function SessionHero({ className }: { className?: string }) {
             </span>
           </div>
 
-          <div className="mt-1 text-[11px] font-mono text-muted-foreground/80">
+          <div className="mt-0.5 text-[11px] font-mono text-muted-foreground/80">
             {isClosedBool
               ? isVi
                 ? "Mở cửa lại lúc 04:00 Thứ 2 (UTC+7)"
@@ -277,7 +277,7 @@ export function SessionHero({ className }: { className?: string }) {
       </div>
 
       {/* Block B: ICT Smart Money & Killzone (5 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-4 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-5 lg:col-span-5">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-3 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-3.5 lg:col-span-5">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -301,21 +301,21 @@ export function SessionHero({ className }: { className?: string }) {
             </Badge>
           </div>
 
-          <div className="mt-2.5">
-            <h2 className="text-lg font-black tracking-tight text-foreground sm:text-xl">
+          <div className="mt-1.5">
+            <h2 className="text-base font-black tracking-tight text-foreground sm:text-lg">
               {activeKillzones.length > 0
                 ? activeKillzones.map((k) => k.label).join(" + ")
                 : isVi
                   ? "Ngoài Khung Giờ Killzone"
                   : "Outside Algorithmic Killzone"}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground line-clamp-2">
               {kzGuidance}
             </p>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-3 text-[11px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2 text-[11px]">
           <div className="flex items-center gap-1.5 font-mono">
             <TargetIcon className="size-3 text-info" />
             <span className="font-semibold text-info">
@@ -340,7 +340,7 @@ export function SessionHero({ className }: { className?: string }) {
       </div>
 
       {/* Block C: London - New York Overlap (3 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-4 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-5 lg:col-span-3">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-3 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-3.5 lg:col-span-3">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -365,17 +365,17 @@ export function SessionHero({ className }: { className?: string }) {
             </Badge>
           </div>
 
-          <div className="mt-2.5">
-            <div className="font-mono text-base font-black text-foreground sm:text-lg">
+          <div className="mt-1.5">
+            <div className="font-mono text-sm font-black text-foreground sm:text-base">
               {overlapInfo.label}
             </div>
-            <div className="mt-1 text-xs text-muted-foreground">
+            <div className="mt-0.5 text-xs text-muted-foreground">
               {overlapInfo.sub}
             </div>
           </div>
         </div>
 
-        <div className="mt-4 border-t border-border/30 pt-3">
+        <div className="mt-2 border-t border-border/30 pt-2">
           <p className="text-[11px] leading-tight text-muted-foreground/85">
             {isVi
               ? "Vùng thanh khoản cao nhất 24h, spread tiệm cận 0 pip."

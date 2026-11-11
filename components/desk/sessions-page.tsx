@@ -40,7 +40,9 @@ export function SessionsPage({
   refreshKey?: number;
 } = {}) {
   const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const [focusSymbol, setFocusSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
+  const [sectionMode, setSectionMode] = useState<"radar" | "schedule" | "all">("radar");
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>(`/api/desk/session?symbol=${encodeURIComponent(focusSymbol)}`);
 
@@ -133,61 +135,110 @@ export function SessionsPage({
           className="min-h-48"
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <SessionHero />
 
-          <MarketScheduleChart
-            initialSymbol={focusSymbol}
-            onSymbolChange={setFocusSymbol}
-          />
-          <DeskCard
-            flush
-            title={t.sessions.dayMapTitle}
-            description={t.sessions.dayMapDesc}
-          >
-            <SessionTimeline minuteOfDay={minuteOfDay} />
-          </DeskCard>
+          {/* High-Density Viewport Switcher: Keep 24h Radar & Killzones Above-the-Fold */}
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl glass-surface border border-border/40">
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+              {(
+                [
+                  {
+                    id: "radar",
+                    labelVi: "Bản Đồ 24h & ICT Killzones",
+                    labelEn: "24h Map & ICT Killzones",
+                  },
+                  {
+                    id: "schedule",
+                    labelVi: "Lịch Giao Dịch 7 Ngày & Nghỉ Lễ",
+                    labelEn: "7-Day Schedule & Holidays",
+                  },
+                  {
+                    id: "all",
+                    labelVi: "Hiện Tất Cả",
+                    labelEn: "Show All",
+                  },
+                ] as const
+              ).map((item) => {
+                const active = sectionMode === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSectionMode(item.id)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap border",
+                      active
+                        ? "bg-primary/15 text-primary border-primary/45 font-bold shadow-2xs"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                    )}
+                  >
+                    {isVi ? item.labelVi : item.labelEn}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="grid gap-3 lg:grid-cols-3">
-            <DeskCard
-              flush
-              title={t.sessions.sessionsCard}
-              description={t.sessions.sessionsCardDesc}
-            >
-              <SessionWindowList
-                windows={FOREX_SESSIONS}
-                minuteOfDay={minuteOfDay}
-                accent="emerald"
-              />
-            </DeskCard>
-
-            <DeskCard
-              flush
-              title={t.sessions.killzonesCard}
-              description={t.sessions.killzonesCardDesc}
-            >
-              <SessionWindowList
-                windows={ICT_KILLZONES}
-                minuteOfDay={minuteOfDay}
-                accent="amber"
-              />
-            </DeskCard>
-
-            <DeskCard
-              flush
-              title={t.sessions.silverBulletCard}
-              description={t.sessions.silverBulletDesc}
-            >
-              <SilverBulletList
-                windows={SILVER_BULLET_WINDOWS}
-                at={now ?? Date.now()}
-              />
-            </DeskCard>
+            <span className="hidden sm:inline text-[11px] font-mono text-muted-foreground shrink-0">
+              {t.sessions.footerNote}
+            </span>
           </div>
 
-          <p className="pt-0.5 text-center text-[10px] text-muted-foreground">
-            {t.sessions.footerNote}
-          </p>
+          {(sectionMode === "radar" || sectionMode === "all") && (
+            <>
+              <DeskCard
+                flush
+                title={t.sessions.dayMapTitle}
+                description={t.sessions.dayMapDesc}
+              >
+                <SessionTimeline minuteOfDay={minuteOfDay} />
+              </DeskCard>
+
+              <div className="grid gap-2.5 lg:grid-cols-3">
+                <DeskCard
+                  flush
+                  title={t.sessions.sessionsCard}
+                  description={t.sessions.sessionsCardDesc}
+                >
+                  <SessionWindowList
+                    windows={FOREX_SESSIONS}
+                    minuteOfDay={minuteOfDay}
+                    accent="emerald"
+                  />
+                </DeskCard>
+
+                <DeskCard
+                  flush
+                  title={t.sessions.killzonesCard}
+                  description={t.sessions.killzonesCardDesc}
+                >
+                  <SessionWindowList
+                    windows={ICT_KILLZONES}
+                    minuteOfDay={minuteOfDay}
+                    accent="amber"
+                  />
+                </DeskCard>
+
+                <DeskCard
+                  flush
+                  title={t.sessions.silverBulletCard}
+                  description={t.sessions.silverBulletDesc}
+                >
+                  <SilverBulletList
+                    windows={SILVER_BULLET_WINDOWS}
+                    at={now ?? Date.now()}
+                  />
+                </DeskCard>
+              </div>
+            </>
+          )}
+
+          {(sectionMode === "schedule" || sectionMode === "all") && (
+            <MarketScheduleChart
+              initialSymbol={focusSymbol}
+              onSymbolChange={setFocusSymbol}
+            />
+          )}
         </div>
       )}
     </div>

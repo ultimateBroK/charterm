@@ -876,3 +876,20 @@
   margin-left: 0.25rem;
   margin-right: 0.25rem;
 }
+
+/* Mobile readability: floor micro text at 12px on phones. */
+@media (max-width: 639px) {
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[10\.5px\],
+  .text-\[11px\] {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+
+/* Horizontal tab strips: fade the right edge so users see there is more to scroll. */
+.scrollbar-none.overflow-x-auto {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}

@@ -7,6 +7,7 @@ import { SPRING_SNAPPY } from "@/lib/motion";
 import {
   AlertTriangleIcon,
   Settings2Icon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { useI18n } from "@/lib/i18n";
@@ -55,6 +56,8 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
 
 type CommandBarProps = {
   onOpenCommandPalette?: () => void;
+  onOpenMobileCockpit?: () => void;
+  showMobileCockpitTrigger?: boolean;
   settings?: LabSettings;
   onSettingsChange?: (next: LabSettings) => void;
   settingsOpen?: boolean;
@@ -64,6 +67,8 @@ type CommandBarProps = {
 
 export function CommandBar({
   onOpenCommandPalette,
+  onOpenMobileCockpit,
+  showMobileCockpitTrigger = false,
   settings = DEFAULT_LAB_SETTINGS,
   onSettingsChange = () => {},
   settingsOpen,
@@ -148,45 +153,70 @@ export function CommandBar({
       <span className="w-px h-4 bg-border/60" />
 
       {/* Hub Name + Subtabs */}
-      <div className="flex items-center gap-1">
-        <span className="font-semibold text-xs tracking-tight text-foreground pr-1">
+      <div className="flex items-center gap-1 min-w-0 flex-1">
+        <span
+          className={cn(
+            "font-semibold text-xs tracking-tight text-foreground pr-1 shrink-0",
+            activeSubtabs.length > 1 && "hidden md:inline"
+          )}
+        >
           {currentHubInfo.label}
         </span>
 
-        {/* Dynamic Sub-tabs for the active hub */}
-        <div className="hidden md:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40">
-          {activeSubtabs.map((tab) => {
-            const active = isSubtabActive(tab);
-            return (
-              <Link
-                key={tab.id}
-                to={tab.href as any}
-                className={cn(
-                  "relative px-2.5 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer",
-                  active
-                    ? "text-primary font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                )}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="command-bar-subtab-active"
-                    className="absolute inset-0 bg-primary/12 border border-primary/30 rounded-md -z-0"
-                    transition={SPRING_SNAPPY}
-                  />
-                )}
-                <span className="relative z-10">{isVi ? tab.labelVi : tab.labelEn}</span>
-              </Link>
-            );
-          })}
-        </div>
+        {/* Dynamic Sub-tabs for the active hub (visible on mobile & desktop, horizontally scrollable) */}
+        {activeSubtabs.length > 0 && (
+          <div
+            className={cn(
+              "flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 overflow-x-auto scrollbar-none min-w-0",
+              activeSubtabs.length === 1 && "hidden md:flex"
+            )}
+          >
+            {activeSubtabs.map((tab) => {
+              const active = isSubtabActive(tab);
+              return (
+                <Link
+                  key={tab.id}
+                  to={tab.href as any}
+                  className={cn(
+                    "relative px-2 sm:px-2.5 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                    active
+                      ? "text-primary font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="command-bar-subtab-active"
+                      className="absolute inset-0 bg-primary/12 border border-primary/30 rounded-md -z-0"
+                      transition={SPRING_SNAPPY}
+                    />
+                  )}
+                  <span className="relative z-10">{isVi ? tab.labelVi : tab.labelEn}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
         {/* Portal target for Chat Workspace header controls */}
         <div id="chat-topbar-target" className="contents" />
       </div>
 
-      {/* Right Side: Hazard Banner + ⌘K + Copilot + Context Rail + Theme + Settings */}
-      <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+      {/* Right Side: Hazard Banner + ⌘K + Mobile Cockpit + Copilot + Theme + Settings */}
+      <div className="ml-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
+        {/* Mobile/Tablet Cockpit Drawer Trigger (< lg on Terminal) */}
+        {showMobileCockpitTrigger && onOpenMobileCockpit && (
+          <button
+            type="button"
+            onClick={onOpenMobileCockpit}
+            className="lg:hidden inline-flex items-center gap-1 py-0.5 px-2 rounded-md border border-primary/35 bg-primary/10 text-[10.5px] h-7 font-mono font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer shrink-0"
+            title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
+            aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
+          >
+            <ShieldCheckIcon className="size-3.5 shrink-0" />
+            <span className="hidden xs:inline">{isVi ? "Cockpit" : "Cockpit"}</span>
+          </button>
+        )}
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
         {upcomingHighImpact && (
           <div

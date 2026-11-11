@@ -156,13 +156,13 @@ export function Mt5Dashboard() {
   const isLiveConnected = source === "mt5-mcp" || source === "live";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Account KPI Cards */}
       <AccountSummaryCards account={account} history={history} positions={positions} />
 
       {/* Pro Sub-Navigation Segmented Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-xl surface-card">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="flex items-center justify-between gap-2 p-1 sm:p-1.5 rounded-xl surface-card">
+        <div className="flex items-center gap-1 flex-nowrap sm:flex-wrap min-w-0 flex-1 overflow-x-auto scrollbar-none">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },
             { id: "positions", label: locale === "vi" ? "Vị thế mở" : "Positions", count: positions.length, isLive: positions.length > 0, icon: LayersIcon },
@@ -178,18 +178,18 @@ export function Mt5Dashboard() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={cn(
-                  "flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all cursor-pointer select-none",
+                  "flex items-center gap-1.5 h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0",
                   isActive
                     ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
                     : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50"
                 )}
               >
-                <Icon className="size-4" />
+                <Icon className="size-3.5 sm:size-4 shrink-0" />
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
                   <span
                     className={cn(
-                      "px-2 py-0.5 rounded-full text-[11px] font-mono",
+                      "px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono",
                       isActive
                         ? "bg-primary/25 text-primary font-bold border border-primary/40"
                         : tab.isLive
@@ -205,7 +205,7 @@ export function Mt5Dashboard() {
           })}
         </div>
 
-        <div className="flex items-center gap-2 pr-1">
+        <div className="flex items-center gap-1.5 pr-1 shrink-0">
           {/* Live Streaming Indicator Pill Badge */}
           {isLiveConnected ? (
             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-bull/10 text-bull border border-bull/25">
@@ -279,7 +279,7 @@ export function Mt5Dashboard() {
       </div>
 
       {activeTab === "overview" && (
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           <RiskGuardSummaryBar
             account={account}
             history={history}

@@ -139,6 +139,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         id: "openPrice",
         header: m.openPrice,
         accessorKey: "openPrice",
+        headerClassName: isTerminal ? undefined : "hidden sm:table-cell",
+        className: isTerminal ? undefined : "hidden sm:table-cell",
         cell: (pos) => (
           <span className="font-mono text-muted-foreground text-[11px]">
             {pos.openPrice}
@@ -159,6 +161,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         id: "sl",
         header: m.sl,
         accessorKey: "sl",
+        headerClassName: isTerminal ? undefined : "hidden md:table-cell",
+        className: isTerminal ? undefined : "hidden md:table-cell",
         cell: (pos) => (
           <span className="font-mono text-bear/80 text-[11px]">
             {pos.sl > 0 ? pos.sl : "—"}
@@ -169,6 +173,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         id: "tp",
         header: m.tp,
         accessorKey: "tp",
+        headerClassName: isTerminal ? undefined : "hidden md:table-cell",
+        className: isTerminal ? undefined : "hidden md:table-cell",
         cell: (pos) => (
           <span className="font-mono text-bull/80 text-[11px]">
             {pos.tp > 0 ? pos.tp : "—"}
@@ -272,14 +278,14 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   }
 
   return (
-    <div className={cn("glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300", className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
+    <div className={cn("glass-surface rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300", className)}>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b glass-hairline">
         <div className="flex items-center gap-2.5">
-          <div className="glass-chip rounded-xl p-2 text-primary">
-            <LayersIcon className="size-5" />
+          <div className="glass-chip rounded-xl p-1.5 sm:p-2 text-primary">
+            <LayersIcon className="size-4 sm:size-5" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-foreground">
+            <h3 className="text-sm sm:text-base font-semibold text-foreground">
               {m.openPositionsTitle}
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -289,26 +295,26 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:flex-none">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <input
               type="text"
               placeholder={m.searchPlaceholder}
               value={effectiveSearchTerm}
               onChange={(e) => setInternalSearchTerm(e.target.value)}
-              className="glass-inset h-9 w-44 sm:w-56 rounded-xl pl-9 pr-3 text-xs text-foreground focus:outline-none focus:glass-accent-ring"
+              className="glass-inset h-8 w-full sm:w-52 rounded-xl pl-8 pr-3 text-xs text-foreground focus:outline-none focus:glass-accent-ring"
             />
           </div>
 
-          <div className="px-3 py-1.5 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/40">
+          <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/40 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
             <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
           </div>
         </div>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-2.5 overflow-x-auto">
         <TradingTable
           variant="surface"
           data={sortedPositions}

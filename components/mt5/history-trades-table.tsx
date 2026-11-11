@@ -375,47 +375,47 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   }
 
   return (
-    <div className={cn("space-y-6", className)}>
+    <div className={cn("space-y-3", className)}>
       <AccountGrowthChart history={history} account={account} />
 
-      <div className="glass-surface p-4 sm:p-5 rounded-2xl shadow-xs space-y-4 transition-all duration-300">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
-            <div className="glass-chip rounded-xl p-2.5 text-primary">
-              <HistoryIcon className="size-5" />
+      <div className="glass-surface p-3 sm:p-4 rounded-2xl shadow-xs space-y-3 transition-all duration-300">
+        <div className="grid grid-cols-3 gap-2">
+          <div className="glass-inset p-2.5 rounded-xl flex items-center gap-2.5">
+            <div className="hidden sm:flex glass-chip rounded-xl p-2 text-primary shrink-0">
+              <HistoryIcon className="size-4" />
             </div>
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="min-w-0">
+              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 {m.totalTrades}
               </div>
-              <div className="text-lg font-bold text-foreground">
+              <div className="text-sm sm:text-base font-bold text-foreground truncate">
                 {totalTrades} {isVi ? "lệnh" : "trades"}
               </div>
             </div>
           </div>
 
-          <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
-            <div className="glass-chip rounded-xl p-2.5 text-bull">
-              <AwardIcon className="size-5" />
+          <div className="glass-inset p-2.5 rounded-xl flex items-center gap-2.5">
+            <div className="hidden sm:flex glass-chip rounded-xl p-2 text-bull shrink-0">
+              <AwardIcon className="size-4" />
             </div>
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="min-w-0">
+              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 {m.winRate}
               </div>
-              <div className="text-lg font-bold text-bull">{winRate.toFixed(1)}%</div>
+              <div className="text-sm sm:text-base font-bold text-bull">{winRate.toFixed(1)}%</div>
             </div>
           </div>
 
-          <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
-            <div className="glass-chip rounded-xl p-2.5 border border-border/40">
-              <PnlDisplay value={totalProfit} showIcon size="md" />
+          <div className="glass-inset p-2.5 rounded-xl flex items-center gap-2.5">
+            <div className="hidden sm:flex glass-chip rounded-xl p-2 border border-border/40 shrink-0">
+              <PnlDisplay value={totalProfit} showIcon size="sm" />
             </div>
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="min-w-0">
+              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 {m.totalRealizedPnl}
               </div>
-              <div>
-                <PnlDisplay value={totalProfit} percent={totalProfitPct} size="md" />
+              <div className="truncate">
+                <PnlDisplay value={totalProfit} percent={totalProfitPct} size="sm" />
               </div>
             </div>
           </div>

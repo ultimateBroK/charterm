@@ -73,7 +73,7 @@ export function BentoStatCard({
       {...props}
     >
       {/* 1. Header (Icon, Title, Badge / Delta) */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex items-center gap-2 min-w-0">
           {Icon && (
             <div
@@ -85,7 +85,7 @@ export function BentoStatCard({
               <Icon className="size-3.5" />
             </div>
           )}
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground truncate">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground sm:truncate">
             {title}
           </span>
         </div>
@@ -104,12 +104,17 @@ export function BentoStatCard({
         ) : null}
       </div>
       {/* 2. Main Value & Right-side content (Sparkline / SubValue) */}
-      <div className="mt-2 flex items-baseline justify-between gap-2">
-        <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums truncate">
+      <div className={cn("mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", isCompact && "mt-1.5")}>
+        <div
+          className={cn(
+            "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums sm:truncate",
+            isCompact && "text-lg sm:text-2xl",
+          )}
+        >
           {value}
         </div>
         {sparkline ? (
-          <div className="h-8 w-24 shrink-0 overflow-hidden opacity-85 group-hover:opacity-100 transition-opacity">
+          <div className={cn("h-8 w-24 shrink-0 overflow-hidden opacity-85 group-hover:opacity-100 transition-opacity", isCompact && "h-6 w-20")}>
             {sparkline}
           </div>
         ) : subValue ? (
@@ -117,14 +122,14 @@ export function BentoStatCard({
         ) : null}
       </div>
       {progress && (
-        <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
+        <div className={cn("mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2", isCompact && "mt-1.5 pt-1.5")}>
           {progress}
         </div>
       )}
 
       {/* 4. Footer */}
       {footer && (
-        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono">
+        <div className={cn("mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
           {footer}
         </div>
       )}

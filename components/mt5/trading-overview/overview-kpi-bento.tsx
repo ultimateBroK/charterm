@@ -21,9 +21,10 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
     data.winsCount + data.lossesCount + data.beCount;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
       {/* Card 1: Net P&L */}
       <BentoStatCard
+        variant="compact"
         title="Net P&L"
         icon={DollarSign}
         tone={isNetProfit ? "bull" : "bear"}
@@ -41,7 +42,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
           <EvilAreaChart
             data={data.sparklineData}
             config={isNetProfit ? SPARK_CONFIG_PROFIT : SPARK_CONFIG_LOSS}
-            className="h-8 w-full"
+            className="h-6 w-full"
           >
             <EvilAreaChart.Area
               dataKey="value"
@@ -76,6 +77,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
 
       {/* Card 2: Average Realized R:R */}
       <BentoStatCard
+        variant="compact"
         title="Avg Realized R:R"
         icon={Target}
         tone="info"
@@ -112,6 +114,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
 
       {/* Card 3: Win Rate */}
       <BentoStatCard
+        variant="compact"
         title="Win Rate"
         icon={Percent}
         tone="primary"
@@ -175,6 +178,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
 
       {/* Card 4: Profit Factor */}
       <BentoStatCard
+        variant="compact"
         title="Profit Factor"
         icon={PieChart}
         tone={

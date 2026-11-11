@@ -421,9 +421,9 @@ export function CalendarHero({
   const focusDiffMin = focus ? Math.round((focus.ts - nowMs) / 60_000) : null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
       {/* Block 1: Next High-Impact Focus (5 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/65 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-5">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/65 p-3 shadow-sm backdrop-blur-md sm:p-3.5 lg:col-span-5">
         <div>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-bear uppercase">
@@ -437,12 +437,12 @@ export function CalendarHero({
             ) : null}
           </div>
 
-          <div className="mt-2.5">
-            <h3 className="line-clamp-2 text-base font-bold text-foreground sm:text-lg">
+          <div className="mt-1.5">
+            <h3 className="line-clamp-1 text-sm font-bold text-foreground sm:text-base">
               {focus ? focus.title : isVi ? "Không có tin Đỏ sắp tới" : "No upcoming Tier-1 events"}
             </h3>
             {focus && focusTimePair ? (
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs font-mono text-muted-foreground">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-mono text-muted-foreground">
                 <span className="font-semibold text-foreground/90">{focusTimePair.utc7} (UTC+7)</span>
                 <span className="opacity-40">·</span>
                 <span>{focusTimePair.utc} UTC</span>
@@ -460,7 +460,7 @@ export function CalendarHero({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-3 font-mono text-[11px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2 font-mono text-[11px] text-muted-foreground">
           <div>
             <span>{isVi ? "Dự báo: " : "Forecast: "}</span>
             <span className="font-semibold text-foreground/90">{focus?.forecast?.trim() || "—"}</span>
@@ -485,7 +485,7 @@ export function CalendarHero({
       {/* Block 2: Volatility Hazard Assessment (4 cols on lg) */}
       <div
         className={cn(
-          "glass-surface flex flex-col justify-between rounded-2xl border p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-4 transition-colors",
+          "glass-surface flex flex-col justify-between rounded-2xl border p-3 shadow-sm backdrop-blur-md sm:p-3.5 lg:col-span-4 transition-colors",
           isHazard
             ? "border-bear/50 bg-bear/10"
             : "border-border/40 bg-card/65",
@@ -517,8 +517,8 @@ export function CalendarHero({
             </span>
           </div>
 
-          <div className="mt-2.5">
-            <h4 className="text-sm font-black text-foreground sm:text-base">
+          <div className="mt-1.5">
+            <h4 className="text-xs font-black text-foreground sm:text-sm">
               {isHazard
                 ? isVi
                   ? "Cửa Sổ Biến Động ±15 Phút"
@@ -527,7 +527,7 @@ export function CalendarHero({
                   ? "Thị Trường Ổn Định Tin Tức"
                   : "Calm Macro Environment"}
             </h4>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground line-clamp-2">
               {isHazard
                 ? isVi
                   ? "Nguy cơ giãn spread mạnh và trượt giá (slippage). Khuyến nghị dời Stoploss về BE hoặc chờ nến M5 đóng sau tin."
@@ -539,7 +539,7 @@ export function CalendarHero({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-border/30 pt-3 text-[11px] font-mono text-muted-foreground">
+        <div className="mt-2 border-t border-border/30 pt-2 text-[11px] font-mono text-muted-foreground">
           {isVi
             ? "Tiêu chuẩn kiểm soát rủi ro bàn giao dịch (Desk Risk Standard)"
             : "Standard Desk Execution Risk Rules"}
@@ -547,7 +547,7 @@ export function CalendarHero({
       </div>
 
       {/* Block 3: Quick Stats & 1-Click High Only Filter (3 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/65 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-3">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/65 p-3 shadow-sm backdrop-blur-md sm:p-3.5 lg:col-span-3">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -558,8 +558,8 @@ export function CalendarHero({
             </span>
           </div>
 
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-3xl font-black tracking-tight text-warn tabular-nums sm:text-4xl">
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-black tracking-tight text-warn tabular-nums sm:text-3xl">
               {totalHigh}
             </span>
             <span className="text-xs font-medium text-muted-foreground">
@@ -568,13 +568,13 @@ export function CalendarHero({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-border/30 pt-3">
+        <div className="mt-2 border-t border-border/30 pt-2">
           {onFilterHighOnly && (
             <button
               type="button"
               onClick={onFilterHighOnly}
               className={cn(
-                "flex w-full items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold touch-manipulation transition-all cursor-pointer",
+                "flex w-full items-center justify-center gap-1.5 rounded-xl border py-1.5 text-xs font-semibold touch-manipulation transition-all cursor-pointer",
                 isHighOnly
                   ? "border-bear/50 bg-bear/15 text-bear font-bold shadow-xs"
                   : "border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
@@ -816,8 +816,8 @@ export function CalendarFilterBar({
         </div>
 
         {currencies.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none flex-nowrap sm:flex-wrap max-w-full">
+            <span className="mr-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase shrink-0">
               {t.calendar.currencyFilter}
             </span>
             {currencies.map((c) => {
@@ -829,7 +829,7 @@ export function CalendarFilterBar({
                   aria-pressed={active}
                   onClick={() => onToggleCurrency(c)}
                   className={cn(
-                    "rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold touch-manipulation transition-colors",
+                    "rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold touch-manipulation transition-colors shrink-0",
                     active
                       ? "border-primary/40 bg-primary-soft text-primary font-bold shadow-xs"
                       : "border-border/40 bg-muted/15 text-muted-foreground hover:border-border/60 hover:text-foreground",

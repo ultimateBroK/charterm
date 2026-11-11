@@ -206,7 +206,7 @@ function Track({
                 width: `${Math.max(seg.widthPct, 0.4)}%`,
               }}
             >
-              <span className="truncate text-[9px] font-mono font-bold uppercase select-none opacity-80">
+              <span className="hidden sm:inline truncate text-[9px] font-mono font-bold uppercase select-none opacity-80">
                 {w.label.replace(" Killzone", "").replace(" Session", "")}
               </span>
             </div>

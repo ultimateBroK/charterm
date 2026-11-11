@@ -97,6 +97,7 @@ export function TradeJournalPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
   const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
+  const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
 
   // Reload journal reflection entries from storage
   const reloadEntries = useCallback(() => {
@@ -284,21 +285,21 @@ export function TradeJournalPage() {
     setExportMenuOpen(false);
   };
   return (
-    <div className="w-full text-foreground space-y-4">
+    <div className="w-full text-foreground space-y-2.5">
       {/* Top Header & MT5 Connectivity */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-3.5 sm:p-4 shadow-[var(--glass-hairline-specular)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary shadow-[var(--glass-hairline-specular)] shrink-0">
-            <BookOpenIcon className="w-5 h-5" />
+      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-2.5 sm:p-3 shadow-[var(--glass-hairline-specular)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary shadow-[var(--glass-hairline-specular)] shrink-0">
+            <BookOpenIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2.5 mb-0.5 flex-wrap">
-              <h1 className="text-sm font-bold tracking-tight text-foreground uppercase tracking-wider">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xs sm:text-sm font-bold tracking-tight text-foreground uppercase tracking-wider truncate">
                 {isVi ? "Nhật Ký Giao Dịch MT5" : "MT5 Trade Journal"}
               </h1>
               <span
                 className={cn(
-                  "px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium flex items-center gap-1.5 border shadow-[var(--glass-hairline-specular)]",
+                  "px-2 py-0.5 rounded-full text-[10px] font-mono font-medium flex items-center gap-1.5 border shadow-[var(--glass-hairline-specular)] shrink-0",
                   connected
                     ? "bg-bull/15 text-bull border-bull/40 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_35%,transparent)]"
                     : "bg-warn/15 text-warn border-warn/40 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--warn)_35%,transparent)]"
@@ -315,7 +316,7 @@ export function TradeJournalPage() {
                   : (isVi ? "Tài khoản mẫu / Demo" : "Demo / Mock Fallback")}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="hidden sm:block text-xs text-muted-foreground truncate">
               {isVi
                 ? "Tổng hợp lệnh MT5 tự động kèm biểu đồ nến M30 captured, bóc tách thực thi & phản tư tâm lý."
                 : "Automated MT5 trade journal with captured M30 candlestick review, execution breakdown & psychological reflection."}
@@ -410,13 +411,14 @@ export function TradeJournalPage() {
         </div>
       </div>
       {/* KPI Performance Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {/* 1. Net Realized PnL */}
         <BentoStatCard
+          variant="compact"
           title={isVi ? "Lợi Nhuận Ròng" : "Net Realized PnL"}
           icon={kpis.netPnl >= 0 ? TrendingUpIcon : TrendingDownIcon}
           tone={kpis.netPnl >= 0 ? "bull" : "bear"}
-          value={<PnlDisplay value={kpis.netPnl} size="xl" currency="$" />}
+          value={<PnlDisplay value={kpis.netPnl} size="lg" currency="$" />}
           footer={
             <span>
               {isVi
@@ -428,6 +430,7 @@ export function TradeJournalPage() {
 
         {/* 2. Win Rate */}
         <BentoStatCard
+          variant="compact"
           title={isVi ? "Tỷ Lệ Thắng (Win Rate)" : "Win Rate"}
           tone="primary"
           value={`${kpis.winRate.toFixed(1)}%`}
@@ -451,6 +454,7 @@ export function TradeJournalPage() {
 
         {/* 3. Profit Factor */}
         <BentoStatCard
+          variant="compact"
           title="Profit Factor (PF)"
           tone="warn"
           value={<span className="text-warn">{kpis.profitFactor.toFixed(2)}</span>}
@@ -461,9 +465,10 @@ export function TradeJournalPage() {
 
         {/* 4. Total Pips */}
         <BentoStatCard
+          variant="compact"
           title={isVi ? "Tổng Pips Tích Lũy" : "Cumulative Pips"}
           tone={kpis.totalPips >= 0 ? "bull" : "bear"}
-          value={<PipDisplay pips={kpis.totalPips} size="lg" className="text-2xl sm:text-3xl font-black" />}
+          value={<PipDisplay pips={kpis.totalPips} size="lg" className="text-lg sm:text-2xl font-black" />}
           footer={
             <span>
               Max +{kpis.maxWin.toFixed(1)}$ · Min {kpis.maxLoss.toFixed(1)}$
@@ -473,10 +478,11 @@ export function TradeJournalPage() {
 
         {/* 5. Floating Positions */}
         <BentoStatCard
+          variant="compact"
           title={isVi ? "Vị Thế Đang Chạy" : "Floating Positions"}
           tone="info"
           badge={<span className="size-2 rounded-full bg-info animate-pulse shrink-0" />}
-          value={<PnlDisplay value={kpis.floatingPnl} size="xl" currency="$" />}
+          value={<PnlDisplay value={kpis.floatingPnl} size="lg" currency="$" />}
           footer={
             <span className="text-info">
               {isVi
@@ -488,10 +494,10 @@ export function TradeJournalPage() {
       </div>
 
       {/* Multi-Criteria Filter Strip & View Switcher */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-3.5 sm:p-4 shadow-[var(--glass-hairline-specular)] transition-all space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-2.5 sm:p-3 shadow-[var(--glass-hairline-specular)] transition-all space-y-2.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           {/* Main Category Tabs */}
-          <div className="flex items-center gap-1 bg-muted/40 border border-border/40 rounded-lg p-0.5">
+          <div className="flex items-center gap-1 bg-muted/40 border border-border/40 rounded-lg p-0.5 overflow-x-auto scrollbar-none">
             {[
               { id: "all", label: isVi ? `Tất cả (${history.length + positions.length})` : `All (${history.length + positions.length})` },
               { id: "history", label: isVi ? `Lịch sử đã đóng (${history.length})` : `Closed Trades (${history.length})` },
@@ -502,7 +508,7 @@ export function TradeJournalPage() {
                 type="button"
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
                 className={cn(
-                  "px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer border",
+                  "px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer border whitespace-nowrap shrink-0",
                   categoryTab === tab.id
                     ? "bg-primary/15 text-primary border-primary/50 font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -514,7 +520,7 @@ export function TradeJournalPage() {
           </div>
 
           {/* Search Box & View Mode Toggle */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-64">
               <SearchIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-muted-foreground" />
               <input
@@ -526,7 +532,21 @@ export function TradeJournalPage() {
               />
             </div>
 
-            <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5">
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((v) => !v)}
+              className={cn(
+                "sm:hidden flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0",
+                showMobileFilters
+                  ? "bg-primary/15 text-primary border-primary/50"
+                  : "bg-muted/40 border-border/40 text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <FilterIcon className="w-3.5 h-3.5" />
+              <span>{isVi ? "Lọc" : "Filter"}</span>
+            </button>
+
+            <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode("cards")}
@@ -557,8 +577,8 @@ export function TradeJournalPage() {
           </div>
         </div>
 
-        {/* Secondary Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+        {/* Secondary Filter Chips (Collapsible on Mobile, Always visible on sm+) */}
+        <div className={cn("flex-wrap items-center gap-2 pt-0.5 text-xs", showMobileFilters ? "flex" : "hidden sm:flex")}>
           {/* Time Filter */}
           <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
             {[

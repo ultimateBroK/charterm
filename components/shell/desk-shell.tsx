@@ -9,6 +9,7 @@ import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
@@ -36,6 +37,7 @@ export function DeskShell({
   const isVi = locale === "vi";
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileCockpitOpen, setMobileCockpitOpen] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -149,12 +151,14 @@ export function DeskShell({
   return (
     <div
       className={cn(
-        "relative flex flex-col h-screen w-screen overflow-hidden p-1 sm:p-1.5 gap-1 sm:gap-1.5 bg-background text-foreground select-none",
+        "relative flex flex-col h-dvh w-full overflow-hidden p-1 sm:p-1.5 gap-1 sm:gap-1.5 bg-background text-foreground select-none",
         className
       )}
     >
       <CommandBar
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onOpenMobileCockpit={() => setMobileCockpitOpen(true)}
+        showMobileCockpitTrigger={isTerminal}
         settings={settings}
         onSettingsChange={onSettingsChange}
         settingsOpen={settingsOpen}
@@ -279,11 +283,32 @@ export function DeskShell({
         )}
       </div>
 
-      {/* 3. Status Bar (28px) */}
-      <StatusBar sessionName={activeSessionName} />
+      {/* 3. Status Bar (24px — hidden on extra-small phones where MobileBottomNav shows connection status) */}
+      <StatusBar sessionName={activeSessionName} className="hidden sm:flex" />
 
       {/* 4. Mobile Bottom Navigation (< md) */}
       <MobileBottomNav onOpenSettings={() => setSettingsOpen(true)} />
+
+      {/* Mobile & Tablet Trading Cockpit Drawer (< lg) */}
+      {isTerminal && (
+        <Sheet open={mobileCockpitOpen} onOpenChange={setMobileCockpitOpen}>
+          <SheetContent
+            side="right"
+            showCloseButton={false}
+            className="p-0 w-[min(92vw,360px)] sm:max-w-[360px] border-0 bg-transparent shadow-none"
+          >
+            <SheetTitle className="sr-only">
+              {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}
+            </SheetTitle>
+            <ContextRail
+              risk={risk}
+              symbol={currentSymbol}
+              timeframe={currentTimeframe}
+              onCollapse={() => setMobileCockpitOpen(false)}
+            />
+          </SheetContent>
+        </Sheet>
+      )}
 
       {/* Command Palette Modal */}
       <CommandPalette

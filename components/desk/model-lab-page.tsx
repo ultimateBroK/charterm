@@ -141,23 +141,23 @@ export function ModelLabPage() {
   }, [data, symbol, timeframe]);
 
   return (
-    <div className="flex-1 min-h-0 w-full overflow-y-auto p-2 sm:p-4 space-y-4">
+    <div className="flex-1 min-h-0 w-full overflow-y-auto p-2 sm:p-3 space-y-2.5">
       {/* 1. Header Bar: Title, Symbol, Timeframe & Action Buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-950/80 border border-white/5 backdrop-blur-md shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-primary/20 text-primary border border-primary/30 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-zinc-950/80 border border-white/5 backdrop-blur-md shadow-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-primary/20 text-primary border border-primary/30 shrink-0">
             <FlaskConicalIcon className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
+              <h1 className="text-xs sm:text-sm font-bold text-foreground tracking-tight">
                 Model Lab
               </h1>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-zinc-300">
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-zinc-300 shrink-0">
                 8 Stages · 48 Formulas
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground line-clamp-1">
+            <p className="hidden sm:block text-[11px] text-muted-foreground line-clamp-1">
               {isVi
                 ? "Phòng nghiên cứu toán học trading bot định lượng: từ dữ liệu thô tới cầu dao ngắt khẩn cấp"
                 : "Institutional quantitative trading engine: from raw ticks to circuit breaker"}
@@ -166,16 +166,16 @@ export function ModelLabPage() {
         </div>
 
         {/* Controls: Symbol Selector, Timeframe, Refresh */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Symbol Select */}
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-black/60 border border-white/10">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-black/60 border border-white/10 overflow-x-auto scrollbar-none">
             {POPULAR_SYMBOLS.map((sym) => (
               <button
                 key={sym}
                 type="button"
                 onClick={() => handleSymbolChange(sym)}
                 className={cn(
-                  "px-2 py-1 rounded text-[11px] font-mono font-semibold transition-colors cursor-pointer",
+                  "px-2 py-1 rounded text-[11px] font-mono font-semibold transition-colors cursor-pointer shrink-0",
                   symbol === sym
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-white/5"
@@ -218,8 +218,8 @@ export function ModelLabPage() {
         </div>
       </div>
 
-      {/* 2. In-Page Tab Navigation (Complements CommandBar subtabs) */}
-      <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-950/60 border border-white/5 backdrop-blur-md overflow-x-auto scrollbar-none">
+      {/* 2. In-Page Tab Navigation (Mobile fallback — hidden on md+ where CommandBar renders subtabs) */}
+      <div className="flex md:hidden items-center gap-1 p-1 rounded-xl bg-zinc-950/60 border border-white/5 backdrop-blur-md overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => handleTabChange("pipeline")}
