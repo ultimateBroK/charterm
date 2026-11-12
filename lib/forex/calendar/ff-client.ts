@@ -3,6 +3,7 @@ import { FF_SCRAPLING_CACHE_KEY, fetchForexFactoryScrapling } from "./ff-scrapli
 import { FXEMPIRE_CACHE_KEY, fetchFxEmpireCalendar } from "./fxempire-client";
 import {
   FfRawEventSchema,
+  hasPendingRelease,
   normalizeImpact,
   type CalendarEvent,
   type CalendarImpact,
@@ -44,17 +45,6 @@ function impactRank(i: CalendarImpact): number {
     default:
       return -1;
   }
-}
-
-function hasPendingRelease(events: CalendarEvent[]): boolean {
-  const now = Date.now();
-  return events.some((e) => {
-    if (e.actual?.trim()) return false;
-    const t = new Date(e.at).getTime();
-    if (Number.isNaN(t)) return false;
-    const elapsed = now - t;
-    return elapsed >= 0 && elapsed <= 2 * 3600_000;
-  });
 }
 
 async function fetchRaw(): Promise<unknown> {

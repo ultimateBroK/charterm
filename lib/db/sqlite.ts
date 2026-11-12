@@ -7,19 +7,27 @@ import path from "node:path";
 import { runMigrations } from "./migrate";
 
 let rawDb: DatabaseSync | null = null;
-const statementCache = new Map<string, StatementSync>();
+const statementCaches = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
 const MAX_STATEMENTS = 200;
 
 export function getCachedStatement(db: DatabaseSync, sql: string): StatementSync {
-  let stmt = statementCache.get(sql);
-  if (!stmt) {
-    if (statementCache.size >= MAX_STATEMENTS) {
-      const firstKey = statementCache.keys().next().value;
-      if (firstKey) statementCache.delete(firstKey);
-    }
-    stmt = db.prepare(sql);
-    statementCache.set(sql, stmt);
+  let map = statementCaches.get(db);
+  if (!map) {
+    map = new Map<string, StatementSync>();
+    statementCaches.set(db, map);
   }
+  const existing = map.get(sql);
+  if (existing) {
+    map.delete(sql);
+    map.set(sql, existing);
+    return existing;
+  }
+  if (map.size >= MAX_STATEMENTS) {
+    const firstKey = map.keys().next().value;
+    if (firstKey !== undefined) map.delete(firstKey);
+  }
+  const stmt = db.prepare(sql);
+  map.set(sql, stmt);
   return stmt;
 }
 
@@ -119,7 +127,7 @@ export function kvGetFallback(keySuffix: string): string | null {
 export function kvGetMergedThreads(keySuffix: string = "charterm:threads"): string | null {
   const suffixes =
     keySuffix === "charterm:threads" ? [keySuffix, "chat-lab:threads"] : [keySuffix];
-  const stmt = getDb().prepare("SELECT value FROM kv WHERE key LIKE ? ORDER BY updated_at DESC");
+  const stmt = getCachedStatement(getDb(), "SELECT value FROM kv WHERE key LIKE ? COLLATE NOCASE ORDER BY updated_at DESC");
   const rows = suffixes.flatMap((suffix) => stmt.all(`%:${suffix}`) as Array<{ value: string }>);
 
   const map = new Map<string, any>();

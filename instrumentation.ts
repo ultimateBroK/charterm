@@ -321,6 +321,13 @@ function startServerMaintenanceLoop() {
       pruneDispatchCache();
       pruneJuliaCache();
 
+      try {
+        // Server-only node:sqlite module; must not be statically imported at top level
+        const { evaluatePendingTrades } = await import("./lib/memory/trade-memory");
+        await evaluatePendingTrades();
+      } catch (evalErr) {
+        console.warn("[maintenance] evaluatePendingTrades error:", evalErr);
+      }
       const bunObj = (globalThis as unknown as { Bun?: { gc?: (force: boolean) => void } }).Bun;
       if (typeof bunObj?.gc === "function") {
         bunObj.gc(true);

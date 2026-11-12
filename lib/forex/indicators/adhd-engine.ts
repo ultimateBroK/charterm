@@ -26,16 +26,6 @@ export {
 } from "./adhd/volatility/twin-trend";
 
 export {
-  type ProTradeOptions,
-  type ActiveTrade,
-  type SignalPerformance,
-  type SignalMarker,
-  type TargetHitMarker,
-  type ProTradeSimulationResult,
-  simulateProTradePlan,
-} from "./adhd/simulation/pro-trade-plan";
-
-export {
   type VwapResult,
   type EmaPackResult,
   computeAnchoredVwap,

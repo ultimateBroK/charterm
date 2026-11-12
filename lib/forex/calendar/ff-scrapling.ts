@@ -4,7 +4,7 @@ import { promisify } from "util";
 
 import { cacheGet, cacheSet } from "../cache";
 import type { EconomicCalendarResult } from "./ff-client";
-import { normalizeImpact, type CalendarEvent } from "./schema";
+import { hasPendingRelease, normalizeImpact, type CalendarEvent } from "./schema";
 
 const execFileAsync = promisify(execFile);
 const SCRIPT_PATH = path.join(process.cwd(), "scripts", "fetch-ff-calendar.py");
@@ -43,17 +43,6 @@ export function describeScraperFailure(err: unknown): string {
 
 let inflight: Promise<EconomicCalendarResult> | null = null;
 
-function hasPendingRelease(events: CalendarEvent[]): boolean {
-  const now = Date.now();
-  return events.some((e) => {
-    if (e.actual?.trim()) return false;
-    const t = new Date(e.at).getTime();
-    if (Number.isNaN(t)) return false;
-    const elapsed = now - t;
-    return elapsed >= 0 && elapsed <= 2 * 3600_000;
-  });
-}
-
 export async function fetchForexFactoryScrapling(options?: {
   bypassCache?: boolean;
 }): Promise<EconomicCalendarResult | { error: string }> {
@@ -75,10 +64,17 @@ export async function fetchForexFactoryScrapling(options?: {
   inflight = (async () => {
     let stdout: string;
     try {
-      ({ stdout } = await execFileAsync("python3", [SCRIPT_PATH], {
-        timeout: SCRAPER_TIMEOUT_MS,
-        maxBuffer: 10 * 1024 * 1024,
-      }));
+      try {
+        ({ stdout } = await execFileAsync("pixi", ["run", "python", SCRIPT_PATH], {
+          timeout: SCRAPER_TIMEOUT_MS,
+          maxBuffer: 10 * 1024 * 1024,
+        }));
+      } catch {
+        ({ stdout } = await execFileAsync("python3", [SCRIPT_PATH], {
+          timeout: SCRAPER_TIMEOUT_MS,
+          maxBuffer: 10 * 1024 * 1024,
+        }));
+      }
     } catch (e) {
       throw new Error(describeScraperFailure(e));
     }

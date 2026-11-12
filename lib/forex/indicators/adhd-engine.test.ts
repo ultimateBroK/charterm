@@ -5,7 +5,6 @@ import {
   f_supersmoother,
   computeAtr,
   computeTwinTrendVolatility,
-  simulateProTradePlan,
   computeAnchoredVwap,
   computeEmaPack,
   computeOrderFlowSession,
@@ -90,27 +89,6 @@ describe("ADHD Pro Engine Unit Tests", () => {
     // In our generated data, bars initially trend up, then down
     assert.ok(res.signalDirs.includes(1), "Must detect uptrend");
     assert.ok(res.signalDirs.includes(-1), "Must detect downtrend");
-  });
-
-  it("simulateProTradePlan generates entry, TP/SL plan and performance stats", () => {
-    const twin = computeTwinTrendVolatility(bars, { atrLen: 5, sensitivity: 2.0 });
-    const sim = simulateProTradePlan(bars, twin.signalDirs, twin.trailStops, {
-      tp1Mult: 1.0,
-      tp2Mult: 2.0,
-      tp3Mult: 3.0,
-      enableBe: true,
-    });
-
-    assert.ok(sim.performance.totalSignals > 0, "Must have generated signals");
-    assert.ok(Number.isFinite(sim.performance.winRate));
-    assert.ok(Number.isFinite(sim.performance.netR));
-    assert.ok(sim.signalMarkers.length > 0, "Must record signal markers");
-
-    const buyMarker = sim.signalMarkers.find((m) => m.type === "buy");
-    if (buyMarker) {
-      assert.ok(buyMarker.tp1 > buyMarker.entry, "TP1 > Entry for long");
-      assert.ok(buyMarker.sl < buyMarker.entry, "SL < Entry for long");
-    }
   });
 
   it("computeAnchoredVwap calculates VWAP and StdDev bands", () => {

@@ -34,17 +34,6 @@ async function main() {
   }
   console.log("- In-memory cache capped at 64 entries: YES (Passed)");
 
-  // 2. LatestSeriesMap Cap (<= 32)
-  console.log("\n[2] Testing latestSeriesMap LRU Eviction Cap (MAX = 32)...");
-  for (let i = 0; i < 60; i++) {
-    cacheSet(`duka:SYM_${i}:m15:from:to:bid`, { series: i }, 60_000);
-  }
-  const statsAfterSeries = getMemoryCacheStats();
-  console.log(`- Inserted 60 latestSeries entries. Count: ${statsAfterSeries.latestSeriesSize} (Cap: 32)`);
-  if (statsAfterSeries.latestSeriesSize > 32) {
-    throw new Error(`latestSeriesMap exceeded MAX_LATEST_SERIES_ENTRIES (32): got ${statsAfterSeries.latestSeriesSize}`);
-  }
-  console.log("- latestSeriesMap capped at 32 entries: YES (Passed)");
   // 3. Prune Expired Memory Cache
   console.log("\n[3] Testing pruneExpiredMemoryCache()...");
   cacheSet("expired_1", { expired: true }, 0);

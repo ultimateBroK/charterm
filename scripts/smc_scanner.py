@@ -57,7 +57,7 @@ def analyze_ohlcv(bars_data, swing_length=5):
                 top = float(row.get("Top", 0))
                 bottom = float(row.get("Bottom", 0))
                 mitigated_idx = sanitize_nan(row.get("MitigatedIndex"), None)
-                time_val = bars_data[i].get("time") if i < len(bars_data) else i
+                time_val = bars_data[i].get("time", bars_data[i].get("timestamp", i)) if i < len(bars_data) else i
 
                 fvgs.append({
                     "id": f"fvg-{i}",
@@ -80,7 +80,7 @@ def analyze_ohlcv(bars_data, swing_length=5):
                 bottom = float(row.get("Bottom", 0))
                 mitigated_idx = sanitize_nan(row.get("MitigatedIndex"), None)
                 pct = float(sanitize_nan(row.get("Percentage"), 0))
-                time_val = bars_data[i].get("time") if i < len(bars_data) else i
+                time_val = bars_data[i].get("time", bars_data[i].get("timestamp", i)) if i < len(bars_data) else i
 
                 order_blocks.append({
                     "id": f"ob-{i}",
@@ -102,7 +102,7 @@ def analyze_ohlcv(bars_data, swing_length=5):
             choch_val = row.get("CHOCH")
             level = float(sanitize_nan(row.get("Level"), 0))
             broken_idx = sanitize_nan(row.get("BrokenIndex"), None)
-            time_val = bars_data[i].get("time") if i < len(bars_data) else i
+            time_val = bars_data[i].get("time", bars_data[i].get("timestamp", i)) if i < len(bars_data) else i
 
             if pd.notna(bos_val) and bos_val != 0:
                 bos_choch.append({
@@ -132,7 +132,7 @@ def analyze_ohlcv(bars_data, swing_length=5):
                 level = float(sanitize_nan(row.get("Level"), 0))
                 swept = bool(sanitize_nan(row.get("Swept"), False))
                 end_idx = sanitize_nan(row.get("End"), None)
-                time_val = bars_data[i].get("time") if i < len(bars_data) else i
+                time_val = bars_data[i].get("time", bars_data[i].get("timestamp", i)) if i < len(bars_data) else i
 
                 liquidity.append({
                     "side": "buy_side" if liq_val == 1 else "sell_side",

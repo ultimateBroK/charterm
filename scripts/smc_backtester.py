@@ -55,7 +55,7 @@ def run_smc_backtest(
                     )
 
     trades = []
-    equity_curve = [{"time": bars[0].get("time", 0), "equity": balance}]
+    equity_curve = [{"time": bars[0].get("time", bars[0].get("timestamp", 0)), "equity": balance}]
 
     active_trades = []
     active_fvgs = []
@@ -66,7 +66,7 @@ def run_smc_backtest(
         curr_high = float(bar["high"])
         curr_low = float(bar["low"])
         curr_close = float(bar["close"])
-        bar_time = bar.get("time", i)
+        bar_time = bar.get("time", bar.get("timestamp", i))
 
         # Activate newly confirmed FVGs at bar i (i >= fvg.index + 2)
         if i in fvgs_by_activation:

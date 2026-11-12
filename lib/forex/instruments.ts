@@ -376,6 +376,99 @@ export function calculateLossPerLot(
   return { lossPerLot, distancePips, unitLabel };
 }
 
+/**
+ * Standard CFD / Crypto Contract Size multiplier:
+ * - Crypto (BTC, ETH, SOL...): 1 unit per lot
+ * - Indices (US30, SPX, NAS...): 1 unit per lot
+ * - Gold (XAUUSD): 100 oz per lot
+ * - Silver (XAGUSD): 5,000 oz per lot
+ * - Forex: 100,000 base units per lot
+ */
+export function getContractSize(symbol: string): number {
+  const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+
+  if (
+    sym.includes("BTC") ||
+    sym.includes("ETH") ||
+    sym.includes("SOL") ||
+    sym.includes("BNB") ||
+    sym.includes("XRP") ||
+    sym.includes("ADA") ||
+    sym.includes("DOGE") ||
+    sym.includes("AVAX") ||
+    sym.includes("DOT") ||
+    sym.includes("LINK") ||
+    sym.includes("MATIC") ||
+    sym.includes("NEAR")
+  ) {
+    return 1;
+  }
+
+  if (
+    sym.includes("US30") ||
+    sym.includes("SPX") ||
+    sym.includes("NAS") ||
+    sym.includes("NDX") ||
+    sym.includes("GER30") ||
+    sym.includes("DAX") ||
+    sym.includes("FTSE") ||
+    sym.includes("NIKKEI") ||
+    sym.includes("JP225")
+  ) {
+    return 1;
+  }
+
+  if (sym.includes("XAU") || sym.includes("GOLD")) return 100;
+  if (sym.includes("XAG") || sym.includes("SILVER")) return 5000;
+  if (sym.includes("OIL") || sym.includes("WTI") || sym.includes("BRENT")) return 1000;
+
+  return 100000;
+}
+
+/**
+ * Calculate USD Profit / Loss for a trade based on CFD contract size.
+ */
+export function calculateCfdPnlUsd(
+  symbol: string,
+  entryPrice: number,
+  exitPrice: number,
+  lotSize: number,
+  signal: "buy" | "sell",
+): number {
+  if (!entryPrice || !exitPrice || !lotSize) return 0;
+  const contract = getContractSize(symbol);
+  const diff = signal === "buy" ? exitPrice - entryPrice : entryPrice - exitPrice;
+  const cleanSym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+
+  let pnl: number;
+  if (cleanSym.endsWith("JPY") || cleanSym.includes("JPY")) {
+    const rate = Math.max(exitPrice, 0.001);
+    pnl = (diff * contract * lotSize) / rate;
+  } else {
+    pnl = diff * contract * lotSize;
+  }
+  return Math.round(pnl * 100) / 100;
+}
+
+/**
+ * Calculate recommended CFD lot size based on fixed Risk USD ($100 = 1% of $10k).
+ */
+export function calculateCfdLotSize(
+  symbol: string,
+  entryPrice: number,
+  stopLossPrice: number,
+  riskUsd: number = 100,
+): number {
+  if (!entryPrice || !stopLossPrice || entryPrice === stopLossPrice || isNaN(entryPrice) || isNaN(stopLossPrice)) {
+    return 0.1;
+  }
+  const { lossPerLot } = calculateLossPerLot(symbol, entryPrice, stopLossPrice);
+  if (lossPerLot <= 0 || !isFinite(lossPerLot)) return 0.1;
+  const lot = riskUsd / lossPerLot;
+  if (!isFinite(lot) || isNaN(lot) || lot <= 0) return 0.1;
+  return Math.max(0.01, Math.min(50, Math.round(lot * 100) / 100));
+}
+
 export type AssetClass = "forex" | "metal" | "commodity" | "index" | "crypto";
 
 export function classifySymbol(symbol: string): {

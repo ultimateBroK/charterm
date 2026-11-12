@@ -39,14 +39,6 @@ function gateTtl(tf: ForexTimeframe): number {
   return TIMEFRAME_CONFIG[tf]?.defaultTtlMs ?? 180_000;
 }
 
-function gateCacheKey(
-  symbol: ForexSymbol,
-  tf: ForexTimeframe,
-  limit: number,
-): string {
-  return `gate:${symbol}:${tf}:limit${limit}:v3`;
-}
-
 // ── Public Types ──────────────────────────────────────────
 
 export type FetchForexSeriesOptions = {

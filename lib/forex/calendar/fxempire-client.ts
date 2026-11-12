@@ -1,5 +1,6 @@
 import { cacheGet, cacheSet } from "../cache";
 import {
+  hasPendingRelease,
   type CalendarEvent,
   type CalendarImpact,
 } from "./schema";
@@ -136,17 +137,6 @@ function collectPageEvents(body: RawResponse): CalendarEvent[] {
     }
   }
   return out;
-}
-
-function hasPendingRelease(events: CalendarEvent[]): boolean {
-  const now = Date.now();
-  return events.some((e) => {
-    if (e.actual?.trim()) return false;
-    const t = new Date(e.at).getTime();
-    if (Number.isNaN(t)) return false;
-    const elapsed = now - t;
-    return elapsed >= 0 && elapsed <= 2 * 3600_000;
-  });
 }
 
 /**

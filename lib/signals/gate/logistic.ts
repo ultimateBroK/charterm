@@ -206,7 +206,17 @@ export function buildGateSamples(
     X.push([1, 0, 0, ...row]);
     y.push(longWin);
     times.push(bars[i].timestamp);
-    X.push([-1, 0, 0, ...row]);
+    const shortRow: number[] = [
+      row[0]!, // atr_pct
+      100 - row[1]!, // rsi14 mirrored around 50
+      -row[2]!, // -ema_dist_pct
+      -row[3]!, // -ret_1
+      -row[4]!, // -ret_4
+      -row[5]!, // -ret_24
+      row[6]!, // vol_z
+      row[7]!, // range_pct
+    ];
+    X.push([-1, 0, 0, ...shortRow]);
     y.push(longWin === 1 ? 0 : 1);
     times.push(bars[i].timestamp);
   }

@@ -42,3 +42,14 @@ export function normalizeImpact(raw: string): CalendarImpact {
   if (s === "holiday") return "holiday";
   return "unknown";
 }
+
+export function hasPendingRelease(events: CalendarEvent[]): boolean {
+  const now = Date.now();
+  return events.some((e) => {
+    if (e.actual?.trim()) return false;
+    const t = new Date(e.at).getTime();
+    if (Number.isNaN(t)) return false;
+    const elapsed = now - t;
+    return elapsed >= 0 && elapsed <= 2 * 3600_000;
+  });
+}

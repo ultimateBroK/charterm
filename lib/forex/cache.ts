@@ -136,38 +136,6 @@ export function cacheGetStale<T>(key: string): T | null {
   }
 }
 
-/**
- * Get value from cache with Stale-While-Revalidate.
- * Returns stale value immediately if present, and invokes revalidateFn if expired or missing.
- */
-export async function cacheGetWithSwr<T>(
-  key: string,
-  revalidateFn: () => Promise<T>,
-  ttlMs: number,
-): Promise<{ value: T; isStale: boolean }> {
-  const hit = cacheGet<T>(key);
-  if (hit !== null) {
-    return { value: hit, isStale: false };
-  }
-
-  const stale = cacheGetStale<T>(key);
-  if (stale !== null) {
-    // Revalidate in background asynchronously
-    revalidateFn()
-      .then((fresh) => cacheSet(key, fresh, ttlMs))
-      .catch((err) => console.warn(`[cache] SWR revalidate failed for ${key}:`, err));
-    return { value: stale, isStale: true };
-  }
-
-  // Fetch fresh synchronously if no cache hit
-  const fresh = await revalidateFn();
-  cacheSet(key, fresh, ttlMs);
-  return { value: fresh, isStale: false };
-}
-
-
-const MAX_LATEST_SERIES_ENTRIES = 32;
-const latestSeriesMap = new Map<string, CacheEntry<unknown>>();
 
 export function pruneExpiredMemoryCache(): number {
   const now = Date.now();
@@ -179,32 +147,15 @@ export function pruneExpiredMemoryCache(): number {
       pruned++;
     }
   }
-  for (const [key, entry] of latestSeriesMap.entries()) {
-    const effectiveTtl = Math.min(entry.ttlMs ?? MAX_MARKET_DATA_TTL_MS, MAX_MARKET_DATA_TTL_MS);
-    if (now - entry.savedAt >= effectiveTtl) {
-      latestSeriesMap.delete(key);
-    }
-  }
   return pruned;
 }
-export function getMemoryCacheStats(): { memorySize: number; latestSeriesSize: number } {
+export function getMemoryCacheStats(): { memorySize: number } {
   return {
     memorySize: memory.size,
-    latestSeriesSize: latestSeriesMap.size,
   };
 }
 
 
-export function cacheFindLatest<T>(
-  instrument: string,
-  timeframe: string,
-  priceType: string,
-): T | null {
-  const mapKey = `${instrument}:${timeframe}:${priceType}`;
-  const entry = latestSeriesMap.get(mapKey) as CacheEntry<T> | undefined;
-  if (entry) return entry.value;
-  return null;
-}
 
 export function cacheSet<T>(key: string, value: T, ttlMs: number) {
   const entry: CacheEntry<T> = { savedAt: Date.now(), ttlMs, value };
@@ -214,17 +165,6 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number) {
   memory.set(key, entry);
   evictOldestIfNeeded();
 
-  const parts = key.split(":");
-  if (parts.length >= 6 && parts[0] === "duka") {
-    // parts: ["duka", instrument, timeframe, normFrom, normTo, priceType, ...]
-    const mapKey = `${parts[1]}:${parts[2]}:${parts[5]}`;
-    latestSeriesMap.delete(mapKey);
-    latestSeriesMap.set(mapKey, entry);
-    if (latestSeriesMap.size > MAX_LATEST_SERIES_ENTRIES) {
-      const oldest = latestSeriesMap.keys().next().value;
-      if (oldest !== undefined) latestSeriesMap.delete(oldest);
-    }
-  }
 
   // Non-blocking async disk persistence
   const fp = filePath(key);
@@ -233,18 +173,6 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number) {
   });
 }
 
-/** Period length in milliseconds for timeframes */
-export function periodMsForTimeframe(timeframe: string): number {
-  const canon = normalizeTimeframe(timeframe);
-  return TIMEFRAME_CONFIG[canon]?.ms ?? 60 * 60 * 1000;
-}
-
-/** Normalize ISO date string to nearest timeframe bucket start */
-export function normalizeBucketTime(date: Date, timeframe: string): string {
-  const periodMs = periodMsForTimeframe(timeframe);
-  const bucketMs = Math.floor(date.getTime() / periodMs) * periodMs;
-  return new Date(bucketMs).toISOString();
-}
 
 const MAX_DISK_ENTRIES = 200;
 
@@ -310,7 +238,6 @@ export function ttlForTimeframe(timeframe: string): number {
 export function cacheClearAll(): { memoryCleared: number; diskCleared: number } {
   const memoryCleared = memory.size;
   memory.clear();
-  latestSeriesMap.clear();
 
   let diskCleared = 0;
   try {

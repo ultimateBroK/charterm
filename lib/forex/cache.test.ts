@@ -4,11 +4,7 @@ import { describe, it } from "node:test";
 import {
   cacheGet,
   cacheGetStale,
-  cacheGetWithSwr,
   cacheSet,
-  cacheFindLatest,
-  periodMsForTimeframe,
-  normalizeBucketTime,
   cleanupDiskCache,
   ttlForTimeframe,
   pruneExpiredMemoryCache,
@@ -48,89 +44,6 @@ describe("cacheGetStale", () => {
 
   it("returns null when nothing was ever stored", () => {
     assert.equal(cacheGetStale(key("never")), null);
-  });
-});
-
-describe("cacheGetWithSwr", () => {
-  it("returns a fresh cached hit without revalidating", async () => {
-    const k = key("swr-hit");
-    cacheSet(k, "cached", 60_000);
-    let called = false;
-    const r = await cacheGetWithSwr(
-      k,
-      async () => {
-        called = true;
-        return "new";
-      },
-      60_000,
-    );
-    assert.deepEqual(r, { value: "cached", isStale: false });
-    assert.equal(called, false);
-  });
-
-  it("returns a stale value and revalidates in the background", async () => {
-    const k = key("swr-stale");
-    cacheSet(k, "old", 0); // expired but retained as stale
-    // Let the fire-and-forget disk write flush so the stale path survives
-    // cacheGet's eviction of the expired in-memory entry.
-    await new Promise((r) => setTimeout(r, 120));
-    let resolved!: () => void;
-    const done = new Promise<void>((res) => {
-      resolved = res;
-    });
-    const r = await cacheGetWithSwr(
-      k,
-      async () => {
-        resolved();
-        return "refreshed";
-      },
-      60_000,
-    );
-    assert.equal(r.value, "old");
-    assert.equal(r.isStale, true);
-    await done; // ensure background revalidate ran
-  });
-
-  it("fetches fresh synchronously when nothing is cached", async () => {
-    const k = key("swr-fresh");
-    const r = await cacheGetWithSwr(k, async () => "computed", 60_000);
-    assert.deepEqual(r, { value: "computed", isStale: false });
-    // Now it should be a live cache hit
-    assert.equal(cacheGet(k), "computed");
-  });
-});
-
-describe("cacheFindLatest", () => {
-  it("indexes duka-prefixed keys by instrument:timeframe:priceType", () => {
-    // parts: duka, instrument, timeframe, from, to, priceType
-    cacheSet("duka:EURUSD:h1:2026-01-01:2026-01-02:bid", { series: 1 }, 60_000);
-    assert.deepEqual(cacheFindLatest("EURUSD", "h1", "bid"), { series: 1 });
-  });
-
-  it("returns null for an unknown instrument", () => {
-    assert.equal(cacheFindLatest("ZZZZZZ", "h1", "bid"), null);
-  });
-});
-
-describe("periodMsForTimeframe", () => {
-  it("maps timeframes to milliseconds", () => {
-    assert.equal(periodMsForTimeframe("m5"), 5 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("m15"), 15 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("m30"), 30 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("h1"), 60 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("h2"), 2 * 60 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("h4"), 4 * 60 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("d1"), 24 * 60 * 60 * 1000);
-    assert.equal(periodMsForTimeframe("bogus"), 60 * 60 * 1000);
-  });
-});
-
-describe("normalizeBucketTime", () => {
-  it("floors a date to the timeframe bucket", () => {
-    const d = new Date("2026-07-15T12:34:56.000Z");
-    assert.equal(normalizeBucketTime(d, "h1"), "2026-07-15T12:00:00.000Z");
-    assert.equal(normalizeBucketTime(d, "d1"), "2026-07-15T00:00:00.000Z");
-    assert.equal(normalizeBucketTime(d, "m15"), "2026-07-15T12:30:00.000Z");
   });
 });
 

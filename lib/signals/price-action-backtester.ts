@@ -22,7 +22,7 @@ import {
 } from "./price-action-engine";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { NewsEventLite } from "@/lib/signals/news-window";
-import { getAssetContractSpec } from "@/lib/quant/timeframe-scale";
+import { getAssetContractSpec } from "@/lib/market/contract-spec";
 import { getPipSize } from "@/lib/forex/instruments";
 export type BacktestTrade = {
   id: number;
