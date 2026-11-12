@@ -45,7 +45,7 @@ pub fn detect_order_blocks(
                 };
                 if hit {
                     breaker[idx] = true;
-                    mitigated_index[idx] = Some(if close_index > 0 { close_index - 1 } else { 0 });
+                    mitigated_index[idx] = Some(close_index);
                 }
             }
         }
