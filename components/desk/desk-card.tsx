@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
 
 export function DeskCard({
@@ -11,7 +10,6 @@ export function DeskCard({
   className,
   bodyClassName,
   flush,
-  variant = "glass",
   interactive = false,
 }: {
   title?: string;
@@ -20,34 +18,25 @@ export function DeskCard({
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
-  /** Tighter, sleeker chrome for overview density */
+  /** Tighter chrome for overview density */
   flush?: boolean;
-  /**
-   * `glass` — Liquid Glass panel (default).
-   * `elevated` — stronger blur for hero / AI cards.
-   * `solid` — denser underlay (e.g. chart chrome).
-   */
+  /** Kept so older call sites still compile. Surfaces are flat. */
   variant?: "glass" | "elevated" | "solid";
-  /** Subtle lift and border glow on hover */
+  /** Border brightens on hover. The card does not lift. */
   interactive?: boolean;
 }) {
-  const liquidVariant = variant === "elevated" ? "elevated" : "card";
-
   return (
-    <LiquidGlass
-      component="section"
-      variant={liquidVariant}
+    <section
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl transition-all duration-200",
-        interactive && "hover:-translate-y-0.5 hover:shadow-md hover:border-primary/30 transition-transform",
-        variant === "solid" && "bg-card/90 dark:bg-card/80",
+        "flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground",
+        interactive && "transition-colors duration-150 hover:border-primary/40",
         className,
       )}
     >
       {(title || action) && (
         <header
           className={cn(
-            "flex flex-col gap-2 border-b border-border/25 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between sm:gap-3",
+            "flex flex-col gap-2 border-b border-border sm:flex-row sm:items-center sm:justify-between sm:gap-3",
             flush ? "px-3 py-2 sm:px-3.5" : "px-3 py-2.5 sm:px-4 sm:py-3",
           )}
         >
@@ -78,6 +67,6 @@ export function DeskCard({
       >
         {children}
       </div>
-    </LiquidGlass>
+    </section>
   );
 }

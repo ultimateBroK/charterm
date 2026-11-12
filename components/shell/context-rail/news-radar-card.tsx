@@ -10,7 +10,6 @@ import {
   ShieldCheckIcon,
   ExternalLinkIcon,
 } from "lucide-react";
-import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
@@ -117,10 +116,7 @@ export function NewsRadarCard({
     highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <LiquidGlass
-      variant="card"
-      className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200"
-    >
+    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground">
       {/* Header — single line with title on left, red badge + chevron on right */}
       <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -305,6 +301,6 @@ export function NewsRadarCard({
           </Link>
         </div>
       )}
-    </LiquidGlass>
+    </section>
   );
 }

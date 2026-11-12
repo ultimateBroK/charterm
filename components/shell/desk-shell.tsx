@@ -107,7 +107,7 @@ export function DeskShell({
   const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
 
-  // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · Model Lab · AI).
+  // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · Playbook · AI).
   useEffect(() => {
     const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/model-lab", "/chat"] as const;
     const onKey = (e: KeyboardEvent) => {
@@ -202,7 +202,7 @@ export function DeskShell({
                 onClick={toggleSidebar}
                 title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
                 aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
-                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md shadow-[var(--glass-hairline-specular)] hover:border-primary/50 hover:bg-muted/40 transition-colors cursor-pointer select-none py-2.5 shrink-0"
+                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-2xl border border-border bg-card hover:border-primary/50 hover:bg-muted transition-colors cursor-pointer select-none py-2.5 shrink-0"
               >
                 {/* Top Toggle Arrow */}
                 <div className="flex flex-col items-center gap-1.5 shrink-0">
@@ -222,12 +222,12 @@ export function DeskShell({
                       className={cn(
                         "[writing-mode:vertical-rl] rotate-180 text-[9px] font-mono font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
                         risk.config.phase === "phase1"
-                          ? "text-sky-400 bg-sky-500/15 border-sky-500/30"
+                          ? "text-info bg-info/15 border-info/30"
                           : risk.config.phase === "phase2"
-                          ? "text-amber-400 bg-amber-500/15 border-amber-500/30"
+                          ? "text-warn bg-warn/15 border-warn/30"
                           : risk.config.phase === "phase3"
-                          ? "text-indigo-400 bg-indigo-500/15 border-indigo-500/30"
-                          : "text-emerald-400 bg-emerald-500/15 border-emerald-500/30"
+                          ? "text-primary bg-primary/15 border-primary/30"
+                          : "text-bull bg-bull/15 border-bull/30"
                       )}
                       title={
                         risk.config.phase === "phase1"

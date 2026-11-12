@@ -4,9 +4,8 @@ import React from "react";
 import { DollarSign, Target, Percent, PieChart } from "lucide-react";
 import { formatCurrency } from "@/lib/common/formatting";
 import { cn } from "@/lib/utils";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import { Kpi } from "@/components/panelui/kpi";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
-import { SPARK_CONFIG_PROFIT, SPARK_CONFIG_LOSS } from "./shared-constants";
 import { BentoStatCard } from "@/components/ui/bento-stat-card";
 import { ProgressMeter } from "@/components/ui/progress-meter";
 
@@ -39,19 +38,14 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
           </span>
         }
         sparkline={
-          <EvilAreaChart
-            data={data.sparklineData}
-            config={isNetProfit ? SPARK_CONFIG_PROFIT : SPARK_CONFIG_LOSS}
-            className="h-6 w-full"
-          >
-            <EvilAreaChart.Area
-              dataKey="value"
-              variant="gradient"
-              strokeVariant="solid"
-              strokeWidth={1.5}
-              curveType="monotone"
-            />
-          </EvilAreaChart>
+          <Kpi.Chart
+            data={data.sparklineData.map((point) => point.value)}
+            color={isNetProfit ? "success" : "destructive"}
+            filled
+            height={24}
+            strokeWidth={1.5}
+            aria-label="Net P&L"
+          />
         }
         footer={
           <>

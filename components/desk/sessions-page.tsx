@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangleIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
@@ -30,6 +30,7 @@ import {
   SilverBulletList,
 } from "./session-window-list";
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
+import { DayGrid, type DayLevel } from "@/components/panelui/day-grid";
 
 
 export function SessionsPage({
@@ -70,6 +71,29 @@ export function SessionsPage({
   }, []);
 
   const minuteOfDay = utcMinuteOfDay(now ?? 0);
+
+  const weekCells = useMemo(() => {
+    if (now == null) return [];
+    const start = new Date(now);
+    const mondayOffset = (start.getUTCDay() + 6) % 7;
+    start.setUTCDate(start.getUTCDate() - mondayOffset);
+    start.setUTCHours(12, 0, 0, 0);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(start);
+      date.setUTCDate(start.getUTCDate() + index);
+      const closed = marketClosedReason(date, locale, focusSymbol);
+      const label = date.toLocaleDateString(isVi ? "vi-VN" : "en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      });
+      return {
+        level: (closed ? 1 : 4) as DayLevel,
+        label: closed ? `${label} · ${closed}` : `${label} · ${isVi ? "mở cửa" : "open"}`,
+      };
+    });
+  }, [now, locale, focusSymbol, isVi]);
 
   const closedReason = now != null ? marketClosedReason(new Date(now), locale, focusSymbol) : null;
 
@@ -183,6 +207,41 @@ export function SessionsPage({
               {t.sessions.footerNote}
             </span>
           </div>
+
+          {weekCells.length === 7 ? (
+            <DeskCard
+              title={isVi ? "Tuần giao dịch" : "Trading week"}
+              description={
+                isVi
+                  ? `Ngày mở cửa của ${focusSymbol}, thứ Hai đến Chủ nhật (UTC).`
+                  : `${focusSymbol} open days, Monday through Sunday (UTC).`
+              }
+            >
+              <div className="mx-auto w-full max-w-sm">
+                <DayGrid
+                  cells={weekCells}
+                  columns={7}
+                  color={weekCells.some((cell) => cell.level === 1) ? "warning" : "success"}
+                  lens={false}
+                  label={isVi ? "Tuần giao dịch" : "Trading week"}
+                  summary={(counts) => {
+                    const open = weekCells.filter((cell) => cell.level === 4).length;
+                    return isVi
+                      ? `Tuần giao dịch: ${open} ngày mở cửa trên ${counts.total}.`
+                      : `Trading week: ${open} open days of ${counts.total}.`;
+                  }}
+                />
+                <div className="mt-1 grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted-foreground">
+                  {(isVi
+                    ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+                    : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                  ).map((day) => (
+                    <span key={day}>{day}</span>
+                  ))}
+                </div>
+              </div>
+            </DeskCard>
+          ) : null}
 
           {(sectionMode === "radar" || sectionMode === "all") && (
             <>

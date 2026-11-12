@@ -8,8 +8,7 @@ import {
   Maximize2Icon,
   Minimize2Icon,
 } from "lucide-react";
-import { Tooltip, ReferenceLine } from "recharts";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import { AreaChart } from "@/components/panelui/area-chart";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -117,16 +116,10 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   const isPositive = currentNetPnl >= 0;
 
   // Series color follows the account's net direction — green when in profit, red in drawdown
-  const GROWTH_CONFIG = {
-    cumulativePnl: {
-      label: isVi ? "Lợi nhuận tích lũy" : "Cumulative PnL",
-      color: isPositive ? "#00df81" : "#f43f5e",
-    },
-    equity: {
-      label: isVi ? "Tài sản" : "Equity",
-      color: isPositive ? "#00df81" : "#f43f5e",
-    },
-  };
+  const seriesKey = mode === "pnl" ? "cumulativePnl" : "equity";
+  const seriesLabel = mode === "pnl"
+    ? (isVi ? "Lợi nhuận tích lũy" : "Cumulative PnL")
+    : (isVi ? "Tài sản" : "Equity");
 
   // Base starting balance for percentage calculation
   const baseBalance = useMemo(() => {
@@ -162,7 +155,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   // Dynamic Y-Axis Domain & Ticks calculation based on active mode
   const { yDomain, yTicks } = useMemo(() => {
     if (!chartData || chartData.length === 0) {
-      return { yDomain: undefined, yTicks: undefined };
+      return { yDomain: undefined as [number, number] | undefined, yTicks: [] as number[] };
     }
 
     const dataKey = mode === "pnl" ? "cumulativePnl" : "equity";
@@ -230,7 +223,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 space-y-4",
+        "relative overflow-hidden rounded-2xl border border-border bg-card p-5 space-y-4",
         className
       )}
     >
@@ -364,101 +357,38 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         </div>
       </div>
 
-      {/* EvilCharts Area Container */}
-      <div className={cn("w-full transition-all duration-300 pt-2", isExpanded ? "h-80" : "h-56")}>
+      <div className="w-full pt-2">
         {isMounted ? (
-          <EvilAreaChart
-            key={`growth-chart-${mode}-${chartData.length > 1 ? "data" : "empty"}`}
+          <AreaChart
+            key={`growth-chart-${mode}-${chartData.length}`}
             data={chartData}
-            config={GROWTH_CONFIG}
-            className="h-full w-full [&>div]:h-full"
-            curveType="monotone"
-            chartProps={{ margin: { top: 10, right: 15, left: 0, bottom: 0 } }}
+            xDataKey="label"
+            yDomain={yDomain}
+            curve="monotone"
+            aspectRatio={isExpanded ? 2.6 : 3.6}
+            label={seriesLabel}
+            aria-label={seriesLabel}
           >
-            <EvilAreaChart.Grid stroke="rgba(255,255,255,0.05)" />
-            <EvilAreaChart.XAxis
-              dataKey="label"
-              stroke="#6b7280"
-              fontSize={10}
-              minTickGap={24}
-              axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+            <AreaChart.Grid opacity={0.35} />
+            <AreaChart.XAxis ticks={6} />
+            <AreaChart.YAxis ticks={Math.min(6, Math.max(2, yTicks.length))} format={tickFormatter} />
+            {mode === "pnl" ? <AreaChart.ReferenceLine y={0} color="var(--muted-foreground)" /> : null}
+            <AreaChart.Area
+              dataKey={seriesKey}
+              color={isPositive ? "var(--bull)" : "var(--bear)"}
+              strokeWidth={2}
             />
-            <EvilAreaChart.YAxis
-              domain={yDomain}
-              ticks={yTicks}
-              width={52}
-              stroke="#6b7280"
-              fontSize={10}
-              axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-              tickFormatter={tickFormatter}
+            <AreaChart.Tooltip
+              labels={{ [seriesKey]: seriesLabel }}
+              formatValue={(value) => tickFormatter(value)}
             />
-            <Tooltip
-              isAnimationActive={true}
-              animationDuration={200}
-              animationEasing="ease-out"
-              content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const data = payload[0].payload;
-                  const ptPct = (data.cumulativePnl / baseBalance) * 100;
-                  const tradePct = (data.tradePnl / baseBalance) * 100;
-
-                  return (
-                    <div className="rounded-xl border border-border/80 bg-card/95 backdrop-blur-xl p-3 shadow-[var(--glass-shadow-elevated)] text-xs space-y-1.5 min-w-[190px]">
-                      <div className="font-bold text-foreground flex items-center justify-between gap-2 border-b border-border/40 pb-1">
-                        <span>{data.label}</span>
-                        {data.ticket ? <span className="text-[10px] text-muted-foreground font-mono">#{data.ticket}</span> : null}
-                      </div>
-                      {data.symbol && (
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="text-muted-foreground">{isVi ? "Cặp / Hướng:" : "Symbol / Type:"}</span>
-                          <span className="font-semibold text-foreground">
-                            {data.symbol} ({data.type})
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-muted-foreground">{isVi ? "Lợi nhuận lệnh:" : "Trade PnL:"}</span>
-                        <span className={cn("font-bold font-mono", data.tradePnl >= 0 ? "text-bull" : "text-bear")}>
-                          {data.tradePnl < 0 ? `-$${Math.abs(data.tradePnl).toFixed(2)}` : `+$${data.tradePnl.toFixed(2)}`} ({data.tradePnl >= 0 ? "+" : ""}{tradePct.toFixed(2)}%)
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-border/30">
-                        <span className="text-muted-foreground">{isVi ? "Tích lũy (Cumulative):" : "Cumulative PnL:"}</span>
-                        <span className={cn("font-bold font-mono", data.cumulativePnl >= 0 ? "text-bull" : "text-bear")}>
-                          {data.cumulativePnl < 0 ? `-$${Math.abs(data.cumulativePnl).toFixed(2)}` : `+$${data.cumulativePnl.toFixed(2)}`} ({data.cumulativePnl >= 0 ? "+" : ""}{ptPct.toFixed(2)}%)
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-muted-foreground">{isVi ? "Tài sản (Equity):" : "Equity:"}</span>
-                        <span className="font-bold font-mono text-info">
-                          ${data.equity.toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                }}
-              />
-
-              {/* Zero Break-even Reference Line */}
-              {mode === "pnl" && (
-                <ReferenceLine y={0} stroke="#4b5563" strokeDasharray="3 3" strokeWidth={1} />
-              )}
-
-              <EvilAreaChart.Area
-                dataKey={mode === "pnl" ? "cumulativePnl" : "equity"}
-                variant="gradient"
-                strokeVariant="solid"
-                strokeWidth={2.5}
-              />
-            </EvilAreaChart>
+          </AreaChart>
         ) : (
-          <div className="w-full h-full rounded-xl bg-muted/5 animate-pulse flex items-center justify-center text-xs text-muted-foreground/50">
+          <div className="flex h-56 w-full items-center justify-center rounded-xl bg-muted/30 text-xs text-muted-foreground">
             ...
           </div>
         )}
       </div>
-
-      <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-primary/[0.02] blur-3xl pointer-events-none" />
     </div>
   );
 }

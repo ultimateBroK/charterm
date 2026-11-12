@@ -2,7 +2,6 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/common/formatting";
@@ -92,26 +91,26 @@ export function AccountCockpitCard({
         return {
           label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
           shortLabel: "P1",
-          badgeClass: "text-sky-400 bg-sky-500/15 border-sky-500/30",
+          badgeClass: "text-info bg-info/15 border-info/30",
         };
       case "phase2":
         return {
           label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
           shortLabel: "P2",
-          badgeClass: "text-amber-400 bg-amber-500/15 border-amber-500/30",
+          badgeClass: "text-warn bg-warn/15 border-warn/30",
         };
       case "phase3":
         return {
           label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
           shortLabel: "P3",
-          badgeClass: "text-indigo-400 bg-indigo-500/15 border-indigo-500/30",
+          badgeClass: "text-primary bg-primary/15 border-primary/30",
         };
       case "funded":
       default:
         return {
           label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
           shortLabel: "LIVE",
-          badgeClass: "text-emerald-400 bg-emerald-500/15 border-emerald-500/30",
+          badgeClass: "text-bull bg-bull/15 border-bull/30",
         };
     }
   })();
@@ -217,10 +216,7 @@ export function AccountCockpitCard({
     ];
 
   return (
-    <LiquidGlass
-      variant="card"
-      className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200"
-    >
+    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground">
       {/* Header — clean title on left, status on right */}
       <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -485,6 +481,6 @@ export function AccountCockpitCard({
           </div>
         </div>
       )}
-    </LiquidGlass>
+    </section>
   );
 }

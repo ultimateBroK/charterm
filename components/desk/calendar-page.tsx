@@ -26,6 +26,7 @@ import {
 } from "./calendar-timeline";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
+import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 
 export function CalendarPage({
   showHeader = false,
@@ -86,6 +87,47 @@ export function CalendarPage({
     () => filterEvents(enriched, impacts, ccySelected),
     [enriched, impacts, ccySelected],
   );
+
+  // One column per day, one row. A Monday-week column would be a single
+  // vertical strip, and `fill` would stretch that strip to the card width.
+  // Padding out to Monday–Sunday keeps a short week at seven cells. Today
+  // (one active day) stays hidden.
+  const impactHeatmap = useMemo(() => {
+    const counts = new Map<string, number>();
+    let first = Infinity;
+    let last = -Infinity;
+    for (const event of filtered) {
+      const date = new Date(event.at);
+      const time = date.getTime();
+      if (Number.isNaN(time)) continue;
+      const weight =
+        event.impact === "high" ? 3 : event.impact === "medium" || event.impact === "holiday" ? 2 : 1;
+      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      counts.set(key, (counts.get(key) ?? 0) + weight);
+      if (time < first) first = time;
+      if (time > last) last = time;
+    }
+    if (counts.size < 2) return [];
+
+    const startDay = new Date(new Date(first).getFullYear(), new Date(first).getMonth(), new Date(first).getDate());
+    const endDay = new Date(new Date(last).getFullYear(), new Date(last).getMonth(), new Date(last).getDate());
+    const start = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() - ((startDay.getDay() + 6) % 7));
+    const end = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate() + (6 - ((endDay.getDay() + 6) % 7)));
+    const columns: { bin: number; bins: { bin: number; count: number; date: Date }[] }[] = [];
+    for (let cursor = start; cursor.getTime() <= end.getTime(); ) {
+      const date = cursor;
+      columns.push({
+        bin: columns.length,
+        bins: [{
+          bin: 0,
+          count: counts.get(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`) ?? 0,
+          date,
+        }],
+      });
+      cursor = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+    }
+    return columns;
+  }, [filtered]);
 
   // Next/markers recompute on filtered set so list + hero stay aligned
   const displayEvents = useMemo(() => {
@@ -282,6 +324,52 @@ export function CalendarPage({
               onToggleCurrency={toggleCcy}
             />
           </div>
+
+          {impactHeatmap.length >= 2 ? (
+            <section className="w-full max-w-lg rounded-2xl border border-border bg-card p-3">
+              <HeatmapChart
+                data={impactHeatmap}
+                rows={1}
+                layout="fill"
+                gap={6}
+                cornerRadius={6}
+                color="var(--warn)"
+                label={locale === "vi" ? "Mật độ tin tức theo ngày" : "News density by day"}
+                formatCellLabel={(cell) =>
+                  cell.date
+                    ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
+                    : null
+                }
+              >
+                <HeatmapChart.Header
+                  title={locale === "vi" ? "Lịch tác động" : "Impact calendar"}
+                  value={String(filtered.filter((event) => event.impact === "high").length)}
+                  caption={locale === "vi" ? "tin high trong bộ lọc" : "high-impact events in view"}
+                  legend
+                  lessLabel={locale === "vi" ? "Ít" : "Less"}
+                  moreLabel={locale === "vi" ? "Nhiều" : "More"}
+                />
+                <HeatmapChart.Cells />
+                <HeatmapChart.XAxis
+                  labels={impactHeatmap.map((column) => {
+                    const date = column.bins[0]?.date;
+                    if (!date) return "";
+                    const names = locale === "vi"
+                      ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
+                      : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                    return names[date.getDay()] ?? "";
+                  })}
+                />
+                <HeatmapChart.Tooltip
+                  formatLabel={(cell) =>
+                    cell.date
+                      ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
+                      : ""
+                  }
+                />
+              </HeatmapChart>
+            </section>
+          ) : null}
 
           <CalendarTimeline
             events={displayEvents}

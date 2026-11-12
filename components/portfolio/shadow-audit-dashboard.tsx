@@ -39,6 +39,8 @@ import {
   BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AreaChart } from "@/components/panelui/area-chart";
+import { parseDateMs } from "@/lib/desk/behavioral-bias-engine";
 import { formatCurrency } from "@/lib/common/formatting";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
 import {
@@ -143,6 +145,23 @@ export function ShadowAuditDashboard() {
   };
 
   // Filtered comparisons
+  const counterfactualCurve = useMemo(() => {
+    const sorted = [...report.comparisons].sort(
+      (a, b) => parseDateMs(a.closeTime) - parseDateMs(b.closeTime),
+    );
+    let actual = 0;
+    let shadow = 0;
+    return sorted.map((comparison, index) => {
+      actual += comparison.actualPnl;
+      shadow += comparison.shadowPnl;
+      return {
+        label: String(index + 1),
+        actual: Math.round(actual * 100) / 100,
+        shadow: Math.round(shadow * 100) / 100,
+      };
+    });
+  }, [report.comparisons]);
+
   const filteredComparisons = useMemo(() => {
     if (violationFilter === "all") return report.comparisons;
     if (violationFilter === "violations-only") {
@@ -424,6 +443,40 @@ export function ShadowAuditDashboard() {
           </div>
         </div>
       </div>
+
+      {counterfactualCurve.length > 1 ? (
+        <section className="rounded-2xl border border-border bg-card p-3">
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {isVi ? "Đường vốn thực tế và Shadow" : "Actual vs shadow equity"}
+            </h3>
+            <p className="text-[11px] text-muted-foreground">
+              {isVi ? "PnL tích lũy theo lệnh đã đóng" : "Cumulative PnL across closed trades"}
+            </p>
+          </div>
+          <AreaChart
+            data={counterfactualCurve}
+            xDataKey="label"
+            curve="monotone"
+            aspectRatio={4.2}
+            aria-label={isVi ? "Đường vốn thực tế và Shadow" : "Actual versus shadow equity"}
+          >
+            <AreaChart.Grid opacity={0.3} />
+            <AreaChart.XAxis ticks={6} />
+            <AreaChart.YAxis ticks={4} format={(value) => `$${Math.round(value)}`} />
+            <AreaChart.ReferenceLine y={0} color="var(--muted-foreground)" />
+            <AreaChart.Area dataKey="actual" color="var(--bull)" />
+            <AreaChart.Area dataKey="shadow" color="var(--info)" />
+            <AreaChart.Tooltip
+              labels={{
+                actual: isVi ? "Thực tế" : "Actual",
+                shadow: "Shadow",
+              }}
+              formatValue={(value) => `$${Number(value).toFixed(2)}`}
+            />
+          </AreaChart>
+        </section>
+      ) : null}
 
       {/* ── Section 2: 4 Core Behavioral Biases Radar Cards ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
