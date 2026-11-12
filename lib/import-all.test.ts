@@ -3,10 +3,6 @@
  *
  * Dynamically imports every non-test module under lib/ so they all count
  * toward the coverage report and so accidental import-time crashes are caught.
- *
- * Excluded (see report): lib/desk/auto-sync-service.ts — a React "use client"
- * hook module that belongs to the client bundle, not a Node import target.
- *
  * The specifier list is static (no fs globbing) so tsx can resolve each one.
  */
 import assert from "node:assert/strict";
@@ -50,8 +46,6 @@ const MODULES: string[] = [
   "./db/schema",
   "./db/sqlite",
   "./db/suppress-sqlite-warning",
-  "./desk/auto-tracker",
-  "./desk/backtest",
   "./desk/calendar",
   "./desk/correlation",
   "./desk/defaults",
@@ -87,7 +81,6 @@ const MODULES: string[] = [
   "./forex/position-evaluator",
   "./forex/price-action",
   "./forex/price-action-scorecard",
-  "./forex/resolve-source",
   "./forex/series-bars",
   "./forex/series-fetcher",
   "./forex/series-types",

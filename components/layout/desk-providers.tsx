@@ -35,20 +35,9 @@ export function useDeskContext(): DeskContextValue | null {
   return useContext(DeskContext);
 }
 
-import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
 import { Mt5AutoConnect } from "@/components/mt5/mt5-auto-connect";
 
 import { DeskShell } from "@/components/shell/desk-shell";
-function TradeJournalAutoTracker() {
-  const location = useLocation();
-  const pathname = location.pathname || "/";
-  const searchParams = new URLSearchParams(location.searchStr);
-  const searchTab = searchParams.get("tab");
-  const isBacktestRoute =
-    pathname.startsWith("/backtest") || (pathname === "/portfolio" && searchTab === "backtest");
-  useTradeJournalAutoSync({ enabled: isBacktestRoute });
-  return null;
-}
 
 /**
  * Desk route group: shell + settings state without AI chat runtime.
@@ -146,9 +135,6 @@ export function DeskProviders({
         onSettingsChange({ ...settings, locale })
       }
     >
-      <Suspense fallback={null}>
-        <TradeJournalAutoTracker />
-      </Suspense>
       <Mt5AutoConnect />
       <DeskContext.Provider
         value={{

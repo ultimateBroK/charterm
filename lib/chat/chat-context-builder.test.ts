@@ -5,7 +5,6 @@ import {
   getImmutableSystemPrompt,
   assembleDynamicRequestContext,
   injectTrailingRequestContext,
-  buildChatSystemPrompt,
 } from "./chat-context-builder";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { SWARM_COMMITTEE_SYSTEM_PROMPT } from "@/lib/ai/prompts/swarm-committee";
@@ -20,11 +19,6 @@ describe("DeepSeek KV-Cache Prefix Stabilization", () => {
     assert.ok(prompt1.startsWith(SYSTEM_PROMPT), "System prompt must start with SYSTEM_PROMPT at byte 0");
     assert.ok(prompt1.includes(SWARM_COMMITTEE_SYSTEM_PROMPT), "Must include SWARM_COMMITTEE_SYSTEM_PROMPT statically");
     assert.equal(STATIC_SYSTEM_PROMPT, prompt1);
-  });
-
-  it("legacy buildChatSystemPrompt returns the static immutable system prompt", async () => {
-    const prompt = await buildChatSystemPrompt("EURUSD", true, "custom client system");
-    assert.equal(prompt, STATIC_SYSTEM_PROMPT, "Legacy builder must return the static prefix without dynamic date injection");
   });
 
   it("assembles volatile runtime facts into trailing user context block", async () => {

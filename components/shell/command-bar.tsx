@@ -33,10 +33,10 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
   "/model-lab": [
-    { id: "pipeline", href: "/model-lab", labelVi: "8 Tầng Math", labelEn: "8-Stage Pipeline" },
-    { id: "workbench", href: "/model-lab?tab=workbench", labelVi: "48 Công Thức", labelEn: "48 Formulas" },
-    { id: "gate", href: "/model-lab?tab=gate", labelVi: "AI Gate", labelEn: "AI Gate" },
-    { id: "validation", href: "/model-lab?tab=validation", labelVi: "Kiểm Định Quant", labelEn: "Quant Validation" },
+    { id: "funnel", href: "/model-lab", labelVi: "8 Bước Thực Chiến", labelEn: "8-Step PA Funnel" },
+    { id: "scorecard", href: "/model-lab?tab=scorecard", labelVi: "Chấm Điểm A+ (9đ)", labelEn: "9-Point A+ Grader" },
+    { id: "sizing", href: "/model-lab?tab=sizing", labelVi: "Tính Lot & Bẫy DCA", labelEn: "Sizing & Anti-DCA" },
+    { id: "audit", href: "/model-lab?tab=audit", labelVi: "Kiểm Chứng 100 Lệnh", labelEn: "100-Trade Audit" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions" },
@@ -187,7 +187,7 @@ export function CommandBar({
       return currentTab === tabItem.id;
     }
     if (pathname === "/model-lab") {
-      if (tabItem.id === "pipeline") return !currentTab || currentTab === "pipeline";
+      if (tabItem.id === "funnel") return !currentTab || currentTab === "funnel";
       return currentTab === tabItem.id;
     }
     return pathname.startsWith(tabItem.href);

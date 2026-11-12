@@ -72,7 +72,11 @@ const Mt5ConfigBodySchema = z.object({
     .optional(),
 });
 
-export async function GET(_req: Request) {
+export async function GET(req: Request) {
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse(auth.reason);
+  }
   try {
     const config = loadRuntimeMcpConfig();
     return Response.json({

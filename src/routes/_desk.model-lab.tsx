@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const ModelLabPage = lazy(() =>
-  import("@/components/desk/model-lab-page").then((m) => ({ default: m.ModelLabPage })),
+const PlaybookPage = lazy(() =>
+  import("@/components/desk/playbook-page").then((m) => ({ default: m.PlaybookPage })),
 );
 
 export const Route = createFileRoute("/_desk/model-lab")({
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_desk/model-lab")({
 function ModelLabRoute() {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
-      <ModelLabPage />
+      <PlaybookPage />
     </Suspense>
   );
 }

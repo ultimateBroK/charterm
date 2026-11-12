@@ -98,7 +98,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
               />
             )}
             <Icon className="w-4 h-4 relative z-10" />
-            <span className="text-[10px] tracking-tight mt-0.5 leading-none relative z-10">
+            <span className="max-w-full truncate px-0.5 text-[10px] tracking-tight mt-0.5 leading-none relative z-10">
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
           </Link>

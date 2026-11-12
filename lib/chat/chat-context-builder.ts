@@ -146,14 +146,3 @@ export function injectTrailingRequestContext(
   });
 }
 
-/**
- * Legacy adapter. Returns immutable system prompt anchored at byte 0.
- * Dynamic context is now attached to trailing user message.
- */
-export async function buildChatSystemPrompt(
-  _lastUserText?: string,
-  _supportsTools?: boolean,
-  _clientSystem?: string,
-): Promise<string> {
-  return STATIC_SYSTEM_PROMPT;
-}

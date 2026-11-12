@@ -1,4 +1,8 @@
-import { sendTelegramPhotoToAll, formatAccountSnapshotGrowthMessage } from "@/lib/telegram/bot";
+import {
+  sendTelegramPhotoToAll,
+  sendTelegramMessageToAll,
+  formatAccountSnapshotGrowthMessage,
+} from "@/lib/telegram/bot";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { renderGrowthChartPng } from "@/lib/telegram/growth-chart-renderer";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
@@ -37,14 +41,19 @@ export async function POST(req: Request) {
     }
 
     const overview = calculateTradingOverview(history, positions, account);
-    const pngBuffer = await renderGrowthChartPng({
-      account,
-      overview,
-      language: config.language || "vi",
-    });
-
     const caption = formatAccountSnapshotGrowthMessage(config, account, overview, positions, history);
-    const result = await sendTelegramPhotoToAll(config.botToken, chatIds, pngBuffer, caption);
+    let result;
+    try {
+      const pngBuffer = await renderGrowthChartPng({
+        account,
+        overview,
+        language: config.language || "vi",
+      });
+      result = await sendTelegramPhotoToAll(config.botToken, chatIds, pngBuffer, caption);
+    } catch (renderErr) {
+      console.warn("[send-account-growth] Chart render fallback to text:", renderErr);
+      result = await sendTelegramMessageToAll(config.botToken, chatIds, caption);
+    }
 
     if (result.success) {
       return Response.json({

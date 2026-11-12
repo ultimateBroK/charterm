@@ -8,30 +8,20 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/session": () => import("@/app/api/desk/session/route"),
   "/api/desk/watchlist": () => import("@/app/api/desk/watchlist/route"),
   "/api/desk/series": () => import("@/app/api/desk/series/route"),
+  "/api/desk/market-schedule": () =>
+    import("@/app/api/desk/market-schedule/route"),
   "/api/desk/smc": () => import("@/app/api/desk/smc/route"),
   "/api/desk/correlation": () => import("@/app/api/desk/correlation/route"),
   "/api/desk/prefs": () => import("@/app/api/desk/prefs/route"),
   "/api/desk/interpret": () => import("@/app/api/desk/interpret/route"),
-  "/api/desk/live-ticks": () => import("@/app/api/desk/live-ticks/route"),
   "/api/desk/candle-stream": () => import("@/app/api/desk/candle-stream/route"),
-  "/api/desk/mt5-drift": () => import("@/app/api/desk/mt5-drift/route"),
   "/api/desk/cache": () => import("@/app/api/desk/cache/route"),
-  "/api/desk/watchdog": () => import("@/app/api/desk/watchdog/route"),
   "/api/desk/smc-quant": () => import("@/app/api/desk/smc-quant/route"),
   "/api/desk/price-action-signal": () =>
     import("@/app/api/desk/price-action-signal/route"),
   "/api/desk/price-action-backtest": () =>
     import("@/app/api/desk/price-action-backtest/route"),
-  "/api/desk/model-lab": () =>
-    import("@/app/api/desk/model-lab/route"),
-  "/api/desk/signals/live": () =>
-    import("@/app/api/desk/signals/live/route"),
-  "/api/desk/signals/history": () =>
-    import("@/app/api/desk/signals/history/route"),
-  "/api/desk/signals/dispatch": () =>
-    import("@/app/api/desk/signals/dispatch/route"),
-  "/api/desk/signals/reconcile": () =>
-    import("@/app/api/desk/signals/reconcile/route"),
+  "/api/desk/playbook": () => import("@/app/api/desk/playbook/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
   "/api/mt5/price": () => import("@/app/api/mt5/price/route"),
   "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),
@@ -41,8 +31,6 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/telegram/test": () => import("@/app/api/telegram/test/route"),
   "/api/telegram/send-positions": () =>
     import("@/app/api/telegram/send-positions/route"),
-  "/api/telegram/send-account-snapshot": () =>
-    import("@/app/api/telegram/send-account-snapshot/route"),
   "/api/telegram/send-direct-positions": () =>
     import("@/app/api/telegram/send-direct-positions/route"),
   "/api/telegram/test-chart": () =>

@@ -15,7 +15,7 @@
   - 3-tier multi-feed: MT5 Local MCP Direct (<5ms) -> Gate TradFi WebSocket -> Gate REST token-bucket.
   - SSE candle stream (`/api/desk/candle-stream`) + Dukascopy backtest archive + Forex Factory calendar.
 
-## 2. Routing & 4 Core Hubs Convention
+## 2. Routing & Core Hubs
 All page routing is managed by TanStack Router under `src/routes/`:
 - **Trading Terminal (`/`, `src/routes/_desk.index.tsx`)**:
   - Unified multi-timeframe charts, Vela Bar Replay, Interactive Drawings, Zero-Obstruction Strategy Dock, MT5 Positions & History bottom tray.
@@ -26,6 +26,10 @@ All page routing is managed by TanStack Router under `src/routes/`:
   - Live MT5 account summary & Risk Guard (`/portfolio`).
   - Trade Journal & Backtesting (`/portfolio?tab=backtest`).
   - **Shadow Audit Dashboard (`/portfolio?tab=shadow`)**: Automated behavioral bias detection (6 biases: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit) & Counterfactual equity curve.
+- **Price Action Playbook (`/model-lab`, `src/routes/_desk.model-lab.tsx`)**:
+   - Live 8-stage funnel from `docs/trading-guide/price-action-playbook-2026.md` on XAUUSD, EURUSD, GBPUSD, USDJPY, and BTCUSD.
+   - Tabs: 8-step funnel (`/model-lab`), A+ scorecard (`/model-lab?tab=scorecard`), lot and anti-DCA (`/model-lab?tab=sizing`), 100-trade MAE/MFE audit (`/model-lab?tab=audit`).
+   - `/playbook` 308-redirects here and keeps the query.
 - **AI Copilot (`/chat` & `/chat/$threadId`, `src/routes/_desk.chat*.tsx`)**:
   - `@assistant-ui/react` + AI SDK v7 full-screen or slide-out drawer, DeepSeek (`deepseek-chat`, `deepseek-reasoner` with Thinking ON) / LM Studio offline.
 

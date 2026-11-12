@@ -13,7 +13,7 @@ import {
   SearchIcon,
   ClockIcon,
   ActivityIcon,
-  FlaskConicalIcon,
+  BookOpenCheckIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
@@ -83,16 +83,16 @@ export function CommandPalette({
   const allCommands: CommandItem[] = [
     // Navigation Commands
     {
-      id: "nav-model-lab",
+      id: "nav-playbook",
       category: "symbol" as const,
-      title: isVi ? "Chuyển đến Model Lab (8 Tầng Math)" : "Go to Model Lab (Quant Engine)",
-      subtitle: isVi ? "Phòng nghiên cứu 48 công thức định lượng bot" : "48-Formula Trading Bot Math Lab",
-      icon: FlaskConicalIcon,
+      title: isVi ? "Mở Price Action Playbook 2026" : "Open Price Action Playbook 2026",
+      subtitle: isVi ? "Phễu 8 tầng, scorecard A+ và kiểm chứng 100 lệnh" : "8-stage funnel, A+ scorecard, and 100-trade audit",
+      icon: BookOpenCheckIcon,
       action: () => {
         navigate({ to: "/model-lab" });
         onClose();
       },
-      keywords: ["model", "lab", "quant", "formula", "pipeline", "math"],
+      keywords: ["playbook", "price action", "scorecard", "dca", "a+", "model", "lab"],
     },
     // Timeframe Commands
     {

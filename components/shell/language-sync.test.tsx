@@ -388,11 +388,11 @@ describe("UI Language & Settings Synchronization", () => {
     expect(journalCurrent).toHaveLength(1);
     expect(journalCurrent[0]).toContain('href="/portfolio?tab=backtest"');
 
-    const labHtml = await renderCommandBarAt("/model-lab?tab=validation", "en");
+    const labHtml = await renderCommandBarAt("/model-lab?tab=scorecard", "en");
     const labCurrent = (labHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
       a.includes('aria-current="page"')
     );
     expect(labCurrent).toHaveLength(1);
-    expect(labCurrent[0]).toContain('href="/model-lab?tab=validation"');
+    expect(labCurrent[0]).toContain('href="/model-lab?tab=scorecard"');
   });
 });

@@ -9,9 +9,7 @@ import {
   formatMarginCallWarningMessage,
   formatTradeDuration,
   getTelegramChatIds,
-  formatAccountGrowthMessage,
   formatAccountSnapshotGrowthMessage,
-  formatAccountSnapshotMessage,
   formatPositionStatusChartMessage,
   formatGroupedPositionStatusChartMessage,
   sendTelegramMessage,
@@ -329,7 +327,7 @@ describe("Telegram Bot Formatters", () => {
       },
     ];
 
-    const msgVi = formatAccountGrowthMessage(
+    const msgVi = formatAccountSnapshotGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
       account,
       overview,
@@ -419,7 +417,7 @@ describe("Telegram Bot Formatters", () => {
       closeTime: "2026-08-24 12:00:00",
     }));
 
-    const msgVi = formatAccountGrowthMessage(
+    const msgVi = formatAccountSnapshotGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
       account,
       overview,
@@ -434,7 +432,7 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(!msgVi.includes("Real-time MT5"));
     assert.ok(!msgVi.includes("Phân tích MT5"));
 
-    const msgEn = formatAccountGrowthMessage(
+    const msgEn = formatAccountSnapshotGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
       account,
       overview,
@@ -495,15 +493,16 @@ describe("Telegram Bot Formatters", () => {
       closeTime: "2026-08-24 12:00:00",
     }));
 
-    const msgSnapshot = formatAccountSnapshotMessage(
+    const msgSnapshot = formatAccountSnapshotGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
       account,
+      overview,
       [],
       history
     );
     assert.ok(msgSnapshot.includes("LỊCH SỬ GẦN ĐÂY (5 lệnh)"));
 
-    const msgVi = formatAccountGrowthMessage(
+    const msgVi = formatAccountSnapshotGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
       account,
       overview,
@@ -513,7 +512,7 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(msgVi.includes("LỊCH SỬ GẦN ĐÂY (5 lệnh)"));
     assert.ok(!msgVi.includes("Real-time MT5"));
 
-    const msgEn = formatAccountGrowthMessage(
+    const msgEn = formatAccountSnapshotGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
       account,
       overview,
