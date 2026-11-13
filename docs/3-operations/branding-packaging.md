@@ -51,38 +51,35 @@ bun run package:dist
 
 ---
 
-## 3. Tạo Bản Đọc Trading Playbooks HTML Offline
+## 3. Bản Đọc Trading Playbooks HTML Offline & Huấn Luyện Gate
 
-Để phục vụ việc đọc cẩm nang giao dịch mọi lúc mọi nơi mà không cần kết nối mạng hay khởi chạy server web, hệ thống cung cấp 2 scripts Python tự động đóng gói toàn bộ Markdown thành file HTML một-file (nhúng toàn bộ CSS, font chữ và các sơ đồ hoạt họa):
+Để phục vụ việc đọc cẩm nang giao dịch mọi lúc mọi nơi mà không cần kết nối mạng hay khởi chạy server web, thư mục `docs/trading-guide/` cung cấp sẵn các file HTML một-file tự chứa (self-contained, nhúng CSS và font chữ offline):
+- `docs/trading-guide/price-action-playbook-2026.html` (bản trực quan 14 chương từ `price-action-playbook-2026.md`)
+- `docs/trading-guide/prop-firm-playbook-2026.html` (bản đồ 4 quỹ prop firm từ `prop-firm-playbook-2026.md`)
+- `docs/trading-guide/vest-markets-guide-2026.html` (toàn tập Vest Markets từ `vest-markets-guide-2026.md`)
 
+Ngoài ra, bạn có thể huấn luyện mô hình lọc tín hiệu logistic (`models/signal-gate.json`) cho `lib/signals/gate/`:
 ```bash
-# 1. Tạo bản đọc HTML cho Cẩm nang Price Action 2026 (14 chương)
-python scripts/build_price_action_page.py
-# ➔ Sinh ra: docs/trading-guide/price-action-playbook-2026.html
-
-# 2. Tạo bản đọc HTML cho Cẩm nang Vest Markets 2026 (15 chương + FAQ)
-python scripts/build_vest_guide_page.py
-# ➔ Sinh ra: docs/trading-guide/vest-markets-guide-2026.html
+bun run scripts/train-gate.ts
 ```
-
-Các file HTML sinh ra có dung lượng nhẹ, tự chứa toàn bộ tài nguyên (self-contained), có thể mở trực tiếp bằng trình duyệt trên máy tính hoặc điện thoại mà không cần internet.
 
 ---
 
 ## 4. Quản Lý Môi Trường Python bằng Pixi
 
-Dự án sử dụng **Pixi** (`pixi.toml`) để quản lý các tác vụ nền và xử lý dữ liệu tin tức:
+Dự án sử dụng **Pixi** (`pixi.toml`) để quản lý các tác vụ nền Python và xử lý dữ liệu tin tức / lịch kinh tế:
 
 ### Cấu hình `pixi.toml`
 - **Workspace:** `charterm`
 - **Channel:** `conda-forge`
 - **Python Version:** `>=3.13,<3.14`
 - **Core Dependencies:**
-  - `scrapling[all]`: Framework cào và phân tích web.
-  - `trafilatura` & `googlenewsdecoder`: Trích xuất nội dung tin tức tài chính.
+  - `scrapling[all]`: Framework cào lịch kinh tế Forex Factory (`scripts/fetch-ff-calendar.py`) và tin tức.
+  - `trafilatura` & `googlenewsdecoder`: Trích xuất nội dung tin tức tài chính (`scripts/fetch_forex_news.py`).
   - `fastembed` & `nltk`: Xử lý ngôn ngữ tự nhiên và trích xuất từ khóa.
+  - `smartmoneyconcepts`, `pandas`, `numpy`, `pytorch-cpu`, `transformers`, `safetensors`: Phân tích định lượng & SMC fallback.
 
-### Lệnh Pixi Thường Dùng
+### Lệnh Pixi & Scripts Python Thường Dùng
 ```bash
 # Cào và cập nhật tin tức thị trường tự động từ 13 portals chuyên gia
 pixi run fetch-news

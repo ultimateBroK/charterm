@@ -14,7 +14,7 @@
 
 </div>
 
-**Research Desk** chuyên sâu cá nhân: 4 Hubs cốt lõi (Terminal `/`, Macro & Intelligence `/macro`, Portfolio & Quant `/portfolio`, AI Copilot `/chat`) + **AI Chat** (assistant-ui + Generative tool-ui + **DeepSeek / LM Studio** — thinking **ON**, `reasoningEffort: max`).
+**Research Desk** chuyên sâu cá nhân: 5 Hubs cốt lõi (Terminal `/`, Macro & Intelligence `/macro`, Portfolio & Quant `/portfolio`, Price Action Playbook `/model-lab`, AI Copilot `/chat`) + **AI Chat** (assistant-ui + Generative tool-ui + **DeepSeek / LM Studio** — thinking **ON**, `reasoningEffort: max`).
 
 ---
 
@@ -28,11 +28,11 @@
 | **AI Providers** | DeepSeek (`deepseek-chat`, `deepseek-reasoner` với Thinking ON / `reasoningEffort: max`) + LM Studio (Local LLM, OpenAI-compatible) |
 | **AI Workflow** | PtcRunner (Plan-Then-Commit), Swarm Committee, Task DAG, Grounding Gate anti-hallucination |
 | **SMC Acceleration** | Rust FFI Core (`crates/charterm_core` qua Bun FFI dlopen) với 3 tầng fallback (Rust FFI <0.2ms ➔ TypeScript in-memory ~1ms ➔ Python subprocess ~600ms) |
-| **Charts & Rendering** | WebGL2 AuroraChart (Instanced GPU rendering & smooth decay), Lightweight Charts 5, EvilCharts (Recharts 3), `@xyflow/react` 12 |
+| **Charts & Rendering** | WebGL2 AuroraChart (Instanced GPU SDF rendering, label collision layer, exponential decay), SVG/Canvas `CandlestickChart`, PanelUI (`components/panelui/*`), EvilCharts (Recharts 3), `@xyflow/react` 12 |
 | **Database** | Dual SQLite Architecture: Drizzle ORM (`data/charterm.sqlite`) + Dedicated WAL Candle DB (`data/market-history.sqlite`) |
-| **Data Feeds & Streaming** | 3-Tier Multi-Feed (MT5 Local MCP <5ms → Gate TradFi WS → Gate REST token-bucket), SSE candle stream (`/api/desk/candle-stream`), Dukascopy, Forex Factory / FXEmpire |
+| **Data Feeds & Streaming** | 3-Tier Multi-Feed (MT5 Local MCP <5ms → Gate TradFi WS → Gate REST token-bucket), SSE candle stream (`/api/desk/candle-stream`), `lib/market/contract-spec.ts`, Forex Factory (stale cache fallback) / FXEmpire |
 | **MT5 & Automation** | MT5 Native MCP Client (ports 22345–22350, JSON-RPC HTTP), Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), MT5 Webhooks, Telegram Bot Suite (`grammy` + Sharp charts) |
-| **Styling & Design** | Tailwind CSS 4 + AMOLED Obsidian tokens + Framer Motion + WebGL2 shaders |
+| **Styling & PWA** | Tailwind CSS 4 + AMOLED Obsidian flat tokens (`#000000`) + Motion (`motion/react`) + WebGL2 shaders + PWA (`public/sw.js`, `components/install-prompt.tsx`) |
 
 ---
 
@@ -63,18 +63,19 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 
 ---
 
-## 🧭 Danh mục 4 Không Gian Cốt Lõi (Hubs)
+## 🧭 Danh mục 5 Không Gian Cốt Lõi (Hubs)
 
 | Đường dẫn | Tên phân hệ (Hub) | Mô tả & Thành phần tích hợp |
 |:---|:---|:---|
-| `/` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ kép AuroraChart WebGL2 & Lightweight Charts 5 (Clean/Trend/SMC, Fib Auto Pivots, Pattern S/R), Vela Bar Replay (tua lại nến lịch sử không có lookahead bias), Interactive Drawing Tools (nam châm snap nến OHLC, trendline, FVG/OB box, Fib retracement), Zero-Obstruction Strategy Dock (6 setups, 3 execution models), Khay kéo nạp vị thế MT5 / History Trades dưới đáy biểu đồ, Bảng giá Watchlist trượt (`/?tab=watchlist`), Tổng quan thị trường (`/?tab=overview`), Thẻ tín hiệu giáo dục AI (`ai-signal-card`) và ADHD Performance HUD. |
-| `/macro` | **Macro & Intelligence** | **Tình Báo Vĩ Mô & Phiên:** Phiên giao dịch ICT (`/macro`, NY Killzones DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính (`/macro?tab=calendar`) & Ma trận tương quan Pearson log-returns (`/macro?tab=correlation`). |
-| `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** 3 phân hệ chuyên sâu: MT5 Live (`/portfolio`: Summary cards, Open positions, History trades, Risk Guard với prop firm rules, Telegram config, MCP config) + Nhật ký giao dịch & kiểm thử (`/portfolio?tab=backtest`: SMC tags, bộ lọc kết quả, xuất CSV/Markdown, Trade Chart Review Dialog) + **Shadow Audit Dashboard (`/portfolio?tab=shadow`)** (Phát hiện 6 thiên kiến tâm lý: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit + vẽ đường cong vốn giả định counterfactual). |
+| `/` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ WebGL2 AuroraChart (single-pass label collision layer & flat badge primitives), Vela Bar Replay (tua lại nến lịch sử không lookahead bias), Interactive Drawing Tools (nam châm snap nến OHLC, trendline, FVG/OB box, Fib retracement), Strategy Dock (6 setups, 3 execution models), Khay MT5 Positions / History Trades dưới đáy biểu đồ, Watchlist trượt (`/?tab=watchlist`), Market Overview (`/?tab=overview`), ADHD Performance HUD & Mobile Cockpit Drawer. |
+| `/macro` | **Macro & Intelligence** | **Tình Báo Vĩ Mô & Phiên:** Phiên giao dịch ICT (`/macro`, NY Killzones DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính (`/macro?tab=calendar` kèm trạng thái stale cache fallback) & Ma trận tương quan Pearson log-returns (`/macro?tab=correlation`). |
+| `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** 3 phân hệ chuyên sâu: MT5 Live (`/portfolio`: Summary cards, Open positions, History trades, Risk Guard với prop firm rules, Telegram config, MCP config) + Nhật ký giao dịch & kiểm thử (`/portfolio?tab=backtest`: SMC tags, bộ lọc kết quả, xuất CSV/Markdown, Trade Chart Review Dialog) + **Shadow Audit Dashboard (`/portfolio?tab=shadow`)** (Phát hiện 6 thiên kiến tâm lý: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit + đường cong vốn đối chứng counterfactual). |
+| `/model-lab` | **Price Action Playbook** | **Phễu 8 Tầng Price Action Trực Tiếp (`/api/desk/playbook`):** Hiện thực hóa quy trình từ `price-action-playbook-2026.md` trên XAUUSD, EURUSD, GBPUSD, USDJPY, BTCUSD với 4 tab: Phễu 8 bước (`/model-lab`), A+ Scorecard 9 điểm (`?tab=scorecard`), Lot Sizing & Anti-DCA (`?tab=sizing`), và Kiểm toán 100 lệnh MAE/MFE (`?tab=audit`). Đường dẫn `/playbook` tự động 308 redirect về đây. |
 | `/chat` & `/chat/$threadId` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), DeepSeek / LM Studio, tích hợp 17 server tools và bộ nhớ giao dịch `trade_memory`. |
 | *Bàn làm việc* | **ADHD HUD & Risk Guard** | Thanh chỉ số kỷ luật hiển thị trực tiếp trên Canvas, kiểm soát nhịp độ vào lệnh, đếm ngược nến và cảnh báo vi phạm drawdown quỹ. |
 
 > [!NOTE]
-> Toàn bộ các URL cũ (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`, `/zen`) được tự động chuyển hướng vĩnh viễn (308 Redirect) về hub chuẩn tương ứng theo `src/routes/$.tsx`.
+> Toàn bộ các URL cũ (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`) được tự động chuyển hướng vĩnh viễn (308 Redirect) về hub chuẩn tương ứng theo `src/routes/$.tsx`, và `/playbook` chuyển hướng 308 về `/model-lab` theo `src/routes/_desk.playbook.tsx`.
 
 ---
 
@@ -143,13 +144,12 @@ bun run db:studio    # Mở Drizzle Studio trực quan trên web
 bun run seed:forex   # Nạp dữ liệu lịch sử nến mẫu
 ```
 
-### Đóng gói & Playbook Generators
+### Đóng gói & Huấn luyện Gate
 ```bash
-bun run package:brand  # Xem danh sách 6 logo/brand presets có sẵn
-bun run package:check  # Kiểm tra chuẩn hóa code, model & brand hygiene
-bun run package:dist   # Build gói phân phối production + metadata
-python scripts/build_price_action_page.py # Tạo bản đọc offline HTML Price Action Playbook
-python scripts/build_vest_guide_page.py   # Tạo bản đọc offline HTML Vest Markets Guide
+bun run package:brand           # Xem danh sách 6 logo/brand presets có sẵn
+bun run package:check           # Kiểm tra chuẩn hóa code, model & brand hygiene
+bun run package:dist            # Build gói phân phối production + metadata
+bun run scripts/train-gate.ts   # Huấn luyện model logistic signal gate (models/signal-gate.json)
 ```
 
 ### Python Scripts & Pipelines (Pixi Environment)
@@ -170,16 +170,16 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | Phân loại | Tài liệu | Nội dung tóm tắt |
 |:---|:---|:---|
 | **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu dự án |
-| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết 4 Hubs (`/`, `/macro`, `/portfolio`, `/chat`) & Trading Playbooks |
+| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết 5 Hubs (`/`, `/macro`, `/portfolio`, `/model-lab`, `/chat`) & Trading Playbooks |
 | **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Native MCP (ports 22345–22350), Risk Guard & Telegram Suite |
 | **Người dùng** | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | Quản trị tâm lý giao dịch, ADHD Performance HUD & Kỷ luật vốn |
 | **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu cho 17 AI tools |
 | **Người dùng** | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | Giải thích thuật ngữ ICT, Lịch thị trường (Market Schedule), 3 chế độ ngắt cuối tuần |
-| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Kiến trúc WebGL2 AuroraChart, Lightweight Charts 5, Vela Replay, Rust FFI, Multi-tier streaming & Market Schedule |
-| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 17 AI tools, 35 REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*`, PtcRunner & Task DAG |
+| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Kiến trúc WebGL2 AuroraChart, PanelUI, Vela Replay, Rust FFI, Multi-tier streaming & Market Schedule |
+| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 17 AI tools, 31 REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*`, PtcRunner & Task DAG |
 | **Kiến trúc** | [docs/2-architecture/database.md](./docs/2-architecture/database.md) | Dual SQLite DBs: Drizzle ORM (`kv`, `trade_memories`, `trading_signals`) + Dedicated WAL Candle DB (`historical_candles`) |
-| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ AI tools, kiểm thử MT5 MCP, Telegram alerting & Anti-patterns |
-| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | Brand presets, Pixi tasks, Playbook HTML offline builds & Docker |
+| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ AI tools, Playbook & Signal pipelines, kiểm thử MT5 MCP, Telegram alerting & Anti-patterns |
+| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | Brand presets, Pixi tasks, Playbooks HTML offline & Docker / PWA |
 
 > [!CAUTION]
 > **Tuyên bố miễn trừ trách nhiệm:** Toàn bộ công cụ và thông tin phân tích được sinh ra chỉ nhằm mục đích nghiên cứu, học tập và hỗ trợ góc nhìn kỹ thuật cá nhân. Đây hoàn toàn **không phải lời khuyên đầu tư tài chính**.

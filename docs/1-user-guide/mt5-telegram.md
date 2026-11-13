@@ -90,7 +90,7 @@ TELEGRAM_BOT_TOKEN="1234567890:ABCdefGhIJKlmNoPQRstuVWXyz"
 TELEGRAM_CHAT_ID="-1001234567890"  # ID của group, channel hoặc cá nhân
 ```
 
-### 4.2. Danh mục Toàn Bộ REST APIs Telegram (`app/api/telegram/*`)
+### 4.2. Danh mục Toàn Bộ 7 REST APIs Telegram (`app/api/telegram/*`)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
 |:---|:---:|:---|:---|
@@ -100,7 +100,6 @@ TELEGRAM_CHAT_ID="-1001234567890"  # ID của group, channel hoặc cá nhân
 | `/api/telegram/send-direct-positions` | `POST` | — | Gửi danh sách lệnh mở dạng tin nhắn văn bản thuần túy (không đính kèm biểu đồ). |
 | `/api/telegram/send-position-charts` | `POST` | — | Tự động sinh ảnh biểu đồ kỹ thuật (Sharp) cho từng lệnh đang mở và gửi về Telegram. |
 | `/api/telegram/send-account-growth` | `POST` | — | Báo cáo toàn diện tài khoản kèm ảnh biểu đồ tăng trưởng vốn (Growth Chart) định kỳ. |
-| `/api/telegram/send-account-snapshot` | `POST` | — | Đồng bộ dữ liệu tài khoản và gửi snapshot nhanh về Telegram. |
 | `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng vẽ biểu đồ nến máy chủ bằng Sharp và gửi qua bot. |
 
 ### 4.3. Ví dụ Gửi Tín hiệu Giao dịch Tự động (`dispatch-signal`)

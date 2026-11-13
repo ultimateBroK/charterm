@@ -6,27 +6,28 @@ Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, động cơ
 
 ## 1. Tổng quan Kiến trúc Đa Tầng
 
-Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 + Bun runtime**, áp dụng mô hình phân tách độc lập giữa **Desk REST APIs** (phục vụ dữ liệu tài chính không qua LLM), **Dual Charting Engine** (WebGL2 & Canvas), **Vela Bar Replay & Interactive Drawings**, **Rust FFI SMC Acceleration**, **Hạ tầng Streaming Đa Tầng** (`MarketFeedHub` + SSE), **MT5 Native MCP Bridge**, **Behavioral Bias Engine** và **AI Copilot Workspace** (Assistant-UI + Generative Tool-UI + 17 Tools + PtcRunner):
+Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 + Bun runtime**, áp dụng mô hình phân tách độc lập giữa **Desk REST APIs** (phục vụ dữ liệu tài chính không qua LLM), **AuroraChart WebGL2 & PanelUI** (GPU instanced rendering + primitives biểu đồ/KPI), **Vela Bar Replay & Interactive Drawings**, **Rust FFI SMC Acceleration**, **Price Action Playbook 8-Stage Pipeline**, **Hạ tầng Streaming Đa Tầng** (`MarketFeedHub` + SSE), **MT5 Native MCP Bridge**, **Behavioral Bias Engine** và **AI Copilot Workspace** (Assistant-UI + Generative Tool-UI + 17 Tools + PtcRunner):
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
-│ Browser Client (Responsive Workstation · AMOLED Obsidian Tokens · Dual Clock UTC/UTC+7) │
-│ ├─ Core Hubs (4): Terminal (/) · Macro (/macro) · Portfolio (/portfolio) · Chat (/chat) │
-│ │   GET /api/desk/*     → lib/desk → lib/forex & Rust FFI Core (crates/charterm_core)   │
+│ Browser Client (Responsive Workstation · AMOLED Obsidian Flat · Dual Clock UTC/UTC+7)   │
+│ ├─ Core Hubs (5): Terminal (/) · Macro (/macro) · Portfolio (/portfolio)                │
+│ │                 Playbook (/model-lab) · Chat (/chat)                                  │
+│ │   GET /api/desk/*     → lib/desk · lib/playbook → lib/forex & Rust FFI Core           │
 │ │   SSE /api/desk/candle-stream → useCandleStream (rAF micro-batching)                  │
-│ │   POST /api/desk/signals/* → Signal Reconciler & No-Repaint Anchor Storage            │
-│ │   POST /api/mt5/*     → MT5 MCP Client & Risk Guard Storage                           │
+│ │   GET /api/desk/playbook → 8-Stage Live Price Action Playbook Funnel                  │
+│ │   GET/POST /api/mt5/* → MT5 MCP Client & Risk Guard Storage                           │
 │ │   POST /api/telegram/* → Telegram Alerting & Sharp Chart Rendering                    │
-│ └─ Charting: Aurora Institutional Engine (Instanced WebGL2) + Lightweight Charts 5      │
+│ └─ Charting & UI: AuroraChart (Instanced WebGL2) + CandlestickChart + PanelUI           │
 │    ├─ Vela Bar Replay (No-Lookahead historical tape reading)                            │
 │    ├─ Interactive Drawing Tools (Magnet snap OHLC, Trendline, FVG Box, Fib Retracement) │
-│    └─ Zero-Obstruction Strategy Dock (6 Setups · 3 Execution Models · 9-Point Scorecard)│
+│    └─ Price Action Strategy Dock & Toolbar (6 Setups · 3 Execution Models · Scorecard)  │
 └────────────────────────────────────────────┬────────────────────────────────────────────┘
                                              │ POST /api/chat
 ┌────────────────────────────────────────────▼────────────────────────────────────────────┐
 │ TanStack Start API Route Multiplexer (src/routes/api.$.ts → app/api/chat/route.ts)      │
 │ Provider Router: DeepSeek (deepseek-chat / deepseek-reasoner) | LM Studio (local)       │
-│ AI Workflow: PtcRunner (Plan-Then-Commit) · Task DAG · Grounding Gate · Swarm Committee │
+│ AI Workflow: PtcRunner · TaskDag · GroundingGate · SwarmCommittee                       │
 │ Message Sanitizer + Dynamic Context Injection + MT5 DST Time Offset                     │
 │                                                                                         │
 │ 17 AI Tools Suite (lib/tools/*.ts):                                                     │
@@ -38,7 +39,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 └──────────────────────┬─────────────────────────────┬───────────────────┬────────────────┘
                        │                             │                   │
          MarketFeedHub 3-Tier Streaming       Forex Factory / FXEmpire  MT5 Native MCP
-     (MT5 MCP ➔ Gate WS ➔ Gate REST)          Web Portals Ingestion     (JSON-RPC :22345)
+     (MT5 MCP ➔ Gate WS ➔ Gate REST)          (Stale Cache Fallback)    (JSON-RPC :22345)
      SMC Acceleration: Rust FFI (<0.2ms) ➔ TS In-Memory (~1ms) ➔ Python Subprocess (~600ms)
 ```
 
@@ -48,27 +49,29 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 
 | Lớp (Layer) | Thư mục / File chính | Trách nhiệm kỹ thuật |
 |:---|:---|:---|
-| **Core Routes** | `src/routes/*` | Cấu hình định tuyến TanStack Router: 4 Hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx` kèm subtab `?tab=shadow`, `_desk.chat*.tsx`), API Splat (`api.$.ts`) và Bảng chuyển hướng vĩnh viễn (`$.tsx`). |
-| **Terminal Workstation** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*` | Bàn làm việc hợp nhất gồm Biểu đồ, Vela Bar Replay, Interactive Drawing Tools, Zero-Obstruction Strategy Dock, Khay MT5 dưới đáy, `CommandPalette` (Ctrl+K), `AdhdPerformanceHud` và `DeskCard`. |
-| **Aurora Institutional Chart Engine** | `components/charts/aurora/*` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`) với chế độ Canvas 2D fallback chuẩn cho các lớp chỉ báo và nến. |
+| **Core Routes** | `src/routes/*` | Cấu hình định tuyến TanStack Router: 5 Hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx` kèm subtab `?tab=shadow`, `_desk.model-lab.tsx` + 308 redirect `_desk.playbook.tsx`, `_desk.chat*.tsx`), API Splat (`api.$.ts`) và Bảng chuyển hướng 308 (`$.tsx`). |
+| **Terminal Workstation** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | Bàn làm việc hợp nhất gồm `AuroraChart`, Vela Bar Replay, Interactive Drawing Tools, Strategy Dock/Toolbar, Khay MT5 dưới đáy, `CommandBar` breadcrumb, `CommandPalette` (Ctrl+K), Mobile Cockpit Drawer, `AdhdPerformanceHud` và `DeskCard`. |
+| **Aurora Institutional Chart Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`), `label-layer.ts` chống đè nhãn 1 lượt, `primitives-renderer.ts` flat badges và chế độ Canvas 2D fallback. |
+| **PanelUI & Telemetry Charts** | `components/panelui/*`, `components/charts/candlestick-chart.tsx`, `components/evilcharts/*` | Bộ primitives giao diện định lượng (`Kpi`, `Card`, `Frame`, `RangeMeter`, `FunnelChart`, `HeatmapChart`, `MirrorAreaChart`, `RadarChart`, `AreaChart`, `DayGrid`, `Inspector`, `NavRail`) và `CandlestickChart` SVG cho tool cards. |
+| **Playbook Pipeline** | `lib/playbook/*`, `components/desk/playbook/*` | Động cơ 8 tầng (`runPlaybookPipeline`, `buildDcaHazardTable`) nối `docs/trading-guide/price-action-playbook-2026.md` với dữ liệu nến/lịch tin sống tại `/model-lab`. |
 | **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Động cơ SMC viết bằng Rust (CDYLIB) qua Bun FFI dlopen, quét FVG/OB/Swings/BOS/CHOCH <0.2ms với 3 tầng fallback. |
-| **Market Schedule** | `lib/forex/market-schedule.ts` | Lịch giao dịch theo từng lớp tài sản (Forex, Metals, Crypto, Indices), tính toán ngắt cuối tuần 3 chế độ và countdown đếm ngược. |
+| **Market Schedule & Contract Spec** | `lib/forex/market-schedule.ts`, `lib/market/contract-spec.ts` | Lịch giao dịch theo lớp tài sản, 3 chế độ ngắt cuối tuần và thông số hợp đồng tập trung (`lotMultiplier`, default price/spread cho gold/forex/crypto/index). |
 | **Streaming Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts` | Server singleton điều phối luồng dữ liệu 3 tầng (MT5 MCP <5ms ➔ Gate TradFi WS ➔ Gate REST token-bucket). |
-| **Desk REST & Signals** | `src/routes/api.$.ts`, `lib/desk/*` | 35 REST APIs phục vụ dữ liệu tài chính, nến lịch sử, lịch kinh tế, tín hiệu (`/api/desk/signals/*`), storage KV và SSE candle stream. |
+| **Desk REST & Price Action** | `src/routes/api.$.ts`, `lib/desk/*`, `lib/signals/*` | 31 REST APIs phục vụ dữ liệu tài chính, nến lịch sử, lịch kinh tế (kèm stale cache fallback), playbook, price action signal/backtest, storage KV và SSE candle stream. |
 | **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts` | Động cơ phát hiện 6 thiên kiến tâm lý (EarlyExit, Revenge, FOMO...) và dựng đường cong vốn counterfactual cho `/portfolio?tab=shadow`. |
 | **MT5 MCP & Guard** | `lib/mt5/mcp-client.ts`, `lib/mt5/prop-firm-reset.ts` | JSON-RPC HTTP Client kết nối MT5 Native MCP (cổng 22345–22350), tự động dò cổng, và engine tính toán drawdown reset quỹ prop firm. |
-| **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Điều hướng tín hiệu phân tích, báo cáo snapshot tài khoản, và vẽ biểu đồ PNG qua thư viện Sharp. |
-| **Chat & AI Tools** | `app/api/chat/*`, `lib/tools/*`, `lib/ai/*` | StreamText AI SDK v7, 17 Zod Tools, AI Workflow (PtcRunner, Task DAG, Grounding Gate), prompt router và bộ nhớ giao dịch `trade_memory`. |
-| **Dual Database** | `lib/db/*`, `lib/forex/candle-storage.ts` | 2 cơ sở dữ liệu SQLite độc lập: `data/charterm.sqlite` (`kv`, `trade_memories`, `trading_signals`) và `data/market-history.sqlite` (`historical_candles` WAL mode). |
+| **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Điều hướng tín hiệu phân tích, báo cáo tăng trưởng tài khoản, và vẽ biểu đồ PNG qua thư viện Sharp. |
+| **Chat & AI Tools** | `app/api/chat/*`, `lib/tools/*`, `lib/ai/*` | StreamText AI SDK v7, 17 Zod Tools, AI Workflow (`PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`), prompt router và bộ nhớ giao dịch `trade_memory`. |
+| **Dual Database & PWA** | `lib/db/*`, `lib/forex/candle-storage.ts`, `public/sw.js` | 2 cơ sở dữ liệu SQLite độc lập (`data/charterm.sqlite` và `data/market-history.sqlite`), cùng Service Worker (`public/sw.js`), `public/offline.html` và `InstallPrompt`. |
 
 ---
 
-## 3. Đặc tả Động cơ Biểu đồ Kép (Dual Charting Engine)
+## 3. Đặc tả Động cơ Biểu đồ & Giao diện Định lượng
 
-Hệ thống tích hợp hai động cơ biểu đồ phục vụ hai mục đích chuyên biệt:
+Hệ thống kết hợp động cơ WebGL2 GPU chuyên dụng cho Terminal với bộ thư viện biểu đồ SVG/PanelUI gọn nhẹ cho AI Chat và Telemetry:
 
 ### 3.1. AuroraChart WebGL2 GPU Engine (`components/charts/aurora/`)
-Động cơ đồ họa hiệu năng cao viết bằng WebGL2 thuần túy, tối ưu hóa để hiển thị hàng trăm ngàn nến với tần số quét 60–120 FPS:
+Động cơ đồ họa hiệu năng cao viết bằng WebGL2 thuần túy, tối ưu hóa để hiển thị hàng trăm ngàn nến với tần số quét 60–120 FPS (tự động fallback sang Canvas 2D khi thiết bị không hỗ trợ WebGL2):
 - **GPU Instanced Rendering:** Render toàn bộ thân nến (body), bấc nến (wick) và cột khối lượng (volume) chỉ trong một lệnh gọi vẽ duy nhất `gl.drawArraysInstanced()`, loại bỏ hoàn toàn chi phí CPU overhead.
 - **Signed Distance Fields (SDF):** Shader sử dụng hàm khoảng cách có hướng `sdRoundedBox` trong fragment shader để bo góc nến mượt mà và khử răng cưa (anti-aliasing) dưới 1 pixel:
   ```glsl
@@ -79,46 +82,39 @@ Hệ thống tích hợp hai động cơ biểu đồ phục vụ hai mục đí
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
   }
   ```
+- **Single-Pass Label Collision Layer (`label-layer.ts`) & Flat Badge Primitives (`primitives-renderer.ts`):** Loại bỏ chồng chéo nhãn giá/SMC trên trục thời gian và trục giá chỉ trong một lượt duyệt trước khi render badge phẳng.
 - **Uniform Offsets & Frustum Culling:** Biến đổi tọa độ thời gian và giá thông qua các ma trận đồng nhất `uClipScale` và `uXTranslate`. Thuật toán culling tự động loại bỏ các nến nằm ngoài khung nhìn (viewport) trước khi nạp vào buffer.
 - **Precision Floating-Point Safeguard:** WebGL thông thường chỉ hỗ trợ số thực 24-bit (`highp float`), dễ gây méo tọa độ khi xử lý epoch timestamps millisecond (> $1.7 \times 10^{12}$). AuroraChart giải quyết bằng cách lưu mốc thời gian trong mảng `Float64Array` (`CandleDataBuffer.times`) và truyền vào shader dưới dạng tọa độ tương đối so với gốc viewport $T_0$.
 - **Zero-Allocation Candle Animator (`candle-animator.ts`):** Hoạt họa nến mới hình thành bằng hàm suy giảm hàm mũ (exponential decay) không cấp phát bộ nhớ rác (zero GC):
   $$\alpha = 1.0 - \exp(-k \cdot \Delta t)$$
   với hệ số tốc độ $k = 26.0$ và hệ số tiêu tán dao động (dissipation) $3.5$, giúp nến co giãn mượt mà theo từng tick giá mà không giật cục.
-
-### 3.2. Lightweight Charts 5 Engine (`components/charts/trading-chart.tsx`)
-Thư viện biểu đồ chuẩn công nghiệp phục vụ phân tích kỹ thuật sâu với hệ thống plugin mở rộng:
-- **Custom Primitives (`components/charts/box-primitive.ts`):** Hiện thực interface `ISeriesPrimitive` để vẽ trực tiếp các khối vùng giá (Fair Value Gap, Order Block, Retracement Boxes) lên canvas 2D.
-- **Thứ tự Phân tầng Hiển thị (Layered Z-Index):**
-  1. *Layer 1 (Đáy):* Bands & Volatility Envelopes (Keltner Channels, ATR Volatility Envelopes — Tuân thủ Gate 6 Pure Price Action).
+- **Thứ tự Phân tầng Hiển thị (Layered Overlays):**
+  1. *Layer 1 (Đáy):* Volatility Envelopes (Tuân thủ Gate 6 Pure Price Action).
   2. *Layer 2:* Khối vùng phiên giao dịch (Asian, London, New York Session Boxes).
-  3. *Layer 3:* Vùng SMC & Fibonacci (FVG, Order Blocks, OTE Retracement Boxes, Daily/Weekly Auto Pivots).
+  3. *Layer 3:* Vùng SMC & Fibonacci (FVG, Order Blocks, OTE Retracement Boxes, Daily/Weekly/Monthly Auto Pivots).
   4. *Layer 4:* Đường cấu trúc Swing & Zigzag Polylines (BOS, CHoCH, Market Structure Shifts).
-  5. *Layer 5 (Đỉnh):* Mũi tên tín hiệu lệnh, điểm vào lệnh (Entry/SL/TP Markers) và nhãn giá hiện tại.
-- **Cập nhật Nến $O(1)$:** Khi nhận tick giá thời gian thực từ SSE stream, biểu đồ chỉ gọi `series.update(lastBar)` thay vì nạp lại toàn bộ mảng dữ liệu, giữ CPU client dưới 2% khi nhận dữ liệu tần số cao.
+  5. *Layer 5 (Đỉnh):* Mũi tên tín hiệu lệnh, điểm vào lệnh (Entry/SL/TP Markers) và nhãn giá chống đè.
+
+### 3.2. CandlestickChart & PanelUI Primitives (`components/charts/candlestick-chart.tsx`, `components/panelui/`)
+- **`CandlestickChart` (`components/charts/candlestick-chart.tsx`):** Biểu đồ SVG gọn nhẹ phục vụ các thẻ Generative UI trong AI Chat (`analyze_forex`) với hai biến thể `card` và `bare`, hỗ trợ `levels`, `bands`, và domain auto-fit.
+- **PanelUI (`components/panelui/*`):** Bộ primitives đồng nhất dùng trên Macro, Portfolio và Price Action Playbook (`/model-lab`): `Card`, `Frame`, `Kpi`, `RangeMeter`, `Stat`, `RollingNumber`, `AreaChart`, `FunnelChart`, `HeatmapChart`, `MirrorAreaChart`, `RadarChart`, `RingChart`, `DayGrid`, `Timeline`, `Inspector`, `NavRail`.
 
 ### 3.3. Vela Bar Replay Engine (`components/panels/terminal-canvas/use-bar-replay.ts`)
 Động cơ tua lại nến lịch sử không có lookahead bias phục vụ luyện đọc tape và backtest thủ công:
 - **Nguyên tắc No-Lookahead Bias:** Nạp buffer toàn bộ nến lịch sử vào bộ nhớ cục bộ, chỉ hiển thị tập nến $[0..T_{\text{replay}}]$. Mọi tính toán cấu trúc (SMC, Swings, Pivots) chỉ được tính trên tập con nến nhìn thấy, ngăn chặn hoàn toàn rò rỉ dữ liệu tương lai.
 - **Thanh điều khiển ReplayToolbar (`replay-toolbar.tsx`):** Cung cấp các thao tác Play/Pause, tua tiến từng nến (`Step Forward`), thanh trượt tiến độ thời gian (Scrubber Slider) và chuyển đổi tốc độ phát (0.5x, 1x, 2x, 5x, 10x).
-- **Đồng bộ Đa Động cơ:** Đồng bộ trạng thái tua nến giữa Lightweight Charts và AuroraChart WebGL2 mà không cần re-fetch từ server.
+- **Đồng bộ Trực tiếp:** Điều khiển trực tiếp buffer nến trên `AuroraChart` WebGL2 mà không cần re-fetch từ server.
 
 ### 3.4. Interactive Drawing Tools Engine (`components/panels/terminal-canvas/drawing-tools.ts`)
 Hệ thống công cụ vẽ tương tác người dùng tích hợp trực tiếp trên bề mặt biểu đồ:
-- **Chế độ Nam Châm Thông Minh (Magnet Mode):** Tự động bắt dính điểm vẽ (snap) vào các mốc giá cực trị của nến (High, Low, Open, Close) trong phạm vi bán kính pixel định sẵn.
-- **Tập Công cụ Vẽ Đa dạng:**
-  - `trendline` & `ray`: Đường xu hướng và tia phân tích cấu trúc.
-  - `horizontal_line` & `horizontal_ray`: Mốc cản then chốt và đỉnh/đáy phiên.
-  - `fvg_box` & `order_block`: Khối chữ nhật đánh dấu vùng mất cân bằng thanh khoản và khối lệnh SMC.
-  - `fib_retracement`: Thước đo tỷ lệ Fibonacci (0.0, 0.5, 0.618, 0.705, 0.786, 1.0) với vùng OTE (Optimal Trade Entry) nổi bật.
-  - `long_position` & `short_position`: Khung đo tỷ lệ R:R trực quan với vùng Entry, Stop Loss và Take Profit.
-- **Chuyển đổi Primitive Tự động:** Các hình vẽ `UserDrawing` được chuyển đổi thành custom series primitives (`TradingBoxPrimitive`, `TradingPolylinePrimitive`, `TradingSegmentPrimitive`) vẽ mượt mà trên canvas.
+- **Chế độ Nam Châm Thông Minh (`MagnetMode`: `off` | `weak` | `strong`):** Tự động bắt dính điểm vẽ (`snapToCandleOHLC`) vào các mốc giá cực trị của nến (High, Low, Open, Close) và hỗ trợ khóa góc Shift (`applyShiftAngleSnap`).
+- **Tập Công cụ Vẽ Đa dạng:** Trendline, Ray, Horizontal Line & Ray, FVG/Order Block Box, Fib Retracement (0.0, 0.5, 0.618, 0.705, 0.786, 1.0) và Long/Short Position R:R box.
+- **Chuyển đổi Primitive Tự động:** Hàm `convertDrawingsToPrimitives` chuyển đổi các `UserDrawing` thành `TradingBox`, `TradingPolyline`, `TradingSegment` vẽ mượt mà trên `AuroraChart`.
 
-### 3.5. Zero-Obstruction Strategy Dock & Signal Reconciler
-Không gian tương tác chiến lược tinh gọn đặt nổi trên Canvas (`components/panels/terminal-canvas/strategy-dock.tsx`, `strategy-toolbar.tsx`, `strategy-header-popover.tsx`):
-- **Bộ 6 Setups Price Action Cốt Lõi:** `trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, `smc_a_sequence`.
-- **3 Execution Models:** `confirmation` (chờ nến đóng), `retest` (chạm biên POI), `limit_ce` (limit tại 50% Consequent Encroachment).
-- **Neo Nến Đóng Cửa (`confirmed_bar_time`):** Tất cả tín hiệu chỉ được kích hoạt và lưu vết khi cây nến đã đóng hoàn toàn, chống repaint vĩnh viễn trên database và giao diện.
-- **Signal Reconciler (`POST /api/desk/signals/reconcile`):** Cơ chế định kỳ hoặc theo tick nến đối chiếu giá hiện tại với các mốc Entry, TP1, TP2, SL để cập nhật trạng thái tín hiệu (`ACTIVE`, `TP1_HIT`, `TP2_HIT`, `SL_HIT`, `EXPIRED`) và tính toán PnL pips, realized R:R.
+### 3.5. Price Action Strategy Dock, Logistic Gate & Playbook Pipeline
+- **Strategy Dock & Toolbar (`components/desk/price-action-strategy-dock.tsx`, `components/panels/terminal-canvas/strategy-toolbar.tsx`, `strategy-header-popover.tsx`):** Hỗ trợ 6 setups (`trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, `smc_a_sequence`) và 3 execution models (`confirmation`, `retest`, `limit_ce`), đồng bộ API `/api/desk/price-action-signal` và `/api/desk/price-action-backtest`.
+- **Logistic Signal Gate (`lib/signals/gate/`):** Bộ lọc meta-labeling tùy chọn (`models/signal-gate.json` huấn luyện qua `scripts/train-gate.ts`), mặc định chạy shadow mode (`SIGNAL_GATE_SHADOW !== "0"`).
+- **Price Action Playbook Pipeline (`lib/playbook/pipeline.ts`):** Tổng hợp 8 tầng phân tích trực tiếp qua `/api/desk/playbook` cho hub `/model-lab`, kết hợp `buildDcaHazardTable` tính toán rủi ro nhồi lệnh.
 ---
 
 ## 4. Lịch Thị Trường & Động Cơ Ngắt Cuối Tuần 3 Chế Độ (`lib/forex/market-schedule.ts`)
@@ -195,18 +191,18 @@ Hệ thống phân tích hành vi định lượng và dựng đường cong v�
   - Trực quan hóa chi tiết từng lệnh vi phạm qua hộp thoại `ShadowTradeInspectionDialog`.
 ---
 
-## 6. Design System & Design Tokens (AMOLED Obsidian)
+## 6. Design System & Design Tokens (AMOLED Flat · `app/globals.css`)
 
-### 6.1. AMOLED Obsidian Palette
-Hệ thống sử dụng bảng màu tối ưu độ tương phản cho trading chuyên nghiệp:
+### 6.1. AMOLED Flat & Cool Paper Palette
+Hệ thống sử dụng cặp token tương phản cao định nghĩa trong `app/globals.css`:
 
-| Token | Dark Mode (AMOLED Obsidian) | Light Mode (Cool Paper) | Mục đích sử dụng |
+| Token | Dark Mode (AMOLED Flat) | Light Mode (Cool Paper) | Mục đích sử dụng |
 |:---|:---|:---|:---|
-| `--background` | `oklch(0.08 0.005 240)` (#000000) | `oklch(0.98 0.005 240)` (#f8fafc) | Nền chính của ứng dụng |
-| `--surface` | `oklch(0.12 0.008 240)` | `oklch(0.95 0.005 240)` | Thẻ chứa nội dung và panels |
-| `--primary` | `oklch(0.78 0.14 168)` (Mint) | `oklch(0.40 0.12 170)` (Teal) | Điểm nhấn chính và nút tương tác |
-| `--bull` | `oklch(0.75 0.16 150)` (Emerald) | `oklch(0.55 0.18 150)` | Nến tăng, lệnh Buy, Take Profit |
-| `--bear` | `oklch(0.68 0.20 25)` (Crimson) | `oklch(0.52 0.22 25)` | Nến giảm, lệnh Sell, Stop Loss |
+| `--background` | `oklch(0 0 0)` (#000000) | `oklch(0.985 0.003 240)` | Nền chính 0-nits black của ứng dụng |
+| `--card` | `oklch(0.068 0.003 250)` | `oklch(1 0 0)` | Thẻ chứa nội dung và panels (viền hairline 1px) |
+| `--primary` | `oklch(0.78 0.145 160)` (Mint) | `oklch(0.46 0.12 165)` (Teal) | Điểm nhấn chính và nút tương tác |
+| `--bull` | `oklch(0.75 0.155 158)` (Emerald) | `oklch(0.460 0.120 168.0)` | Nến tăng, lệnh Buy, Take Profit |
+| `--bear` | `oklch(0.68 0.205 24)` (Crimson) | `oklch(0.52 0.18 25)` | Nến giảm, lệnh Sell, Stop Loss |
 
 ### 6.2. Phân cấp Bề mặt Kính mờ (Liquid Glass Hierarchy)
 - `glass-surface`: Thẻ nội dung tiêu chuẩn (`DeskCard`), độ mờ 12px.

@@ -2,12 +2,12 @@
 
 ## 1. Architecture Overview & Tech Stack
 - **Framework & Bundler**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun runtime).
-- **Styling**: Tailwind CSS v4, AMOLED obsidian dark tokens (`#000000`, `#0a0a0a`), Framer Motion.
+- **Styling**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000` canvas, hairline borders), Motion (`motion/react`), PanelUI primitives (`components/panelui/*`).
 - **Chart Engines**:
-  - WebGL2 Aurora Institutional Engine (`components/panels/terminal-canvas/aurora-chart/`): Instanced GPU SDF rendering, frustum culling, Float64Array timestamps, DOM-ref high-frequency HUD updates.
-  - Lightweight Charts 5 fallback & specialized overlays (`components/panels/terminal-canvas/`).
-  - Bar Replay Engine (`use-bar-replay.ts`): No-lookahead bias historical tape reading with variable speed controls.
-  - Interactive Drawing Tools (`drawing-tools.ts`): Magnet snap to OHLC extremes, Trendline, FVG/OB Box, Fib Retracement.
+  - WebGL2 Aurora Institutional Engine (`components/charts/aurora/`, `components/charts/aurora-chart.tsx`): Instanced GPU SDF rendering, frustum culling, Float64Array timestamps, single-pass label collision layer (`label-layer.ts`), flat badge primitives, and DOM-ref high-frequency HUD updates.
+  - SVG/Canvas `CandlestickChart` (`components/charts/candlestick-chart.tsx`) for AI tool cards and lightweight overlays, plus `PanelUI` (`components/panelui/*`) & Recharts (`components/evilcharts/`) telemetry charts.
+  - Bar Replay Engine (`components/panels/terminal-canvas/use-bar-replay.ts`): No-lookahead bias historical tape reading with variable speed controls.
+  - Interactive Drawing Tools (`components/panels/terminal-canvas/drawing-tools.ts`): Magnet snap to OHLC extremes, Trendline, FVG/OB Box, Fib Retracement.
 - **SMC Acceleration (Rust FFI)**:
   - `crates/charterm_core`: Compiled Rust cdylib (`libcharterm_core.so` / `.dylib`), loaded via Bun FFI `dlopen`.
   - 3-tier fallback hierarchy: Rust FFI (<0.2ms) -> TypeScript In-Memory (~1ms) -> Python subprocess fallback (~600ms).
@@ -87,17 +87,17 @@ All tools are defined in `lib/tools/` and cataloged in `lib/ai/prompts/constants
 
 ### AI Workflow Subsystems
 - **PtcRunner (`lib/ai/workflow/ptc-runner.ts`)**: Plan-Then-Commit execution engine for reliable multi-step workflows.
-- **TaskDag (`lib/ai/workflow/task-dag.ts`)**: Directed Acyclic Graph orchestrator for parallel tool execution.
-- **GroundingGate (`lib/ai/workflow/grounding-gate.ts`)**: Anti-hallucination factual validation against live candle and calendar data.
-- **SwarmCommittee (`lib/ai/workflow/swarm-committee.ts`)**: Multi-persona consensus (Risk Guardian, SMC Quant, Macro Analyst, Trading Psychologist).
+- **TaskDag (`lib/ai/swarm/task-dag.ts`)**: Directed Acyclic Graph orchestrator for parallel tool execution.
+- **GroundingGate (`lib/ai/grounding-gate.ts`)**: Anti-hallucination factual validation against live candle and calendar data.
+- **SwarmCommittee (`lib/ai/prompts/swarm-committee.ts`)**: Multi-persona consensus (Risk Guardian, SMC Quant, Macro Analyst, Trading Psychologist).
 
 ## 6. Testing & Quality Gate Commands
 Always verify changes with the following test commands:
 ```bash
-bun test             # Run entire test suite (1400+ tests)
+bun test             # Run entire test suite (1386 tests across 153 files)
 bun run test:bun     # Run bun-specific unit tests (risk calc, calendar, SMC bridge)
-bun run test:forex   # Run forex domain integration suite
-bun run test:gate    # Verify Gate TradFi connectivity
+bun run test:forex   # Run forex domain integration suite (also aliased as test:gate)
+bun run test:gate    # Alias for test:forex (domain integration suite)
 bun run typecheck    # Validate TypeScript types without emit
 bun run build        # Validate production build bundle
 ```

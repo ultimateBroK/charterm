@@ -1,6 +1,6 @@
 # Quy trình Phối hợp Tools (Forex Workflows)
 
-Tài liệu hướng dẫn phối hợp các công cụ phân tích (Pipelines A–K), kiểm thử MT5 MCP, tự động hóa Telegram, mẫu câu trả lời chuẩn và các anti-patterns cần tránh trong quá trình vận hành hệ thống.
+Tài liệu hướng dẫn phối hợp các công cụ phân tích (Pipelines A–O), kiểm thử MT5 MCP, tự động hóa Telegram, mẫu câu trả lời chuẩn và các anti-patterns cần tránh trong quá trình vận hành hệ thống.
 
 ---
 
@@ -69,12 +69,13 @@ get_risk_exposure() ∥ get_trade_analytics(timeRange="month")
 ```
 Đo lường rủi ro danh mục mở, đánh giá thống kê hiệu suất lệnh đã đóng và lưu trữ bài học kinh nghiệm vào cơ sở dữ liệu SQLite cho bộ nhớ AI.
 
-### Pipeline K — Xuất Bản & Tạo Cẩm Nang Trading Playbooks Offline
-```bash
-python scripts/build_price_action_page.py  # Tạo docs/trading-guide/price-action-playbook-2026.html
-python scripts/build_vest_guide_page.py    # Tạo docs/trading-guide/vest-markets-guide-2026.html
-```
-Tự động đọc các file Markdown chuyên sâu trong `docs/trading-guide/`, nhúng toàn bộ CSS, font chữ và các interactive visualizers thành một file HTML độc lập mở xem offline mọi lúc mọi nơi.
+### Pipeline K — Đọc & Đồng bộ Cẩm nang Trading Playbooks (`docs/trading-guide/` & `/model-lab`)
+Các bản đọc HTML một-file tự chứa đã được đóng gói sẵn trong `docs/trading-guide/`:
+- `docs/trading-guide/price-action-playbook-2026.html`
+- `docs/trading-guide/prop-firm-playbook-2026.html`
+- `docs/trading-guide/vest-markets-guide-2026.html`
+
+Ngoài ra, bộ phễu 8 tầng từ `price-action-playbook-2026.md` được thực thi trực tiếp trên dữ liệu nến sống tại hub `/model-lab` thông qua `GET /api/desk/playbook`.
 
 ### Pipeline L — Batch Scan & PTC Workflow (`batch_scan_workflow` + PtcRunner)
 ```text
@@ -86,13 +87,14 @@ batch_scan_workflow(
 ```
 Thực thi quy trình quét đồng loạt đa cặp tiền và khung thời gian thông qua mô hình Plan-Then-Commit (`PtcRunner`). Tự động sàng lọc hợp lưu, kiểm tra điều kiện Killzone và trả về danh sách setup A+ chất lượng cao.
 
-### Pipeline M — Real-time Price Action Signal Reconciler & Dispatch (`/api/desk/signals/*`)
+### Pipeline M — Price Action Playbook 8-Stage & Signal Evaluation (`/api/desk/playbook`, `/api/desk/price-action-signal`)
 ```text
-GET /api/desk/signals/live (Quét radar 6 setups trên nến đóng)
-  ➔ POST /api/desk/signals/dispatch (Lưu trading_signals với confirmed_bar_time, đẩy Telegram & MT5)
-  ➔ POST /api/desk/signals/reconcile (Theo dõi tick nến mới, cập nhật TP1/TP2/SL, tính PnL và realized R:R)
+GET /api/desk/playbook?symbol=XAUUSD&timeframe=m15&htf=h4&executionModel=limit_ce
+  ➔ Chạy phễu 8 tầng (Structure ➔ POI ➔ Candle Anatomy ➔ Timing/News ➔ 6 Setups ➔ A+ Scorecard ➔ Sizing/Anti-DCA ➔ MAE/MFE Audit)
+GET /api/desk/price-action-signal?symbol=XAUUSD&timeframe=m15
+  ➔ Đánh giá tín hiệu nến đóng + đối chiếu news window & tùy chọn Logistic Gate (models/signal-gate.json)
 ```
-Chu trình tự động khép kín bắt tín hiệu nến đóng, chống repaint tuyệt đối trên database SQLite và đối soát kết quả lệnh theo thời gian thực.
+Chu trình khép kín đánh giá cấu trúc đa khung, chấm điểm 9 tiêu chí A+, tính bảng rủi ro Anti-DCA và kiểm chứng hiệu suất 100 lệnh lịch sử (`/api/desk/price-action-backtest`).
 
 ### Pipeline N — Behavioral Bias Audit & Counterfactual Review (`/portfolio?tab=shadow`)
 ```text
@@ -123,9 +125,10 @@ Luyện tập kỹ năng đọc hành động giá trong quá khứ mà không b
    [MT5 MCP] Session established. Tick streaming active.
    ```
 3. Truy cập `/portfolio`, kiểm tra thẻ trạng thái kết nối MT5 hiển thị màu xanh (Connected).
-4. Kiểm tra endpoint kiểm tra độ lệch giá:
+4. Kiểm tra tài khoản & giá trực tiếp từ MT5:
    ```bash
-   curl http://localhost:3000/api/desk/mt5-drift?symbol=XAUUSD
+   curl http://localhost:3000/api/mt5/account
+   curl "http://localhost:3000/api/mt5/price?symbol=XAUUSD"
    ```
 
 ### 2.2. Kiểm Tra & Đồng Bộ Telegram Notification Suite
@@ -148,7 +151,7 @@ Trước khi triển khai hoặc sau khi chỉnh sửa mã nguồn, bắt buộc
 # 1. Kiểm tra cú pháp & tính tương thích TypeScript toàn bộ dự án
 bun run typecheck
 
-# 2. Chạy toàn bộ test suite (1429 tests pass trên 153 test suites)
+# 2. Chạy toàn bộ test suite (1386 tests pass trên 153 test suites)
 bun test
 
 # 3. Chạy test suite chuyên biệt cho domain Forex (SMC, Indicators, Schedule, Risk)
@@ -157,7 +160,7 @@ bun run test:forex
 # 4. Chạy unit tests hệ thống dưới Bun test runner (risk calc, calendar, SMC bridge)
 bun run test:bun
 
-# 5. Kiểm tra kết nối data feed Gate TradFi
+# 5. Alias tương đương test:forex cho domain integration suite
 bun run test:gate
 ```
 

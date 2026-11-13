@@ -3,7 +3,7 @@
 Tài liệu hướng dẫn thực hành kỷ luật giao dịch, kiểm soát tâm lý (Trading Psychology) và sử dụng các công cụ hỗ trợ sức khỏe tinh thần được tích hợp trực tiếp trên Bàn làm việc (Terminal).
 
 > [!NOTE]
-> Đường dẫn cũ `/zen` đã được tự động chuyển hướng vĩnh viễn (308 Redirect) về Bàn làm việc `/`. Toàn bộ công cụ kỷ luật và thư giãn hiện được tích hợp trực tiếp trên Terminal và thanh Topbar.
+> Các công cụ kỷ luật và tĩnh tâm được tích hợp trực tiếp trên Terminal (`/`) và thanh Topbar (`Zen Popover`), không dùng trang `/zen` tách rời.
 
 ---
 

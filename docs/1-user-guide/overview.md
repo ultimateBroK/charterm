@@ -7,29 +7,25 @@ Tài liệu hướng dẫn thao tác trên toàn bộ hệ thống giao diện *
 
 ---
 
-## 1. Cấu trúc 4 Không Gian Cốt Lõi (Hubs)
+## 1. Cấu trúc 5 Không Gian Cốt Lõi (Hubs)
 
-Hệ thống được tổ chức thành 4 phân hệ (Hub) chuyên biệt, đáp ứng toàn diện chu trình làm việc của trader:
+Hệ thống được tổ chức thành 5 phân hệ (Hub) chuyên biệt, đáp ứng toàn diện chu trình làm việc của trader:
 
 | Hub chính | Đường dẫn | Phân nhánh / Subtabs | Mô tả & Thành phần tích hợp |
 |:---|:---|:---|:---|
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | **Bàn giao dịch hợp nhất:** Biểu đồ phân tích kép (AuroraChart WebGL2 GPU & Lightweight Charts 5), Tùy biến chỉ báo (Clean / Trend / SMC), Fib Auto Pivots, Pattern S/R, Bảng giá Watchlist trượt (`Ctrl+K`), Thẻ tín hiệu AI Educational Signal Card và thanh chỉ số ADHD Performance HUD. |
-| **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | **Trung tâm tình báo vĩ mô:** Phiên giao dịch FX & ICT Killzones (New York DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính Forex Factory / FXEmpire, và Ma trận tương quan log-returns Pearson đa cặp tiền (2–6 symbol). |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | **Bàn giao dịch hợp nhất:** Biểu đồ WebGL2 AuroraChart (single-pass label collision layer & flat badge primitives), Tùy biến chỉ báo (Clean / Trend / SMC), Fib Auto Pivots, Pattern S/R, Vela Bar Replay, Interactive Drawing Tools, Strategy Dock, Bảng giá Watchlist trượt (`Ctrl+K`), ADHD Performance HUD và Mobile Trading Cockpit drawer. |
+| **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | **Trung tâm tình báo vĩ mô:** Phiên giao dịch FX & ICT Killzones (New York DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính Forex Factory / FXEmpire (kèm hiển thị trạng thái stale cache fallback khi upstream gián đoạn), và Ma trận tương quan log-returns Pearson đa cặp tiền (2–6 symbol). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | **Tài khoản & Phân tích định lượng:** 3 phân hệ chuyên sâu: Giám sát MT5 Live (Balance, Equity, Margin, Open Positions, History Trades, Prop Firm Reset Guard cho Goat/FTMO/The5ers/E8, Telegram Alerts), Nhật ký giao dịch & Backtest Lab (bộ lọc SMC tags, xuất Markdown/CSV, Trade Chart Review Dialog), và **Shadow Audit Dashboard (`/portfolio?tab=shadow`)** (Phát hiện 6 thiên kiến tâm lý định lượng: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit + dựng đường cong vốn giả định counterfactual). |
+| **Price Action Playbook** | `/model-lab` | `/model-lab`<br>`/model-lab?tab=scorecard`<br>`/model-lab?tab=sizing`<br>`/model-lab?tab=audit` | **Phễu 8 Tầng Price Action Trực Tiếp:** Đánh giá cấu trúc đa khung (D1→H1, H4→M15, H1→M5), vùng POI/thanh khoản, giải phẫu nến, Killzone/tin tức, 6 setups, A+ Scorecard 9 điểm, Sizing & bảng rủi ro Anti-DCA, và kiểm toán 100 lệnh MAE/MFE trên XAUUSD, EURUSD, GBPUSD, USDJPY, BTCUSD. Đường dẫn `/playbook` tự động 308 redirect về đây. |
 | **AI Copilot Workspace** | `/chat` | `/chat`<br>`/chat/$threadId` | **Trợ lý AI phân tích:** Không gian đối thoại toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), hỗ trợ mô hình DeepSeek (kèm Thinking ON / `reasoningEffort: max`) hoặc LM Studio cục bộ, tích hợp 17 server tools, workflow PtcRunner và bộ nhớ `trade_memory`. |
 
 > [!NOTE]
 > **Bảng chuyển hướng vĩnh viễn (308 Permanent Redirects):**  
-> Toàn bộ các đường dẫn URL cũ trước đây được tự động điều hướng vĩnh viễn theo chuẩn HTTP 308 trong `src/routes/$.tsx` (giữ nguyên các query parameters):
-> - `/terminal`, `/analyze`, `/forecast` ➔ `/`
-> - `/overview` ➔ `/?tab=overview`
-> - `/watchlist` ➔ `/?tab=watchlist`
-> - `/sessions` ➔ `/macro`
-> - `/calendar` ➔ `/macro?tab=calendar`
-> - `/correlation` ➔ `/macro?tab=correlation`
-> - `/mt5` ➔ `/portfolio`
-> - `/backtest`, `/journal` ➔ `/portfolio?tab=backtest`
-> - `/knowledge`, `/blog`, `/academy`, `/zen` ➔ `/`
+> Các đường dẫn URL cũ được điều hướng vĩnh viễn theo chuẩn HTTP 308 trong `src/routes/$.tsx` (và `src/routes/_desk.playbook.tsx`):
+> - `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/knowledge`, `/blog`, `/academy` ➔ `/`
+> - `/sessions` ➔ `/macro` · `/calendar` ➔ `/macro?tab=calendar` · `/correlation` ➔ `/macro?tab=correlation`
+> - `/mt5` ➔ `/portfolio` · `/backtest`, `/journal` ➔ `/portfolio?tab=backtest`
+> - `/playbook` ➔ `/model-lab` (giữ nguyên query string)
 
 ---
 
@@ -51,8 +47,9 @@ Hệ thống được tổ chức thành 4 phân hệ (Hub) chuyên biệt, đá
 Mặc định khi mở Terminal là cặp tài sản **XAUUSD · M15**.
 
 ### 3.1. Động cơ Biểu đồ Aurora Institutional (WebGL2 GPU Engine)
-- **AuroraChart WebGL2 (`components/charts/aurora/`):** Động cơ đồ họa tổ chức kết xuất nến và volume bằng GPU instanced rendering siêu tốc, hỗ trợ hoạt họa nến mượt mà với suy giảm hàm mũ (`alpha = 1.0 - Math.exp(-k * dt)`), bộ đệm `Float64Array` chống biến dạng số học, hiển thị vùng nghỉ thị trường (Weekend Break) và tích hợp các lớp chỉ báo kỹ thuật/SMC.
-- **Canvas 2D Fallback:** Tự động chuyển đổi mượt mà sang chế độ kết xuất Canvas 2D chuẩn trên các môi trường hoặc thiết bị không hỗ trợ phần cứng WebGL2.
+- **AuroraChart WebGL2 (`components/charts/aurora/`):** Động cơ đồ họa tổ chức kết xuất nến và volume bằng GPU instanced rendering siêu tốc, hỗ trợ hoạt họa nến mượt mà với suy giảm hàm mũ (`alpha = 1.0 - Math.exp(-k * dt)`), bộ đệm `Float64Array` chống biến dạng số học, lớp chống đè nhãn 1-lượt (`label-layer.ts`), flat badge primitives, hiển thị vùng nghỉ thị trường (Weekend Break) và tích hợp các lớp chỉ báo kỹ thuật/SMC.
+- **Canvas 2D & SVG Fallback:** Tự động chuyển đổi sang chế độ kết xuất Canvas 2D khi không có WebGL2, đồng thời sử dụng `CandlestickChart` (`components/charts/candlestick-chart.tsx`) cho các thẻ biểu đồ nhúng nhẹ trong AI Copilot.
+- **Mobile Trading Cockpit Drawer:** Trên màn hình di động, thanh điều khiển gom gọn vào ngăn kéo Cockpit giúp chuyển cặp tiền, xem session/tài khoản và thao tác nhanh mà không che mất biểu đồ.
 ### 3.2. Thanh công cụ & Phím tắt nhanh
 - **Ẩn/Hiện Bảng Giá:** Nút toggle ở góc trái thanh điều khiển Terminal cho phép mở/đóng thanh trượt `WatchlistSidebar` để tối đa hóa không gian biểu đồ.
 - **Command Palette (`Ctrl+K` hoặc `Cmd+K`):** Mở hộp tìm kiếm nhanh để chuyển đổi tức thì cặp tiền (Forex, Vàng, Dầu, Chỉ số, Crypto) và khung thời gian (M1 đến MN1) mà không cần dùng chuột.

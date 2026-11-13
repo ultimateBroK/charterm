@@ -1,6 +1,6 @@
 # Hợp đồng Tools & REST APIs
 
-Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống 35 REST Endpoints của Research Desk, khung điều phối AI Workflow (PtcRunner, Task DAG, Grounding Gate), MT5 Native MCP Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống 31 REST Endpoints của Research Desk, khung điều phối AI Workflow (PtcRunner, TaskDag, GroundingGate, SwarmCommittee), MT5 Native MCP Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
 
 ---
 
@@ -120,43 +120,38 @@ Hệ thống cung cấp 17 công cụ AI được đăng ký trực tiếp trong
 ### 1.18 Khung Kiến Trúc AI Workflow
 Bên cạnh các single-step tools, hệ thống trang bị bộ khung điều phối cấp cao cho các chuỗi tác vụ phức hợp:
 - **PtcRunner (`lib/ai/workflow/ptc-runner.ts`):** Mô hình Plan-Then-Commit thực thi workflow nhiều bước có kiểm soát. Giai đoạn Plan định nghĩa các bước và giả định; giai đoạn Commit thực thi từng bước và tổng hợp kết quả cuối cùng.
-- **TaskDag (`lib/ai/workflow/task-dag.ts`):** Điều phối đồ thị có hướng không chu trình (Directed Acyclic Graph) cho phép các tác vụ độc lập chạy song song và kết nối dữ liệu phụ thuộc một cách an toàn.
-- **GroundingGate (`lib/ai/workflow/grounding-gate.ts`):** Bộ lọc chống hallucination, đối chiếu số liệu giá, mốc thời gian và tin tức lịch kinh tế với dữ liệu thực tế từ Desk trước khi trả lời người dùng.
-- **SwarmCommittee (`lib/ai/workflow/swarm-committee.ts`):** Hội đồng đa góc nhìn (Risk Guardian, SMC Quant, Macro Analyst, Trading Psychologist) đưa ra phản biện đa chiều cho các quyết định giao dịch lớn.
+- **TaskDag (`lib/ai/swarm/task-dag.ts`):** Điều phối đồ thị có hướng không chu trình (Directed Acyclic Graph) cho phép các tác vụ độc lập chạy song song và kết nối dữ liệu phụ thuộc một cách an toàn.
+- **GroundingGate (`lib/ai/grounding-gate.ts`):** Bộ lọc chống hallucination, đối chiếu số liệu giá, mốc thời gian và tin tức lịch kinh tế với dữ liệu thực tế từ Desk trước khi trả lời người dùng.
+- **SwarmCommittee (`lib/ai/prompts/swarm-committee.ts`):** Hội đồng đa góc nhìn (Risk Guardian, SMC Quant, Macro Analyst, Trading Psychologist) đưa ra phản biện đa chiều cho các quyết định giao dịch lớn.
 
 ---
 
-## 2. Danh Mục Toàn Bộ 35 REST APIs
+## 2. Danh Mục Toàn Bộ 31 REST APIs
 
 Toàn bộ các yêu cầu HTTP được multiplex qua route `src/routes/api.$.ts` trỏ tới các route module tương ứng tại `app/api/`:
 
-### 2.1 Desk REST & Streaming APIs (`app/api/desk/*`)
-Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện người dùng và mang header `cache: "no-store"`:
+### 2.1 Desk REST & Streaming APIs (`app/api/desk/*` — 15 Endpoints)
+Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện người dùng và mang header `cache: "no-store"` (trừ `/api/desk/market-schedule` cache private 15s):
 
 | Endpoint | Method | Query / Body Params | Nội dung trả về |
 |:---|:---:|:---|:---|
 | `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | **SSE Live Candle Stream:** Luồng sự kiện nến `text/event-stream`, lọc giờ đóng cửa thị trường, ping keepalive 15s. |
-| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + EMA 21/34/89 + ATR + Fib Auto Pivots + Pattern S/R. |
+| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + ATR + Fib Auto Pivots + Pattern S/R. |
+| `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Profile sàn, trạng thái đóng/mở thị trường, lịch giao dịch tuần và danh sách ngày lễ sắp tới. |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Dữ liệu cấu trúc SMC chi tiết (Swings, FVG, OB, BOS/CHoCH, OTE, PD). |
-| `/api/desk/smc-quant` | `GET` | `symbol`, `tf` | Dữ liệu định lượng SMC đa khung thời gian phục vụ thuật toán tự động. |
-| `/api/desk/price-action-signal` | `GET` | `symbol`, `tf` | Quét tín hiệu nến Price Action (Pinbar, Engulfing, Fakey, Confluence Score). |
-| `/api/desk/price-action-backtest`| `GET` | `symbol`, `tf`, `days` | Kiểm thử định lượng chiến lược Price Action (Winrate, Profit Factor, Drawdown). |
-| `/api/desk/signals/live` | `GET` | `symbol?`, `timeframe?` | Quét radar trực tiếp 6 setups Price Action thời gian thực trên các cặp tiền. |
-| `/api/desk/signals/history` | `GET` | `limit?`, `status?` | Lịch sử tín hiệu và các chỉ số thống kê hiệu suất định lượng (Win rate, avg R:R). |
-| `/api/desk/signals/dispatch` | `POST` | `SignalDispatchPayload` | Lưu tín hiệu vào DB (bảng `trading_signals`), bắn Telegram và đẩy MT5 với nến neo `confirmed_bar_time`. |
-| `/api/desk/signals/reconcile` | `POST` | `SignalReconcilePayload` | Đối chiếu giá nến mới, cập nhật trạng thái lệnh (TP1/TP2/SL) và tính PnL/realized R:R. |
-| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?` | Lịch kinh tế tài chính Forex Factory / FXEmpire. |
+| `/api/desk/smc-quant` | `GET` | `symbol`, `timeframe?`, `action?`, `forcePython?` | Dữ liệu định lượng SMC (`scan` hoặc `backtest`) qua Rust FFI / TS / Python fallback. |
+| `/api/desk/price-action-signal` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Quét tín hiệu nến Price Action theo 6 setups, 3 execution models và A+ Scorecard. |
+| `/api/desk/price-action-backtest` | `GET` | `symbol`, `timeframe`, `htf?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | Kiểm thử định lượng 6 setups Price Action (Winrate, Profit Factor, Equity Curve). |
+| `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Chạy phễu 8 tầng Price Action Playbook (`runPlaybookPipeline`) phục vụ hub `/model-lab`. |
+| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Lịch kinh tế tài chính Forex Factory / FXEmpire (kèm cờ `stale: true` khi fallback cache cũ). |
 | `/api/desk/session` | `GET` | — | Snapshot trạng thái phiên FX hiện tại, ICT Killzone & Silver Bullet. |
 | `/api/desk/correlation` | `GET` | `symbols` (comma-separated) | Ma trận tương quan log-returns Pearson giữa các cặp tiền. |
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Danh sách nến H1 & thay đổi giá của các cặp trong watchlist. |
-| `/api/desk/live-ticks` | `GET` | `symbol` | Tỷ giá tick thời gian thực (<50ms). |
-| `/api/desk/mt5-drift` | `GET` | `symbol` | Đo độ lệch giá và spread giữa nguồn nến MT5 nội bộ và Gate TradFi. |
-| `/api/desk/watchdog` | `GET` | — | Kiểm tra nhịp tim của các background workers, độ trễ feed và cảnh báo lỗi. |
 | `/api/desk/cache` | `GET`/`DELETE` | `key?` | Kiểm tra hoặc xóa cache dữ liệu nến / lịch thị trường. |
 | `/api/desk/prefs` | `GET`/`PUT` | `{ symbols?, dataSource?, theme? }` | Lấy hoặc cập nhật tùy chọn người dùng lưu trong SQLite. |
-| `/api/desk/interpret` | `POST` | `{ series, smc }` | Phân tích AI sinh ra Educational Signal Card trên trang Analyze. |
+| `/api/desk/interpret` | `POST` | `{ series, smc }` | Phân tích AI sinh ra Educational Signal Card trên Terminal. |
 
-### 2.2 MT5 Native MCP & Risk Guard APIs (`app/api/mt5/*`)
+### 2.2 MT5 Native MCP & Risk Guard APIs (`app/api/mt5/*` — 6 Endpoints)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
 |:---|:---:|:---|:---|
@@ -165,9 +160,9 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 | `/api/mt5/account` | `GET` | — | Trả về số dư (Balance), vốn (Equity), ký quỹ (Margin), đòn bẩy và danh sách lệnh mở từ MT5. |
 | `/api/mt5/price` | `GET` | `symbol` | Lấy tỷ giá bid/ask trực tiếp từ MT5 terminal. |
 | `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | Endpoint tiếp nhận dữ liệu webhook dự phòng từ MT5 Expert Advisor (EA). |
-| `/api/mt5/trade-chart` | `GET` | `ticket`, `symbol`, `tf` | Sinh ảnh PNG biểu đồ nến kèm điểm vào lệnh (Entry), SL, TP của một vị thế MT5 qua thư viện Sharp. |
+| `/api/mt5/trade-chart` | `GET` | `ticket`, `symbol`, `tf` | Sinh ảnh PNG/SVG biểu đồ nến kèm điểm vào lệnh (Entry), SL, TP của một vị thế MT5 qua thư viện Sharp. |
 
-### 2.3 Telegram Notification Suite (`app/api/telegram/*`)
+### 2.3 Telegram Notification Suite (`app/api/telegram/*` — 7 Endpoints)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
 |:---|:---:|:---|:---|
@@ -177,10 +172,9 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 | `/api/telegram/send-direct-positions`| `POST` | — | Gửi danh sách lệnh mở dạng tin nhắn văn bản thuần túy không đính kèm biểu đồ. |
 | `/api/telegram/send-position-charts` | `POST` | — | Tự động sinh ảnh biểu đồ kỹ thuật cho từng lệnh đang mở và gửi về Telegram. |
 | `/api/telegram/send-account-growth` | `POST` | — | Gửi báo cáo toàn diện tài khoản kèm ảnh biểu đồ tăng trưởng vốn (Growth Chart) định kỳ. |
-| `/api/telegram/send-account-snapshot`| `POST` | — | Đồng bộ dữ liệu tài khoản và gửi snapshot nhanh về Telegram. |
 | `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng vẽ biểu đồ nến máy chủ bằng Sharp và gửi qua bot. |
 
-### 2.4 Hệ Thống & Lưu Trữ Client APIs
+### 2.4 Hệ Thống & Lưu Trữ Client APIs (3 Endpoints)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
 |:---|:---:|:---|:---|
