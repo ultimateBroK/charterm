@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ActivityIcon,
@@ -9,13 +9,14 @@ import {
   ArrowUpRightIcon,
   InfoIcon,
   MessageSquareIcon,
-  ShieldCheckIcon,
 } from "lucide-react";
 
+import { RangeMeter } from "@/components/panelui/range-meter";
 import { Badge } from "@/components/ui/badge";
+import type { DeskCalendarEvent } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
+import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
-
 export type CorrelationPanelProps = {
   symbols: string[];
   matrix: Array<Array<number | null>>;
@@ -24,10 +25,13 @@ export type CorrelationPanelProps = {
     b: string;
     pearson: number | null;
     samples?: number;
+    rolling?: number[];
   }>;
   timeframe: string;
   from?: string;
   to?: string;
+  lookbackDays?: number;
+  todayEvents?: DeskCalendarEvent[];
   className?: string;
   /**
    * `desk` — large matrix cells for research desk.
@@ -36,7 +40,7 @@ export type CorrelationPanelProps = {
   variant?: "desk" | "compact";
 };
 
-/** Continuous heat styling using adaptive semantic tokens */
+/** Continuous heat styling using adaptive semantic tokens (fill = sign, outline = selection) */
 function cellStyle(r: number | null, diagonal: boolean): string {
   if (diagonal) {
     return "bg-muted/20 text-muted-foreground/45 border border-border/30 font-medium select-none";
@@ -45,26 +49,74 @@ function cellStyle(r: number | null, diagonal: boolean): string {
     return "bg-muted/20 text-muted-foreground border border-border/30";
   }
   if (r >= 0.7) {
-    return "bg-bull/25 text-bull border border-bull/45 font-bold shadow-xs hover:bg-bull/35 cursor-pointer";
+    return "bg-bull/25 text-bull border border-bull/45 font-bold hover:bg-bull/35 cursor-pointer";
   }
   if (r >= 0.4) {
     return "bg-bull/15 text-bull border border-bull/30 font-semibold hover:bg-bull/25 cursor-pointer";
   }
-  if (r >= 0.15) {
-    return "bg-bull/10 text-bull/80 border border-bull/20 hover:bg-bull/20 cursor-pointer";
+  if (r > 0) {
+    return "bg-bull/10 text-bull/85 border border-bull/20 hover:bg-bull/20 cursor-pointer";
   }
-  if (r > -0.15) {
+  if (r === 0) {
     return "bg-card/45 text-muted-foreground border border-border/30 hover:bg-muted/30 cursor-pointer";
   }
   if (r > -0.4) {
-    return "bg-bear/10 text-bear/80 border border-bear/20 hover:bg-bear/20 cursor-pointer";
+    return "bg-bear/10 text-bear/85 border border-bear/20 hover:bg-bear/20 cursor-pointer";
   }
   if (r > -0.7) {
     return "bg-bear/15 text-bear border border-bear/30 font-semibold hover:bg-bear/25 cursor-pointer";
   }
-  return "bg-bear/25 text-bear border border-bear/45 font-bold shadow-xs hover:bg-bear/35 cursor-pointer";
+  return "bg-bear/25 text-bear border border-bear/45 font-bold hover:bg-bear/35 cursor-pointer";
 }
 
+function formatPairCount(count: number, isVi: boolean): string {
+  if (isVi) return `${count} cặp`;
+  return `${count} ${count === 1 ? "pair" : "pairs"}`;
+}
+
+function extractMatchedCurrencies(symbol: string): string[] {
+  const upper = symbol.trim().toUpperCase();
+  const out = new Set<string>();
+  if (/^[A-Z]{6}$/.test(upper)) {
+    out.add(upper.slice(0, 3));
+    out.add(upper.slice(3, 6));
+  }
+  if (upper.startsWith("XAU") || upper.startsWith("XAG") || upper.startsWith("XTI") || upper.startsWith("XBR") || upper.startsWith("US") || upper.startsWith("NAS") || upper.startsWith("SPX") || upper.startsWith("BTC") || upper.startsWith("ETH")) {
+    out.add("USD");
+  }
+  if (upper.startsWith("GER") || upper.startsWith("EUR")) out.add("EUR");
+  if (upper.startsWith("UK") || upper.startsWith("GBP")) out.add("GBP");
+  if (upper.startsWith("JPN") || upper.includes("JPY")) out.add("JPY");
+  return [...out];
+}
+
+function buildRealRollingPath(rolling?: number[]): {
+  line: string;
+  zeroY: number;
+  min: number;
+  max: number;
+} | null {
+  if (!rolling || rolling.length < 3) return null;
+  const W = 180;
+  const H = 36;
+  const zeroY = H / 2;
+  const denom = rolling.length - 1;
+  const pts = rolling.map((v, idx) => {
+    const clamped = Math.max(-1, Math.min(1, v));
+    const x = (idx / denom) * W;
+    const y = zeroY - clamped * (H / 2 - 4);
+    return { x, y };
+  });
+  const line = pts
+    .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(" ");
+  return {
+    line,
+    zeroY,
+    min: Math.min(...rolling),
+    max: Math.max(...rolling),
+  };
+}
 export function CorrelationPanel({
   symbols,
   matrix,
@@ -74,33 +126,39 @@ export function CorrelationPanel({
   to,
   className,
   variant = "compact",
+  lookbackDays = 30,
+  todayEvents = [],
 }: CorrelationPanelProps) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const isDesk = variant === "desk";
   const n = symbols.length;
-
-  // Selected cell & hover crosshair for interactive studio
+  const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [mobileMatrixMode, setMobileMatrixMode] = useState(false);
   const [selectedPair, setSelectedPair] = useState<{
     a: string;
     b: string;
     r: number | null;
     samples?: number;
+    rolling?: number[];
   } | null>(null);
   const [hoveredCell, setHoveredCell] = useState<{
     a: string;
     b: string;
   } | null>(null);
 
-  const ranked = useMemo(() => {
+  const allRanked = useMemo(() => {
     return [...pairs]
       .filter((p) => p.pearson != null)
       .sort(
         (a, b) => Math.abs(b.pearson ?? 0) - Math.abs(a.pearson ?? 0),
-      )
-      .slice(0, isDesk ? 8 : 6);
-  }, [pairs, isDesk]);
+      );
+  }, [pairs]);
 
+  const ranked = useMemo(
+    () => allRanked.slice(0, isDesk ? 3 : 6),
+    [allRanked, isDesk],
+  );
   const defaultPair = useMemo(() => {
     const top = ranked[0];
     if (!top) return null;
@@ -109,6 +167,7 @@ export function CorrelationPanel({
       b: top.b,
       r: top.pearson,
       samples: top.samples,
+      rolling: top.rolling,
     };
   }, [ranked]);
 
@@ -129,6 +188,7 @@ export function CorrelationPanel({
           b: selectedPair.b,
           r: latest.pearson,
           samples: latest.samples,
+          rolling: latest.rolling,
         };
       }
       return selectedPair;
@@ -168,428 +228,265 @@ export function CorrelationPanel({
       b: col,
       r,
       samples: match?.samples,
+      rolling: match?.rolling,
     });
+  };
+
+  const handleMatrixKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    rowIdx: number,
+    colIdx: number,
+  ) => {
+    let dr = 0;
+    let dc = 0;
+    if (e.key === "ArrowRight") dc = 1;
+    else if (e.key === "ArrowLeft") dc = -1;
+    else if (e.key === "ArrowDown") dr = 1;
+    else if (e.key === "ArrowUp") dr = -1;
+    else return;
+
+    e.preventDefault();
+    let r = rowIdx + dr;
+    let c = colIdx + dc;
+    while (r >= 0 && r < n && c >= 0 && c < n) {
+      if (r !== c) {
+        const target = cellRefs.current[r * n + c];
+        if (target) {
+          target.focus();
+          setHoveredCell({ a: symbols[r]!, b: symbols[c]! });
+          return;
+        }
+      }
+      r += dr;
+      c += dc;
+    }
   };
 
   if (isDesk) {
     const activeR = effectiveSelected?.r ?? 0;
-    const clampedPct = Math.min(100, Math.max(0, Math.round(avgAbsR * 100)));
-    const validPairs = pairs.filter((p) => p.pearson != null);
-    const syncPairs = validPairs.filter((p) => (p.pearson ?? 0) >= 0.65);
-    const hedgePairs = validPairs.filter((p) => (p.pearson ?? 0) <= -0.35);
-    const indiePairs = validPairs.filter((p) => Math.abs(p.pearson ?? 0) < 0.3);
+    const validPairsCount = allRanked.length;
+    const spark = buildRealRollingPath(effectiveSelected?.rolling);
+    const gaugeLeftPct = ((Math.max(-1, Math.min(1, activeR)) + 1) / 2) * 100;
+    const couplingSentence =
+      avgAbsR >= 0.65
+        ? isVi
+          ? "Cảnh báo rổ: độ ghép nối cao — rổ đang vận động gần như 1 cược."
+          : "Basket alert: high coupling — basket behaves like a single bet."
+        : effectiveSelected?.r != null && effectiveSelected.r >= 0.7
+          ? isVi
+            ? "Cảnh báo: mua cả hai = gấp đôi rủi ro cùng chiều."
+            : "Warning: long both = doubles directional risk."
+          : effectiveSelected?.r != null && effectiveSelected.r <= -0.7
+            ? isVi
+              ? "Phòng hộ ngược: mua A & bán B tạo vị thế đồng pha."
+              : "Inverse pair: long A & short B aligns exposure."
+            : effectiveSelected?.r != null && Math.abs(effectiveSelected.r) < 0.3
+              ? isVi
+                ? "Độc lập (|r| < 0.3): phù hợp phân tán rủi ro danh mục."
+                : "Uncorrelated (|r| < 0.3): ideal for diversification."
+              : isVi
+                ? "Liên kết vừa phải: có đồng pha nhưng vẫn còn độ trễ."
+                : "Moderate link: partial co-movement with divergence.";
+
+    const pairCollisions = effectiveSelected
+      ? (() => {
+          const pairCurrencies = new Set([
+            ...extractMatchedCurrencies(effectiveSelected.a),
+            ...extractMatchedCurrencies(effectiveSelected.b),
+          ]);
+          return todayEvents.filter(
+            (ev) =>
+              ev.impact === "high" &&
+              pairCurrencies.has(ev.currency.toUpperCase()),
+          );
+        })()
+      : [];
+
+    const renderDesktopMatrix = (extraClass?: string) => (
+      <div className={cn("overflow-auto scrollbar-thin flex-1 min-h-0 flex", extraClass)}>
+        <div
+          role="grid"
+          aria-label={t.correlation.matrixTitle}
+          className={cn(
+            "inline-grid min-w-fit m-auto",
+            n >= 5 ? "gap-1 sm:gap-1.5" : "gap-1.5 sm:gap-2",
+          )}
+          style={{
+            gridTemplateColumns: `minmax(4.5rem, auto) repeat(${n}, minmax(${n <= 4 ? "76px" : "56px"}, 1fr))`,
+          }}
+          onMouseLeave={() => setHoveredCell(null)}
+        >
+          {/* Top-left corner */}
+          <div className="sticky left-0 z-20 flex items-end justify-end bg-card pr-2 pb-1 font-mono text-[11px] font-semibold text-muted-foreground/60 uppercase">
+            r
+          </div>
+
+          {/* Column headers */}
+          {symbols.map((s) => {
+            const axisHot =
+              crosshair != null && (crosshair.a === s || crosshair.b === s);
+            return (
+              <div
+                key={`h-${s}`}
+                className={cn(
+                  "flex items-end justify-center pb-1 text-center font-mono text-[13px] font-bold tracking-tight transition-colors",
+                  axisHot ? "text-primary" : "text-foreground/85",
+                )}
+              >
+                {s}
+              </div>
+            );
+          })}
+
+          {/* Rows */}
+          {symbols.map((row, i) => {
+            const rowHot =
+              crosshair != null &&
+              (crosshair.a === row || crosshair.b === row);
+            return (
+              <div key={`r-${row}`} className="contents">
+                <div
+                  className={cn(
+                    "sticky left-0 z-10 flex items-center justify-end bg-card pr-2.5 font-mono text-[13px] font-bold tracking-tight transition-colors snap-start",
+                    rowHot ? "text-primary" : "text-foreground/85",
+                  )}
+                >
+                  {row}
+                </div>
+                {symbols.map((col, j) => {
+                  const v = matrix[i]?.[j] ?? (i === j ? 1 : null);
+                  const diagonal = i === j;
+                  const isSelected =
+                    effectiveSelected != null &&
+                    ((effectiveSelected.a === row &&
+                      effectiveSelected.b === col) ||
+                      (effectiveSelected.a === col &&
+                        effectiveSelected.b === row));
+                  const inCrosshair =
+                    hoveredCell != null &&
+                    !diagonal &&
+                    ((hoveredCell.a === row && hoveredCell.b === col) ||
+                      (hoveredCell.a === col && hoveredCell.b === row));
+
+                  return (
+                    <button
+                      key={`${row}-${col}`}
+                      ref={(el) => {
+                        cellRefs.current[i * n + j] = el;
+                      }}
+                      type="button"
+                      role="gridcell"
+                      disabled={diagonal}
+                      onMouseEnter={() => {
+                        if (!diagonal) setHoveredCell({ a: row, b: col });
+                      }}
+                      onKeyDown={(e) => handleMatrixKeyDown(e, i, j)}
+                      onClick={() => handleCellClick(row, col, v)}
+                      title={
+                        diagonal
+                          ? `${row} · 1.00`
+                          : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
+                      }
+                      className={cn(
+                        "relative flex aspect-square items-center justify-center rounded-xl font-mono tabular-nums transition-all px-1",
+                        n <= 4
+                          ? "min-h-[76px] min-w-[76px] [@media(min-height:820px)]:min-h-[96px] [@media(min-height:820px)]:min-w-[96px] max-h-[124px]"
+                          : "min-h-[56px] min-w-[56px] [@media(min-height:820px)]:min-h-[72px] [@media(min-height:820px)]:min-w-[72px] max-h-[92px]",
+                        cellStyle(v, diagonal),
+                        isSelected &&
+                          "ring-2 ring-foreground ring-offset-2 ring-offset-card z-10",
+                        inCrosshair &&
+                          !isSelected &&
+                          "ring-1 ring-foreground/55 z-10",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "text-xl xl:text-2xl leading-none font-bold",
+                          diagonal && "text-muted-foreground/55 font-medium",
+                        )}
+                      >
+                        {diagonal
+                          ? "1.00"
+                          : v == null
+                            ? "—"
+                            : `${v > 0 ? "+" : ""}${v.toFixed(2)}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+
     return (
       <div
         className={cn(
-          "grid w-full grid-cols-1 gap-3.5 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_420px]",
+          "grid w-full grid-cols-1 gap-3 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_320px]",
           className,
         )}
         data-slot="forex-correlation"
         data-variant={variant}
       >
-        {/* LEFT: Full-Canvas Crosshair Matrix Stage */}
-        <div className="flex flex-col lg:min-h-0 justify-between gap-2.5">
-          {/* Meta + Divergence Gradient Scale */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/35 pb-2 text-xs text-muted-foreground shrink-0">
+        {/* LEFT HERO: Square Matrix (Desktop) / |r| List + Toggle (Mobile < 768px) */}
+        <div className="flex flex-col lg:min-h-0 justify-between gap-2">
+          {/* Top Meta + Scale + Mobile Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-1.5 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-semibold text-foreground truncate">
+              <span className="text-[13px] font-semibold text-foreground truncate">
                 {t.correlation.matrixTitle}
               </span>
-              <span className="rounded border border-border/50 bg-muted/25 px-1.5 py-0 font-mono text-[10px] font-bold uppercase text-foreground/85">
-                {n}×{n} · {timeframe}
+              <span className="rounded border border-border/60 bg-muted/25 px-1.5 py-0 font-mono text-[11px] font-semibold uppercase text-foreground/85">
+                {n}×{n} · {timeframe.toUpperCase()}
               </span>
-              {rangeLabel ? (
-                <span className="hidden sm:inline font-mono text-[10.5px] tabular-nums text-muted-foreground/85">
-                  {rangeLabel}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileMatrixMode((v) => !v)}
+                className="md:hidden rounded-md border border-primary/50 bg-background px-2 py-0.5 text-[11px] font-semibold text-primary cursor-pointer"
+              >
+                {mobileMatrixMode
+                  ? isVi
+                    ? "Xem danh sách"
+                    : "View List"
+                  : isVi
+                    ? "Xem ma trận"
+                    : "View Matrix"}
+              </button>
+
+              <div className="hidden sm:flex items-center gap-1.5">
+                <span className="font-mono text-[11px] font-semibold text-bear tabular-nums">
+                  -1.0
                 </span>
-              ) : null}
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] font-bold text-bear tabular-nums">
-                -1.0
-              </span>
-              <div
-                className="h-2 w-24 sm:w-32 rounded-full border border-border/40"
-                style={{
-                  background:
-                    "linear-gradient(90deg, rgba(239,68,68,0.55) 0%, rgba(120,120,120,0.18) 50%, rgba(16,185,129,0.55) 100%)",
-                }}
-                aria-hidden
-              />
-              <span className="font-mono text-[10px] font-bold text-bull tabular-nums">
-                +1.0
-              </span>
-            </div>
-          </div>
-
-          {/* Fluid Full-Stage n×n Crosshair Matrix */}
-          <div className="lg:flex-1 lg:min-h-0 overflow-x-auto scrollbar-thin flex flex-col">
-            <div
-              className="grid w-full lg:h-full gap-1.5 sm:gap-2"
-              style={{
-                gridTemplateColumns: `minmax(4rem, auto) repeat(${n}, minmax(3.1rem, 1fr))`,
-                gridTemplateRows: `auto repeat(${n}, minmax(2.65rem, 1fr))`,
-              }}
-              onMouseLeave={() => setHoveredCell(null)}
-            >
-              {/* Top-left axis hint */}
-              <div className="flex items-end justify-end pr-2 pb-1 font-mono text-[10px] font-semibold text-muted-foreground/50 uppercase">
-                r
-              </div>
-
-              {/* Column headers with crosshair highlight */}
-              {symbols.map((s) => {
-                const axisHot =
-                  crosshair != null && (crosshair.a === s || crosshair.b === s);
-                return (
-                  <div
-                    key={`h-${s}`}
-                    className={cn(
-                      "flex items-end justify-center pb-1 text-center font-mono text-[11px] sm:text-xs lg:text-[13px] font-bold tracking-tight transition-colors",
-                      axisHot ? "text-primary" : "text-foreground/85",
-                    )}
-                  >
-                    {s}
-                  </div>
-                );
-              })}
-
-              {/* Rows */}
-              {symbols.map((row, i) => {
-                const rowHot =
-                  crosshair != null &&
-                  (crosshair.a === row || crosshair.b === row);
-                return (
-                  <div key={`r-${row}`} className="contents">
-                    <div
-                      className={cn(
-                        "flex items-center justify-end pr-2 sm:pr-2.5 font-mono text-[11px] sm:text-xs lg:text-[13px] font-bold tracking-tight transition-colors",
-                        rowHot ? "text-primary" : "text-foreground/85",
-                      )}
-                    >
-                      {row}
-                    </div>
-                    {symbols.map((col, j) => {
-                      const v = matrix[i]?.[j] ?? (i === j ? 1 : null);
-                      const diagonal = i === j;
-                      const isSelected =
-                        effectiveSelected != null &&
-                        ((effectiveSelected.a === row &&
-                          effectiveSelected.b === col) ||
-                          (effectiveSelected.a === col &&
-                            effectiveSelected.b === row));
-                      const inCrosshair =
-                        hoveredCell != null &&
-                        !diagonal &&
-                        ((hoveredCell.a === row && hoveredCell.b === col) ||
-                          (hoveredCell.a === col && hoveredCell.b === row));
-                      const tagLabel =
-                        diagonal
-                          ? row
-                          : v == null
-                            ? ""
-                            : v >= 0.7
-                              ? isVi
-                                ? "Đồng pha"
-                                : "Sync"
-                              : v <= -0.7
-                                ? isVi
-                                  ? "Ngược pha"
-                                  : "Inverse"
-                                : Math.abs(v) >= 0.4
-                                  ? isVi
-                                    ? "Liên kết"
-                                    : "Linked"
-                                  : isVi
-                                    ? "Độc lập"
-                                    : "Low";
-
-                      return (
-                        <button
-                          key={`${row}-${col}`}
-                          type="button"
-                          disabled={diagonal}
-                          onMouseEnter={() => {
-                            if (!diagonal) setHoveredCell({ a: row, b: col });
-                          }}
-                          onClick={() => handleCellClick(row, col, v)}
-                          title={
-                            diagonal
-                              ? `${row} · Tự tương quan 1.00`
-                              : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
-                          }
-                          className={cn(
-                            "relative flex h-full min-h-[2.65rem] sm:min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-xl font-mono tabular-nums transition-all px-1",
-                            cellStyle(v, diagonal),
-                            isSelected &&
-                              "ring-2 ring-primary ring-offset-1 ring-offset-background z-10 font-bold",
-                            inCrosshair && !isSelected && "ring-1 ring-primary/60 z-10",
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "leading-none",
-                              diagonal
-                                ? "text-xs sm:text-sm font-medium text-muted-foreground/55"
-                                : "text-xs sm:text-sm lg:text-base font-extrabold",
-                            )}
-                          >
-                            {diagonal ? "1.00" : v == null ? "—" : v.toFixed(2)}
-                          </span>
-                          {tagLabel ? (
-                            <span
-                              className={cn(
-                                "hidden sm:block text-[9px] font-semibold uppercase tracking-wider leading-none",
-                                diagonal ? "text-muted-foreground/45" : "opacity-75",
-                              )}
-                            >
-                              {tagLabel}
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <p
-            className="shrink-0 truncate text-[10px] text-muted-foreground/75"
-            title={t.correlation.footnote}
-          >
-            {t.correlation.footnote}
-          </p>
-        </div>
-
-        {/* RIGHT RAIL: Telemetry Strip + Auto/Locked Inspector + Magnitude Bars */}
-        <div className="flex flex-col gap-2.5 lg:min-h-0">
-          {/* 1. Unified Basket Concentration Telemetry */}
-          <div className="shrink-0 overflow-hidden rounded-xl border border-border/50 bg-background/60">
-            <div className="flex flex-col gap-1.5 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                  {isVi ? "Độ ghép nối danh mục (|r|)" : "Basket Coupling (|r|)"}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-sm font-black tabular-nums text-foreground">
-                    {avgAbsR.toFixed(2)}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded border px-1.5 py-0 font-mono text-[9.5px] font-bold uppercase",
-                      avgAbsR >= 0.65
-                        ? "border-bear/40 bg-bear/15 text-bear"
-                        : avgAbsR >= 0.45
-                          ? "border-warn/40 bg-warn/15 text-warn"
-                          : "border-bull/40 bg-bull/15 text-bull",
-                    )}
-                  >
-                    {avgAbsR >= 0.65
-                      ? isVi
-                        ? "Trùng cao"
-                        : "Clustered"
-                      : avgAbsR >= 0.45
-                        ? isVi
-                          ? "Trung bình"
-                          : "Moderate"
-                        : isVi
-                          ? "Phân tán"
-                          : "Diversified"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Coupling bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
                 <div
-                  className={cn(
-                    "h-full rounded-full transition-all duration-300",
-                    avgAbsR >= 0.65
-                      ? "bg-bear"
-                      : avgAbsR >= 0.45
-                        ? "bg-warn"
-                        : "bg-bull",
-                  )}
-                  style={{ width: `${clampedPct}%` }}
+                  className="h-2 w-24 rounded-full border border-border/60"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, var(--bear) 0%, var(--muted-foreground) 50%, var(--bull) 100%)",
+                  }}
+                  aria-hidden
                 />
+                <span className="font-mono text-[11px] font-semibold text-bull tabular-nums">
+                  +1.0
+                </span>
               </div>
-            </div>
-
-            {/* Split Extremes Strip (+r / -r clickable) */}
-            <div className="grid grid-cols-2 divide-x divide-border/40 border-t border-border/40 bg-muted/10">
-              <button
-                type="button"
-                disabled={!topPos}
-                onClick={() =>
-                  topPos &&
-                  setSelectedPair({
-                    a: topPos.a,
-                    b: topPos.b,
-                    r: topPos.pearson,
-                    samples: topPos.samples,
-                  })
-                }
-                className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-left transition-colors hover:bg-bull/10 disabled:opacity-50 cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <span className="flex items-center gap-0.5 text-[9.5px] font-bold uppercase text-bull">
-                    <ArrowUpRightIcon className="size-3 shrink-0" />
-                    {isVi ? "Thuận nhất" : "Max +r"}
-                  </span>
-                  <p className="truncate font-mono text-[10.5px] font-semibold text-foreground">
-                    {topPos ? `${topPos.a}/${topPos.b}` : "—"}
-                  </p>
-                </div>
-                <span className="font-mono text-sm font-black tabular-nums text-bull shrink-0">
-                  {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "—"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={!topNeg}
-                onClick={() =>
-                  topNeg &&
-                  setSelectedPair({
-                    a: topNeg.a,
-                    b: topNeg.b,
-                    r: topNeg.pearson,
-                    samples: topNeg.samples,
-                  })
-                }
-                className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-left transition-colors hover:bg-bear/10 disabled:opacity-50 cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <span className="flex items-center gap-0.5 text-[9.5px] font-bold uppercase text-bear">
-                    <ArrowDownRightIcon className="size-3 shrink-0" />
-                    {isVi ? "Nghịch nhất" : "Max -r"}
-                  </span>
-                  <p className="truncate font-mono text-[10.5px] font-semibold text-foreground">
-                    {topNeg ? `${topNeg.a}/${topNeg.b}` : "—"}
-                  </p>
-                </div>
-                <span className="font-mono text-sm font-black tabular-nums text-bear shrink-0">
-                  {topNeg?.pearson != null ? topNeg.pearson.toFixed(2) : "—"}
-                </span>
-              </button>
             </div>
           </div>
 
-          {/* 2. Deep-Dive Pair Inspector (Auto-focused on strongest pair until user locks one) */}
-          <div
-            className={cn(
-              "shrink-0 rounded-xl border p-2.5 transition-colors flex flex-col justify-between gap-2",
-              effectiveSelected
-                ? "border-primary/40 bg-primary/5"
-                : "border-border/40 bg-muted/10",
-            )}
-          >
-            {effectiveSelected ? (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <ActivityIcon className="size-3.5 text-primary shrink-0" />
-                    <h4 className="font-mono text-xs font-black text-foreground truncate">
-                      {effectiveSelected.a} ↔ {effectiveSelected.b}
-                    </h4>
-                    <span className="rounded border border-border/50 bg-background/70 px-1 py-0 font-mono text-[9px] font-semibold uppercase text-muted-foreground">
-                      {selectedPair ? (isVi ? "Đang chọn" : "Pinned") : "Auto"}
-                    </span>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "font-mono text-[10.5px] font-bold shrink-0 px-1.5 py-0 tabular-nums",
-                      effectiveSelected.r != null && effectiveSelected.r >= 0.7
-                        ? "border-bull/45 bg-bull/15 text-bull"
-                        : effectiveSelected.r != null && effectiveSelected.r <= -0.7
-                          ? "border-bear/45 bg-bear/15 text-bear"
-                          : "border-border/50 bg-background/60 text-foreground",
-                    )}
-                  >
-                    r = {effectiveSelected.r != null ? effectiveSelected.r.toFixed(3) : "N/A"}
-                  </Badge>
-                </div>
-
-                {/* Centered bipolar correlation meter (-1 .. 0 .. +1) */}
-                <div className="relative h-1.5 w-full rounded-full bg-muted/45 overflow-hidden">
-                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border/80" />
-                  <div
-                    className={cn(
-                      "absolute top-0 bottom-0 rounded-full transition-all duration-300",
-                      activeR >= 0 ? "bg-bull" : "bg-bear",
-                    )}
-                    style={{
-                      left: activeR >= 0 ? "50%" : `${Math.max(0, 50 + activeR * 50)}%`,
-                      width: `${Math.min(50, Math.abs(activeR) * 50)}%`,
-                    }}
-                  />
-                </div>
-
-                <p className="text-[11px] leading-snug text-muted-foreground line-clamp-2">
-                  {effectiveSelected.r != null && effectiveSelected.r >= 0.7
-                    ? isVi
-                      ? "Tương quan thuận mạnh (r ≥ 0.7): Mua cả hai sẽ nhân đôi rủi ro cùng chiều."
-                      : "Strong positive (r ≥ 0.7): Long both doubles directional risk."
-                    : effectiveSelected.r != null && effectiveSelected.r <= -0.7
-                      ? isVi
-                        ? "Tương quan nghịch mạnh (r ≤ -0.7): Mua A & Bán B tạo vị thế đồng pha."
-                        : "Strong inverse (r ≤ -0.7): Long A & Short B aligns exposure."
-                      : effectiveSelected.r != null && Math.abs(effectiveSelected.r) < 0.3
-                        ? isVi
-                          ? "Độc lập (|r| < 0.3): Phù hợp phân tán rủi ro danh mục."
-                          : "Uncorrelated (|r| < 0.3): Ideal for portfolio diversification."
-                        : isVi
-                          ? "Tương quan vừa: Có liên kết nhưng vẫn có độ trễ giá."
-                          : "Moderate correlation: Partial co-movement with divergence."}
-                </p>
-
-                <div className="flex items-center justify-between gap-2 border-t border-border/30 pt-1.5">
-                  <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                    {effectiveSelected.samples
-                      ? `${effectiveSelected.samples} ${isVi ? "mẫu" : "bars"}`
-                      : `${timeframe.toUpperCase()} · 30D`}
-                  </span>
-                  <Link
-                    to="/chat"
-                    search={{
-                      q: `forex_correlation symbols ${effectiveSelected.a},${effectiveSelected.b} timeframe ${timeframe}`,
-                    }}
-                    className="inline-flex items-center gap-1 rounded-md border border-primary/45 bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/25"
-                  >
-                    <MessageSquareIcon className="size-3" />
-                    <span>{isVi ? "Phân tích AI" : "AI Analyze"}</span>
-                  </Link>
-                </div>
-              </>
+          {/* Mobile < 768px: |r|-sorted pair list OR horizontal-scroll matrix */}
+          <div className="md:hidden flex flex-col gap-1.5">
+            {mobileMatrixMode ? (
+              <div className="overflow-x-auto snap-x scrollbar-thin pb-1">
+                {renderDesktopMatrix()}
+              </div>
             ) : (
-              <div className="my-auto flex items-center gap-2 text-xs text-muted-foreground">
-                <InfoIcon className="size-4 text-primary/70 shrink-0" />
-                <span>
-                  {isVi
-                    ? "Nhấp vào ô bất kỳ trên ma trận để xem khuyến nghị rủi ro."
-                    : "Click any matrix cell to inspect pair exposure."}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* 3. Ranked Correlation Spectrum (with magnitude bars) */}
-          {ranked.length > 0 ? (
-            <div className="flex flex-col lg:flex-1 lg:min-h-0 rounded-xl border border-border/50 bg-background/60 p-2.5">
-              <div className="mb-1.5 flex items-center justify-between shrink-0">
-                <p className="font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                  {isVi ? "Xếp hạng tương quan" : "Ranked Spectrum"}
-                </p>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {pairs.length} {isVi ? "cặp" : "pairs"}
-                </span>
-              </div>
-              <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin flex flex-col divide-y divide-border/25">
-                {ranked.map((p, idx) => {
+              <div className="flex flex-col divide-y divide-border/40 rounded-lg border border-border/60">
+                {allRanked.map((p) => {
                   const r = p.pearson!;
                   const pos = r >= 0;
                   const pct = Math.min(100, Math.round(Math.abs(r) * 100));
@@ -609,25 +506,18 @@ export function CorrelationPanel({
                           b: p.b,
                           r: p.pearson,
                           samples: p.samples,
+                          rolling: p.rolling,
                         })
                       }
                       className={cn(
-                        "flex items-center gap-2 px-1.5 py-1.5 font-mono text-[11px] tabular-nums transition-colors cursor-pointer rounded-md",
-                        active ? "bg-primary-soft" : "hover:bg-muted/30",
+                        "flex items-center gap-2.5 px-2.5 py-2 font-mono tabular-nums transition-colors cursor-pointer",
+                        active && "bg-muted/30 ring-1 ring-inset ring-foreground/60",
                       )}
                     >
-                      <span className="w-4 text-[10px] text-muted-foreground shrink-0 text-left">
-                        #{idx + 1}
-                      </span>
-                      <span
-                        className={cn(
-                          "w-28 truncate text-left font-semibold",
-                          active ? "text-primary font-bold" : "text-foreground",
-                        )}
-                      >
+                      <span className="w-32 truncate text-left text-[13px] font-semibold text-foreground">
                         {p.a}/{p.b}
                       </span>
-                      <div className="flex-1 h-1.5 rounded-full bg-muted/40 overflow-hidden">
+                      <div className="flex-1 h-2 rounded-full bg-muted/40 overflow-hidden">
                         <div
                           className={cn(
                             "h-full rounded-full",
@@ -638,7 +528,7 @@ export function CorrelationPanel({
                       </div>
                       <span
                         className={cn(
-                          "w-12 text-right font-bold shrink-0",
+                          "w-14 text-right text-[13px] font-bold shrink-0",
                           pos ? "text-bull" : "text-bear",
                         )}
                       >
@@ -649,44 +539,226 @@ export function CorrelationPanel({
                   );
                 })}
               </div>
-            </div>
-          ) : null}
+            )}
+          </div>
 
-          {/* 4. Portfolio Regime Breakdown Strip */}
-          {validPairs.length > 0 ? (
-            <div className="shrink-0 grid grid-cols-3 gap-1.5">
-              <div className="rounded-xl border border-bull/25 bg-bull/5 px-2.5 py-1.5">
-                <span className="block font-mono text-[9.5px] font-bold uppercase text-bull">
-                  {isVi ? "Đồng pha ≥0.65" : "Sync ≥0.65"}
-                </span>
-                <span className="font-mono text-sm font-black tabular-nums text-foreground">
-                  {syncPairs.length}
-                </span>
-                <span className="ml-1 text-[10px] text-muted-foreground">
-                  {isVi ? "cặp" : "pairs"}
+          {/* Desktop/Tablet >= 768px: Square Matrix Hero */}
+          <div className="hidden md:flex flex-col flex-1 min-h-0">
+            {renderDesktopMatrix()}
+          </div>
+
+          {/* Consolidated 1-line Footer Inside Card */}
+          <p
+            className="shrink-0 truncate text-[11px] text-muted-foreground/80 pt-1 border-t border-border/40 font-mono tabular-nums"
+            title={t.correlation.footnote}
+          >
+            {formatPairCount(validPairsCount, isVi)} / {formatPairCount(pairs.length, isVi)}
+            {rangeLabel ? ` · ${rangeLabel}` : ""} · {t.correlation.footnote}
+          </p>
+        </div>
+
+        {/* RIGHT RAIL (1 Widget): Selected Pair Detail + Top 3 |r| Rankings */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3 lg:min-h-0">
+          {effectiveSelected ? (
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <ActivityIcon className="size-3.5 text-muted-foreground shrink-0" />
+                    <h4 className="font-mono text-[13px] font-bold text-foreground truncate">
+                      {effectiveSelected.a} ↔ {effectiveSelected.b}
+                    </h4>
+                  </div>
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                    r {effectiveSelected.r != null ? effectiveSelected.r.toFixed(2) : "N/A"} ·{" "}
+                    {lookbackDays} {isVi ? "ngày" : "days"} · {timeframe.toUpperCase()}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "font-mono text-2xl font-bold tabular-nums leading-none shrink-0",
+                    activeR >= 0 ? "text-bull" : "text-bear",
+                  )}
+                >
+                  {effectiveSelected.r != null
+                    ? `${activeR >= 0 ? "+" : ""}${activeR.toFixed(2)}`
+                    : "—"}
                 </span>
               </div>
-              <div className="rounded-xl border border-bear/25 bg-bear/5 px-2.5 py-1.5">
-                <span className="block font-mono text-[9.5px] font-bold uppercase text-bear">
-                  {isVi ? "Đối ứng ≤-0.35" : "Hedge ≤-0.35"}
+
+              {/* Real Rolling Sparkline (or -1..+1 gauge when <18 bars) */}
+              <div className="rounded-lg border border-border/50 bg-card/60 px-2.5 py-2">
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
+                  <span className="uppercase tracking-wider font-semibold">
+                    {spark
+                      ? isVi
+                        ? `Rolling ${lookbackDays}D`
+                        : `Rolling ${lookbackDays}D`
+                      : isVi
+                        ? "Biên độ r (−1 → +1)"
+                        : "r Spectrum (−1 → +1)"}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {spark
+                      ? `${spark.min >= 0 ? "+" : ""}${spark.min.toFixed(2)}..${spark.max >= 0 ? "+" : ""}${spark.max.toFixed(2)}`
+                      : effectiveSelected.samples
+                        ? `${effectiveSelected.samples} ${isVi ? "mẫu" : "bars"}`
+                        : ""}
+                  </span>
+                </div>
+                {spark ? (
+                  <svg
+                    viewBox="0 0 180 36"
+                    className="h-9 w-full"
+                    aria-hidden
+                  >
+                    <line
+                      x1="0"
+                      y1={spark.zeroY}
+                      x2="180"
+                      y2={spark.zeroY}
+                      stroke="var(--border)"
+                      strokeDasharray="3 3"
+                      strokeWidth="1"
+                    />
+                    <path
+                      d={spark.line}
+                      fill="none"
+                      stroke={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="relative h-2.5 rounded-full border border-border/60 bg-muted/30">
+                      <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
+                      <div
+                        className={cn(
+                          "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card",
+                          activeR >= 0 ? "bg-bull" : "bg-bear",
+                        )}
+                        style={{ left: `${gaugeLeftPct}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+                      <span>-1.0</span>
+                      <span>0</span>
+                      <span>+1.0</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 1-line Coupling Warning */}
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                {couplingSentence}
+              </p>
+
+              {pairCollisions.length > 0 ? (
+                <div className="flex items-center gap-1.5 rounded-lg border border-bear/40 bg-bear/10 px-2 py-1 text-[11px] text-bear">
+                  <AlertTriangleIcon className="size-3.5 shrink-0" />
+                  <span className="truncate font-medium">
+                    {t.correlation.newsCollision}: {pairCollisions[0]!.currency}{" "}
+                    {pairCollisions[0]!.title} (
+                    {formatEventTimeShortPair(pairCollisions[0]!.at).utc7}{" "}
+                    {LABEL_UTC7})
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="flex justify-end">
+                <Link
+                  to="/chat"
+                  search={{
+                    q: `forex_correlation symbols ${effectiveSelected.a},${effectiveSelected.b} timeframe ${timeframe}`,
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-primary/50 bg-background px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/10"
+                >
+                  <MessageSquareIcon className="size-3.5" />
+                  <span>{isVi ? "Phân tích AI" : "AI Analyze"}</span>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <InfoIcon className="size-4 text-primary shrink-0" />
+              <span>
+                {isVi
+                  ? "Nhấp vào ô trên ma trận để xem chi tiết cặp."
+                  : "Click any matrix cell to inspect pair exposure."}
+              </span>
+            </div>
+          )}
+
+          {/* Top 3 |r| Rankings */}
+          {ranked.length > 0 ? (
+            <div className="border-t border-border/50 pt-2.5 space-y-1.5 shrink-0">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Xếp hạng |r|" : "Top |r|"}
                 </span>
-                <span className="font-mono text-sm font-black tabular-nums text-foreground">
-                  {hedgePairs.length}
-                </span>
-                <span className="ml-1 text-[10px] text-muted-foreground">
-                  {isVi ? "cặp" : "pairs"}
+                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                  {formatPairCount(pairs.length, isVi)}
                 </span>
               </div>
-              <div className="rounded-xl border border-border/45 bg-background/60 px-2.5 py-1.5">
-                <span className="block font-mono text-[9.5px] font-bold uppercase text-muted-foreground">
-                  {isVi ? "Độc lập <0.30" : "Indie <0.30"}
-                </span>
-                <span className="font-mono text-sm font-black tabular-nums text-foreground">
-                  {indiePairs.length}
-                </span>
-                <span className="ml-1 text-[10px] text-muted-foreground">
-                  {isVi ? "cặp" : "pairs"}
-                </span>
+              <div className="flex flex-col gap-1">
+                {ranked.map((p) => {
+                  const r = p.pearson!;
+                  const pos = r >= 0;
+                  const pct = Math.min(100, Math.round(Math.abs(r) * 100));
+                  const active =
+                    effectiveSelected != null &&
+                    ((effectiveSelected.a === p.a &&
+                      effectiveSelected.b === p.b) ||
+                      (effectiveSelected.a === p.b &&
+                        effectiveSelected.b === p.a));
+                  return (
+                    <button
+                      key={`${p.a}-${p.b}`}
+                      type="button"
+                      onClick={() =>
+                        setSelectedPair({
+                          a: p.a,
+                          b: p.b,
+                          r: p.pearson,
+                          samples: p.samples,
+                          rolling: p.rolling,
+                        })
+                      }
+                      className={cn(
+                        "flex flex-col gap-1 rounded-md border px-2 py-1.5 font-mono tabular-nums transition-colors cursor-pointer text-left",
+                        active
+                          ? "border-foreground/60 bg-muted/35 text-foreground"
+                          : "border-transparent hover:bg-muted/25 text-foreground/90",
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <span className="text-[13px] font-semibold truncate">
+                          {p.a}/{p.b}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-[13px] font-bold shrink-0",
+                            pos ? "text-bull" : "text-bear",
+                          )}
+                        >
+                          {pos ? "+" : ""}
+                          {r.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="h-1 w-full rounded-full bg-muted/40 overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full",
+                            pos ? "bg-bull/70" : "bg-bear/70",
+                          )}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : null}
@@ -694,7 +766,6 @@ export function CorrelationPanel({
       </div>
     );
   }
-
   return (
     <div
       className={cn(
@@ -711,12 +782,12 @@ export function CorrelationPanel({
         {/* Card 1: Top Positive Correlation */}
         <div className="glass-surface flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between gap-1">
-            <span className="flex items-center gap-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-bull uppercase min-w-0">
+            <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bull uppercase min-w-0">
               <ArrowUpRightIcon className="size-3 shrink-0" />
               <span className="truncate hidden sm:inline">{isVi ? "Thuận Mạnh Nhất (+r)" : "Strongest Positive (+r)"}</span>
               <span className="truncate sm:hidden">{isVi ? "Thuận (+r)" : "Top (+r)"}</span>
             </span>
-            <span className="rounded border border-bull/30 bg-bull/15 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-bull shrink-0">
+            <span className="rounded border border-bull/30 bg-bull/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-bull shrink-0">
               +r
             </span>
           </div>
@@ -728,7 +799,7 @@ export function CorrelationPanel({
               {topPos ? `${topPos.a} ↔ ${topPos.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground truncate">
             {isVi
               ? "Biến động cùng chiều: mua cả 2 tăng gấp đôi rủi ro"
               : "Strong co-movement: doubles directional risk"}
@@ -738,12 +809,12 @@ export function CorrelationPanel({
         {/* Card 2: Top Negative Correlation */}
         <div className="glass-surface flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between gap-1">
-            <span className="flex items-center gap-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-bear uppercase min-w-0">
+            <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bear uppercase min-w-0">
               <ArrowDownRightIcon className="size-3 shrink-0" />
               <span className="truncate hidden sm:inline">{isVi ? "Nghịch Mạnh Nhất (-r)" : "Strongest Inverse (-r)"}</span>
               <span className="truncate sm:hidden">{isVi ? "Nghịch (-r)" : "Top (-r)"}</span>
             </span>
-            <span className="rounded border border-bear/30 bg-bear/15 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-bear shrink-0">
+            <span className="rounded border border-bear/30 bg-bear/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-bear shrink-0">
               -r
             </span>
           </div>
@@ -755,7 +826,7 @@ export function CorrelationPanel({
               {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground truncate">
             {isVi
               ? "Phòng hộ tự nhiên: Mua A và Bán B là vị thế đồng pha"
               : "Natural hedge: Long A and Short B aligns risk"}
@@ -765,12 +836,12 @@ export function CorrelationPanel({
         {/* Card 3: Average Matrix Coupling */}
         <div className="glass-surface flex flex-col justify-between rounded-xl border border-border/40 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[9.5px] sm:text-[10px] font-bold tracking-wider text-muted-foreground uppercase truncate">
+            <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase truncate">
               {isVi ? "Ghép Nối (|r|)" : "Mean |r|"}
             </span>
             <span
               className={cn(
-                "rounded border px-1 sm:px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold uppercase shrink-0",
+                "rounded border px-1 sm:px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase shrink-0",
                 avgAbsR >= 0.6
                   ? "border-warn/40 bg-warn/15 text-warn"
                   : "border-bull/40 bg-bull/15 text-bull",
@@ -799,7 +870,7 @@ export function CorrelationPanel({
                   : "Diversified"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground">
+          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground">
             {isVi ? "Tương quan tuyệt đối bình quân" : "Average absolute correlation"}
           </div>
         </div>
@@ -807,10 +878,10 @@ export function CorrelationPanel({
         {/* Card 4: Matrix Dimension & TF */}
         <div className="glass-surface flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[9.5px] sm:text-[10px] font-bold tracking-wider text-primary uppercase truncate">
+            <span className="text-[11px] font-bold tracking-wider text-primary uppercase truncate">
               {isVi ? "Mẫu" : "Sample"}
             </span>
-            <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-primary uppercase shrink-0">
+            <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-primary uppercase shrink-0">
               {timeframe}
             </span>
           </div>
@@ -822,7 +893,7 @@ export function CorrelationPanel({
               {pairs.length} {isVi ? "Cặp" : "Pairs"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground truncate">
             {rangeLabel ?? (isVi ? "30 ngày lookback log-return" : "30 days lookback")}
           </div>
         </div>
@@ -840,7 +911,7 @@ export function CorrelationPanel({
             {t.correlation.matrixTitle}
           </span>
           <span className="opacity-40">·</span>
-          <span className="rounded border border-border/40 bg-muted/30 px-1.5 py-0.2 font-mono text-[10px] uppercase text-foreground/80">
+          <span className="rounded border border-border/40 bg-muted/30 px-1.5 py-0.2 font-mono text-[11px] uppercase text-foreground/80">
             {timeframe}
           </span>
           {rangeLabel ? (
@@ -879,7 +950,7 @@ export function CorrelationPanel({
               key={`h-${s}`}
               className={cn(
                 "flex items-end justify-center pb-1 text-center font-mono font-bold tracking-tight text-foreground",
-                isDesk ? "text-xs sm:text-sm" : "text-[10px]",
+                isDesk ? "text-xs sm:text-sm" : "text-[11px]",
               )}
             >
               {s}
@@ -894,7 +965,7 @@ export function CorrelationPanel({
                   "flex items-center font-mono font-bold tracking-tight text-foreground",
                   isDesk
                     ? "pr-2 text-xs sm:text-sm"
-                    : "pr-1 text-[10px]",
+                    : "pr-1 text-[11px]",
                 )}
               >
                 {row}
@@ -958,7 +1029,7 @@ export function CorrelationPanel({
                   <Badge
                     variant="outline"
                     className={cn(
-                      "font-mono text-[10px] font-bold",
+                      "font-mono text-[11px] font-bold",
                       selectedPair.r != null && selectedPair.r >= 0.7
                         ? "border-bull/40 bg-bull/15 text-bull"
                         : selectedPair.r != null && selectedPair.r <= -0.7
@@ -991,7 +1062,7 @@ export function CorrelationPanel({
 
             <div className="flex items-center gap-2 border-t border-border/30 pt-1.5 sm:border-0 sm:pt-0 shrink-0">
               {selectedPair.samples ? (
-                <span className="font-mono text-[10.5px] text-muted-foreground">
+                <span className="font-mono text-[11px] text-muted-foreground">
                   {selectedPair.samples} {isVi ? "mẫu" : "samples"}
                 </span>
               ) : null}
@@ -1018,7 +1089,7 @@ export function CorrelationPanel({
         )}
       >
         <div className="flex min-w-[12rem] flex-1 items-center gap-2 sm:min-w-[16rem] sm:max-w-sm">
-          <span className="shrink-0 font-mono text-[10px] font-semibold text-bear">
+          <span className="shrink-0 font-mono text-[11px] font-semibold text-bear">
             -1.00 ({isVi ? "Nghịch mạnh" : "Inverse"})
           </span>
           <div
@@ -1029,11 +1100,11 @@ export function CorrelationPanel({
             }}
             aria-hidden
           />
-          <span className="shrink-0 font-mono text-[10px] font-semibold text-bull">
+          <span className="shrink-0 font-mono text-[11px] font-semibold text-bull">
             +1.00 ({isVi ? "Thuận mạnh" : "Positive"})
           </span>
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground">
           −1.00 · 0.00 · +1.00
         </span>
       </div>
@@ -1043,7 +1114,7 @@ export function CorrelationPanel({
         <div className={cn(isDesk ? "mt-2" : "mt-1.5")}>
           <p
             className={cn(
-              "mb-1 font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase",
+              "mb-1 font-mono text-[11px] font-bold tracking-wider text-muted-foreground uppercase",
             )}
           >
             {isVi ? "Cặp Tương Quan Nổi Bật Nhất" : "Ranked Correlation Pairs"}
@@ -1085,7 +1156,7 @@ export function CorrelationPanel({
         </div>
       ) : null}
 
-      <p className="mt-1.5 text-[10px] leading-relaxed text-muted-foreground/80">
+      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground/80">
         {t.correlation.footnote}
       </p>
     </div>

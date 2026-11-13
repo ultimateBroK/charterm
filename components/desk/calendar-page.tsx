@@ -2,19 +2,34 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
+import { CalendarDaysIcon, MessageSquareIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 
+import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
+import {
+  classifyCalendarEventSession,
+  computeNewsSurprise,
+} from "@/lib/desk/macro-timeline";
 import { localizeError, useI18n } from "@/lib/i18n";
+import { formatInZone, TZ_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 import {
-  CalendarFilterBar,
-  CalendarHero,
   CalendarTimeline,
   enrichEvents,
   filterCurrencyOptions,
@@ -24,10 +39,21 @@ import {
   type ImpactFilter,
   type ImpactLevel,
 } from "./calendar-timeline";
+import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
-import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 
+type SimpleSessionFilter = "all" | "asia" | "london" | "ny";
+
+const CORE_CURRENCIES = ["USD", "EUR", "GBP", "JPY"] as const;
+
+function eventDayKeyUtc7(iso: string): string {
+  return formatInZone(iso, TZ_UTC7, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
 export function CalendarPage({
   showHeader = false,
   refreshKey,
@@ -48,8 +74,10 @@ export function CalendarPage({
   const [ccySelected, setCcySelected] = useState<Set<string>>(() => {
     return new Set(loadCalendarFilterState().currencies);
   });
+  const [sessionFilter, setSessionFilter] = useState<SimpleSessionFilter>("all");
+  const [selectedDay, setSelectedDay] = useState<string>("all");
+  const [weekDialogOpen, setWeekDialogOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
-
   const { data, error, loading, refetch } = useDeskFetch<DeskCalendarResponse>(
     `/api/desk/calendar?scope=${scope}&source=${source}&limit=120`,
   );
@@ -83,10 +111,34 @@ export function CalendarPage({
     () => filterCurrencyOptions(data?.events ?? []),
     [data],
   );
-  const filtered = useMemo(
-    () => filterEvents(enriched, impacts, ccySelected),
-    [enriched, impacts, ccySelected],
-  );
+  const filtered = useMemo(() => {
+    const base = filterEvents(enriched, impacts, ccySelected);
+    if (sessionFilter === "all") return base;
+    return base.filter((ev) => {
+      const info = classifyCalendarEventSession(ev.at);
+      if (!info) return false;
+      switch (sessionFilter) {
+        case "asia":
+          return (
+            info.sessions.includes("Tokyo") ||
+            info.sessions.includes("Sydney") ||
+            info.killzone === "Asia"
+          );
+        case "london":
+          return (
+            info.sessions.includes("London") ||
+            info.killzone === "London Open" ||
+            info.killzone === "London Close"
+          );
+        case "ny":
+          return (
+            info.killzone === "NY AM" ||
+            info.killzone === "NY PM" ||
+            info.sessions.includes("New York")
+          );
+      }
+    });
+  }, [enriched, impacts, ccySelected, sessionFilter]);
 
   // One column per day, one row. A Monday-week column would be a single
   // vertical strip, and `fill` would stretch that strip to the card width.
@@ -145,6 +197,72 @@ export function CalendarPage({
       clock,
     );
   }, [filtered, clock]);
+  const topSurprise = useMemo(() => {
+    let best: {
+      title: string;
+      currency: string;
+      formattedDelta: string;
+      direction: "beat" | "miss" | "inline";
+      absDelta: number;
+    } | null = null;
+    for (const ev of displayEvents) {
+      const res = computeNewsSurprise(ev.actual, ev.forecast);
+      if (!res || res.delta === 0) continue;
+      const abs = Math.abs(res.delta);
+      if (!best || abs > best.absDelta) {
+        best = {
+          title: ev.title,
+          currency: ev.currency,
+          formattedDelta: res.formattedDelta,
+          direction: res.direction,
+          absDelta: abs,
+        };
+      }
+    }
+    return best;
+  }, [displayEvents]);
+
+  const weekStrip = useMemo(() => {
+    if (clock == null) return [];
+    const nowDate = new Date(clock);
+    const mondayOffset = (nowDate.getUTCDay() + 6) % 7;
+    const start = new Date(nowDate);
+    start.setUTCDate(nowDate.getUTCDate() - mondayOffset);
+    start.setUTCHours(5, 0, 0, 0);
+
+    const dayNames =
+      locale === "vi"
+        ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    const counts = new Map<string, { total: number; high: number }>();
+    for (const ev of displayEvents) {
+      const k = eventDayKeyUtc7(ev.at);
+      const curr = counts.get(k) ?? { total: 0, high: 0 };
+      curr.total += 1;
+      if (ev.impact === "high") curr.high += 1;
+      counts.set(k, curr);
+    }
+
+    const todayKey = eventDayKeyUtc7(nowDate.toISOString());
+
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setUTCDate(start.getUTCDate() + i);
+      const iso = d.toISOString();
+      const key = eventDayKeyUtc7(iso);
+      const dayNum = formatInZone(iso, TZ_UTC7, { day: "numeric" });
+      const stat = counts.get(key) ?? { total: 0, high: 0 };
+      return {
+        key,
+        short: dayNames[i] ?? "",
+        dayNum,
+        total: stat.total,
+        high: stat.high,
+        isToday: key === todayKey,
+      };
+    });
+  }, [clock, displayEvents, locale]);
 
   const toggleImpact = (level: ImpactLevel) => {
     setImpacts((prev) => {
@@ -183,27 +301,15 @@ export function CalendarPage({
       source: nextSource,
     });
   };
-  const isHighOnly = impacts.size === 1 && impacts.has("high");
-  const handleFilterHighOnly = () => {
-    if (isHighOnly) {
-      const next = new Set<ImpactLevel>(["medium", "high"]);
-      setImpacts(next);
-      saveCalendarFilterState({
-        impacts: Array.from(next),
-        currencies: Array.from(ccySelected),
-        source,
-      });
-    } else {
-      const next = new Set<ImpactLevel>(["high"]);
-      setImpacts(next);
-      saveCalendarFilterState({
-        impacts: Array.from(next),
-        currencies: Array.from(ccySelected),
-        source,
-      });
-    }
-  };
 
+  const extraCurrencies = currencies.filter(
+    (c) => !(CORE_CURRENCIES as readonly string[]).includes(c),
+  );
+  const highDisplayCount = useMemo(
+    () => displayEvents.filter((e) => e.impact === "high").length,
+    [displayEvents],
+  );
+  const isVi = locale === "vi";
   return (
     <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
       {showHeader ? (
@@ -213,7 +319,7 @@ export function CalendarPage({
         actions={
           <>
             <div
-              className="glass-chip flex max-w-full flex-wrap rounded-lg p-0.5"
+              className="flex max-w-full flex-wrap rounded-lg border border-border bg-card p-0.5"
               role="group"
               aria-label={t.calendar.title}
             >
@@ -280,150 +386,378 @@ export function CalendarPage({
           className="min-h-56"
         />
       ) : data && clock != null ? (
-        <>
-          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[310px_minmax(0,1fr)] xl:grid-cols-[336px_minmax(0,1fr)] lg:flex-1 lg:min-h-0">
-            {/* LEFT COMMAND RAIL: Spotlight + Hazard + Controls + Weekly Density */}
-            <aside className="flex flex-col gap-2.5 lg:min-h-0 lg:overflow-y-auto scrollbar-none">
-              <CalendarHero
-                events={displayEvents}
-                nowMs={clock}
-                highImpactCount={
-                  displayEvents.filter((e) => e.impact === "high").length
-                }
-                from={data.from}
-                to={data.to}
-                cached={data.cached}
-                source={data.source ?? source}
-                onFilterHighOnly={handleFilterHighOnly}
-                isHighOnly={isHighOnly}
-                variant="rail"
-              />
+      <>
+        <DeskCard
+          flush
+          className="lg:flex-1 lg:min-h-0 min-h-[320px]"
+          bodyClassName="flex flex-col lg:flex-1 lg:min-h-0 p-0 sm:p-0"
+        >
+          {/* SINGLE FILTER ROW */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2 shrink-0">
+            {/* Scope */}
+            <div
+              className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 shrink-0"
+              role="group"
+              aria-label={t.calendar.window}
+            >
+              {scopes.map((s) => {
+                const active = scope === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setScope(s.id);
+                      setSelectedDay("all");
+                    }}
+                    className={cn(
+                      "rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                      active
+                        ? "bg-card text-primary border border-primary/40"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
 
-              <CalendarFilterBar
-                scope={scope}
-                onSelectScope={setScope}
-                scopes={scopes}
-                source={source}
-                onSelectSource={handleSelectSource}
-                impacts={impacts}
-                onToggleImpact={toggleImpact}
-                currencies={currencies}
-                selected={ccySelected}
-                onToggleCurrency={toggleCcy}
-              />
+            <span className="hidden sm:inline-block h-4 w-px bg-border/70" />
 
-              {/* Window Composition & Weekly Density */}
-              <section className="rounded-xl border border-border/50 bg-background/40 p-2.5 space-y-2">
-                <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span className="font-semibold tracking-wider uppercase text-muted-foreground">
-                    {locale === "vi" ? "Tỷ trọng tin tức" : "Feed Breakdown"}
-                  </span>
-                  <span className="font-mono tabular-nums text-muted-foreground">
-                    {displayEvents.length} {locale === "vi" ? "sự kiện" : "events"}
-                  </span>
-                </div>
+            {/* Impact */}
+            <div
+              className="inline-flex items-center gap-1 shrink-0"
+              role="group"
+              aria-label={t.calendar.impactFilter}
+            >
+              {(
+                [
+                  { id: "low", label: t.calendar.impactLow, dot: "bg-info", activeCls: "border-info/50 bg-info/10 text-info" },
+                  { id: "medium", label: t.calendar.impactMed, dot: "bg-warn", activeCls: "border-warn/50 bg-warn/10 text-warn" },
+                  { id: "high", label: t.calendar.impactHigh, dot: "bg-bear", activeCls: "border-bear/50 bg-bear/10 text-bear" },
+                ] as const
+              ).map((opt) => {
+                const active = impacts.has(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleImpact(opt.id)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                      active
+                        ? opt.activeCls
+                        : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-                {(() => {
-                  const hi = displayEvents.filter((e) => e.impact === "high").length;
-                  const med = displayEvents.filter((e) => e.impact === "medium").length;
-                  const lo = displayEvents.filter((e) => e.impact === "low").length;
-                  const total = Math.max(1, displayEvents.length);
-                  return (
-                    <>
-                      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted/35 gap-px">
-                        {hi > 0 ? <div className="bg-bear" style={{ width: `${(hi / total) * 100}%` }} /> : null}
-                        {med > 0 ? <div className="bg-warn" style={{ width: `${(med / total) * 100}%` }} /> : null}
-                        {lo > 0 ? <div className="bg-info/75" style={{ width: `${(lo / total) * 100}%` }} /> : null}
-                      </div>
-                      <div className="grid grid-cols-3 gap-1 font-mono text-[10px] tabular-nums">
-                        <div className="flex items-center justify-between rounded bg-bear/10 px-1.5 py-0.5 text-bear">
-                          <span>HIGH</span>
-                          <span className="font-bold">{hi}</span>
-                        </div>
-                        <div className="flex items-center justify-between rounded bg-warn/10 px-1.5 py-0.5 text-warn">
-                          <span>MED</span>
-                          <span className="font-bold">{med}</span>
-                        </div>
-                        <div className="flex items-center justify-between rounded bg-info/10 px-1.5 py-0.5 text-info">
-                          <span>LOW</span>
-                          <span className="font-bold">{lo}</span>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
+            <span className="hidden sm:inline-block h-4 w-px bg-border/70" />
 
-                {impactHeatmap.length >= 2 ? (
-                  <div className="border-t border-border/35 pt-2">
-                    <p className="mb-1 text-[10px] font-semibold tracking-wider uppercase text-muted-foreground">
-                      {locale === "vi" ? "Mật độ tin trong tuần" : "Weekly event density"}
-                    </p>
-                    <HeatmapChart
-                      data={impactHeatmap}
-                      rows={1}
-                      layout="fill"
-                      gap={4}
-                      cornerRadius={4}
-                      color="var(--warn)"
-                      label={locale === "vi" ? "Mật độ tin tức theo ngày" : "News density by day"}
-                      formatCellLabel={(cell) =>
-                        cell.date
-                          ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
-                          : null
-                      }
-                    >
-                      <HeatmapChart.Cells />
-                      <HeatmapChart.XAxis
-                        labels={impactHeatmap.map((column) => {
-                          const date = column.bins[0]?.date;
-                          if (!date) return "";
-                          const names = locale === "vi"
-                            ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
-                            : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                          return names[date.getDay()] ?? "";
-                        })}
-                      />
-                      <HeatmapChart.Tooltip
-                        formatLabel={(cell) =>
-                          cell.date
-                            ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
-                            : ""
-                        }
-                      />
-                    </HeatmapChart>
+            {/* Currencies (4 core inline + popover for remaining + feed source) */}
+            <div className="inline-flex items-center gap-1 shrink-0">
+              {CORE_CURRENCIES.map((c) => {
+                const active = ccySelected.has(c);
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleCcy(c)}
+                    className={cn(
+                      "rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
+                      active
+                        ? "border-primary/50 bg-primary/10 text-primary"
+                        : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t.calendar.currencyFilter}
+                    className="inline-flex items-center gap-0.5 rounded-md border border-border/60 bg-background px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <PlusIcon className="size-3" />
+                    <span>
+                      {ccySelected.size}/{currencies.length}
+                    </span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 p-3 space-y-2.5">
+                  <div className="space-y-1.5">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {t.calendar.currencyFilter}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {extraCurrencies.map((c) => {
+                        const active = ccySelected.has(c);
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => toggleCcy(c)}
+                            className={cn(
+                              "rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
+                              active
+                                ? "border-primary/50 bg-primary/10 text-primary"
+                                : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {c}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                ) : null}
-              </section>
-            </aside>
+                  <div className="border-t border-border/50 pt-2 space-y-1.5">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {t.calendar.sourceLabel}
+                    </span>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(["forexfactory", "fxempire"] as const).map((src) => (
+                        <button
+                          key={src}
+                          type="button"
+                          onClick={() => handleSelectSource(src)}
+                          className={cn(
+                            "rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                            source === src
+                              ? "border-primary/50 bg-primary/10 text-primary"
+                              : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {src === "forexfactory" ? "Forex Factory" : "FXEmpire"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
 
-            {/* RIGHT STREAM: Full-Height Economic Event Timeline */}
-            <CalendarTimeline
-              events={displayEvents}
-              nowMs={clock}
-              emptyLabel={
-                enriched.length === 0
-                  ? t.calendar.noEvents
-                  : t.calendar.noMatchFilter
-              }
-            />
+            <span className="hidden lg:inline-block h-4 w-px bg-border/70" />
+
+            {/* Session Filter */}
+            <div
+              className="inline-flex items-center gap-1 shrink-0"
+              role="group"
+              aria-label={t.calendar.sessionFilter}
+            >
+              {(
+                [
+                  { id: "all", label: t.calendar.sessionAll },
+                  { id: "asia", label: t.calendar.sessionAsia },
+                  { id: "london", label: "LDN" },
+                  { id: "ny", label: "NY" },
+                ] as const
+              ).map((opt) => {
+                const active = sessionFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSessionFilter(opt.id)}
+                    className={cn(
+                      "rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                      active
+                        ? "border-primary/50 bg-primary/10 text-primary"
+                        : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="ml-auto flex items-center gap-2 shrink-0">
+              <span className="hidden xl:inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span>
+                  {displayEvents.length} {isVi ? "tin" : "events"}
+                </span>
+                {highDisplayCount > 0 ? (
+                  <>
+                    <span>·</span>
+                    <span className="text-bear font-semibold">
+                      {highDisplayCount} high
+                    </span>
+                  </>
+                ) : null}
+              </span>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setWeekDialogOpen(true)}
+                className="h-7 px-2.5 text-[11px] font-semibold"
+              >
+                <CalendarDaysIcon className="size-3.5" />
+                <span>{t.calendar.week}</span>
+              </Button>
+            </div>
           </div>
 
-          <p className="shrink-0 text-center text-[10px] leading-none text-muted-foreground/60 py-0.5">
-            {data.source === "forexfactory"
-              ? t.calendar.sourceFfScrapling
-              : data.source === "forexfactory-weekly"
-                ? t.calendar.sourceFfNoActual
-                : t.calendar.sourceFx}
-            {data.source ? (
-              <span className="ml-1 opacity-60">
-                · {data.source === "forexfactory" ? "Forex Factory" : data.source === "fxempire" ? "FXEmpire" : "FF weekly"}
+          {/* 7-DAY WEEK STRIP */}
+          <div className="border-b border-border/60 bg-muted/10 px-3 py-1.5 shrink-0">
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1.5">
+              {weekStrip.map((d) => {
+                const active = selectedDay === d.key;
+                return (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => {
+                      if (scope !== "week") {
+                        setScope("week");
+                        setSelectedDay(d.key);
+                        return;
+                      }
+                      setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
+                    }}
+                    className={cn(
+                      "inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums whitespace-nowrap transition-colors cursor-pointer",
+                      active
+                        ? "border-primary/60 bg-primary/10 text-primary font-semibold"
+                        : d.isToday
+                          ? "border-primary/35 bg-background text-foreground font-semibold"
+                          : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span>
+                      {d.short} {d.dayNum}
+                    </span>
+                    <span className="text-muted-foreground">
+                      ·{d.total > 0 ? d.total : "–"}
+                    </span>
+                    {d.high > 0 ? (
+                      <span className="size-1.5 rounded-full bg-bear shrink-0" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <Dialog open={weekDialogOpen} onOpenChange={setWeekDialogOpen}>
+              <DialogContent className="w-[95vw] max-w-2xl sm:max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle className="text-[13px] font-semibold">
+                    {isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
+                  </DialogTitle>
+                </DialogHeader>
+                {impactHeatmap.length >= 2 ? (
+                  <HeatmapChart
+                    data={impactHeatmap}
+                    rows={1}
+                    layout="fill"
+                    gap={6}
+                    cornerRadius={6}
+                    color="var(--warn)"
+                    label={isVi ? "Mật độ tin tức theo ngày" : "News density by day"}
+                    formatCellLabel={(cell) =>
+                      cell.date
+                        ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
+                        : null
+                    }
+                  >
+                    <HeatmapChart.Cells />
+                    <HeatmapChart.XAxis
+                      labels={impactHeatmap.map((column) => {
+                        const date = column.bins[0]?.date;
+                        if (!date) return "";
+                        const names = isVi
+                          ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
+                          : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                        return names[date.getDay()] ?? "";
+                      })}
+                    />
+                    <HeatmapChart.Tooltip
+                      formatLabel={(cell) =>
+                        cell.date
+                          ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
+                          : ""
+                      }
+                    />
+                  </HeatmapChart>
+                ) : (
+                  <p className="text-[13px] text-muted-foreground py-4">
+                    {isVi
+                      ? "Chọn phạm vi Tuần để xem biểu đồ mật độ 7 ngày."
+                      : "Switch scope to Week to view the 7-day density heatmap."}
+                  </p>
+                )}
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* HERO: Full-Width 5-Column Event Table */}
+          <CalendarTimeline
+            events={displayEvents}
+            nowMs={clock}
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+            emptyLabel={
+              enriched.length === 0
+                ? t.calendar.noEvents
+                : t.calendar.noMatchFilter
+            }
+          />
+
+          {/* Consolidated Card Footer: Top Surprise + Data Source */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/10 px-3 py-1.5 text-[11px] shrink-0">
+            {topSurprise ? (
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground min-w-0">
+                <span className="uppercase tracking-wider font-semibold shrink-0">
+                  {isVi ? "Chênh lớn nhất" : "Top surprise"}:
+                </span>
+                <span className="font-mono font-semibold text-foreground shrink-0">
+                  {topSurprise.currency}
+                </span>
+                <span className="max-w-[180px] sm:max-w-[260px] truncate text-foreground/90">
+                  {topSurprise.title}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono font-bold tabular-nums shrink-0",
+                    topSurprise.direction === "beat" ? "text-bull" : "text-bear",
+                  )}
+                >
+                  {topSurprise.formattedDelta}
+                </span>
               </span>
-            ) : null}
-            {data.stale ? (
-              <span className="ml-1 text-amber-400">· {t.calendar.stale}</span>
-            ) : null}
-          </p>
-        </>
+            ) : (
+              <span className="font-mono tabular-nums text-muted-foreground">
+                {displayEvents.length} {isVi ? "tin" : "events"}
+                {highDisplayCount > 0 ? ` · ${highDisplayCount} high` : ""}
+              </span>
+            )}
+
+            <span className="ml-auto text-muted-foreground/80 truncate">
+              {data.source === "forexfactory"
+                ? t.calendar.sourceFfScrapling
+                : data.source === "forexfactory-weekly"
+                  ? t.calendar.sourceFfNoActual
+                  : t.calendar.sourceFx}
+              {data.stale ? (
+                <span className="ml-1 text-warn">· {t.calendar.stale}</span>
+              ) : null}
+            </span>
+          </div>
+        </DeskCard>
+      </>
       ) : data ? (
         <DeskLoadingState
           pattern="loading"
