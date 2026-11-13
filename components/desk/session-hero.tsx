@@ -39,10 +39,20 @@ const OVERLAP_START_UTC_MIN = 13 * 60; // 780m
 const OVERLAP_END_UTC_MIN = 16 * 60; // 960m
 
 /**
- * Master Session Cockpit Banner
- * Precision 3-block terminal layout: Realtime Clock & Status, ICT Killzone & Silver Bullet, London-NY Overlap.
+ * Master Session Cockpit Strip
+ * Unified horizontal precision bezel: Live Dual Clock, Active ICT Killzone & SB, LDN-NY Overlap + View Mode.
  */
-export function SessionHero({ className }: { className?: string }) {
+export function SessionHero({
+  className,
+  sectionMode,
+  onSectionModeChange,
+  weekCells,
+}: {
+  className?: string;
+  sectionMode?: "radar" | "schedule";
+  onSectionModeChange?: (mode: "radar" | "schedule") => void;
+  weekCells?: Array<{ short: string; isOpen: boolean; isToday: boolean; label: string }>;
+}) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
 
@@ -187,206 +197,248 @@ export function SessionHero({ className }: { className?: string }) {
     };
   }, [isClosedBool, minute, isVi]);
 
+  const [hhMm7, ss7] = pair.utc7.split(/:(?=[^:]+$)/);
+
+  // Progress of approaching or elapsing overlap window
+  const overlapPct = useMemo(() => {
+    if (isClosedBool) return 0;
+    if (minute >= OVERLAP_START_UTC_MIN && minute < OVERLAP_END_UTC_MIN) {
+      return Math.round(((minute - OVERLAP_START_UTC_MIN) / (OVERLAP_END_UTC_MIN - OVERLAP_START_UTC_MIN)) * 100);
+    }
+    const minsLeft =
+      minute < OVERLAP_START_UTC_MIN
+        ? OVERLAP_START_UTC_MIN - minute
+        : 24 * 60 - minute + OVERLAP_START_UTC_MIN;
+    return Math.max(8, Math.min(96, Math.round(((24 * 60 - minsLeft) / (24 * 60)) * 100)));
+  }, [isClosedBool, minute]);
+
   return (
-    <div
+    <section
       className={cn(
-        "grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-12",
+        "rounded-2xl border border-border/80 bg-card/95 shadow-[var(--glass-hairline-specular)] overflow-hidden shrink-0",
         className,
       )}
     >
-      {/* Block A: Realtime Clock & Market Status (full width on <lg, 4 cols on lg) */}
-      <div className="col-span-2 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2.5 sm:p-3.5 lg:col-span-4">
-        <div>
+      <div className="grid grid-cols-1 divide-y divide-border/50 md:grid-cols-2 md:divide-y-0 lg:grid-cols-12 lg:divide-x">
+        {/* Zone 1: Dual Desk Clock & Live Session Pulse */}
+        <div className="md:col-span-2 lg:col-span-4 px-3.5 py-2.5 flex flex-col justify-between gap-2 bg-gradient-to-br from-primary/[0.04] via-transparent to-transparent">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              <ClockIcon className="size-3.5 text-primary shrink-0" />
-              <span className="hidden sm:inline">{isVi ? "Thời Gian Thực & Thị Trường" : "Realtime Market Clock"}</span>
-              <span className="sm:hidden">{isVi ? "Đồng Hồ Phiên" : "Market Clock"}</span>
+            <div className="flex items-center gap-2">
+              <span className="relative flex size-2">
+                {!isClosedBool ? (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-bull opacity-60" />
+                ) : null}
+                <span
+                  className={cn(
+                    "relative inline-flex rounded-full size-2",
+                    isClosedBool ? "bg-warn" : "bg-bull",
+                  )}
+                />
+              </span>
+              <span className="text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {isClosedBool
+                  ? isVi
+                    ? "Thị trường đóng cửa"
+                    : "Market Closed"
+                  : isVi
+                    ? "Phiên đang mở"
+                    : "Desk Open"}
+              </span>
             </div>
-            <Badge
-              variant="outline"
-              className={cn(
-                "font-mono text-[10px] font-bold uppercase",
-                isClosedBool
-                  ? "border-warn/40 bg-warn/10 text-warn"
-                  : "border-bull/40 bg-bull/10 text-bull",
-              )}
-            >
-              {isClosedBool
-                ? isVi
-                  ? "Nghỉ Cuối Tuần"
-                  : "Weekend Closed"
-                : isVi
-                  ? "Đang Mở Cửa"
-                  : "Market Open"}
-            </Badge>
+
+            <div className="flex items-baseline gap-1 font-mono tabular-nums text-[11px] text-muted-foreground">
+              <span>{pair.utc}</span>
+              <span className="text-[9.5px] opacity-70">UTC</span>
+            </div>
           </div>
 
-          <div className="mt-1.5 sm:mt-2 flex items-baseline justify-between">
-            <div>
-              <span className="font-mono text-xl font-black tracking-tight text-foreground tabular-nums sm:text-3xl">
-                {pair.utc7}
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="flex items-baseline font-mono tabular-nums leading-none">
+              <span className="text-2xl sm:text-[26px] font-bold tracking-tight text-foreground">
+                {hhMm7 ?? "--:--"}
               </span>
-              <span className="ml-1.5 sm:ml-2 font-mono text-[11px] sm:text-xs font-bold text-primary">
+              <span className="text-base sm:text-lg font-medium text-muted-foreground/75">
+                :{ss7 ?? "--"}
+              </span>
+              <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-[9.5px] font-bold text-primary">
                 {LABEL_UTC7}
               </span>
             </div>
-            <div className="text-right">
-              <span className="font-mono text-xs sm:text-sm font-semibold text-muted-foreground tabular-nums">
-                {pair.utc}
-              </span>
-              <span className="ml-1 font-mono text-[10px] text-muted-foreground/70">
-                UTC
-              </span>
+
+            <div className="text-right min-w-0">
+              <div className="flex items-center justify-end gap-1 text-[11px] font-medium text-foreground/90 truncate">
+                <GlobeIcon className="size-3 text-primary/80 shrink-0" />
+                <span className="truncate">
+                  {isClosedBool
+                    ? isVi
+                      ? "Nghỉ cuối tuần"
+                      : "Paused"
+                    : activeSessions.length > 0
+                      ? activeSessions.map((s) => s.label).join(" · ")
+                      : isVi
+                        ? "Giao phiên"
+                        : "Inter-session"}
+                </span>
+              </div>
+              {primaryRemaining != null && !isClosedBool ? (
+                <div className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                  {isVi ? `Còn ${formatDuration(primaryRemaining)}` : `${formatDuration(primaryRemaining)} left`}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
 
-        <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-border/30 pt-1.5 sm:pt-2 sm:block">
-          <div className="flex items-center justify-between gap-1.5 text-[11px]">
-            <span className="text-muted-foreground flex items-center gap-1">
-              <GlobeIcon className="size-3 text-muted-foreground shrink-0" />
-              <span className="hidden sm:inline">{isVi ? "Phiên liên ngân hàng:" : "Active interbank:"}</span>
-              <span className="sm:hidden">{isVi ? "Phiên:" : "Active:"}</span>
+        {/* Zone 2: Active ICT Killzone & Behavioral Note */}
+        <div
+          className={cn(
+            "lg:col-span-5 px-3.5 py-2.5 flex flex-col justify-between gap-1.5 md:border-t md:border-r md:border-border/50 lg:border-t-0 lg:border-r-0",
+            activeKillzones.length > 0 && "bg-warn/[0.03]",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <ZapIcon className={cn("size-3.5 shrink-0", activeKillzones.length > 0 ? "text-warn" : "text-muted-foreground")} />
+              <span>ICT Killzone</span>
             </span>
-            <span className="font-semibold text-foreground">
-              {isClosedBool
-                ? isVi
-                  ? "Nghỉ giao dịch"
-                  : "Market paused"
-                : activeSessions.length > 0
-                  ? activeSessions.map((s) => s.label).join(" · ")
-                  : isVi
-                    ? "Khung giao phiên tĩnh"
-                    : "Inter-session quiet"}
-            </span>
-          </div>
-
-          <div className="sm:mt-0.5 text-[10.5px] sm:text-[11px] font-mono text-muted-foreground/80">
-            {isClosedBool
-              ? isVi
-                ? "Mở cửa lại lúc 04:00 Thứ 2 (UTC+7)"
-                : "Reopens Mon 04:00 UTC+7"
-              : primaryRemaining != null
-                ? isVi
-                  ? `Đóng sau: ${formatDuration(primaryRemaining)}`
-                  : `Closes in: ${formatDuration(primaryRemaining)}`
-                : isVi
-                  ? "Thanh khoản cơ sở"
-                  : "Base liquidity"}
-          </div>
-        </div>
-      </div>
-
-      {/* Block B: ICT Smart Money & Killzone (1 col on phone, 5 cols on lg) */}
-      <div className="col-span-1 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2 sm:p-3.5 lg:col-span-5">
-        <div>
-          <div className="flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1 text-[10.5px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase min-w-0">
-              <ZapIcon className="size-3.5 text-warn shrink-0" />
-              <span className="truncate hidden sm:inline">ICT Killzone &amp; Silver Bullet</span>
-              <span className="truncate sm:hidden">Killzone</span>
-            </div>
             <Badge
               variant="outline"
               className={cn(
-                "font-mono text-[9.5px] sm:text-[10px] font-bold uppercase shrink-0",
+                "font-mono text-[9.5px] font-bold uppercase px-1.5 py-0",
                 activeKillzones.length > 0
                   ? "border-warn/40 bg-warn/10 text-warn"
-                  : "border-border/50 bg-muted/20 text-muted-foreground",
+                  : "border-border/60 bg-muted/25 text-muted-foreground",
               )}
             >
               {activeKillzones.length > 0
                 ? activeKillzones[0].label.replace(" Killzone", "")
                 : isVi
                   ? "Ngoài KZ"
-                  : "Idle KZ"}
+                  : "Standby"}
             </Badge>
           </div>
 
-          <div className="mt-1 sm:mt-1.5">
-            <h2 className="text-xs font-extrabold tracking-tight text-foreground sm:text-lg sm:font-black leading-snug">
+          <div>
+            <h2 className="text-sm sm:text-[15px] font-bold tracking-tight text-foreground truncate">
               {activeKillzones.length > 0
                 ? activeKillzones.map((k) => k.label).join(" + ")
                 : isVi
                   ? "Ngoài Khung Killzone"
                   : "Outside Killzone"}
             </h2>
-            <p className="hidden sm:block mt-0.5 text-xs leading-snug text-muted-foreground line-clamp-2">
+            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground line-clamp-1" title={kzGuidance}>
               {kzGuidance}
             </p>
           </div>
+
+          <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono">
+            <span className="flex items-center gap-1.5 text-info truncate">
+              <TargetIcon className="size-3 shrink-0" />
+              <span className="font-semibold">{sbCountdown?.label ?? "Silver Bullet"}</span>
+              <span className="text-muted-foreground tabular-nums">
+                {sbCountdown?.status === "active"
+                  ? `(${sbCountdown.min}m left)`
+                  : sbCountdown?.min != null
+                    ? isVi
+                      ? `còn ${sbCountdown.min}m`
+                      : `in ${sbCountdown.min}m`
+                    : ""}
+              </span>
+            </span>
+            <span className="text-[10px] text-muted-foreground/75 shrink-0">NY ET</span>
+          </div>
         </div>
 
-        <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-border/30 pt-1.5 sm:pt-2 text-[10.5px] sm:text-[11px]">
-          <div className="flex items-center gap-1 font-mono min-w-0">
-            <TargetIcon className="size-3 text-info shrink-0" />
-            <span className="font-semibold text-info truncate">
-              {sbCountdown?.label ?? "Silver Bullet"}
+        {/* Zone 3: LDN–NY Peak Overlap & Mode Control */}
+        <div
+          className={cn(
+            "lg:col-span-3 px-3.5 py-2.5 flex flex-col justify-between gap-1.5 md:border-t md:border-border/50 lg:border-t-0",
+            overlapInfo.isActive && "bg-bull/[0.04]",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase truncate">
+              <FlameIcon className={cn("size-3.5 shrink-0", overlapInfo.isActive ? "text-bull animate-pulse" : "text-muted-foreground")} />
+              <span>{isVi ? "Đỉnh LDN–NY" : "LDN–NY Peak"}</span>
             </span>
-            <span className="text-muted-foreground shrink-0">
-              {sbCountdown?.status === "active"
-                ? isVi
-                  ? `(${sbCountdown.min}m)`
-                  : `(${sbCountdown.min}m)`
-                : sbCountdown?.min != null
-                  ? isVi
-                    ? `(${sbCountdown.min}m)`
-                    : `(in ${sbCountdown.min}m)`
-                  : ""}
+            <span className="font-mono text-[10px] font-semibold text-muted-foreground tabular-nums shrink-0">
+              {overlapInfo.isActive ? "70% VOL" : "13–16 UTC"}
             </span>
           </div>
-          <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/75">
-            {isVi ? "America/New_York (AIO)" : "America/New_York ET"}
-          </span>
-        </div>
-      </div>
 
-      {/* Block C: London - New York Overlap (1 col on phone, 3 cols on lg) */}
-      <div className="col-span-1 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2 sm:p-3.5 lg:col-span-3">
-        <div>
-          <div className="flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1 text-[10.5px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase min-w-0">
-              <FlameIcon
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-sm font-bold text-foreground truncate tabular-nums">
+                {overlapInfo.label}
+              </span>
+            </div>
+            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted/60">
+              <div
                 className={cn(
-                  "size-3.5 shrink-0",
-                  overlapInfo.isActive ? "text-bull animate-pulse" : "text-muted-foreground",
+                  "h-full rounded-full transition-all",
+                  overlapInfo.isActive ? "bg-bull" : "bg-primary/65",
                 )}
+                style={{ width: `${overlapPct}%` }}
               />
-              <span className="truncate hidden sm:inline">{isVi ? "Giao Thoa London - NY" : "London - NY Overlap"}</span>
-              <span className="truncate sm:hidden">{isVi ? "LDN–NY" : "Overlap"}</span>
             </div>
-            <Badge
-              variant="outline"
-              className={cn(
-                "font-mono text-[9px] font-bold uppercase shrink-0",
-                overlapInfo.isActive
-                  ? "border-bull/40 bg-bull/10 text-bull"
-                  : "border-border/40 bg-muted/15 text-muted-foreground",
-              )}
-            >
-              {overlapInfo.isActive ? "70% VOL" : "13-16 UTC"}
-            </Badge>
           </div>
 
-          <div className="mt-1 sm:mt-1.5">
-            <div className="font-mono text-xs font-extrabold text-foreground sm:text-base sm:font-black leading-snug">
-              {overlapInfo.label}
+          {sectionMode && onSectionModeChange ? (
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <div className="inline-flex rounded-lg border border-border/60 bg-background/80 p-0.5">
+                {(
+                  [
+                    { id: "radar", vi: "24h Radar", en: "24h Radar" },
+                    { id: "schedule", vi: "Lịch 7 ngày", en: "7-Day" },
+                  ] as const
+                ).map((item) => {
+                  const active = sectionMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSectionModeChange(item.id)}
+                      className={cn(
+                        "rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition-colors cursor-pointer touch-manipulation whitespace-nowrap",
+                        active
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {isVi ? item.vi : item.en}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {weekCells && weekCells.length === 7 ? (
+                <div className="hidden xl:flex items-center gap-0.5 font-mono text-[9.5px] font-semibold">
+                  {weekCells.map((c, idx) => (
+                    <span
+                      key={idx}
+                      title={c.label}
+                      className={cn(
+                        "size-4 inline-flex items-center justify-center rounded transition-colors",
+                        c.isToday
+                          ? "bg-primary text-primary-foreground font-bold"
+                          : c.isOpen
+                            ? "text-bull/85 bg-bull/10"
+                            : "text-muted-foreground/50 bg-muted/20",
+                      )}
+                    >
+                      {c.short.slice(0, 1)}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
-            <div className="mt-0.5 text-[10.5px] sm:text-xs text-muted-foreground truncate">
+          ) : (
+            <p className="text-[10.5px] text-muted-foreground truncate">
               {overlapInfo.sub}
-            </div>
-          </div>
-        </div>
-
-        <div className="hidden sm:block mt-2 border-t border-border/30 pt-2">
-          <p className="text-[11px] leading-tight text-muted-foreground/85">
-            {isVi
-              ? "Vùng thanh khoản cao nhất 24h, spread tiệm cận 0 pip."
-              : "Peak liquidity window, highest volatility & tightest spreads."}
-          </p>
+            </p>
+          )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

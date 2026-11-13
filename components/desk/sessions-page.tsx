@@ -24,13 +24,12 @@ import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 import { SessionHero } from "./session-hero";
-import { SessionTimeline } from "./session-timeline";
+import { SessionTimeline, SessionTimelineLegend } from "./session-timeline";
 import {
   SessionWindowList,
-  SilverBulletList,
+  SilverBulletDock,
 } from "./session-window-list";
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
-import { DayGrid, type DayLevel } from "@/components/panelui/day-grid";
 
 
 export function SessionsPage({
@@ -43,7 +42,8 @@ export function SessionsPage({
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const [focusSymbol, setFocusSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
-  const [sectionMode, setSectionMode] = useState<"radar" | "schedule" | "all">("radar");
+  const [sectionMode, setSectionMode] = useState<"radar" | "schedule">("radar");
+  const [windowTab, setWindowTab] = useState<"all" | "sessions" | "killzones">("all");
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>(`/api/desk/session?symbol=${encodeURIComponent(focusSymbol)}`);
 
@@ -78,6 +78,11 @@ export function SessionsPage({
     const mondayOffset = (start.getUTCDay() + 6) % 7;
     start.setUTCDate(start.getUTCDate() - mondayOffset);
     start.setUTCHours(12, 0, 0, 0);
+    const dayNames = isVi
+      ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+      : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const todayUtcDay = new Date(now).getUTCDay();
+    const todayIdx = (todayUtcDay + 6) % 7;
     return Array.from({ length: 7 }, (_, index) => {
       const date = new Date(start);
       date.setUTCDate(start.getUTCDate() + index);
@@ -89,7 +94,9 @@ export function SessionsPage({
         timeZone: "UTC",
       });
       return {
-        level: (closed ? 1 : 4) as DayLevel,
+        short: dayNames[index] ?? "",
+        isOpen: !closed,
+        isToday: index === todayIdx,
         label: closed ? `${label} · ${closed}` : `${label} · ${isVi ? "mở cửa" : "open"}`,
       };
     });
@@ -98,7 +105,7 @@ export function SessionsPage({
   const closedReason = now != null ? marketClosedReason(new Date(now), locale, focusSymbol) : null;
 
   return (
-    <div className="flex flex-col space-y-2">
+    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
       {showHeader ? (
         <PageHeader
           title={t.sessions.title}
@@ -159,143 +166,116 @@ export function SessionsPage({
           className="min-h-48"
         />
       ) : (
-        <div className="space-y-2.5">
-          <SessionHero />
+        <div className="flex flex-col lg:flex-1 lg:min-h-0 gap-2.5">
+          <SessionHero
+            sectionMode={sectionMode}
+            onSectionModeChange={setSectionMode}
+            weekCells={weekCells}
+          />
 
-          {/* High-Density Viewport Switcher: Keep 24h Radar & Killzones Above-the-Fold */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-2 py-1.5 sm:px-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-none">
-              {(
-                [
-                  {
-                    id: "radar",
-                    labelVi: "Bản đồ 24h",
-                    labelEn: "24h map",
-                  },
-                  {
-                    id: "schedule",
-                    labelVi: "Lịch 7 ngày",
-                    labelEn: "7-day schedule",
-                  },
-                  {
-                    id: "all",
-                    labelVi: "Tất cả",
-                    labelEn: "All",
-                  },
-                ] as const
-              ).map((item) => {
-                const active = sectionMode === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSectionMode(item.id)}
-                    className={cn(
-                      "min-h-10 pointer-fine:min-h-8 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap border touch-manipulation",
-                      active
-                        ? "bg-primary/15 text-primary border-primary/45 font-bold shadow-2xs"
-                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                    )}
-                  >
-                    {isVi ? item.labelVi : item.labelEn}
-                  </button>
-                );
-              })}
-            </div>
-
-            {weekCells.length === 7 ? (
-              <>
-                <div
-                  className="sm:hidden inline-flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[10px] font-mono text-muted-foreground shrink-0"
-                  title={isVi ? "Tuần giao dịch: T2–T6 mở cửa" : "Trading week: Mon–Fri open"}
+          {sectionMode === "radar" && (
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1.38fr)_minmax(340px,1fr)] lg:flex-1 lg:min-h-0">
+              {/* LEFT STAGE: 24h Liquidity Curve + UTC Day Map + Silver Bullet Dock */}
+              <div className="flex flex-col gap-2.5 lg:min-h-0">
+                <DeskCard
+                  flush
+                  className="lg:flex-1 lg:min-h-0"
+                  bodyClassName="lg:flex-1 lg:min-h-0 flex flex-col justify-between px-3 py-2.5 sm:px-4 sm:py-3"
+                  title={t.sessions.dayMapTitle}
+                  action={<SessionTimelineLegend className="hidden sm:flex" />}
                 >
-                  <span className="font-semibold text-foreground/90">
-                    {weekCells.filter((cell) => cell.level === 4).length}/7
-                  </span>
-                  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-                    {weekCells.map((cell, idx) => (
-                      <span
-                        key={idx}
-                        className={cn(
-                          "size-1.5 rounded-full",
-                          cell.level === 4
-                            ? "bg-bull"
-                            : cell.level === 1
-                              ? "bg-warn/60"
-                              : "bg-muted-foreground/35",
-                        )}
-                      />
-                    ))}
-                  </span>
-                </div>
-                <div className="hidden sm:block w-56 shrink-0">
-                  <DayGrid
-                    cells={weekCells}
-                    columns={7}
-                    color={weekCells.some((cell) => cell.level === 1) ? "warning" : "success"}
-                    lens={false}
-                    label={isVi ? "Tuần giao dịch" : "Trading week"}
-                    summary={(counts) => {
-                      const open = weekCells.filter((cell) => cell.level === 4).length;
-                      return isVi
-                        ? `Tuần giao dịch: ${open} ngày mở cửa trên ${counts.total}.`
-                        : `Trading week: ${open} open days of ${counts.total}.`;
-                    }}
-                  />
-                  <div className="mt-0.5 grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted-foreground">
-                    {(isVi
-                      ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
-                      : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                    ).map((day) => (
-                      <span key={day}>{day}</span>
-                    ))}
+                  <SessionTimeline minuteOfDay={minuteOfDay} showLegend={false} />
+                  <div className="mt-2 border-t border-border/40 pt-2 sm:hidden">
+                    <SessionTimelineLegend />
                   </div>
-                </div>
-              </>
-            ) : null}
-          </div>
-
-          {(sectionMode === "radar" || sectionMode === "all") && (
-            <>
-              <DeskCard
-                flush
-                title={t.sessions.dayMapTitle}
-                description={t.sessions.dayMapDesc}
-              >
-                <SessionTimeline minuteOfDay={minuteOfDay} />
-              </DeskCard>
-
-              <div className="grid gap-2.5 lg:grid-cols-3">
-                <DeskCard flush title={t.sessions.sessionsCard}>
-                  <SessionWindowList
-                    windows={FOREX_SESSIONS}
-                    minuteOfDay={minuteOfDay}
-                    accent="emerald"
-                  />
                 </DeskCard>
 
-                <DeskCard flush title={t.sessions.killzonesCard}>
-                  <SessionWindowList
-                    windows={ICT_KILLZONES}
-                    minuteOfDay={minuteOfDay}
-                    accent="amber"
-                  />
-                </DeskCard>
-
-                <DeskCard flush title={t.sessions.silverBulletCard}>
-                  <SilverBulletList
+                <DeskCard
+                  flush
+                  title={t.sessions.silverBulletCard}
+                  className="shrink-0"
+                  bodyClassName="px-3 py-2.5 sm:px-3.5 sm:py-2.5"
+                >
+                  <SilverBulletDock
                     windows={SILVER_BULLET_WINDOWS}
                     at={now ?? Date.now()}
                   />
                 </DeskCard>
               </div>
-            </>
+
+              {/* RIGHT STAGE: Unified Live Windows Inspector */}
+              <DeskCard
+                flush
+                title={isVi ? "Khung giờ giao dịch" : "Trading Windows"}
+                className="lg:min-h-0"
+                bodyClassName="lg:flex-1 lg:min-h-0 lg:overflow-y-auto p-0 sm:p-0 scrollbar-thin"
+                action={
+                  <div className="inline-flex rounded-lg border border-border/60 bg-background/80 p-0.5">
+                    {(
+                      [
+                        { id: "all", vi: "Tất cả", en: "All" },
+                        { id: "sessions", vi: "Phiên (4)", en: "Sessions (4)" },
+                        { id: "killzones", vi: "Killzone (6)", en: "KZ (6)" },
+                      ] as const
+                    ).map((tabItem) => {
+                      const active = windowTab === tabItem.id;
+                      return (
+                        <button
+                          key={tabItem.id}
+                          type="button"
+                          onClick={() => setWindowTab(tabItem.id)}
+                          className={cn(
+                            "rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition-colors cursor-pointer touch-manipulation whitespace-nowrap",
+                            active
+                              ? "bg-primary/15 text-primary font-bold"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {isVi ? tabItem.vi : tabItem.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                }
+              >
+                {windowTab !== "killzones" ? (
+                  <div>
+                    {windowTab === "all" ? (
+                      <div className="border-b border-border/50 bg-muted/20 px-3 py-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                        {t.sessions.sessionsCard}
+                      </div>
+                    ) : null}
+                    <SessionWindowList
+                      windows={FOREX_SESSIONS}
+                      minuteOfDay={minuteOfDay}
+                      accent="emerald"
+                    />
+                  </div>
+                ) : null}
+
+                {windowTab !== "sessions" ? (
+                  <div className={cn(windowTab === "all" && "border-t border-border/70")}>
+                    {windowTab === "all" ? (
+                      <div className="border-b border-border/50 bg-muted/20 px-3 py-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                        {t.sessions.killzonesCard}
+                      </div>
+                    ) : null}
+                    <SessionWindowList
+                      windows={ICT_KILLZONES}
+                      minuteOfDay={minuteOfDay}
+                      accent="amber"
+                    />
+                  </div>
+                ) : null}
+              </DeskCard>
+            </div>
           )}
 
-          {(sectionMode === "schedule" || sectionMode === "all") && (
+          {sectionMode === "schedule" && (
             <MarketScheduleChart
               initialSymbol={focusSymbol}
               onSymbolChange={setFocusSymbol}
+              className="lg:flex-1 lg:min-h-0"
             />
           )}
         </div>

@@ -56,88 +56,99 @@ function WindowRow({
       : accent === "amber"
         ? "bg-warn"
         : "bg-info";
-  const ring = active
+  const rowTone = active
     ? accent === "emerald"
-      ? "border-primary/35 bg-primary/10"
+      ? "bg-primary/[0.07]"
       : accent === "amber"
-        ? "border-warn/30 bg-warn/5"
-        : "border-info/35 bg-info/[0.1]"
-    : "border glass-hairline bg-muted/20";
+        ? "bg-warn/[0.06]"
+        : "bg-info/[0.07]"
+    : "hover:bg-muted/25";
+  const barAccent =
+    accent === "emerald"
+      ? "bg-primary"
+      : accent === "amber"
+        ? "bg-warn"
+        : "bg-info";
 
   return (
     <div
       className={cn(
-        "rounded-xl border px-3 py-2.5 transition-colors",
-        ring,
+        "relative px-3 py-2 transition-colors",
+        rowTone,
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
+      {active ? (
+        <span
+          aria-hidden
+          className={cn(
+            "absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r-full",
+            barAccent,
+          )}
+        />
+      ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span
+            className={cn(
+              "text-xs font-semibold tracking-tight leading-tight",
+              active ? "text-foreground" : "text-foreground/85",
+            )}
+          >
+            {label}
+          </span>
+          {active ? (
             <span
               className={cn(
-                "text-[13px] font-semibold tracking-tight",
-                active ? "text-foreground" : "text-muted-foreground",
+                "rounded px-1.5 py-0 text-[9px] font-bold tracking-wide uppercase font-mono leading-tight",
+                accent === "emerald" && "border border-primary/35 bg-primary/15 text-primary",
+                accent === "amber" && "border border-warn/35 bg-warn/15 text-warn",
+                accent === "violet" && "border border-info/35 bg-info/15 text-info",
               )}
             >
-              {label}
+              LIVE
             </span>
-            {active ? (
-              <span
-                className={cn(
-                  "rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase font-mono",
-                  accent === "emerald" && "border border-primary/30 bg-primary-soft text-primary",
-                  accent === "amber" && "border border-warn/30 bg-warn/15 text-warn",
-                  accent === "violet" && "border border-info/30 bg-info/20 text-info",
-                )}
-              >
-                LIVE
-              </span>
-            ) : statusLabel ? (
-              <span className="rounded border border-border/40 bg-muted/20 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground uppercase">
-                {statusLabel}
-              </span>
-            ) : null}
-          </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums">
-            <span className="text-muted-foreground">
-              {rangeUtc}{" "}
-              <span className="text-muted-foreground font-medium">{labelUtc}</span>
+          ) : statusLabel ? (
+            <span className="font-mono text-[9px] text-muted-foreground/80 uppercase leading-tight">
+              {statusLabel}
             </span>
-            <span className="text-primary">
-              {rangeUtc7}{" "}
-              <span className="text-muted-foreground font-medium">{labelUtc7}</span>
-            </span>
-          </div>
+          ) : null}
         </div>
         {active && remaining != null ? (
-          <span className="shrink-0 font-mono text-[10px] font-semibold text-muted-foreground">
+          <span className="shrink-0 font-mono text-[10px] font-semibold text-muted-foreground tabular-nums">
             {formatDuration(remaining)} {t.overview.remaining}
           </span>
         ) : null}
       </div>
-      {targetAssets ? (
-        <div className="mt-1.5 flex items-center gap-1.5 text-[10px]">
-          <span className="text-muted-foreground font-medium">{isVi ? "Tài sản:" : "Targets:"}</span>
-          <span className="rounded border border-info/20 bg-info/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-info">
-            {targetAssets}
+
+      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10.5px] leading-tight tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <span className="text-muted-foreground">
+            {rangeUtc}{" "}
+            <span className="font-medium text-muted-foreground/80">{labelUtc}</span>
+          </span>
+          <span className="text-primary font-medium">
+            {rangeUtc7}{" "}
+            <span className="text-muted-foreground/80 font-normal">{labelUtc7}</span>
           </span>
         </div>
-      ) : null}
+        {targetAssets ? (
+          <span className="rounded bg-info/10 px-1.5 py-0 font-mono text-[9px] font-semibold text-info truncate max-w-full">
+            {targetAssets}
+          </span>
+        ) : null}
+      </div>
+
       {active && progress != null ? (
-        <div className="mt-2 space-y-1">
-          <div className="flex items-center justify-between font-mono text-[9px] text-muted-foreground">
-            <span>{Math.round(progress * 100)}% {isVi ? "đã qua" : "elapsed"}</span>
-            {remaining != null && (
-              <span>{isVi ? `còn ${formatDuration(remaining)}` : `${formatDuration(remaining)} left`}</span>
-            )}
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full border border-border/30 bg-muted/50">
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/70">
             <div
               className={cn("h-full rounded-full transition-[width]", bar)}
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
+          <span className="shrink-0 font-mono text-[9.5px] text-muted-foreground tabular-nums">
+            {Math.round(progress * 100)}% {isVi ? "đã qua" : "elapsed"}
+          </span>
         </div>
       ) : null}
     </div>
@@ -175,7 +186,7 @@ function SessionWindowListImpl({
   });
 
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("divide-y divide-border/50", className)}>
       {sorted.map((w) => {
         const isNy = w.tz === "America/New_York";
         const mWin = windowMinuteOfDay(dateObj, w);
@@ -249,7 +260,7 @@ function SilverBulletListImpl({
     ny_pm_sb: "NAS100 · US30 · EURUSD",
   };
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("divide-y divide-border/50", className)}>
       {windows.map((w) => {
         const active = isClosed ? false : isInEtWindow(mEt, w.startMinEt, w.endMinEt);
         let progress: number | null = null;
@@ -288,3 +299,87 @@ function SilverBulletListImpl({
 }
 
 export const SilverBulletList = memo(SilverBulletListImpl);
+
+/** Horizontal 3-column Silver Bullet Dock designed for wide cockpit placement below the 24h Liquidity Map */
+export function SilverBulletDock({
+  windows,
+  at,
+  className,
+}: {
+  windows: SilverBulletWindow[];
+  at: Date | number | string;
+  className?: string;
+}) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const ts = typeof at === "string" ? new Date(at) : at;
+  const dateObj = typeof ts === "number" ? new Date(ts) : ts;
+  const mEt = nyMinuteOfDay(dateObj);
+  const offset = nyUtcOffsetMin(dateObj);
+  const isClosed = isMarketClosed(dateObj);
+
+  const fmtEt = (min: number) =>
+    `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+  const SB_TARGETS: Record<string, string> = {
+    london_sb: "EURUSD · GBPUSD · XAUUSD",
+    ny_am_sb: "US30 · NAS100 · XAUUSD",
+    ny_pm_sb: "NAS100 · US30 · EURUSD",
+  };
+
+  return (
+    <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-3", className)}>
+      {windows.map((w) => {
+        const active = isClosed ? false : isInEtWindow(mEt, w.startMinEt, w.endMinEt);
+        const utcStart = (((w.startMinEt + offset) % (24 * 60)) + (24 * 60)) % (24 * 60);
+        const utcEnd = (((w.endMinEt + offset) % (24 * 60)) + (24 * 60)) % (24 * 60);
+        const utc7Start = shiftMin(utcStart, 7);
+        const utc7End = shiftMin(utcEnd, 7);
+        const remaining = active ? Math.max(0, w.endMinEt - mEt) : null;
+        const startsIn = !active
+          ? mEt < w.startMinEt
+            ? w.startMinEt - mEt
+            : 24 * 60 - mEt + w.startMinEt
+          : null;
+
+        return (
+          <div
+            key={w.id}
+            className={cn(
+              "flex flex-col justify-between rounded-xl border px-3 py-2 transition-colors",
+              active
+                ? "border-info/45 bg-info/[0.08]"
+                : "border-border/60 bg-background/70 hover:bg-muted/20",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-foreground truncate">
+                {w.label.replace(" Silver Bullet", " SB")}
+              </span>
+              {active ? (
+                <span className="rounded bg-info/20 px-1.5 py-0 font-mono text-[9px] font-bold text-info uppercase">
+                  LIVE · {remaining}m
+                </span>
+              ) : startsIn != null ? (
+                <span className="font-mono text-[9.5px] text-muted-foreground tabular-nums">
+                  {isVi ? `-${formatDuration(startsIn)}` : `in ${formatDuration(startsIn)}`}
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-1 font-mono text-[10.5px] tabular-nums flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+              <span className="text-primary font-medium whitespace-nowrap">
+                {minToHhMm(utc7Start)}–{minToHhMm(utc7End)} {LABEL_UTC7}
+              </span>
+              <span className="text-muted-foreground/80 whitespace-nowrap">
+                {fmtEt(w.startMinEt)}–{fmtEt(w.endMinEt)} ET
+              </span>
+            </div>
+            <div className="mt-1 truncate font-mono text-[9.5px] text-info/90">
+              {SB_TARGETS[w.id]}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
