@@ -14,6 +14,7 @@ import {
   FilterIcon,
   TargetIcon,
 } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -199,39 +200,40 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           className={cn(
-            "relative inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-[11px] font-mono font-semibold transition-all cursor-pointer shrink-0 active:scale-95 select-none",
+            "relative gap-1.5 h-7 px-2 text-[11px] font-mono font-semibold shrink-0 active:scale-95 select-none",
             !isEnabled &&
-              "border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+              "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-foreground",
             isEnabled &&
               signal?.executionStatus === "in_profit" &&
-              "border-emerald-500/60 bg-emerald-500/20 text-emerald-300 shadow-xs ring-1 ring-emerald-500/40 hover:bg-emerald-500/30",
+              "border-emerald-500/60 bg-emerald-500/20 text-emerald-300 shadow-xs ring-1 ring-emerald-500/40 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-300",
             isEnabled &&
               signal?.executionStatus === "invalidated" &&
-              "border-rose-500/60 bg-rose-500/20 text-rose-300 shadow-xs ring-1 ring-rose-500/40 hover:bg-rose-500/30",
+              "border-rose-500/60 bg-rose-500/20 text-rose-300 shadow-xs ring-1 ring-rose-500/40 hover:not-disabled:bg-rose-500/30 hover:not-disabled:text-rose-300",
             isEnabled &&
               signal?.executionStatus === "chased" &&
-              "border-amber-500/60 bg-amber-500/20 text-amber-300 shadow-xs ring-1 ring-amber-500/30 hover:bg-amber-500/30",
+              "border-amber-500/60 bg-amber-500/20 text-amber-300 shadow-xs ring-1 ring-amber-500/30 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-300",
             isEnabled &&
               signal?.executionStatus !== "in_profit" &&
               signal?.executionStatus !== "invalidated" &&
               signal?.executionStatus !== "chased" &&
               signal?.stance === "buy" &&
-              "border-emerald-500/50 bg-emerald-500/15 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 hover:bg-emerald-500/25",
+              "border-emerald-500/50 bg-emerald-500/15 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/25 hover:not-disabled:text-emerald-400",
             isEnabled &&
               signal?.executionStatus !== "in_profit" &&
               signal?.executionStatus !== "invalidated" &&
               signal?.executionStatus !== "chased" &&
               signal?.stance === "sell" &&
-              "border-rose-500/50 bg-rose-500/15 text-rose-400 shadow-xs ring-1 ring-rose-500/30 hover:bg-rose-500/25",
+              "border-rose-500/50 bg-rose-500/15 text-rose-400 shadow-xs ring-1 ring-rose-500/30 hover:not-disabled:bg-rose-500/25 hover:not-disabled:text-rose-400",
             isEnabled &&
               signal?.executionStatus !== "in_profit" &&
               signal?.executionStatus !== "invalidated" &&
               signal?.executionStatus !== "chased" &&
               (!signal || signal.stance === "wait") &&
-              "border-amber-500/40 bg-amber-500/15 text-amber-400 shadow-xs ring-1 ring-amber-500/20 hover:bg-amber-500/25",
+              "border-amber-500/40 bg-amber-500/15 text-amber-400 shadow-xs ring-1 ring-amber-500/20 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400",
             className
           )}
           title="Chiến lược Price Action 2026: 6 Setups, 9 Tiêu chí A+ Gatekeeper, SL/TP/Lot (Click để mở điều khiển & trạng thái)"
@@ -285,7 +287,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <ChevronDownIcon className="size-2.5 opacity-80 shrink-0" />
             </>
           )}
-        </button>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent
@@ -314,18 +316,19 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             </div>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={toggleIsEnabled}
             className={cn(
-              "px-2.5 py-1 rounded-md text-[10.5px] font-mono font-bold transition-all cursor-pointer border active:scale-95",
+              "h-auto px-2.5 py-1 text-[10.5px] font-mono font-bold active:scale-95",
               isEnabled
-                ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30"
-                : "border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-400"
+                : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-foreground"
             )}
           >
             {isEnabled ? "ĐANG BẬT" : "BẬT NGAY"}
-          </button>
+          </Button>
         </div>
 
         {/* Quick Controls Grid */}
@@ -334,10 +337,11 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             {/* Model Selector Popover */}
             <Popover open={modelSelectOpen} onOpenChange={setModelSelectOpen}>
               <PopoverTrigger asChild>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={!isEnabled}
-                  className="flex items-center justify-between gap-1 px-2 py-1 h-7 rounded-md border border-border/60 bg-muted/30 text-[10.5px] font-mono hover:bg-muted/60 transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  className="justify-between gap-1 px-2 py-1 h-7 border-border/60 bg-muted/30 text-[10.5px] font-mono hover:not-disabled:bg-muted/60"
                   title="Mô hình vào lệnh (Section 7)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -347,7 +351,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                     </span>
                   </div>
                   <ChevronDownIcon className="size-2.5 text-muted-foreground shrink-0" />
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-60 p-1.5 rounded-xl glass-elevated z-50">
                 <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/50 mb-1 font-mono">
@@ -355,18 +359,19 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   {EXECUTION_MODELS.map((m) => (
-                    <button
+                    <Button
                       key={m.id}
-                      type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
                         setExecutionModel(m.id);
                         setModelSelectOpen(false);
                       }}
                       className={cn(
-                        "flex items-start justify-between px-2 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer",
+                        "h-auto items-start justify-between px-2 py-1.5 rounded-lg text-left text-xs font-normal whitespace-normal",
                         executionModel === m.id
-                          ? "bg-primary/15 text-primary font-bold border border-primary/30"
-                          : "text-foreground hover:bg-muted/60"
+                          ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "text-foreground hover:not-disabled:bg-muted/60"
                       )}
                     >
                       <div>
@@ -378,7 +383,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                       {executionModel === m.id && (
                         <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
                       )}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </PopoverContent>
@@ -387,10 +392,11 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             {/* Setup Filter Popover */}
             <Popover open={filterSelectOpen} onOpenChange={setFilterSelectOpen}>
               <PopoverTrigger asChild>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={!isEnabled}
-                  className="flex items-center justify-between gap-1 px-2 py-1 h-7 rounded-md border border-border/60 bg-muted/30 text-[10.5px] font-mono hover:bg-muted/60 transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  className="justify-between gap-1 px-2 py-1 h-7 border-border/60 bg-muted/30 text-[10.5px] font-mono hover:not-disabled:bg-muted/60"
                   title="Lọc Setup Price Action (Mục 6.1 – 6.6)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -400,7 +406,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                     </span>
                   </div>
                   <ChevronDownIcon className="size-2.5 text-muted-foreground shrink-0" />
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-56 p-1.5 rounded-xl glass-elevated z-50">
                 <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/50 mb-1 font-mono">
@@ -408,25 +414,26 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 </div>
                 <div className="flex flex-col gap-0.5 max-h-56 overflow-y-auto scrollbar-thin">
                   {SETUP_OPTIONS.map((opt) => (
-                    <button
+                    <Button
                       key={opt.id}
-                      type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
                         setSelectedSetupFilter(opt.id);
                         setFilterSelectOpen(false);
                       }}
                       className={cn(
-                        "flex items-center justify-between px-2 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer",
+                        "h-auto justify-between px-2 py-1.5 rounded-lg text-left text-xs font-normal whitespace-normal",
                         selectedSetupFilter === opt.id
-                          ? "bg-primary/15 text-primary font-bold border border-primary/30"
-                          : "text-foreground hover:bg-muted/60"
+                          ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "text-foreground hover:not-disabled:bg-muted/60"
                       )}
                     >
                       <span className="text-[11px] font-mono">{opt.labelVi}</span>
                       {selectedSetupFilter === opt.id && (
                         <CheckIcon className="size-3.5 text-primary shrink-0" />
                       )}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </PopoverContent>
@@ -439,19 +446,20 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <HistoryIcon className="size-3 shrink-0" />
               Tín hiệu nến lịch sử (150 nến)
             </span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               disabled={!isEnabled}
               onClick={toggleHistoricalSignals}
               className={cn(
-                "px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer border",
+                "h-auto px-1.5 py-0.5 rounded text-[10px] font-bold",
                 showHistoricalSignals
-                  ? "border-primary/50 bg-primary/20 text-primary"
-                  : "border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground"
+                  ? "border-primary/50 bg-primary/20 text-primary hover:not-disabled:bg-primary/30 hover:not-disabled:text-primary"
+                  : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {showHistoricalSignals ? "HIỆN" : "ẨN"}
-            </button>
+            </Button>
           </div>
 
           {/* Quick Evaluator Button */}
@@ -459,13 +467,14 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             <span className="text-cyan-300 flex items-center gap-1 font-semibold">
               <TargetIcon className="size-3 text-cyan-400" /> Kiểm tra TP / SL
             </span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleEvaluateTrade}
-              className="px-2 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold transition-all cursor-pointer active:scale-95 text-[10px]"
+              className="h-auto px-2 py-0.5 rounded border-cyan-500/40 bg-cyan-500/20 hover:not-disabled:bg-cyan-500/30 hover:not-disabled:text-cyan-200 text-cyan-200 font-bold active:scale-95 text-[10px]"
             >
               Kiểm tra ngay
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -596,17 +605,18 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             {/* Action Buttons */}
             <div className="flex flex-col gap-1.5 pt-1">
               {/* 1-Click MT5 Dispatch Button */}
-              <button
-                type="button"
+              <Button
+                variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
+                size="sm"
                 disabled={!signal.executable}
                 onClick={handleOrderDispatch}
                 className={cn(
-                  "w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-bold transition-all cursor-pointer shadow-md active:scale-98",
+                  "w-full h-auto gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-bold shadow-md active:scale-98",
                   signal.executable
                     ? signal.stance === "buy"
-                      ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-950/40"
-                      : "bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/40"
-                    : "bg-muted/40 border border-border/60 text-muted-foreground opacity-60 cursor-not-allowed pointer-events-none"
+                      ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950 shadow-emerald-950/40"
+                      : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white shadow-rose-950/40"
+                    : "bg-muted/40 border-border/60 text-muted-foreground opacity-60"
                 )}
               >
                 <SendIcon className="size-3 shrink-0" />
@@ -615,30 +625,32 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                     ? `Vào lệnh MT5: ${signal.stance.toUpperCase()} ${signal.lotSize} Lot`
                     : "Chưa đủ điều kiện A+ (≥7đ & R:R≥2.0)"}
                 </span>
-              </button>
+              </Button>
 
               {/* Open in Bottom Dock Button */}
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={handleOpenDock}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-medium border border-border/60 bg-muted/30 hover:bg-muted/60 text-foreground transition-colors cursor-pointer"
+                className="w-full h-auto gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-medium border-border/60 bg-muted/30 hover:not-disabled:bg-muted/60 text-foreground"
               >
                 <ExternalLinkIcon className="size-3 text-primary shrink-0" />
                 <span>Mở chi tiết ở Dock dưới</span>
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <div className="flex flex-col gap-2 pt-2 border-t border-border/50 text-center py-2 text-muted-foreground text-[11px]">
             <span>Chưa kích hoạt chiến lược hoặc đang chờ nến.</span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleOpenDock}
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-medium border border-border/60 bg-muted/30 hover:bg-muted/60 text-foreground transition-colors cursor-pointer"
+              className="w-full h-auto gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-medium border-border/60 bg-muted/30 hover:not-disabled:bg-muted/60 text-foreground"
             >
               <ExternalLinkIcon className="size-3 text-primary shrink-0" />
               <span>Mở bảng điều khiển Dock dưới</span>
-            </button>
+            </Button>
           </div>
         )}
       </PopoverContent>

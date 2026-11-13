@@ -11,6 +11,7 @@ import {
   HistoryIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import type { UseBarReplayReturn } from "./use-bar-replay";
 import { toUnixMillis } from "@/lib/forex/candle";
 
@@ -71,26 +72,27 @@ export const ReplayToolbar = memo(function ReplayToolbar({
 
       {/* Play Controls */}
       <div className="flex items-center gap-1">
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="icon-sm"
           onClick={stepBackward}
           disabled={cursorIndex <= 1}
           title="Tua lùi 1 nến (Step Back)"
           aria-label="Step Back"
-          className="flex size-9 pointer-fine:size-7 items-center justify-center rounded border border-border/60 bg-muted/30 hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition touch-manipulation"
+          className="size-9 pointer-fine:size-7 rounded border-border/60 bg-muted/30 touch-manipulation"
         >
           <SkipBackIcon className="size-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="default"
+          size="sm"
           onClick={togglePlay}
           title={isPlaying ? "Tạm dừng (Pause)" : "Bắt đầu chạy nến (Play)"}
           className={cn(
-            "flex h-9 pointer-fine:h-7 items-center gap-1.5 rounded px-2.5 font-medium transition touch-manipulation",
-            isPlaying
-              ? "bg-amber-500 text-black hover:bg-amber-400 font-semibold"
-              : "bg-primary text-primary-foreground hover:bg-primary/90",
+            "h-9 pointer-fine:h-7 gap-1.5 rounded px-2.5 text-xs touch-manipulation",
+            isPlaying &&
+              "bg-amber-500 text-black hover:not-disabled:bg-amber-400 font-semibold",
           )}
         >
           {isPlaying ? (
@@ -104,36 +106,36 @@ export const ReplayToolbar = memo(function ReplayToolbar({
               <span>Chạy</span>
             </>
           )}
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="icon-sm"
           onClick={stepForward}
           disabled={cursorIndex >= totalBars - 1}
           title="Tua tới 1 nến (Step Forward)"
           aria-label="Step Forward"
-          className="flex size-9 pointer-fine:size-7 items-center justify-center rounded border border-border/60 bg-muted/30 hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition touch-manipulation"
+          className="size-9 pointer-fine:size-7 rounded border-border/60 bg-muted/30 touch-manipulation"
         >
           <SkipForwardIcon className="size-3.5" />
-        </button>
+        </Button>
       </div>
 
       {/* Speed Selector */}
       <div className="flex items-center rounded border border-border/60 bg-muted/20 p-0.5">
         {speeds.map((s) => (
-          <button
+          <Button
             key={s.ms}
-            type="button"
+            variant={speedMs === s.ms ? "default" : "ghost"}
+            size="sm"
             onClick={() => setSpeedMs(s.ms)}
             className={cn(
-              "min-h-8 pointer-fine:min-h-0 rounded px-2 pointer-fine:px-1.5 py-0.5 font-mono text-[10px] font-medium transition touch-manipulation",
-              speedMs === s.ms
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
+              "h-auto min-h-8 pointer-fine:min-h-0 rounded px-2 pointer-fine:px-1.5 py-0.5 font-mono text-[10px] font-medium touch-manipulation",
+              speedMs !== s.ms && "text-muted-foreground",
             )}
           >
             {s.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -156,15 +158,16 @@ export const ReplayToolbar = memo(function ReplayToolbar({
       </div>
 
       {/* Close Replay */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-sm"
         onClick={stopReplay}
         title="Thoát chế độ Replay"
         aria-label="Thoát chế độ Replay"
-        className="ml-auto flex size-9 pointer-fine:size-6 items-center justify-center rounded hover:bg-destructive/20 hover:text-destructive text-muted-foreground transition touch-manipulation"
+        className="ml-auto size-9 pointer-fine:size-6 rounded hover:not-disabled:bg-destructive/20 hover:not-disabled:text-destructive text-muted-foreground touch-manipulation"
       >
         <XIcon className="size-3.5" />
-      </button>
+      </Button>
     </div>
   );
 });

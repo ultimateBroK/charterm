@@ -100,6 +100,7 @@ import {
   EllipsisIcon,
 } from "lucide-react";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
+import { Button } from "@/components/panelui/button";
 import {
   Popover,
   PopoverContent,
@@ -893,9 +894,10 @@ export function TerminalCanvas({
                 }}
               >
                 <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-11 pointer-fine:h-7 rounded-md border border-border/50 bg-muted/30 text-xs font-mono hover:bg-muted/60 hover:border-primary/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer shrink-0 touch-manipulation"
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 py-0.5 px-2 h-11 pointer-fine:h-7 border-border/50 bg-muted/30 text-xs font-mono hover:not-disabled:bg-muted/60 hover:not-disabled:border-primary/40 shrink-0 touch-manipulation"
                     title="Đổi cặp giao dịch"
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -913,7 +915,7 @@ export function TerminalCanvas({
                       </span>
                     ) : null}
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-64 sm:w-72 p-2 rounded-xl glass-elevated z-50">
                   {/* Search Input Bar */}
@@ -928,14 +930,15 @@ export function TerminalCanvas({
                       autoFocus
                     />
                     {symbolSearch && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => setSymbolSearch("")}
-                        className="text-muted-foreground hover:text-foreground text-[10px] px-1 py-0.5 rounded cursor-pointer"
+                        className="size-auto text-muted-foreground hover:not-disabled:text-foreground text-[10px] px-1 py-0.5 rounded"
                         title={isVi ? "Xóa tìm kiếm" : "Clear search"}
                       >
                         ✕
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -948,15 +951,16 @@ export function TerminalCanvas({
                   <div className="flex flex-col gap-0.5 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
                     {filteredSymbols.length > 0 ? (
                       filteredSymbols.map((item) => (
-                        <button
+                        <Button
                           key={item.symbol}
-                          type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleSymbolChange(item.symbol)}
                           className={cn(
-                            "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer",
+                            "w-full h-auto justify-between px-2.5 py-1.5 rounded-lg text-xs text-left font-normal",
                             item.symbol === symbol
-                              ? "bg-primary/15 text-primary font-bold border border-primary/30"
-                              : "text-foreground hover:bg-muted/60"
+                              ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                              : "text-foreground hover:not-disabled:bg-muted/60"
                           )}
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -966,7 +970,7 @@ export function TerminalCanvas({
                           <span className="text-[9px] font-mono text-muted-foreground/80 shrink-0 bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
                             {item.cat}
                           </span>
-                        </button>
+                        </Button>
                       ))
                     ) : (
                       <div className="py-6 text-center text-xs text-muted-foreground">
@@ -976,8 +980,9 @@ export function TerminalCanvas({
                   </div>
 
                   {/* Quick Shortcut to Command Palette */}
-                  <button
-                    type="button"
+                  <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => {
                       setSymbolPopoverOpen(false);
                       setSymbolSearch("");
@@ -985,11 +990,11 @@ export function TerminalCanvas({
                         new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
                       );
                     }}
-                    className="w-full mt-2 pt-1.5 border-t border-border/60 flex items-center justify-center gap-1.5 text-[11px] text-primary hover:underline cursor-pointer"
+                    className="w-full h-auto mt-2 pt-1.5 border-t border-border/60 rounded-none gap-1.5 text-[11px] text-primary"
                   >
                     <SearchIcon className="size-3" />
                     <span>{isVi ? "Mở Command Palette (⌘K)" : "Open Command Palette (⌘K)"}</span>
-                  </button>
+                  </Button>
                 </PopoverContent>
               </Popover>
 
@@ -1032,14 +1037,15 @@ export function TerminalCanvas({
 
               <Popover>
                 <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className="sm:hidden inline-flex items-center justify-center size-11 rounded-md border border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:text-primary transition-colors cursor-pointer shrink-0 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="sm:hidden size-11 border-border/60 bg-muted/40 text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-primary shrink-0 touch-manipulation"
                     aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
                     title={isVi ? "Mẫu, đếm nến, tua nến" : "Template, countdown, replay"}
                   >
                     <EllipsisIcon className="size-4" />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-64 p-2 flex flex-col gap-2">
                   <ChartTemplateButton
@@ -1059,32 +1065,34 @@ export function TerminalCanvas({
                   ) : (
                     <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="lg"
                     onClick={() => {
                       if (barReplay.isReplayActive) barReplay.stopReplay();
                       else barReplay.startReplay();
                     }}
                     className={cn(
-                      "inline-flex h-11 w-full items-center gap-2 rounded-md border px-2.5 font-mono text-xs font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "h-11 w-full justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
                       barReplay.isReplayActive
-                        ? "border-amber-500/50 bg-amber-500/20 text-amber-400"
+                        ? "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
                         : "border-border/60 bg-muted/40 text-foreground"
                     )}
                   >
                     <HistoryIcon className="size-3.5" />
                     <span>{isVi ? "Tua nến" : "Bar replay"}</span>
-                  </button>
+                  </Button>
                 </PopoverContent>
               </Popover>
 
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="icon-sm"
                 onClick={() => {
                   setChartSettingsTab("feed");
                   setChartSettingsOpen(true);
                 }}
-                className="relative inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:border-primary/40 hover:text-primary transition-colors cursor-pointer shrink-0 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative size-11 pointer-fine:size-7 border-border/60 bg-muted/40 text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:border-primary/40 hover:not-disabled:text-primary shrink-0 active:scale-95 touch-manipulation"
                 title={
                   isVi
                     ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
@@ -1100,37 +1108,39 @@ export function TerminalCanvas({
                   )}
                   title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
                 />
-              </button>
+              </Button>
 
               {/* Vela Bar Replay Button */}
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="icon-sm"
                 onClick={() => {
                   if (barReplay.isReplayActive) barReplay.stopReplay();
                   else barReplay.startReplay();
                 }}
                 className={cn(
-                  "relative hidden sm:inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border transition-colors cursor-pointer shrink-0 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "relative hidden sm:inline-flex size-11 pointer-fine:size-7 shrink-0 active:scale-95 touch-manipulation",
                   barReplay.isReplayActive
-                    ? "border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-xs"
-                    : "border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:text-amber-400"
+                    ? "border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-xs hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
+                    : "border-border/60 bg-muted/40 text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-amber-400"
                 )}
                 title="Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias (Backtest SMC & Tape Reading)"
                 aria-label="Bar Replay Mode"
               >
                 <HistoryIcon className="size-3.5" />
-              </button>
+              </Button>
 
 
               {/* Maximize / Restore Chart Button with Spring Motion */}
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="icon-sm"
                 onClick={toggleMaximizeChart}
                 className={cn(
-                  "inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border transition-all duration-150 cursor-pointer shrink-0 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "size-11 pointer-fine:size-7 duration-150 shrink-0 active:scale-95 touch-manipulation",
                   isChartMaximized
-                    ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20 shadow-xs"
-                    : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                    ? "border-primary/40 text-primary bg-primary/10 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary shadow-xs"
+                    : "border-border/60 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
                 )}
                 title={isChartMaximized ? (isVi ? "Phục hồi bảng dưới (Ctrl+M)" : "Restore dock (Ctrl+M)") : (isVi ? "Tối đa hóa biểu đồ (Ctrl+M)" : "Maximize chart (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
@@ -1147,7 +1157,7 @@ export function TerminalCanvas({
                     <Maximize2Icon className="size-3.5" />
                   )}
                 </motion.div>
-              </button>
+              </Button>
             </div>
           </div>
             <div className="flex items-center gap-1.5 px-2 pb-1.5 sm:hidden">
@@ -1155,62 +1165,62 @@ export function TerminalCanvas({
                 {TIMEFRAMES.map((tf) => {
                   const active = tf.id.toLowerCase() === timeframe.toLowerCase();
                   return (
-                    <button
+                    <Button
                       key={tf.id}
-                      type="button"
+                      variant={active ? "default" : "outline"}
+                      size="sm"
                       onClick={() => handleTimeframeChange(tf.id)}
                       aria-pressed={active}
                       className={cn(
-                        "inline-flex h-10 min-w-10 shrink-0 snap-start items-center justify-center rounded-md px-2.5 font-mono text-xs font-bold uppercase touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                        active
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-border/50 bg-muted/30 text-foreground"
+                        "h-10 min-w-10 shrink-0 snap-start px-2.5 font-mono text-xs font-bold uppercase touch-manipulation",
+                        !active && "border-border/50 bg-muted/30 text-foreground"
                       )}
                     >
                       {tf.label}
-                    </button>
+                    </Button>
                   );
                 })}
                 {!TIMEFRAMES.some((tf) => tf.id.toLowerCase() === timeframe.toLowerCase()) && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="default"
+                    size="sm"
                     aria-pressed={true}
-                    className="inline-flex h-10 min-w-10 shrink-0 snap-start items-center justify-center rounded-md px-2.5 font-mono text-xs font-bold uppercase bg-primary text-primary-foreground touch-manipulation"
+                    className="h-10 min-w-10 shrink-0 snap-start px-2.5 font-mono text-xs font-bold uppercase touch-manipulation"
                   >
                     {timeframe.toUpperCase()}
-                  </button>
+                  </Button>
                 )}
               </div>
 
               <Popover>
                 <PopoverTrigger asChild>
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="icon"
                     aria-label={isVi ? "Tất cả khung thời gian" : "All timeframes"}
-                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="size-10 shrink-0 border-border/50 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
                   >
                     <ChevronDownIcon className="size-4" />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-[min(18rem,calc(100vw-1rem))] p-2.5">
                   <div className="grid grid-cols-4 gap-1.5">
                     {ALL_TIMEFRAMES.map((tf) => {
                       const active = tf.id.toLowerCase() === timeframe.toLowerCase();
                       return (
-                        <button
+                        <Button
                           key={tf.id}
-                          type="button"
+                          variant={active ? "default" : "outline"}
+                          size="sm"
                           onClick={() => handleTimeframeChange(tf.id)}
                           aria-pressed={active}
                           className={cn(
-                            "inline-flex h-10 items-center justify-center rounded-md font-mono text-xs font-bold touch-manipulation",
-                            active
-                              ? "bg-primary text-primary-foreground"
-                              : "border border-border/50 bg-muted/30 text-foreground hover:bg-muted/60"
+                            "h-10 font-mono text-xs font-bold touch-manipulation",
+                            !active && "border-border/50 bg-muted/30 text-foreground hover:not-disabled:bg-muted/60"
                           )}
                         >
                           {tf.label}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -1279,14 +1289,15 @@ export function TerminalCanvas({
                           <span className="hidden sm:inline ml-1 font-normal opacity-85">({ptsFormatted})</span>
                         )}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={handleOpenPositionsTab}
-                        className="ml-0.5 inline-flex min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 items-center justify-center p-1.5 -m-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
+                        className="ml-0.5 size-auto min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 p-1.5 -m-1 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
                         title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                       >
                         <ExternalLinkIcon className="size-3" />
-                      </button>
+                      </Button>
                     </div>
                   );
                 })() : (() => {
@@ -1316,10 +1327,11 @@ export function TerminalCanvas({
                         >
                           Net: {isProfit ? "+" : ""}${totalProfit.toFixed(2)}
                         </span>
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           onClick={() => setIsPositionHudExpanded((v) => !v)}
-                          className="inline-flex min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 items-center justify-center p-1 pointer-fine:p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
+                          className="size-auto min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 p-1 pointer-fine:p-0.5 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
                           title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
                         >
                           <ChevronDownIcon
@@ -1328,15 +1340,16 @@ export function TerminalCanvas({
                               isPositionHudExpanded && "rotate-180 text-primary"
                             )}
                           />
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           onClick={handleOpenPositionsTab}
-                          className="inline-flex min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 items-center justify-center p-1 pointer-fine:p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
+                          className="size-auto min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 p-1 pointer-fine:p-0.5 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
                           title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                         >
                           <ExternalLinkIcon className="size-3" />
-                        </button>
+                        </Button>
                       </div>
 
                       {/* Expanded Position Chips */}
@@ -1462,17 +1475,18 @@ export function TerminalCanvas({
             {/* Left: Tab Switcher & Inline Metrics */}
             <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto scrollbar-none py-0.5">
               {/* Tab: Open Positions */}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setActiveBottomTab("positions");
                   if (isChartMaximized) toggleMaximizeChart();
                 }}
                 className={cn(
-                  "relative isolate flex items-center gap-1.5 px-2.5 min-h-11 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "relative isolate h-auto gap-1.5 px-2.5 min-h-11 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation",
                   activeBottomTab === "positions"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
+                    : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
                 )}
               >
                 {activeBottomTab === "positions" && (
@@ -1487,20 +1501,21 @@ export function TerminalCanvas({
                 <LayersIcon className="size-3.5" />
                 <span className="hidden sm:inline">{isVi ? `Vị Thế Đang Mở (${positions.length})` : `Open Positions (${positions.length})`}</span>
                 <span className="sm:hidden">{isVi ? `Vị Thế (${positions.length})` : `Positions (${positions.length})`}</span>
-              </button>
+              </Button>
 
               {/* Tab: History Trades */}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setActiveBottomTab("history");
                   if (isChartMaximized) toggleMaximizeChart();
                 }}
                 className={cn(
-                  "relative isolate flex items-center gap-1.5 px-2.5 min-h-11 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "relative isolate h-auto gap-1.5 px-2.5 min-h-11 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation",
                   activeBottomTab === "history"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
+                    : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
                 )}
               >
                 {activeBottomTab === "history" && (
@@ -1515,7 +1530,7 @@ export function TerminalCanvas({
                 <HistoryIcon className="size-3.5" />
                 <span className="hidden sm:inline">{isVi ? `Lịch Sử Vị Thế (${history.length})` : `Trade History (${history.length})`}</span>
                 <span className="sm:hidden">{isVi ? `Lịch Sử (${history.length})` : `History (${history.length})`}</span>
-              </button>
+              </Button>
 
               {/* Vertical divider */}
               <div className="hidden sm:block h-3.5 w-px bg-border/60 shrink-0 mx-0.5" />
@@ -1617,22 +1632,24 @@ export function TerminalCanvas({
                   className="w-32 sm:w-40 h-9 sm:h-6.5 text-[11px] rounded-md border border-border/50 bg-muted/30 pl-6 pr-5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
                 />
                 {dockSearchTerm && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={() => setDockSearchTerm("")}
-                    className="absolute right-1.5 p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="absolute right-1.5 size-auto p-0.5 text-muted-foreground hover:not-disabled:text-foreground"
                     title={locale === "vi" ? "Xóa tìm kiếm" : "Clear search"}
                   >
                     <XIcon className="size-2.5" />
-                  </button>
+                  </Button>
                 )}
               </div>
 
               {/* Collapse / Expand Toggle */}
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="icon-sm"
                 onClick={toggleMaximizeChart}
-                className="inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border border-border/50 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="size-11 pointer-fine:size-7 border-border/50 bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground hover:not-disabled:text-foreground active:scale-95 touch-manipulation"
                 title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >
@@ -1648,7 +1665,7 @@ export function TerminalCanvas({
                     <ChevronDownIcon className="size-3.5" />
                   )}
                 </motion.div>
-              </button>
+              </Button>
             </div>
           </div>
           {/* Tab Content with Localized Scroll / Flattened Container */}

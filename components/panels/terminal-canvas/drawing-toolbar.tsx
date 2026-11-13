@@ -15,6 +15,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import type { DrawingToolType, MagnetMode } from "./drawing-tools";
 
 export interface DrawingToolbarProps {
@@ -68,78 +69,81 @@ export const DrawingToolbar = memo(function DrawingToolbar({
       {/* Drawing tools buttons */}
       <div className="flex items-center gap-0.5">
         {tools.map((t) => (
-          <button
+          <Button
             key={t.id}
-            type="button"
+            variant={activeTool === t.id ? "default" : "ghost"}
+            size="icon-sm"
             onClick={() => onSelectTool(t.id)}
             title={t.label}
+            aria-label={t.label}
             className={cn(
-              "flex size-7 items-center justify-center rounded transition",
-              activeTool === t.id
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              "size-7 rounded",
+              activeTool !== t.id && "text-muted-foreground",
             )}
           >
             {t.icon}
-          </button>
+          </Button>
         ))}
       </div>
 
       <div className="h-4 w-px bg-border/50 mx-0.5" />
 
       {/* Magnet Snap Toggle */}
-      <button
-        type="button"
+      <Button
+        variant={magnetMode === "off" ? "ghost" : "outline"}
+        size="sm"
         onClick={onCycleMagnet}
         title={`Chế độ hút nến OHLC: ${magnetMode.toUpperCase()} (Giữ Ctrl/Cmd để hút tạm thời)`}
         className={cn(
-          "flex h-7 items-center gap-1 rounded px-2 font-mono text-[10px] transition",
+          "h-7 gap-1 rounded px-2 font-mono text-[10px]",
           magnetMode === "strong"
-            ? "bg-purple-500/20 text-purple-400 border border-purple-500/40"
+            ? "bg-purple-500/20 text-purple-400 border-purple-500/40 hover:not-disabled:bg-purple-500/25 hover:not-disabled:text-purple-400"
             : magnetMode === "weak"
-              ? "bg-sky-500/20 text-sky-400 border border-sky-500/40"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              ? "bg-sky-500/20 text-sky-400 border-sky-500/40 hover:not-disabled:bg-sky-500/25 hover:not-disabled:text-sky-400"
+              : "text-muted-foreground",
         )}
       >
         <MagnetIcon className="size-3.5" />
         <span className="hidden sm:inline capitalize">{magnetMode}</span>
-      </button>
+      </Button>
 
       <div className="h-4 w-px bg-border/50 mx-0.5" />
 
       {/* Vela-style Magnifier Tool */}
       <div className="flex items-center gap-1">
-        <button
-          type="button"
+        <Button
+          variant={isMagnifierActive ? "outline" : "ghost"}
+          size="sm"
           onClick={onToggleMagnifier}
           title="Kính lúp đa khung thời gian (Vela Magnifier Lens): Soi cấu trúc nến M1/M5 trong vùng nến lớn"
           className={cn(
-            "flex h-7 items-center gap-1.5 rounded px-2 font-mono text-[10px] transition",
+            "h-7 gap-1.5 rounded px-2 font-mono text-[10px]",
             isMagnifierActive
-              ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 font-semibold"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/40 font-semibold hover:not-disabled:bg-cyan-500/25 hover:not-disabled:text-cyan-400"
+              : "text-muted-foreground",
           )}
         >
           <SearchIcon className="size-3.5" />
           <span>MAGNIFIER</span>
-        </button>
+        </Button>
 
         {isMagnifierActive && (
           <div className="flex items-center rounded border border-border/60 bg-muted/20 p-0.5">
             {(["m1", "m5", "m15"] as const).map((tf) => (
-              <button
+              <Button
                 key={tf}
-                type="button"
+                variant={magnifierTf === tf ? "default" : "ghost"}
+                size="sm"
                 onClick={() => onChangeMagnifierTf(tf)}
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase transition",
+                  "h-auto rounded px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase",
                   magnifierTf === tf
-                    ? "bg-cyan-500 text-black font-bold"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-cyan-500 text-black font-bold hover:not-disabled:bg-cyan-400"
+                    : "text-muted-foreground",
                 )}
               >
                 {tf}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -149,25 +153,29 @@ export const DrawingToolbar = memo(function DrawingToolbar({
 
       {/* Undo & Clear */}
       <div className="flex items-center gap-0.5">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={onUndo}
           disabled={!canUndo}
           title="Hoàn tác nét vẽ (Undo Ctrl+Z)"
-          className="flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:pointer-events-none transition"
+          aria-label="Hoàn tác nét vẽ"
+          className="size-7 rounded text-muted-foreground"
         >
           <RotateCcwIcon className="size-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={onClear}
           disabled={!hasDrawings}
           title="Xóa tất cả nét vẽ"
-          className="flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-destructive/20 hover:text-destructive disabled:opacity-30 disabled:pointer-events-none transition"
+          aria-label="Xóa tất cả nét vẽ"
+          className="size-7 rounded text-muted-foreground hover:not-disabled:bg-destructive/20 hover:not-disabled:text-destructive"
         >
           <Trash2Icon className="size-3.5" />
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Button } from "@/components/panelui/button";
 import {
   Dialog,
   DialogContent,
@@ -138,15 +139,16 @@ export function InspectionDialogShell({
               const TabIcon = tab.icon;
 
               return (
-                <button
+                <Button
                   key={tab.id}
-                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => onMobileTabChange?.(tab.id)}
                   className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                    "h-auto flex-1 gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold",
                     isActive
-                      ? "bg-primary/15 text-primary border border-primary/40 shadow-xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+                      ? "bg-primary/15 text-primary border-primary/40 shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none",
                   )}
                 >
                   {TabIcon && <TabIcon className="size-3.5" />}
@@ -154,7 +156,7 @@ export function InspectionDialogShell({
                   {tab.hasIndicator && (
                     <span className="size-1.5 rounded-full bg-primary" />
                   )}
-                </button>
+                </Button>
               );
             })}
           </div>

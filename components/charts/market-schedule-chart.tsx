@@ -16,6 +16,7 @@ import {
   InfoIcon,
 } from "lucide-react";
 
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -182,43 +183,40 @@ export function MarketScheduleChart({
 
           {/* Timezone Switcher */}
           <div className="flex items-center gap-0.5 rounded-lg border border-border/40 bg-muted/20 p-0.5 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant={timezoneMode === "utc7" ? "default" : "ghost"}
+              size="sm"
               onClick={() => setTimezoneMode("utc7")}
               className={cn(
-                "rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer",
-                timezoneMode === "utc7"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
+                timezoneMode !== "utc7" && "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {t.marketSchedule.tzUtc7}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant={timezoneMode === "utc" ? "default" : "ghost"}
+              size="sm"
               onClick={() => setTimezoneMode("utc")}
               className={cn(
-                "rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer",
-                timezoneMode === "utc"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
+                timezoneMode !== "utc" && "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {t.marketSchedule.tzUtc}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant={timezoneMode === "exchange" ? "default" : "ghost"}
+              size="sm"
               onClick={() => setTimezoneMode("exchange")}
               className={cn(
-                "rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer",
-                timezoneMode === "exchange"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
+                timezoneMode !== "exchange" && "text-muted-foreground hover:not-disabled:text-foreground"
               )}
               title={`Múi giờ sàn: ${profile.timezone}`}
             >
               {t.marketSchedule.tzExchange}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -230,20 +228,21 @@ export function MarketScheduleChart({
               const Icon = cat.icon;
               const isActive = activeCategory === cat.id;
               return (
-                <button
+                <Button
                   key={cat.id}
-                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setActiveCategory(cat.id)}
                   className={cn(
-                    "flex items-center gap-1 rounded-md px-2 py-1 sm:py-0.5 text-[10.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
+                    "h-auto gap-1 rounded-md px-2 py-1 sm:py-0.5 text-[10.5px] font-medium whitespace-nowrap shrink-0 touch-manipulation",
                     isActive
-                      ? "border border-primary/40 bg-primary/15 text-primary font-semibold"
-                      : "border border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                      ? "border-primary/40 bg-primary/15 text-primary font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                      : "border-border/50 bg-muted/20 text-muted-foreground hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
                   )}
                 >
                   <Icon className="size-3 shrink-0" />
                   {isVi ? cat.labelVi : cat.labelEn}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -256,19 +255,20 @@ export function MarketScheduleChart({
             {filteredSymbols.slice(0, 8).map((s) => {
               const isSelected = s === symbol;
               return (
-                <button
+                <Button
                   key={s}
-                  type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  size="sm"
                   onClick={() => handleSelectSymbol(s)}
                   className={cn(
-                    "rounded px-2 py-1 sm:px-1.5 sm:py-0.5 font-mono text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
+                    "h-auto rounded px-2 py-1 sm:px-1.5 sm:py-0.5 font-mono text-[11px] font-bold whitespace-nowrap shrink-0 touch-manipulation",
                     isSelected
-                      ? "border border-primary bg-primary text-primary-foreground"
-                      : "border border-border/50 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/40 hover:text-foreground",
+                      ? "border border-primary"
+                      : "border-border/50 bg-muted/20 text-muted-foreground hover:not-disabled:border-border hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
                   )}
                 >
                   {s}
-                </button>
+                </Button>
               );
             })}
           </div>

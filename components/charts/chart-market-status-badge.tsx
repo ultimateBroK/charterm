@@ -14,6 +14,7 @@ import {
 
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   Popover,
@@ -73,19 +74,20 @@ export function ChartMarketStatusBadge({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           className={cn(
-            "inline-flex items-center gap-1.5 px-2 py-0.5 h-11 pointer-fine:h-7 rounded-md border text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 select-none touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "gap-1.5 px-2.5 py-0.5 h-11 pointer-fine:h-7 text-[11px] font-mono font-bold touch-manipulation",
             status.status === "open"
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
               : status.status === "weekend_closed"
-                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 shadow-[0_0_10px_rgba(244,63,94,0.25)]"
+                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:not-disabled:bg-rose-500/25 hover:not-disabled:text-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.25)]"
                 : status.status === "daily_break"
-                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 shadow-[0_0_10px_rgba(245,158,11,0.25)]"
+                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.25)]"
                   : status.status === "holiday_closed"
-                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:bg-purple-500/25 shadow-[0_0_10px_rgba(168,85,247,0.25)]"
-                    : "border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60",
+                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:not-disabled:bg-purple-500/25 hover:not-disabled:text-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.25)]"
+                    : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-muted-foreground",
             className,
           )}
           title={
@@ -124,7 +126,7 @@ export function ChartMarketStatusBadge({
               <span className="hidden sm:inline">{isVi ? "Ngoài Phiên" : "Off-hours"}</span>
             </>
           )}
-        </button>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent

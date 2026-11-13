@@ -11,7 +11,7 @@ import {
   AlertTriangle,
   BarChart3,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 export interface SvgReplayViewerProps {

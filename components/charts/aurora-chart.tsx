@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2Icon, RotateCcwIcon, XIcon, CalendarIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import type {
   TradingBox,
@@ -1438,14 +1439,15 @@ export function AuroraChart({
       {selectedMarkModal && (
         <div className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4">
           <div className="relative w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => setSelectedMarkModal(null)}
               aria-label="Đóng chi tiết"
-              className="absolute right-2 top-2 flex size-11 pointer-fine:size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground touch-manipulation cursor-pointer"
+              className="absolute right-2 top-2 size-11 pointer-fine:size-7 rounded-md text-muted-foreground touch-manipulation"
             >
               <XIcon className="size-4" />
-            </button>
+            </Button>
             <div className="flex items-center gap-2 mb-2">
               <div
                 className="size-3 rounded-full"
@@ -1474,28 +1476,30 @@ export function AuroraChart({
                 ))}
               </div>
             )}
-            <button
-              type="button"
+            <Button
+              variant="default"
+              size="sm"
               onClick={() => setSelectedMarkModal(null)}
-              className="w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+              className="w-full h-8 text-xs font-semibold"
             >
               Đóng
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {/* Reset Scale Button (z-10) */}
       {showScaleReset && (
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="icon-sm"
           onClick={handleResetScale}
           title="Đặt lại góc nhìn biểu đồ (Reset chart view)"
           aria-label="Đặt lại góc nhìn biểu đồ"
-          className="absolute bottom-8 right-[64px] sm:bottom-9 sm:right-[72px] z-[10] flex size-11 pointer-fine:size-7 items-center justify-center rounded-md border border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs transition hover:bg-accent hover:text-foreground cursor-pointer touch-manipulation active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="absolute bottom-8 right-[64px] sm:bottom-9 sm:right-[72px] z-[10] size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs touch-manipulation"
         >
           <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
-        </button>
+        </Button>
       )}
     </div>
   );
