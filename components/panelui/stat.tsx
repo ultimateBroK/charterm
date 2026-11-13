@@ -55,7 +55,7 @@ const statVariants = tv({
     label: 'text-sm text-muted-foreground',
     description: 'text-sm font-medium',
     // Solid inside a row, so its foot lines up with the badge's.
-    value: 'group/stat-value font-bold tracking-tight in-data-[slot=stat]:leading-none',
+    value: 'group/stat-value font-semibold tabular-nums tracking-tight in-data-[slot=stat]:leading-none',
     unit: [
       'ms-1 text-sm font-medium text-muted-foreground',
       'group-data-[size=lg]/stat-value:ms-1.5 group-data-[size=lg]/stat-value:text-base',

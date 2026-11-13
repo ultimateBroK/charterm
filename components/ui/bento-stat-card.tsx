@@ -28,10 +28,10 @@ export interface BentoStatCardProps
 const TONE_CONTAINER_CLASSES: Record<BentoTone, string> = {
   bull: "border-bull/40 bg-gradient-to-br from-bull/[0.08] to-transparent hover:border-bull/60",
   bear: "border-bear/40 bg-gradient-to-br from-bear/[0.08] to-transparent hover:border-bear/60",
-  primary: "border-border/40 hover:border-primary/40",
-  info: "border-border/40 hover:border-info/40",
-  warn: "border-border/40 hover:border-warn/40",
-  neutral: "border-border/40 hover:border-border/80",
+  primary: "border-border hover:border-primary/45",
+  info: "border-border hover:border-info/45",
+  warn: "border-border hover:border-warn/45",
+  neutral: "border-border hover:border-foreground/25",
 };
 
 const TONE_ICON_CLASSES: Record<BentoTone, string> = {
@@ -85,7 +85,7 @@ export function BentoStatCard({
               <Icon className="size-3.5" />
             </div>
           )}
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground sm:truncate">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:truncate">
             {title}
           </span>
         </div>
@@ -95,7 +95,7 @@ export function BentoStatCard({
         ) : delta ? (
           <span
             className={cn(
-              "text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0",
+              "text-xs font-sans tabular-nums font-semibold px-2 py-0.5 rounded shrink-0",
               delta.value >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
             )}
           >
@@ -107,7 +107,7 @@ export function BentoStatCard({
       <div className={cn("mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", isCompact && "mt-1.5")}>
         <div
           className={cn(
-            "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums sm:truncate",
+            "text-2xl sm:text-3xl font-semibold sm:font-bold font-sans tracking-tight tabular-nums leading-tight sm:truncate",
             isCompact && "text-lg sm:text-2xl",
           )}
         >
@@ -129,7 +129,7 @@ export function BentoStatCard({
 
       {/* 4. Footer */}
       {footer && (
-        <div className={cn("mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
+        <div className={cn("mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
           {footer}
         </div>
       )}

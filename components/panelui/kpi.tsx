@@ -72,7 +72,7 @@ const kpiVariants = tv({
     content: 'flex items-end justify-between gap-3',
     // The stacked title, value and trend, tight enough to read as one thing.
     stat: 'flex min-w-0 flex-1 flex-col items-start gap-1',
-    value: 'text-2xl font-bold tabular-nums tracking-tight text-foreground',
+    value: 'text-2xl font-semibold tabular-nums tracking-tight text-foreground',
     trend: 'inline-flex shrink-0 items-center gap-1 font-medium',
     caption: 'font-normal text-muted-foreground',
     chart: 'block w-full overflow-visible',

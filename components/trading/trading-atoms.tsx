@@ -2,6 +2,7 @@ import * as React from "react";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatPercentage } from "@/lib/common/formatting";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 
 // 1. Direction Badge
 
@@ -83,6 +84,7 @@ export interface PnlDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   currency?: string;
   showSign?: boolean;
   showIcon?: boolean;
+  animated?: boolean;
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   decimals?: number;
   roundWhole?: boolean;
@@ -95,6 +97,7 @@ export function PnlDisplay({
   currency = "$",
   showSign = true,
   showIcon = false,
+  animated = false,
   size = "md",
   decimals = 2,
   roundWhole = false,
@@ -121,6 +124,7 @@ export function PnlDisplay({
     xl: "text-2xl font-bold tracking-tight",
   }[size];
 
+  const effectiveDecimals = roundWhole ? 0 : decimals;
   const formattedMoney = formatCurrency(numericValue, {
     currencySymbol: currency,
     showSign,
@@ -137,7 +141,7 @@ export function PnlDisplay({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-mono tabular-nums select-none",
+        "inline-flex items-center gap-1 font-sans tabular-nums tracking-tight select-none",
         colorClass,
         sizeClass,
         className,
@@ -158,7 +162,20 @@ export function PnlDisplay({
           )}
         />
       )}
-      <span>{formattedMoney}</span>
+      {animated && currency === "$" ? (
+        <RollingNumber
+          value={numericValue}
+          format={{
+            style: "currency",
+            currency: "USD",
+            signDisplay: showSign ? "exceptZero" : "auto",
+            minimumFractionDigits: effectiveDecimals,
+            maximumFractionDigits: effectiveDecimals,
+          }}
+        />
+      ) : (
+        <span>{formattedMoney}</span>
+      )}
       {percent != null && isFinite(percent) && (
         <span className="text-[0.8em] opacity-80 font-normal">
           {`(${formatPercentage(percent, { showSign: true, decimals: 2 })})`}
@@ -197,7 +214,7 @@ export function VolumeDisplay({
   return (
     <span
       className={cn(
-        "inline-flex items-baseline font-mono tabular-nums text-foreground/90 select-none",
+        "inline-flex items-baseline font-sans tabular-nums tracking-tight text-foreground/90 select-none",
         sizeClass,
         className,
       )}
@@ -219,6 +236,7 @@ export interface PipDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   pips: number | null | undefined;
   unit?: "pips" | "pts" | "p" | "none";
   showSign?: boolean;
+  animated?: boolean;
   decimals?: number;
   tone?: "auto" | "bull" | "bear" | "neutral" | "muted";
   size?: "xs" | "sm" | "md" | "lg";
@@ -228,6 +246,7 @@ export function PipDisplay({
   pips,
   unit = "pips",
   showSign = true,
+  animated = false,
   decimals = 1,
   tone = "auto",
   size = "sm",
@@ -266,14 +285,25 @@ export function PipDisplay({
   return (
     <span
       className={cn(
-        "inline-flex items-baseline font-mono tabular-nums select-none",
+        "inline-flex items-baseline font-sans tabular-nums tracking-tight select-none",
         colorClass,
         sizeClass,
         className,
       )}
       {...props}
     >
-      <span>{`${sign}${val.toFixed(decimals)}`}</span>
+      {animated ? (
+        <RollingNumber
+          value={val}
+          format={{
+            signDisplay: showSign ? "exceptZero" : "auto",
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          }}
+        />
+      ) : (
+        <span>{`${sign}${val.toFixed(decimals)}`}</span>
+      )}
       {unitLabel && (
         <span className="text-[0.85em] opacity-75 font-sans ml-0.5">
           {unitLabel}
@@ -319,14 +349,14 @@ export function MetricCell({
 
   return (
     <div className={cn("flex flex-col gap-0.5 select-none", alignClass, className)} {...props}>
-      <span className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground truncate max-w-full">
+      <span className="text-[10px] uppercase font-medium tracking-wider text-muted-foreground truncate max-w-full">
         {label}
       </span>
-      <div className={cn("font-mono text-sm font-medium tabular-nums truncate max-w-full", toneClass)}>
+      <div className={cn("font-sans text-sm font-semibold tabular-nums tracking-tight truncate max-w-full", toneClass)}>
         {value}
       </div>
       {subValue && (
-        <div className="text-[11px] font-mono text-muted-foreground/80 tabular-nums truncate max-w-full">
+        <div className="text-[11px] font-sans text-muted-foreground/80 tabular-nums truncate max-w-full">
           {subValue}
         </div>
       )}

@@ -83,6 +83,12 @@ describe("Trading Atoms", () => {
       const html = renderToString(<PnlDisplay value={100} showIcon />);
       expect(html).toContain("<svg");
     });
+
+    it("supports animated NumberFlow mode preserving accessible text", () => {
+      const html = renderToString(<PnlDisplay value={124.5} animated />);
+      expect(html).toContain("+$124.50");
+      expect(html).toContain("number-flow-mask");
+    });
   });
 
   describe("VolumeDisplay", () => {

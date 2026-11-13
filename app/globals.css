@@ -1,4 +1,4 @@
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -13,7 +13,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, monospace;
   --font-serif: "Geist Serif", "Newsreader", "Charter", "Georgia", "Cambria", serif;
   --radius-sm: calc(var(--radius) - 4px);
@@ -336,6 +336,8 @@
     text-size-adjust: 100%;
     font-family: var(--font-sans);
     font-size: 110%; /* Tăng 10% kích thước phông chữ gốc toàn bộ UI */
+    font-optical-sizing: auto;
+    font-size-adjust: from-font;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -343,9 +345,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* Trading desk: all numerals align in columns by default */
+    /* Trading desk: all numerals align in columns by default with clean Inter proportions */
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "calt", "cc01";
+    font-feature-settings: normal;
     padding:
       env(safe-area-inset-top, 0px)
       env(safe-area-inset-right, 0px)
@@ -613,11 +615,27 @@
   .font-data,
   .font-mono {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1, "zero" 1;
+    font-feature-settings: "tnum" 1;
+  }
+  .number-flow-mask {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 var(--number-flow-mask-height, 0.12em),
+      #000 calc(100% - var(--number-flow-mask-height, 0.12em)),
+      transparent 100%
+    );
   }
   .editorial-title {
     font-family: var(--font-serif);
     letter-spacing: -0.02em;
+  }
+}
+
+/* Snap digit-strip line-height to whole CSS px so translateY(-N * 10%) stays baseline-aligned across DPIs */
+@supports (line-height: round(nearest, 1.3em, 1px)) {
+  .number-flow-column {
+    line-height: round(nearest, 1.3em, 1px);
   }
 }
 

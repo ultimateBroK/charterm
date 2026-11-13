@@ -95,7 +95,7 @@ export function ConfigCard({
     <div
       data-slot="config-card"
       className={cn(
-        "glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300",
+        "glass-surface border border-border rounded-2xl p-5 shadow-xs transition-all duration-300",
         className,
       )}
       {...props}
