@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Portfolio Hub — Chẩn đoán &amp; Giải pháp thiết kế · Charterm</title>
+<style>
+:root{
+  --bg: oklch(0 0 0); --fg: oklch(0.96 0.004 250); --card: oklch(0.068 0.003 250);
+  --muted: oklch(0.095 0.004 250); --dim: oklch(0.72 0.01 250);
+  --line: oklch(1 0 0 / 0.12); --hair: oklch(1 0 0 / 0.07);
+  --primary: oklch(0.78 0.145 160); --bull: oklch(0.75 0.155 158);
+  --bear: oklch(0.68 0.205 24); --warn: oklch(0.78 0.145 74); --info: oklch(0.74 0.125 235);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.65 "Geist","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0;max-width:1440px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;
+  padding:28px 20px;border-right:1px solid var(--hair);font-size:12.5px}
+nav.toc strong{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--dim);margin:0 0 12px}
+nav.toc a{display:block;color:var(--dim);text-decoration:none;padding:3px 0 3px 10px;
+  border-left:1px solid transparent;line-height:1.45}
+nav.toc a:hover{color:var(--fg);border-left-color:var(--primary)}
+nav.toc a.l3{padding-left:22px;font-size:11.5px}
+main{padding:40px 48px 120px;min-width:0}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 18px}
+h2{font-size:20px;letter-spacing:-.01em;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--hair)}
+h3{font-size:15px;margin:28px 0 10px;color:var(--fg)}
+h4{font-size:13px;margin:0}
+p{color:oklch(0.88 0.006 250);margin:0 0 12px}
+a{color:var(--primary)}
+code{font-family:"Geist Mono","JetBrains Mono",ui-monospace,monospace;font-size:.86em;
+  background:oklch(1 0 0 / 0.06);border:1px solid var(--hair);border-radius:4px;padding:1px 4px}
+blockquote{margin:16px 0;padding:12px 16px;border-left:2px solid var(--primary);
+  background:oklch(0.78 0.145 160 / 0.05);border-radius:0 8px 8px 0;font-size:13px;color:oklch(0.86 0.01 250)}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--hair);margin:28px 0}
+ul,ol{padding-left:20px;margin:0 0 14px}
+li{margin:4px 0;color:oklch(0.88 0.006 250)}
+ul.checklist{list-style:none;padding-left:2px}
+ul.checklist li::before{content:"☐";color:var(--dim);margin-right:8px;font-size:11px}
+pre.code{background:oklch(0.04 0.003 250);border:1px solid var(--hair);border-radius:10px;
+  padding:14px 16px;overflow:auto;font-size:12px;line-height:1.5}
+pre.code code{background:none;border:0;padding:0;font-size:12px;color:oklch(0.82 0.02 160)}
+.tablewrap{overflow-x:auto;margin:0 0 18px;border:1px solid var(--hair);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--hair);vertical-align:top}
+thead th{background:oklch(1 0 0 / 0.04);font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--dim);font-weight:600;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:oklch(1 0 0 / 0.025)}
+
+/* ---------------- mockups ---------------- */
+.mockups{margin-top:56px}
+.mockups .note{font-size:12px;color:var(--dim)}
+.screen{margin:0 0 34px;width:1120px;max-width:100%;border:1px solid var(--line);border-radius:12px;
+  overflow:hidden;background:var(--bg);font-size:11px}
+.stabs{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-bottom:1px solid var(--hair)}
+.crumb{color:var(--dim);font-size:11px}
+.tab{padding:4px 10px;border-radius:7px;color:var(--dim);font-size:11.5px}
+.tab.on{background:oklch(1 0 0 / 0.07);color:var(--fg);font-weight:600}
+.iconbtn{color:var(--dim);font-size:10px;border:1px solid var(--hair);border-radius:6px;padding:3px 6px}
+.grow{flex:1}
+.strip{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.clock{font-family:"Geist Mono",ui-monospace,monospace;font-size:16px;font-weight:700;letter-spacing:-.02em}
+.clock em{font-style:normal;font-size:10px;color:var(--dim);font-weight:500;margin-left:3px}
+.clock2{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;color:var(--dim)}
+.clock2 em{font-style:normal;font-size:9.5px;opacity:.75;margin-left:2px}
+.chip{border:1px solid var(--hair);border-radius:6px;padding:3px 8px;color:var(--dim);font-size:11px;white-space:nowrap}
+.chip.ok{border-color:oklch(0.75 0.155 158 / .4);background:oklch(0.75 0.155 158 / .1);color:var(--bull);font-weight:600}
+.chip.warn{border-color:oklch(0.78 0.145 74 / .4);background:oklch(0.78 0.145 74 / .1);color:var(--warn);font-weight:600}
+.btn{border:1px solid var(--hair);border-radius:7px;padding:4px 10px;font-size:11px;color:var(--fg)}
+.btn.ghost{background:oklch(1 0 0 / .05)}
+.btn.tiny{padding:2px 8px;font-size:10.5px;color:var(--dim)}
+.body.two{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:8px;padding:8px}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.card>header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--hair)}
+.card>header h4{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:600}
+.card>header .sub{font-size:10.5px;color:oklch(0.72 0.01 250 / .7)}
+.card.hero{padding-bottom:10px;display:flex;flex-direction:column}
+.axes{position:relative;height:14px;margin:10px 12px 0 74px;border-bottom:1px solid var(--hair)}
+.axes span{position:absolute;top:0;font-size:9.5px;color:oklch(0.72 0.01 250 / .55);transform:translateX(-50%)}
+.lane{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;margin:6px 12px 0 12px}
+.lanelabel{font-size:9.5px;letter-spacing:.09em;color:var(--dim);text-transform:uppercase}
+.track{position:relative;height:22px;border-radius:5px;background:oklch(1 0 0 / .03);border:1px solid var(--hair)}
+.track.tall{height:34px}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:4px;font-size:9.5px;line-height:16px;
+  padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:oklch(0.96 0.004 250)}
+.track.tall .bar{height:13px;bottom:auto;line-height:11px;padding:0 4px;font-size:9px}
+.track.tall .bar.r1{top:18px}
+.lane-foot{display:flex;gap:8px;align-items:center;margin:12px 12px 2px 74px;padding-top:8px;
+  border-top:1px solid var(--hair);font-size:10.5px;color:var(--dim)}
+.lane-foot b{color:oklch(0.9 0.006 250);font-family:"Geist Mono",monospace}
+.lane-foot b.bear{color:var(--bear)}
+.lane-foot .sep{opacity:.4}
+.bar.session{background:oklch(0.78 0.145 160 / .16);border:1px solid oklch(0.78 0.145 160 / .42);color:oklch(0.9 0.06 160)}
+.bar.killzone{background:oklch(1 0 0 / .05);border:1px solid var(--line);color:var(--dim)}
+.macro{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
+  border:1px solid var(--info);background:oklch(0.74 0.125 235 / .2)}
+.pin{position:absolute;top:4px;bottom:4px;width:2px;margin-left:-1px;background:var(--warn);border-radius:2px}
+.now{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:var(--primary);box-shadow:0 0 8px oklch(0.78 0.145 160 / .7)}
+.thumbruler{display:flex;justify-content:space-between;margin:10px 12px 0 74px;
+  font-family:"Geist Mono",ui-monospace,monospace;font-size:9.5px;color:oklch(0.72 0.01 250 / .5)}
+.rail{padding-bottom:8px}
+.nowrow,.nextrow{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.nowrow b,.nextrow b{display:block;font-size:12.5px;font-weight:600}
+.nowrow small,.nextrow small{color:var(--dim);font-size:10.5px}
+.dot{width:7px;height:7px;border-radius:50%;background:oklch(1 0 0 / .25);margin-top:5px;flex:none}
+.dot.ok{background:var(--bull)}.dot.warn{background:var(--warn)}
+.advice{margin:10px 12px 0;padding:8px 10px;border-radius:7px;font-size:11px;line-height:1.5;
+  background:oklch(1 0 0 / .04);border:1px solid var(--hair);color:var(--dim)}
+
+.filterbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--hair)}
+.seg{padding:3px 10px;border-radius:6px;font-size:11px;color:var(--dim)}
+.seg.on{background:oklch(0.78 0.145 160 / .15);color:var(--primary);font-weight:600}
+.chip-sm{border:1px solid var(--hair);border-radius:6px;padding:2px 7px;font-size:10.5px;color:var(--dim)}
+.chip-sm.on{border-color:oklch(0.78 0.145 160 / .45);background:oklch(0.78 0.145 160 / .12);color:var(--primary);font-weight:600}
+.chip-sm.danger{border-color:oklch(0.68 0.205 24 / .45);background:oklch(0.68 0.205 24 / .12);color:var(--bear);font-weight:600}
+.chip-sm.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.mini{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:oklch(0.72 0.01 250 / .75)}
+.divider{width:1px;height:16px;background:var(--hair);margin:0 4px}
+.weekrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:8px 12px;border-bottom:1px solid var(--hair)}
+.day{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;height:34px;
+  border:1px solid var(--hair);border-radius:8px;font-size:11px;color:var(--dim)}
+.day b{font-weight:600;color:oklch(0.9 0.006 250)}
+.day.today{border-color:oklch(0.78 0.145 160 / .5);background:oklch(0.78 0.145 160 / .1);color:var(--primary)}
+.day .cnt{position:absolute;top:-5px;right:-4px;font-style:normal;font-size:9px;padding:0 4px;
+  border-radius:5px;background:var(--card);border:1px solid var(--hair);color:var(--dim)}
+.card.table{margin:0 8px 8px}
+.thead,.card.table .row{display:grid;grid-template-columns:120px minmax(0,1fr) 74px 74px 34px;
+  align-items:center;gap:10px;padding:0 12px}
+.thead{height:28px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);
+  border-bottom:1px solid var(--hair);background:oklch(1 0 0 / .03)}
+.thead .r,.card.table .row .num{text-align:right}
+.card.table .row{height:34px;border-bottom:1px solid var(--hair);font-size:12px}
+.card.table .row:last-child{border-bottom:0}
+.card.table .row:hover{background:oklch(1 0 0 / .02)}
+.collapsed{height:30px;line-height:30px;padding:0 12px;font-size:11px;color:var(--dim);
+  border-bottom:1px solid var(--hair);background:oklch(1 0 0 / .015)}
+.nowline{height:20px;display:flex;align-items:center;padding:0 12px;background:oklch(0.78 0.145 160 / .06)}
+.nowline span{font-size:9px;letter-spacing:.14em;color:var(--primary);font-weight:700}
+.card.table .row .t{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px}
+.card.table .row .t em{font-style:normal;color:oklch(0.72 0.01 250 / .55);font-size:10px;margin-left:5px}
+.card.table .row .ev b{color:oklch(0.9 0.006 250);font-size:10px;letter-spacing:.04em;margin-right:6px}
+.imp{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.imp.high{background:var(--bear)}.imp.med{background:var(--warn)}.imp.low{background:var(--info)}
+.card.table .row .num{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;color:oklch(0.9 0.006 250)}
+.card.table .row .ai{text-align:right;color:oklch(0.72 0.01 250 / .5)}
+.matrix{width:100%;border-collapse:separate;border-spacing:6px}
+.matrix thead th{background:none}
+.matrix th{font-size:10px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;
+  font-weight:600;padding:0 0 2px;border:0;text-align:center}
+.matrix thead th:first-child{text-align:left;padding-left:2px}
+.matrix tbody th{text-align:left;font-size:11px;color:oklch(0.9 0.006 250);border:0;padding-right:4px}
+.matrix td{height:64px;text-align:center;border-radius:8px;font-family:"Geist Mono",ui-monospace,monospace;
+  font-size:20px;font-weight:600;border:0}
+.matrix td.pos{background:oklch(0.75 0.155 158 / .13);border:1px solid oklch(0.75 0.155 158 / .35);color:var(--bull)}
+.matrix td.neg{background:oklch(0.68 0.205 24 / .12);border:1px solid oklch(0.68 0.205 24 / .32);color:var(--bear)}
+.matrix td.unit{background:oklch(1 0 0 / .035);border:1px solid var(--hair);color:var(--dim);font-size:12px}
+.foot{padding:6px 12px 10px;font-size:10.5px;color:oklch(0.72 0.01 250 / .6)}
+.bigval{font-family:"Geist Mono",ui-monospace,monospace;font-size:30px;font-weight:700;
+  color:var(--bull);padding:12px 12px 0}
+.bigsub{font-size:10.5px;color:var(--dim);padding:0 12px}
+.spark{font-family:"Geist Mono",monospace;font-size:15px;color:oklch(0.75 0.155 158 / .8);padding:10px 12px;letter-spacing:1px}
+.rankhead{padding:6px 12px;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
+  border-top:1px solid var(--hair);margin-top:8px}
+.rank{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;padding:6px 12px;font-size:11px}
+.rank span{font-family:"Geist Mono",monospace;color:var(--bull)}
+.rank b{font-weight:600;color:oklch(0.9 0.006 250);font-size:11.5px}
+.rank i{grid-column:2;display:block;height:3px;border-radius:2px;background:oklch(0.75 0.155 158 / .55);margin-top:-6px}
+.rank i.neg{background:oklch(0.68 0.205 24 / .6)}
+
+.legend{margin-top:20px}
+.legendgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.lg h4{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:0 0 12px}
+.type{display:flex;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--hair)}
+.type span:first-child{font-family:"Geist Mono",monospace;width:64px;text-align:right}
+.t1{font-size:20px;font-weight:700}.t2{font-size:13px}.t3{font-size:11px}
+.tx{font-size:9px;color:var(--bear);text-decoration:line-through}
+.tcap{font-size:11px;color:var(--dim)}
+.sw{display:grid;grid-template-columns:14px 92px 1fr;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--hair);font-size:11.5px}
+.sw i{width:14px;height:14px;border-radius:4px}
+.sw b{font-weight:600}
+.sw span{color:var(--dim);font-size:11px}
+.warnrow i{display:inline-block;margin-right:2px}
+@media (max-width:1100px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--hair)}
+  main{padding:24px 18px 80px}
+  .legendgrid{grid-template-columns:1fr}
+}
+
+.spine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--hair)}
+.cell{background:var(--card);padding:9px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cell .lbl{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.cell .val{font-family:"Geist Mono",ui-monospace,monospace;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.cell .val.dim{color:oklch(0.72 0.01 250 / .75);font-weight:600}
+.cell .val .sm{font-size:10px;font-weight:500;color:var(--dim);letter-spacing:0}
+.cell .sub{font-size:10px;color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.spark{width:64px;height:18px;flex:none}
+.spark path{fill:none;stroke:var(--primary);stroke-width:1.4;opacity:.85}
+.meters{display:grid;grid-template-columns:34px minmax(24px,1fr) 26px;gap:2px 6px;align-items:center;margin-top:2px}
+.meter{height:4px;border-radius:2px;background:oklch(1 0 0 / .1);overflow:hidden}
+.meter i{display:block;height:100%;background:oklch(0.72 0.01 250 / .45)}
+.meter i.fill{background:var(--primary)}
+.mtxt{font-family:"Geist Mono",monospace;font-size:9px;color:var(--dim);white-space:nowrap}
+.mtxt.r{text-align:right}
+.toolbar{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--hair);border-radius:9px;margin:0 8px 8px}
+.seg{padding:3px 9px;border-radius:6px;font-size:11px;color:var(--dim);white-space:nowrap}
+.seg b{font-family:"Geist Mono",monospace;font-size:9.5px;background:oklch(1 0 0 / .07);border-radius:4px;padding:0 4px;margin-left:3px}
+.seg.on{background:oklch(0.78 0.145 160 / .14);color:var(--primary);font-weight:600}
+.search{border:1px solid var(--hair);border-radius:6px;padding:3px 8px;font-size:10.5px;color:oklch(0.72 0.01 250 / .7);min-width:190px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:8px;padding:0 8px;align-items:start}
+.card.hero .eqcurve{display:block;width:100%;height:300px}
+.eqcurve .line{fill:none;stroke:var(--primary);stroke-width:1.6}
+.eqcurve .area{fill:oklch(0.78 0.145 160 / .13);stroke:none}
+.herofoot{display:flex;gap:16px;flex-wrap:wrap;padding:8px 12px 4px;border-top:1px solid var(--hair);font-size:10.5px;color:var(--dim)}
+.herofoot b{font-family:"Geist Mono",monospace;color:oklch(0.9 0.006 250);font-weight:600}
+.herofoot b.neg{color:var(--bear)}
+.herofoot .spacer,.toolbar .grow,.dayhead .grow,.card>header .grow{flex:1}
+.rail{display:flex;flex-direction:column;gap:8px}
+.wchart{display:flex;align-items:flex-end;gap:8px;height:96px;padding:10px 12px 6px}
+.wcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.wbars{display:flex;align-items:flex-end;gap:2px;height:70px}
+.wbars i{width:7px;border-radius:2px;display:block}
+.wbars i.win{background:var(--bull);opacity:.85}
+.wbars i.loss{background:var(--bear);opacity:.85}
+.wcol span{font-size:9px;color:var(--dim)}
+.srow{display:grid;grid-template-columns:60px 70px 46px 1fr;gap:6px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--hair);font-size:10px}
+.srow:last-child{border-bottom:0}
+.sname{color:oklch(0.9 0.006 250);font-weight:600}
+.stime,.smeta{color:var(--dim);font-family:"Geist Mono",monospace;font-size:9px;white-space:nowrap}
+.srow b{font-family:"Geist Mono",monospace;text-align:right}
+.pos{color:var(--bull)}.neg{color:var(--bear)}.dim{color:var(--dim)}
+.perfrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 8px 0}
+.perfrow>span{display:flex;align-items:baseline;gap:8px;padding:7px 11px;border:1px solid var(--hair);border-radius:9px;background:var(--card);min-width:0}
+.perfrow em{font-style:normal;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);white-space:nowrap}
+.perfrow b{font-family:"Geist Mono",monospace;font-size:13px;font-weight:700}
+.perfrow i{font-style:normal;font-size:9.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.table{margin:0 8px;padding:0}
+.card table{width:100%;border-collapse:collapse;font-size:10.5px}
+.card th{text-align:left;padding:6px 10px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line);background:oklch(1 0 0 / .03)}
+.card td{padding:5px 10px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.card td:first-child,.card th:first-child{width:74px}
+.card td:nth-child(2),.card th:nth-child(2){width:110px}
+.card td:nth-child(4),.card th:nth-child(4){width:auto}
+.card td:nth-child(5),.card th:nth-child(5),
+.card td:nth-child(6),.card th:nth-child(6),
+.card td:nth-child(7),.card th:nth-child(7){width:96px;text-align:right}
+.card .tag{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);
+  border:1px solid var(--hair);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.card tr.dayhead td{background:oklch(1 0 0 / .045);padding:0}
+.dayhead-in{display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:10px;color:oklch(0.9 0.006 250);font-weight:600}
+.dayhead-in i{font-style:normal;color:var(--dim);font-family:"Geist Mono",monospace;font-size:9px;font-weight:400}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+tr.w td:last-child{color:oklch(0.75 0.155 158)}
+.deltas{margin:0}
+.deltas td:last-child{white-space:normal}
+.deltas td:nth-child(2){max-width:212px;overflow:hidden;text-overflow:ellipsis}
+.split>.card.hero{align-self:start}
+.sev{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;border-radius:4px;padding:0 4px;margin-left:6px;border:1px solid var(--hair);color:var(--dim)}
+.sev.severe{border-color:oklch(0.68 0.205 24 / .5);color:var(--bear)}
+.sev.moderate{border-color:oklch(0.78 0.145 74 / .5);color:var(--warn)}
+.rankrow{display:grid;grid-template-columns:14px 1fr auto 34px;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--hair);font-size:10px}
+.rankrow em{text-align:right}
+.rankrow:last-child{border-bottom:0}
+.rankrow b{color:var(--dim);font-family:"Geist Mono",monospace}
+.rankrow i{font-style:normal;font-family:"Geist Mono",monospace;color:var(--bear);text-align:right;white-space:nowrap}
+.rankrow em{font-style:normal;font-size:9px;color:var(--dim)}
+.rankrow.zero{opacity:.45}
+.rankrow.zero i{color:var(--dim)}
+.phonewrap{width:392px;padding:6px;font-size:10px}
+.phone{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.phbar{display:flex;align-items:center;gap:5px;height:34px;padding:0 8px;border-bottom:1px solid var(--hair)}
+.pspine{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--hair);margin:6px;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.pspine div{background:var(--card);padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.pspine .lbl{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.pspine b{font-family:"Geist Mono",monospace;font-size:17px;letter-spacing:-.02em}
+.psub{margin:0 6px 6px;font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pseg{display:flex;gap:4px;margin:0 6px 6px}
+.pcard{margin:0 6px 6px;border:1px solid var(--line);border-radius:9px;background:var(--card);overflow:hidden}
+.pcard header{display:flex;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--hair)}
+.pcard h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim)}
+.pcard .sub{margin-left:auto;font-size:9px;color:var(--dim)}
+.pcard .eqcurve{width:100%;height:150px;display:block}
+.prow{display:grid;grid-template-columns:44px 1fr auto;gap:6px;padding:5px 9px;border-bottom:1px solid var(--hair);font-size:10px;font-family:"Geist Mono",monospace}
+.prow:last-child{border-bottom:0}
+.prow span{color:var(--dim)}
+.prow b{font-weight:600}
+.prow i{font-style:normal}
+.pnav{display:flex;justify-content:space-between;padding:7px 12px;border-top:1px solid var(--hair);font-size:8.5px;color:var(--dim)}
+.pnav .on{color:var(--primary);font-weight:700}
+@media (max-width:1100px){
+  .spine{grid-template-columns:1fr 1fr}
+  .split{grid-template-columns:1fr}
+  .perfrow{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc"><strong>Mục lục</strong><a class="l2" href="#1-kết-luận-ngắn">1. Kết luận ngắn</a><a class="l2" href="#2-bằng-chứng-đo-được">2. Bằng chứng đo được</a><a class="l3" href="#ngân-sách-chiều-cao">Ngân sách chiều cao</a><a class="l2" href="#3-bảy-lỗi-gốc">3. Bảy lỗi gốc</a><a class="l3" href="#31-không-có-một-tài-khoản-chỉ-có-ba-bản-sao">3.1 Không có “một tài khoản”, chỉ có ba bản sao</a><a class="l3" href="#32-không-phân-biệt-dữ-liệu-quyết-định-với-dữ-liệu-tham-khảo">3.2 Không phân biệt “dữ liệu quyết định” với “dữ liệu tham khảo”</a><a class="l3" href="#33-số-dư-bị-in-hai-lần-vì-thiếu-trạng-thái-rỗng">3.3 Số dư bị in hai lần vì thiếu trạng thái rỗng</a><a class="l3" href="#34-thẻ-là-định-dạng-mặc-định-cho-dữ-liệu-bảng">3.4 Thẻ là định dạng mặc định cho dữ liệu bảng</a><a class="l3" href="#35-bộ-lọc-phình-vì-mỗi-chiều-dữ-liệu-được-cấp-một-control">3.5 Bộ lọc phình vì mỗi chiều dữ liệu được cấp một control</a><a class="l3" href="#36-phân-tích-hành-vi-đặt-sai-thứ-tự">3.6 Phân tích hành vi đặt sai thứ tự</a><a class="l3" href="#37-thang-chữ-không-có-hệ">3.7 Thang chữ không có hệ</a><a class="l2" href="#4-nguyên-tắc-một-trục-tài-khoản-ba-lớp-sâu">4. Nguyên tắc: một trục tài khoản, ba lớp sâu</a><a class="l2" href="#5-ba-phương-án">5. Ba phương án</a><a class="l2" href="#6-đặc-tả-phương-án-b">6. Đặc tả phương án B</a><a class="l3" href="#61-account-spine-khối-mới-dùng-chung">6.1 Account Spine (khối mới, dùng chung)</a><a class="l3" href="#62-mt5-view">6.2 MT5 view</a><a class="l3" href="#63-journal">6.3 Journal</a><a class="l3" href="#64-shadow-biases">6.4 Shadow &amp; Biases</a><a class="l3" href="#65-mobile-430-px">6.5 Mobile (430 px)</a><a class="l3" href="#66-trạng-thái-rỗng-suy-biến-bảng-bắt-buộc">6.6 Trạng thái rỗng / suy biến (bảng bắt buộc)</a><a class="l3" href="#67-thang-chữ-màu">6.7 Thang chữ &amp; màu</a><a class="l2" href="#7-bảng-di-trú-khối">7. Bảng di trú khối</a><a class="l2" href="#8-lộ-trình-3-đợt-commit-theo-nhóm">8. Lộ trình (3 đợt, commit theo nhóm)</a><a class="l2" href="#9-checklist-nghiệm-thu">9. Checklist nghiệm thu</a><a class="l2" href="#10-không-đổi-rủi-ro">10. Không đổi / rủi ro</a></nav>
+  <main>
+<h1 id="portfolio-hub-chẩn-đoán-giải-pháp-thiết-kế">Portfolio Hub — Chẩn đoán &amp; Giải pháp thiết kế</h1>
+<blockquote><strong>Trạng thái:</strong> đề xuất, chưa thực thi. Ngày đo: 2026-11-14, worktree đang có WIP từ session song song.<br /><strong>Phạm vi:</strong> <code>/portfolio</code> — ba surface <code>?tab=</code> mặc định (MT5 Live), <code>?tab=backtest</code> (Trade Journal), <code>?tab=shadow</code> (Shadow &amp; Biases) + 6 tab con của MT5.<br /><strong>Không đổi:</strong> theme/token trong <code>app/globals.css</code>, route và query (<code>?tab=</code>, <code>?subtab=</code>), API <code>/api/mt5/*</code>, hợp đồng dữ liệu <code>Mt5AccountSummary</code> / <code>Mt5HistoryTrade</code>, i18n (chỉ thêm key, không đổi key cũ).<br /><strong>Có đổi:</strong> số tầng điều hướng, thứ tự ưu tiên khối, cách trình bày bảng lệnh, các khối bị lặp, thang chữ.<br /><strong>Bản dựng hình:</strong> <code>portfolio-redesign-2026.html</code> (cùng thư mục, dựng từ <code>scripts/build_portfolio_redesign_page.py</code>).</blockquote>
+<hr />
+<h2 id="1-kết-luận-ngắn">1. Kết luận ngắn</h2>
+<p><code>/portfolio</code> hiện là <strong>ba sản phẩm khác nhau dùng chung một route</strong>. Mỗi tab tự dựng lại phần đầu trang: MT5 có banner + 4 thẻ tài khoản, Journal có banner riêng + 5 thẻ KPI, Shadow có banner riêng + 4 thẻ KPI. Cùng một tài khoản <code>$10,450.42</code> được kể lại ba lần bằng ba bộ component khác nhau (<code>Kpi</code>, <code>BentoStatCard</code>, <code>&lt;div&gt;</code> viết tay).</p>
+<p>Hệ quả đo được: tab mặc định có <strong>8 con số lớn trước biểu đồ đầu tiên</strong>, <code>$450.42</code> xuất hiện <strong>8 lần</strong> trên một màn hình, và biểu đồ P&amp;L chính nằm ngoài màn hình 720p. Journal render <strong>64 thẻ lệnh</strong> cùng lúc trong đó chữ <code>XAUUSD</code> lặp <strong>64 lần</strong>. Shadow đặt biểu đồ vốn (gần như trùng nhau) lên trên, đẩy phần so sánh có giá trị xuống dưới màn hình.</p>
+<p>Đây là lỗi <strong>kiến trúc thông tin</strong> (cái gì là hero, cái gì lặp lại, tab nào thuộc về đâu), không phải lỗi mỹ thuật. Sửa bằng cách bỏ tầng và gộp khối, không bằng thêm hiệu ứng.</p>
+<hr />
+<h2 id="2-bằng-chứng-đo-được">2. Bằng chứng đo được</h2>
+<p>Đo bằng chromium headless trên dev server (<code>--window-size</code>), ba kích thước <strong>1680×1050</strong>, <strong>1280×720</strong>, <strong>430×932</strong>; số liệu DOM lấy từ <code>--dump-dom</code> ở 1680.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th>Hiện tượng</th><th>Bằng chứng (đo được)</th><th>Nơi phát sinh</th></tr></thead><tbody><tr><td>1</td><td>Hai hàng tab trên một trang</td><td>CommandBar rendered 3 mục (MT5 · Journal · Shadow); trong trang MT5 còn 6 tab con (Overview · Positions 0 · History 64 · Rules · Calendar · MCP &amp; Telegram Alerts) → <strong>9 đích đến / 1 route</strong></td><td><code>components/shell/command-bar.tsx:48</code>, <code>components/mt5/mt5-dashboard.tsx:166</code></td></tr><tr><td>2</td><td>Số lớn trước dữ liệu</td><td>Tab mặc định: <strong>9</strong> phần tử <code>text-xl…5xl</code> chứa số, tất cả nằm trên biểu đồ đầu tiên (4 thẻ tài khoản + 4 thẻ hiệu suất + profit factor)</td><td><code>account-summary-cards.tsx</code>, <code>trading-overview-card.tsx</code></td></tr><tr><td>3</td><td>Một con số, tám lần</td><td><code>$450.42</code> render <strong>8 lần</strong> trên cùng màn hình; <code>$10,450.42</code> <strong>3 lần</strong> — vì khi không có vị thế <code>freeMargin == equity</code>, cả hai thẻ in cùng một giá trị</td><td><code>account-summary-cards.tsx:59-92</code></td></tr><tr><td>4</td><td>Số vô nghĩa vẫn được tô màu</td><td><code>MARGIN LEVEL 9,999.0%</code> + badge <code>SAFE</code> + thanh tiến trình đầy 100% khi <code>margin = 0</code> (chia cho 0 → hiển thị trần giá trị)</td><td><code>account-summary-cards.tsx:52-66</code></td></tr><tr><td>5</td><td>Biểu đồ chính ngoài màn hình</td><td>1280×720: biểu đồ <code>Weekly Trade Distribution</code> bắt đầu ở ~y=553, biểu đồ <code>Daily Net Cumulative P&amp;L</code> ở ~y=900 → <strong>phải cuộn ~190 px</strong> mới thấy xu hướng vốn</td><td><code>trading-overview-card.tsx:852</code></td></tr><tr><td>6</td><td>Nội dung dưới màn hình không có chỉ báo</td><td><code>main</code> của <code>/portfolio</code> là <code>overflow-y-auto</code> (không cắt cụt như <code>/macro</code>) nhưng không có gradient/“còn N mục”; người dùng không biết còn 3 khối nữa phía dưới</td><td><code>components/shell/desk-shell.tsx:182</code></td></tr><tr><td>7</td><td>Journal dùng thẻ cho dữ liệu dạng bảng</td><td><strong>64</strong> <code>data-trade-card</code> render cùng lúc (không virtualize), lưới 3 cột; <code>XAUUSD</code> lặp <strong>64 lần</strong>; dòng “Inspect M30 chart &amp; reflections” lặp <strong>64 lần</strong></td><td><code>trade-journal-page.tsx:715</code></td></tr><tr><td>8</td><td>Bức tường bộ lọc</td><td>6 <code>Select</code> (time · outcome · direction · symbol · tag · category) + 2 hàng chip + ô search + toggle view = <strong>10 control</strong> trước danh sách</td><td><code>trade-journal-page.tsx:92-101,600-700</code></td></tr><tr><td>9</td><td>Shadow: evidence-free nhưng cùng trọng số</td><td>4 thẻ bias hiển thị <code>HEALTHY · 0 trades</code> cạnh nhau, cùng kích thước với bias có dữ liệu; bảng so sánh <strong>64 dòng</strong> nằm cuối trang với <strong>51</strong> ô <code>$0.00</code></td><td><code>shadow-audit-dashboard.tsx</code>, <code>shadow-trade-inspection-dialog.tsx</code></td></tr><tr><td>10</td><td>Biểu đồ chiếm chỗ không tương xứng</td><td><code>aspectRatio={4.2}</code> ở vùng rộng ~1600 px ⇒ cao ~380 px cho hai đường gần trùng nhau (actual 450 / shadow 637)</td><td><code>shadow-audit-dashboard.tsx:460</code></td></tr><tr><td>11</td><td>Thang chữ tự phát</td><td><strong>333</strong> chỗ <code>text-[Npx]</code> viết tay trong 28 file portfolio; <strong>319</strong> chỗ ≤ 11 px; <strong>6</strong> cỡ rời (9 · 9.5 · 10 · 11 · 12 · 13); nhỏ nhất <strong>9 px</strong></td><td>toàn bộ <code>components/mt5/</code>, <code>components/portfolio/</code></td></tr><tr><td>12</td><td>Mobile: một màn hình, một lệnh</td><td>430×932 · Journal: 5 thẻ KPI chiếm <strong>~520/932 px</strong> trước danh sách, kết quả là chỉ <strong>1 thẻ lệnh</strong> hiện ra</td><td><code>trade-journal-page.tsx:415</code></td></tr><tr><td>13</td><td>Mobile: nhãn bị cắt</td><td>430 px · MT5: thẻ thứ tư cắt thành “MARGIN LEV…”, tab con phải cuộn ngang (<code>overflow-x-auto</code> giấu scrollbar)</td><td><code>account-summary-cards.tsx</code>, <code>mt5-dashboard.tsx:165</code></td></tr><tr><td>14</td><td>Trọng lượng code của 3 surface</td><td>7.588 dòng TSX: <code>trading-overview-card</code> 2.160 · <code>risk-guard-card</code> 1.553 · <code>shadow-trade-inspection-dialog</code> 1.040 · <code>shadow-audit-dashboard</code> 856 · <code>trade-journal-page</code> 964</td><td><code>components/mt5/</code>, <code>components/portfolio/</code></td></tr></tbody></table></div>
+<h3 id="ngân-sách-chiều-cao">Ngân sách chiều cao</h3>
+<pre class="code" data-lang="text"><code>720 px viewport
+-  36 px  CommandBar (pointer-fine)
+-  24 px  StatusBar
+-   8 px  main padding (p-1)
+= 652 px cho /portfolio   (không khoá zero-scroll → phần dư chỉ nằm dưới fold)
+
+Tab mặc định tại 1680×1050:
+   96 px  AccountSummaryCards (4 thẻ)      ← 4 số lớn
+   48 px  Sub-nav 6 tab                     ← tầng thứ 2
+  112 px  RiskGuardSummaryBar (GOAT)        ← 6 số trung
+  118 px  4 thẻ hiệu suất                   ← 4 số lớn
+  300 px  Weekly Distribution + 4 session   ← biểu đồ phụ chiếm chỗ của biểu đồ chính
+  ~400 px Daily Net Cumulative P&amp;L          ← biểu đồ DUY NHẤT đáng nhìn, nằm cuối</code></pre>
+<p>Không khối nào bị cắt, nhưng <strong>thứ tự dọc đang xếp ngược với giá trị thông tin</strong>: phần đắt nhất (đường vốn, khoảng cách tới giới hạn quỹ) nằm sau phần rẻ nhất (số dư, margin level).</p>
+<hr />
+<h2 id="3-bảy-lỗi-gốc">3. Bảy lỗi gốc</h2>
+<h3 id="31-không-có-một-tài-khoản-chỉ-có-ba-bản-sao">3.1 Không có “một tài khoản”, chỉ có ba bản sao</h3>
+<p>Ba tab đều mở đầu bằng “tài khoản của bạn đang thế nào” theo ba cách khác nhau: <code>Kpi</code> (MT5), <code>BentoStatCard</code> (Journal), <code>&lt;div class=&quot;glass-surface&quot;&gt;</code> (Shadow). Không có khối nào là nguồn sự thật duy nhất, nên không khối nào có thể bị xoá mà không mất thông tin.</p>
+<h3 id="32-không-phân-biệt-dữ-liệu-quyết-định-với-dữ-liệu-tham-khảo">3.2 Không phân biệt “dữ liệu quyết định” với “dữ liệu tham khảo”</h3>
+<p>Với một prop trader, ba con số quyết định là: <strong>còn bao nhiêu buffer ngày</strong>, <strong>còn bao nhiêu buffer tổng</strong>, <strong>còn bao xa tới target</strong>. Hiện chúng nằm ở hàng thứ ba, cùng cỡ chữ với “Free margin”, “Margin level”, “Profit factor”, “Avg realized R:R” — những số chỉ để tham khảo.</p>
+<h3 id="33-số-dư-bị-in-hai-lần-vì-thiếu-trạng-thái-rỗng">3.3 Số dư bị in hai lần vì thiếu trạng thái rỗng</h3>
+<p><code>freeMargin == equity</code> khi không có vị thế, và component không có nhánh “không có vị thế ⇒ hiển thị khác đi”. Kết quả: hai thẻ lớn in cùng một số, một thẻ thứ ba in <code>9,999.0%</code>, và thanh tiến trình đầy 100% ở một thông số không tồn tại. Trạng thái rỗng (0 vị thế) hiện đang được vẽ như trạng thái hoàn hảo.</p>
+<h3 id="34-thẻ-là-định-dạng-mặc-định-cho-dữ-liệu-bảng">3.4 Thẻ là định dạng mặc định cho dữ liệu bảng</h3>
+<p>64 lệnh đều là XAUUSD, mỗi lệnh một thẻ 3 tầng (header / price journey / footer) để chở 5 thông tin. Thẻ chỉ thắng bảng khi mỗi bản ghi có ảnh, mô tả dài, hoặc nhiều hành động — không phải ở đây. Cái mất: so sánh theo cột (pips với pips, R với R), nhóm theo ngày, và mật độ (12 lệnh/màn hình thay vì ~28).</p>
+<h3 id="35-bộ-lọc-phình-vì-mỗi-chiều-dữ-liệu-được-cấp-một-control">3.5 Bộ lọc phình vì mỗi chiều dữ liệu được cấp một control</h3>
+<p>6 chiều lọc cùng hiển thị. Nhưng với một tài khoản chỉ có một symbol và 3 tháng dữ liệu, hai chiều (symbol, tag) gần như luôn ở giá trị mặc định — chúng chiếm chỗ thường trực để phục vụ thiểu số.</p>
+<h3 id="36-phân-tích-hành-vi-đặt-sai-thứ-tự">3.6 Phân tích hành vi đặt sai thứ tự</h3>
+<p>Shadow kể câu chuyện đúng nhưng ngược: KPI → biểu đồ hai đường gần trùng → 4 thẻ bias (3 thẻ rỗng) → công thức hành vi → <strong>cuối cùng</strong> mới tới bảng “lệnh nào lệch bao nhiêu”. Câu hỏi thật của người dùng là “tôi đã bóp lệnh nào”, và nó nằm ở dòng thứ 65.</p>
+<h3 id="37-thang-chữ-không-có-hệ">3.7 Thang chữ không có hệ</h3>
+<p>6 cỡ rời rạc, 319/333 chỗ ≤ 11 px, sàn 9 px. Chữ số tabular (giá, pip, $) ở 9 px trên màn 1440p gần như không đọc được; trên mobile thì hoàn toàn vô nghĩa. Đây là hệ quả của việc mỗi khối tự chọn cỡ để “vừa khung”, thay vì khung co theo thang.</p>
+<hr />
+<h2 id="4-nguyên-tắc-một-trục-tài-khoản-ba-lớp-sâu">4. Nguyên tắc: một trục tài khoản, ba lớp sâu</h2>
+<ol>
+<li><strong>Một “Account Spine” duy nhất, dùng chung cho cả ba surface.</strong> Chỉ spine được nói: vốn, hôm nay, buffer rủi ro, kỷ luật. Không tab nào được dựng lại phần này. Một trạng thái, một nơi, một kiểu chữ.</li>
+<li><strong>Mỗi surface có đúng một hero.</strong> MT5 = đường vốn. Journal = danh sách lệnh nhóm theo ngày. Shadow = bảng lệnh lệch. Hero chiếm <strong>≥ 55% bề ngang</strong> và là khối đầu tiên sau spine.</li>
+<li><strong>Trần 6 số lớn / màn hình, và không số nào lặp.</strong> Một giá trị chỉ được in một lần; nếu nó cần xuất hiện ở ngữ cảnh khác thì in dạng tham chiếu nhỏ (△, “= equity”).</li>
+<li><strong>Không tab lồng tab.</strong> Một hàng segmented (CommandBar) + một thanh công cụ trong từng surface. Thứ hiện là tab thứ hai phải trở thành filter hoặc section.</li>
+<li><strong>Bảng cho dữ liệu bảng, thẻ cho mobile.</strong> ≥ 768 px dùng bảng có header nhóm ngày; &lt; 768 px dùng một cột thẻ gọn 2 dòng.</li>
+<li><strong>Trạng thái rỗng là một thiết kế, không phải số 0.</strong> Không vị thế ⇒ <code>—</code> + “không có rủi ro mở”, không phải <code>9,999%</code> + SAFE. Không đủ mẫu ⇒ “chưa đủ dữ liệu (0/5 lệnh)”, không phải <code>HEALTHY</code>.</li>
+</ol>
+<hr />
+<h2 id="5-ba-phương-án">5. Ba phương án</h2>
+<div class="tablewrap"><table><thead><tr><th></th><th>A. Xếp lại trong từng tab</th><th><strong>B. Spine + 3 lớp (khuyến nghị)</strong></th><th>C. Workspace đa cột</th></tr></thead><tbody><tr><td>Việc làm</td><td>Giữ 3 tab + 6 tab con, chỉ đổi thứ tự thẻ và bỏ thẻ trùng</td><td>Thêm 1 Account Spine dùng chung; gộp tab con; Journal thành bảng; Shadow đảo thứ tự</td><td>Bỏ tab, chia màn hình: danh sách lệnh bên trái, chi tiết bên phải (kiểu mail client)</td></tr><tr><td>Số tầng điều hướng</td><td>2</td><td>1 (+1 thanh công cụ)</td><td>0</td></tr><tr><td>Rủi ro</td><td>Thấp</td><td>Thấp–trung bình (đụng 5 file, không đụng API)</td><td>Cao (viết lại route + state)</td></tr><tr><td>Giải quyết lỗi #</td><td>2, 3, 5</td><td>1–14</td><td>1–14 nhưng đổi thói quen dùng</td></tr><tr><td>Công sức</td><td>~1 ngày</td><td>~3–4 ngày</td><td>~2 tuần</td></tr></tbody></table></div>
+<p><strong>Khuyến nghị B.</strong> Nó sửa được nguyên nhân (ba bản sao) chứ không chỉ sắp xếp lại triệu chứng, và không phải viết lại route — mọi tab hiện có vẫn tồn tại dưới dạng section/filter.</p>
+<hr />
+<h2 id="6-đặc-tả-phương-án-b">6. Đặc tả phương án B</h2>
+<h3 id="61-account-spine-khối-mới-dùng-chung">6.1 Account Spine (khối mới, dùng chung)</h3>
+<p>Cao <strong>88 px</strong> desktop / <strong>64 px</strong> mobile + 1 dòng phụ. Bốn ô, mỗi ô một số lớn:</p>
+<div class="tablewrap"><table><thead><tr><th>Ô</th><th>Số lớn</th><th>Dòng phụ</th><th>Nguồn</th></tr></thead><tbody><tr><td>Vốn</td><td><code>$10,450.42</code> (equity)</td><td><code>Bal $10,450.42 · #476790922 · 30d</code> + sparkline 30 ngày 64×20 px</td><td><code>account.equity</code>, <code>history</code></td></tr><tr><td>Hôm nay</td><td><code>+$0.00</code> (floating)</td><td><code>0 vị thế · realized hôm nay +$450.42</code></td><td><code>account</code>, <code>positions</code></td></tr><tr><td>Buffer quỹ</td><td><code>$1,450.42</code> (còn lại tới Max DD)</td><td>3 meter 4 px: Daily <code>0%</code> · Max <code>0%</code> · Target <code>56%</code></td><td><code>calculateRiskGuard</code></td></tr><tr><td>Kỷ luật</td><td><code>92</code></td><td><code>20 vi phạm · 64 lệnh</code></td><td>shadow report</td></tr></tbody></table></div>
+<p>Luật:</p>
+<ul>
+<li>Ô “Buffer quỹ” là ô duy nhất được dùng màu cảnh báo (<code>--warn</code> ở 60–80% dùng, <code>--bear</code> ở &gt; 80%). Ba ô còn lại chỉ <code>--bull</code>/<code>--bear</code> theo dấu P&amp;L.</li>
+<li>Khi <code>positions.length === 0</code>: ô “Hôm nay” in <code>phẳng</code> màu <code>--dim</code>, <strong>không</strong> in <code>$0.00</code> màu xanh.</li>
+<li>Khi <code>margin === 0</code>: margin level <strong>không được render ở đâu cả</strong> (không có ô nào cho nó). Nếu cần, nó là dòng phụ của ô Vốn: <code>margin 0 · free = equity</code>.</li>
+<li>Spine thay thế: <code>AccountSummaryCards</code> (4 thẻ), hàng KPI của <code>RiskGuardSummaryBar</code>, 5 thẻ KPI của Journal, 4 thẻ KPI của Shadow. Ba component đó <strong>không bị xoá</strong> — chúng được thu về một component <code>account-spine.tsx</code> và phần chi tiết chuyển vào tab Rules.</li>
+</ul>
+<h3 id="62-mt5-view">6.2 MT5 view</h3>
+<pre class="code" data-lang="text"><code>[ Spine 88px ]
+[ thanh công cụ: Overview · Positions 0 · History 64      LIVE·1s   refresh ]
+[ HERO: đường vốn tích luỹ (P&amp;L ngày)  — 62% ngang, ≥ 320px cao, range chips ]
+                                          [ rail 36%: Weekly dist (160px)
+                                            + 4 phiên (compact list) ]
+[ Hàng 3: 4 số phụ — Avg R:R · Win rate · PF · Avg win/loss   (một hàng, chữ 13px) ]</code></pre>
+<ul>
+<li>Bỏ hẳn tầng tab con thứ hai bằng cách: <code>positions</code>/<code>history</code> là hai <strong>section</strong> cuối trang (chỉ render khi có dữ liệu), <code>rules</code> giữ nguyên route nhưng mở bằng button trên spine, <code>calendar</code> chuyển sang Journal, <code>integrations</code> chuyển vào Settings sheet (đã có).</li>
+<li>Biểu đồ tuần + phiên không còn là hai khối ngang hàng với đường vốn: chúng là rail, cao tối đa 160 px.</li>
+<li>Trần số lớn ở view này: 4 (spine) + 0 (rail chỉ chữ) + 4 số phụ cỡ 13 px = <strong>4 số lớn</strong>. Hiện tại: 8.</li>
+</ul>
+<h3 id="63-journal">6.3 Journal</h3>
+<pre class="code" data-lang="text"><code>[ Spine ]
+[ toolbar: [Tất cả 64][Đã đóng 64][Đang mở 0]   search   [Thời gian][Kết quả]   ⋯ Lọc thêm ]
+[ BẢNG, nhóm theo ngày ]
+  ▸ T5 13/11 · 6 lệnh · +$118.20 · luỹ kế +$458.46
+    03:58  SELL 0.04  3898.98 → 3888.11    +108.7 pip   +$43.48   +1.6R
+  ▸ T5 13/11 · ...</code></pre>
+<ul>
+<li>Cột mặc định <strong>5 + 1</strong>: giờ · chiều/lot · vào → ra · pip · $ · R, cộng cột <code>tag</code> chỉ render khi lệnh có tag. <code>symbol</code> chỉ hiện khi filter = &quot;tất cả symbol&quot; (hiện tại 100% XAUUSD ⇒ cột bị ẩn, không phải lặp 64 lần).</li>
+<li>Header nhóm ngày là một hàng dính (<code>sticky top-0</code>), in tổng ngày + luỹ kế tới ngày đó. Đây là thứ thay cho biểu đồ trong trang.</li>
+<li>Click hàng → <code>ShadowTradeInspectionDialog</code> hiện có (không đổi hành vi).</li>
+<li>Bộ lọc: search + 3 chip (thời gian · kết quả · symbol) + <code>⋯</code> mở 3 select còn lại. 10 control → 5.</li>
+<li>Mobile: một cột thẻ 2 dòng (giờ · chiều/lot · pip · $), không có dòng “Inspect M30 chart &amp; reflections” (nó là hành động của dialog).</li>
+<li>View toggle <code>cards | table</code> giữ nguyên nhưng mặc định <code>table</code> ở ≥ 768 px, <code>cards</code> ở dưới.</li>
+</ul>
+<h3 id="64-shadow-biases">6.4 Shadow &amp; Biases</h3>
+<pre class="code" data-lang="text"><code>[ Spine ]
+[ HERO: &quot;Lệnh nào lệch bao nhiêu&quot; — bảng xếp theo |Δ$|, top 10 + &quot;xem tất cả 64&quot; ]
+[ rail: đường vốn actual vs shadow (160px, không aspectRatio) + 4 chỉ số bias ]
+[ Xếp hạng bias theo $ thiệt hại: 1. Revenge 7 hit −$0 → 2. … ]
+[ Toa thuốc: 1 hành động, 1 dòng ]</code></pre>
+<ul>
+<li>Bảng so sánh lên đầu, xếp theo <code>|Δ$|</code> giảm dần — trả lời đúng câu hỏi người dùng hỏi.</li>
+<li>Biểu đồ: bỏ <code>aspectRatio</code>, đặt <code>h-40</code>; hai đường chỉ để xác nhận hình dạng.</li>
+<li>4 thẻ bias → <strong>một danh sách xếp hạng</strong> theo <code>tần suất × |Δ$|</code>; bias không có mẫu hiển thị dòng mờ “chưa đủ dữ liệu (0/5)” ở cuối, không phải thẻ HEALTHY cỡ bằng thẻ có dữ liệu.</li>
+<li>&quot;Toa thuốc hành vi&quot; giữ nguyên nội dung, chỉ rút còn 1 hành động ưu tiên (hiện đang có nút &quot;Xem chi tiết&quot; mở danh sách).</li>
+</ul>
+<h3 id="65-mobile-430-px">6.5 Mobile (430 px)</h3>
+<ul>
+<li>Spine gập thành <strong>2 ô</strong>: Vốn + Buffer quỹ (2 thứ duy nhất không thể cuộn qua). Ô &quot;Hôm nay&quot; và &quot;Kỷ luật&quot; chuyển vào dòng phụ.</li>
+<li>Thanh công cụ thành 2 chip cuộn được (không phải 6 chip + 3 nút).</li>
+<li>Journal: thẻ 2 dòng như 6.3. Shadow: hero là bảng (cột thu về 3: giờ · Δ$ · lý do).</li>
+<li>Không khối nào được rộng hơn 430 px: <code>min-w-0</code> + <code>truncate</code> ở mọi header; hiện <code>MARGIN LEV…</code> là bằng chứng thiếu.</li>
+</ul>
+<h3 id="66-trạng-thái-rỗng-suy-biến-bảng-bắt-buộc">6.6 Trạng thái rỗng / suy biến (bảng bắt buộc)</h3>
+<div class="tablewrap"><table><thead><tr><th>Trường hợp</th><th>Hiện tại</th><th>Phải là</th></tr></thead><tbody><tr><td>0 vị thế</td><td><code>MARGIN LEVEL 9,999.0%</code> + <code>SAFE</code> + thanh 100%</td><td>Ô không tồn tại; spine ghi <code>phẳng · 0 vị thế</code></td></tr><tr><td><code>freeMargin == equity</code></td><td>Hai thẻ in <code>$10,450.42</code></td><td>Một số; thẻ kia thành dòng phụ <code>free = equity</code></td></tr><tr><td>Bias có 0 mẫu</td><td>Thẻ <code>HEALTHY · 0 trades</code></td><td>Dòng mờ <code>chưa đủ dữ liệu (0/5)</code></td></tr><tr><td>Session 0 lệnh</td><td>4 thẻ phiên, 2 thẻ toàn <code>0 trades / 0% win</code></td><td>Một dòng <code>Chưa có lệnh ở Asia/Outside tuần này</code></td></tr><tr><td>Journal chưa lọc gì</td><td>64 thẻ</td><td>64 hàng bảng + header ngày</td></tr><tr><td>Mất kết nối MT5</td><td>Vẫn vẽ số mock</td><td><code>demo</code> watermark trên spine (đã có <code>MOCK_DEMO_ACCOUNT</code>)</td></tr></tbody></table></div>
+<h3 id="67-thang-chữ-màu">6.7 Thang chữ &amp; màu</h3>
+<ul>
+<li>Thang mới (4 bậc, thay 6 cỡ hiện tại): label <code>11 px / 0.06em uppercase</code>, số lớn <code>26 px</code> (spine) hoặc <code>20 px</code> (hero), số bảng <code>13 px</code> mono, phụ <code>11 px</code>. Sàn tuyệt đối <strong>11 px</strong> — không còn 9 hoặc 9.5.</li>
+<li>Quy ước màu (giữ nguyên token, bỏ cách dùng trang trí): <code>--bull</code>/<code>--bear</code> chỉ cho P&amp;L và pip; <code>--primary</code> chỉ cho trạng thái được chọn; <code>--warn</code> cho 60–80% buffer; <code>--bear</code> cho &gt; 80%; <code>--info</code> chỉ cho đường shadow. Bỏ <code>text-cyan-400</code>/<code>text-amber-400</code>/<code>text-emerald-400</code> viết tay trong menu Export và thẻ bias (3 chỗ).</li>
+<li>Theme <strong>đóng băng</strong>: <code>git diff --stat app/globals.css</code> phải rỗng trong mọi commit của đợt này.</li>
+</ul>
+<hr />
+<h2 id="7-bảng-di-trú-khối">7. Bảng di trú khối</h2>
+<div class="tablewrap"><table><thead><tr><th>Khối hiện tại</th><th>Nhà mới</th><th>Ghi chú</th></tr></thead><tbody><tr><td><code>AccountSummaryCards</code> (4 thẻ)</td><td>Account Spine, ô 1 + dòng phụ</td><td>Xoá <code>Margin level</code> khỏi màn hình chính</td></tr><tr><td><code>RiskGuardSummaryBar</code> (GOAT strip)</td><td>Account Spine, ô 3 + tab Rules</td><td>Meter 4 px thay cho 6 dòng chữ</td></tr><tr><td>5 thẻ KPI của <code>TradeJournalPage</code></td><td>Account Spine (giá trị trùng) + toolbar Journal</td><td>Không còn KPI riêng cho Journal</td></tr><tr><td>4 thẻ KPI của <code>ShadowAuditDashboard</code></td><td>Account Spine (kỷ luật) + hero Shadow</td><td><code>Delta P&amp;L</code> = cột Δ của bảng</td></tr><tr><td>Tabs <code>Positions</code> / <code>History</code></td><td>Section cuối trang MT5</td><td>Chỉ render khi có dữ liệu</td></tr><tr><td>Tab <code>Calendar</code></td><td>Filter &quot;Theo ngày&quot; của Journal + header nhóm</td><td>Không mất tính năng lịch tháng</td></tr><tr><td>Tab <code>MCP &amp; Telegram Alerts</code></td><td>Settings sheet → tab Integrations</td><td>Không mất cấu hình</td></tr><tr><td>Tab <code>Rules</code></td><td>Giữ, mở từ button trên spine</td><td>Nội dung <code>RiskGuardCard</code> không đổi</td></tr><tr><td><code>Weekly Trade Distribution</code></td><td>Rail phải, 160 px</td><td></td></tr><tr><td>Session cards (London/NY/…)</td><td>Rail phải, danh sách 4 dòng</td><td>Bỏ thẻ, giữ số</td></tr><tr><td><code>Daily Net Cumulative P&amp;L</code></td><td>HERO 62% ngang</td><td>Thêm range chips ở header</td></tr><tr><td>Bảng so sánh Shadow (64 dòng)</td><td>HERO của Shadow, top 10</td><td>Sắp theo \</td><td>Δ$\</td><td></td></tr><tr><td>4 thẻ bias</td><td>Danh sách xếp hạng theo $ thiệt hại</td><td></td></tr></tbody></table></div>
+<hr />
+<h2 id="8-lộ-trình-3-đợt-commit-theo-nhóm">8. Lộ trình (3 đợt, commit theo nhóm)</h2>
+<p><strong>P0 — bỏ lặp, không đổi kiến trúc</strong> (~1 ngày)</p>
+<ol>
+<li><code>feat(portfolio): account-spine dùng chung cho 3 surface</code> — component mới + thay 3 hàng KPI ở 3 nơi.</li>
+<li><code>fix(portfolio): bỏ số trùng và trạng thái rỗng</code> — margin level khi <code>margin=0</code>, <code>free=equity</code>, floating <code>$0.00</code> → <code>phẳng</code>, bias 0 mẫu, session 0 lệnh.</li>
+<li><code>refactor(portfolio): bỏ 4 thẻ KPI trùng trong Journal và Shadow</code>.</li>
+</ol>
+<p><strong>P1 — hero đúng chỗ</strong> (~2 ngày)</p>
+<ol>
+<li><code>refactor(mt5): đường vốn thành hero, weekly/session về rail</code> — tách <code>trading-overview-card</code> (2.160 dòng) thành 4 khối: <code>equity-hero</code>, <code>weekly-dist</code>, <code>session-list</code>, <code>perf-row</code>.</li>
+<li><code>feat(journal): bảng nhóm theo ngày thay lưới thẻ</code> — sticky day header, 5 cột, mobile 2 dòng.</li>
+<li><code>refactor(journal): 10 control lọc → 5</code> + <code>feat(shadow): bảng lệch lên hero, bias xếp hạng theo $</code>.</li>
+</ol>
+<p><strong>P2 — hợp nhất điều hướng + mobile</strong> (~1 ngày)</p>
+<ol>
+<li><code>refactor(mt5): 6 tab con → 1 thanh công cụ + section</code> (giữ alias <code>?subtab=</code> để link cũ không chết).</li>
+<li><code>feat(portfolio): layout mobile 2 ô + bảng 3 cột</code>.</li>
+<li><code>chore(portfolio): thang chữ 4 bậc, bỏ 9/9.5 px, bỏ màu accent viết tay</code>.</li>
+</ol>
+<p>Mỗi commit chạy <code>bun run typecheck</code> + <code>bun run build</code>; không commit nào được chạm <code>app/globals.css</code>.</p>
+<hr />
+<h2 id="9-checklist-nghiệm-thu">9. Checklist nghiệm thu</h2>
+<p>Đo lại bằng <code>chromium --headless=new --window-size=…--dump-dom</code> sau từng đợt:</p>
+<ul class="checklist">
+<li class="todo">Số phần tử <code>text-xl…5xl</code> chứa số ở tab mặc định: <strong>≤ 6</strong> (hiện 9).</li>
+<li class="todo"><code>$450.42</code> xuất hiện <strong>≤ 2 lần</strong> trên một màn hình 1680×1050 (hiện 8); <code>$10,450.42</code> <strong>1 lần</strong> (hiện 3).</li>
+<li class="todo">Không còn chuỗi <code>9,999</code> trong DOM khi <code>margin = 0</code>.</li>
+<li class="todo">Biểu đồ đường vốn bắt đầu ở <strong>y ≤ 320 px</strong> tại 1280×720 (hiện ~900).</li>
+<li class="todo">Journal: <code>data-trade-card</code> = 0 ở ≥ 768 px; số hàng <code>tr</code> ≥ 20 trong viewport đầu.</li>
+<li class="todo">Journal: chữ <code>XAUUSD</code> xuất hiện <strong>0 lần</strong> trong danh sách khi filter symbol = tất cả + chỉ 1 symbol có dữ liệu.</li>
+<li class="todo">Shadow: bảng so sánh nằm <strong>trước</strong> biểu đồ trong DOM.</li>
+<li class="todo">Số control lọc ở Journal: <strong>≤ 5</strong> (hiện 10).</li>
+<li class="todo"><code>text-[Npx]</code> với N &lt; 11 trong 28 file portfolio: <strong>0</strong> (hiện 319).</li>
+<li class="todo">430×932: <code>document.scrollWidth &lt;= 430</code> ở cả ba surface; không nhãn nào bị cắt còn “…” giữa từ.</li>
+<li class="todo"><code>git diff --stat app/globals.css</code> rỗng.</li>
+<li class="todo"><code>bun run typecheck</code> và <code>bun run build</code> xanh; <code>?tab=backtest|shadow|journal|quant</code> cũ vẫn mở đúng surface.</li>
+</ul>
+<hr />
+<h2 id="10-không-đổi-rủi-ro">10. Không đổi / rủi ro</h2>
+<ul>
+<li><strong>Không đổi</strong> theme, route, API, cấu trúc i18n, <code>ShadowTradeInspectionDialog</code> (1.040 dòng, đang dùng tốt), và toàn bộ math rủi ro (<code>calculateRiskGuard</code>).</li>
+<li><strong>Rủi ro chính:</strong> P1 tách <code>trading-overview-card.tsx</code> (2.160 dòng) dễ sinh regression ở tooltip/biểu đồ EvilCharts — làm từng khối, verify bằng screenshot trước/sau ở 3 kích thước, không tách một lần.</li>
+<li><strong>Rủi ro phụ:</strong> bỏ tab con <code>?subtab=</code> sẽ chết link bookmarked → giữ map alias như <code>portfolio-quant-page.tsx</code> đang làm với <code>?tab=quant</code>.</li>
+<li><strong>Không làm:</strong> không thêm palette, không thêm animation, không thêm chart mới. Đợt này chỉ bỏ, gộp và đổi thứ tự.</li>
+</ul>
+
+<section class="mockups">
+<h2 id="ban-dung-hinh">Bản dựng hình</h2>
+<p class="note">Dựng bằng HTML/CSS viết tay trong <code>scripts/build_portfolio_redesign_page.py</code>, dùng đúng token của <code>app/globals.css</code> (dark). Số liệu là mẫu lấy từ ảnh chụp worktree ngày 2026-11-14, không phải live.</p>
+
+<h3>1 · Tab mặc định — spine + đường vốn là hero</h3>
+<div class="screen">
+  <div class="stabs"><span class="crumb">/ Portfolio</span><span class="tab on">MT5 Live</span><span class="tab">Trade Journal</span><span class="tab">Shadow & Biases</span><span class="grow"></span>
+    <span class="chatpill">Chat</span><span class="iconbtn">⌘K</span></div>
+<div class="spine">
+  <div class="cell">
+    <div class="lbl">Vốn · equity</div>
+    <div class="val">$10,450.42 <b class="dim sm">30 ngày</b></div>
+    <div class="sub"><span>Bal $10,450.42 · #476790922</span><svg class="spark" viewBox="0 0 64 18" aria-hidden="true"><path d="M 2.0 16.0 L 7.0 14.7 L 12.0 13.7 L 17.0 14.0 L 22.0 12.0 L 27.0 10.7 L 32.0 11.0 L 37.0 8.7 L 42.0 7.3 L 47.0 6.0 L 52.0 4.0 L 57.0 4.7 L 62.0 2.0" /></svg></div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Hôm nay · floating</div>
+    <div class="val dim">phẳng</div>
+    <div class="sub">0 vị thế · realized +$450.42</div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Buffer quỹ</div>
+    <div class="val">$1,450.42 <b class="dim sm">còn lại</b></div>
+    <div class="meters">
+      <span class="mtxt">Daily</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
+      <span class="mtxt">Max</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
+      <span class="mtxt">Target</span><span class="meter"><i class="fill" style="width:56%"></i></span><span class="mtxt r">56%</span>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Kỷ luật</div>
+    <div class="val">92 <b class="dim sm">/100</b></div>
+    <div class="sub">20 vi phạm · 64 lệnh</div>
+  </div>
+</div>
+<div class="toolbar">
+  <span class="seg on">Overview</span><span class="seg">Positions <b>0</b></span>
+  <span class="seg">History <b>64</b></span><span class="seg">Rules</span>
+  <span class="grow"></span>
+  <span class="chip ok">LIVE · 1s</span><span class="chip">Refresh</span>
+</div>
+<div class="split">
+  <div class="card hero">
+    <header><h4>Đường vốn · P&amp;L tích luỹ theo ngày</h4>
+      <span class="grow"></span>
+      <span class="chip-sm">1D</span><span class="chip-sm">1W</span>
+      <span class="chip-sm on">1M</span><span class="chip-sm">All</span></header>
+    <svg class="eqcurve" viewBox="0 0 760 300" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M 6.0 294.0 L 30.9 278.0 L 55.9 258.0 L 80.8 266.0 L 105.7 242.0 L 130.7 230.0 L 155.6 238.0 L 180.5 210.0 L 205.5 190.0 L 230.4 198.0 L 255.3 174.0 L 280.3 178.0 L 305.2 162.0 L 330.1 174.0 L 355.1 150.0 L 380.0 130.0 L 404.9 138.0 L 429.9 114.0 L 454.8 122.0 L 479.7 102.0 L 504.7 86.0 L 529.6 94.0 L 554.5 70.0 L 579.5 50.0 L 604.4 58.0 L 629.3 38.0 L 654.3 54.0 L 679.2 30.0 L 704.1 14.0 L 729.1 22.0 L 754.0 6.0 L 754.0 300 L 6.0 300 Z" /><path class="line" d="M 6.0 294.0 L 30.9 278.0 L 55.9 258.0 L 80.8 266.0 L 105.7 242.0 L 130.7 230.0 L 155.6 238.0 L 180.5 210.0 L 205.5 190.0 L 230.4 198.0 L 255.3 174.0 L 280.3 178.0 L 305.2 162.0 L 330.1 174.0 L 355.1 150.0 L 380.0 130.0 L 404.9 138.0 L 429.9 114.0 L 454.8 122.0 L 479.7 102.0 L 504.7 86.0 L 529.6 94.0 L 554.5 70.0 L 579.5 50.0 L 604.4 58.0 L 629.3 38.0 L 654.3 54.0 L 679.2 30.0 L 704.1 14.0 L 729.1 22.0 L 754.0 6.0" /></svg>
+    <div class="herofoot">
+      <span>Peak <b>+$450.42</b></span><span>Trough <b class="neg">−$138.39</b></span>
+      <span>Expectancy <b>+$7.16/lệnh</b></span><span>Max DD <b class="neg">$450.42</b></span>
+    </div>
+  </div>
+  <div class="rail"><div class="card">
+  <header><h4>Weekly distribution</h4><span class="sub">25W · 39L</span></header>
+  <div class="wchart"><div class="wcol"><div class="wbars"><i class="win" style="height:36px"></i><i class="loss" style="height:12px"></i></div><span>T2</span></div><div class="wcol"><div class="wbars"><i class="win" style="height:24px"></i><i class="loss" style="height:36px"></i></div><span>T3</span></div><div class="wcol"><div class="wbars"><i class="win" style="height:48px"></i><i class="loss" style="height:24px"></i></div><span>T4</span></div><div class="wcol"><div class="wbars"><i class="win" style="height:72px"></i><i class="loss" style="height:12px"></i></div><span>T5</span></div><div class="wcol"><div class="wbars"><i class="win" style="height:36px"></i><i class="loss" style="height:48px"></i></div><span>T6</span></div><div class="wcol"><div class="wbars"><i class="win" style="height:0px"></i><i class="loss" style="height:0px"></i></div><span>T7</span></div></div>
+</div><div class="card"><header><h4>Phiên</h4><span class="sub">tuần này</span></header><div class="srow"><span class="sname">London</span><span class="stime">14:00–20:00</span><b class="pos">+1.49%</b><span class="smeta">18 lệnh · 39% win</span></div><div class="srow"><span class="sname">New York</span><span class="stime">20:00–05:00</span><b class="pos">+2.48%</b><span class="smeta">34 lệnh · 38% win</span></div><div class="srow"><span class="sname">Asia</span><span class="stime">07:00–13:00</span><b class="pos">+0.56%</b><span class="smeta">11 lệnh · 36% win</span></div><div class="srow"><span class="sname">Ngoài phiên</span><span class="stime">—</span><b class="dim">+0.03%</b><span class="smeta">1 lệnh · 0% win</span></div></div></div>
+</div>
+<div class="perfrow">
+  <span><em>Avg R:R</em><b>2.06R</b><i class="dim">target 2:1</i></span>
+  <span><em>Win rate</em><b>39.1%</b><i class="dim">25W / 39L</i></span>
+  <span><em>Profit factor</em><b>1.32</b><i class="dim">avg win $74.0</i></span>
+  <span><em>Cumulative</em><b>+1,082.7</b><i class="dim">pips</i></span>
+</div>
+</div>
+<p class="note">4 số lớn ở spine (thay 8 thẻ), đường vốn 62% ngang, weekly + phiên thu về rail 160 px, 4 số phụ một hàng chữ 13 px.</p>
+
+<h3>2 · Journal — bảng nhóm theo ngày</h3>
+<div class="screen">
+  <div class="stabs"><span class="crumb">/ Portfolio</span><span class="tab">MT5 Live</span><span class="tab on">Trade Journal</span><span class="tab">Shadow & Biases</span><span class="grow"></span>
+    <span class="chatpill">Chat</span><span class="iconbtn">⌘K</span></div>
+<div class="spine">
+  <div class="cell">
+    <div class="lbl">Vốn · equity</div>
+    <div class="val">$10,450.42 <b class="dim sm">30 ngày</b></div>
+    <div class="sub"><span>Bal $10,450.42 · #476790922</span><svg class="spark" viewBox="0 0 64 18" aria-hidden="true"><path d="M 2.0 16.0 L 7.0 14.7 L 12.0 13.7 L 17.0 14.0 L 22.0 12.0 L 27.0 10.7 L 32.0 11.0 L 37.0 8.7 L 42.0 7.3 L 47.0 6.0 L 52.0 4.0 L 57.0 4.7 L 62.0 2.0" /></svg></div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Hôm nay · floating</div>
+    <div class="val dim">phẳng</div>
+    <div class="sub">0 vị thế · realized +$450.42</div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Buffer quỹ</div>
+    <div class="val">$1,450.42 <b class="dim sm">còn lại</b></div>
+    <div class="meters">
+      <span class="mtxt">Daily</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
+      <span class="mtxt">Max</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
+      <span class="mtxt">Target</span><span class="meter"><i class="fill" style="width:56%"></i></span><span class="mtxt r">56%</span>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Kỷ luật</div>
+    <div class="val">92 <b class="dim sm">/100</b></div>
+    <div class="sub">20 vi phạm · 64 lệnh</div>
+  </div>
+</div>
+<div class="toolbar">
+  <span class="seg on">Tất cả 64</span><span class="seg">Đã đóng 64</span><span class="seg">Đang mở 0</span>
+  <span class="grow"></span>
+  <span class="search">⌕ ticket, giá, ghi chú…</span>
+  <span class="chip-sm on">30 ngày</span><span class="chip-sm">Kết quả</span>
+  <span class="chip-sm">XAUUSD.x</span><span class="chip-sm">⋯ Lọc thêm</span>
+  <span class="chip-sm">⇩</span>
+</div>
+<div class="card table">
+  <table>
+    <thead><tr><th>Giờ</th><th>Chiều · lot</th><th>Vào → Ra</th><th>Tag</th><th>Pip</th><th>P&amp;L</th><th>R</th></tr></thead>
+    <tbody><tr class="dayhead"><td colspan="7"><div class="dayhead-in"><span>T5 13/11 · 6 lệnh</span><span class="grow"></span><b class="pos">+$118.20</b><i>luỹ kế +$458.46</i></div></td></tr><tr class="w"><td class="mono">03:58</td><td class="mono">SELL 0.04</td><td class="mono dim">3898.98 → 3888.11</td><td><span class="tag">MF Zone</span></td><td class="mono pos">+108.7</td><td class="mono pos"><b>+$43.48</b></td><td class="mono dim">+1.6R</td></tr><tr class="l"><td class="mono">09:05</td><td class="mono">SELL 0.04</td><td class="mono dim">3900.15 → 3904.49</td><td><span class="tag">OB retest</span></td><td class="mono neg">−43.5</td><td class="mono neg"><b>−$34.48</b></td><td class="mono dim">−0.7R</td></tr><tr class="l"><td class="mono">09:25</td><td class="mono">SELL 0.04</td><td class="mono dim">3902.05 → 3905.45</td><td><span class="tag">KZ London</span></td><td class="mono neg">−34.0</td><td class="mono neg"><b>−$27.56</b></td><td class="mono dim">−0.6R</td></tr><tr class="l"><td class="mono">10:28</td><td class="mono">BUY 0.04</td><td class="mono dim">4049.71 → 4042.75</td><td></td><td class="mono neg">+60.6</td><td class="mono neg"><b>−$27.56</b></td><td class="mono dim">−0.6R</td></tr><tr class="w"><td class="mono">11:12</td><td class="mono">BUY 0.04</td><td class="mono dim">4117.05 → 4112.46</td><td><span class="tag">FVG</span></td><td class="mono pos">−45.9</td><td class="mono pos"><b>+$39.48</b></td><td class="mono dim">+0.9R</td></tr><tr class="w"><td class="mono">03:28</td><td class="mono">SELL 0.04</td><td class="mono dim">4125.08 → 4098.24</td><td><span class="tag">KZ NY</span></td><td class="mono pos">+268.4</td><td class="mono pos"><b>+$120.40</b></td><td class="mono dim">+3.1R</td></tr><tr class="dayhead"><td colspan="7"><div class="dayhead-in"><span>T4 12/11 · 5 lệnh</span><span class="grow"></span><b class="pos">+$96.60</b><i>luỹ kế +$340.26</i></div></td></tr><tr class="w"><td class="mono">04:02</td><td class="mono">SELL 0.04</td><td class="mono dim">4065.03 → 4056.27</td><td><span class="tag">MF Zone</span></td><td class="mono pos">+87.6</td><td class="mono pos"><b>+$33.10</b></td><td class="mono dim">+1.4R</td></tr><tr class="l"><td class="mono">08:40</td><td class="mono">BUY 0.04</td><td class="mono dim">4021.55 → 4018.02</td><td><span class="tag">OB retest</span></td><td class="mono neg">−35.3</td><td class="mono neg"><b>−$19.62</b></td><td class="mono dim">−0.5R</td></tr><tr class="w"><td class="mono">12:15</td><td class="mono">BUY 0.04</td><td class="mono dim">3988.40 → 4001.90</td><td><span class="tag">KZ London</span></td><td class="mono pos">+135.0</td><td class="mono pos"><b>+$54.00</b></td><td class="mono dim">+2.0R</td></tr><tr class="w"><td class="mono">15:31</td><td class="mono">SELL 0.04</td><td class="mono dim">3994.10 → 3980.55</td><td></td><td class="mono pos">+135.5</td><td class="mono pos"><b>+$54.20</b></td><td class="mono dim">+2.1R</td></tr><tr class="l"><td class="mono">18:02</td><td class="mono">SELL 0.04</td><td class="mono dim">3987.72 → 3996.44</td><td><span class="tag">FVG</span></td><td class="mono neg">−87.2</td><td class="mono neg"><b>−$25.08</b></td><td class="mono dim">−0.9R</td></tr></tbody>
+  </table>
+</div>
+</div>
+<p class="note">5 cột, header ngày dính kèm tổng ngày + luỹ kế; symbol biến mất khi chỉ có một symbol; 5 control lọc thay 10.</p>
+
+<h3>3 · Shadow — lệnh lệch lên hero</h3>
+<div class="screen">
+  <div class="stabs"><span class="crumb">/ Portfolio</span><span class="tab">MT5 Live</span><span class="tab">Trade Journal</span><span class="tab on">Shadow & Biases</span><span class="grow"></span>
+    <span class="chatpill">Chat</span><span class="iconbtn">⌘K</span></div>
+<div class="spine">
+  <div class="cell">
+    <div class="lbl">Vốn · equity</div>
+    <div class="val">$10,450.42 <b class="dim sm">30 ngày</b></div>
+    <div class="sub"><span>Bal $10,450.42 · #476790922</span><svg class="spark" viewBox="0 0 64 18" aria-hidden="true"><path d="M 2.0 16.0 L 7.0 14.7 L 12.0 13.7 L 17.0 14.0 L 22.0 12.0 L 27.0 10.7 L 32.0 11.0 L 37.0 8.7 L 42.0 7.3 L 47.0 6.0 L 52.0 4.0 L 57.0 4.7 L 62.0 2.0" /></svg></div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Hôm nay · floating</div>
+    <div class="val dim">phẳng</div>
+    <div class="sub">0 vị thế · realized +$450.42</div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Buffer quỹ</div>
+    <div class="val">$1,450.42 <b class="dim sm">còn lại</b></div>
+    <div class="meters">
+      <span class="mtxt">Daily</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
+      <span class="mtxt">Max</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
+      <span class="mtxt">Target</span><span class="meter"><i class="fill" style="width:56%"></i></span><span class="mtxt r">56%</span>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="lbl">Kỷ luật</div>
+    <div class="val">92 <b class="dim sm">/100</b></div>
+    <div class="sub">20 vi phạm · 64 lệnh</div>
+  </div>
+</div>
+<div class="toolbar">
+  <span class="seg on">Lệch nhiều nhất</span><span class="seg">Vi phạm</span>
+  <span class="seg">Early exit</span><span class="seg">Revenge</span>
+  <span class="grow"></span><span class="chip">Methodology</span>
+</div>
+<div class="split">
+  <div class="card hero">
+    <header><h4>Lệnh nào lệch bao nhiêu</h4>
+      <span class="sub">xếp theo |Δ$| · top 10 / 64</span>
+      <span class="grow"></span><span class="chip-sm">Xuất CSV</span></header>
+    <table class="deltas">
+      <thead><tr><th>Giờ</th><th>Lệnh</th><th>Δ$ vs shadow</th><th>Nguyên nhân</th></tr></thead>
+      <tbody><tr><td class="mono">03:28</td><td class="mono dim">SELL 0.04 4125.08→4098.24</td><td class="mono neg"><b>−$52.10</b></td><td>Chốt sớm 71% range<span class="sev severe">severe</span></td></tr><tr><td class="mono">10:28</td><td class="mono dim">BUY 0.04 4049.71→4042.75</td><td class="mono neg"><b>−$18.40</b></td><td>Vào lại sau lệnh thua 4′<span class="sev moderate">moderate</span></td></tr><tr><td class="mono">11:12</td><td class="mono dim">BUY 0.04 4117.05→4112.46</td><td class="mono pos"><b>+$12.90</b></td><td>Gồng lỗ quá SL kế hoạch<span class="sev moderate">moderate</span></td></tr><tr><td class="mono">15:31</td><td class="mono dim">SELL 0.04 3994.10→3980.55</td><td class="mono neg"><b>−$9.20</b></td><td>Chốt sớm 64% range<span class="sev low">low</span></td></tr></tbody>
+    </table>
+    <div class="herofoot"><span>Tổng lệch <b class="neg">−$186.77</b></span>
+      <span>Thực tế <b>+$450.42</b></span><span>Shadow <b>+$637.19</b></span></div>
+  </div>
+  <div class="rail">
+    <div class="card">
+      <header><h4>Vốn thực tế vs shadow</h4><span class="sub">64 lệnh</span></header>
+      <svg class="eqcurve" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M 6.0 114.0 L 28.2 96.9 L 50.3 105.5 L 72.5 79.9 L 94.6 88.4 L 116.8 68.5 L 138.9 77.1 L 161.1 51.5 L 183.2 60.0 L 205.4 34.4 L 227.5 45.8 L 249.7 20.2 L 271.8 28.7 L 294.0 6.0 L 294.0 120 L 6.0 120 Z" /><path class="line" d="M 6.0 114.0 L 28.2 96.9 L 50.3 105.5 L 72.5 79.9 L 94.6 88.4 L 116.8 68.5 L 138.9 77.1 L 161.1 51.5 L 183.2 60.0 L 205.4 34.4 L 227.5 45.8 L 249.7 20.2 L 271.8 28.7 L 294.0 6.0" /></svg>
+    </div>
+    <div class="card">
+      <header><h4>Xếp hạng bias theo $</h4></header>
+      <div class="rankrow"><b>1</b><span>Chốt lời sớm</span><i>−$61.30</i><em>3 hit</em></div>
+      <div class="rankrow"><b>2</b><span>Vào lại sau thua</span><i>−$18.40</i><em>7 hit</em></div>
+      <div class="rankrow"><b>3</b><span>Gồng lỗ</span><i>+$12.90</i><em>1 hit</em></div>
+      <div class="rankrow zero"><b>4</b><span>FOMO · Anchoring</span><i>chưa đủ dữ liệu</i><em>0/5</em></div>
+    </div>
+  </div>
+</div>
+</div>
+<p class="note">Bảng xếp theo |Δ$| trả lời “tôi đã bóp lệnh nào”; bias xếp hạng theo thiệt hại $; biểu đồ vốn chỉ còn 160 px để xác nhận hình dạng.</p>
+
+<h3>4 · Mobile 430 px</h3>
+<div class="screen phonewrap"><div class="phone">
+  <div class="phbar"><span class="crumb">/ Portfolio</span><span class="tab on">MT5</span><span class="tab">Journal</span><span class="tab">Shadow</span></div>
+  <div class="pspine">
+    <div><span class="lbl">Vốn</span><b>$10,450.42</b></div>
+    <div><span class="lbl">Buffer</span><b>$1,450.42</b></div>
+  </div>
+  <div class="psub">phẳng · 0 vị thế · kỷ luật 92 · Daily 0% · Max 0% · Target 56%</div>
+  <div class="pseg"><span class="seg on">Overview</span><span class="seg">Positions 0</span><span class="seg">History 64</span></div>
+  <div class="pcard">
+    <header><h4>Đường vốn</h4><span class="chip-sm on">1M</span></header>
+    <svg class="eqcurve" viewBox="0 0 380 150" preserveAspectRatio="none" aria-hidden="true">
+      <path class="area" d="M 4 150 L 4 130 L 40 120 L 80 126 L 120 96 L 160 70 L 200 82 L 240 46 L 280 34 L 330 20 L 376 8 L 376 150 Z" />
+      <path class="line" d="M 4 130 L 40 120 L 80 126 L 120 96 L 160 70 L 200 82 L 240 46 L 280 34 L 330 20 L 376 8" />
+    </svg>
+  </div>
+  <div class="pcard">
+    <header><h4>4 lệnh gần nhất</h4><span class="sub">xem tất cả</span></header>
+    <div class="prow"><span>03:58</span><b>SELL 0.04</b><i class="pos">+$43.48</i></div>
+    <div class="prow"><span>09:05</span><b>SELL 0.04</b><i class="neg">−$34.48</i></div>
+    <div class="prow"><span>09:25</span><b>SELL 0.04</b><i class="neg">−$27.56</i></div>
+    <div class="prow"><span>10:28</span><b>BUY 0.04</b><i class="neg">−$27.56</i></div>
+  </div>
+  <div class="pnav"><span>Terminal</span><span>Macro</span><span class="on">Portfolio</span><span>Playbook</span><span>AI</span></div>
+</div></div>
+<p class="note">Spine gập còn 2 ô (vốn + buffer), phần còn lại thành một dòng phụ; không nhãn nào bị cắt.</p>
+</section>
+
+  </main>
+</div>
+</body>
+</html>

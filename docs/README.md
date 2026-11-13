@@ -46,7 +46,9 @@ docs/trading-guide/
 ├── vest-markets-guide-2026.md       # Vest Markets: perp, cross margin, funding, Vest Capital
 ├── vest-markets-guide-2026.html     # Offline self-contained HTML
 ├── macro-redesign-2026.md           # /macro: 10 lỗi đo được, 5 luật, đặc tả 3 tab, checklist
-└── macro-redesign-2026.html         # Reading page + bản dựng hình (build_macro_redesign_page.py)
+├── macro-redesign-2026.html         # Reading page + bản dựng hình (build_macro_redesign_page.py)
+├── portfolio-redesign-2026.md       # /portfolio: 14 lỗi đo được, 6 luật, 3 phương án, đặc tả spine
+└── portfolio-redesign-2026.html     # Reading page + 4 bản dựng hình (build_portfolio_redesign_page.py)
 ```
 
 ---
@@ -67,6 +69,7 @@ docs/trading-guide/
 
 ### Design specs
 - **[Macro Redesign](./trading-guide/macro-redesign-2026.md)** — `/macro`: 10 lỗi đo được ở 1680×1050/1280×720/430×932, 5 luật bố cục, đặc tả từng tab, bảng di trú khối, checklist nghiệm thu. Bản HTML: [macro-redesign-2026.html](./trading-guide/macro-redesign-2026.html) — dựng bằng `scripts/build_macro_redesign_page.py`.
+- **[Portfolio Redesign](./trading-guide/portfolio-redesign-2026.md)** — `/portfolio`: 14 lỗi đo được (9 số lớn trước biểu đồ, `$450.42` in 8 lần, `9,999.0%` khi không có vị thế, 64 thẻ lệnh cùng lúc), 6 luật, 3 phương án, đặc tả Account Spine dùng chung + Journal dạng bảng + Shadow đảo thứ tự, lộ trình P0–P2, checklist nghiệm thu. Bản HTML: [portfolio-redesign-2026.html](./trading-guide/portfolio-redesign-2026.html) — dựng bằng `scripts/build_portfolio_redesign_page.py`.
 
 ### 3. Operations
 - **[Workflows](./3-operations/workflows.md)** — Pipelines A–O, MT5/Telegram checks, test commands, Top-Down format, anti-patterns, runtime limits.
