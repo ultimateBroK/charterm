@@ -24,6 +24,7 @@ export type DeskCorrelationResponse = {
     b: string;
     pearson: number | null;
     samples: number;
+    rolling?: number[];
   }>;
   alignedBars?: number;
   note: string;

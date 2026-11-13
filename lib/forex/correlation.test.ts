@@ -71,6 +71,8 @@ describe("computeCorrelationMatrix", () => {
     const eurgbp = m.pairs.find((p) => p.a === "EURUSD" && p.b === "GBPUSD");
     assert.ok(eurgbp);
     assert.ok(eurgbp!.pearson != null && eurgbp!.pearson > 0.9);
+    assert.ok(Array.isArray(eurgbp!.rolling) && eurgbp!.rolling!.length >= 3);
+    assert.ok(eurgbp!.rolling!.every((v) => v >= -1 && v <= 1));
   });
 
   it("errors on single series", () => {

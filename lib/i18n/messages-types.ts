@@ -460,6 +460,16 @@ export type Messages = {
     lookback: string;
     na: string;
     diagonal: string;
+    lookbackLabel: string;
+    newsCollision: string;
+    allAssets: string;
+    assetForex: string;
+    assetMetal: string;
+    assetIndex: string;
+    assetCommodity: string;
+    assetCrypto: string;
+    searchSymbol: string;
+    assetClassLabel: string;
   };
   calendar: {
     title: string;
@@ -519,6 +529,12 @@ export type Messages = {
     stale: string;
     pending: string;
     surprise: string;
+    sessionFilter: string;
+    sessionAll: string;
+    sessionAsia: string;
+    sessionLondon: string;
+    sessionNyAm: string;
+    sessionNyPm: string;
   };
   sessions: {
     title: string;
@@ -541,6 +557,20 @@ export type Messages = {
     dayMapDesc: string;
     footerNote: string;
     marketClosed: string;
+    macrosCard: string;
+    timeScrubber: string;
+    resetToLive: string;
+    outsideKillzone: string;
+    deskOpen: string;
+    newsClear: string;
+    noTier1Today: string;
+    newsHazardPrefix: string;
+    nextTier1Prefix: string;
+    tradingWindowsNow: string;
+    macroTrack: string;
+    nearbyNews: string;
+    offHours: string;
+    liveMinutes: string;
   };
   marketSchedule: {
     cardTitle: string;

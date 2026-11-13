@@ -6,6 +6,8 @@ export type CorrelationPair = {
   /** null when sample too small or zero variance (not the same as r=0) */
   pearson: number | null;
   samples: number;
+  /** Real rolling Pearson series across aligned return sub-windows (up to 12 points) */
+  rolling?: number[];
 };
 
 export type CorrelationMatrix = {
@@ -48,6 +50,29 @@ function pearson(x: number[], y: number[]): number | null {
   const den = Math.sqrt(dx * dy);
   if (den === 0) return null;
   return num / den;
+}
+
+function rollingPearsonSeries(
+  x: number[],
+  y: number[],
+  maxPoints = 12,
+): number[] | undefined {
+  const n = Math.min(x.length, y.length);
+  if (n < 18) return undefined;
+  const xs = x.slice(-n);
+  const ys = y.slice(-n);
+  const win = Math.max(6, Math.floor(n / 3));
+  const span = n - win;
+  if (span < 2) return undefined;
+
+  const points: number[] = [];
+  const count = Math.min(maxPoints, span + 1);
+  for (let k = 0; k < count; k++) {
+    const start = Math.round((k * span) / (count - 1));
+    const r = pearson(xs.slice(start, start + win), ys.slice(start, start + win));
+    if (r != null) points.push(Number(r.toFixed(3)));
+  }
+  return points.length >= 3 ? points : undefined;
 }
 
 /**
@@ -138,6 +163,7 @@ export function computeCorrelationMatrix(
       const r = pearson(returns[i]!, returns[j]!);
       const samples = Math.min(returns[i]!.length, returns[j]!.length);
       const val = r == null ? null : Number(r.toFixed(4));
+      const rolling = rollingPearsonSeries(returns[i]!, returns[j]!);
       matrix[i]![j] = val;
       matrix[j]![i] = val;
       pairs.push({
@@ -145,6 +171,7 @@ export function computeCorrelationMatrix(
         b: symbols[j]!,
         pearson: val,
         samples,
+        ...(rolling ? { rolling } : {}),
       });
     }
   }
