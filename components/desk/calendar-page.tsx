@@ -306,70 +306,68 @@ export function CalendarPage({
             isHighOnly={isHighOnly}
           />
 
-          <div
-            className={cn(
-              "glass-surface rounded-2xl px-3 py-2.5 sm:px-3.5",
-            )}
-          >
-            <CalendarFilterBar
-              scope={scope}
-              onSelectScope={setScope}
-              scopes={scopes}
-              source={source}
-              onSelectSource={handleSelectSource}
-              impacts={impacts}
-              onToggleImpact={toggleImpact}
-              currencies={currencies}
-              selected={ccySelected}
-              onToggleCurrency={toggleCcy}
-            />
-          </div>
+          <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="rounded-xl sm:rounded-2xl border border-border bg-card px-2.5 py-2 sm:px-3.5">
+              <CalendarFilterBar
+                scope={scope}
+                onSelectScope={setScope}
+                scopes={scopes}
+                source={source}
+                onSelectSource={handleSelectSource}
+                impacts={impacts}
+                onToggleImpact={toggleImpact}
+                currencies={currencies}
+                selected={ccySelected}
+                onToggleCurrency={toggleCcy}
+              />
+            </div>
 
-          {impactHeatmap.length >= 2 ? (
-            <section className="w-full max-w-lg rounded-2xl border border-border bg-card p-3">
-              <HeatmapChart
-                data={impactHeatmap}
-                rows={1}
-                layout="fill"
-                gap={6}
-                cornerRadius={6}
-                color="var(--warn)"
-                label={locale === "vi" ? "Mật độ tin tức theo ngày" : "News density by day"}
-                formatCellLabel={(cell) =>
-                  cell.date
-                    ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
-                    : null
-                }
-              >
-                <HeatmapChart.Header
-                  title={locale === "vi" ? "Lịch tác động" : "Impact calendar"}
-                  value={String(filtered.filter((event) => event.impact === "high").length)}
-                  caption={locale === "vi" ? "tin high trong bộ lọc" : "high-impact events in view"}
-                  legend
-                  lessLabel={locale === "vi" ? "Ít" : "Less"}
-                  moreLabel={locale === "vi" ? "Nhiều" : "More"}
-                />
-                <HeatmapChart.Cells />
-                <HeatmapChart.XAxis
-                  labels={impactHeatmap.map((column) => {
-                    const date = column.bins[0]?.date;
-                    if (!date) return "";
-                    const names = locale === "vi"
-                      ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
-                      : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                    return names[date.getDay()] ?? "";
-                  })}
-                />
-                <HeatmapChart.Tooltip
-                  formatLabel={(cell) =>
+            {impactHeatmap.length >= 2 ? (
+              <section className="rounded-xl sm:rounded-2xl border border-border bg-card px-2.5 py-1.5 sm:px-3 sm:py-2">
+                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+                  {locale === "vi" ? "Mật độ tin trong tuần" : "News density this week"}
+                </p>
+                <HeatmapChart
+                  data={impactHeatmap}
+                  rows={1}
+                  layout="fill"
+                  gap={6}
+                  cornerRadius={6}
+                  color="var(--warn)"
+                  label={locale === "vi" ? "Mật độ tin tức theo ngày" : "News density by day"}
+                  formatCellLabel={(cell) =>
                     cell.date
                       ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
-                      : ""
+                      : null
                   }
-                />
-              </HeatmapChart>
-            </section>
-          ) : null}
+                >
+                  <HeatmapChart.Cells />
+                  <HeatmapChart.XAxis
+                    labels={impactHeatmap.map((column) => {
+                      const date = column.bins[0]?.date;
+                      if (!date) return "";
+                      const names = locale === "vi"
+                        ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
+                        : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                      return names[date.getDay()] ?? "";
+                    })}
+                  />
+                  <HeatmapChart.Legend
+                    lessLabel={locale === "vi" ? "Ít" : "Less"}
+                    moreLabel={locale === "vi" ? "Nhiều" : "More"}
+                    swatchSize={8}
+                  />
+                  <HeatmapChart.Tooltip
+                    formatLabel={(cell) =>
+                      cell.date
+                        ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
+                        : ""
+                    }
+                  />
+                </HeatmapChart>
+              </section>
+            ) : null}
+          </div>
 
           <CalendarTimeline
             events={displayEvents}

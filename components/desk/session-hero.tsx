@@ -190,17 +190,18 @@ export function SessionHero({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12",
+        "grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-12",
         className,
       )}
     >
-      {/* Block A: Realtime Clock & Market Status (4 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-3 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-3.5 lg:col-span-4">
+      {/* Block A: Realtime Clock & Market Status (full width on <lg, 4 cols on lg) */}
+      <div className="col-span-2 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2.5 sm:p-3.5 lg:col-span-4">
         <div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              <ClockIcon className="size-3.5 text-primary" />
-              <span>{isVi ? "Thời Gian Thực & Thị Trường" : "Realtime Market Clock"}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <ClockIcon className="size-3.5 text-primary shrink-0" />
+              <span className="hidden sm:inline">{isVi ? "Thời Gian Thực & Thị Trường" : "Realtime Market Clock"}</span>
+              <span className="sm:hidden">{isVi ? "Đồng Hồ Phiên" : "Market Clock"}</span>
             </div>
             <Badge
               variant="outline"
@@ -221,12 +222,12 @@ export function SessionHero({ className }: { className?: string }) {
             </Badge>
           </div>
 
-          <div className="mt-2 flex items-baseline justify-between">
+          <div className="mt-1.5 sm:mt-2 flex items-baseline justify-between">
             <div>
-              <span className="font-mono text-2xl font-black tracking-tight text-foreground tabular-nums sm:text-3xl">
+              <span className="font-mono text-xl font-black tracking-tight text-foreground tabular-nums sm:text-3xl">
                 {pair.utc7}
               </span>
-              <span className="ml-2 font-mono text-xs font-bold text-primary">
+              <span className="ml-1.5 sm:ml-2 font-mono text-[11px] sm:text-xs font-bold text-primary">
                 {LABEL_UTC7}
               </span>
             </div>
@@ -241,11 +242,12 @@ export function SessionHero({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div className="mt-2 border-t border-border/30 pt-2">
-          <div className="flex items-center justify-between text-[11px]">
+        <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-border/30 pt-1.5 sm:pt-2 sm:block">
+          <div className="flex items-center justify-between gap-1.5 text-[11px]">
             <span className="text-muted-foreground flex items-center gap-1">
-              <GlobeIcon className="size-3 text-muted-foreground" />
-              {isVi ? "Phiên liên ngân hàng:" : "Active interbank:"}
+              <GlobeIcon className="size-3 text-muted-foreground shrink-0" />
+              <span className="hidden sm:inline">{isVi ? "Phiên liên ngân hàng:" : "Active interbank:"}</span>
+              <span className="sm:hidden">{isVi ? "Phiên:" : "Active:"}</span>
             </span>
             <span className="font-semibold text-foreground">
               {isClosedBool
@@ -260,34 +262,35 @@ export function SessionHero({ className }: { className?: string }) {
             </span>
           </div>
 
-          <div className="mt-0.5 text-[11px] font-mono text-muted-foreground/80">
+          <div className="sm:mt-0.5 text-[10.5px] sm:text-[11px] font-mono text-muted-foreground/80">
             {isClosedBool
               ? isVi
                 ? "Mở cửa lại lúc 04:00 Thứ 2 (UTC+7)"
                 : "Reopens Mon 04:00 UTC+7"
               : primaryRemaining != null
                 ? isVi
-                  ? `Đóng cửa phiên chính sau: ${formatDuration(primaryRemaining)}`
-                  : `Primary session closes in: ${formatDuration(primaryRemaining)}`
+                  ? `Đóng sau: ${formatDuration(primaryRemaining)}`
+                  : `Closes in: ${formatDuration(primaryRemaining)}`
                 : isVi
-                  ? "Thanh khoản liên ngân hàng ở mức cơ sở"
-                  : "Base liquidity baseline"}
+                  ? "Thanh khoản cơ sở"
+                  : "Base liquidity"}
           </div>
         </div>
       </div>
 
-      {/* Block B: ICT Smart Money & Killzone (5 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-3 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-3.5 lg:col-span-5">
+      {/* Block B: ICT Smart Money & Killzone (1 col on phone, 5 cols on lg) */}
+      <div className="col-span-1 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2 sm:p-3.5 lg:col-span-5">
         <div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              <ZapIcon className="size-3.5 text-warn" />
-              <span>{isVi ? "ICT Killzone & Silver Bullet" : "ICT Killzone & Silver Bullet"}</span>
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1 text-[10.5px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase min-w-0">
+              <ZapIcon className="size-3.5 text-warn shrink-0" />
+              <span className="truncate hidden sm:inline">ICT Killzone &amp; Silver Bullet</span>
+              <span className="truncate sm:hidden">Killzone</span>
             </div>
             <Badge
               variant="outline"
               className={cn(
-                "font-mono text-[10px] font-bold uppercase",
+                "font-mono text-[9.5px] sm:text-[10px] font-bold uppercase shrink-0",
                 activeKillzones.length > 0
                   ? "border-warn/40 bg-warn/10 text-warn"
                   : "border-border/50 bg-muted/20 text-muted-foreground",
@@ -301,61 +304,62 @@ export function SessionHero({ className }: { className?: string }) {
             </Badge>
           </div>
 
-          <div className="mt-1.5">
-            <h2 className="text-base font-black tracking-tight text-foreground sm:text-lg">
+          <div className="mt-1 sm:mt-1.5">
+            <h2 className="text-xs font-extrabold tracking-tight text-foreground sm:text-lg sm:font-black leading-snug">
               {activeKillzones.length > 0
                 ? activeKillzones.map((k) => k.label).join(" + ")
                 : isVi
-                  ? "Ngoài Khung Giờ Killzone"
-                  : "Outside Algorithmic Killzone"}
+                  ? "Ngoài Khung Killzone"
+                  : "Outside Killzone"}
             </h2>
-            <p className="mt-0.5 text-xs leading-snug text-muted-foreground line-clamp-2">
+            <p className="hidden sm:block mt-0.5 text-xs leading-snug text-muted-foreground line-clamp-2">
               {kzGuidance}
             </p>
           </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2 text-[11px]">
-          <div className="flex items-center gap-1.5 font-mono">
-            <TargetIcon className="size-3 text-info" />
-            <span className="font-semibold text-info">
+        <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-border/30 pt-1.5 sm:pt-2 text-[10.5px] sm:text-[11px]">
+          <div className="flex items-center gap-1 font-mono min-w-0">
+            <TargetIcon className="size-3 text-info shrink-0" />
+            <span className="font-semibold text-info truncate">
               {sbCountdown?.label ?? "Silver Bullet"}
             </span>
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground shrink-0">
               {sbCountdown?.status === "active"
                 ? isVi
-                  ? `(Còn ${sbCountdown.min}m)`
-                  : `(${sbCountdown.min}m left)`
+                  ? `(${sbCountdown.min}m)`
+                  : `(${sbCountdown.min}m)`
                 : sbCountdown?.min != null
                   ? isVi
-                    ? `(Sau ${sbCountdown.min}m)`
+                    ? `(${sbCountdown.min}m)`
                     : `(in ${sbCountdown.min}m)`
                   : ""}
             </span>
           </div>
-          <span className="font-mono text-[10px] text-muted-foreground/75">
+          <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/75">
             {isVi ? "America/New_York (AIO)" : "America/New_York ET"}
           </span>
         </div>
       </div>
 
-      {/* Block C: London - New York Overlap (3 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-3 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-3.5 lg:col-span-3">
+      {/* Block C: London - New York Overlap (1 col on phone, 3 cols on lg) */}
+      <div className="col-span-1 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2 sm:p-3.5 lg:col-span-3">
         <div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1 text-[10.5px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase min-w-0">
               <FlameIcon
                 className={cn(
-                  "size-3.5",
+                  "size-3.5 shrink-0",
                   overlapInfo.isActive ? "text-bull animate-pulse" : "text-muted-foreground",
                 )}
               />
-              <span>{isVi ? "Giao Thoa London - NY" : "London - NY Overlap"}</span>
+              <span className="truncate hidden sm:inline">{isVi ? "Giao Thoa London - NY" : "London - NY Overlap"}</span>
+              <span className="truncate sm:hidden">{isVi ? "LDN–NY" : "Overlap"}</span>
             </div>
             <Badge
               variant="outline"
               className={cn(
-                "font-mono text-[9px] font-bold uppercase",
+                "font-mono text-[9px] font-bold uppercase shrink-0",
                 overlapInfo.isActive
                   ? "border-bull/40 bg-bull/10 text-bull"
                   : "border-border/40 bg-muted/15 text-muted-foreground",
@@ -365,17 +369,17 @@ export function SessionHero({ className }: { className?: string }) {
             </Badge>
           </div>
 
-          <div className="mt-1.5">
-            <div className="font-mono text-sm font-black text-foreground sm:text-base">
+          <div className="mt-1 sm:mt-1.5">
+            <div className="font-mono text-xs font-extrabold text-foreground sm:text-base sm:font-black leading-snug">
               {overlapInfo.label}
             </div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
+            <div className="mt-0.5 text-[10.5px] sm:text-xs text-muted-foreground truncate">
               {overlapInfo.sub}
             </div>
           </div>
         </div>
 
-        <div className="mt-2 border-t border-border/30 pt-2">
+        <div className="hidden sm:block mt-2 border-t border-border/30 pt-2">
           <p className="text-[11px] leading-tight text-muted-foreground/85">
             {isVi
               ? "Vùng thanh khoản cao nhất 24h, spread tiệm cận 0 pip."

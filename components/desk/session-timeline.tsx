@@ -136,6 +136,18 @@ function HourAxis() {
 
 import { isMarketClosed } from "@/lib/forex/holiday-utils";
 
+const MOBILE_SHORT_LABELS: Record<string, string> = {
+  Sydney: "SYD",
+  Tokyo: "TYO",
+  London: "LDN",
+  "New York": "NY",
+  "Asian Range": "ASIA",
+  "London Open": "LDN",
+  "NY AM": "NY AM",
+  "London Close": "LDN CL",
+  "NY PM": "NY PM",
+};
+
 function Track({
   label,
   windows,
@@ -152,9 +164,11 @@ function Track({
   const nowPct = (minuteOfDay / (24 * 60)) * 100;
   const nowH = Math.floor(minuteOfDay / 60);
   const nowM = minuteOfDay % 60;
+  const needleTranslate =
+    nowPct < 8 ? "translate-x-0" : nowPct > 92 ? "-translate-x-full" : "-translate-x-1/2";
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
           {label}
@@ -167,7 +181,7 @@ function Track({
           <span className="text-muted-foreground">{LABEL_UTC}</span>
         </span>
       </div>
-      <div className="relative h-9 rounded-lg border border-border/50 bg-card/50 backdrop-blur-xs">
+      <div className="relative h-9 rounded-lg border border-border bg-background">
         {MINOR_HOURS.map((h) => {
           if (h === 0 || h === 24) return null;
           const major = h % 3 === 0;
@@ -185,6 +199,8 @@ function Track({
 
         {windows.map((w) => {
           const utcWin = toUtcClockWindow(w);
+          const cleanName = w.label.replace(" Killzone", "").replace(" Session", "");
+          const shortName = MOBILE_SHORT_LABELS[cleanName] ?? cleanName.slice(0, 4);
           const tooltip =
             w.tz === "America/New_York"
               ? `${w.label} (${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} ET · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7)`
@@ -195,7 +211,7 @@ function Track({
               key={`${w.id}-${i}`}
               title={tooltip}
               className={cn(
-                "absolute top-1.5 bottom-1.5 rounded-sm transition-all flex items-center justify-center px-1 overflow-hidden",
+                "absolute top-1.5 bottom-1.5 rounded-sm transition-all flex items-center justify-center px-0.5 sm:px-1 overflow-hidden",
                 kind === "session"
                   ? (SESSION_COLORS[w.id] ?? "bg-primary/40")
                   : KZ_COLOR,
@@ -206,8 +222,13 @@ function Track({
                 width: `${Math.max(seg.widthPct, 0.4)}%`,
               }}
             >
+              {seg.widthPct >= 8 ? (
+                <span className="sm:hidden truncate text-[8.5px] font-mono font-bold uppercase select-none opacity-90">
+                  {shortName}
+                </span>
+              ) : null}
               <span className="hidden sm:inline truncate text-[9px] font-mono font-bold uppercase select-none opacity-80">
-                {w.label.replace(" Killzone", "").replace(" Session", "")}
+                {cleanName}
               </span>
             </div>
           ));
@@ -219,7 +240,10 @@ function Track({
           style={{ left: `calc(${nowPct}% - 0.5px)` }}
         />
         <div
-          className="pointer-events-none absolute -top-2 z-20 -translate-x-1/2 rounded-md border border-primary/50 bg-primary px-1 py-0.5 text-[8px] font-mono font-bold leading-none text-primary-foreground shadow-xs"
+          className={cn(
+            "pointer-events-none absolute -top-2.5 z-20 rounded-md border border-primary/50 bg-primary px-1 py-0.5 text-[8px] font-mono font-bold leading-none text-primary-foreground shadow-xs",
+            needleTranslate,
+          )}
           style={{ left: `${nowPct}%` }}
         >
           {pad2(nowH)}:{pad2(nowM)}

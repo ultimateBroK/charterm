@@ -141,28 +141,29 @@ export function CorrelationPanel({
       data-slot="forex-correlation"
       data-variant={variant}
     >
-      {/* 4 Quantitative Insight Metric Cards */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 4 Quantitative Insight Metric Cards (2x2 on phones, 4 cols on lg) */}
+      <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4">
         {/* Card 1: Top Positive Correlation */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2.5 shadow-[var(--glass-hairline-specular)]">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-bull uppercase">
-              <ArrowUpRightIcon className="size-3" />
-              <span>{isVi ? "Thuận Mạnh Nhất (+r)" : "Strongest Positive (+r)"}</span>
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="flex items-center gap-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-bull uppercase min-w-0">
+              <ArrowUpRightIcon className="size-3 shrink-0" />
+              <span className="truncate hidden sm:inline">{isVi ? "Thuận Mạnh Nhất (+r)" : "Strongest Positive (+r)"}</span>
+              <span className="truncate sm:hidden">{isVi ? "Thuận (+r)" : "Top (+r)"}</span>
             </span>
-            <span className="rounded border border-bull/30 bg-bull/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-bull">
+            <span className="rounded border border-bull/30 bg-bull/15 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-bull shrink-0">
               +r
             </span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl sm:text-2xl font-black text-bull tabular-nums">
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+            <span className="font-mono text-lg sm:text-2xl font-black text-bull tabular-nums shrink-0">
               {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "—"}
             </span>
-            <span className="truncate text-xs font-bold text-foreground">
+            <span className="truncate text-[11px] sm:text-xs font-bold text-foreground">
               {topPos ? `${topPos.a} ↔ ${topPos.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {isVi
               ? "Biến động cùng chiều: mua cả 2 tăng gấp đôi rủi ro"
               : "Strong co-movement: doubles directional risk"}
@@ -170,25 +171,26 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 2: Top Negative Correlation */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2.5 shadow-[var(--glass-hairline-specular)]">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-bear uppercase">
-              <ArrowDownRightIcon className="size-3" />
-              <span>{isVi ? "Nghịch Mạnh Nhất (-r)" : "Strongest Inverse (-r)"}</span>
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="flex items-center gap-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-bear uppercase min-w-0">
+              <ArrowDownRightIcon className="size-3 shrink-0" />
+              <span className="truncate hidden sm:inline">{isVi ? "Nghịch Mạnh Nhất (-r)" : "Strongest Inverse (-r)"}</span>
+              <span className="truncate sm:hidden">{isVi ? "Nghịch (-r)" : "Top (-r)"}</span>
             </span>
-            <span className="rounded border border-bear/30 bg-bear/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-bear">
+            <span className="rounded border border-bear/30 bg-bear/15 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-bear shrink-0">
               -r
             </span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl sm:text-2xl font-black text-bear tabular-nums">
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+            <span className="font-mono text-lg sm:text-2xl font-black text-bear tabular-nums shrink-0">
               {topNeg?.pearson != null ? topNeg.pearson.toFixed(2) : "—"}
             </span>
-            <span className="truncate text-xs font-bold text-foreground">
+            <span className="truncate text-[11px] sm:text-xs font-bold text-foreground">
               {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {isVi
               ? "Phòng hộ tự nhiên: Mua A và Bán B là vị thế đồng pha"
               : "Natural hedge: Long A and Short B aligns risk"}
@@ -196,14 +198,14 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 3: Average Matrix Coupling */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-border/40 p-2.5 shadow-[var(--glass-hairline-specular)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-              {isVi ? "Mức Ghép Nối TB (|r|)" : "Mean Coupling (|r|)"}
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-border/40 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[9.5px] sm:text-[10px] font-bold tracking-wider text-muted-foreground uppercase truncate">
+              {isVi ? "Ghép Nối (|r|)" : "Mean |r|"}
             </span>
             <span
               className={cn(
-                "rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                "rounded border px-1 sm:px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold uppercase shrink-0",
                 avgAbsR >= 0.6
                   ? "border-warn/40 bg-warn/15 text-warn"
                   : "border-bull/40 bg-bull/15 text-bull",
@@ -211,51 +213,51 @@ export function CorrelationPanel({
             >
               {avgAbsR >= 0.6
                 ? isVi
-                  ? "Tập trung cao"
+                  ? "Tập trung"
                   : "High Risk"
                 : isVi
-                  ? "Phân tán tốt"
+                  ? "Phân tán"
                   : "Diversified"}
             </span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl sm:text-2xl font-black text-foreground tabular-nums">
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+            <span className="font-mono text-lg sm:text-2xl font-black text-foreground tabular-nums shrink-0">
               {avgAbsR.toFixed(2)}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[11px] sm:text-xs text-muted-foreground truncate">
               {avgAbsR >= 0.6
                 ? isVi
                   ? "Rủi ro tập trung"
-                  : "Concentration risk"
+                  : "Concentration"
                 : isVi
-                  ? "Danh mục phân tán"
-                  : "Good diversification"}
+                  ? "Danh mục tốt"
+                  : "Diversified"}
             </span>
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground">
+          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground">
             {isVi ? "Tương quan tuyệt đối bình quân" : "Average absolute correlation"}
           </div>
         </div>
 
         {/* Card 4: Matrix Dimension & TF */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2.5 shadow-[var(--glass-hairline-specular)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold tracking-wider text-primary uppercase">
-              {isVi ? "Mẫu Quan Sát" : "Sample Depth"}
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[9.5px] sm:text-[10px] font-bold tracking-wider text-primary uppercase truncate">
+              {isVi ? "Mẫu" : "Sample"}
             </span>
-            <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary uppercase">
+            <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-primary uppercase shrink-0">
               {timeframe}
             </span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl sm:text-2xl font-black text-foreground tabular-nums">
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+            <span className="font-mono text-lg sm:text-2xl font-black text-foreground tabular-nums shrink-0">
               {n}×{n}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground">
-              {pairs.length} {isVi ? "Cặp so sánh" : "Pair interactions"}
+            <span className="text-[11px] sm:text-xs font-semibold text-muted-foreground truncate">
+              {pairs.length} {isVi ? "Cặp" : "Pairs"}
             </span>
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {rangeLabel ?? (isVi ? "30 ngày lookback log-return" : "30 days lookback")}
           </div>
         </div>
@@ -295,10 +297,12 @@ export function CorrelationPanel({
         <div
           className={cn(
             "inline-grid gap-1 sm:gap-1.5",
-            isDesk ? "min-w-full" : "gap-1",
+            isDesk
+              ? "min-w-full [--corr-label:3rem] sm:[--corr-label:4rem] [--corr-cell:2.6rem] sm:[--corr-cell:4rem]"
+              : "gap-1 [--corr-label:3rem] [--corr-cell:2.75rem]",
           )}
           style={{
-            gridTemplateColumns: `minmax(${isDesk ? "4rem" : "3rem"}, auto) repeat(${n}, minmax(${isDesk ? "4rem" : "2.75rem"}, 1fr))`,
+            gridTemplateColumns: `minmax(var(--corr-label), auto) repeat(${n}, minmax(var(--corr-cell), 1fr))`,
           }}
         >
           {/* Top-left corner */}

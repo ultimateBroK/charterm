@@ -143,7 +143,7 @@ export function CorrelationPage({
                     type="button"
                     onClick={() => setTimeframe(tf)}
                     className={cn(
-                      "rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
+                      "min-h-10 pointer-fine:min-h-7 rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
                       active
                         ? "border border-primary/50 bg-primary/15 text-primary font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
                         : "text-muted-foreground hover:text-foreground/80",
@@ -175,7 +175,7 @@ export function CorrelationPage({
                 disabled={atMax}
                 onClick={() => toggle(s)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium touch-manipulation transition-all h-7 sm:h-7.5 flex items-center justify-center cursor-pointer",
+                  "rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium touch-manipulation transition-all min-h-10 pointer-fine:min-h-7 flex items-center justify-center cursor-pointer",
                   on
                     ? "border border-primary/50 bg-primary/15 text-primary font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
                     : atMax

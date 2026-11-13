@@ -421,28 +421,28 @@ export function CalendarHero({
   const focusDiffMin = focus ? Math.round((focus.ts - nowMs) / 60_000) : null;
 
   return (
-    <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
-      {/* Block 1: Next High-Impact Focus (5 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/65 p-3 shadow-sm backdrop-blur-md sm:p-3.5 lg:col-span-5">
+    <div className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-12">
+      {/* Block 1: Next High-Impact Focus (full width on <lg, 5 cols on lg) */}
+      <div className="col-span-2 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2.5 sm:p-3.5 lg:col-span-5">
         <div>
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-bear uppercase">
-              <FlameIcon className="size-3.5" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-wider text-bear uppercase">
+              <FlameIcon className="size-3.5 shrink-0" />
               <span>{isVi ? "Tiêu Điểm Tier-1 Tiếp Theo" : "Next Tier-1 Focus"}</span>
             </span>
             {focus ? (
-              <span className="rounded-md border border-bear/30 bg-bear/10 px-2 py-0.5 font-mono text-[10px] font-bold text-bear uppercase">
+              <span className="rounded-md border border-bear/30 bg-bear/10 px-2 py-0.5 font-mono text-[10px] font-bold text-bear uppercase shrink-0">
                 {focus.currency} · {focus.impact}
               </span>
             ) : null}
           </div>
 
-          <div className="mt-1.5">
+          <div className="mt-1 sm:mt-1.5">
             <h3 className="line-clamp-1 text-sm font-bold text-foreground sm:text-base">
               {focus ? focus.title : isVi ? "Không có tin Đỏ sắp tới" : "No upcoming Tier-1 events"}
             </h3>
             {focus && focusTimePair ? (
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-mono text-muted-foreground">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] sm:text-xs font-mono text-muted-foreground">
                 <span className="font-semibold text-foreground/90">{focusTimePair.utc7} (UTC+7)</span>
                 <span className="opacity-40">·</span>
                 <span>{focusTimePair.utc} UTC</span>
@@ -460,7 +460,7 @@ export function CalendarHero({
           </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2 font-mono text-[11px] text-muted-foreground">
+        <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-1.5 sm:pt-2 font-mono text-[11px] text-muted-foreground">
           <div>
             <span>{isVi ? "Dự báo: " : "Forecast: "}</span>
             <span className="font-semibold text-foreground/90">{focus?.forecast?.trim() || "—"}</span>
@@ -473,7 +473,7 @@ export function CalendarHero({
             <Link
               to="/chat"
               search={{ q: `/plan-news ${focus.currency} ${focus.title}` }}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 min-h-8 pointer-fine:min-h-0 px-1 text-[11px] font-medium text-primary hover:underline touch-manipulation"
             >
               <MessageSquareIcon className="size-3" />
               <span>{isVi ? "Lập kế hoạch" : "Plan news"}</span>
@@ -482,26 +482,27 @@ export function CalendarHero({
         </div>
       </div>
 
-      {/* Block 2: Volatility Hazard Assessment (4 cols on lg) */}
+      {/* Block 2: Volatility Hazard Assessment (1 col on phone, 4 cols on lg) */}
       <div
         className={cn(
-          "glass-surface flex flex-col justify-between rounded-2xl border p-3 shadow-sm backdrop-blur-md sm:p-3.5 lg:col-span-4 transition-colors",
+          "col-span-1 flex flex-col justify-between rounded-xl sm:rounded-2xl border bg-card p-2 sm:p-3.5 lg:col-span-4 transition-colors",
           isHazard
             ? "border-bear/50 bg-bear/10"
-            : "border-border/40 bg-card/65",
+            : "border-border",
         )}
       >
         <div>
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="flex items-center justify-between gap-1">
+            <span className="flex items-center gap-1 text-[10.5px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase min-w-0">
               <ShieldAlertIcon
-                className={cn("size-3.5", isHazard ? "text-bear animate-pulse" : "text-bull")}
+                className={cn("size-3.5 shrink-0", isHazard ? "text-bear animate-pulse" : "text-bull")}
               />
-              <span>{isVi ? "Đánh Giá Rủi Ro Biến Động" : "Volatility Hazard Radar"}</span>
+              <span className="truncate hidden sm:inline">{isVi ? "Đánh Giá Rủi Ro Biến Động" : "Volatility Hazard Radar"}</span>
+              <span className="truncate sm:hidden">{isVi ? "Rủi Ro" : "Hazard"}</span>
             </span>
             <span
               className={cn(
-                "rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase",
+                "rounded-md border px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold uppercase shrink-0",
                 isHazard
                   ? "border-bear/40 bg-bear/20 text-bear animate-pulse"
                   : "border-bull/40 bg-bull/10 text-bull",
@@ -509,25 +510,25 @@ export function CalendarHero({
             >
               {isHazard
                 ? isVi
-                  ? "VÙNG RỦI RO CAO"
-                  : "HAZARD ACTIVE"
+                  ? "RỦI RO"
+                  : "HAZARD"
                 : isVi
-                  ? "AN TOÀN TIN TỨC"
-                  : "NEWS RISK CLEAR"}
+                  ? "AN TOÀN"
+                  : "CLEAR"}
             </span>
           </div>
 
-          <div className="mt-1.5">
-            <h4 className="text-xs font-black text-foreground sm:text-sm">
+          <div className="mt-1 sm:mt-1.5">
+            <h4 className="text-xs font-extrabold text-foreground sm:text-sm sm:font-black leading-snug">
               {isHazard
                 ? isVi
-                  ? "Cửa Sổ Biến Động ±15 Phút"
-                  : "Active ±15m Volatility Window"
+                  ? "Cửa Sổ ±15 Phút"
+                  : "±15m Volatility Window"
                 : isVi
-                  ? "Thị Trường Ổn Định Tin Tức"
-                  : "Calm Macro Environment"}
+                  ? "Ổn Định Tin Tức"
+                  : "Calm Macro Regime"}
             </h4>
-            <p className="mt-0.5 text-xs leading-snug text-muted-foreground line-clamp-2">
+            <p className="hidden sm:block mt-0.5 line-clamp-1 text-xs leading-snug text-muted-foreground">
               {isHazard
                 ? isVi
                   ? "Nguy cơ giãn spread mạnh và trượt giá (slippage). Khuyến nghị dời Stoploss về BE hoặc chờ nến M5 đóng sau tin."
@@ -538,57 +539,51 @@ export function CalendarHero({
             </p>
           </div>
         </div>
-
-        <div className="mt-2 border-t border-border/30 pt-2 text-[11px] font-mono text-muted-foreground">
-          {isVi
-            ? "Tiêu chuẩn kiểm soát rủi ro bàn giao dịch (Desk Risk Standard)"
-            : "Standard Desk Execution Risk Rules"}
-        </div>
       </div>
 
-      {/* Block 3: Quick Stats & 1-Click High Only Filter (3 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/65 p-3 shadow-sm backdrop-blur-md sm:p-3.5 lg:col-span-3">
+      {/* Block 3: Quick Stats & 1-Click High Only Filter (1 col on phone, 3 cols on lg) */}
+      <div className="col-span-1 flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-2 sm:p-3.5 lg:col-span-3">
         <div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              {isVi ? "Thống Kê Tin Đỏ" : "Tier-1 Summary"}
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10.5px] sm:text-xs font-semibold tracking-wider text-muted-foreground uppercase truncate">
+              {isVi ? "Tin Đỏ" : "Tier-1"}
             </span>
-            <span className="rounded-md border border-warn/30 bg-warn/10 px-2 py-0.5 font-mono text-[10px] font-bold text-warn uppercase">
-              {totalHigh} {isVi ? "Tin" : "Events"}
+            <span className="rounded-md border border-warn/30 bg-warn/10 px-1.5 py-0.5 font-mono text-[9.5px] sm:text-[10px] font-bold text-warn uppercase shrink-0">
+              {totalHigh} {isVi ? "Tin" : "Evts"}
             </span>
           </div>
 
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-black tracking-tight text-warn tabular-nums sm:text-3xl">
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2">
+            <span className="font-mono text-xl font-black tracking-tight text-warn tabular-nums sm:text-3xl">
               {totalHigh}
             </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              {isVi ? "sự kiện High Impact" : "Tier-1 releases"}
+            <span className="text-[11px] sm:text-xs font-medium text-muted-foreground truncate">
+              {isVi ? "High Impact" : "Tier-1 releases"}
             </span>
           </div>
         </div>
 
-        <div className="mt-2 border-t border-border/30 pt-2">
+        <div className="mt-1.5 sm:mt-2 border-t border-border/30 pt-1.5 sm:pt-2">
           {onFilterHighOnly && (
             <button
               type="button"
               onClick={onFilterHighOnly}
               className={cn(
-                "flex w-full items-center justify-center gap-1.5 rounded-xl border py-1.5 text-xs font-semibold touch-manipulation transition-all cursor-pointer",
+                "flex w-full min-h-10 pointer-fine:min-h-8 items-center justify-center gap-1 rounded-lg sm:rounded-xl border px-2 py-1 text-[11px] sm:text-xs font-semibold touch-manipulation transition-all cursor-pointer",
                 isHighOnly
                   ? "border-bear/50 bg-bear/15 text-bear font-bold shadow-xs"
                   : "border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
               )}
             >
-              <FilterIcon className="size-3.5" />
-              <span>
+              <FilterIcon className="size-3.5 shrink-0" />
+              <span className="truncate">
                 {isHighOnly
                   ? isVi
-                    ? "Đang lọc: Chỉ Tin Đỏ"
-                    : "Active: High-Impact Only"
+                    ? "Chỉ Tin Đỏ"
+                    : "High Only"
                   : isVi
-                    ? "Chỉ xem Tin Đỏ (1-Chạm)"
-                    : "Show High-Impact Only"}
+                    ? "Lọc Tin Đỏ"
+                    : "High Only"}
               </span>
             </button>
           )}
@@ -699,13 +694,13 @@ export function CalendarFilterBar({
     <div className="flex flex-col gap-2.5 sm:gap-3">
       {/* Scope row & Source row (when scopes provided) */}
       {scopes && onSelectScope && scope ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2">
+          <div className="flex items-center gap-1.5 max-w-full overflow-x-auto scrollbar-none">
+            <span className="mr-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase shrink-0">
               {t.calendar.window}:
             </span>
             <div
-              className="glass-chip flex flex-wrap rounded-lg p-0.5"
+              className="glass-chip flex flex-nowrap sm:flex-wrap rounded-lg p-0.5 shrink-0"
               role="group"
               aria-label={t.calendar.window}
             >
@@ -717,7 +712,7 @@ export function CalendarFilterBar({
                     type="button"
                     onClick={() => onSelectScope(s.id)}
                     className={cn(
-                      "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
+                      "min-h-10 pointer-fine:min-h-7 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap touch-manipulation transition-colors",
                       active
                         ? s.id === "upcoming_high"
                           ? "bg-bear/15 text-bear shadow-xs font-bold"
@@ -746,7 +741,7 @@ export function CalendarFilterBar({
                   type="button"
                   onClick={() => onSelectSource("forexfactory")}
                   className={cn(
-                    "rounded-md px-2 py-1 text-[10px] font-semibold touch-manipulation transition-colors",
+                    "min-h-10 pointer-fine:min-h-7 rounded-md px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap touch-manipulation transition-colors",
                     source === "forexfactory"
                       ? "bg-primary-soft text-primary shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground",
@@ -758,7 +753,7 @@ export function CalendarFilterBar({
                   type="button"
                   onClick={() => onSelectSource("fxempire")}
                   className={cn(
-                    "rounded-md px-2 py-1 text-[10px] font-semibold touch-manipulation transition-colors",
+                    "min-h-10 pointer-fine:min-h-7 rounded-md px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap touch-manipulation transition-colors",
                     source === "fxempire"
                       ? "bg-primary-soft text-primary shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground",
@@ -774,12 +769,12 @@ export function CalendarFilterBar({
 
       {/* Impacts & Currencies command row */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+        <div className="flex items-center gap-1.5 max-w-full overflow-x-auto scrollbar-none">
+          <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase shrink-0">
             {t.calendar.impactFilter}
           </span>
           <div
-            className="glass-chip flex rounded-lg p-0.5"
+            className="glass-chip flex flex-nowrap rounded-lg p-0.5 shrink-0"
             role="group"
             aria-label={t.calendar.impactFilter}
           >
@@ -792,7 +787,7 @@ export function CalendarFilterBar({
                   aria-pressed={active}
                   onClick={() => onToggleImpact(opt.id)}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
+                    "min-h-10 pointer-fine:min-h-7 flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap touch-manipulation transition-colors",
                     active
                       ? opt.activeClass
                       : "text-muted-foreground hover:text-foreground",
@@ -829,7 +824,7 @@ export function CalendarFilterBar({
                   aria-pressed={active}
                   onClick={() => onToggleCurrency(c)}
                   className={cn(
-                    "rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold touch-manipulation transition-colors shrink-0",
+                    "min-h-10 pointer-fine:min-h-7 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold touch-manipulation transition-colors shrink-0",
                     active
                       ? "border-primary/40 bg-primary-soft text-primary font-bold shadow-xs"
                       : "border-border/40 bg-muted/15 text-muted-foreground hover:border-border/60 hover:text-foreground",
@@ -879,7 +874,7 @@ function EventRow({
     <li
       id={e.isNext ? "cal-next" : e.isNextHigh ? "cal-next-high" : undefined}
       className={cn(
-        "group relative grid gap-2 border-b glass-hairline px-3 py-2.5 last:border-0 sm:grid-cols-[7.5rem_1fr_auto_2rem] sm:items-center sm:gap-3 sm:px-3.5 sm:py-3",
+        "group relative grid gap-2 border-b glass-hairline px-3 py-2 last:border-0 sm:grid-cols-[7.5rem_1fr_auto_2rem] sm:items-center sm:gap-3 sm:px-3.5 sm:py-2",
         e.status === "past" && !e.isNext && "opacity-55",
         e.isNext &&
           "bg-primary/5 ring-1 ring-inset ring-primary/20",

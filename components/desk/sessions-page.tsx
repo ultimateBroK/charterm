@@ -163,24 +163,24 @@ export function SessionsPage({
           <SessionHero />
 
           {/* High-Density Viewport Switcher: Keep 24h Radar & Killzones Above-the-Fold */}
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl glass-surface border border-border/40">
-            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-2 py-1.5 sm:px-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-none">
               {(
                 [
                   {
                     id: "radar",
-                    labelVi: "Bản Đồ 24h & ICT Killzones",
-                    labelEn: "24h Map & ICT Killzones",
+                    labelVi: "Bản đồ 24h",
+                    labelEn: "24h map",
                   },
                   {
                     id: "schedule",
-                    labelVi: "Lịch Giao Dịch 7 Ngày & Nghỉ Lễ",
-                    labelEn: "7-Day Schedule & Holidays",
+                    labelVi: "Lịch 7 ngày",
+                    labelEn: "7-day schedule",
                   },
                   {
                     id: "all",
-                    labelVi: "Hiện Tất Cả",
-                    labelEn: "Show All",
+                    labelVi: "Tất cả",
+                    labelEn: "All",
                   },
                 ] as const
               ).map((item) => {
@@ -191,7 +191,7 @@ export function SessionsPage({
                     type="button"
                     onClick={() => setSectionMode(item.id)}
                     className={cn(
-                      "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap border",
+                      "min-h-10 pointer-fine:min-h-8 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap border touch-manipulation",
                       active
                         ? "bg-primary/15 text-primary border-primary/45 font-bold shadow-2xs"
                         : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -203,45 +203,57 @@ export function SessionsPage({
               })}
             </div>
 
-            <span className="hidden sm:inline text-[11px] font-mono text-muted-foreground shrink-0">
-              {t.sessions.footerNote}
-            </span>
-          </div>
-
-          {weekCells.length === 7 ? (
-            <DeskCard
-              title={isVi ? "Tuần giao dịch" : "Trading week"}
-              description={
-                isVi
-                  ? `Ngày mở cửa của ${focusSymbol}, thứ Hai đến Chủ nhật (UTC).`
-                  : `${focusSymbol} open days, Monday through Sunday (UTC).`
-              }
-            >
-              <div className="mx-auto w-full max-w-sm">
-                <DayGrid
-                  cells={weekCells}
-                  columns={7}
-                  color={weekCells.some((cell) => cell.level === 1) ? "warning" : "success"}
-                  lens={false}
-                  label={isVi ? "Tuần giao dịch" : "Trading week"}
-                  summary={(counts) => {
-                    const open = weekCells.filter((cell) => cell.level === 4).length;
-                    return isVi
-                      ? `Tuần giao dịch: ${open} ngày mở cửa trên ${counts.total}.`
-                      : `Trading week: ${open} open days of ${counts.total}.`;
-                  }}
-                />
-                <div className="mt-1 grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted-foreground">
-                  {(isVi
-                    ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
-                    : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                  ).map((day) => (
-                    <span key={day}>{day}</span>
-                  ))}
+            {weekCells.length === 7 ? (
+              <>
+                <div
+                  className="sm:hidden inline-flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[10px] font-mono text-muted-foreground shrink-0"
+                  title={isVi ? "Tuần giao dịch: T2–T6 mở cửa" : "Trading week: Mon–Fri open"}
+                >
+                  <span className="font-semibold text-foreground/90">
+                    {weekCells.filter((cell) => cell.level === 4).length}/7
+                  </span>
+                  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                    {weekCells.map((cell, idx) => (
+                      <span
+                        key={idx}
+                        className={cn(
+                          "size-1.5 rounded-full",
+                          cell.level === 4
+                            ? "bg-bull"
+                            : cell.level === 1
+                              ? "bg-warn/60"
+                              : "bg-muted-foreground/35",
+                        )}
+                      />
+                    ))}
+                  </span>
                 </div>
-              </div>
-            </DeskCard>
-          ) : null}
+                <div className="hidden sm:block w-56 shrink-0">
+                  <DayGrid
+                    cells={weekCells}
+                    columns={7}
+                    color={weekCells.some((cell) => cell.level === 1) ? "warning" : "success"}
+                    lens={false}
+                    label={isVi ? "Tuần giao dịch" : "Trading week"}
+                    summary={(counts) => {
+                      const open = weekCells.filter((cell) => cell.level === 4).length;
+                      return isVi
+                        ? `Tuần giao dịch: ${open} ngày mở cửa trên ${counts.total}.`
+                        : `Trading week: ${open} open days of ${counts.total}.`;
+                    }}
+                  />
+                  <div className="mt-0.5 grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted-foreground">
+                    {(isVi
+                      ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+                      : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                    ).map((day) => (
+                      <span key={day}>{day}</span>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </div>
 
           {(sectionMode === "radar" || sectionMode === "all") && (
             <>
@@ -254,11 +266,7 @@ export function SessionsPage({
               </DeskCard>
 
               <div className="grid gap-2.5 lg:grid-cols-3">
-                <DeskCard
-                  flush
-                  title={t.sessions.sessionsCard}
-                  description={t.sessions.sessionsCardDesc}
-                >
+                <DeskCard flush title={t.sessions.sessionsCard}>
                   <SessionWindowList
                     windows={FOREX_SESSIONS}
                     minuteOfDay={minuteOfDay}
@@ -266,11 +274,7 @@ export function SessionsPage({
                   />
                 </DeskCard>
 
-                <DeskCard
-                  flush
-                  title={t.sessions.killzonesCard}
-                  description={t.sessions.killzonesCardDesc}
-                >
+                <DeskCard flush title={t.sessions.killzonesCard}>
                   <SessionWindowList
                     windows={ICT_KILLZONES}
                     minuteOfDay={minuteOfDay}
@@ -278,11 +282,7 @@ export function SessionsPage({
                   />
                 </DeskCard>
 
-                <DeskCard
-                  flush
-                  title={t.sessions.silverBulletCard}
-                  description={t.sessions.silverBulletDesc}
-                >
+                <DeskCard flush title={t.sessions.silverBulletCard}>
                   <SilverBulletList
                     windows={SILVER_BULLET_WINDOWS}
                     at={now ?? Date.now()}

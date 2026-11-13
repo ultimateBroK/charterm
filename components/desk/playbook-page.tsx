@@ -111,7 +111,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-w-full">
           <ControlGroup label={isVi ? "Cặp" : "Symbol"}>
             {SYMBOLS.map((item) => (
               <Choice key={item} active={symbol === item} onClick={() => pushSearch({ symbol: item })}>
@@ -155,34 +155,14 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="rounded-md border border-border p-1.5 text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            aria-label={isVi ? "Tải lại nến" : "Reload bars"}
+            className="inline-flex size-11 pointer-fine:size-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             title={isVi ? "Tải lại nến" : "Reload bars"}
           >
-            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />
+            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
           </button>
         </div>
       </header>
-
-      <nav className="flex gap-1 overflow-x-auto md:hidden" aria-label={isVi ? "Mục playbook" : "Playbook sections"}>
-        {([
-          ["funnel", isVi ? "8 bước" : "8 steps"],
-          ["scorecard", isVi ? "Điểm A+" : "A+ score"],
-          ["sizing", isVi ? "Lot và DCA" : "Size and DCA"],
-          ["audit", isVi ? "100 lệnh" : "100 trades"],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => pushSearch({ tab: id === "funnel" ? null : id })}
-            className={cn(
-              "shrink-0 rounded-md px-2 py-1 text-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              tab === id ? "bg-primary/20 text-primary" : "text-muted-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
 
       {loading && !report ? (
         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
@@ -255,8 +235,8 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
 function ControlGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5">
-      <span className="px-1 text-[10px] text-muted-foreground">{label}</span>
+    <div className="flex max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-lg border border-border bg-muted/40 p-0.5">
+      <span className="shrink-0 px-1.5 text-[10px] text-muted-foreground">{label}</span>
       {children}
     </div>
   );
@@ -268,7 +248,7 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
       type="button"
       onClick={onClick}
       className={cn(
-        "shrink-0 rounded px-1.5 py-1 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "inline-flex shrink-0 items-center justify-center rounded px-2 pointer-fine:px-1.5 min-h-9 pointer-fine:min-h-6 py-1 text-[11px] font-medium touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
       )}
     >
