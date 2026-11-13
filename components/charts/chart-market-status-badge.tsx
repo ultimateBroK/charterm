@@ -76,7 +76,7 @@ export function ChartMarketStatusBadge({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1.5 px-2 py-0.5 h-9 sm:h-7 rounded-md border text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 select-none",
+            "inline-flex items-center gap-1.5 px-2 py-0.5 h-11 pointer-fine:h-7 rounded-md border text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 select-none touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             status.status === "open"
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
               : status.status === "weekend_closed"

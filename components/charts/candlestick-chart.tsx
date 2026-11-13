@@ -132,20 +132,32 @@ export const CandlestickChart = memo(function CandlestickChart({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const effectiveMaxBars = useMemo(() => {
+    if (measuredWidth < 480) return Math.min(maxDisplayBars, 40);
+    if (measuredWidth < 768) return Math.min(maxDisplayBars, 65);
+    return maxDisplayBars;
+  }, [maxDisplayBars, measuredWidth]);
+
   // Slice data visually to ensure clear, readable candle body widths
   const displayData = useMemo(() => {
-    if (data.length <= maxDisplayBars) return data;
-    return data.slice(data.length - maxDisplayBars);
-  }, [data, maxDisplayBars]);
+    if (data.length <= effectiveMaxBars) return data;
+    return data.slice(data.length - effectiveMaxBars);
+  }, [data, effectiveMaxBars]);
 
   const [yMin, yMax] = useMemo(
     () => domainWithExtras(displayData, levels, bands, fitOverlays),
     [displayData, levels, bands, fitOverlays],
   );
 
-  const pad = { top: 12, right: levels?.some((l) => l.showLabel !== false) ? 56 : 12, bottom: 28, left: 52 };
+  const isCompactWidth = measuredWidth < 480;
+  const pad = {
+    top: 12,
+    right: levels?.some((l) => l.showLabel !== false) ? (isCompactWidth ? 46 : 56) : 12,
+    bottom: 28,
+    left: isCompactWidth ? 42 : 52,
+  };
   const width = measuredWidth;
-  const innerW = width - pad.left - pad.right;
+  const innerW = Math.max(120, width - pad.left - pad.right);
   const innerH = height - pad.top - pad.bottom;
 
   const yScale = (v: number) =>
@@ -162,7 +174,7 @@ export const CandlestickChart = memo(function CandlestickChart({
     return yMin + ((yMax - yMin) * i) / (yTicks - 1);
   });
 
-  const xLabelEvery = Math.max(1, Math.ceil(n / 7));
+  const xLabelEvery = Math.max(1, Math.ceil(n / (isCompactWidth ? 4 : 7)));
 
   const last = displayData.length ? displayData[displayData.length - 1] : null;
 
@@ -402,7 +414,7 @@ export const CandlestickChart = memo(function CandlestickChart({
   return (
     <Card
       className={cn(
-        "glass-surface w-full min-w-80",
+        "glass-surface w-full min-w-0",
         className,
       )}
       data-tool-ui-id={id}

@@ -125,14 +125,28 @@ describe("GestureKinematicsController", () => {
       return { flushFrame, cleanup, getPendingCount: () => callbacks.size };
     }
 
-    function createMockElement(): HTMLElement {
-      const listeners = new Map<string, EventListenerOrEventListenerObject>();
-      return {
+    function createMockElement() {
+      const listeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      const emit = (name: string, event: Record<string, unknown>) => {
+        const list = listeners.get(name) ?? [];
+        for (const fn of list) {
+          if (typeof fn === "function") fn(event as unknown as Event);
+          else fn.handleEvent(event as unknown as Event);
+        }
+      };
+      const el = {
         addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
-          listeners.set(name, fn);
+          const list = listeners.get(name) ?? [];
+          list.push(fn);
+          listeners.set(name, list);
         },
-        removeEventListener: (name: string) => {
-          listeners.delete(name);
+        removeEventListener: (name: string, fn?: EventListenerOrEventListenerObject) => {
+          if (!fn) {
+            listeners.delete(name);
+            return;
+          }
+          const list = (listeners.get(name) ?? []).filter((item) => item !== fn);
+          listeners.set(name, list);
         },
         getBoundingClientRect: () => ({
           left: 0,
@@ -145,8 +159,127 @@ describe("GestureKinematicsController", () => {
           y: 0,
           toJSON: () => {},
         }),
-      } as unknown as HTMLElement;
+        emit,
+      };
+      return el as unknown as HTMLElement & { emit: typeof emit };
     }
+
+    it("applies two-finger pinch zoom immediately around midpoint and transitions cleanly to one-finger pan", () => {
+      const raf = setupMockRaf();
+      const origWindow = globalThis.window;
+      const winListeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = winListeners.get(name) ?? [];
+          list.push(fn);
+          winListeners.set(name, list);
+        },
+        removeEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = (winListeners.get(name) ?? []).filter((item) => item !== fn);
+          winListeners.set(name, list);
+        },
+      };
+      const emitWin = (name: string, event: Record<string, unknown>) => {
+        for (const fn of winListeners.get(name) ?? []) {
+          if (typeof fn === "function") fn(event as unknown as Event);
+          else fn.handleEvent(event as unknown as Event);
+        }
+      };
+
+      try {
+        const mockEl = createMockElement();
+        let crosshairCalls: Array<{ x: number | null; y: number | null }> = [];
+        const controller = new GestureKinematicsController({
+          onViewportChange: () => {},
+          onCrosshairMove: (x, y) => {
+            crosshairCalls.push({ x, y });
+          },
+        });
+        controller.setDimensions(800, 500, 1, 60, 26); // plotWidth = 740
+        controller.setRange({ from: 0, to: 100 }, true);
+        controller.attach(mockEl);
+
+        // Two fingers touch at x=270 and x=470 (midpoint = 370 = 0.5 of plotWidth=740, dist = 200)
+        mockEl.emit("pointerdown", { pointerId: 1, button: 0, pointerType: "touch", clientX: 270, clientY: 200 });
+        mockEl.emit("pointerdown", { pointerId: 2, button: 0, pointerType: "touch", clientX: 470, clientY: 200 });
+
+        // Spread fingers to dist = 400 (2x zoom in -> span halves from 100 to 50)
+        emitWin("pointermove", { pointerId: 1, pointerType: "touch", clientX: 170, clientY: 200 });
+        emitWin("pointermove", { pointerId: 2, pointerType: "touch", clientX: 570, clientY: 200 });
+
+        const zoomedRange = controller.getLogicalRange();
+        expect(zoomedRange.to - zoomedRange.from).toBeCloseTo(50, 1);
+        expect((zoomedRange.from + zoomedRange.to) / 2).toBeCloseTo(50, 1);
+
+        // Lift finger 2, then lift finger 1 -> crosshair cleared cleanly, no wild jump
+        emitWin("pointerup", { pointerId: 2, pointerType: "touch", clientX: 570, clientY: 200 });
+        emitWin("pointerup", { pointerId: 1, pointerType: "touch", clientX: 170, clientY: 200 });
+        expect(crosshairCalls[crosshairCalls.length - 1]).toEqual({ x: null, y: null });
+
+        controller.detach();
+      } finally {
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        raf.cleanup();
+      }
+    });
+
+    it("scales price axis vertically when dragging on right price scale and resets cleanly", () => {
+      const raf = setupMockRaf();
+      const origWindow = globalThis.window;
+      const winListeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = winListeners.get(name) ?? [];
+          list.push(fn);
+          winListeners.set(name, list);
+        },
+        removeEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = (winListeners.get(name) ?? []).filter((item) => item !== fn);
+          winListeners.set(name, list);
+        },
+      };
+      const emitWin = (name: string, event: Record<string, unknown>) => {
+        for (const fn of winListeners.get(name) ?? []) {
+          if (typeof fn === "function") fn(event as unknown as Event);
+          else fn.handleEvent(event as unknown as Event);
+        }
+      };
+
+      try {
+        const mockEl = createMockElement();
+        const controller = new GestureKinematicsController(
+          { onViewportChange: () => {} },
+          { autoScaleEasing: false },
+        );
+        controller.setDimensions(800, 500, 1, 60, 26); // plotWidth = 740
+        const data = new Float32Array([
+          0, 100, 150, 200, 100, 160, 0, 1,
+          1, 160, 160, 200, 100, 150, 0, 0,
+        ]);
+        controller.setCandleData(data, 2, 8);
+        controller.setRange({ from: 0, to: 1 }, true);
+        controller.attach(mockEl);
+
+        const autoSpan = controller.getPriceRange().max - controller.getPriceRange().min;
+
+        // Pointer down inside right price scale column (x = 760 >= plotWidth 740)
+        mockEl.emit("pointerdown", { pointerId: 1, button: 0, pointerType: "mouse", clientX: 760, clientY: 200 });
+        emitWin("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 760, clientY: 300 });
+        emitWin("pointerup", { pointerId: 1, pointerType: "mouse", clientX: 760, clientY: 300 });
+
+        const scaledSpan = controller.getPriceRange().max - controller.getPriceRange().min;
+        expect(scaledSpan).toBeGreaterThan(autoSpan * 1.3);
+
+        controller.resetPriceScale();
+        const resetSpan = controller.getPriceRange().max - controller.getPriceRange().min;
+        expect(resetSpan).toBeCloseTo(autoSpan, 5);
+
+        controller.detach();
+      } finally {
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        raf.cleanup();
+      }
+    });
 
     it("sleeps RAF loop when chart is idle and wakes up on demand", () => {
       const raf = setupMockRaf();

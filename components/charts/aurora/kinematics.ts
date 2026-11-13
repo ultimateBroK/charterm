@@ -39,10 +39,21 @@ export class GestureKinematicsController {
   private rafId: number | null = null;
   private lastRafTime: number = 0;
 
-  // Multi-touch tracking for pinch-to-zoom
+  // Multi-touch tracking for pinch-to-zoom & touch scrub
   private activePointers = new Map<number, { x: number; y: number }>();
   private initialPinchDistance: number = 0;
   private initialPinchSpan: number = 0;
+  private pinchAnchorRatio: number = 0.5;
+  private pinchAnchorLogical: number = 0;
+  private touchHoldTimer: ReturnType<typeof setTimeout> | null = null;
+  private touchDownX: number = 0;
+  private touchDownY: number = 0;
+  private hasTouchMoved: boolean = false;
+  private isTouchScrubbing: boolean = false;
+
+  // Interactive right price-scale vertical zoom
+  private isScalingPrice: boolean = false;
+  private manualPriceZoom: number = 1;
 
   // Dimensions
   private width: number = 800;
@@ -64,6 +75,7 @@ export class GestureKinematicsController {
 
     // Passive false to allow preventDefault on wheel/touch
     element.addEventListener("pointerdown", this.onPointerDown);
+    element.addEventListener("pointerleave", this.onPointerLeave);
     if (typeof window !== "undefined") {
       window.addEventListener("pointermove", this.onPointerMove);
       window.addEventListener("pointerup", this.onPointerUp);
@@ -76,8 +88,10 @@ export class GestureKinematicsController {
   }
 
   public detach(): void {
+    this.clearTouchHoldTimer();
     if (this.element) {
       this.element.removeEventListener("pointerdown", this.onPointerDown);
+      this.element.removeEventListener("pointerleave", this.onPointerLeave);
       this.element.removeEventListener("wheel", this.onWheel);
       this.element = null;
     }
@@ -139,33 +153,131 @@ export class GestureKinematicsController {
     return { ...this.priceRange };
   }
 
+  public resetPriceScale(): void {
+    this.manualPriceZoom = 1;
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+    this.wakeUp();
+  }
+
+  private clearTouchHoldTimer(): void {
+    if (this.touchHoldTimer !== null) {
+      clearTimeout(this.touchHoldTimer);
+      this.touchHoldTimer = null;
+    }
+  }
+
+  private onPointerLeave = (e: PointerEvent): void => {
+    if (e.pointerType !== "touch" && this.callbacks.onCrosshairMove) {
+      this.callbacks.onCrosshairMove(null, null);
+    }
+  };
+
   private onPointerDown = (e: PointerEvent): void => {
-    if (e.button !== 0) return; // Left mouse button only
+    if (e.button !== 0 && e.pointerType === "mouse") return; // Left mouse button only
 
     this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (this.activePointers.size === 1) {
+      if (this.element) {
+        const rect = this.element.getBoundingClientRect();
+        const relX = e.clientX - rect.left;
+        const relY = e.clientY - rect.top;
+        if (relX >= this.getPlotWidth() && relX <= this.width && relY >= 0 && relY <= this.getPlotHeight()) {
+          this.isScalingPrice = true;
+          this.isDragging = false;
+          this.isFlinging = false;
+          this.lastPointerY = e.clientY;
+          this.velocityX = 0;
+          this.clearTouchHoldTimer();
+          this.wakeUp();
+          return;
+        }
+      }
+
       this.isDragging = true;
       this.isFlinging = false;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
       this.lastPointerTime = performance.now();
       this.velocityX = 0;
+
+      if (e.pointerType === "touch") {
+        this.touchDownX = e.clientX;
+        this.touchDownY = e.clientY;
+        this.hasTouchMoved = false;
+        this.isTouchScrubbing = false;
+        this.clearTouchHoldTimer();
+        const downClientX = e.clientX;
+        const downClientY = e.clientY;
+        this.touchHoldTimer = setTimeout(() => {
+          this.touchHoldTimer = null;
+          if (this.activePointers.size === 1 && !this.hasTouchMoved && this.element) {
+            this.isTouchScrubbing = true;
+            this.isDragging = false;
+            this.velocityX = 0;
+            const rect = this.element.getBoundingClientRect();
+            this.callbacks.onCrosshairMove?.(
+              downClientX - rect.left,
+              downClientY - rect.top,
+            );
+          }
+        }, 280);
+      }
+
       this.wakeUp();
     } else if (this.activePointers.size === 2) {
-      // Begin pinch
+      // Begin pinch anchored at midpoint between the two fingers
+      this.clearTouchHoldTimer();
+      this.isTouchScrubbing = false;
+      this.isScalingPrice = false;
+      this.isDragging = true;
       const pts = Array.from(this.activePointers.values());
       const p1 = pts[0]!;
       const p2 = pts[1]!;
       this.initialPinchDistance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-      this.initialPinchSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
+      this.initialPinchSpan = this.logicalRange.to - this.logicalRange.from;
+      const plotWidth = this.getPlotWidth();
+      const rect = this.element?.getBoundingClientRect();
+      const midRelX = rect ? ((p1.x + p2.x) / 2 - rect.left) : plotWidth / 2;
+      this.pinchAnchorRatio = Math.max(0, Math.min(1, midRelX / plotWidth));
+      this.pinchAnchorLogical = this.logicalRange.from + this.pinchAnchorRatio * this.initialPinchSpan;
       this.wakeUp();
     }
   };
 
   private onPointerMove = (e: PointerEvent): void => {
-    // Notify HUD crosshair if over element
-    if (this.element && this.callbacks.onCrosshairMove) {
+    if (this.activePointers.has(e.pointerId)) {
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (this.isScalingPrice) {
+      const dy = e.clientY - this.lastPointerY;
+      this.lastPointerY = e.clientY;
+      this.manualPriceZoom = Math.max(0.25, Math.min(4.0, this.manualPriceZoom * Math.exp(dy * 0.005)));
+      this.updateTargetPriceRange();
+      this.priceRange = { ...this.targetPriceRange };
+      this.needsRender = true;
+      this.wakeUp();
+      return;
+    }
+
+    if (e.pointerType === "touch") {
+      if (this.activePointers.size === 1 && !this.isTouchScrubbing && !this.hasTouchMoved) {
+        if (Math.hypot(e.clientX - this.touchDownX, e.clientY - this.touchDownY) >= 8) {
+          this.hasTouchMoved = true;
+          this.clearTouchHoldTimer();
+        }
+      }
+      if (this.isTouchScrubbing && this.activePointers.size === 1) {
+        if (this.element && this.callbacks.onCrosshairMove) {
+          const rect = this.element.getBoundingClientRect();
+          this.callbacks.onCrosshairMove(e.clientX - rect.left, e.clientY - rect.top);
+        }
+        return;
+      }
+    } else if (this.element && this.callbacks.onCrosshairMove) {
+      // Mouse / pen hover crosshair
       const rect = this.element.getBoundingClientRect();
       const relX = e.clientX - rect.left;
       const relY = e.clientY - rect.top;
@@ -180,18 +292,23 @@ export class GestureKinematicsController {
     this.wakeUp();
 
     if (this.activePointers.size === 2) {
-      // Multi-touch pinch zoom
-      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // Multi-touch pinch zoom applied immediately around midpoint
       const pts = Array.from(this.activePointers.values());
       const p1 = pts[0]!;
       const p2 = pts[1]!;
       const currentDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       if (this.initialPinchDistance > 10 && currentDist > 10) {
         const factor = this.initialPinchDistance / currentDist;
-        const newSpan = Math.max(5, Math.min(2000, this.initialPinchSpan * factor));
-        const center = (this.logicalRange.from + this.logicalRange.to) / 2;
-        this.targetLogicalRange.from = center - newSpan / 2;
-        this.targetLogicalRange.to = center + newSpan / 2;
+        const newSpan = Math.max(6, Math.min(2000, this.initialPinchSpan * factor));
+        const from = this.pinchAnchorLogical - this.pinchAnchorRatio * newSpan;
+        const to = from + newSpan;
+        this.logicalRange.from = from;
+        this.logicalRange.to = to;
+        this.targetLogicalRange.from = from;
+        this.targetLogicalRange.to = to;
+        this.updateTargetPriceRange();
+        this.priceRange = { ...this.targetPriceRange };
+        this.needsRender = true;
       }
       return;
     }
@@ -220,7 +337,31 @@ export class GestureKinematicsController {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    const wasTwoPointers = this.activePointers.size === 2;
     this.activePointers.delete(e.pointerId);
+    this.clearTouchHoldTimer();
+
+    if (this.isScalingPrice && this.activePointers.size === 0) {
+      this.isScalingPrice = false;
+      return;
+    }
+
+    // Transition smoothly from 2-finger pinch to 1-finger pan without jumping
+    if (wasTwoPointers && this.activePointers.size === 1) {
+      const remaining = Array.from(this.activePointers.values())[0]!;
+      this.lastPointerX = remaining.x;
+      this.lastPointerY = remaining.y;
+      this.lastPointerTime = performance.now();
+      this.velocityX = 0;
+      this.dragDeltaBars = 0;
+      return;
+    }
+
+    if (e.pointerType === "touch" && this.activePointers.size === 0) {
+      this.isTouchScrubbing = false;
+      this.hasTouchMoved = false;
+      this.callbacks.onCrosshairMove?.(null, null);
+    }
 
     if (this.activePointers.size === 0 && this.isDragging) {
       this.isDragging = false;
@@ -302,23 +443,34 @@ export class GestureKinematicsController {
     this.needsRender = true;
     this.wakeUp();
   };
+  private applyManualPriceZoom(range: PriceRange): PriceRange {
+    if (this.manualPriceZoom === 1) return range;
+    const mid = (range.min + range.max) / 2;
+    const half = ((range.max - range.min) / 2) * this.manualPriceZoom;
+    return { min: mid - half, max: mid + half };
+  }
+
   private updateTargetPriceRange(): void {
     if (!this.config.autoScaleEasing) {
-      this.priceRange = calculateVisiblePriceRange(
-        this.candleData,
-        this.candleCount,
-        this.candleStride,
-        this.logicalRange,
+      this.priceRange = this.applyManualPriceZoom(
+        calculateVisiblePriceRange(
+          this.candleData,
+          this.candleCount,
+          this.candleStride,
+          this.logicalRange,
+        ),
       );
       this.targetPriceRange = { ...this.priceRange };
       return;
     }
 
-    this.targetPriceRange = calculateVisiblePriceRange(
-      this.candleData,
-      this.candleCount,
-      this.candleStride,
-      this.targetLogicalRange,
+    this.targetPriceRange = this.applyManualPriceZoom(
+      calculateVisiblePriceRange(
+        this.candleData,
+        this.candleCount,
+        this.candleStride,
+        this.targetLogicalRange,
+      ),
     );
 
     // Initial snap if priceRange is uninitialized

@@ -249,7 +249,8 @@ export function AuroraChart({
   isLoadingOlderRef.current = isLoadingOlder;
   const lastLoadOlderRequestTimeRef = useRef<number>(0);
 
-  // Layout calculations
+  // Layout calculations (narrow viewports reclaim 7px for candles while staying legible)
+  const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 58 : 65), []);
   const priceScaleWidth = 65;
   const timeScaleHeight = 26;
   const paneCount = panes.length;
@@ -691,7 +692,7 @@ export function AuroraChart({
       }
     } else {
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
-      if (legendTitleRef.current) legendTitleRef.current.style.display = "inline";
+      if (legendTitleRef.current) legendTitleRef.current.style.display = "";
     }
   }, []);
 
@@ -1061,6 +1062,7 @@ export function AuroraChart({
         dimensionsRef.current = { width: w, height: h };
 
         const currentMainPlotH = getMainPlotHeight(h);
+        const activePriceScaleW = getPriceScaleWidth(w);
 
         // Synchronously update viewport dimensions so immediate drawFrame renders with correct coordinates
         if (viewportRef.current) {
@@ -1070,14 +1072,15 @@ export function AuroraChart({
               ...viewportRef.current.dimensions,
               width: w,
               height: h,
-              plotWidth: Math.max(10, w - priceScaleWidth),
+              priceScaleWidth: activePriceScaleW,
+              plotWidth: Math.max(10, w - activePriceScaleW),
               plotHeight: Math.max(10, currentMainPlotH),
             },
           };
         }
 
         if (kinematicsRef.current) {
-          kinematicsRef.current.setDimensions(w, h, dpr, priceScaleWidth, timeScaleHeight);
+          kinematicsRef.current.setDimensions(w, h, dpr, activePriceScaleW, timeScaleHeight);
         }
 
         // Update 2D Canvas resolutions
@@ -1093,7 +1096,7 @@ export function AuroraChart({
           }
         };
         if (glCanvasRef.current) {
-          const plotW = Math.max(10, w - priceScaleWidth);
+          const plotW = Math.max(10, w - activePriceScaleW);
           const physPlotW = Math.round(plotW * dpr);
           const physPlotH = Math.round(currentMainPlotH * dpr);
           if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
@@ -1120,7 +1123,7 @@ export function AuroraChart({
       }
       resizeObserver.disconnect();
     };
-  }, [drawFrame, fitContainerHeight, getMainPlotHeight, height, panes.length, priceScaleWidth, timeScaleHeight]);
+  }, [drawFrame, fitContainerHeight, getMainPlotHeight, getPriceScaleWidth, height, panes.length, timeScaleHeight]);
   // Inactivity & visibility throttling: sleep RAF loop when tab is backgrounded or chart is off-screen
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -1172,10 +1175,20 @@ export function AuroraChart({
     const layout = bufferRef.current.getLayout();
     if (!kinematicsRef.current || layout.count === 0) return;
 
+    kinematicsRef.current.resetPriceScale();
     const to = layout.count + (extraRightBars ?? 12);
     const from = to - visibleBars;
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
   }, [visibleBars, extraRightBars]);
+
+  const handleContainerDoubleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current || !viewportRef.current || !kinematicsRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    if (clickX >= viewportRef.current.dimensions.plotWidth) {
+      kinematicsRef.current.resetPriceScale();
+    }
+  }, []);
   // Handle click on chart elements (Timeline Marks, etc.)
   // Handle click on chart elements (Timeline Marks, Drawing tool points, etc.)
   const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -1195,9 +1208,14 @@ export function AuroraChart({
       }
     }
 
+    // Ignore clicks on the price/time axes for drawing tools
+    const vp = viewportRef.current;
+    if (clickX >= vp.dimensions.plotWidth || clickY >= vp.dimensions.plotHeight) {
+      return;
+    }
+
     // 2. Interactive user drawing click
     if (onPointerClickRef.current) {
-      const vp = viewportRef.current;
       const logical = screenXToLogical(clickX, vp.logicalRange, vp.dimensions.plotWidth);
       const price = screenYToPrice(clickY, vp.priceRange, vp.dimensions.plotHeight);
       const layout = bufferRef.current.getLayout();
@@ -1218,6 +1236,7 @@ export function AuroraChart({
     <div
       ref={containerRef}
       onClick={handleContainerClick}
+      onDoubleClick={handleContainerDoubleClick}
       className={cn(
         "relative w-full select-none overflow-hidden rounded-lg font-sans",
         fitContainerHeight && "h-full flex flex-col min-h-0",
@@ -1268,39 +1287,45 @@ export function AuroraChart({
       />
 
       {/* Layer 5: DOM HUD Legend (z-5) */}
-      <div className="pointer-events-none absolute left-3 top-2 z-[5] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs px-2 py-0.5 rounded-md bg-background/85 dark:bg-black/60 backdrop-blur-xs border border-border/40 shadow-xs">
-        <span ref={legendTitleRef} className="font-mono text-[11px] text-muted-foreground">
+      <div className="pointer-events-none absolute left-1.5 top-1 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
+        <span
+          ref={legendTitleRef}
+          className="hidden sm:inline-flex items-center rounded-md border border-border/40 bg-background/85 px-2 py-0.5 font-mono text-[11px] text-muted-foreground shadow-xs dark:bg-black/60"
+        >
           Aurora Institutional Engine (WebGL2 SDF)
         </span>
         {isLoadingOlder ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-amber-500 font-medium font-mono animate-pulse">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border/40 bg-background/85 px-2 py-0.5 text-[11px] text-amber-500 font-medium font-mono animate-pulse shadow-xs dark:bg-black/60">
             <Loader2Icon className="size-3 animate-spin" />
             <span>Đang tải nến lịch sử…</span>
           </span>
         ) : null}
-        <div ref={legendOhlcContainerRef} className="hidden items-center gap-2 font-mono text-[11px]">
-          <span ref={legendTimeRef} className="text-muted-foreground mr-1" />
-          <span>
+        <div
+          ref={legendOhlcContainerRef}
+          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/40 bg-background/90 px-2 py-0.5 font-mono text-[11px] shadow-xs backdrop-blur-xs sm:flex-nowrap sm:gap-2 dark:bg-black/70"
+        >
+          <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0" />
+          <span className="shrink-0">
             <span className="text-muted-foreground mr-0.5">O:</span>
-            <span ref={legendOpenRef} className="font-semibold text-foreground" />
+            <span ref={legendOpenRef} className="font-semibold text-foreground tabular-nums" />
           </span>
-          <span>
+          <span className="shrink-0">
             <span className="text-muted-foreground mr-0.5">H:</span>
-            <span ref={legendHighRef} className="font-semibold text-foreground" />
+            <span ref={legendHighRef} className="font-semibold text-foreground tabular-nums" />
           </span>
-          <span>
+          <span className="shrink-0">
             <span className="text-muted-foreground mr-0.5">L:</span>
-            <span ref={legendLowRef} className="font-semibold text-foreground" />
+            <span ref={legendLowRef} className="font-semibold text-foreground tabular-nums" />
           </span>
-          <span>
+          <span className="shrink-0">
             <span className="text-muted-foreground mr-0.5">C:</span>
-            <span ref={legendCloseRef} className="font-semibold" />
+            <span ref={legendCloseRef} className="font-semibold tabular-nums" />
           </span>
-          <span ref={legendChangeRef} className="font-semibold" />
+          <span ref={legendChangeRef} className="font-semibold shrink-0 tabular-nums" />
         </div>
       </div>
 
-      {/* Bottom Indicator & Pane Pills (z-5) */}
+      {/* Bottom Indicator & Pane Pills (z-5) — hidden on narrow phones so AdhdMtfHud & candles stay unobstructed */}
       {(() => {
         const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
         const pivotSegs =
@@ -1319,7 +1344,7 @@ export function AuroraChart({
           return null;
         }
         return (
-          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2 py-0.5 rounded-md bg-background/85 dark:bg-black/60 backdrop-blur-xs border border-border/40 shadow-xs">
+          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2 py-0.5 rounded-md bg-background/85 dark:bg-black/60 backdrop-blur-xs border border-border/40 shadow-xs">
             {legendLines.map((l) => (
               <span key={l.key} className="inline-flex items-center gap-1.5">
                 <span
@@ -1411,12 +1436,13 @@ export function AuroraChart({
 
       {/* Floating Timeline Mark Modal Detail (z-25) */}
       {selectedMarkModal && (
-        <div className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-sm rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4">
+          <div className="relative w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150">
             <button
               type="button"
               onClick={() => setSelectedMarkModal(null)}
-              className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label="Đóng chi tiết"
+              className="absolute right-2 top-2 flex size-11 pointer-fine:size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground touch-manipulation cursor-pointer"
             >
               <XIcon className="size-4" />
             </button>
@@ -1459,15 +1485,16 @@ export function AuroraChart({
         </div>
       )}
 
-      {/* Reset Scale Button (z-5) */}
+      {/* Reset Scale Button (z-10) */}
       {showScaleReset && (
         <button
           type="button"
           onClick={handleResetScale}
-          title="Reset chart view"
-          className="absolute bottom-9 right-16 z-[10] flex h-7 w-7 items-center justify-center rounded-md border border-border/40 bg-background/80 text-muted-foreground shadow-sm backdrop-blur-xs transition hover:bg-accent hover:text-foreground"
+          title="Đặt lại góc nhìn biểu đồ (Reset chart view)"
+          aria-label="Đặt lại góc nhìn biểu đồ"
+          className="absolute bottom-8 right-[64px] sm:bottom-9 sm:right-[72px] z-[10] flex size-11 pointer-fine:size-7 items-center justify-center rounded-md border border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs transition hover:bg-accent hover:text-foreground cursor-pointer touch-manipulation active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <RotateCcwIcon className="h-3.5 w-3.5" />
+          <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
         </button>
       )}
     </div>
