@@ -1,23 +1,33 @@
 "use client";
 
-import { useMemo, lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
+
+import {
+  CALENDAR_FILTER_CHANGED_EVENT,
+  loadCalendarFilterState,
+  type CalendarFilterState,
+} from "@/components/desk/calendar-timeline";
+import { useDeskFetch, useDeskSessionQuery } from "@/hooks/use-desk-fetch";
+import type { DeskCalendarResponse } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
+
+import { MacroPulseBar } from "./macro-pulse-bar";
 
 const SessionsPage = lazy(() =>
   import("@/components/desk/sessions-page").then((m) => ({
     default: m.SessionsPage,
-  }))
+  })),
 );
 const CalendarPage = lazy(() =>
   import("@/components/desk/calendar-page").then((m) => ({
     default: m.CalendarPage,
-  }))
+  })),
 );
 const CorrelationPage = lazy(() =>
   import("@/components/desk/correlation-page").then((m) => ({
     default: m.CorrelationPage,
-  }))
+  })),
 );
 
 type MacroTab = "sessions" | "calendar" | "correlation";
@@ -39,18 +49,98 @@ export function MacroIntelligencePage() {
     return "sessions";
   }, [searchParams]);
 
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [calendarSource, setCalendarSource] = useState<
+    "forexfactory" | "fxempire"
+  >("forexfactory");
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const id = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    setCalendarSource(loadCalendarFilterState().source ?? "forexfactory");
+    const onFilterChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent<CalendarFilterState>).detail;
+      const nextSource =
+        detail?.source ?? loadCalendarFilterState().source ?? "forexfactory";
+      setCalendarSource(nextSource);
+    };
+    window.addEventListener(CALENDAR_FILTER_CHANGED_EVENT, onFilterChanged);
+    return () => {
+      window.removeEventListener(
+        CALENDAR_FILTER_CHANGED_EVENT,
+        onFilterChanged,
+      );
+    };
+  }, []);
+
+  const minuteNowMs = useMemo(
+    () => (nowMs != null ? Math.floor(nowMs / 60_000) * 60_000 : null),
+    [nowMs],
+  );
+
+  const sessionQuery = useDeskSessionQuery();
+  const todayCalendarQuery = useDeskFetch<DeskCalendarResponse>(
+    `/api/desk/calendar?scope=today&source=${calendarSource}&limit=120`,
+  );
+
+  const todayEvents = todayCalendarQuery.data?.events ?? [];
+
+  const handleRefresh = useCallback(() => {
+    sessionQuery.refetch();
+    todayCalendarQuery.refetch();
+    setRefreshKey((k) => k + 1);
+  }, [sessionQuery, todayCalendarQuery]);
+
+  const chatQuery = useMemo(() => {
+    if (activeTab === "calendar") return "economic_calendar scope=today";
+    if (activeTab === "correlation") return "forex_correlation";
+    return "XAUUSD m15: forex_session includeSilverBullet";
+  }, [activeTab]);
+
   return (
     <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden gap-2">
+      <MacroPulseBar
+        activeTab={activeTab}
+        nowMs={nowMs}
+        sessionData={sessionQuery.data}
+        todayEvents={todayEvents}
+        isRefreshing={sessionQuery.loading || todayCalendarQuery.loading}
+        onRefresh={handleRefresh}
+        chatQuery={chatQuery}
+      />
+
       <Suspense
         fallback={
-          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground animate-pulse">
+          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground">
             {isVi ? "Đang tải dữ liệu..." : "Loading data..."}
           </div>
         }
       >
-        {activeTab === "sessions" && <SessionsPage showHeader={false} />}
-        {activeTab === "calendar" && <CalendarPage showHeader={false} />}
-        {activeTab === "correlation" && <CorrelationPage showHeader={false} />}
+        {activeTab === "sessions" && (
+          <SessionsPage
+            showHeader={false}
+            refreshKey={refreshKey}
+            todayEvents={todayEvents}
+            nowMs={minuteNowMs}
+          />
+        )}
+        {activeTab === "calendar" && (
+          <CalendarPage showHeader={false} refreshKey={refreshKey} />
+        )}
+        {activeTab === "correlation" && (
+          <CorrelationPage
+            showHeader={false}
+            refreshKey={refreshKey}
+            todayEvents={todayEvents}
+          />
+        )}
       </Suspense>
     </div>
   );
