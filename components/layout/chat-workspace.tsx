@@ -23,7 +23,7 @@ import {
 } from "@/components/assistant-ui/thread-list";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Popover,
   PopoverContent,
@@ -492,14 +492,12 @@ function ChatInner({
       <div className="flex items-center gap-1">
         <TooltipIconButton
           variant="ghost"
-          size="icon"
-          className="size-7 rounded-md"
-          asChild
+          size="icon-sm"
+          className="size-7 rounded-md p-0 justify-center"
+          render={<ThreadListNew />}
         >
-          <ThreadListNew className="size-7 p-0 justify-center">
-            <PlusIcon className="size-3.5 shrink-0 text-primary" />
-            <span className="sr-only">{t.chat.newChat}</span>
-          </ThreadListNew>
+          <PlusIcon className="size-3.5 shrink-0 text-primary" />
+          <span className="sr-only">{t.chat.newChat}</span>
         </TooltipIconButton>
       </div>
     </div>
@@ -521,7 +519,7 @@ function ChatInner({
             </div>
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon-sm"
               className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
               onClick={() => setDynamicPrompt(undefined)}
             >
@@ -564,14 +562,12 @@ function ChatInner({
         </TooltipIconButton>
         <TooltipIconButton
           variant="ghost"
-          size="icon"
-          className="hidden size-7 rounded-md md:flex"
-          asChild
+          size="icon-sm"
+          className="hidden size-7 rounded-md md:flex p-0 justify-center"
+          render={<ThreadListNew />}
         >
-          <ThreadListNew className="size-7 p-0 justify-center">
-            <PlusIcon className="size-3.5 shrink-0 text-primary" />
-            <span className="sr-only">{t.chat.newChat}</span>
-          </ThreadListNew>
+          <PlusIcon className="size-3.5 shrink-0 text-primary" />
+          <span className="sr-only">{t.chat.newChat}</span>
         </TooltipIconButton>
         <ThreadTitle />
         <div
@@ -579,35 +575,37 @@ function ChatInner({
           aria-label={locale === "vi" ? "Chế độ AI Copilot" : "AI Copilot mode"}
           className="inline-flex items-center bg-muted/50 border border-border/60 rounded-lg p-0.5 ml-1 shrink-0"
         >
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             aria-pressed={deskMode === "solo"}
             onClick={() => handleDeskModeChange("solo")}
             className={cn(
-              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring",
+              "h-auto px-2 py-0.5 text-[11px] font-medium rounded-md",
               deskMode === "solo"
-                ? "bg-background dark:bg-card text-foreground border border-border/70 shadow-xs"
-                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                ? "bg-background dark:bg-card text-foreground border-border/70 shadow-xs hover:not-disabled:bg-background dark:hover:not-disabled:bg-card"
+                : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
             )}
             title={locale === "vi" ? "Chế độ Solo 1-1" : "Solo Mode"}
           >
             Solo
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             aria-pressed={deskMode === "swarm"}
             onClick={() => handleDeskModeChange("swarm")}
             className={cn(
-              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring",
+              "h-auto px-2 py-0.5 text-[11px] font-medium rounded-md gap-1",
               deskMode === "swarm"
-                ? "bg-background dark:bg-card text-foreground border border-border/70 shadow-xs"
-                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                ? "bg-background dark:bg-card text-foreground border-border/70 shadow-xs hover:not-disabled:bg-background dark:hover:not-disabled:bg-card"
+                : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
             )}
             title={locale === "vi" ? "Hội đồng giao dịch đa tác nhân (HKUDS Swarm)" : "Trading Desk Swarm"}
           >
             <Users className={cn("h-3 w-3", deskMode === "swarm" && "text-primary")} aria-hidden="true" />
             <span>Swarm</span>
-          </button>
+          </Button>
         </div>
       </div>
     </>

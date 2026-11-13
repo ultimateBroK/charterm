@@ -13,6 +13,7 @@ import {
   Wrench,
   Sparkles,
 } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { SerializablePlan, SerializablePlanStep } from "./schema";
@@ -66,10 +67,11 @@ export function PlanView({ plan, className }: PlanProps) {
             {locale === "vi" ? "hoàn tất" : "completed"}
           </span>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setIsPlanCollapsed(!isPlanCollapsed)}
-            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+            className="shrink-0 size-7 rounded-md p-1.5 text-muted-foreground hover:not-disabled:bg-accent hover:not-disabled:text-foreground"
             title={
               isPlanCollapsed
                 ? locale === "vi"
@@ -86,7 +88,7 @@ export function PlanView({ plan, className }: PlanProps) {
                 !isPlanCollapsed && "rotate-180",
               )}
             />
-          </button>
+          </Button>
         </div>
       </div>
 

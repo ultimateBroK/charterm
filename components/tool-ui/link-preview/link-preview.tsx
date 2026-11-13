@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ExternalLink, Globe, Newspaper, Check, Copy } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
@@ -139,10 +140,11 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
               ? "Mới cập nhật"
               : "Recently updated"}
         </span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-accent hover:text-accent-foreground transition-colors"
+          className="h-auto gap-1 rounded px-1.5 py-0.5 text-[11px]"
           title={locale === "vi" ? "Sao chép liên kết" : "Copy link"}
         >
           {copied ? (
@@ -158,7 +160,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
               <span>Copy link</span>
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

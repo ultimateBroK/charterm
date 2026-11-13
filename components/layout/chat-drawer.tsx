@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -92,7 +92,7 @@ function CopilotDrawerHeader({
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon-sm"
               className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
               onClick={() => {
                 window.dispatchEvent(new CustomEvent("charterm:new-thread"));
@@ -127,7 +127,7 @@ function CopilotDrawerHeader({
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon-sm"
               className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
               onClick={onClose}
             >

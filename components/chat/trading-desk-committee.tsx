@@ -5,7 +5,7 @@ import type { TradingDeskDossier, SpecialistRole } from "@/lib/ai/prompts/swarm-
 import type { TeamTaskSnapshot } from "@/lib/ai/swarm/task-dag";
 import { generatePineScriptV6, generateMql5Ea } from "@/lib/desk/export-strategy-code";
 import { useI18n } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Users,
   ShieldCheck,
@@ -288,19 +288,21 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
             const Icon = item.icon;
             const isActive = activeSpecialist === item.role;
             return (
-              <button
+              <Button
                 key={item.role}
+                variant="outline"
+                size="sm"
                 onClick={() => setActiveSpecialist(item.role as SpecialistRole)}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all whitespace-nowrap cursor-pointer select-none",
+                  "h-auto gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold font-mono select-none",
                   isActive
-                    ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
-                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                    ? "border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{isVi ? item.labelVi : item.labelEn}</span>
-              </button>
+              </Button>
             );
           })}
         </div>

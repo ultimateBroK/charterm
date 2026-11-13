@@ -1,7 +1,6 @@
 "use client";
 
 import { type ComponentPropsWithRef, forwardRef } from "react";
-import { Slot } from "radix-ui";
 
 import {
   Tooltip,
@@ -9,7 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 export type TooltipIconButtonProps = ComponentPropsWithRef<typeof Button> & {
@@ -24,12 +23,12 @@ export const TooltipIconButton = forwardRef<
   const btn = (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       {...rest}
       className={cn("aui-button-icon size-6 p-1 active:scale-90", className)}
       ref={ref}
     >
-      <Slot.Slottable>{children}</Slot.Slottable>
+      {children}
       {tooltip && <span className="aui-sr-only sr-only">{tooltip}</span>}
     </Button>
   );

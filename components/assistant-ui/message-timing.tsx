@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useMessageTiming } from "@assistant-ui/react";
+import { Button } from "@/components/panelui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Clock, Zap, Gauge, Cpu, Wrench, Activity } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -33,16 +34,18 @@ export function MessageTiming() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          shape="pill"
           className={cn(
-            "group inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium font-mono text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 transition-colors border border-transparent hover:border-border/40 cursor-pointer select-none",
+            "group h-auto gap-1.5 px-2 py-0.5 text-[11px] font-medium font-mono text-muted-foreground/80 hover:not-disabled:text-foreground hover:not-disabled:bg-accent/60 border border-transparent hover:not-disabled:border-border/40 select-none",
           )}
           title={locale === "vi" ? "Chi tiết thời gian phản hồi" : "Message timing details"}
         >
           <Clock className="size-3 text-muted-foreground/70 group-hover:text-primary transition-colors shrink-0" />
           <span>{durationStr}</span>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         side="top"

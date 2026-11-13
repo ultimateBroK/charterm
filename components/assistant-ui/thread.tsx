@@ -23,7 +23,7 @@ import {
 } from "@/components/assistant-ui/tool-group";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import {
   ActionBarMorePrimitive,
@@ -637,13 +637,14 @@ const EditComposer: FC = () => {
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 rounded-full px-3.5"
+              shape="pill"
+              className="px-3.5"
             >
               Cancel
             </Button>
           </ComposerPrimitive.Cancel>
           <ComposerPrimitive.Send asChild>
-            <Button size="sm" className="h-8 rounded-full px-3.5">
+            <Button size="sm" shape="pill" className="px-3.5">
               Update
             </Button>
           </ComposerPrimitive.Send>

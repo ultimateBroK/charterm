@@ -47,6 +47,7 @@ import {
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { SPRING_GENTLE, useMotionSafe } from "@/lib/motion";
+import { Button } from "@/components/panelui/button";
 import {
   parseMermaidToReactFlow,
   type MermaidFlowNode,
@@ -338,16 +339,17 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
       className="aui-mermaid-zoom-wrap group/mermaid relative"
     >
       {children}
-      <button
+      <Button
         ref={triggerRef}
-        type="button"
+        variant="outline"
+        size="icon-sm"
         data-slot="mermaid-zoom-trigger"
         aria-label="Expand diagram"
         onClick={() => setIsOpen(true)}
-        className="aui-mermaid-zoom-trigger text-muted-foreground hover:text-foreground hover:border-muted-foreground/70 border-border bg-background absolute top-2 right-2 z-10 cursor-pointer rounded-md border p-1.5 opacity-0 transition group-hover/mermaid:opacity-100 focus-visible:opacity-100"
+        className="aui-mermaid-zoom-trigger size-7 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:border-muted-foreground/70 border-border bg-background absolute top-2 right-2 z-10 p-1.5 opacity-0 group-hover/mermaid:opacity-100 focus-visible:opacity-100"
       >
         <Maximize2 className="size-3.5" />
-      </button>
+      </Button>
 
       {isMounted &&
         createPortal(
@@ -373,15 +375,16 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
                   <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                     Sơ đồ tương tác (React Flow Canvas)
                   </span>
-                  <button
+                  <Button
                     ref={closeRef}
-                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     aria-label="Close"
                     onClick={handleClose}
-                    className="text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer rounded-md p-1.5 transition"
+                    className="size-7 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-accent rounded-md p-1.5"
                   >
                     <X className="size-4" />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="relative h-full w-full flex-1">
