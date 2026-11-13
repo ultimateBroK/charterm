@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
+import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
@@ -10,34 +10,37 @@ import {
   type TradeJournalEntry,
   COMMON_SMC_TAGS,
 } from "@/lib/desk/trade-journal-storage";
+import {
+  analyzeBehavioralBiases,
+  getNetTradePnl,
+  parseDateMs,
+} from "@/lib/desk/behavioral-bias-engine";
+import { calculateCalendarMonth, toDateKey } from "@/lib/mt5/calendar-calc";
 import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
 import { calculatePipDifference } from "@/lib/forex/instruments";
-import { formatTradeDuration, formatToLocalDateTime } from "@/lib/telegram/formatters";
+import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
+import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/ui/button";
 import {
   BookOpenIcon,
   RefreshCwIcon,
   DownloadIcon,
   SearchIcon,
-  TrendingUpIcon,
-  TrendingDownIcon,
-  BarChart3Icon,
-  LayersIcon,
   TableIcon,
   LayoutGridIcon,
-  CheckCircle2Icon,
-  XCircleIcon,
-  FilterIcon,
-  TagIcon,
-  ClockIcon,
-  AwardIcon,
-  ArrowRightIcon,
+  CalendarIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   ChevronDownIcon,
-  TimerIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+  BookmarkIcon,
   CheckIcon,
+  AlertTriangleIcon,
+  Trash2Icon,
 } from "lucide-react";
 import {
   Select,
@@ -51,99 +54,185 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
-import { BentoStatCard } from "@/components/ui/bento-stat-card";
-import { ProgressMeter } from "@/components/ui/progress-meter";
 import {
-  DirectionBadge,
-  PnlDisplay,
-  VolumeDisplay,
-  PipDisplay,
-} from "@/components/trading/trading-atoms";
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 type CategoryTab = "all" | "history" | "positions";
 type TimeFilter = "all" | "today" | "7d" | "month";
 type OutcomeFilter = "all" | "win" | "loss";
 type DirectionFilter = "all" | "BUY" | "SELL";
-type ViewMode = "cards" | "table";
+type ViewMode = "table" | "cards" | "calendar";
+
+type SavedJournalView = {
+  id: string;
+  name: string;
+  categoryTab: CategoryTab;
+  timeFilter: TimeFilter;
+  outcomeFilter: OutcomeFilter;
+  directionFilter: DirectionFilter;
+  symbolFilter: string;
+  tagFilter: string;
+  viewMode: ViewMode;
+};
+
+const SAVED_VIEWS_KEY = "charterm:journal-saved-views";
+
+function formatShortTime(tsStr: string | undefined): string {
+  if (!tsStr) return "—";
+  const ms = parseDateMs(tsStr);
+  if (!ms) return tsStr.slice(11, 16) || "—";
+  const d = new Date(ms);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function getTradeDateKey(trade: Mt5HistoryTrade | Mt5Position): string {
+  const tsStr = ("closeTime" in trade && trade.closeTime) ? trade.closeTime : trade.openTime;
+  const ms = parseDateMs(tsStr);
+  if (!ms) return "unknown";
+  return toDateKey(new Date(ms));
+}
+
+function formatDayGroupLabel(dateKey: string, isVi: boolean): string {
+  if (dateKey === "unknown") return isVi ? "Chưa rõ ngày" : "Unknown date";
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  const dayNamesVi = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  const dayNamesEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const wd = dt.getUTCDay();
+  const dd = String(d).padStart(2, "0");
+  const mm = String(m).padStart(2, "0");
+  return `${isVi ? dayNamesVi[wd] : dayNamesEn[wd]} ${dd}/${mm}`;
+}
+
+function computeRMultiple(trade: Mt5HistoryTrade | Mt5Position, _entry?: TradeJournalEntry): number | null {
+  const sl = trade.sl;
+  const exitPrice = "closePrice" in trade ? trade.closePrice : trade.currentPrice;
+  if (sl && sl > 0 && Math.abs(trade.openPrice - sl) > 1e-6 && exitPrice != null) {
+    const risk = Math.abs(trade.openPrice - sl);
+    const move = trade.type === "BUY" ? exitPrice - trade.openPrice : trade.openPrice - exitPrice;
+    return Number((move / risk).toFixed(1));
+  }
+  return null;
+}
 
 export function TradeJournalPage() {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const { autoRefreshSec, setAutoRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
-  const [account, setAccount] = useState<Mt5AccountSummary | null>(null);
-  const [positions, setPositions] = useState<Mt5Position[]>([]);
-  const [history, setHistory] = useState<Mt5HistoryTrade[]>([]);
-  const [connected, setConnected] = useState<boolean>(false);
-  const [source, setSource] = useState<string>("cached");
-  const [loading, setLoading] = useState<boolean>(true);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date());
+  const shared = useOptionalPortfolioMt5Data();
 
-  // Journal entries & Dialog state
-  const [journalEntries, setJournalEntries] = useState<Record<number, TradeJournalEntry>>({});
+  // Standalone fallback state when rendered outside PortfolioMt5Provider
+  const { autoRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
+  const [localAccount, setLocalAccount] = useState<Mt5AccountSummary | null>(null);
+  const [localPositions, setLocalPositions] = useState<Mt5Position[]>([]);
+  const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>([]);
+  const [localLoading, setLocalLoading] = useState<boolean>(true);
+  const [localEntries, setLocalEntries] = useState<Record<number, TradeJournalEntry>>({});
+
+  const reloadLocalEntries = useCallback(() => {
+    setLocalEntries(getJournalEntries());
+  }, []);
+
+  useEffect(() => {
+    if (shared) return;
+    reloadLocalEntries();
+    const handleUpdate = () => reloadLocalEntries();
+    window.addEventListener("trade-journal-updated", handleUpdate);
+    return () => window.removeEventListener("trade-journal-updated", handleUpdate);
+  }, [shared, reloadLocalEntries]);
+
+  const fetchLocalData = useCallback(
+    async (isManual = false) => {
+      if (isManual) setLocalLoading(true);
+      try {
+        const res = await fetch(
+          isManual ? `/api/mt5/account?autoRefreshSec=${autoRefreshSec}` : "/api/mt5/account"
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.account) setLocalAccount(data.account);
+          if (Array.isArray(data.positions)) setLocalPositions(data.positions);
+          if (Array.isArray(data.history)) setLocalHistory(data.history);
+        }
+      } catch {
+        // ignore transient network errors
+      } finally {
+        if (isManual) setLocalLoading(false);
+      }
+    },
+    [autoRefreshSec]
+  );
+
+  useEffect(() => {
+    if (shared) return;
+    fetchLocalData(true);
+    if (refreshIntervalMs > 0) {
+      const interval = setInterval(() => fetchLocalData(false), refreshIntervalMs);
+      return () => clearInterval(interval);
+    }
+  }, [shared, fetchLocalData, refreshIntervalMs]);
+
+  const account = shared ? shared.account : localAccount;
+  const positions = shared ? shared.positions : localPositions;
+  const history = shared ? shared.history : localHistory;
+  const loading = shared ? shared.loading : localLoading;
+  const journalEntries = shared ? shared.journalEntries : localEntries;
+
+  const handleRefresh = () => {
+    if (shared) {
+      void shared.refresh(false);
+    } else {
+      void fetchLocalData(true);
+    }
+  };
+
+  // Review panel state
   const [selectedTrade, setSelectedTrade] = useState<(Mt5HistoryTrade | Mt5Position) | null>(null);
   const [reviewDialogOpen, setReviewDialogOpen] = useState<boolean>(false);
 
-  // Filters & View State
+  // Filters & View State (<= 5 controls in toolbar)
   const [categoryTab, setCategoryTab] = useState<CategoryTab>("all");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
   const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>("all");
   const [directionFilter, setDirectionFilter] = useState<DirectionFilter>("all");
   const [symbolFilter, setSymbolFilter] = useState<string>("all");
   const [tagFilter, setTagFilter] = useState<string>("all");
+  const [dayFilter, setDayFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [viewMode, setViewMode] = useState<ViewMode>("cards");
-  const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
-  const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
 
-  // Reload journal reflection entries from storage
-  const reloadEntries = useCallback(() => {
-    setJournalEntries(getJournalEntries());
+  // Saved Views
+  const [savedViews, setSavedViews] = useState<SavedJournalView[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(SAVED_VIEWS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [newViewName, setNewViewName] = useState("");
+
+  // Auto-default to cards on mobile < 768px, table on >= 768px
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setViewMode("cards");
+    }
   }, []);
 
-  useEffect(() => {
-    reloadEntries();
-    const handleUpdate = () => reloadEntries();
-    window.addEventListener("trade-journal-updated", handleUpdate);
-    return () => window.removeEventListener("trade-journal-updated", handleUpdate);
-  }, [reloadEntries]);
+  // Calendar Month State
+  const now = useMemo(() => new Date(), []);
+  const [calYear, setCalYear] = useState<number>(() => now.getFullYear());
+  const [calMonth, setCalMonth] = useState<number>(() => now.getMonth());
 
-  // Fetch account data
-  const fetchData = useCallback(async (isManual = false) => {
-    if (isManual) setLoading(true);
-    try {
-      const res = await fetch(`/api/mt5/account?autoRefreshSec=${autoRefreshSec}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.account) setAccount(data.account);
-        if (Array.isArray(data.positions)) setPositions(data.positions);
-        if (Array.isArray(data.history)) setHistory(data.history);
-        setConnected(Boolean(data.connected));
-        setSource(data.source || (data.connected ? "live" : "mock"));
-        setLastRefreshedAt(new Date());
-      }
-    } catch {
-      // ignore transient network errors
-    } finally {
-      if (isManual) setLoading(false);
-    }
-  }, [autoRefreshSec]);
-
-  // Initial fetch and auto-refresh polling
-  useEffect(() => {
-    fetchData(true);
-    if (refreshIntervalMs > 0) {
-      const interval = setInterval(() => {
-        fetchData(false);
-      }, refreshIntervalMs);
-      return () => clearInterval(interval);
-    }
-  }, [fetchData, refreshIntervalMs]);
-
-  // Unique symbols for filter dropdown
+  // Unique symbols
   const availableSymbols = useMemo(() => {
     const set = new Set<string>();
     positions.forEach((p) => set.add(p.symbol));
@@ -151,14 +240,14 @@ export function TradeJournalPage() {
     return Array.from(set).sort();
   }, [positions, history]);
 
+  const showSymbolColumn = availableSymbols.length > 1 || symbolFilter !== "all";
+
   // Filtered trades list
   const filteredTrades = useMemo(() => {
-    const now = Date.now();
+    const nowMs = Date.now();
     const query = searchQuery.trim().toLowerCase();
 
-    // Combine or pick source
-    let list: Array<(Mt5HistoryTrade | Mt5Position) & { isClosedTrade: boolean }> = [];
-
+    const list: Array<(Mt5HistoryTrade | Mt5Position) & { isClosedTrade: boolean }> = [];
     if (categoryTab === "all" || categoryTab === "history") {
       list.push(...history.map((h) => ({ ...h, isClosedTrade: true })));
     }
@@ -166,52 +255,42 @@ export function TradeJournalPage() {
       list.push(...positions.map((p) => ({ ...p, isClosedTrade: false })));
     }
 
-    return list.filter((trade) => {
-      // 1. Symbol Filter
-      if (symbolFilter !== "all" && trade.symbol !== symbolFilter) {
-        return false;
-      }
+    return list
+      .filter((trade) => {
+        if (symbolFilter !== "all" && trade.symbol !== symbolFilter) return false;
+        if (directionFilter !== "all" && trade.type !== directionFilter) return false;
+        if (outcomeFilter === "win" && trade.profit <= 0) return false;
+        if (outcomeFilter === "loss" && trade.profit >= 0) return false;
 
-      // 2. Direction Filter
-      if (directionFilter !== "all" && trade.type !== directionFilter) {
-        return false;
-      }
+        if (dayFilter && getTradeDateKey(trade) !== dayFilter) return false;
 
-      // 3. Outcome Filter
-      if (outcomeFilter === "win" && trade.profit <= 0) return false;
-      if (outcomeFilter === "loss" && trade.profit >= 0) return false;
+        const tradeTimeStr = ("closeTime" in trade && trade.closeTime) ? trade.closeTime : trade.openTime;
+        if (timeFilter !== "all" && tradeTimeStr) {
+          const tradeTs = parseDateMs(tradeTimeStr);
+          if (timeFilter === "today" && nowMs - tradeTs > 24 * 3600 * 1000) return false;
+          if (timeFilter === "7d" && nowMs - tradeTs > 7 * 24 * 3600 * 1000) return false;
+          if (timeFilter === "month" && nowMs - tradeTs > 30 * 24 * 3600 * 1000) return false;
+        }
 
-      // 4. Time Filter
-      const tradeTimeStr = trade.openTime || ("closeTime" in trade ? trade.closeTime : "");
-      if (timeFilter !== "all" && tradeTimeStr) {
-        const tradeTs = new Date(tradeTimeStr).getTime();
-        if (timeFilter === "today" && now - tradeTs > 24 * 3600 * 1000) return false;
-        if (timeFilter === "7d" && now - tradeTs > 7 * 24 * 3600 * 1000) return false;
-        if (timeFilter === "month" && now - tradeTs > 30 * 24 * 3600 * 1000) return false;
-      }
+        const entry = journalEntries[trade.ticket];
+        if (tagFilter !== "all" && !entry?.tags?.includes(tagFilter)) return false;
 
-      // 5. Tag Filter
-      const entry = journalEntries[trade.ticket];
-      if (tagFilter !== "all") {
-        if (!entry?.tags?.includes(tagFilter)) return false;
-      }
+        if (query) {
+          const matchTicket = trade.ticket.toString().includes(query);
+          const matchSymbol = trade.symbol.toLowerCase().includes(query);
+          const matchNotes = entry?.notes?.toLowerCase().includes(query);
+          const matchTags = entry?.tags?.some((t) => t.toLowerCase().includes(query));
+          const matchPrice = String(trade.openPrice).includes(query);
+          if (!matchTicket && !matchSymbol && !matchNotes && !matchTags && !matchPrice) return false;
+        }
 
-      // 6. Search Query
-      if (query) {
-        const matchTicket = trade.ticket.toString().includes(query);
-        const matchSymbol = trade.symbol.toLowerCase().includes(query);
-        const matchNotes = entry?.notes?.toLowerCase().includes(query);
-        const matchTags = entry?.tags?.some((t) => t.toLowerCase().includes(query));
-        if (!matchTicket && !matchSymbol && !matchNotes && !matchTags) return false;
-      }
-
-      return true;
-    }).sort((a, b) => {
-      // Sort newest trades first
-      const timeA = new Date(("closeTime" in a ? a.closeTime : a.openTime) || 0).getTime();
-      const timeB = new Date(("closeTime" in b ? b.closeTime : b.openTime) || 0).getTime();
-      return timeB - timeA;
-    });
+        return true;
+      })
+      .sort((a, b) => {
+        const timeA = parseDateMs(("closeTime" in a && a.closeTime) ? a.closeTime : a.openTime);
+        const timeB = parseDateMs(("closeTime" in b && b.closeTime) ? b.closeTime : b.openTime);
+        return timeB - timeA;
+      });
   }, [
     categoryTab,
     history,
@@ -219,299 +298,155 @@ export function TradeJournalPage() {
     symbolFilter,
     directionFilter,
     outcomeFilter,
+    dayFilter,
     timeFilter,
     tagFilter,
     searchQuery,
     journalEntries,
   ]);
 
-  // Overall Performance KPIs based on closed history
-  const kpis = useMemo(() => {
-    const closed = history;
-    const totalCount = closed.length;
-    const winTrades = closed.filter((t) => t.profit > 0);
-    const lossTrades = closed.filter((t) => t.profit < 0);
+  const hasAnyTagsInView = useMemo(
+    () =>
+      filteredTrades.some((t) => {
+        const entry = journalEntries[t.ticket];
+        return Boolean(entry?.tags?.length || entry?.grade);
+      }),
+    [filteredTrades, journalEntries]
+  );
 
-    const netPnl = closed.reduce((acc, t) => acc + t.profit, 0);
-    const grossProfit = winTrades.reduce((acc, t) => acc + t.profit, 0);
-    const grossLoss = Math.abs(lossTrades.reduce((acc, t) => acc + t.profit, 0));
+  // Group trades by day + compute running cumulative P&L from oldest day to newest day
+  const dayGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        dateKey: string;
+        trades: typeof filteredTrades;
+        dayPnl: number;
+      }
+    >();
 
-    const winRate = totalCount > 0 ? (winTrades.length / totalCount) * 100 : 0;
-    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99.9 : 0;
-
-    let totalPips = 0;
-    let maxWin = 0;
-    let maxLoss = 0;
-
-    for (const t of closed) {
-      const diff = t.type === "BUY" ? t.closePrice - t.openPrice : t.openPrice - t.closePrice;
-      const pips = calculatePipDifference(diff, t.symbol);
-      totalPips += pips;
-      if (t.profit > maxWin) maxWin = t.profit;
-      if (t.profit < maxLoss) maxLoss = t.profit;
+    for (const trade of filteredTrades) {
+      const key = getTradeDateKey(trade);
+      const existing = map.get(key) || { dateKey: key, trades: [], dayPnl: 0 };
+      const net = trade.isClosedTrade ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
+      existing.trades.push(trade);
+      existing.dayPnl += net;
+      map.set(key, existing);
     }
 
-    const floatingPnl = positions.reduce((acc, p) => acc + p.profit, 0);
-    const floatingVolume = positions.reduce((acc, p) => acc + p.volume, 0);
+    // Sort chronologically ascending to compute running cumulative PnL, then reverse for display
+    const asc = Array.from(map.values()).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    let running = 0;
+    const withCum = asc.map((g) => {
+      running += g.dayPnl;
+      return { ...g, cumulativePnl: running };
+    });
 
-    return {
-      totalCount,
-      winCount: winTrades.length,
-      lossCount: lossTrades.length,
-      netPnl,
-      winRate,
-      profitFactor,
-      totalPips: Number(totalPips.toFixed(1)),
-      maxWin,
-      maxLoss,
-      floatingPnl,
-      floatingVolume: Number(floatingVolume.toFixed(2)),
-      openCount: positions.length,
-    };
-  }, [history, positions]);
+    return withCum.reverse();
+  }, [filteredTrades]);
+
+  // Calendar 4-state data (links P&L with rule violations per §6.7)
+  const calendarData = useMemo(() => {
+    if (!account) return null;
+    const monthModel = calculateCalendarMonth(history, account, calYear, calMonth, now);
+    const bias = analyzeBehavioralBiases(history, journalEntries);
+    const violationsByDay = new Map<string, number>();
+
+    for (const c of bias.comparisons) {
+      if (c.ruleViolated && c.ruleViolated !== "ProtectiveExit") {
+        const ms = parseDateMs(c.closeTime || c.openTime);
+        if (ms) {
+          const dk = toDateKey(new Date(ms));
+          violationsByDay.set(dk, (violationsByDay.get(dk) || 0) + 1);
+        }
+      }
+    }
+
+    return { monthModel, violationsByDay };
+  }, [account, history, journalEntries, calYear, calMonth, now]);
 
   const handleOpenTradeReview = (trade: Mt5HistoryTrade | Mt5Position) => {
     setSelectedTrade(trade);
     setReviewDialogOpen(true);
   };
 
-  const handleExportCsv = () => {
-    exportJournalToCsv(history, journalEntries);
-    setExportMenuOpen(false);
+  const handleSaveView = () => {
+    const trimmed = newViewName.trim();
+    if (!trimmed) return;
+    const nextView: SavedJournalView = {
+      id: `${Date.now()}`,
+      name: trimmed,
+      categoryTab,
+      timeFilter,
+      outcomeFilter,
+      directionFilter,
+      symbolFilter,
+      tagFilter,
+      viewMode,
+    };
+    const next = [...savedViews, nextView];
+    setSavedViews(next);
+    setNewViewName("");
+    try {
+      localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
   };
 
-  const handleExportMd = () => {
-    exportJournalToMarkdown(history, journalEntries, isVi);
-    setExportMenuOpen(false);
+  const handleApplyView = (v: SavedJournalView) => {
+    setCategoryTab(v.categoryTab);
+    setTimeFilter(v.timeFilter);
+    setOutcomeFilter(v.outcomeFilter);
+    setDirectionFilter(v.directionFilter);
+    setSymbolFilter(v.symbolFilter);
+    setTagFilter(v.tagFilter);
+    setViewMode(v.viewMode);
+    setMoreFiltersOpen(false);
   };
+
+  const handleDeleteView = (id: string) => {
+    const next = savedViews.filter((v) => v.id !== id);
+    setSavedViews(next);
+    try {
+      localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const secondaryFilterCount =
+    (directionFilter !== "all" ? 1 : 0) +
+    (tagFilter !== "all" ? 1 : 0) +
+    (symbolFilter !== "all" ? 1 : 0) +
+    (dayFilter ? 1 : 0);
+
+  const fmtUsd = (v: number, showSign = false) =>
+    formatCurrency(v, { showSign, currencySymbol: "$" });
+
+  const tableColCount = 6 + (showSymbolColumn ? 1 : 0) + (hasAnyTagsInView ? 1 : 0);
+
   return (
-    <div className="w-full text-foreground space-y-2.5">
-      {/* Top Header & MT5 Connectivity */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-2.5 sm:p-3 shadow-[var(--glass-hairline-specular)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary shadow-[var(--glass-hairline-specular)] shrink-0">
-            <BookOpenIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xs sm:text-sm font-bold tracking-tight text-foreground uppercase tracking-wider truncate">
-                {isVi ? "Nhật Ký Giao Dịch MT5" : "MT5 Trade Journal"}
-              </h1>
-              <span
-                className={cn(
-                  "px-2 py-0.5 rounded-full text-[10px] font-mono font-medium flex items-center gap-1.5 border shadow-[var(--glass-hairline-specular)] shrink-0",
-                  connected
-                    ? "bg-bull/15 text-bull border-bull/40 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_35%,transparent)]"
-                    : "bg-warn/15 text-warn border-warn/40 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--warn)_35%,transparent)]"
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    connected ? "bg-bull animate-pulse" : "bg-warn"
-                  )}
-                />
-                {connected
-                  ? `MT5 Live (${account?.login || "Online"})`
-                  : (isVi ? "Tài khoản mẫu / Demo" : "Demo / Mock Fallback")}
-              </span>
-            </div>
-            <p className="hidden sm:block text-xs text-muted-foreground truncate">
-              {isVi
-                ? "Tổng hợp lệnh MT5 tự động kèm biểu đồ nến M30 captured, bóc tách thực thi & phản tư tâm lý."
-                : "Automated MT5 trade journal with captured M30 candlestick review, execution breakdown & psychological reflection."}
-            </p>
-          </div>
-        </div>
-
-        {/* Action Toolbar */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Auto Refresh Interval Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 px-2.5 text-xs font-mono gap-1.5 border-border/40 bg-muted/40 hover:bg-muted/70 rounded-lg cursor-pointer shadow-2xs text-foreground"
-                title={isVi ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
-              >
-                <TimerIcon className="size-3.5 text-primary" />
-                <span className="font-semibold">
-                  {autoRefreshSec === 0 ? (isVi ? "Tắt" : "Off") : `${autoRefreshSec}s`}
-                </span>
-                <ChevronDownIcon className="size-3 text-muted-foreground opacity-60 ml-0.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 font-mono text-xs bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl">
-              <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
-                {isVi ? "Tự động làm mới" : "Auto Refresh"}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {AUTO_REFRESH_OPTIONS.map((sec) => (
-                <DropdownMenuItem
-                  key={sec}
-                  onClick={() => setAutoRefreshSec(sec)}
-                  className={cn(
-                    "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
-                    autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
-                  )}
-                >
-                  <span>
-                    {sec === 0
-                      ? (isVi ? "Tắt (Thủ công)" : "Off (Manual)")
-                      : `${sec}s (${sec} ${isVi ? "giây" : "sec"})`}
-                  </span>
-                  {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => fetchData(true)}
-            disabled={loading}
-            className="h-8 text-xs px-2.5 gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-lg cursor-pointer"
-          >
-            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
-            <span className="font-medium">{isVi ? "Làm mới" : "Refresh"}</span>
-          </Button>
-
-          {/* Export Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 px-2.5 text-xs gap-1.5 border-border/40 bg-muted/40 hover:bg-muted/70 rounded-lg cursor-pointer shadow-2xs text-foreground"
-              >
-                <DownloadIcon className="size-3.5 text-amber-500 dark:text-amber-400" />
-                <span className="font-medium">{isVi ? "Xuất Nhật Ký" : "Export Journal"}</span>
-                <ChevronDownIcon className="size-3 text-muted-foreground opacity-60 ml-0.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 text-xs bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl py-1">
-              <DropdownMenuItem
-                onClick={handleExportCsv}
-                className="flex items-center gap-2 cursor-pointer px-3 py-1.5"
-              >
-                <FileSpreadsheetIcon className="size-3.5 text-emerald-400" />
-                <span>{isVi ? "Xuất file CSV (Excel)" : "Export CSV (Excel)"}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleExportMd}
-                className="flex items-center gap-2 cursor-pointer px-3 py-1.5"
-              >
-                <FileTextIcon className="size-3.5 text-cyan-400" />
-                <span>{isVi ? "Xuất file Markdown" : "Export Markdown"}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-      {/* KPI Performance Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-        {/* 1. Net Realized PnL */}
-        <BentoStatCard
-          variant="compact"
-          title={isVi ? "Lợi Nhuận Ròng" : "Net Realized PnL"}
-          icon={kpis.netPnl >= 0 ? TrendingUpIcon : TrendingDownIcon}
-          tone={kpis.netPnl >= 0 ? "bull" : "bear"}
-          value={<PnlDisplay value={kpis.netPnl} size="lg" currency="$" />}
-          footer={
-            <span>
-              {isVi
-                ? `${kpis.winCount} thắng · ${kpis.lossCount} thua`
-                : `${kpis.winCount} W · ${kpis.lossCount} L`}
-            </span>
-          }
-        />
-
-        {/* 2. Win Rate */}
-        <BentoStatCard
-          variant="compact"
-          title={isVi ? "Tỷ Lệ Thắng (Win Rate)" : "Win Rate"}
-          tone="primary"
-          value={`${kpis.winRate.toFixed(1)}%`}
-          progress={
-            <ProgressMeter
-              segments={[
-                { value: kpis.winRate, tone: "bull", label: "Wins" },
-                { value: 100 - kpis.winRate, tone: "bear", label: "Losses" },
-              ]}
-              showGlow
-            />
-          }
-          footer={
-            <span>
-              {isVi
-                ? `Tổng ${kpis.totalCount} lệnh đã đóng`
-                : `Total ${kpis.totalCount} closed trades`}
-            </span>
-          }
-        />
-
-        {/* 3. Profit Factor */}
-        <BentoStatCard
-          variant="compact"
-          title="Profit Factor (PF)"
-          tone="warn"
-          value={<span className="text-warn">{kpis.profitFactor.toFixed(2)}</span>}
-          footer={
-            <span>{isVi ? "Tỉ số Lãi / Lỗ gộp" : "Gross Win / Loss Ratio"}</span>
-          }
-        />
-
-        {/* 4. Total Pips */}
-        <BentoStatCard
-          variant="compact"
-          title={isVi ? "Tổng Pips Tích Lũy" : "Cumulative Pips"}
-          tone={kpis.totalPips >= 0 ? "bull" : "bear"}
-          value={<PipDisplay pips={kpis.totalPips} size="lg" className="text-lg sm:text-2xl font-black" />}
-          footer={
-            <span>
-              Max +{kpis.maxWin.toFixed(1)}$ · Min {kpis.maxLoss.toFixed(1)}$
-            </span>
-          }
-        />
-
-        {/* 5. Floating Positions */}
-        <BentoStatCard
-          variant="compact"
-          title={isVi ? "Vị Thế Đang Chạy" : "Floating Positions"}
-          tone="info"
-          badge={<span className="size-2 rounded-full bg-info animate-pulse shrink-0" />}
-          value={<PnlDisplay value={kpis.floatingPnl} size="lg" currency="$" />}
-          footer={
-            <span className="text-info">
-              {isVi
-                ? `${kpis.openCount} vị thế · ${kpis.floatingVolume} lot`
-                : `${kpis.openCount} open · ${kpis.floatingVolume} lot`}
-            </span>
-          }
-        />
-      </div>
-
-      {/* Multi-Criteria Filter Strip & View Switcher */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-2.5 sm:p-3 shadow-[var(--glass-hairline-specular)] transition-all space-y-2.5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          {/* Main Category Tabs */}
-          <div className="flex items-center gap-1 bg-muted/40 border border-border/40 rounded-lg p-0.5 overflow-x-auto scrollbar-none">
+    <div className="w-full text-foreground space-y-2.5 min-w-0">
+      {/* Compact Journal Toolbar (<= 5 filter controls) */}
+      <div className="border border-border/70 bg-card rounded-xl p-1.5 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Control 1: Category Segmented Pills */}
+          <div className="flex items-center gap-0.5 bg-muted/40 border border-border/40 rounded-lg p-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
-              { id: "all", label: isVi ? `Tất cả (${history.length + positions.length})` : `All (${history.length + positions.length})` },
-              { id: "history", label: isVi ? `Lịch sử đã đóng (${history.length})` : `Closed Trades (${history.length})` },
-              { id: "positions", label: isVi ? `Vị thế đang mở (${positions.length})` : `Open Positions (${positions.length})` },
+              { id: "all", label: isVi ? `Tất cả ${history.length + positions.length}` : `All ${history.length + positions.length}` },
+              { id: "history", label: isVi ? `Đã đóng ${history.length}` : `Closed ${history.length}` },
+              { id: "positions", label: isVi ? `Đang mở ${positions.length}` : `Open ${positions.length}` },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
                 className={cn(
-                  "px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer border whitespace-nowrap shrink-0",
+                  "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0",
                   categoryTab === tab.id
-                    ? "bg-primary/15 text-primary border-primary/50 font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "bg-primary/15 text-primary border border-primary/40"
+                    : "border border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
                 {tab.label}
@@ -519,432 +454,741 @@ export function TradeJournalPage() {
             ))}
           </div>
 
-          {/* Search Box & View Mode Toggle */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
-              <SearchIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-muted-foreground" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isVi ? "Tìm ticket, cặp, ghi chú, tag..." : "Search ticket, pair, notes, tags..."}
-                className="w-full h-8 pl-8 pr-3 text-xs bg-muted/40 border border-border/40 rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
-              />
-            </div>
+          <div className="flex-1 min-w-[12px]" />
 
+          {/* Control 2: Search */}
+          <div className="relative w-full sm:w-52">
+            <SearchIcon className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isVi ? "Tìm ticket, giá, ghi chú…" : "Search ticket, price, notes…"}
+              className="w-full h-8 pl-8 pr-3 text-xs bg-background/60 border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/50"
+            />
+          </div>
+
+          {/* Control 3: Time Chip Select */}
+          <Select value={timeFilter} onValueChange={(v) => setTimeFilter(v as TimeFilter)}>
+            <SelectTrigger className="h-8 px-2.5 text-xs rounded-lg border border-border/50 bg-background/60 w-auto gap-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" className="text-xs">
+              <SelectItem value="all">{isVi ? "Mọi lúc" : "All time"}</SelectItem>
+              <SelectItem value="today">{isVi ? "Hôm nay" : "Today"}</SelectItem>
+              <SelectItem value="7d">{isVi ? "7 ngày" : "7 days"}</SelectItem>
+              <SelectItem value="month">{isVi ? "30 ngày" : "30 days"}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Control 4: Outcome Chip Select */}
+          <Select value={outcomeFilter} onValueChange={(v) => setOutcomeFilter(v as OutcomeFilter)}>
+            <SelectTrigger className="h-8 px-2.5 text-xs rounded-lg border border-border/50 bg-background/60 w-auto gap-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" className="text-xs">
+              <SelectItem value="all">{isVi ? "Kết quả: Tất cả" : "Outcome: All"}</SelectItem>
+              <SelectItem value="win">{isVi ? "Chỉ lệnh Lãi" : "Winners only"}</SelectItem>
+              <SelectItem value="loss">{isVi ? "Chỉ lệnh Lỗ" : "Losers only"}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Control 5: More Filters + Saved Views Popover */}
+          <Popover open={moreFiltersOpen} onOpenChange={setMoreFiltersOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "h-8 px-2.5 text-xs gap-1.5 rounded-lg border-border/50 bg-background/60 cursor-pointer",
+                  secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10"
+                )}
+              >
+                <SlidersHorizontalIcon className="size-3.5" />
+                <span>{isVi ? "Lọc thêm" : "More"}</span>
+                {secondaryFilterCount > 0 && (
+                  <span className="px-1 rounded bg-primary/20 text-primary font-mono text-[11px]">
+                    {secondaryFilterCount}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 p-3 space-y-3 text-xs">
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Chiều lệnh" : "Direction"}
+                </span>
+                <div className="grid grid-cols-3 gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/40">
+                  {(["all", "BUY", "SELL"] as const).map((dir) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      onClick={() => setDirectionFilter(dir)}
+                      className={cn(
+                        "py-1 rounded text-xs font-semibold cursor-pointer",
+                        directionFilter === dir
+                          ? "bg-primary/15 text-primary border border-primary/40"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {dir === "all" ? (isVi ? "Tất cả" : "All") : dir}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {availableSymbols.length > 1 && (
+                <div className="space-y-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Symbol
+                  </span>
+                  <Select value={symbolFilter} onValueChange={setSymbolFilter}>
+                    <SelectTrigger className="h-8 text-xs w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{isVi ? `Tất cả (${availableSymbols.length})` : `All (${availableSymbols.length})`}</SelectItem>
+                      {availableSymbols.map((sym) => (
+                        <SelectItem key={sym} value={sym}>{sym}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Setup Tag
+                </span>
+                <Select value={tagFilter} onValueChange={setTagFilter}>
+                  <SelectTrigger className="h-8 text-xs w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    <SelectItem value="all">{isVi ? "Tất cả tags" : "All tags"}</SelectItem>
+                    {COMMON_SMC_TAGS.map((tag) => (
+                      <SelectItem key={tag} value={tag}>{tag}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Saved Views */}
+              <div className="pt-2 border-t border-border/50 space-y-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <BookmarkIcon className="size-3" />
+                  <span>{isVi ? "Khung nhìn đã lưu" : "Saved views"}</span>
+                </div>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newViewName}
+                    onChange={(e) => setNewViewName(e.target.value)}
+                    placeholder={isVi ? "Tên khung nhìn…" : "View name…"}
+                    className="flex-1 h-7 px-2 text-xs rounded border border-border/50 bg-background/60 focus:outline-none focus:border-primary/50"
+                  />
+                  <Button type="button" size="xs" variant="outline" onClick={handleSaveView} className="h-7 px-2 text-xs">
+                    {isVi ? "Lưu" : "Save"}
+                  </Button>
+                </div>
+                {savedViews.length > 0 && (
+                  <div className="space-y-1 max-h-28 overflow-y-auto">
+                    {savedViews.map((v) => (
+                      <div key={v.id} className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-muted/40">
+                        <button
+                          type="button"
+                          onClick={() => handleApplyView(v)}
+                          className="text-left text-xs font-medium text-foreground hover:text-primary truncate flex-1 cursor-pointer"
+                        >
+                          {v.name}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteView(v.id)}
+                          className="text-muted-foreground hover:text-bear cursor-pointer"
+                          aria-label="Delete view"
+                        >
+                          <Trash2Icon className="size-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* View Switcher: Table | Cards | Calendar (Theo ngày) */}
+          <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 shrink-0">
             <button
               type="button"
-              onClick={() => setShowMobileFilters((v) => !v)}
+              onClick={() => setViewMode("table")}
               className={cn(
-                "sm:hidden flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0",
-                showMobileFilters
-                  ? "bg-primary/15 text-primary border-primary/50"
-                  : "bg-muted/40 border-border/40 text-muted-foreground hover:text-foreground"
+                "p-1.5 rounded-md transition-colors cursor-pointer",
+                viewMode === "table"
+                  ? "bg-primary/15 text-primary border border-primary/40"
+                  : "border border-transparent text-muted-foreground hover:text-foreground"
               )}
+              title={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
             >
-              <FilterIcon className="w-3.5 h-3.5" />
-              <span>{isVi ? "Lọc" : "Filter"}</span>
+              <TableIcon className="size-3.5" />
             </button>
-
-            <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                  className={cn(
-                    "p-1.5 rounded-md transition-all cursor-pointer border",
-                    viewMode === "cards"
-                      ? "bg-primary/15 text-primary border-primary/50 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
-                      : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                  )}
-                title={isVi ? "Dạng thẻ (Cards View)" : "Cards View"}
-              >
-                <LayoutGridIcon className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                  className={cn(
-                    "p-1.5 rounded-md transition-all cursor-pointer border",
-                    viewMode === "table"
-                      ? "bg-primary/15 text-primary border-primary/50 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
-                      : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                  )}
-                title={isVi ? "Dạng bảng (Table View)" : "Table View"}
-              >
-                <TableIcon className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={cn(
+                "p-1.5 rounded-md transition-colors cursor-pointer",
+                viewMode === "cards"
+                  ? "bg-primary/15 text-primary border border-primary/40"
+                  : "border border-transparent text-muted-foreground hover:text-foreground"
+              )}
+              title={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
+            >
+              <LayoutGridIcon className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("calendar")}
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
+                viewMode === "calendar"
+                  ? "bg-primary/15 text-primary border border-primary/40"
+                  : "border border-transparent text-muted-foreground hover:text-foreground"
+              )}
+              title={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
+            >
+              <CalendarIcon className="size-3.5" />
+              <span className="hidden sm:inline">{isVi ? "Theo ngày" : "By day"}</span>
+            </button>
           </div>
+
+          {/* Export + Refresh */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-xs gap-1 border-border/50 bg-background/60 rounded-lg cursor-pointer"
+                title={isVi ? "Xuất nhật ký" : "Export journal"}
+              >
+                <DownloadIcon className="size-3.5 text-muted-foreground" />
+                <ChevronDownIcon className="size-3 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44 text-xs">
+              <DropdownMenuItem onClick={() => exportJournalToCsv(history, journalEntries)} className="gap-2 cursor-pointer">
+                <FileSpreadsheetIcon className="size-3.5 text-bull" />
+                <span>{isVi ? "Xuất CSV" : "Export CSV"}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)} className="gap-2 cursor-pointer">
+                <FileTextIcon className="size-3.5 text-info" />
+                <span>{isVi ? "Xuất Markdown" : "Export Markdown"}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={loading}
+            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+            title={isVi ? "Làm mới" : "Refresh"}
+          >
+            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+          </Button>
         </div>
 
-        {/* Secondary Filter Chips (Collapsible on Mobile, Always visible on sm+) */}
-        <div className={cn("flex-wrap items-center gap-2 pt-0.5 text-xs", showMobileFilters ? "flex" : "hidden sm:flex")}>
-          {/* Time Filter */}
-          <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
-            {[
-              { id: "all", label: isVi ? "Mọi lúc" : "All time" },
-              { id: "today", label: isVi ? "Hôm nay" : "Today" },
-              { id: "7d", label: isVi ? "7 ngày" : "7 days" },
-              { id: "month", label: isVi ? "30 ngày" : "30 days" },
-            ].map((t) => (
+        {/* Explicit Active Filter Chips (always visible when active) */}
+        {(secondaryFilterCount > 0 || timeFilter !== "all" || outcomeFilter !== "all") && (
+          <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/40 text-[11px]">
+            <span className="text-muted-foreground uppercase tracking-wider font-semibold">
+              {isVi ? "Đang lọc:" : "Active:"}
+            </span>
+            {timeFilter !== "all" && (
               <button
-                key={t.id}
                 type="button"
-                onClick={() => setTimeFilter(t.id as TimeFilter)}
-                className={cn(
-                  "px-2.5 py-0.5 rounded-md text-[11px] cursor-pointer transition-all border",
-                  timeFilter === t.id
-                    ? "bg-primary/15 text-primary border-primary/50 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
+                onClick={() => setTimeFilter("all")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
               >
-                {t.label}
+                <span>{timeFilter}</span>
+                <XIcon className="size-3" />
               </button>
-            ))}
-          </div>
-
-          {/* Outcome Filter */}
-          <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
-            {[
-              { id: "all", label: isVi ? "Tất cả kết quả" : "All outcomes" },
-              { id: "win", label: isVi ? "Lãi" : "Winners" },
-              { id: "loss", label: isVi ? "Lỗ" : "Losers" },
-            ].map((o) => (
+            )}
+            {outcomeFilter !== "all" && (
               <button
-                key={o.id}
                 type="button"
-                onClick={() => setOutcomeFilter(o.id as OutcomeFilter)}
-                className={cn(
-                  "px-2.5 py-0.5 rounded-md text-[11px] cursor-pointer transition-all border",
-                  outcomeFilter === o.id
-                    ? "bg-primary/15 text-primary border-primary/50 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
+                onClick={() => setOutcomeFilter("all")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
               >
-                {o.label}
+                <span>{outcomeFilter === "win" ? (isVi ? "Lãi" : "Win") : (isVi ? "Lỗ" : "Loss")}</span>
+                <XIcon className="size-3" />
               </button>
-            ))}
-          </div>
-
-          {/* Direction Filter */}
-          <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
-            {[
-              { id: "all", label: "BUY / SELL" },
-              { id: "BUY", label: "BUY" },
-              { id: "SELL", label: "SELL" },
-            ].map((d) => (
+            )}
+            {directionFilter !== "all" && (
               <button
-                key={d.id}
                 type="button"
-                onClick={() => setDirectionFilter(d.id as DirectionFilter)}
-                className={cn(
-                  "px-2.5 py-0.5 rounded-md text-[11px] cursor-pointer transition-all border",
-                  directionFilter === d.id
-                    ? "bg-primary/15 text-primary border-primary/50 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
+                onClick={() => setDirectionFilter("all")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
               >
-                {d.label}
+                <span>{directionFilter}</span>
+                <XIcon className="size-3" />
               </button>
-            ))}
+            )}
+            {symbolFilter !== "all" && (
+              <button
+                type="button"
+                onClick={() => setSymbolFilter("all")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+              >
+                <span>{symbolFilter}</span>
+                <XIcon className="size-3" />
+              </button>
+            )}
+            {tagFilter !== "all" && (
+              <button
+                type="button"
+                onClick={() => setTagFilter("all")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+              >
+                <span>Tag: {tagFilter}</span>
+                <XIcon className="size-3" />
+              </button>
+            )}
+            {dayFilter && (
+              <button
+                type="button"
+                onClick={() => setDayFilter(null)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+              >
+                <span>{dayFilter}</span>
+                <XIcon className="size-3" />
+              </button>
+            )}
           </div>
-
-          {/* Symbol Selector */}
-          <Select value={symbolFilter} onValueChange={setSymbolFilter}>
-            <SelectTrigger className="h-7.5 px-3 text-[11px] font-mono rounded-lg border border-border/40 bg-muted/40 hover:bg-muted/70 text-foreground w-auto min-w-[130px] gap-1.5 shadow-2xs">
-              <SelectValue placeholder={isVi ? "Chọn cặp" : "Select Pair"} />
-            </SelectTrigger>
-            <SelectContent align="start" className="bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl font-mono text-xs max-h-[280px]">
-              <SelectItem value="all">
-                {isVi ? `Tất cả cặp (${availableSymbols.length})` : `All Pairs (${availableSymbols.length})`}
-              </SelectItem>
-              {availableSymbols.map((sym) => (
-                <SelectItem key={sym} value={sym}>
-                  {sym}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Tag Selector */}
-          <Select value={tagFilter} onValueChange={setTagFilter}>
-            <SelectTrigger className="h-7.5 px-3 text-[11px] font-mono rounded-lg border border-border/40 bg-muted/40 hover:bg-muted/70 text-foreground w-auto min-w-[150px] gap-1.5 shadow-2xs">
-              <SelectValue placeholder={isVi ? "Chọn Setup Tag" : "Select Setup Tag"} />
-            </SelectTrigger>
-            <SelectContent align="start" className="bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl font-mono text-xs max-h-[300px]">
-              <SelectItem value="all">{isVi ? "Tất cả Setup Tags" : "All Setup Tags"}</SelectItem>
-              {COMMON_SMC_TAGS.map((tag) => (
-                <SelectItem key={tag} value={tag}>
-                  {tag}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        )}
       </div>
 
-      {/* Trades List Section */}
-      {filteredTrades.length === 0 ? (
-        <div className="glass-surface p-12 text-center rounded-2xl border border-dashed border-border/40 space-y-3">
-          <BookOpenIcon className="w-8 h-8 text-muted-foreground/60 mx-auto" />
+      {/* Main Surface Content */}
+      {viewMode === "calendar" && calendarData ? (
+        /* 4-State Day Calendar View (§6.7) */
+        <div className="border border-border/70 bg-card rounded-xl p-3 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  if (calMonth === 0) {
+                    setCalYear((y) => y - 1);
+                    setCalMonth(11);
+                  } else {
+                    setCalMonth((m) => m - 1);
+                  }
+                }}
+                className="h-7 px-2 cursor-pointer"
+              >
+                <ChevronLeftIcon className="size-3.5" />
+              </Button>
+              <span className="font-mono text-sm font-bold">{calendarData.monthModel.monthName}</span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  if (calMonth === 11) {
+                    setCalYear((y) => y + 1);
+                    setCalMonth(0);
+                  } else {
+                    setCalMonth((m) => m + 1);
+                  }
+                }}
+                className="h-7 px-2 cursor-pointer"
+              >
+                <ChevronRightIcon className="size-3.5" />
+              </Button>
+            </div>
+
+            {/* 4-state legend (accessible in grayscale too via icon + border style + text) */}
+            <div className="flex items-center gap-3 flex-wrap text-[11px]">
+              <span className="inline-flex items-center gap-1 text-bull">
+                <CheckIcon className="size-3" />
+                {isVi ? "Lãi · đúng luật" : "Win · disciplined"}
+              </span>
+              <span className="inline-flex items-center gap-1 text-warn font-semibold">
+                <AlertTriangleIcon className="size-3" />
+                {isVi ? "Lãi · phạm luật" : "Win · violated"}
+              </span>
+              <span className="inline-flex items-center gap-1 text-bear">
+                <span>−</span>
+                {isVi ? "Lỗ" : "Loss"}
+              </span>
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <span>—</span>
+                {isVi ? "Không giao dịch" : "No trades"}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5">
+            {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((d) => (
+              <div key={d} className="text-center text-[11px] font-semibold text-muted-foreground py-1">
+                {d}
+              </div>
+            ))}
+
+            {calendarData.monthModel.calendarGrid.map((cell, idx) => {
+              if (!cell) {
+                return <div key={`empty-${idx}`} className="h-16 rounded-lg border border-transparent" />;
+              }
+
+              const violations = calendarData.violationsByDay.get(cell.dateKey) || 0;
+              const hasTrades = cell.tradesCount > 0;
+              const isWin = cell.netPnl > 0;
+              const isLoss = cell.netPnl < 0;
+
+              // 4 explicit states (§6.7)
+              const state: "win-clean" | "win-violated" | "loss" | "idle" = !hasTrades
+                ? "idle"
+                : isWin && violations > 0
+                ? "win-violated"
+                : isWin
+                ? "win-clean"
+                : isLoss
+                ? "loss"
+                : "idle";
+
+              return (
+                <button
+                  key={cell.dateKey}
+                  type="button"
+                  disabled={!hasTrades}
+                  onClick={() => {
+                    if (!hasTrades) return;
+                    setDayFilter(cell.dateKey);
+                    setViewMode(typeof window !== "undefined" && window.innerWidth < 768 ? "cards" : "table");
+                  }}
+                  className={cn(
+                    "h-16 p-1.5 rounded-lg flex flex-col justify-between text-left transition-colors",
+                    state === "win-clean" && "bg-bull/10 border border-bull/40 hover:bg-bull/15 cursor-pointer",
+                    state === "win-violated" && "bg-warn/12 border-2 border-dashed border-warn/70 hover:bg-warn/20 cursor-pointer",
+                    state === "loss" && "bg-bear/10 border border-bear/40 hover:bg-bear/15 cursor-pointer",
+                    state === "idle" && "bg-transparent border border-border/35 cursor-default",
+                    cell.isToday && "ring-1 ring-primary"
+                  )}
+                >
+                  <div className="flex items-center justify-between w-full text-[11px] font-mono">
+                    <span className={cn("font-semibold", cell.isToday ? "text-primary" : "text-muted-foreground")}>
+                      {cell.dayNumber}
+                    </span>
+                    {state === "win-clean" && <CheckIcon className="size-3 text-bull" />}
+                    {state === "win-violated" && <AlertTriangleIcon className="size-3 text-warn" />}
+                  </div>
+
+                  <div className="font-mono text-[11px] leading-tight truncate w-full">
+                    {state === "idle" ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : state === "win-violated" ? (
+                      <span className="text-warn font-semibold">
+                        {fmtUsd(cell.netPnl, true)} · {violations} {isVi ? "vi phạm" : "viol"}
+                      </span>
+                    ) : (
+                      <span className={cn("font-semibold", state === "win-clean" ? "text-bull" : "text-bear")}>
+                        {fmtUsd(cell.netPnl, true)}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : filteredTrades.length === 0 ? (
+        <div className="border border-dashed border-border/60 bg-card p-10 text-center rounded-xl space-y-2">
+          <BookOpenIcon className="size-7 text-muted-foreground/60 mx-auto" />
           <div className="text-sm font-medium text-foreground">
             {isVi ? "Không tìm thấy lệnh nào phù hợp" : "No matching trades found"}
           </div>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             {isVi
-              ? "Thử thay đổi bộ lọc thời gian, cặp tiền hoặc kết nối MT5 terminal để nạp lịch sử giao dịch."
-              : "Try adjusting time or symbol filters, or connect MT5 terminal to load trade history."}
+              ? "Thử thay đổi bộ lọc thời gian hoặc kết nối MT5 để nạp lịch sử giao dịch."
+              : "Try adjusting time filters or connect MT5 terminal to load trade history."}
           </p>
         </div>
       ) : viewMode === "cards" ? (
-        /* CARDS VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredTrades.map((trade) => {
-            const entry = journalEntries[trade.ticket];
-            const isProfit = trade.profit >= 0;
-            const isClosed = trade.isClosedTrade;
-            const currentOrClosePrice = isClosed
-              ? (trade as Mt5HistoryTrade).closePrice
-              : (trade as Mt5Position).currentPrice;
-
-            const diff =
-              trade.type === "BUY"
-                ? (currentOrClosePrice ?? trade.openPrice) - trade.openPrice
-                : trade.openPrice - (currentOrClosePrice ?? trade.openPrice);
-            const pips = calculatePipDifference(diff, trade.symbol);
-            const duration = formatTradeDuration(
-              trade.openTime,
-              isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined,
-              isVi
-            );
-
-            return (
-              <div
-                key={trade.ticket}
-                data-trade-card="true"
-                onClick={() => handleOpenTradeReview(trade)}
-                className="glass-surface relative overflow-hidden rounded-xl border border-border/40 hover:border-primary/50 transition-all p-3.5 sm:p-4 cursor-pointer shadow-[var(--glass-hairline-specular)] hover:shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--primary)_25%,transparent)] space-y-3 group"
-              >
-                {/* Header line */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider font-mono",
-                        trade.type === "BUY"
-                          ? "bg-bull/15 text-bull border border-bull/30"
-                          : "bg-bear/15 text-bear border border-bear/30"
-                      )}
-                    >
-                      {trade.type} {trade.volume} Lot
-                    </span>
-                    <span className="text-base font-bold text-foreground tracking-tight">
-                      {trade.symbol}
-                    </span>
-                    <span className="text-[10px] font-mono text-muted-foreground">#{trade.ticket}</span>
-                  </div>
-
-                  <div
-                    className={cn(
-                      "text-base font-bold font-mono",
-                      isProfit ? "text-bull" : "text-bear"
-                    )}
-                  >
-                    {isProfit ? "+" : ""}
-                    {trade.profit.toFixed(2)} USD
-                  </div>
-                </div>
-
-                {/* Price Journey & Pips */}
-                <div className="flex items-center justify-between text-xs font-mono bg-muted/30 p-2.5 rounded-lg border border-border/25">
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">{trade.openPrice}</span>
-                    <ArrowRightIcon className="w-3 h-3 text-muted-foreground/60" />
-                    <span className="text-foreground font-semibold">{currentOrClosePrice}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        pips >= 0 ? "text-bull" : "text-bear"
-                      )}
-                    >
-                      {pips > 0 ? "+" : ""}
-                      {pips} pips
-                    </span>
-                  </div>
-                </div>
-
-                {/* Tags & Execution Grade */}
-                <div className="flex items-center justify-between text-[11px] pt-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {entry?.grade && (
-                      <span className="px-1.5 py-0.5 rounded bg-bull/15 text-bull font-bold border border-bull/30 font-mono text-[10px]">
-                        Grade {entry.grade}
-                      </span>
-                    )}
-                    {entry?.tags?.slice(0, 2).map((t) => (
-                      <span
-                        key={t}
-                        className="px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-mono text-[10px]"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                    {entry?.tags && entry.tags.length > 2 && (
-                      <span className="text-[10px] text-muted-foreground">+{entry.tags.length - 2}</span>
-                    )}
-                  </div>
-
-                  <div className="text-[10px] text-muted-foreground font-mono flex items-center gap-1">
-                    <ClockIcon className="w-3 h-3" />
-                    {duration || (trade.openTime ? trade.openTime.slice(5, 16) : "")}
-                  </div>
-                </div>
-
-                {/* Hover CTA: Captured M30 View */}
-                <div className="pt-2 border-t border-border/25 flex items-center justify-between">
-                  <span className="text-[11px] text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-1.5 font-medium">
-                    <BarChart3Icon className="w-3.5 h-3.5" />
-                    {isVi ? "Xem biểu đồ M30 & phản tư" : "Inspect M30 chart & reflections"}
-                  </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground font-mono border border-border/30">
-                    {isVi ? "Khung M30" : "M30 Frame"}
-                  </span>
-                </div>
+        /* MOBILE COMPACT 2-LINE CARDS (< 768px) */
+        <div className="space-y-2">
+          {dayGroups.map((group) => (
+            <div key={group.dateKey} className="space-y-1.5">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/90 backdrop-blur-sm border border-border/50 text-[11px] font-mono">
+                <span className="font-semibold text-foreground">
+                  {formatDayGroupLabel(group.dateKey, isVi)} · {group.trades.length} {isVi ? "lệnh" : "tr"}
+                </span>
+                <span className={cn("font-bold", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
+                  {fmtUsd(group.dayPnl, true)}
+                </span>
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        /* TABLE VIEW */
-        <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 shadow-xs transition-all duration-300 hover:border-border/80">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-muted/40 text-muted-foreground font-mono uppercase text-[10px] border-b border-border/40">
-                <tr>
-                  <th className="py-2.5 px-3">Ticket</th>
-                  <th className="py-2.5 px-3">{isVi ? "Cặp" : "Symbol"}</th>
-                  <th className="py-2.5 px-3">{isVi ? "Loại" : "Type"}</th>
-                  <th className="py-2.5 px-3">Lot</th>
-                  <th className="py-2.5 px-3">{isVi ? "Giá Vào" : "Entry"}</th>
-                  <th className="py-2.5 px-3">{isVi ? "Giá Thoát" : "Exit"}</th>
-                  <th className="py-2.5 px-3">Pips</th>
-                  <th className="py-2.5 px-3 text-right">{isVi ? "Lãi/Lỗ ($)" : "P/L ($)"}</th>
-                  <th className="py-2.5 px-3">{isVi ? "Thời Lượng" : "Duration"}</th>
-                  <th className="py-2.5 px-3">Grade</th>
-                  <th className="py-2.5 px-3">Setup Tags</th>
-                  <th className="py-2.5 px-3 text-center">{isVi ? "Biểu Đồ" : "Chart"}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/25 font-mono">
-                {filteredTrades.map((trade) => {
-                  const entry = journalEntries[trade.ticket];
-                  const isProfit = trade.profit >= 0;
-                  const isClosed = trade.isClosedTrade;
-                  const currentOrClosePrice = isClosed
-                    ? (trade as Mt5HistoryTrade).closePrice
-                    : (trade as Mt5Position).currentPrice;
-                  const diff =
-                    trade.type === "BUY"
-                      ? (currentOrClosePrice ?? trade.openPrice) - trade.openPrice
-                      : trade.openPrice - (currentOrClosePrice ?? trade.openPrice);
-                  const pips = calculatePipDifference(diff, trade.symbol);
-                  const duration = formatTradeDuration(
-                    trade.openTime,
-                    isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined,
-                    isVi
-                  );
-                  return (
-                    <tr
-                      key={trade.ticket}
-                      data-trade-row="true"
-                      onClick={() => handleOpenTradeReview(trade)}
-                      className="hover:bg-muted/30 cursor-pointer transition-colors"
-                    >
-                      <td className="py-2.5 px-3 text-muted-foreground">#{trade.ticket}</td>
-                      <td className="py-2.5 px-3 font-bold text-foreground">{trade.symbol}</td>
-                      <td className="py-2.5 px-3">
+
+              {group.trades.map((trade) => {
+                const entry = journalEntries[trade.ticket];
+                const isClosed = trade.isClosedTrade;
+                const exitPrice = isClosed
+                  ? (trade as Mt5HistoryTrade).closePrice
+                  : (trade as Mt5Position).currentPrice;
+                const diff =
+                  trade.type === "BUY"
+                    ? (exitPrice ?? trade.openPrice) - trade.openPrice
+                    : trade.openPrice - (exitPrice ?? trade.openPrice);
+                const pips = calculatePipDifference(diff, trade.symbol);
+                const netPnl = isClosed ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
+                const timeStr = formatShortTime(
+                  isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime
+                );
+
+                return (
+                  <div
+                    key={trade.ticket}
+                    data-trade-card="true"
+                    onClick={() => handleOpenTradeReview(trade)}
+                    className="border border-border/60 bg-card hover:border-primary/50 rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-muted-foreground">{timeStr}</span>
                         <span
                           className={cn(
-                            "px-1.5 py-0.5 rounded text-[10px] font-bold",
-                            trade.type === "BUY"
-                              ? "bg-bull/15 text-bull border border-bull/30"
-                              : "bg-bear/15 text-bear border border-bear/30"
+                            "font-bold",
+                            trade.type === "BUY" ? "text-bull" : "text-bear"
                           )}
                         >
-                          {trade.type}
+                          {trade.type} {trade.volume}
                         </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{trade.volume}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{trade.openPrice}</td>
-                      <td className="py-2.5 px-3 text-foreground">{currentOrClosePrice}</td>
-                      <td
-                        className={cn(
-                          "py-2.5 px-3 font-semibold",
-                          pips >= 0 ? "text-bull" : "text-bear"
-                        )}
-                      >
-                        {pips > 0 ? "+" : ""}
-                        {pips}
-                      </td>
-                      <td
-                        className={cn(
-                          "py-2.5 px-3 text-right font-bold",
-                          isProfit ? "text-bull" : "text-bear"
-                        )}
-                      >
-                        {isProfit ? "+" : ""}
-                        {trade.profit.toFixed(2)}
-                      </td>
-                      <td className="py-2.5 px-3 text-muted-foreground text-[11px]">{duration || "-"}</td>
-                      <td className="py-2.5 px-3">
-                        {entry?.grade ? (
-                          <span className="px-1.5 py-0.5 rounded bg-bull/15 text-bull font-bold border border-bull/30 text-[10px]">
+                        {showSymbolColumn && <span className="font-semibold text-foreground">{trade.symbol}</span>}
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className={cn(pips >= 0 ? "text-bull" : "text-bear")}>
+                          {pips > 0 ? "+" : ""}
+                          {pips}p
+                        </span>
+                        <span className={cn("font-bold", netPnl >= 0 ? "text-bull" : "text-bear")}>
+                          {fmtUsd(netPnl, true)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
+                      <span className="truncate">
+                        {trade.openPrice} → {exitPrice}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {entry?.grade && (
+                          <span className="px-1.5 py-0.5 rounded bg-bull/10 text-bull border border-bull/30">
                             {entry.grade}
                           </span>
-                        ) : (
-                          <span className="text-muted-foreground/40">-</span>
                         )}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        {entry?.tags?.length ? (
-                          <span className="text-[10px] text-warn bg-warn/15 px-1.5 py-0.5 rounded border border-warn/30">
+                        {entry?.tags?.[0] && (
+                          <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/50">
                             {entry.tags[0]}
-                            {entry.tags.length > 1 ? ` +${entry.tags.length - 1}` : ""}
                           </span>
-                        ) : (
-                          <span className="text-muted-foreground/40">-</span>
                         )}
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 w-6 p-0 text-muted-foreground hover:text-amber-500 dark:hover:text-amber-400 hover:bg-muted"
-                        >
-                          <BarChart3Icon className="w-3.5 h-3.5" />
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* DESKTOP GROUPED TABLE VIEW (>= 768px) — zero data-trade-card */
+        <div className="border border-border/70 bg-card rounded-xl overflow-hidden">
+          <div className="max-h-[calc(100vh-220px)] overflow-auto">
+            <table className="w-full text-left border-collapse text-[13px]">
+              <thead className="sticky top-0 z-20 bg-card border-b border-border/70 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                <tr>
+                  <th className="sticky left-0 z-30 bg-card py-2 px-3 whitespace-nowrap">
+                    {isVi ? "Giờ" : "Time"}
+                  </th>
+                  <th className="py-2 px-3 whitespace-nowrap">{isVi ? "Chiều · lot" : "Side · lot"}</th>
+                  {showSymbolColumn && <th className="py-2 px-3 whitespace-nowrap">Symbol</th>}
+                  <th className="py-2 px-3 whitespace-nowrap">{isVi ? "Vào → Ra" : "Entry → Exit"}</th>
+                  {hasAnyTagsInView && <th className="py-2 px-3 whitespace-nowrap">Tag</th>}
+                  <th className="py-2 px-3 text-right whitespace-nowrap">Pip</th>
+                  <th className="py-2 px-3 text-right whitespace-nowrap">P&amp;L</th>
+                  <th className="py-2 px-3 text-right whitespace-nowrap">R</th>
+                </tr>
+              </thead>
+
+              <tbody className="font-mono">
+                {dayGroups.map((group) => (
+                  <DayGroupRows
+                    key={group.dateKey}
+                    group={group}
+                    colSpan={tableColCount}
+                    showSymbolColumn={showSymbolColumn}
+                    hasAnyTagsInView={hasAnyTagsInView}
+                    journalEntries={journalEntries}
+                    isVi={isVi}
+                    fmtUsd={fmtUsd}
+                    onRowClick={handleOpenTradeReview}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
-      {/* Trade Review M30 Modal */}
+      {/* Slide-over Right Review Panel */}
       <TradeChartReviewDialog
         trade={selectedTrade}
         open={reviewDialogOpen}
         onOpenChange={setReviewDialogOpen}
         onTradeUpdated={(ticket, entry) => {
-          setJournalEntries((prev) => ({ ...prev, [ticket]: entry }));
+          if (shared) {
+            shared.setJournalEntryLocal(ticket, entry);
+          } else {
+            setLocalEntries((prev) => ({ ...prev, [ticket]: entry }));
+          }
         }}
       />
     </div>
+  );
+}
+
+function DayGroupRows({
+  group,
+  colSpan,
+  showSymbolColumn,
+  hasAnyTagsInView,
+  journalEntries,
+  isVi,
+  fmtUsd,
+  onRowClick,
+}: {
+  group: {
+    dateKey: string;
+    trades: Array<(Mt5HistoryTrade | Mt5Position) & { isClosedTrade: boolean }>;
+    dayPnl: number;
+    cumulativePnl: number;
+  };
+  colSpan: number;
+  showSymbolColumn: boolean;
+  hasAnyTagsInView: boolean;
+  journalEntries: Record<number, TradeJournalEntry>;
+  isVi: boolean;
+  fmtUsd: (v: number, showSign?: boolean) => string;
+  onRowClick: (trade: Mt5HistoryTrade | Mt5Position) => void;
+}) {
+  return (
+    <>
+      <tr className="bg-muted/60 border-y border-border/50">
+        <td colSpan={colSpan} className="sticky top-[33px] z-10 bg-muted/95 backdrop-blur-sm py-1.5 px-3">
+          <div className="flex items-center justify-between gap-3 text-[11px]">
+            <span className="font-sans font-semibold text-foreground">
+              {formatDayGroupLabel(group.dateKey, isVi)} · {group.trades.length}{" "}
+              {isVi ? "lệnh" : "trades"}
+            </span>
+            <div className="flex items-center gap-3 font-mono tabular-nums">
+              <span className={cn("font-bold", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
+                {fmtUsd(group.dayPnl, true)}
+              </span>
+              <span className="text-muted-foreground">
+                {isVi ? "luỹ kế" : "cum"} {fmtUsd(group.cumulativePnl, true)}
+              </span>
+            </div>
+          </div>
+        </td>
+      </tr>
+
+      {group.trades.map((trade) => {
+        const entry = journalEntries[trade.ticket];
+        const isClosed = trade.isClosedTrade;
+        const exitPrice = isClosed
+          ? (trade as Mt5HistoryTrade).closePrice
+          : (trade as Mt5Position).currentPrice;
+        const diff =
+          trade.type === "BUY"
+            ? (exitPrice ?? trade.openPrice) - trade.openPrice
+            : trade.openPrice - (exitPrice ?? trade.openPrice);
+        const pips = calculatePipDifference(diff, trade.symbol);
+        const netPnl = isClosed ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
+        const rMult = computeRMultiple(trade, entry);
+        const timeStr = formatShortTime(
+          isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime
+        );
+
+        return (
+          <tr
+            key={trade.ticket}
+            data-trade-row="true"
+            onClick={() => onRowClick(trade)}
+            className="border-b border-border/40 hover:bg-muted/35 cursor-pointer transition-colors"
+          >
+            <td className="sticky left-0 z-10 bg-card py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
+              {timeStr}
+            </td>
+            <td className="py-1.5 px-3 whitespace-nowrap">
+              <span
+                className={cn(
+                  "font-semibold",
+                  trade.type === "BUY" ? "text-bull" : "text-bear"
+                )}
+              >
+                {trade.type}
+              </span>{" "}
+              <span className="text-foreground tabular-nums">{trade.volume}</span>
+            </td>
+            {showSymbolColumn && (
+              <td className="py-1.5 px-3 font-semibold text-foreground whitespace-nowrap">
+                {trade.symbol}
+              </td>
+            )}
+            <td className="py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
+              {trade.openPrice} → <span className="text-foreground">{exitPrice}</span>
+            </td>
+            {hasAnyTagsInView && (
+              <td className="py-1.5 px-3 whitespace-nowrap">
+                {entry?.tags?.[0] ? (
+                  <span className="px-1.5 py-0.5 rounded border border-border/60 text-[11px] text-muted-foreground">
+                    {entry.tags[0]}
+                  </span>
+                ) : entry?.grade ? (
+                  <span className="px-1.5 py-0.5 rounded border border-bull/40 text-[11px] text-bull">
+                    {entry.grade}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground/50">—</span>
+                )}
+              </td>
+            )}
+            <td
+              className={cn(
+                "py-1.5 px-3 text-right tabular-nums whitespace-nowrap",
+                pips >= 0 ? "text-bull" : "text-bear"
+              )}
+            >
+              {pips > 0 ? "+" : ""}
+              {pips}
+            </td>
+            <td
+              className={cn(
+                "py-1.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap",
+                netPnl >= 0 ? "text-bull" : "text-bear"
+              )}
+            >
+              {fmtUsd(netPnl, true)}
+            </td>
+            <td className="py-1.5 px-3 text-right text-muted-foreground tabular-nums whitespace-nowrap">
+              {rMult !== null ? `${rMult > 0 ? "+" : ""}${rMult}R` : "—"}
+            </td>
+          </tr>
+        );
+      })}
+    </>
   );
 }

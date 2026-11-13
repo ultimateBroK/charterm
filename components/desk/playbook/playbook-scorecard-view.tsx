@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
+import { NumberFlow } from "@/components/ui/number-flow";
 
 const GRADE_COPY = {
   A: { vi: "Hạng A: được vào lệnh với 0.25% đến 0.50%.", en: "Grade A: executable at 0.25% to 0.50%." },
@@ -52,8 +53,8 @@ export function PlaybookScorecardView({
                 : "Engine score"}
           </button>
         </div>
-        <p className={cn("mt-3 font-mono text-2xl font-semibold", grade === "A" ? "text-bull" : grade === "B" ? "text-warn" : "text-red-300")}>
-          {total}/9
+        <p className={cn("mt-3 font-sans tabular-nums tracking-tight text-2xl font-semibold", grade === "A" ? "text-bull" : grade === "B" ? "text-warn" : "text-red-300")}>
+          <NumberFlow value={total} />/9
         </p>
         <p className="text-sm">{isVi ? verdict.vi : verdict.en}</p>
         <ul className="mt-3 space-y-2">

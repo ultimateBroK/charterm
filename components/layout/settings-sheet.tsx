@@ -53,9 +53,13 @@ import { cn } from "@/lib/utils";
 
 import { DualClock } from "@/components/desk/dual-clock";
 import { InstallAppSection } from "@/components/install-prompt";
+import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
+import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { ThemeToggle } from "./theme-toggle";
 
 export type { LabSettings };
+
+type SettingsTab = "general" | "integrations";
 
 type SettingsSheetProps = {
   settings: LabSettings;
@@ -64,6 +68,7 @@ type SettingsSheetProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
+  defaultTab?: SettingsTab;
 };
 
 export function SettingsSheet({
@@ -73,8 +78,10 @@ export function SettingsSheet({
   open,
   onOpenChange,
   trigger,
+  defaultTab = "general",
 }: SettingsSheetProps) {
   const { t, locale } = useI18n();
+  const [activeTab, setActiveTab] = useState<SettingsTab>(defaultTab);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -92,19 +99,60 @@ export function SettingsSheet({
           )}
         </SheetTrigger>
       )}
-      <SheetContent className="overflow-y-auto overscroll-contain p-3.5 sm:p-4 w-full sm:max-w-[340px] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <SheetContent
+        className={cn(
+          "overflow-y-auto overscroll-contain p-3.5 sm:p-4 w-full pb-[max(1rem,env(safe-area-inset-bottom))] transition-all",
+          activeTab === "integrations" ? "sm:max-w-[540px]" : "sm:max-w-[340px]"
+        )}
+      >
         <SheetHeader className="px-1 pt-1">
           <SheetTitle className="text-base">{t.settings.title}</SheetTitle>
           <SheetDescription className="text-xs">{t.settings.description}</SheetDescription>
         </SheetHeader>
 
+        {/* Tabs: General vs Integrations (MT5 MCP + Telegram Bot) */}
+        <div className="mt-2 grid grid-cols-2 rounded-lg border border-border/50 bg-muted/30 p-0.5 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setActiveTab("general")}
+            className={cn(
+              "rounded-md px-2.5 py-1.5 transition-colors cursor-pointer",
+              activeTab === "general"
+                ? "bg-background text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {locale === "vi" ? "Chung & AI" : "General & AI"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("integrations")}
+            className={cn(
+              "rounded-md px-2.5 py-1.5 transition-colors cursor-pointer",
+              activeTab === "integrations"
+                ? "bg-background text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {locale === "vi" ? "Tích hợp MT5 & Bot" : "Integrations"}
+          </button>
+        </div>
+
+        {activeTab === "integrations" ? (
+          <div className="mt-2 space-y-4 px-0.5 pb-4">
+            <McpConfigPanel />
+            <Separator />
+            <TelegramConfigPanel />
+          </div>
+        ) : (
+          <>
         {/* Live Market Clock Section (especially useful on mobile) */}
         <div className="mt-2 glass-inset rounded-xl px-2.5 py-2 border border-border/30">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+            <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
               {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-bull font-medium font-mono">
+            <span className="inline-flex items-center gap-1 text-[11px] text-bull font-medium font-mono">
               <span className="size-1.5 rounded-full bg-bull" />
               LIVE
             </span>
@@ -223,6 +271,8 @@ export function SettingsSheet({
             </p>
           </section>
         </div>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );

@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { buildDcaHazardTable, type PlaybookTelemetryReport } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./format";
 
 export function PlaybookSizingView({
@@ -55,10 +56,22 @@ export function PlaybookSizingView({
         </div>
         {selected ? (
           <dl className="mt-3 grid gap-2 sm:grid-cols-4">
-            <Stat label="Entry" value={formatPlaybookPrice(sizing.entryPrice, report.decimals)} />
-            <Stat label="Stop" value={formatPlaybookPrice(selected.stopPrice, report.decimals)} />
-            <Stat label="R:R" value={selected.rrToTp1.toFixed(2)} />
-            <Stat label={isVi ? "Lot" : "Lot"} value={selected.lotSize.toFixed(3)} />
+            <Stat
+              label="Entry"
+              value={<NumberFlow value={sizing.entryPrice} format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals }} />}
+            />
+            <Stat
+              label="Stop"
+              value={<NumberFlow value={selected.stopPrice} format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals }} />}
+            />
+            <Stat
+              label="R:R"
+              value={<NumberFlow value={selected.rrToTp1} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />}
+            />
+            <Stat
+              label={isVi ? "Lot" : "Lot"}
+              value={<NumberFlow value={selected.lotSize} format={{ minimumFractionDigits: 3, maximumFractionDigits: 3 }} />}
+            />
           </dl>
         ) : null}
         <p className="mt-2 text-[11px] text-muted-foreground">
@@ -164,11 +177,11 @@ export function PlaybookSizingView({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="rounded-lg border border-border/50 bg-muted/30 px-2 py-1.5">
       <dt className="text-[10px] text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-sm">{value}</dd>
+      <dd className="font-sans font-semibold tabular-nums text-sm">{value}</dd>
     </div>
   );
 }

@@ -2,11 +2,11 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
@@ -340,23 +340,22 @@ export function TradeChartReviewDialog({
   if (!trade) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[96vw] md:max-w-[96vw] lg:max-w-[96vw] xl:max-w-[96vw] 2xl:max-w-[1720px] bg-background/98 dark:bg-black/98 border-border/80 text-foreground p-0 shadow-2xl backdrop-blur-2xl transition-all duration-300 flex flex-col overflow-hidden",
-          isFullscreenChart
-            ? "max-w-[98vw] sm:max-w-[98vw] md:max-w-[98vw] lg:max-w-[98vw] xl:max-w-[98vw] h-[95vh] max-h-[96vh]"
-            : "h-[92vh] max-h-[94vh]"
+          "w-[96vw] max-w-[96vw] sm:max-w-[min(92vw,1160px)] bg-background/98 dark:bg-black/98 border-border/80 text-foreground p-0 gap-0 shadow-2xl backdrop-blur-2xl transition-all duration-300 flex flex-col overflow-hidden",
+          isFullscreenChart && "sm:max-w-[98vw]"
         )}
       >
-        <DialogHeader className="p-3.5 sm:p-4 pb-2 sm:pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
+        <SheetHeader className="p-3.5 sm:p-4 pb-2 sm:pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <DirectionBadge type={trade.type} size="sm" />
             <VolumeDisplay volume={trade.volume} unit="Lot" size="sm" className="font-semibold text-muted-foreground" />
-            <DialogTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
+            <SheetTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
               <span>{trade.symbol}</span>
               <span className="text-xs font-mono font-normal text-muted-foreground">#{trade.ticket}</span>
-            </DialogTitle>
+            </SheetTitle>
             <span
               className={cn(
                 "text-xs px-2 py-0.5 rounded-full font-medium border shrink-0",
@@ -371,7 +370,7 @@ export function TradeChartReviewDialog({
 
           <div className="flex items-center gap-3 sm:gap-4 text-right pr-10 sm:pr-12 shrink-0">
             <div>
-              <div className="text-[10px] uppercase font-mono text-muted-foreground">
+              <div className="text-[11px] uppercase font-mono text-muted-foreground">
                 {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
               </div>
               <PnlDisplay value={trade.profit} size="md" />
@@ -383,7 +382,7 @@ export function TradeChartReviewDialog({
               </span>
             )}
           </div>
-        </DialogHeader>
+        </SheetHeader>
 
         {/* Mobile Tab Switcher (Visible only on < lg screens) */}
         {!isFullscreenChart && (
@@ -519,7 +518,7 @@ export function TradeChartReviewDialog({
                       </span>
                     </div>
                     {saveStatus && (
-                      <span className="text-[10px] font-medium text-bull flex items-center gap-1 bg-bull/10 px-2 py-0.5 rounded-full border border-bull/30">
+                      <span className="text-[11px] font-medium text-bull flex items-center gap-1 bg-bull/10 px-2 py-0.5 rounded-full border border-bull/30">
                         <CheckIcon className="w-2.5 h-2.5" />
                         {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
                       </span>
@@ -534,7 +533,7 @@ export function TradeChartReviewDialog({
                         <span>SMC / ICT Setup Tags</span>
                       </span>
                       {tags.length > 0 && (
-                        <span className="text-[10px] font-mono text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full border border-primary/30">
+                        <span className="text-[11px] font-mono text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full border border-primary/30">
                           {tags.length} {isVi ? "đã chọn" : "selected"}
                         </span>
                       )}
@@ -545,10 +544,10 @@ export function TradeChartReviewDialog({
                         <div key={group.id} className="flex items-center gap-1.5">
                           <span
                             className={cn(
-                              "text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-1 rounded-md border shrink-0 w-14 text-center select-none",
-                              group.color === "cyan" && "bg-cyan-500/10 text-cyan-400 border-cyan-500/30",
-                              group.color === "amber" && "bg-amber-500/10 text-amber-400 border-amber-500/30",
-                              group.color === "emerald" && "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                              "text-[11px] font-mono font-bold uppercase tracking-wider px-1.5 py-1 rounded-md border shrink-0 w-14 text-center select-none",
+                              group.color === "cyan" && "bg-info/10 text-info border-info/30",
+                              group.color === "amber" && "bg-warn/10 text-warn border-warn/30",
+                              group.color === "emerald" && "bg-bull/10 text-bull border-bull/30"
                             )}
                           >
                             {group.badge}
@@ -566,10 +565,10 @@ export function TradeChartReviewDialog({
                                     "text-[10.5px] py-1 px-1 rounded-md transition-all font-mono text-center truncate border cursor-pointer select-none",
                                     active
                                       ? group.color === "cyan"
-                                        ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-xs font-semibold"
+                                        ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold"
                                         : group.color === "amber"
-                                        ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs font-semibold"
-                                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs font-semibold"
+                                        ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold"
+                                        : "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold"
                                       : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-border/40 hover:text-foreground"
                                   )}
                                 >
@@ -589,13 +588,13 @@ export function TradeChartReviewDialog({
                         .map((customTag) => (
                           <span
                             key={customTag}
-                            className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 font-mono shadow-xs"
+                            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 font-mono shadow-xs"
                           >
                             <span>#{customTag}</span>
                             <button
                               type="button"
                               onClick={() => toggleTag(customTag)}
-                              className="hover:text-rose-400 cursor-pointer p-0.5"
+                              className="hover:text-bear cursor-pointer p-0.5"
                               title={isVi ? "Xóa tag" : "Remove tag"}
                             >
                               <XIcon className="w-2.5 h-2.5" />
@@ -621,7 +620,7 @@ export function TradeChartReviewDialog({
                           variant="outline"
                           onClick={addCustomTag}
                           disabled={!customTagInput.trim()}
-                          className="h-6 px-2 text-[10px] border-border/50 hover:bg-muted text-foreground cursor-pointer shrink-0"
+                          className="h-6 px-2 text-[11px] border-border/50 hover:bg-muted text-foreground cursor-pointer shrink-0"
                         >
                           <PlusIcon className="w-3 h-3" />
                         </Button>
@@ -639,7 +638,7 @@ export function TradeChartReviewDialog({
                           <span>{isVi ? "Đánh Giá Thực Thi (Grade)" : "Execution Grade"}</span>
                         </span>
                         {grade && (
-                          <span className="text-[10px] font-mono font-bold text-bull bg-bull/10 px-1.5 py-0.2 rounded border border-bull/30">
+                          <span className="text-[11px] font-mono font-bold text-bull bg-bull/10 px-1.5 py-0.2 rounded border border-bull/30">
                             {grade}
                           </span>
                         )}
@@ -661,9 +660,9 @@ export function TradeChartReviewDialog({
                                   ? isA
                                     ? "bg-bull/20 text-bull border-bull/60 shadow-xs font-bold"
                                     : isB
-                                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/60 shadow-xs font-bold"
+                                    ? "bg-info/20 text-info border-info/60 shadow-xs font-bold"
                                     : isC
-                                    ? "bg-amber-500/20 text-amber-300 border-amber-500/60 shadow-xs font-bold"
+                                    ? "bg-warn/20 text-warn border-warn/60 shadow-xs font-bold"
                                     : "bg-bear/20 text-bear border-bear/60 shadow-xs font-bold"
                                   : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-border/40 hover:text-foreground"
                               )}
@@ -683,7 +682,7 @@ export function TradeChartReviewDialog({
                           <span>{isVi ? "Trạng Thái Tâm Lý (Psychological State)" : "Psychological State"}</span>
                         </span>
                         {emotion && (
-                          <span className="text-[10px] font-mono text-muted-foreground">
+                          <span className="text-[11px] font-mono text-muted-foreground">
                             {COMMON_EMOTIONS.find((e) => e.id === emotion)?.[isVi ? "labelVi" : "labelEn"]}
                           </span>
                         )}
@@ -697,19 +696,19 @@ export function TradeChartReviewDialog({
                               type="button"
                               onClick={() => selectEmotion(emo.id)}
                               className={cn(
-                                "text-[10px] py-1 px-1 rounded-md transition-all font-mono text-center truncate border cursor-pointer select-none",
+                                "text-[11px] py-1 px-1 rounded-md transition-all font-mono text-center truncate border cursor-pointer select-none",
                                 active
                                   ? emo.color === "emerald"
-                                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs font-semibold"
+                                    ? "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold"
                                     : emo.color === "cyan"
-                                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-xs font-semibold"
+                                    ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold"
                                     : emo.color === "amber"
-                                    ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs font-semibold"
+                                    ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold"
                                     : emo.color === "orange"
                                     ? "bg-orange-500/20 text-orange-300 border-orange-500/50 shadow-xs font-semibold"
                                     : emo.color === "yellow"
                                     ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/50 shadow-xs font-semibold"
-                                    : "bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-xs font-semibold"
+                                    : "bg-bear/20 text-bear border-bear/50 shadow-xs font-semibold"
                                   : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-border/40 hover:text-foreground"
                               )}
                             >
@@ -728,7 +727,7 @@ export function TradeChartReviewDialog({
                         <FileTextIcon className="w-3 h-3 text-info" />
                         <span>{isVi ? "Ghi Chú Phản Tư & Bài Học" : "Reflections & Lessons"}</span>
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-mono">
+                      <span className="text-[11px] text-muted-foreground font-mono">
                         {notes.length} {isVi ? "ký tự" : "chars"}
                       </span>
                     </label>
@@ -744,7 +743,7 @@ export function TradeChartReviewDialog({
                       className="w-full flex-1 min-h-[80px] p-2.5 text-xs font-mono bg-background border border-border/60 rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/60 leading-relaxed resize-none shadow-inner"
                     />
 
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground px-0.5 pt-0.5 shrink-0">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5 pt-0.5 shrink-0">
                       <span className="truncate pr-2">
                         {isVi
                           ? "Tự động lưu theo ticket"
@@ -757,7 +756,7 @@ export function TradeChartReviewDialog({
             </div>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

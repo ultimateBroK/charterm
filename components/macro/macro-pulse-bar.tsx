@@ -156,7 +156,7 @@ export function MacroPulseBar({
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-baseline gap-1.5 shrink-0">
               <div className="flex items-baseline gap-1">
-                <span className="font-mono text-[13px] md:text-xl font-bold tracking-tight tabular-nums text-foreground">
+                <span className="font-sans text-[13px] md:text-xl font-semibold tracking-tight tabular-nums text-foreground">
                   {clock.utc7}
                 </span>
                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -165,7 +165,7 @@ export function MacroPulseBar({
               </div>
               <span className="hidden xl:inline text-border/70">·</span>
               <div className="hidden xl:flex items-baseline gap-1">
-                <span className="font-mono text-[13px] font-medium tabular-nums text-muted-foreground">
+                <span className="font-sans text-[13px] font-medium tabular-nums text-muted-foreground">
                   {clock.utc}
                 </span>
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground/75">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { NumberFlow } from "@/components/ui/number-flow";
 
 type StatusBarProps = {
   riskPerTrade?: string;
@@ -61,8 +62,8 @@ export function StatusBar({
             : (isConnected ? "MT5 Connected" : "MT5 Disconnected")}
         </span>
         {isConnected && pingMs !== undefined && (
-          <span className="font-mono tabular-nums text-muted-foreground hidden sm:inline">
-            {pingMs}ms
+          <span className="font-sans tabular-nums text-muted-foreground hidden sm:inline">
+            <NumberFlow value={pingMs} suffix="ms" duration={300} />
           </span>
         )}
       </div>
@@ -72,7 +73,7 @@ export function StatusBar({
       {/* Account Risk */}
       <div className="flex items-center gap-1 shrink-0">
         <span>{isVi ? "Rủi ro:" : "Risk:"}</span>
-        <span className="font-mono tabular-nums font-semibold text-bull">{displayRiskPerTrade}</span>
+        <span className="font-sans tabular-nums font-semibold text-bull">{displayRiskPerTrade}</span>
         <span className="text-muted-foreground hidden sm:inline">({displayMaxDailyRisk})</span>
       </div>
 
@@ -81,8 +82,14 @@ export function StatusBar({
       {/* Market execution details */}
       <div className="hidden md:flex items-center gap-2">
         <span>Spread:</span>
-        <span className="font-mono tabular-nums font-semibold text-foreground">
-          {spreadPip !== undefined ? `${spreadPip} pip` : "--"}
+        <span className="font-sans tabular-nums font-semibold text-foreground">
+          {typeof spreadPip === "number" ? (
+            <NumberFlow value={spreadPip} suffix=" pip" duration={300} />
+          ) : spreadPip !== undefined ? (
+            `${spreadPip} pip`
+          ) : (
+            "--"
+          )}
         </span>
       </div>
 
@@ -91,14 +98,14 @@ export function StatusBar({
       <div className="ml-auto flex items-center gap-3">
         {timeStr && (
           <span
-            className="font-mono tabular-nums text-foreground hidden sm:inline"
+            className="font-sans tabular-nums text-foreground hidden sm:inline"
             aria-live="off"
           >
             {timeStr}
           </span>
         )}
         <span className="w-px h-3 bg-border/50 hidden sm:inline" />
-        <span className="font-mono text-muted-foreground">Terminal v2.4</span>
+        <span className="font-sans text-muted-foreground">Terminal v2.4</span>
       </div>
     </footer>
   );

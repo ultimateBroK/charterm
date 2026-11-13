@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { SETUP_METADATA, type PriceActionSetupType } from "@/lib/signals/price-action-engine";
 import { Kpi } from "@/components/panelui/kpi";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./format";
 
 const SETUPS: Array<Exclude<PriceActionSetupType, "none">> = [
@@ -25,10 +27,26 @@ export function PlaybookAuditView({
   return (
     <div className="space-y-2.5">
       <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Card label={isVi ? "Win rate" : "Win rate"} value={`${audit.winRatePct.toFixed(1)}%`} detail={`${audit.winTrades}/${audit.totalTrades || 0}`} />
-        <Card label="Expectancy" value={`${audit.expectancyR}R`} detail={`PF ${audit.profitFactor}`} />
-        <Card label={isVi ? "MAE trung bình" : "Average MAE"} value={formatPlaybookPrice(audit.avgMaePoints, decimals)} detail={isVi ? audit.maeDiagnosticVi : audit.maeDiagnosticEn} />
-        <Card label={isVi ? "MFE trung bình" : "Average MFE"} value={formatPlaybookPrice(audit.avgMfePoints, decimals)} detail={isVi ? audit.mfeDiagnosticVi : audit.mfeDiagnosticEn} />
+        <Card
+          label={isVi ? "Win rate" : "Win rate"}
+          value={<NumberFlow value={audit.winRatePct} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} suffix="%" />}
+          detail={`${audit.winTrades}/${audit.totalTrades || 0}`}
+        />
+        <Card
+          label="Expectancy"
+          value={<NumberFlow value={audit.expectancyR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} suffix="R" />}
+          detail={`PF ${audit.profitFactor}`}
+        />
+        <Card
+          label={isVi ? "MAE trung bình" : "Average MAE"}
+          value={<NumberFlow value={audit.avgMaePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
+          detail={isVi ? audit.maeDiagnosticVi : audit.maeDiagnosticEn}
+        />
+        <Card
+          label={isVi ? "MFE trung bình" : "Average MFE"}
+          value={<NumberFlow value={audit.avgMfePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
+          detail={isVi ? audit.mfeDiagnosticVi : audit.mfeDiagnosticEn}
+        />
       </section>
 
       <section className="overflow-x-auto rounded-xl border border-border bg-card p-3">
@@ -130,14 +148,14 @@ export function PlaybookAuditView({
   );
 }
 
-function Card({ label, value, detail }: { label: string; value: string; detail: string }) {
+function Card({ label, value, detail }: { label: string; value: ReactNode; detail: string }) {
   return (
     <Kpi surface className="rounded-2xl p-3 shadow-none">
       <Kpi.Header>
         <Kpi.Title className="text-[11px] uppercase tracking-wider">{label}</Kpi.Title>
       </Kpi.Header>
       <Kpi.Content>
-        <Kpi.Value className="font-mono text-lg">{value}</Kpi.Value>
+        <Kpi.Value className="font-sans text-lg">{value}</Kpi.Value>
       </Kpi.Content>
       <Kpi.Footer className="text-[11px]">{detail}</Kpi.Footer>
     </Kpi>

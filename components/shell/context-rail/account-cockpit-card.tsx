@@ -4,7 +4,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { formatCurrency } from "@/lib/common/formatting";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
@@ -281,13 +281,13 @@ export function AccountCockpitCard({
         </div>
 
         <div className="flex items-center justify-between gap-1">
-          <span className="text-xl font-bold font-mono tracking-tight text-foreground tabular-nums whitespace-nowrap">
-            {formatCurrency(equity)}
+          <span className="text-xl font-semibold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
+            <NumberFlow value={equity} format={{ style: "currency", currency: "USD" }} />
           </span>
 
           <div
             className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-mono font-bold tabular-nums border shrink-0 whitespace-nowrap",
+              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-sans font-semibold tabular-nums border shrink-0 whitespace-nowrap",
               floating > 0
                 ? "text-bull bg-bull/15 border-bull/30"
                 : floating < 0
@@ -300,11 +300,21 @@ export function AccountCockpitCard({
                 : "Floating PnL of open positions"
             }
           >
-            <span>
-              {formatCurrency(floating, { showSign: true })}
-            </span>
+            <NumberFlow
+              value={floating}
+              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
+            />
             <span className="text-[9.5px] opacity-80">
-              {`(${Math.abs(floatingPct) < 0.05 ? "0.0%" : floatingPct > 0 ? `+${floatingPct.toFixed(1)}%` : `${floatingPct.toFixed(1)}%`})`}
+              {Math.abs(floatingPct) < 0.05 ? (
+                "(0.0%)"
+              ) : (
+                <NumberFlow
+                  value={floatingPct}
+                  format={{ signDisplay: "exceptZero", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                  prefix="("
+                  suffix="%)"
+                />
+              )}
             </span>
           </div>
         </div>
@@ -383,8 +393,8 @@ export function AccountCockpitCard({
               <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
                 {isVi ? "Số dư (Balance)" : "Balance"}
               </span>
-              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
-                {formatCurrency(balance)}
+              <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
+                <NumberFlow value={balance} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
 
@@ -392,8 +402,8 @@ export function AccountCockpitCard({
               <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
                 {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
               </span>
-              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
-                {formatCurrency(margin)}
+              <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
+                <NumberFlow value={margin} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
 
@@ -401,8 +411,8 @@ export function AccountCockpitCard({
               <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
                 {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
               </span>
-              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
-                {formatCurrency(freeMargin)}
+              <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
+                <NumberFlow value={freeMargin} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
@@ -411,7 +421,7 @@ export function AccountCockpitCard({
               </span>
               <span
                 className={cn(
-                  "font-mono font-semibold tabular-nums text-[11px] truncate",
+                  "font-sans font-semibold tabular-nums text-[11px] truncate",
                   margin === 0
                     ? "text-bull"
                     : marginLevel > 300
@@ -421,11 +431,19 @@ export function AccountCockpitCard({
                         : "text-bear",
                 )}
               >
-                {margin === 0
-                  ? isVi
-                    ? "100% An toàn"
-                    : "100% Safe"
-                  : `${marginLevel.toFixed(1)}%`}
+                {margin === 0 ? (
+                  isVi ? (
+                    "100% An toàn"
+                  ) : (
+                    "100% Safe"
+                  )
+                ) : (
+                  <NumberFlow
+                    value={marginLevel}
+                    format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                    suffix="%"
+                  />
+                )}
               </span>
             </div>
           </div>
@@ -436,9 +454,13 @@ export function AccountCockpitCard({
               <span className="text-muted-foreground font-medium whitespace-nowrap">
                 {isVi ? "Sử dụng ký quỹ:" : "Margin Utilization:"}
               </span>
-              <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0 whitespace-nowrap">
+              <div className="flex items-center gap-1.5 font-sans tabular-nums shrink-0 whitespace-nowrap">
                 <span className="font-semibold text-foreground">
-                  {marginUtilPct.toFixed(1)}%
+                  <NumberFlow
+                    value={marginUtilPct}
+                    format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                    suffix="%"
+                  />
                 </span>
                 <span
                   className={cn(

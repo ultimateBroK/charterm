@@ -106,6 +106,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { NumberFlow } from "@/components/ui/number-flow";
 import {
   chartPanelMinSize,
   dockStripPx,
@@ -900,8 +901,15 @@ export function TerminalCanvas({
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
                     <span className="font-bold text-foreground">{symbol}</span>
                     {liveCandle?.close ? (
-                      <span className="text-[11px] font-mono font-bold text-bull bg-bull/10 border border-bull/20 px-1.5 py-0.5 rounded">
-                        {liveCandle.close.toFixed(decimals)}
+                      <span className="text-[11px] font-sans font-semibold text-bull bg-bull/10 border border-bull/20 px-1.5 py-0.5 rounded tabular-nums">
+                        <NumberFlow
+                          value={liveCandle.close}
+                          format={{
+                            minimumFractionDigits: decimals,
+                            maximumFractionDigits: decimals,
+                          }}
+                          duration={300}
+                        />
                       </span>
                     ) : null}
                     <ChevronDownIcon className="size-3 text-muted-foreground" />

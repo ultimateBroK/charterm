@@ -487,7 +487,7 @@ export function SessionsPage({
                 </div>
                 <span
                   className={cn(
-                    "font-mono text-xl font-bold tabular-nums shrink-0",
+                    "font-sans text-xl font-semibold tracking-tight tabular-nums shrink-0",
                     railSummary.sessionActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
@@ -507,7 +507,7 @@ export function SessionsPage({
                 </div>
                 <span
                   className={cn(
-                    "font-mono text-xl font-bold tabular-nums shrink-0",
+                    "font-sans text-xl font-semibold tracking-tight tabular-nums shrink-0",
                     railSummary.sbInfo?.active ? "text-primary" : "text-info",
                   )}
                 >
@@ -532,7 +532,7 @@ export function SessionsPage({
                 </div>
                 <span
                   className={cn(
-                    "font-mono text-xl font-bold tabular-nums shrink-0",
+                    "font-sans text-xl font-semibold tracking-tight tabular-nums shrink-0",
                     railSummary.activeKz ? "text-primary" : "text-muted-foreground",
                   )}
                 >

@@ -12,6 +12,7 @@ import { PlaybookScorecardView } from "./playbook/playbook-scorecard-view";
 import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
 import { PlaybookAuditView } from "./playbook/playbook-audit-view";
 import { Kpi } from "@/components/panelui/kpi";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./playbook/format";
 
 const SYMBOLS = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"] as const;
@@ -193,7 +194,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
               </Kpi.Header>
               <Kpi.Content>
                 <Kpi.Value className="text-2xl">
-                  {verdict.totalScore}
+                  <NumberFlow value={verdict.totalScore} />
                   <span className="text-sm font-medium text-muted-foreground">/9</span>
                 </Kpi.Value>
               </Kpi.Content>
