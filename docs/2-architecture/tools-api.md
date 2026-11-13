@@ -1,211 +1,109 @@
-# Hợp đồng Tools & REST APIs
+# Architecture: 17 AI Tools & 31 REST APIs
 
-Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống 31 REST Endpoints của Research Desk, khung điều phối AI Workflow (PtcRunner, TaskDag, GroundingGate, SwarmCommittee), MT5 Native MCP Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
-
----
-
-## 1. Catalog 17 AI Tools (`lib/tools/*.ts`)
-
-Hệ thống cung cấp 17 công cụ AI được đăng ký trực tiếp trong `TOOLS` (`lib/ai/prompts/constants.ts`) và nạp vào hàm `streamText` của AI SDK v7:
-
-| # | Tool | Phạm vi & Chức năng | Output UI Component | Thời gian phản hồi |
-|---:|:---|:---|:---|:---:|
-| 1 | `analyze_forex` | Truy vấn OHLC, EMA, ATR, Fib Pivots, Pattern S/R | Candle + Snapshot + Levels | <50ms |
-| 2 | `compare_forex` | So sánh giá chuẩn hóa base 100 giữa 2–4 cặp tiền | Normalized Chart | ~100ms |
-| 3 | `economic_calendar` | Lịch tin tức kinh tế Forex Factory / FXEmpire | Calendar Panel | <100ms (cache) |
-| 4 | `forex_session` | Phiên giao dịch UTC, ICT Killzones & Silver Bullet | Session Panel | <10ms |
-| 5 | `forex_smc` | FVG, Order Block, BOS/CHoCH, Liquidity, OTE | SMC Panel | <0.2ms (Rust FFI) |
-| 6 | `forex_full` | One-shot ICT song song (SMC ∥ Session ∥ Calendar) | Full ICT Panel | ~150ms |
-| 7 | `forex_correlation` | Ma trận tương quan log-returns Pearson | Correlation Matrix | ~80ms |
-| 8 | `forex_interpret` | Diễn giải tín hiệu AI đa lớp (Desk Score 0–100) | Interpretation Card | ~500ms |
-| 9 | `forex_web_analysis` | Cào & phân tích 13 cổng chuyên gia + 7 kênh hot news | News Card | ~1.2s |
-| 10 | `show_plan` | Hiển thị kế hoạch thực thi trước khi chạy task phức hợp | Plan Card | <5ms |
-| 11 | `evaluate_plan` | Đánh giá tính khả thi, tỷ lệ R:R ($\ge$ 1:2) và rủi ro | Plan Evaluator Card | ~300ms |
-| 12 | `calculate_position_size` | Tính lot size và pip stop theo % rủi ro MT5 | Position Size Card | <5ms |
-| 13 | `get_risk_exposure` | Đo lường rủi ro tổng hợp của các lệnh mở MT5 | Risk Exposure Card | <20ms |
-| 14 | `get_trade_analytics` | Báo cáo chuyên sâu hiệu suất giao dịch cá nhân | Analytics Card | <50ms |
-| 15 | `export_trade_journal` | Trích xuất nhật ký và lịch sử lệnh ra Markdown/JSON | Journal Card | <30ms |
-| 16 | `trade_memory` | Ghi/đọc kinh nghiệm giao dịch vào SQLite | Trade Memory Card | <10ms |
-| 17 | `batch_scan_workflow` | Quét đồng loạt đa cặp & đa khung kèm lọc Killzone | Scanner Panel | ~250ms |
-### 1.1 `analyze_forex`
-- **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường biến động và các mô hình kỹ thuật cổ điển.
-- **Input Schema:** `symbol` (string), `timeframe?` (`m1`…`d1`), `fromDate?`, `toDate?`, `lookbackDays?`, `chartStyle?`, `intent?`, `modules?` (`atr`, `pivot_fib`, `sr`, `session`).
-- **Ràng buộc:** Khung `m5` tối đa ~7 ngày; ATR14 cần tối thiểu ~15 nến lịch sử. Tự động trả về nến, EMA 21/34/89, ATR, Fibonacci Pivots và Pattern S/R.
-
-### 1.2 `compare_forex`
-- **Mục đích:** So sánh sức mạnh tương đối giữa 2–4 cặp tiền (chuẩn hóa giá về base 100).
-- **Cơ chế:** Căn chỉnh dữ liệu theo **Timestamp chung** (Timestamp intersection), không slice theo số lượng nến index để tránh sai lệch múi giờ giao dịch.
-
-### 1.3 `economic_calendar`
-- **Mục đích:** Tra cứu lịch tin tức kinh tế tài chính từ Forex Factory / FXEmpire.
-- **Scope:** `week` | `today` | `tomorrow` | `next_24h` | `upcoming_high`.
-- **Ràng buộc:** Thời gian kết thúc `to` luôn được tính đến cuối ngày UTC (`23:59:59.999Z`). Cache dữ liệu 30 phút.
-
-### 1.4 `forex_session`
-- **Mục đích:** Phân tích các phiên giao dịch FX và khung giờ ICT Killzones / Silver Bullet.
-- **Default Timeframe:** **M15** (khung chuẩn để quan sát phản ứng tại Killzone).
-- **Khung giờ Killzone (DST-aware America/New_York):**
-  - Asia KZ: 20:00–00:00 (07:00–11:00 UTC+7)
-  - London KZ: 02:00–05:00 (13:00–16:00 UTC+7)
-  - NY AM KZ: 08:30–11:00 (19:30–22:00 UTC+7)
-  - NY Lunch: 12:00–13:00 (23:00–00:00 UTC+7)
-  - NY PM KZ: 13:30–16:00 (00:30–03:00 UTC+7 hôm sau)
-- **Silver Bullet Windows:** 03:00–04:00 (London), 10:00–11:00 (NY AM), 14:00–15:00 (NY PM).
-
-### 1.5 `forex_smc`
-- **Mục đích:** Phân tích cấu trúc Smart Money Concepts chuyên sâu: Swings, Fair Value Gap (FVG), BOS/CHoCH, Order Block, Liquidity Sweeps, Premium/Discount + OTE.
-- **Quy tắc:** Order Block ưu tiên cây nến ngược chiều cuối cùng trước nhịp bứt phá; OTE tự nhận biết hướng sóng đẩy (up/down) và trả về vùng tối ưu 61.8% – 70.5% – 78.6%.
-
-### 1.6 `forex_full` (Orchestrator Tool)
-- **Mục đích:** Thực hiện phân tích One-shot ICT toàn diện chỉ trong 1 lần gọi, thực thi song song: `SMC` ∥ `Session` ∥ `Calendar`.
-- **Default:** LTF `m15`, HTF tự suy luận (`m15` ➔ `h1`, `h1` ➔ `h4`), Calendar `next_24h`.
-
-### 1.7 `forex_correlation`
-- **Mục đích:** Tính toán ma trận tương quan Pearson dựa trên log-returns giữa 2–6 cặp tiền.
-- **Cơ chế:** Giao thoa timestamp nghiêm ngặt. Nếu số mẫu $n < 3$ hoặc phương sai bằng 0, trả về `pearson: null`.
-
-### 1.8 `forex_interpret`
-- **Mục đích:** Diễn giải tín hiệu giao dịch AI đa lớp từ dữ liệu Desk (series + SMC) thành **Educational Signal Card**.
-- **Cơ chế:** Sử dụng `generateObject` tổng hợp điểm hợp lưu; khi model quá tải hoặc lỗi, tự động fallback về thuật toán tính điểm tất định (deterministic scoring). Đầu ra gồm Desk Score (0–100), market regime (trending/ranging), family alignment, POI rejection.
-
-### 1.9 `forex_web_analysis`
-- **Mục đích:** Cào và phân tích tin tức, bình luận thị trường từ 13 cổng phân tích chuyên gia và 7 kênh hot news thị trường.
-- **Input Schema:** `partition?` (`analysis` | `hot_news` | `all`), `category?` (`technical` | `fundamental`), `keyword?`, `symbol?`.
-
-### 1.10 `show_plan`
-- **Mục đích:** Hiển thị luồng thực thi và các bước dự kiến trước khi AI gọi các tool phức hợp (đa bước, đa nguồn).
-- **Input Schema:** `plan` (mô tả các bước phân tích sẽ thực hiện), `estimatedSteps?` (số bước dự kiến, tối đa 10).
-
-### 1.11 `evaluate_plan`
-- **Mục đích:** Đánh giá tính khả thi, tỷ lệ Risk:Reward (RR $\ge$ 1:2) và rủi ro của kế hoạch giao dịch dự kiến.
-- **Input Schema:** `symbol`, `direction` (`BUY` | `SELL`), `entryPrice`, `stopLoss`, `takeProfit`, `timeframe?`, `strategyReasoning?`.
-- **Output:** `riskRewardRatio`, `feasibilityScore` (0–100), `riskWarnings`, `verdict` (`APPROVED` | `CAUTION` | `REJECTED`).
-
-### 1.12 `calculate_position_size`
-- **Mục đích:** Tính toán khối lượng vào lệnh (Lot Size), số pip dừng lỗ và mức rủi ro tiền tệ chính xác theo số dư tài khoản MT5.
-- **Input Schema:** `accountBalance`, `riskPercentage`, `entryPrice`, `stopLossPrice`, `symbol`, `accountCurrency?`.
-- **Output:** `lotSize`, `riskAmount`, `stopLossPips`, `pipValue`.
-
-### 1.13 `get_risk_exposure`
-- **Mục đích:** Đo lường và cảnh báo mức độ rủi ro tổng hợp của toàn bộ các vị thế đang mở trên tài khoản MT5.
-- **Input Schema:** `includeDrawdown?`, `groupCorrelation?`.
-- **Output:** `totalRiskPercentage`, `maxDrawdownRisk`, `correlatedExposureWarnings`.
-
-### 1.14 `get_trade_analytics`
-- **Mục đích:** Thống kê và phân tích chuyên sâu hiệu suất giao dịch cá nhân (Win rate, Profit factor, Sharpe ratio, Avg Win/Loss, phân bố theo phiên).
-- **Input Schema:** `timeRange?`, `symbol?`.
-
-### 1.15 `export_trade_journal`
-- **Mục đích:** Trích xuất nhật ký giao dịch và lịch sử lệnh ra định dạng bảng Markdown hoặc file JSON để lưu trữ / chia sẻ.
-- **Input Schema:** `period?` (`today` | `week` | `month` | `all`), `format?` (`markdown` | `json`), `includeMetrics?`.
-
-### 1.16 `trade_memory`
-- **Mục đích:** Ghi hoặc đọc kinh nghiệm và bài học giao dịch vào SQLite cho bộ nhớ AI (bảng `trade_memories`).
-- **Input Schema:** `action` (`recall` | `record`), `symbol?`, `timeframe?`, `direction?`, `lesson?`, `pattern?`.
-- **Cơ chế:** AI tự động truy vấn bộ nhớ khi bắt đầu phiên làm việc để không lặp lại sai lầm trong quá khứ.
-
-### 1.17 `batch_scan_workflow`
-- **Mục đích:** Quét đồng loạt danh sách cặp tiền và khung thời gian, tính toán điểm hội tụ (Confluence Score) và kiểm tra điều kiện Killzone để tìm các setup A+ tốt nhất.
-- **Input Schema (`BatchScanInputSchema`):**
-  - `targets`: Mảng 1–10 đối tượng `{ symbol: string, timeframe: string }`.
-  - `minConfluence?`: Ngưỡng điểm hội tụ tối thiểu (0–100, mặc định: 60).
-  - `sessionCheck?`: Kiểm tra phiên giao dịch và Killzone hợp lệ (mặc định: true).
-- **Output (`BatchScanResult`):**
-  - `kind`: `"batch_scan_workflow"`.
-  - `scannedCount`, `qualifiedCount`, `durationMs`.
-  - `topSetups`: Danh sách `ScannedSetup` (symbol, timeframe, bias, confluenceScore, keyZone, entryPrice, stopLoss, takeProfit, riskReward, activeKillzone, notes).
-  - `discarded`: Danh sách mục bị loại kèm lý do `reason`.
-- **Cơ chế:** Thực thi qua khung điều phối `PtcRunner` (`lib/ai/workflow/ptc-runner.ts`) đảm bảo tính phân tích có cấu trúc.
-
-### 1.18 Khung Kiến Trúc AI Workflow
-Bên cạnh các single-step tools, hệ thống trang bị bộ khung điều phối cấp cao cho các chuỗi tác vụ phức hợp:
-- **PtcRunner (`lib/ai/workflow/ptc-runner.ts`):** Mô hình Plan-Then-Commit thực thi workflow nhiều bước có kiểm soát. Giai đoạn Plan định nghĩa các bước và giả định; giai đoạn Commit thực thi từng bước và tổng hợp kết quả cuối cùng.
-- **TaskDag (`lib/ai/swarm/task-dag.ts`):** Điều phối đồ thị có hướng không chu trình (Directed Acyclic Graph) cho phép các tác vụ độc lập chạy song song và kết nối dữ liệu phụ thuộc một cách an toàn.
-- **GroundingGate (`lib/ai/grounding-gate.ts`):** Bộ lọc chống hallucination, đối chiếu số liệu giá, mốc thời gian và tin tức lịch kinh tế với dữ liệu thực tế từ Desk trước khi trả lời người dùng.
-- **SwarmCommittee (`lib/ai/prompts/swarm-committee.ts`):** Hội đồng đa góc nhìn (Risk Guardian, SMC Quant, Macro Analyst, Trading Psychologist) đưa ra phản biện đa chiều cho các quyết định giao dịch lớn.
+Exact contracts for AI tools (`lib/tools/`), workflow orchestration (`lib/ai/`), and HTTP routes (`app/api/`).
 
 ---
 
-## 2. Danh Mục Toàn Bộ 31 REST APIs
+## 1. 17 AI Tools (`lib/ai/prompts/constants.ts`, `lib/tools/*.ts`)
 
-Toàn bộ các yêu cầu HTTP được multiplex qua route `src/routes/api.$.ts` trỏ tới các route module tương ứng tại `app/api/`:
+| # | Tool | Purpose | Output UI |
+|---:|:---|:---|:---|
+| 1 | `analyze_forex` | OHLC candles, ATR14, Fib Pivots, Pattern S/R, optional position check | Candle + Snapshot + Levels |
+| 2 | `compare_forex` | Base-100 normalized comparison (2–4 symbols, timestamp intersection) | Normalized Chart |
+| 3 | `economic_calendar` | Forex Factory / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
+| 4 | `forex_session` | FX sessions, 5 ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
+| 5 | `forex_smc` | Swings, FVG, OB, BOS/CHoCH, Liquidity, PD + OTE | SMC Panel |
+| 6 | `forex_full` | Parallel one-shot: `SMC` + `Session` + `Calendar` | Full ICT Panel |
+| 7 | `forex_correlation` | Pearson log-returns matrix (2–6 symbols) | Correlation Matrix |
+| 8 | `forex_interpret` | Desk Score (0–100), regime, family alignment (AI + deterministic fallback) | Interpretation Card |
+| 9 | `forex_web_analysis` | Scrape 20 news feeds (`analysis`: 13 portals, `hot_news`: 7 feeds) | News Card |
+| 10 | `show_plan` | Render step-by-step plan card before multi-step tool chains | Plan Card |
+| 11 | `evaluate_plan` | Check `{ symbol, type: 'buy'|'sell', entryPrice, tp?, sl?, entryTime?, timeframe? }` | Plan Evaluator Card |
+| 12 | `calculate_position_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance? }` | Position Size Card |
+| 13 | `get_risk_exposure` | Total lots, margin level, floating DD (`{ symbolFilter? }`) | Risk Exposure Card |
+| 14 | `get_trade_analytics` | Win rate, profit factor, realized R:R (`{ period, symbolFilter? }`) | Analytics Card |
+| 15 | `export_trade_journal` | Markdown trade journal (`{ period, title? }`) | Journal Card |
+| 16 | `trade_memory` | SQLite trade memory (`action: 'lookup'|'pattern_probabilities'|'asset_profile'|'record_setup'|'evaluate'`) | Trade Memory Card |
+| 17 | `batch_scan_workflow` | Concurrent scan of 1–10 `{ symbol, timeframe }` via `PtcRunner` | Scanner Panel |
 
-### 2.1 Desk REST & Streaming APIs (`app/api/desk/*` — 15 Endpoints)
-Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện người dùng và mang header `cache: "no-store"` (trừ `/api/desk/market-schedule` cache private 15s):
+### 1.1 Key Input Schemas (Verified)
+- `analyze_forex`: `{ symbol, timeframe?, fromDate?, toDate?, lookbackDays?, chartStyle? ('candle'|'close'|'range'), intent? ('overview'|'strategy'|'levels'|'compare_context'), modules? (['atr','pivot_fib','sr','session']), position? }`
+- `show_plan`: `{ id?, title, description?, steps: [{ id, title, description?, status?, tool? }] }`
+- `evaluate_plan`: `{ symbol, type: 'buy'|'sell', entryPrice, tp?, sl?, entryTime?, timeframe? }`
+- `calculate_position_size`: `{ symbol, entryPrice, slPrice, riskPercent? (default 0.5), riskAmountUsd?, accountBalance? }`
+- `get_risk_exposure`: `{ symbolFilter? }`
+- `get_trade_analytics`: `{ period: 'today'|'this_week'|'this_month'|'all', symbolFilter? }`
+- `export_trade_journal`: `{ period: 'today'|'this_week'|'this_month'|'all', title? }`
+- `trade_memory`: `{ action: 'lookup'|'pattern_probabilities'|'asset_profile'|'record_setup'|'evaluate', symbol, timeframe?, direction?, entryPrice?, stopLoss?, takeProfit?, pattern?, setupReason?, session? }`
+- `batch_scan_workflow`: `{ targets: 1..10 { symbol, timeframe? }, minConfluence? (0–100, default 60), sessionCheck? (default true) }`
 
-| Endpoint | Method | Query / Body Params | Nội dung trả về |
-|:---|:---:|:---|:---|
-| `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | **SSE Live Candle Stream:** Luồng sự kiện nến `text/event-stream`, lọc giờ đóng cửa thị trường, ping keepalive 15s. |
-| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + ATR + Fib Auto Pivots + Pattern S/R. |
-| `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Profile sàn, trạng thái đóng/mở thị trường, lịch giao dịch tuần và danh sách ngày lễ sắp tới. |
-| `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Dữ liệu cấu trúc SMC chi tiết (Swings, FVG, OB, BOS/CHoCH, OTE, PD). |
-| `/api/desk/smc-quant` | `GET` | `symbol`, `timeframe?`, `action?`, `forcePython?` | Dữ liệu định lượng SMC (`scan` hoặc `backtest`) qua Rust FFI / TS / Python fallback. |
-| `/api/desk/price-action-signal` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Quét tín hiệu nến Price Action theo 6 setups, 3 execution models và A+ Scorecard. |
-| `/api/desk/price-action-backtest` | `GET` | `symbol`, `timeframe`, `htf?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | Kiểm thử định lượng 6 setups Price Action (Winrate, Profit Factor, Equity Curve). |
-| `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Chạy phễu 8 tầng Price Action Playbook (`runPlaybookPipeline`) phục vụ hub `/model-lab`. |
-| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Lịch kinh tế tài chính Forex Factory / FXEmpire (kèm cờ `stale: true` khi fallback cache cũ). |
-| `/api/desk/session` | `GET` | — | Snapshot trạng thái phiên FX hiện tại, ICT Killzone & Silver Bullet. |
-| `/api/desk/correlation` | `GET` | `symbols` (comma-separated) | Ma trận tương quan log-returns Pearson giữa các cặp tiền. |
-| `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Danh sách nến H1 & thay đổi giá của các cặp trong watchlist. |
-| `/api/desk/cache` | `GET`/`DELETE` | `key?` | Kiểm tra hoặc xóa cache dữ liệu nến / lịch thị trường. |
-| `/api/desk/prefs` | `GET`/`PUT` | `{ symbols?, dataSource?, theme? }` | Lấy hoặc cập nhật tùy chọn người dùng lưu trong SQLite. |
-| `/api/desk/interpret` | `POST` | `{ series, smc }` | Phân tích AI sinh ra Educational Signal Card trên Terminal. |
-
-### 2.2 MT5 Native MCP & Risk Guard APIs (`app/api/mt5/*` — 6 Endpoints)
-
-| Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---|:---:|:---|:---|
-| `/api/mt5/config` | `GET`/`POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Cấu hình MT5 Native MCP Server, quản lý dải cổng quét (22345–22350) và khóa MarketData. |
-| `/api/mt5/risk-guard` | `GET`/`POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Cấu hình bộ quy tắc Prop Firm Reset Guard (Goat, FTMO, The5ers, E8) và truy vấn trạng thái Soft Pause / Hard Breach. |
-| `/api/mt5/account` | `GET` | — | Trả về số dư (Balance), vốn (Equity), ký quỹ (Margin), đòn bẩy và danh sách lệnh mở từ MT5. |
-| `/api/mt5/price` | `GET` | `symbol` | Lấy tỷ giá bid/ask trực tiếp từ MT5 terminal. |
-| `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | Endpoint tiếp nhận dữ liệu webhook dự phòng từ MT5 Expert Advisor (EA). |
-| `/api/mt5/trade-chart` | `GET` | `ticket`, `symbol`, `tf` | Sinh ảnh PNG/SVG biểu đồ nến kèm điểm vào lệnh (Entry), SL, TP của một vị thế MT5 qua thư viện Sharp. |
-
-### 2.3 Telegram Notification Suite (`app/api/telegram/*` — 7 Endpoints)
-
-| Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---|:---:|:---|:---|
-| `/api/telegram/test` | `GET`/`POST` | — | Kiểm tra kết nối bot Telegram và chat ID cấu hình. |
-| `/api/telegram/dispatch-signal` | `POST` | `{ symbol, type, entry, sl, tp, riskReward, reasoning }` | Bắn tín hiệu phân tích giao dịch định dạng HTML chuẩn lên kênh Telegram. |
-| `/api/telegram/send-positions` | `POST` | — | Gửi danh sách các lệnh đang mở về Telegram. |
-| `/api/telegram/send-direct-positions`| `POST` | — | Gửi danh sách lệnh mở dạng tin nhắn văn bản thuần túy không đính kèm biểu đồ. |
-| `/api/telegram/send-position-charts` | `POST` | — | Tự động sinh ảnh biểu đồ kỹ thuật cho từng lệnh đang mở và gửi về Telegram. |
-| `/api/telegram/send-account-growth` | `POST` | — | Gửi báo cáo toàn diện tài khoản kèm ảnh biểu đồ tăng trưởng vốn (Growth Chart) định kỳ. |
-| `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng vẽ biểu đồ nến máy chủ bằng Sharp và gửi qua bot. |
-
-### 2.4 Hệ Thống & Lưu Trữ Client APIs (3 Endpoints)
-
-| Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---|:---:|:---|:---|
-| `/api/chat` | `POST` | `UIMessage[]` | Endpoint chính của AI Copilot, tích hợp 17 tools qua StreamText AI SDK v7. |
-| `/api/models` | `GET` | — | Trả về danh sách model khả dụng từ các provider (DeepSeek `deepseek-chat`, `deepseek-reasoner` và LM Studio local). |
-| `/api/storage` | `GET`/`PUT`/`DELETE` | Key-Value qua header `X-Client-ID` | Lưu trữ và đồng bộ hóa trạng thái phiên chat `assistant-ui` và settings phía server. |
-
-## 3. Định Tuyến AI Provider & Bộ Lọc Dữ Liệu (`app/api/chat/route.ts`)
-
-### 3.1 Provider Routing
-- **`deepseek` (mặc định):** Sử dụng model `deepseek-chat` (hoặc `deepseek-reasoner` khi bật Thinking Mode / `reasoningEffort: max`). Hỗ trợ đầy đủ 17 server tools và `maxToolSteps: 10`.
-- **`lmstudio`:** Kết nối tới Local LLM qua endpoint tương thích OpenAI `http://127.0.0.1:1234/v1`. Khi chạy local LLM không hỗ trợ function calling, route tự động tắt đăng ký tools để tránh lỗi phân tích cú pháp.
-
-### 3.2 Message Sanitizer
-Đối với các provider chạy text-only, hệ thống tự động làm sạch mảng tin nhắn trước khi gửi lên API thượng nguồn: loại bỏ các attachment ảnh/file nhị phân và chuẩn hóa tool call payloads thành text block rõ ràng.
-
-### 3.3 Dynamic Context & MT5 DST Time Offset
-Hệ thống tự động inject thông tin ngữ cảnh thời gian thực vào System Prompt trước mỗi lượt chat:
-- Giờ hiện tại theo chuẩn UTC, Giờ New York (kèm trạng thái DST Mùa Hè/Mùa Đông), và Giờ Việt Nam (UTC+7).
-- Bảng quy đổi múi giờ máy chủ MT5 (thường là EET/EEST):
-  - *Mùa hè (DST, cuối tháng 3 đến cuối tháng 10):* MT5 Server là UTC+2 ➔ Giờ UTC = MT5 − 2h, Giờ VN = MT5 + 5h.
-  - *Mùa đông (Non-DST, cuối tháng 10 đến cuối tháng 3):* MT5 Server là UTC+3 ➔ Giờ UTC = MT5 − 3h, Giờ VN = MT5 + 4h.
+### 1.2 AI Workflow Subsystems (`lib/ai/`)
+- **`PtcRunner` (`lib/ai/workflow/ptc-runner.ts`)**: Plan-Then-Commit concurrent workflow runner (used by `batch_scan_workflow`).
+- **`TaskDag` (`lib/ai/swarm/task-dag.ts`)**: DAG dependency scheduler for parallel execution.
+- **`GroundingGate` (`lib/ai/grounding-gate.ts`)**: Validates numbers/dates/facts against tool outputs to block hallucinations.
+- **`SwarmCommittee` (`lib/ai/prompts/swarm-committee.ts`)**: Multi-persona review when `deskMode === "swarm"`.
 
 ---
 
-## 4. System Prompt Rules & Tiêu Chuẩn Phân Tích
+## 2. 31 REST APIs (`src/routes/api.$.ts` -> `app/api/`)
 
-1. **Phân tích Top-Down Chuẩn Trader (H1 ➔ M15 ➔ M5):**
-   - **`[H1]` Khung lớn (HTF):** Xác định Bias chính (`Bullish` / `Bearish` / `Ranging`), cấu trúc Swing chính, các vùng cản chính Major S/R, HTF FVG/OB và bãi thanh khoản mục tiêu (BSL/SSL).
-   - **`[M15]` Khung trung (MTF):** Cấu trúc nội bộ (Internal Structure), các vùng POI canh mua/bán, khung giờ Killzone và Silver Bullet.
-   - **`[M5]` Khung nhỏ (LTF):** Tín hiệu xác nhận (CHOCH/MSS kèm nến displacement mạnh để lại FVG), vùng vào lệnh Limit Entry, điểm Stop Loss an toàn, mục tiêu Take Profit (theo HTF POI), và tỷ lệ Risk:Reward $\ge$ 1:2.
-2. **Explicit Timeframe Tagging:** Bắt buộc gắn tiền tố `[H1]`, `[M15]`, `[M5]` trước mỗi mốc giá kỹ thuật và nhận định xu hướng.
-3. **Anti-Hallucination:** Tuyệt đối không tự suy diễn số liệu giá hoặc lịch tin tức ngoài kết quả trả về từ 17 tools. Khi tool lỗi hoặc không có dữ liệu, phải thông báo minh bạch cho người dùng. GroundingGate tự động xác thực các phát biểu số liệu.
-4. **Output Format Rules:** Sử dụng bảng biểu Markdown gọn gàng; định dạng tiền tệ và pip chính xác; không bọc thẻ HTML lạ vào Mermaid diagrams.
+### 2.1 Desk APIs (`app/api/desk/*` — 15 Endpoints)
+
+| Endpoint | Methods | Params / Body | Purpose |
+|:---|:---:|:---|:---|
+| `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | Live SSE candle stream (`text/event-stream`), 15s keepalive |
+| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | OHLC series + ATR + Fib Pivots + Pattern S/R |
+| `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Market profile, open/closed status, weekly schedule, holidays |
+| `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, PD |
+| `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?`, `forcePython?` | Rust FFI / TS / Python SMC scan or backtest |
+| `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
+| `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
+| `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Live 8-stage Playbook funnel for `/model-lab` |
+| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar + `stale` cache fallback |
+| `/api/desk/session` | `GET` | — | Active FX sessions, ICT Killzones, Silver Bullets |
+| `/api/desk/correlation` | `GET` | `symbols` | Pearson log-returns correlation matrix |
+| `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Watchlist OHLC summary + day change |
+| `/api/desk/cache` | `GET`, `POST` | action/key | Inspect or clear desk cache |
+| `/api/desk/prefs` | `GET`, `PUT`, `POST` | `{ symbols?, dataSource? ('gate'|'mt5') }` | Read/save watchlist & data source in SQLite `kv` |
+| `/api/desk/interpret` | `POST` | `{ series, smc }` | Generate Educational Signal Card |
+
+### 2.2 MT5 APIs (`app/api/mt5/*` — 6 Endpoints)
+
+| Endpoint | Methods | Payload / Query | Purpose |
+|:---|:---:|:---|:---|
+| `/api/mt5/config` | `GET`, `POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Configure MT5 MCP ports (22345–22350) |
+| `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config & status |
+| `/api/mt5/account` | `GET` | — | Live balance, equity, margin, open positions, history |
+| `/api/mt5/price` | `GET` | `symbol` | Live bid/ask from MT5 |
+| `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | EA webhook fallback |
+| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `tf`, `format?` | Render PNG/SVG trade review chart (Sharp) |
+
+### 2.3 Telegram APIs (`app/api/telegram/*` — 7 Endpoints)
+
+| Endpoint | Methods | Purpose |
+|:---|:---:|:---|
+| `/api/telegram/test` | `POST` | Test bot token & chat ID |
+| `/api/telegram/dispatch-signal` | `POST` | Send HTML signal card |
+| `/api/telegram/send-positions` | `POST` | Send open positions |
+| `/api/telegram/send-direct-positions` | `POST` | Send plain-text open positions |
+| `/api/telegram/send-position-charts` | `POST` | Send Sharp PNG chart per open position |
+| `/api/telegram/send-account-growth` | `POST` | Send account summary + Sharp equity chart |
+| `/api/telegram/test-chart` | `POST` | Render & send test chart |
+
+### 2.4 Core APIs (3 Endpoints)
+
+| Endpoint | Methods | Purpose |
+|:---|:---:|:---|
+| `/api/chat` | `POST` | AI Copilot `streamText` (AI SDK v7, 17 tools, `MAX_TOOL_STEPS = 10`, `maxDuration = 90s`? check route) |
+| `/api/models` | `GET` | List models for `deepseek` and `lmstudio` |
+| `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads & settings |
+
+---
+
+## 3. Provider Routing & Prompt Rules (`app/api/chat/route.ts`, `lib/ai/`)
+
+- **`deepseek` (default)**: Uses `deepseek-flash` by default (`DEEPSEEK_MODEL` overrides). Thinking ON by default (`DEFAULT_REASONING_EFFORT = "high"`, env `DEEPSEEK_REASONING_EFFORT` overrides e.g. `max`). All 17 tools active, `MAX_TOOL_STEPS = 10`.
+- **`lmstudio`**: OpenAI-compatible local endpoint (`http://localhost:1234/v1`). Tool calling disabled (`supportsTools = false`).
+- **Message Sanitizer (`lib/chat/message-sanitizer.ts`)**: Strips unsupported binary parts and flattens history for text-only providers.
+- **KV-Cache Prefix Stabilization (`lib/chat/chat-context-builder.ts`)**: Static system prompt stays frozen at byte 0; dynamic UTC / UTC+7 / MT5 DST time (`UTC+2` DST vs `UTC+3` non-DST) + live prices + session/news inject in trailing context.
+- **LAN Guard (`lib/auth/api-guard.ts`)**: Non-localhost requests require `LAN_ACCESS_PIN` or client-supplied API key.

@@ -1,79 +1,75 @@
 <div align="center">
 
-# 📚 Hệ Thống Tài Liệu: Charterm · Research Desk
-### Trung Tâm Kiến Trúc, Hướng Dẫn Vận Hành & Hợp Đồng Kỹ Thuật
+# Docs: Charterm · Research Desk
+### Architecture, Guides & Ops Contracts
 
 <p align="center">
-  <a href="../README.md"><b>🏠 Trang chủ</b></a> •
-  <a href="./1-user-guide/overview.md"><b>📖 Hướng dẫn Sử dụng</b></a> •
-  <a href="./2-architecture/system-spec.md"><b>🏗️ Kiến trúc</b></a> •
-  <a href="./3-operations/branding-packaging.md"><b>🎨 Thương hiệu & Đóng gói</b></a>
+  <a href="../README.md"><b>Home</b></a> •
+  <a href="./1-user-guide/overview.md"><b>User Guide</b></a> •
+  <a href="./2-architecture/system-spec.md"><b>Architecture</b></a> •
+  <a href="./3-operations/branding-packaging.md"><b>Brand & Packaging</b></a>
 </p>
 
 ---
 
 </div>
 
-Bộ tài liệu được tổ chức theo các nhóm đối tượng và chuyên đề:
+## Structure
 
 ```text
 docs/
-├── 1-user-guide/              # 👤 Dành cho Người dùng / Trader
-│   ├── overview.md            # Hướng dẫn 5 Hubs (Terminal, Macro, Portfolio & Shadow Audit, Playbook, Chat), Vela Replay, Drawings & Playbooks
-│   ├── mt5-telegram.md        # Hướng dẫn MT5 Native MCP (cổng 22345–22350), Risk Guard & Telegram Alerts
-│   ├── zen-wellness.md        # Hướng dẫn ADHD Performance HUD, Shadow Audit định lượng 6 thiên kiến & Quản trị tâm lý
-│   ├── prompts.md             # Thư viện Prompt & Công thức đặt câu hỏi cho 17 AI Tools
-│   └── concepts.md            # Giải thích thuật ngữ Pure Price Action (6 setups, 3 execution models), SMC, Lịch thị trường & Biases
+├── 1-user-guide/              # Trader docs
+│   ├── overview.md            # 5 Hubs, AuroraChart, Replay, Drawings, Shadow Audit, Playbooks
+│   ├── mt5-telegram.md        # MT5 Native MCP (22345–22350), Reset Guard, 7 Telegram APIs
+│   ├── zen-wellness.md        # AdhdMtfHud, 9-pt A+ rules, Shadow Audit 6 biases, Risk Guard
+│   ├── prompts.md             # 4-part prompt formula & examples for 17 AI tools
+│   └── concepts.md            # ICT/SMC, Market Schedule, 6 setups, 3 execution models, biases
 │
-├── 2-architecture/            # 🏗️ Dành cho Developer & Contributor
-│   ├── system-spec.md         # Kiến trúc AuroraChart WebGL2, PanelUI, Vela Bar Replay, Interactive Drawings, Rust FFI SMC & Strategy Dock
-│   ├── tools-api.md           # Hợp đồng 17 AI tools, AI Workflow (PtcRunner, Task DAG, Grounding Gate), 31 REST APIs
-│   └── database.md            # Kiến trúc Dual SQLite: Drizzle ORM (kv, trade_memories, trading_signals) + WAL Dedicated Candle DB
+├── 2-architecture/            # Dev docs
+│   ├── system-spec.md         # AuroraChart WebGL2, PanelUI, Replay, Drawings, Rust FFI, Feeds
+│   ├── tools-api.md           # 17 AI tools, AI workflow, 31 REST APIs, prompt rules
+│   └── database.md            # Dual SQLite (charterm.sqlite + market-history.sqlite), LRU cache
 │
-└── 3-operations/              # 🚀 Dành cho Vận hành & Đóng gói
-    ├── workflows.md           # Pipeline AI tools (PTC, Playbook 8-Stage, Price Action Signal, Shadow Audit, Replay), kiểm thử MT5 & Anti-patterns
-    └── branding-packaging.md  # Brand presets, Pixi tasks, Playbooks HTML offline & Docker / PWA
+└── 3-operations/              # Ops & packaging
+    ├── workflows.md           # Pipelines A–O, MT5/Telegram checks, tests, anti-patterns
+    └── branding-packaging.md  # 6 brand presets, packaging CLI, Pixi, offline HTML, Docker/PWA
 ```
 
-### Chuyên đề Giao dịch & Thiết kế (đặt trong `docs/trading-guide/`)
+### Trading Playbooks (`docs/trading-guide/`)
 
 ```text
 docs/trading-guide/
-├── prop-firm-playbook-2026.md       # 📕 Bản đồ 4 quỹ prop firm: sản phẩm, luật, drawdown, sizing
-├── prop-firm-playbook-2026.html     #   bản đọc một-file (font nhúng, mở offline)
-├── price-action-playbook-2026.md    # 📗 Cẩm nang Price Action: nến, cấu trúc, vùng giá, chờ lệnh
-├── price-action-playbook-2026.html  #   bản đọc một-file (mở offline trực tiếp trên trình duyệt)
-├── vest-markets-guide-2026.md       # 📘 Toàn tập Vest Markets: perp, cross margin, funding, Vest Capital
-└── vest-markets-guide-2026.html     #   bản đọc một-file (mở offline trực tiếp trên trình duyệt)
+├── prop-firm-playbook-2026.md       # 4 prop firms: rules, drawdown, sizing
+├── prop-firm-playbook-2026.html     # Offline self-contained HTML
+├── price-action-playbook-2026.md    # 14 chapters: candles, structure, zones, patience SOP
+├── price-action-playbook-2026.html  # Offline self-contained HTML (synced at /model-lab)
+├── vest-markets-guide-2026.md       # Vest Markets: perp, cross margin, funding, Vest Capital
+└── vest-markets-guide-2026.html     # Offline self-contained HTML
 ```
----
-
-## 📑 Mục lục Chi tiết
-
-### 1. Hướng dẫn Người dùng (User Guide)
-- **[HDSD 5 Hubs Research Desk & Playbooks](./1-user-guide/overview.md)** — Chi tiết 5 phân hệ chính (Trading Terminal `/`, Macro & Intelligence `/macro`, Portfolio & Quant `/portfolio`, Price Action Playbook `/model-lab`, AI Copilot `/chat`), Vela Bar Replay, Interactive Drawings, Strategy Dock, Shadow Audit Dashboard (`/portfolio?tab=shadow`) và các cẩm nang trading chuyên sâu.
-- **[MT5 Native MCP & Telegram Bot](./1-user-guide/mt5-telegram.md)** — Hướng dẫn kết nối MT5 Native MCP Client (ports 22345–22350), thiết lập quy tắc Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), nhận cảnh báo Soft Pause/Hard Breach và bắn tín hiệu Telegram.
-- **[Kỷ Luật Giao Dịch & ADHD HUD](./1-user-guide/zen-wellness.md)** — Quản lý tâm lý giao dịch, kích hoạt bảng chỉ số ADHD Performance HUD trực tiếp trên Canvas, kiểm soát overtrading và phân tích tổn thất thiên kiến qua Shadow Audit Dashboard.
-- **[Thư viện Prompt & Hướng dẫn hỏi AI](./1-user-guide/prompts.md)** — Công thức câu hỏi 4 mảnh và bộ prompt mẫu copy-paste cho 17 AI tools (SMC, TA, Batch Scan Workflow, Quản trị vốn, Đánh giá kế hoạch, Tin tức, So sánh, Trade Memory).
-- **[Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md)** — Giải thích các khái niệm Pure Price Action (6 setups, 3 execution models, anchor no-repaint), SMC (PD, FVG, OB, Liquidity), 6 Behavioral Biases, Lịch thị trường & 3 chế độ ngắt cuối tuần.
-
-### 2. Kiến trúc & Kỹ thuật (Architecture)
-- **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Phân tầng TanStack Start (Rsbuild) + React 19, Động cơ biểu đồ Aurora Institutional (WebGL2 GPU shader, label collision layer & Canvas 2D fallback), PanelUI primitives, Vela Bar Replay, Interactive Drawings, Rust FFI SMC Acceleration, Strategy Dock & Playbook Pipeline, và AMOLED Obsidian flat tokens.
-- **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 17 AI tools (`analyze_forex`, `forex_smc`, `batch_scan_workflow`...), AI Workflow (PtcRunner, Task DAG, Grounding Gate, Swarm Committee), 31 REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*`, `/api/models`, `/api/storage` và System Prompt rules.
-- **[Quản lý Database & Kiến trúc Dual SQLite](./2-architecture/database.md)** — Cấu trúc 2 cơ sở dữ liệu SQLite độc lập: Main App DB (`data/charterm.sqlite` với các bảng `kv`, `trade_memories`, `trading_signals` qua Drizzle ORM) và Dedicated Candle DB (`data/market-history.sqlite` với `historical_candles` chế độ WAL) cùng LRU cached statements.
-
-### 3. Vận hành & Đóng gói (Operations)
-- **[Quy trình Phối hợp Tools & Workflows](./3-operations/workflows.md)** — Các chuỗi Pipeline tác vụ AI tools (Pipeline L: Batch Scan & PTC, Pipeline M: Playbook 8-Stage & Price Action Signal, Pipeline N: Shadow Audit, Pipeline O: Bar Replay), kiểm thử MT5 MCP, tự động hóa Telegram (kèm ảnh Sharp chart) và các Anti-patterns cần tránh.
-- **[Brand, Packaging & Môi trường](./3-operations/branding-packaging.md)** — Brand presets, Pixi tasks, Playbooks HTML offline & Docker / PWA.
-
-### 4. Chuyên đề & Playbook Giao dịch
-- **[Cẩm nang Price Action 2026](./trading-guide/price-action-playbook-2026.md)** — 14 chương: giải phẫu cây nến, cấu trúc thị trường (BOS/CHoCH/MSS), vùng giá & thanh khoản (FVG/OB/BSL/SSL), killzone theo giờ Việt Nam, bộ 6 setup cốt lõi, ba cách vào lệnh, stop & sizing XAUUSD theo bảng số, chương kiên nhẫn canh lệnh (checklist A+ 9 điểm, luật nhịp giao dịch, chỉ số đo sự kiên nhẫn), SOP trước–trong–sau phiên, ví dụ XAUUSD có số cụ thể, nhật ký & kiểm chứng. Bản đọc trực quan một-file (animation, sơ đồ nến, thanh thời gian killzone): **[price-action-playbook-2026.html](./trading-guide/price-action-playbook-2026.html)** (được đồng bộ dữ liệu sống tại hub `/model-lab`).
-- **[Bản đồ 4 Quỹ Prop Firm 2026](./trading-guide/prop-firm-playbook-2026.md)** — So sánh sản phẩm, luật drawdown, consistency rule và giá của 4 quỹ, kèm công thức sizing và bản đọc HTML.
-- **[Cẩm nang Vest Markets 2026](./trading-guide/vest-markets-guide-2026.md)** — 15 chương + 3 phụ lục dựng từ 24 trang docs chính thức và 63 câu FAQ: mô hình cross margin, đòn bẩy từng thị trường, công thức funding có ví dụ số, hai con đường Vest Capital (bảng giá 12 tổ hợp + 4 size Instant), cơ chế MDD static / DLL reset 20:00 ET, claim → withdraw 2 bước, luật chơi, và chương rủi ro nêu rõ phần "mọi tài khoản là mô phỏng" trong Prop ToS cùng lịch sử sự cố giá. Bản đọc trực quan một-file (gantt giờ giao dịch, thước hai sàn rủi ro, 2 máy tính DLL/size, FAQ lọc theo nhóm): **[vest-markets-guide-2026.html](./trading-guide/vest-markets-guide-2026.html)**.
 
 ---
 
-## 🛠️ Lệnh Cài đặt & Chạy Nhanh
+## Index
+
+### 1. User Guide
+- **[Overview](./1-user-guide/overview.md)** — 5 hubs (`/`, `/macro`, `/portfolio`, `/model-lab`, `/chat`), `AuroraChart`, Vela Bar Replay, Drawing tools, Strategy Dock, Watchlist, Shadow Audit.
+- **[MT5 & Telegram](./1-user-guide/mt5-telegram.md)** — MT5 Native MCP (ports 22345–22350), Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), 7 Telegram endpoints.
+- **[Discipline & HUD](./1-user-guide/zen-wellness.md)** — `AdhdMtfHud` (10-TF confluence + EMA 89), 9-pt A+ checklist, Shadow Audit 6 biases, Counterfactual Delta, Risk Guard.
+- **[Prompt Library](./1-user-guide/prompts.md)** — 4-part prompt formula + copy-paste prompts for all 17 AI tools.
+- **[Concepts](./1-user-guide/concepts.md)** — Fib Pivots, Pattern S/R, ICT/SMC, Killzones, Market Schedule, 6 PA setups, 3 execution models, no-repaint anchor, 6 biases.
+
+### 2. Architecture
+- **[System Spec](./2-architecture/system-spec.md)** — TanStack Start + React 19 layers, WebGL2 `AuroraChart`, `PanelUI`, Vela Replay, Drawings, Rust FFI (`charterm_core`), `MarketFeedHub`, AMOLED tokens, SSR rules.
+- **[Tools & APIs](./2-architecture/tools-api.md)** — 17 AI tools Zod schemas, `PtcRunner`/`TaskDag`/`GroundingGate`/`SwarmCommittee`, 31 REST APIs, provider routing, prompt rules.
+- **[Database](./2-architecture/database.md)** — Dual SQLite (`data/charterm.sqlite` + `data/market-history.sqlite`), Drizzle schema (`kv`, `trade_memories`, `trading_signals`), WAL + 200-stmt LRU cache.
+
+### 3. Operations
+- **[Workflows](./3-operations/workflows.md)** — Pipelines A–O, MT5/Telegram checks, test commands, Top-Down format, anti-patterns, runtime limits.
+- **[Brand & Packaging](./3-operations/branding-packaging.md)** — 6 brand presets, `package-product.mts`, logistic gate training, Pixi Python tasks, Docker & PWA.
+
+---
+
+## Quick Start
 
 ```bash
 bun install
@@ -81,4 +77,4 @@ cp .env.example .env.local
 bun dev
 ```
 
-Setup tổng quan: [README.md](../README.md) · Hướng dẫn: [1-user-guide/overview.md](./1-user-guide/overview.md)
+Root readme: [README.md](../README.md) · User guide: [overview.md](./1-user-guide/overview.md)
