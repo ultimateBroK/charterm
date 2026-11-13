@@ -4,6 +4,7 @@
 > **Phạm vi:** `/portfolio` — ba surface `?tab=` mặc định (MT5 Live), `?tab=backtest` (Trade Journal), `?tab=shadow` (Shadow & Biases) + 6 tab con của MT5.
 > **Không đổi:** theme/token trong `app/globals.css`, route và query (`?tab=`, `?subtab=`), API `/api/mt5/*`, hợp đồng dữ liệu `Mt5AccountSummary` / `Mt5HistoryTrade`, i18n (chỉ thêm key, không đổi key cũ).
 > **Có đổi:** số tầng điều hướng, thứ tự ưu tiên khối, cách trình bày bảng lệnh, các khối bị lặp, thang chữ.
+> **Tham chiếu ngành:** §11 (10 luật + 5 anti-pattern có nguồn: FTMO, MFFU, Topstep, TradeZella, Tradervue, TradesViz, Edgewonk, EDGE Pro, NN/g).
 > **Bản dựng hình:** `portfolio-redesign-2026.html` (cùng thư mục, dựng từ `scripts/build_portfolio_redesign_page.py`).
 
 ---
@@ -115,17 +116,18 @@ Shadow kể câu chuyện đúng nhưng ngược: KPI → biểu đồ hai đư�
 
 ### 6.1 Account Spine (khối mới, dùng chung)
 
-Cao **88 px** desktop / **64 px** mobile + 1 dòng phụ. Bốn ô, mỗi ô một số lớn:
+Cao **~96 px** desktop / **~74 px** mobile. Bốn ô, mỗi ô một số lớn:
 
 | Ô | Số lớn | Dòng phụ | Nguồn |
 |---|---|---|---|
 | Vốn | `$10,450.42` (equity) | `Bal $10,450.42 · #476790922 · 30d` + sparkline 30 ngày 64×20 px | `account.equity`, `history` |
 | Hôm nay | `+$0.00` (floating) | `0 vị thế · realized hôm nay +$450.42` | `account`, `positions` |
-| Buffer quỹ | `$1,450.42` (còn lại tới Max DD) | 3 meter 4 px: Daily `0%` · Max `0%` · Target `56%` | `calculateRiskGuard` |
+| Buffer quỹ | `$1,450.42` (còn lại tới Max DD) | 3 meter 4 px: `Daily 0% · sàn $10,034 · reset 6h12m` · `Max 0% · sàn $9,000` · `Target 56% · cần $11,250` | `calculateRiskGuard` + `Prop Firm Reset Guard` |
 | Kỷ luật | `92` | `20 vi phạm · 64 lệnh` | shadow report |
 
 Luật:
 - Ô “Buffer quỹ” là ô duy nhất được dùng màu cảnh báo (`--warn` ở 60–80% dùng, `--bear` ở > 80%). Ba ô còn lại chỉ `--bull`/`--bear` theo dấu P&L.
+- Mỗi giới hạn phải in **ba thứ cùng lúc**: % của vốn ban đầu, số tiền tuyệt đối, và **ngưỡng tuyệt đối** của sàn (quỹ định nghĩa bằng %, trader suy nghĩ bằng $). Sàn ngày là **sàn động** (tính lại theo balance lúc reset) nên phải kèm **đồng hồ tới lần reset** — một thanh “daily loss” tĩnh sẽ sai ngay phiên sau. Nhãn đúng là “còn lại tới sàn ngày”, không phải “daily loss”.
 - Khi `positions.length === 0`: ô “Hôm nay” in `phẳng` màu `--dim`, **không** in `$0.00` màu xanh.
 - Khi `margin === 0`: margin level **không được render ở đâu cả** (không có ô nào cho nó). Nếu cần, nó là dòng phụ của ô Vốn: `margin 0 · free = equity`.
 - Spine thay thế: `AccountSummaryCards` (4 thẻ), hàng KPI của `RiskGuardSummaryBar`, 5 thẻ KPI của Journal, 4 thẻ KPI của Shadow. Ba component đó **không bị xoá** — chúng được thu về một component `account-spine.tsx` và phần chi tiết chuyển vào tab Rules.
@@ -158,7 +160,9 @@ Luật:
 
 - Cột mặc định **5 + 1**: giờ · chiều/lot · vào → ra · pip · $ · R, cộng cột `tag` chỉ render khi lệnh có tag. `symbol` chỉ hiện khi filter = "tất cả symbol" (hiện tại 100% XAUUSD ⇒ cột bị ẩn, không phải lặp 64 lần).
 - Header nhóm ngày là một hàng dính (`sticky top-0`), in tổng ngày + luỹ kế tới ngày đó. Đây là thứ thay cho biểu đồ trong trang.
-- Click hàng → `ShadowTradeInspectionDialog` hiện có (không đổi hành vi).
+- Header cột **dính** (`sticky top-0`), cột `giờ` dính khi cuộn ngang; hover cả hàng; filter đang bật phải hiện thành chip có chữ (không chỉ đổi màu).
+- Click hàng → `ShadowTradeInspectionDialog` hiện có, **chuyển từ modal giữa màn hình sang panel trượt bên phải** (modal che đúng những hàng người dùng cần so sánh). Bước này ở P2 vì đụng 1.040 dòng dialog.
+- “Khung nhìn” lưu được: bộ lọc + thứ tự cột + kiểu sắp xếp lưu thành view có tên (localStorage trước, server sau).
 - Bộ lọc: search + 3 chip (thời gian · kết quả · symbol) + `⋯` mở 3 select còn lại. 10 control → 5.
 - Mobile: một cột thẻ 2 dòng (giờ · chiều/lot · pip · $), không có dòng “Inspect M30 chart & reflections” (nó là hành động của dialog).
 - View toggle `cards | table` giữ nguyên nhưng mặc định `table` ở ≥ 768 px, `cards` ở dưới.
@@ -196,7 +200,20 @@ Luật:
 | Journal chưa lọc gì | 64 thẻ | 64 hàng bảng + header ngày |
 | Mất kết nối MT5 | Vẫn vẽ số mock | `demo` watermark trên spine (đã có `MOCK_DEMO_ACCOUNT`) |
 
-### 6.7 Thang chữ & màu
+### 6.7 Ô ngày giao dịch — bốn trạng thái, không phải hai
+
+Lịch tháng (đang là tab `Calendar`) chuyển thành chế độ "Theo ngày" của Journal, và ô ngày phải mã hoá **quan hệ giữa P&L và tuân thủ**, không chỉ P&L:
+
+| Trạng thái | Nền | Nhãn phụ | Vì sao |
+|---|---|---|---|
+| Có lãi **và** đúng luật | `--bull` nhạt | `+$118` | Ngày tốt thật |
+| Có lãi **nhưng phạm luật** | `--warn` nhạt + viền `--warn` | `+$90 · 2 vi phạm` | Ngày nguy hiểm nhất: thắng do phá luật là kiểu thắng blow account tiếp theo |
+| Lỗ | `--bear` nhạt | `−$58` | |
+| Không giao dịch | viền rỗng | `—` | Không tô xám như “ngày xấu”: đứng ngoài là hành vi đúng |
+
+Đây là biến thể 4 trạng thái của EDGE Pro (xanh/đỏ/vàng), và nó khớp với luật gamification của desk: thưởng quy trình, không thưởng P&L. Nguồn dữ liệu đã có: `tag` của lệnh trong journal entry + `lib/desk/behavioral-bias-engine.ts` đã phân loại vi phạm theo từng lệnh.
+
+### 6.8 Thang chữ & màu
 
 - Thang mới (4 bậc, thay 6 cỡ hiện tại): label `11 px / 0.06em uppercase`, số lớn `26 px` (spine) hoặc `20 px` (hero), số bảng `13 px` mono, phụ `11 px`. Sàn tuyệt đối **11 px** — không còn 9 hoặc 9.5.
 - Quy ước màu (giữ nguyên token, bỏ cách dùng trang trí): `--bull`/`--bear` chỉ cho P&L và pip; `--primary` chỉ cho trạng thái được chọn; `--warn` cho 60–80% buffer; `--bear` cho > 80%; `--info` chỉ cho đường shadow. Bỏ `text-cyan-400`/`text-amber-400`/`text-emerald-400` viết tay trong menu Export và thẻ bias (3 chỗ).
@@ -219,7 +236,7 @@ Luật:
 | `Weekly Trade Distribution` | Rail phải, 160 px | |
 | Session cards (London/NY/…) | Rail phải, danh sách 4 dòng | Bỏ thẻ, giữ số |
 | `Daily Net Cumulative P&L` | HERO 62% ngang | Thêm range chips ở header |
-| Bảng so sánh Shadow (64 dòng) | HERO của Shadow, top 10 | Sắp theo \|Δ$\| |
+| Bảng so sánh Shadow (64 dòng) | HERO của Shadow, top 10 | Sắp theo Δ$ tuyệt đối |
 | 4 thẻ bias | Danh sách xếp hạng theo $ thiệt hại | |
 
 ---
@@ -258,6 +275,8 @@ Mỗi commit chạy `bun run typecheck` + `bun run build`; không commit nào đ
 - [ ] Shadow: bảng so sánh nằm **trước** biểu đồ trong DOM.
 - [ ] Số control lọc ở Journal: **≤ 5** (hiện 10).
 - [ ] `text-[Npx]` với N < 11 trong 28 file portfolio: **0** (hiện 319).
+- [ ] Spine: mỗi giới hạn có đủ % + $ + ngưỡng sàn + đồng hồ reset (kiểm bằng mắt trên 1 ảnh chụp).
+- [ ] Ô ngày: 4 trạng thái phân biệt được khi in grayscale (chụp màn hình, chuyển `--force-color-profile` hoặc desaturate) — không trạng thái nào chỉ khác nhau ở hue.
 - [ ] 430×932: `document.scrollWidth <= 430` ở cả ba surface; không nhãn nào bị cắt còn “…” giữa từ.
 - [ ] `git diff --stat app/globals.css` rỗng.
 - [ ] `bun run typecheck` và `bun run build` xanh; `?tab=backtest|shadow|journal|quant` cũ vẫn mở đúng surface.
@@ -270,3 +289,38 @@ Mỗi commit chạy `bun run typecheck` + `bun run build`; không commit nào đ
 - **Rủi ro chính:** P1 tách `trading-overview-card.tsx` (2.160 dòng) dễ sinh regression ở tooltip/biểu đồ EvilCharts — làm từng khối, verify bằng screenshot trước/sau ở 3 kích thước, không tách một lần.
 - **Rủi ro phụ:** bỏ tab con `?subtab=` sẽ chết link bookmarked → giữ map alias như `portfolio-quant-page.tsx` đang làm với `?tab=quant`.
 - **Không làm:** không thêm palette, không thêm animation, không thêm chart mới. Đợt này chỉ bỏ, gộp và đổi thứ tự.
+
+---
+
+## 11. Tham chiếu ngành
+
+Khảo sát dashboard prop-firm và journal thương mại (TradeZella, FTMO, MyFundedFutures, Topstep, Tradervue, TradesViz, Edgewonk, EDGE Pro) + NN/g về bảng và dashboard. Mỗi luật dưới đây đã được đối chiếu với đặc tả ở §6 — cột phải ghi nơi nó đã hoặc chưa được áp.
+
+| Luật có nguồn | Áp ở đâu |
+|---|---|
+| **Một màn hình, ba dải, tám số đầu trang.** Số headline trên · phát hiện pattern giữa · chất lượng quy trình dưới; trần ~8 KPI ở view mặc định, dashboard tự cấu hình là lớp opt-in. ([TradeZella](https://www.tradezella.com/blog/trading-dashboard), [TradesViz](https://www.tradesviz.com/blog/custom-dashboard/)) | §6.1–6.2: spine 4 + perf row 4 = 8; sau đó không số lớn nào nữa |
+| **Giới hạn quỹ in % vốn ban đầu + số tiền + ngưỡng tuyệt đối cùng lúc** — quỹ định nghĩa bằng %, trader suy nghĩ bằng $. ([FTMO Trading Objectives](https://ftmo.com/en/trading-objectives/)) | §6.1, luật 2 của spine |
+| **Drawdown là "khoảng cách tới sàn", kèm biến thể giới hạn (static / EOD-trailing / intraday) và đồng hồ reset.** Sàn ngày của FTMO tính lại lúc 00:00 CE(S)T; MFFU tách EOD và trailing. ([MFFU dashboard](https://help.myfundedfutures.com/en/articles/8229980-navigating-your-dashboard), [MFFU parameters](https://help.myfundedfutures.com/en/articles/8528339-understanding-evaluation-parameters-at-myfundedfutures)) | §6.1, luật 3 — mới thêm sau khảo sát |
+| **Meter tuyến tính, không dùng gauge tròn.** Gauge tốn chỗ và dựa vào góc — kênh định lượng yếu nhất. ([NN/g preattentive](https://www.nngroup.com/articles/dashboards-preattentive/)) | §6.1 meter 4 px; xem lại `EvilRadarChart` trong `trading-radar-cards` (radar hợp cho hồ sơ đa trục, không hợp cho một độ lớn) |
+| **Không mã hoá độ lớn chỉ bằng màu** — ~8% nam giới có bất thường sắc giác; màu phải đi cùng độ dài, vị trí, nhãn chữ. ([NN/g](https://www.nngroup.com/articles/dashboards-preattentive/)) | §6.7 ô ngày 4 trạng thái (nền + nhãn phụ + viền); checklist có mục kiểm grayscale |
+| **Lịch sử lệnh mặc định là bảng; lưới thẻ chỉ là chế độ review phụ**, và nếu dùng thẻ thì phải giữ field map cố định. ([NN/g data tables](https://www.nngroup.com/articles/data-tables/), [NN/g cards](https://www.nngroup.com/articles/cards-component/)) | §6.3 — đúng là lỗi 3.4 hiện tại |
+| **Bảng: freeze header + cột định danh, filter hiển thị rõ và đang bật, lưu view có tên (sort/cột) theo người dùng.** ([TradesViz grid](https://www.tradesviz.com/blog/grid-complete-guide/)) | §6.3, ba gạch đầu dòng cuối |
+| **Chi tiết lệnh mở bằng panel trượt phải, không phải modal giữa màn hình** — modal che mất các hàng đang so sánh. ([NN/g data tables](https://www.nngroup.com/articles/data-tables/)) | §6.3 — đổi ở P2 (dialog hiện tại 1.040 dòng) |
+| **Mọi chỉ số hành vi phải quy ra tiền hoặc tên luật**: P&L của nhóm tuân thủ vs nhóm vi phạm, và $ thiệt hại mỗi vi phạm. ([TradeZella](https://www.tradezella.com/blog/trading-dashboard), [Edgewonk Tiltmeter](https://edgewonk.com/trading-psychology)) | §6.4 xếp hạng bias theo $; bảng lệch xếp theo Δ$ |
+| **Ô ngày có bốn trạng thái**: lãi-đúng luật · lãi-phạm luật (vàng) · lỗ · không giao dịch. ([EDGE Pro](https://edgeprojournal.com/)) | §6.7 — mới thêm sau khảo sát |
+
+### Anti-pattern đã xác nhận bằng nguồn
+
+| Không làm | Nguồn | Liên quan |
+|---|---|---|
+| Thay bảng lệnh bằng lưới thẻ | [NN/g cards](https://www.nngroup.com/articles/cards-component/) | Đang là mặc định của Journal |
+| Gauge tròn / dial cho drawdown | [NN/g preattentive](https://www.nngroup.com/articles/dashboards-preattentive/) | Chưa có, nhưng đừng thêm khi làm spine |
+| Confetti / XP / badge / streak trên surface rủi ro — khuyến khích giao dịch quá mức | [BTJL, gamification of investments](https://btlj.org/2025/11/the-gamification-of-investments-a-comparative-approach-between-the-us-and-eu/) | Khớp luật "gamify quy trình, không gamify P&L" của desk |
+| Slider cảm xúc không nối với kết quả | [TradesViz psychology](https://www.tradesviz.com/trading-psychology/) | Đừng thêm mood slider vào Shadow |
+| Gọi sàn động là "daily loss" | [FTMO](https://ftmo.com/en/trading-objectives/) | Nhãn hiện tại trong `RiskGuardSummaryBar` |
+
+### Ba điểm khảo sát làm thay đổi đặc tả
+
+1. **Sàn động + đồng hồ reset** vào ô Buffer quỹ — nếu thiếu, con số "còn $1,450.42" vẫn đúng nhưng người dùng không biết khi nào nó đổi.
+2. **Ô ngày 4 trạng thái** thay cho lịch tô màu theo P&L — biến tab `Calendar` từ "lịch thu nhỏ" thành công cụ kỷ luật.
+3. **Panel trượt phải** thay modal cho chi tiết lệnh — hoãn sang P2 để không trộn rủi ro vào đợt bố cục.

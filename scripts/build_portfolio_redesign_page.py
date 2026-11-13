@@ -99,6 +99,7 @@ def spine(compact: bool = False) -> str:
       <span class="mtxt">Max</span><span class="meter"><i style="width:0%"></i></span><span class="mtxt r">0%</span>
       <span class="mtxt">Target</span><span class="meter"><i class="fill" style="width:56%"></i></span><span class="mtxt r">56%</span>
     </div>
+    <div class="sub"><span>sàn ngày $10,034 · reset 6h12m</span></div>
   </div>
   <div class="cell">
     <div class="lbl">Kỷ luật</div>
