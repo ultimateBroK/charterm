@@ -9,16 +9,41 @@ import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCorrelationResponse } from "@/lib/desk/correlation";
-import { DEFAULT_WATCHLIST } from "@/lib/desk/defaults";
 import { listForexSymbols } from "@/lib/forex/instruments";
-import { fill, localizeError, useI18n } from "@/lib/i18n";
+import { localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
 const TIMEFRAMES = ["m5", "m15", "h1", "h2", "h4", "d1"] as const;
+
+const BASKET_PRESETS: Array<{ id: string; labelVi: string; labelEn: string; symbols: string[] }> = [
+  {
+    id: "core",
+    labelVi: "Cơ bản",
+    labelEn: "Core 4",
+    symbols: ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"],
+  },
+  {
+    id: "majors",
+    labelVi: "Majors",
+    labelEn: "Majors",
+    symbols: ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF"],
+  },
+  {
+    id: "macro",
+    labelVi: "Vàng",
+    labelEn: "Gold",
+    symbols: ["XAUUSD", "XAGUSD", "EURUSD", "USDJPY", "BTCUSD", "XTIUSD"],
+  },
+  {
+    id: "crosses",
+    labelVi: "Chéo JPY",
+    labelEn: "JPY",
+    symbols: ["EURJPY", "GBPJPY", "AUDJPY", "CADJPY", "EURGBP", "XAUUSD"],
+  },
+];
 
 export function CorrelationPage({
   showHeader = false,
@@ -28,6 +53,8 @@ export function CorrelationPage({
   refreshKey?: number;
 } = {}) {
   const { t, locale } = useI18n();
+  const isVi = locale === "vi";
+  const allSymbols: readonly string[] = listForexSymbols();
   const [picked, setPicked] = useState<string[]>(() => [
     "EURUSD",
     "GBPUSD",
@@ -61,7 +88,7 @@ export function CorrelationPage({
   const chatQ = `forex_correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays 30`;
 
   return (
-    <div className="flex flex-col gap-2 sm:gap-2.5">
+    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
       {showHeader ? (
         <PageHeader
         title={t.correlation.title}
@@ -123,15 +150,45 @@ export function CorrelationPage({
         />
       ) : null}
 
-      {/* Basket picker */}
-      <DeskCard
-        flush
-        title={t.correlation.symbolsTitle}
-        description={t.correlation.symbolsDesc}
-        action={
-          <div className="flex items-center gap-2.5">
+      {/* Studio Command Strip */}
+      <section className="shrink-0 overflow-hidden rounded-2xl border border-border/55 bg-card/85">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/35 bg-muted/15 px-3 py-1.5">
+          {/* Quick Basket Presets */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase shrink-0">
+              {isVi ? "Rổ mẫu" : "Presets"}
+            </span>
+            <div className="flex flex-wrap items-center gap-1">
+              {BASKET_PRESETS.map((preset) => {
+                const validPreset = preset.symbols.filter((sym) =>
+                  allSymbols.includes(sym),
+                );
+                const isMatch =
+                  validPreset.length === picked.length &&
+                  validPreset.every((sym) => picked.includes(sym));
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setPicked(validPreset)}
+                    className={cn(
+                      "min-h-8 pointer-fine:min-h-6 rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap touch-manipulation transition-colors",
+                      isMatch
+                        ? "border-primary/50 bg-primary-soft text-primary font-bold"
+                        : "border-border/40 bg-background/50 text-muted-foreground hover:border-border/75 hover:text-foreground",
+                    )}
+                  >
+                    {isVi ? preset.labelVi : preset.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Timeframe & Basket Meter */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <div
-              className="glass-chip flex rounded-lg p-0.5"
+              className="flex items-center rounded-lg border border-border/45 bg-background/60 p-0.5"
               role="group"
               aria-label={t.common.timeframe}
             >
@@ -143,10 +200,10 @@ export function CorrelationPage({
                     type="button"
                     onClick={() => setTimeframe(tf)}
                     className={cn(
-                      "min-h-10 pointer-fine:min-h-7 rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
+                      "min-h-8 pointer-fine:min-h-6 rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
                       active
-                        ? "border border-primary/50 bg-primary/15 text-primary font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                        : "text-muted-foreground hover:text-foreground/80",
+                        ? "bg-primary-soft text-primary font-bold"
+                        : "text-muted-foreground hover:text-foreground/85",
                     )}
                   >
                     {tf}
@@ -154,48 +211,45 @@ export function CorrelationPage({
                 );
               })}
             </div>
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="tabular-nums font-mono text-foreground/85">
-                {fill(t.correlation.selectedCount, { n: picked.length })}
-              </span>
-              <span className="opacity-40">·</span>
-              <span>{t.correlation.maxPairs}</span>
+            <div className="hidden sm:flex items-center gap-1.5 rounded-md border border-border/40 bg-background/50 px-2 py-0.5 font-mono text-[11px] tabular-nums">
+              <span className="font-bold text-primary">{picked.length}</span>
+              <span className="text-muted-foreground">/ 6</span>
             </div>
           </div>
-        }
-      >
-        <div className="flex flex-wrap gap-1.5 sm:gap-2">
-          {listForexSymbols().map((s) => {
-            const on = picked.includes(s);
-            const atMax = !on && picked.length >= 6;
-            return (
-              <button
-                key={s}
-                type="button"
-                disabled={atMax}
-                onClick={() => toggle(s)}
-                className={cn(
-                  "rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium touch-manipulation transition-all min-h-10 pointer-fine:min-h-7 flex items-center justify-center cursor-pointer",
-                  on
-                    ? "border border-primary/50 bg-primary/15 text-primary font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                    : atMax
-                      ? "cursor-not-allowed border border-border/30 text-muted-foreground/60 opacity-50"
-                      : "glass-surface text-muted-foreground hover:text-foreground hover:border-primary/40",
-                )}
-              >
-                {s}
-              </button>
-            );
-          })}
         </div>
-      </DeskCard>
 
-      {/* Matrix workspace */}
-      <DeskCard
-        flush
-        className="flex-1"
-        bodyClassName="p-2 sm:p-3 overflow-hidden"
-      >
+        {/* Symbol Selector Dock */}
+        <div className="px-3 py-2">
+          <div className="grid grid-rows-2 grid-flow-col auto-cols-max gap-1 overflow-x-auto scrollbar-none pb-0.5 sm:flex sm:flex-wrap sm:pb-0">
+            {allSymbols.map((s) => {
+              const on = picked.includes(s);
+              const atMax = !on && picked.length >= 6;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={atMax}
+                  aria-pressed={on}
+                  onClick={() => toggle(s)}
+                  className={cn(
+                    "min-h-8 pointer-fine:min-h-6 flex items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10.5px] touch-manipulation transition-all cursor-pointer whitespace-nowrap",
+                    on
+                      ? "border border-primary/60 bg-primary/15 text-primary font-bold"
+                      : atMax
+                        ? "cursor-not-allowed border border-transparent text-muted-foreground/65 opacity-70"
+                        : "border border-border/25 bg-muted/20 text-muted-foreground font-medium hover:border-border/60 hover:bg-muted/40 hover:text-foreground",
+                  )}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Matrix Workstation */}
+      <section className="flex flex-col rounded-2xl border border-border/55 bg-card/85 p-2.5 sm:p-3 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
         {picked.length < 2 ? (
           <EmptyState
             title={t.correlation.symbolsDesc}
@@ -227,7 +281,7 @@ export function CorrelationPage({
             className="max-w-none"
           />
         ) : null}
-      </DeskCard>
+      </section>
     </div>
   );
 }

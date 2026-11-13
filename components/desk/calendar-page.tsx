@@ -36,7 +36,7 @@ export function CalendarPage({
   refreshKey?: number;
 } = {}) {
   const { t, locale } = useI18n();
-  const [scope, setScope] = useState<DeskCalendarScope>("today");
+  const [scope, setScope] = useState<DeskCalendarScope>("week");
   const [source, setSource] = useState<"forexfactory" | "fxempire">(() => {
     return loadCalendarFilterState().source ?? "forexfactory";
   });
@@ -204,19 +204,8 @@ export function CalendarPage({
     }
   };
 
-  // Scroll next event into view when scope changes / data loads
-  useEffect(() => {
-    if (!data || loading) return;
-    const id = globalThis.setTimeout(() => {
-      document
-        .getElementById("cal-next")
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }, 120);
-    return () => globalThis.clearTimeout(id);
-  }, [data, scope, loading, impacts, ccySelected]);
-
   return (
-    <div className="flex flex-col gap-2 sm:gap-2.5">
+    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
       {showHeader ? (
         <PageHeader
         title={t.calendar.title}
@@ -292,22 +281,24 @@ export function CalendarPage({
         />
       ) : data && clock != null ? (
         <>
-          <CalendarHero
-            events={displayEvents}
-            nowMs={clock}
-            highImpactCount={
-              displayEvents.filter((e) => e.impact === "high").length
-            }
-            from={data.from}
-            to={data.to}
-            cached={data.cached}
-            source={data.source ?? source}
-            onFilterHighOnly={handleFilterHighOnly}
-            isHighOnly={isHighOnly}
-          />
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[310px_minmax(0,1fr)] xl:grid-cols-[336px_minmax(0,1fr)] lg:flex-1 lg:min-h-0">
+            {/* LEFT COMMAND RAIL: Spotlight + Hazard + Controls + Weekly Density */}
+            <aside className="flex flex-col gap-2.5 lg:min-h-0 lg:overflow-y-auto scrollbar-none">
+              <CalendarHero
+                events={displayEvents}
+                nowMs={clock}
+                highImpactCount={
+                  displayEvents.filter((e) => e.impact === "high").length
+                }
+                from={data.from}
+                to={data.to}
+                cached={data.cached}
+                source={data.source ?? source}
+                onFilterHighOnly={handleFilterHighOnly}
+                isHighOnly={isHighOnly}
+                variant="rail"
+              />
 
-          <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="rounded-xl sm:rounded-2xl border border-border bg-card px-2.5 py-2 sm:px-3.5">
               <CalendarFilterBar
                 scope={scope}
                 onSelectScope={setScope}
@@ -320,66 +311,104 @@ export function CalendarPage({
                 selected={ccySelected}
                 onToggleCurrency={toggleCcy}
               />
-            </div>
 
-            {impactHeatmap.length >= 2 ? (
-              <section className="rounded-xl sm:rounded-2xl border border-border bg-card px-2.5 py-1.5 sm:px-3 sm:py-2">
-                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
-                  {locale === "vi" ? "Mật độ tin trong tuần" : "News density this week"}
-                </p>
-                <HeatmapChart
-                  data={impactHeatmap}
-                  rows={1}
-                  layout="fill"
-                  gap={6}
-                  cornerRadius={6}
-                  color="var(--warn)"
-                  label={locale === "vi" ? "Mật độ tin tức theo ngày" : "News density by day"}
-                  formatCellLabel={(cell) =>
-                    cell.date
-                      ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
-                      : null
-                  }
-                >
-                  <HeatmapChart.Cells />
-                  <HeatmapChart.XAxis
-                    labels={impactHeatmap.map((column) => {
-                      const date = column.bins[0]?.date;
-                      if (!date) return "";
-                      const names = locale === "vi"
-                        ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
-                        : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                      return names[date.getDay()] ?? "";
-                    })}
-                  />
-                  <HeatmapChart.Legend
-                    lessLabel={locale === "vi" ? "Ít" : "Less"}
-                    moreLabel={locale === "vi" ? "Nhiều" : "More"}
-                    swatchSize={8}
-                  />
-                  <HeatmapChart.Tooltip
-                    formatLabel={(cell) =>
-                      cell.date
-                        ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
-                        : ""
-                    }
-                  />
-                </HeatmapChart>
+              {/* Window Composition & Weekly Density */}
+              <section className="rounded-xl border border-border/50 bg-background/40 p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[10px]">
+                  <span className="font-semibold tracking-wider uppercase text-muted-foreground">
+                    {locale === "vi" ? "Tỷ trọng tin tức" : "Feed Breakdown"}
+                  </span>
+                  <span className="font-mono tabular-nums text-muted-foreground">
+                    {displayEvents.length} {locale === "vi" ? "sự kiện" : "events"}
+                  </span>
+                </div>
+
+                {(() => {
+                  const hi = displayEvents.filter((e) => e.impact === "high").length;
+                  const med = displayEvents.filter((e) => e.impact === "medium").length;
+                  const lo = displayEvents.filter((e) => e.impact === "low").length;
+                  const total = Math.max(1, displayEvents.length);
+                  return (
+                    <>
+                      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted/35 gap-px">
+                        {hi > 0 ? <div className="bg-bear" style={{ width: `${(hi / total) * 100}%` }} /> : null}
+                        {med > 0 ? <div className="bg-warn" style={{ width: `${(med / total) * 100}%` }} /> : null}
+                        {lo > 0 ? <div className="bg-info/75" style={{ width: `${(lo / total) * 100}%` }} /> : null}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1 font-mono text-[10px] tabular-nums">
+                        <div className="flex items-center justify-between rounded bg-bear/10 px-1.5 py-0.5 text-bear">
+                          <span>HIGH</span>
+                          <span className="font-bold">{hi}</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded bg-warn/10 px-1.5 py-0.5 text-warn">
+                          <span>MED</span>
+                          <span className="font-bold">{med}</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded bg-info/10 px-1.5 py-0.5 text-info">
+                          <span>LOW</span>
+                          <span className="font-bold">{lo}</span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+
+                {impactHeatmap.length >= 2 ? (
+                  <div className="border-t border-border/35 pt-2">
+                    <p className="mb-1 text-[10px] font-semibold tracking-wider uppercase text-muted-foreground">
+                      {locale === "vi" ? "Mật độ tin trong tuần" : "Weekly event density"}
+                    </p>
+                    <HeatmapChart
+                      data={impactHeatmap}
+                      rows={1}
+                      layout="fill"
+                      gap={4}
+                      cornerRadius={4}
+                      color="var(--warn)"
+                      label={locale === "vi" ? "Mật độ tin tức theo ngày" : "News density by day"}
+                      formatCellLabel={(cell) =>
+                        cell.date
+                          ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
+                          : null
+                      }
+                    >
+                      <HeatmapChart.Cells />
+                      <HeatmapChart.XAxis
+                        labels={impactHeatmap.map((column) => {
+                          const date = column.bins[0]?.date;
+                          if (!date) return "";
+                          const names = locale === "vi"
+                            ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
+                            : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                          return names[date.getDay()] ?? "";
+                        })}
+                      />
+                      <HeatmapChart.Tooltip
+                        formatLabel={(cell) =>
+                          cell.date
+                            ? `${cell.date.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}: ${cell.count}`
+                            : ""
+                        }
+                      />
+                    </HeatmapChart>
+                  </div>
+                ) : null}
               </section>
-            ) : null}
+            </aside>
+
+            {/* RIGHT STREAM: Full-Height Economic Event Timeline */}
+            <CalendarTimeline
+              events={displayEvents}
+              nowMs={clock}
+              emptyLabel={
+                enriched.length === 0
+                  ? t.calendar.noEvents
+                  : t.calendar.noMatchFilter
+              }
+            />
           </div>
 
-          <CalendarTimeline
-            events={displayEvents}
-            nowMs={clock}
-            emptyLabel={
-              enriched.length === 0
-                ? t.calendar.noEvents
-                : t.calendar.noMatchFilter
-            }
-          />
-
-          <p className="pt-0.5 text-center text-[10px] text-muted-foreground/60">
+          <p className="shrink-0 text-center text-[10px] leading-none text-muted-foreground/60 py-0.5">
             {data.source === "forexfactory"
               ? t.calendar.sourceFfScrapling
               : data.source === "forexfactory-weekly"
