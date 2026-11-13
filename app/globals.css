@@ -213,7 +213,7 @@
 }
 
 .dark {
-  /* AMOLED flat: canvas stays 0-nits black. Depth is one opaque step, not glass. */
+  /* AMOLED flat: canvas is off. Cards sit one hair above black so the panel stays dark. */
   --background: oklch(0 0 0);
   --foreground: oklch(0.96 0.004 250);
 
@@ -222,23 +222,23 @@
     0 1px 2px oklch(0 0 0 / 0.45),
     0 4px 14px -2px oklch(0 0 0 / 0.30);
 
-  --card: oklch(0.16 0.006 250);
+  --card: oklch(0.068 0.003 250);
   --card-foreground: oklch(0.96 0.004 250);
-  --popover: oklch(0.19 0.008 250);
+  --popover: oklch(0.10 0.004 250);
   --popover-foreground: oklch(0.96 0.004 250);
   /* Primary Accent: Electric Mint Emerald */
   --primary: oklch(0.78 0.145 160);
   --primary-foreground: oklch(0.12 0.02 250);
-  --secondary: oklch(0.20 0.008 250);
+  --secondary: oklch(0.10 0.004 250);
   --secondary-foreground: oklch(0.93 0.01 250);
-  --muted: oklch(0.20 0.008 250);
-  --muted-foreground: oklch(0.66 0.012 250);
-  --accent: oklch(0.14 0.010 250);
+  --muted: oklch(0.095 0.004 250);
+  --muted-foreground: oklch(0.72 0.01 250);
+  --accent: oklch(0.105 0.005 250);
   --accent-foreground: oklch(0.96 0.01 250);
   --destructive: oklch(0.68 0.205 24);
   --destructive-foreground: oklch(0.98 0.005 24);
-  --border: oklch(1 0 0 / 0.08);
-  --input: oklch(1 0 0 / 0.10);
+  --border: oklch(1 0 0 / 0.12);
+  --input: oklch(1 0 0 / 0.14);
   --ring: oklch(0.78 0.145 160 / 0.8);
 
   /* Semantic Trading Market Indicators */
@@ -255,13 +255,13 @@
   --chart-5: oklch(0.68 0.205 24);
 
   /* Obsidian Sidebar System */
-  --sidebar: oklch(0.02 0.002 250);
+  --sidebar: oklch(0 0 0);
   --sidebar-foreground: oklch(0.96 0.004 250);
   --sidebar-primary: oklch(0.78 0.145 160);
   --sidebar-primary-foreground: oklch(0.12 0.02 250);
-  --sidebar-accent: oklch(0.14 0.010 250);
+  --sidebar-accent: oklch(0.10 0.004 250);
   --sidebar-accent-foreground: oklch(0.96 0.004 250);
-  --sidebar-border: oklch(1 0 0 / 0.08);
+  --sidebar-border: oklch(1 0 0 / 0.12);
   --sidebar-ring: oklch(0.78 0.145 160 / 0.8);
   /* Ambient Mint Emerald Glow */
   --glow-primary: oklch(0.78 0.145 160 / 0.08);
@@ -868,6 +868,17 @@
   margin-right: 0.25rem;
 }
 
+/* A sideways phone is landscape and shorter than 520px. The status strip
+   is 24px the plot needs. Hubs stay on the side rail once width passes md. */
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-shell-chrome="status"] {
+    display: none;
+  }
+  [data-shell-chrome="mobile-nav"] [data-mobile-nav-label="true"] {
+    display: none;
+  }
+}
+
 /* Mobile readability: floor micro text at 12px on phones. */
 @media (max-width: 639px) {
   .text-\[9px\],
@@ -877,5 +888,39 @@
     font-size: 12px;
     line-height: 1.35;
   }
+}
+
+/* Segmented navigation horizontal overflow edge-fade (PanelUI pattern) */
+@property --nav-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --nav-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.segmented-subnav-scroll {
+  --nav-fade-start: 0px;
+  --nav-fade-end: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--nav-fade-start),
+    #000 calc(100% - var(--nav-fade-end)),
+    transparent
+  );
+  transition: --nav-fade-start 180ms ease, --nav-fade-end 180ms ease;
+}
+
+.segmented-subnav-scroll[data-overflow-start="true"] {
+  --nav-fade-start: 1rem;
+}
+
+.segmented-subnav-scroll[data-overflow-end="true"] {
+  --nav-fade-end: 1rem;
 }
 

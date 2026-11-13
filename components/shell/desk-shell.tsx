@@ -151,7 +151,7 @@ export function DeskShell({
   return (
     <div
       className={cn(
-        "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground select-none",
+        "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground select-none pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
         className
       )}
     >
@@ -187,7 +187,7 @@ export function DeskShell({
             initial={false}
             animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 362 : 338) }}
             transition={mounted ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }}
-            className="hidden lg:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative will-change-[width] transform-gpu"
+            className="hidden xl:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative will-change-[width] transform-gpu"
             data-expanded={!isSidebarCollapsed}
           >
             {isSidebarCollapsed ? (
@@ -289,7 +289,7 @@ export function DeskShell({
       {/* 4. Mobile Bottom Navigation (< md) */}
       <MobileBottomNav onOpenSettings={() => setSettingsOpen(true)} />
 
-      {/* Mobile & Tablet Trading Cockpit Drawer (< lg) */}
+      {/* Cockpit drawer until the plot can spare a 338px rail (xl) */}
       {isTerminal && (
         <Sheet open={mobileCockpitOpen} onOpenChange={setMobileCockpitOpen}>
           <SheetContent

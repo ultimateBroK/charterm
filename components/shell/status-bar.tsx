@@ -41,6 +41,7 @@ export function StatusBar({
 
   return (
     <footer
+      data-shell-chrome="status"
       className={cn(
         "flex items-center gap-1.5 sm:gap-3 h-6 px-2.5 border-t border-border/60 bg-background shrink-0 select-none text-[11px] text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
         className
