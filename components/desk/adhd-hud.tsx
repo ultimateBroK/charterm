@@ -94,7 +94,9 @@ function AdhdMtfHudImpl({
 }: AdhdMtfHudProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [collapsed, setCollapsed] = useState(false);
+  // null follows the viewport: open on a desk, closed on a phone so the
+  // confluence card does not cover the last candles.
+  const [forcedOpen, setForcedOpen] = useState<boolean | null>(null);
   const [dockLeft, setDockLeft] = useState(false);
 
   if (!adhd || !showMtfDash || !adhd.mtfDashboard) {
@@ -111,11 +113,11 @@ function AdhdMtfHudImpl({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-xl border border-border/60 bg-background/90 p-2.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md transition-all duration-200 select-none",
-        dockLeft
-          ? "left-3 top-2 sm:left-4"
-          : "right-[72px] sm:right-[76px] top-2",
-        collapsed ? "w-auto" : "w-[270px] sm:w-[285px]",
+        "pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-xl border border-border/60 bg-background/90 p-2 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md transition-all duration-200 select-none max-md:bottom-8 max-md:left-2 max-md:top-auto",
+        dockLeft ? "md:left-4 md:right-auto md:top-2" : "md:left-auto md:right-[76px] md:top-10",
+        forcedOpen === true && "w-[min(18rem,calc(100vw-1.25rem))]",
+        forcedOpen === false && "w-auto",
+        forcedOpen === null && "w-auto md:w-[270px]",
         className
       )}
     >
@@ -138,7 +140,7 @@ function AdhdMtfHudImpl({
           <button
             type="button"
             onClick={() => setDockLeft((v) => !v)}
-            className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
+            className="flex size-11 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:pointer-fine:size-7"
             title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
             aria-label="Switch side"
           >
@@ -146,18 +148,38 @@ function AdhdMtfHudImpl({
           </button>
           <button
             type="button"
-            onClick={() => setCollapsed((v) => !v)}
-            className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
-            title={collapsed ? (isVi ? "Mở rộng bảng" : "Expand HUD") : (isVi ? "Thu gọn bảng" : "Collapse HUD")}
-            aria-label={collapsed ? "Expand HUD" : "Collapse HUD"}
+            onClick={() => {
+              setForcedOpen((current) => {
+                const wide = window.matchMedia("(min-width: 768px)").matches;
+                const isOpen = current === true || (current === null && wide);
+                return !isOpen;
+              });
+            }}
+            className="flex size-11 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:pointer-fine:size-7"
+            title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+            aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
           >
-            {collapsed ? <ChevronDownIcon className="size-3" /> : <ChevronUpIcon className="size-3" />}
+            {forcedOpen === null ? (
+              <>
+                <ChevronUpIcon className="hidden size-3.5 md:block" />
+                <ChevronDownIcon className="size-3.5 md:hidden" />
+              </>
+            ) : forcedOpen ? (
+              <ChevronUpIcon className="size-3.5" />
+            ) : (
+              <ChevronDownIcon className="size-3.5" />
+            )}
           </button>
         </div>
       </div>
 
-      {!collapsed && (
-        <div className="flex flex-col gap-2 pt-0.5 text-xs">
+      <div
+        className={cn(
+          "flex flex-col gap-2 pt-0.5 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin",
+          forcedOpen === null && "max-md:hidden",
+          forcedOpen === false && "hidden",
+        )}
+      >
           {/* EMA 89 Trend Context */}
           {ema89 && (
             <div className="flex items-center justify-between rounded-lg border border-border/30 bg-muted/20 px-2 py-1.5 text-[10px]">
@@ -207,7 +229,7 @@ function AdhdMtfHudImpl({
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "flex flex-col items-center justify-center rounded py-1 px-0.5 text-[9px] font-mono font-bold leading-tight border transition-all select-none",
+                      "flex flex-col items-center justify-center rounded py-1 px-0.5 min-h-10 pointer-fine:min-h-0 text-[9px] font-mono font-bold leading-tight border transition-all select-none touch-manipulation",
                       onSelectTimeframe
                         ? "cursor-pointer hover:scale-105 hover:brightness-110 active:scale-95"
                         : "cursor-default",
@@ -282,7 +304,6 @@ function AdhdMtfHudImpl({
             )}
           </div>
         </div>
-      )}
     </div>
   );
 }

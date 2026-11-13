@@ -218,7 +218,7 @@ export function ChartSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 rounded-2xl border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl">
+      <DialogContent className="max-w-2xl w-[min(42rem,calc(100vw-1rem))] max-h-[90dvh] overflow-y-auto p-0 gap-0 rounded-2xl border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl">
         {/* Header */}
         <div className="flex items-center gap-3 p-5 border-b border-border/50 bg-muted/20">
           <div className="flex items-center justify-center size-9 rounded-xl bg-primary/10 border border-primary/20 text-primary">
@@ -242,8 +242,8 @@ export function ChartSettingsDialog({
           onValueChange={(val) => setActiveTab(val as "feed" | "indicators" | "overlays")}
           className="w-full"
         >
-          <div className="px-5 pt-3 border-b border-border/40 bg-muted/10">
-            <TabsList variant="line" className="w-full justify-start gap-4 h-10 p-0">
+          <div className="px-3 sm:px-5 pt-3 border-b border-border/40 bg-muted/10 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsList variant="line" className="w-full justify-start gap-2 sm:gap-4 h-10 p-0 whitespace-nowrap">
               <TabsTrigger
                 value="feed"
                 className="gap-2 text-xs font-semibold data-[state=active]:text-primary"

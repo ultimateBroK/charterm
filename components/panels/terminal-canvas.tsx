@@ -54,7 +54,7 @@ import {
 } from "@/lib/desk/trade-overlays";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
-import { TimeframeBar } from "@/components/desk/timeframe-bar";
+import { ALL_TIMEFRAMES, TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
@@ -97,6 +97,7 @@ import {
   TimerIcon,
   XIcon,
   MoonIcon,
+  EllipsisIcon,
 } from "lucide-react";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import {
@@ -104,12 +105,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
+import {
+  chartPanelMinSize,
+  dockStripPx,
+  isPhoneLayoutViewport,
+  visibleBarsForWidth,
+} from "@/lib/desk/chart-viewport";
 import {
   type IndicatorVisibility,
   DEFAULT_INDICATORS,
@@ -199,7 +201,6 @@ export function TerminalCanvas({
   const [dockSearchTerm, setDockSearchTerm] = useState("");
   const [symbolPopoverOpen, setSymbolPopoverOpen] = useState(false);
   const [symbolSearch, setSymbolSearch] = useState("");
-  const [tfPopoverOpen, setTfPopoverOpen] = useState(false);
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
 
@@ -256,6 +257,10 @@ export function TerminalCanvas({
   const bottomPanelRef = usePanelRef();
   const [isChartMaximized, setIsChartMaximized] = useState(false);
   const [isTogglingMaximize, setIsTogglingMaximize] = useState(false);
+  const [dockStrip, setDockStrip] = useState(32);
+  const [chartMin, setChartMin] = useState<"58%" | "40%">("40%");
+  const [chartVisibleBars, setChartVisibleBars] = useState(140);
+  const dockStripRef = useRef(32);
 
   const ensurePanelFlexBasisZero = useCallback(() => {
     if (typeof document === "undefined") return;
@@ -273,32 +278,96 @@ export function TerminalCanvas({
   }, []);
 
   useEffect(() => {
-    ensurePanelFlexBasisZero();
-    try {
-      const raw = window.localStorage.getItem(TERMINAL_LAYOUT_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof parsed.chart === "number" &&
-        typeof parsed.bottom === "number" &&
-        Number.isFinite(parsed.chart) &&
-        Number.isFinite(parsed.bottom)
-      ) {
-        panelGroupRef.current?.setLayout({
-          chart: parsed.chart,
-          bottom: parsed.bottom,
-        });
+    const readViewport = () => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      const phone = isPhoneLayoutViewport(width, height);
+      const strip = dockStripPx(width, height, coarse);
+      dockStripRef.current = strip;
+      setDockStrip(strip);
+      setChartMin(chartPanelMinSize(width, height));
+      setChartVisibleBars((prev) => {
+        const next = visibleBarsForWidth(width);
+        return prev === next ? prev : next;
+      });
+      return { phone, strip };
+    };
+
+    const applySavedLayout = () => {
+      ensurePanelFlexBasisZero();
+      const { phone, strip } = readViewport();
+      const bucket = phone ? "phone" : "desk";
+      try {
+        const key = `${TERMINAL_LAYOUT_STORAGE_KEY}:${bucket}`;
+        let raw = window.localStorage.getItem(key);
+        if (!raw && bucket === "desk") {
+          raw = window.localStorage.getItem(TERMINAL_LAYOUT_STORAGE_KEY);
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw) as Record<string, unknown>;
+          if (
+            parsed &&
+            typeof parsed.chart === "number" &&
+            typeof parsed.bottom === "number" &&
+            Number.isFinite(parsed.chart) &&
+            Number.isFinite(parsed.bottom)
+          ) {
+            panelGroupRef.current?.setLayout({
+              chart: parsed.chart,
+              bottom: parsed.bottom,
+            });
+            setIsChartMaximized(parsed.bottom <= 8);
+            return;
+          }
+        }
+      } catch {
+        /* keep the fallback below */
       }
-    } catch {}
-  }, [ensurePanelFlexBasisZero, panelGroupRef]);
+      if (phone) {
+        const panel = bottomPanelRef.current;
+        panel?.collapse();
+        if (panel && !panel.isCollapsed()) panel.resize(`${strip}px`);
+        setIsChartMaximized(true);
+      } else {
+        panelGroupRef.current?.setLayout(DEFAULT_TERMINAL_LAYOUT);
+        setIsChartMaximized(false);
+      }
+      window.dispatchEvent(new Event("resize"));
+    };
+
+    applySavedLayout();
+    const widthQuery = window.matchMedia("(max-width: 767px)");
+    const heightQuery = window.matchMedia("(max-height: 520px)");
+    const coarseQuery = window.matchMedia("(pointer: coarse)");
+    const onBars = () => {
+      setChartVisibleBars((prev) => {
+        const next = visibleBarsForWidth(window.innerWidth);
+        return prev === next ? prev : next;
+      });
+    };
+    const barsPhone = window.matchMedia("(max-width: 639px)");
+    const barsDesk = window.matchMedia("(min-width: 1280px)");
+    widthQuery.addEventListener("change", applySavedLayout);
+    heightQuery.addEventListener("change", applySavedLayout);
+    coarseQuery.addEventListener("change", applySavedLayout);
+    barsPhone.addEventListener("change", onBars);
+    barsDesk.addEventListener("change", onBars);
+    return () => {
+      widthQuery.removeEventListener("change", applySavedLayout);
+      heightQuery.removeEventListener("change", applySavedLayout);
+      coarseQuery.removeEventListener("change", applySavedLayout);
+      barsPhone.removeEventListener("change", onBars);
+      barsDesk.removeEventListener("change", onBars);
+    };
+  }, [bottomPanelRef, ensurePanelFlexBasisZero, panelGroupRef]);
 
   const onLayoutChanged = useCallback((layout: Layout, meta: LayoutChangedMeta) => {
     if (!meta.isUserInteraction || typeof window === "undefined") return;
     try {
+      const phone = isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
       window.localStorage.setItem(
-        TERMINAL_LAYOUT_STORAGE_KEY,
+        `${TERMINAL_LAYOUT_STORAGE_KEY}:${phone ? "phone" : "desk"}`,
         JSON.stringify(meta.requestedLayout ?? layout),
       );
     } catch {}
@@ -312,7 +381,7 @@ export function TerminalCanvas({
     const panel = bottomPanelRef.current;
     if (panel) {
       const size = panel.getSize();
-      if (isChartMaximized || panel.isCollapsed() || size.inPixels <= 36 || size.asPercentage <= 6) {
+      if (isChartMaximized || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6) {
         setIsTogglingMaximize(true);
         panel.expand();
         if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
@@ -332,7 +401,7 @@ export function TerminalCanvas({
     ensurePanelFlexBasisZero();
     setIsTogglingMaximize(true);
     const size = panel.getSize();
-    const isCurrentlyCollapsed = isChartMaximized || panel.isCollapsed() || size.inPixels <= 36 || size.asPercentage <= 6;
+    const isCurrentlyCollapsed = isChartMaximized || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6;
     if (isCurrentlyCollapsed) {
       panel.expand();
       if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
@@ -342,7 +411,7 @@ export function TerminalCanvas({
     } else {
       panel.collapse();
       if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
-        panel.resize("32px");
+        panel.resize(`${dockStripRef.current}px`);
       }
       setIsChartMaximized(true);
     }
@@ -804,14 +873,15 @@ export function TerminalCanvas({
         <ResizablePanel
           id="chart"
           defaultSize="68%"
-          minSize="40%"
+          minSize={chartMin}
           className={cn(
             "flex flex-col min-h-0 bg-background/50",
             isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
           )}
         >
-          {/* Header Bar: Symbol, Timeframe & Controls */}
-          <div className="flex items-center justify-between px-2 sm:px-2.5 py-0.5 min-h-[32px] border-b border-border/40 shrink-0 bg-card/20 backdrop-blur-xs">
+          {/* Header: symbol and price stay put. Timeframes are their own row on a phone. */}
+          <div className="flex flex-col shrink-0 border-b border-border/40 bg-card/20">
+          <div className="flex items-center justify-between gap-1 px-2 py-1 sm:px-2.5 sm:py-0.5 min-h-11 pointer-fine:sm:min-h-8">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-x-auto scrollbar-none py-0.5">
               {/* Interactive Symbol Quick Selector Popover */}
               <Popover
@@ -824,7 +894,7 @@ export function TerminalCanvas({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-9 sm:h-7 rounded-md border border-border/50 bg-muted/30 text-xs font-mono hover:bg-muted/60 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-11 pointer-fine:h-7 rounded-md border border-border/50 bg-muted/30 text-xs font-mono hover:bg-muted/60 hover:border-primary/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer shrink-0 touch-manipulation"
                     title="Đổi cặp giao dịch"
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -922,86 +992,91 @@ export function TerminalCanvas({
                 onIndicatorsChange={handleIndicatorsChange}
               />
 
-              {/* Timeframe Dropdown Hover Menu for Mobile/Tablet (< sm) */}
-              <HoverCard open={tfPopoverOpen} onOpenChange={setTfPopoverOpen} openDelay={80} closeDelay={180}>
-                <HoverCardTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => setTfPopoverOpen((prev) => !prev)}
-                    className="sm:hidden inline-flex items-center gap-1 py-0.5 px-1.5 h-9 sm:h-7 rounded-md border border-border/60 bg-muted/40 text-[10.5px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
-                    title={isVi ? "Đổi khung thời gian (Rê chuột hoặc click)" : "Change timeframe (Hover or click)"}
-                  >
-                    <span className="text-foreground font-semibold uppercase">{timeframe}</span>
-                    <ChevronDownIcon className="size-3 text-muted-foreground" />
-                  </button>
-                </HoverCardTrigger>
-                <HoverCardContent align="start" sideOffset={6} className="w-48 p-2 rounded-xl glass-elevated z-50 pointer-events-auto">
-                  <div className="pb-1.5 px-1 border-b border-border/60 mb-1.5 text-[11px] font-semibold text-muted-foreground">
-                    {isVi ? "Khung thời gian (SMC)" : "Timeframes (SMC)"}
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {TIMEFRAMES.map((tf) => (
-                      <button
-                        key={tf.id}
-                        type="button"
-                        onClick={() => {
-                          handleTimeframeChange(tf.id);
-                          setTfPopoverOpen(false);
-                        }}
-                        className={cn(
-                          "py-1.5 px-2 rounded-lg text-xs font-mono font-bold uppercase text-center transition-colors cursor-pointer",
-                          tf.id.toLowerCase() === timeframe.toLowerCase()
-                            ? "bg-primary text-primary-foreground font-bold shadow-xs"
-                            : "text-foreground hover:bg-muted/60 bg-muted/20 border border-border/40"
-                        )}
-                      >
-                        {tf.label}
-                      </button>
-                    ))}
-                  </div>
-                </HoverCardContent>
-              </HoverCard>
-
             </div>
 
-            {/* Chart Toolbar Controls: Timeframe, Template, Countdown, Settings & Maximize */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div className="hidden sm:flex items-center shrink-0">
+            {/* From sm up, timeframes sit in the header. Below sm they are the row under it. */}
+            <div className="flex items-center gap-1 shrink-0">
+              <div className="hidden min-w-0 max-w-[46vw] items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden">
                 <TimeframeBar
                   timeframe={timeframe}
                   onTimeframeChange={handleTimeframeChange}
                 />
+                <ChartTemplateButton
+                  indicators={indicators}
+                  onIndicatorsChange={handleIndicatorsChange}
+                  onOpenAdvancedSettings={() => {
+                    setChartSettingsTab("indicators");
+                    setChartSettingsOpen(true);
+                  }}
+                />
+                {isMarketClosed ? (
+                  <div
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0"
+                    title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                  >
+                    <MoonIcon className="size-3 text-rose-400 shrink-0" />
+                    <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                  </div>
+                ) : (
+                  <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
+                )}
               </div>
 
-              {/* Quick Chart Template Switcher Button */}
-              <ChartTemplateButton
-                indicators={indicators}
-                onIndicatorsChange={handleIndicatorsChange}
-                onOpenAdvancedSettings={() => {
-                  setChartSettingsTab("indicators");
-                  setChartSettingsOpen(true);
-                }}
-              />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="sm:hidden inline-flex items-center justify-center size-11 rounded-md border border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:text-primary transition-colors cursor-pointer shrink-0 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
+                    title={isVi ? "Mẫu, đếm nến, tua nến" : "Template, countdown, replay"}
+                  >
+                    <EllipsisIcon className="size-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-64 p-2 flex flex-col gap-2">
+                  <ChartTemplateButton
+                    indicators={indicators}
+                    onIndicatorsChange={handleIndicatorsChange}
+                    onOpenAdvancedSettings={() => {
+                      setChartSettingsTab("indicators");
+                      setChartSettingsOpen(true);
+                    }}
+                    className="h-11 w-full justify-start"
+                  />
+                  {isMarketClosed ? (
+                    <div className="flex h-11 items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 font-mono text-xs font-semibold text-rose-400">
+                      <MoonIcon className="size-3 shrink-0" />
+                      <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                    </div>
+                  ) : (
+                    <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (barReplay.isReplayActive) barReplay.stopReplay();
+                      else barReplay.startReplay();
+                    }}
+                    className={cn(
+                      "inline-flex h-11 w-full items-center gap-2 rounded-md border px-2.5 font-mono text-xs font-semibold touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      barReplay.isReplayActive
+                        ? "border-amber-500/50 bg-amber-500/20 text-amber-400"
+                        : "border-border/60 bg-muted/40 text-foreground"
+                    )}
+                  >
+                    <HistoryIcon className="size-3.5" />
+                    <span>{isVi ? "Tua nến" : "Bar replay"}</span>
+                  </button>
+                </PopoverContent>
+              </Popover>
 
-              {isMarketClosed ? (
-                <div
-                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0 cursor-default"
-                  title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
-                >
-                  <MoonIcon className="size-3 text-rose-400 shrink-0" />
-                  <span>{isVi ? "Đóng cửa" : "Closed"}</span>
-                </div>
-              ) : (
-                <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
-              )}
-              {/* Unified Chart Settings Button (Icon-Only Square size-7) */}
               <button
                 type="button"
                 onClick={() => {
                   setChartSettingsTab("feed");
                   setChartSettingsOpen(true);
                 }}
-                className="relative inline-flex items-center justify-center size-7 rounded-md border border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:border-primary/40 hover:text-primary transition-colors cursor-pointer shrink-0 active:scale-95"
+                className="relative inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:border-primary/40 hover:text-primary transition-colors cursor-pointer shrink-0 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 title={
                   isVi
                     ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
@@ -1027,7 +1102,7 @@ export function TerminalCanvas({
                   else barReplay.startReplay();
                 }}
                 className={cn(
-                  "relative inline-flex items-center justify-center size-7 rounded-md border transition-colors cursor-pointer shrink-0 active:scale-95",
+                  "relative hidden sm:inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border transition-colors cursor-pointer shrink-0 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   barReplay.isReplayActive
                     ? "border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-xs"
                     : "border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:text-amber-400"
@@ -1044,7 +1119,7 @@ export function TerminalCanvas({
                 type="button"
                 onClick={toggleMaximizeChart}
                 className={cn(
-                  "inline-flex items-center justify-center size-7 rounded-md border transition-all duration-150 cursor-pointer shrink-0 active:scale-95",
+                  "inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border transition-all duration-150 cursor-pointer shrink-0 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   isChartMaximized
                     ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20 shadow-xs"
                     : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -1067,12 +1142,94 @@ export function TerminalCanvas({
               </button>
             </div>
           </div>
+            <div className="flex items-center gap-1.5 px-2 pb-1.5 sm:hidden">
+              <div className="flex flex-1 min-w-0 items-center gap-1 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {TIMEFRAMES.map((tf) => {
+                  const active = tf.id.toLowerCase() === timeframe.toLowerCase();
+                  return (
+                    <button
+                      key={tf.id}
+                      type="button"
+                      onClick={() => handleTimeframeChange(tf.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "inline-flex h-10 min-w-10 shrink-0 snap-start items-center justify-center rounded-md px-2.5 font-mono text-xs font-bold uppercase touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        active
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border/50 bg-muted/30 text-foreground"
+                      )}
+                    >
+                      {tf.label}
+                    </button>
+                  );
+                })}
+                {!TIMEFRAMES.some((tf) => tf.id.toLowerCase() === timeframe.toLowerCase()) && (
+                  <button
+                    type="button"
+                    aria-pressed={true}
+                    className="inline-flex h-10 min-w-10 shrink-0 snap-start items-center justify-center rounded-md px-2.5 font-mono text-xs font-bold uppercase bg-primary text-primary-foreground touch-manipulation"
+                  >
+                    {timeframe.toUpperCase()}
+                  </button>
+                )}
+              </div>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={isVi ? "Tất cả khung thời gian" : "All timeframes"}
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <ChevronDownIcon className="size-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-[min(18rem,calc(100vw-1rem))] p-2.5">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {ALL_TIMEFRAMES.map((tf) => {
+                      const active = tf.id.toLowerCase() === timeframe.toLowerCase();
+                      return (
+                        <button
+                          key={tf.id}
+                          type="button"
+                          onClick={() => handleTimeframeChange(tf.id)}
+                          aria-pressed={active}
+                          className={cn(
+                            "inline-flex h-10 items-center justify-center rounded-md font-mono text-xs font-bold touch-manipulation",
+                            active
+                              ? "bg-primary text-primary-foreground"
+                              : "border border-border/50 bg-muted/30 text-foreground hover:bg-muted/60"
+                          )}
+                        >
+                          {tf.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <div className="shrink-0">
+                {isMarketClosed ? (
+                  <div
+                    className="inline-flex h-10 items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2 font-mono text-xs font-semibold text-rose-400"
+                    title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                  >
+                    <MoonIcon className="size-3 shrink-0" />
+                    <span>{isVi ? "Đóng" : "Closed"}</span>
+                  </div>
+                ) : (
+                  <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
+                )}
+              </div>
+            </div>
+          </div>
 
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
             {/* On-Chart Position HUD Overlay (Top-10 Left-3 để không đè lên OHLC legend tại Top-2) */}
             {tradeOverlayConfig.showPositionHud && currentSymbolPositions.length > 0 && (
-              <div className="absolute top-10 left-3 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-1.5rem)] sm:max-w-md animate-in fade-in-50 duration-200">
+              <div className="absolute top-10 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:top-10 sm:left-3 sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];
                   const isBuy = pos.type === "BUY";
@@ -1117,7 +1274,7 @@ export function TerminalCanvas({
                       <button
                         type="button"
                         onClick={handleOpenPositionsTab}
-                        className="ml-0.5 p-1.5 -m-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        className="ml-0.5 inline-flex min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 items-center justify-center p-1.5 -m-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
                         title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                       >
                         <ExternalLinkIcon className="size-3" />
@@ -1135,7 +1292,7 @@ export function TerminalCanvas({
                   return (
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
-                      <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-7 rounded-lg border border-border/70 bg-background/85 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none">
+                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/85 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30">
                           {currentSymbolPositions.length} {locale === "vi" ? "VỊ THẾ" : "POS"} • {totalVol.toFixed(2)}L
                         </span>
@@ -1154,7 +1311,7 @@ export function TerminalCanvas({
                         <button
                           type="button"
                           onClick={() => setIsPositionHudExpanded((v) => !v)}
-                          className="p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                          className="inline-flex min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 items-center justify-center p-1 pointer-fine:p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
                           title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
                         >
                           <ChevronDownIcon
@@ -1167,7 +1324,7 @@ export function TerminalCanvas({
                         <button
                           type="button"
                           onClick={handleOpenPositionsTab}
-                          className="p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                          className="inline-flex min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 items-center justify-center p-1 pointer-fine:p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
                           title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                         >
                           <ExternalLinkIcon className="size-3" />
@@ -1240,7 +1397,7 @@ export function TerminalCanvas({
                   marks={timelineMarks}
                   fitContainerHeight={true}
                   decimals={decimals}
-                  visibleBars={140}
+                  visibleBars={chartVisibleBars}
                   className="h-full w-full"
                   extraRightBars={12}
                   onLoadOlderCandles={handleLoadOlderCandles}
@@ -1253,14 +1410,14 @@ export function TerminalCanvas({
                   showMtfDash={indicators.mtf_dash}
                   currentTimeframe={timeframe}
                   onSelectTimeframe={handleTimeframeChange}
-                  className="right-[72px] sm:right-[76px] top-3"
+                  className=""
                 />
 
                 {/* Vela Replay Toolbar (Docked top-center) */}
                 {barReplay.isReplayActive && (
                   <ReplayToolbar
                     replay={barReplay}
-                    className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto"
+                    className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
                   />
                 )}
               </>
@@ -1281,10 +1438,10 @@ export function TerminalCanvas({
           defaultSize="32%"
           minSize="15%"
           collapsible={true}
-          collapsedSize="32px"
+          collapsedSize={`${dockStrip}px`}
           panelRef={bottomPanelRef}
           onResize={(size) => {
-            setIsChartMaximized(size.inPixels <= 36 || size.asPercentage <= 4);
+            setIsChartMaximized(size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 4);
           }}
           className={cn(
             "flex flex-col min-h-0 bg-background/40 overflow-hidden",
@@ -1293,7 +1450,7 @@ export function TerminalCanvas({
         >
           <div className="flex flex-col h-full w-full min-h-0">
           {/* Unified Pro Dock Header (32px h-8) */}
-          <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/40 shrink-0 h-8 bg-card/40 backdrop-blur-sm text-xs gap-2 select-none">
+          <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/40 shrink-0 h-11 pointer-fine:h-8 bg-card/40 text-xs gap-2 select-none">
             {/* Left: Tab Switcher & Inline Metrics */}
             <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto scrollbar-none py-0.5">
               {/* Tab: Open Positions */}
@@ -1304,7 +1461,7 @@ export function TerminalCanvas({
                   if (isChartMaximized) toggleMaximizeChart();
                 }}
                 className={cn(
-                  "relative isolate flex items-center gap-1.5 px-2.5 py-1.5 sm:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
+                  "relative isolate flex items-center gap-1.5 px-2.5 min-h-11 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   activeBottomTab === "positions"
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -1332,7 +1489,7 @@ export function TerminalCanvas({
                   if (isChartMaximized) toggleMaximizeChart();
                 }}
                 className={cn(
-                  "relative isolate flex items-center gap-1.5 px-2.5 py-1.5 sm:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
+                  "relative isolate flex items-center gap-1.5 px-2.5 min-h-11 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   activeBottomTab === "history"
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -1357,25 +1514,10 @@ export function TerminalCanvas({
 
               {/* Live Inline Metrics according to active tab */}
               {activeBottomTab === "positions" ? (
-                <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
-                  <span>
-                    {filteredDockPositions.length !== positions.length ? (
-                      <span>
-                        <strong className="text-foreground">{filteredDockPositions.length}</strong>/{positions.length} pos
-                      </span>
-                    ) : (
-                      <span>
-                        <strong className="text-foreground">{positions.length}</strong> pos
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-border/60">·</span>
-                  <span>
-                    Vol: <span className="font-semibold text-foreground font-mono">{dockPositionsVolume.toFixed(2)}L</span>
-                  </span>
+                <>
                   <div
                     className={cn(
-                      "px-1.5 py-0.5 rounded text-[10.5px] font-bold font-mono inline-flex items-center",
+                      "sm:hidden px-1.5 py-0.5 rounded text-[11px] font-bold font-mono inline-flex items-center shrink-0",
                       dockPositionsProfit >= 0
                         ? "bg-bull/15 text-bull border border-bull/20"
                         : "bg-bear/15 text-bear border border-bear/20"
@@ -1383,27 +1525,39 @@ export function TerminalCanvas({
                   >
                     <span>{dockPositionsProfit >= 0 ? "+" : ""}${dockPositionsProfit.toFixed(2)}</span>
                   </div>
-                </div>
+                  <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
+                    <span>
+                      {filteredDockPositions.length !== positions.length ? (
+                        <span>
+                          <strong className="text-foreground">{filteredDockPositions.length}</strong>/{positions.length} pos
+                        </span>
+                      ) : (
+                        <span>
+                          <strong className="text-foreground">{positions.length}</strong> pos
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-border/60">·</span>
+                    <span>
+                      Vol: <span className="font-semibold text-foreground font-mono">{dockPositionsVolume.toFixed(2)}L</span>
+                    </span>
+                    <div
+                      className={cn(
+                        "px-1.5 py-0.5 rounded text-[10.5px] font-bold font-mono inline-flex items-center",
+                        dockPositionsProfit >= 0
+                          ? "bg-bull/15 text-bull border border-bull/20"
+                          : "bg-bear/15 text-bear border border-bear/20"
+                      )}
+                    >
+                      <span>{dockPositionsProfit >= 0 ? "+" : ""}${dockPositionsProfit.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </>
               ) : (
-                <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
-                  <span>
-                    {filteredDockHistory.length !== history.length ? (
-                      <span>
-                        <strong className="text-foreground">{filteredDockHistory.length}</strong>/{history.length} {locale === "vi" ? "đóng" : "closed"}
-                      </span>
-                    ) : (
-                      <span>
-                        <strong className="text-foreground">{history.length}</strong> {locale === "vi" ? "đóng" : "closed"}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-border/60">·</span>
-                  <span>
-                    WR: <span className="font-semibold text-bull font-mono">{dockHistoryWinRate.toFixed(1)}%</span>
-                  </span>
+                <>
                   <div
                     className={cn(
-                      "px-1.5 py-0.5 rounded text-[10.5px] font-bold font-mono inline-flex items-center",
+                      "sm:hidden px-1.5 py-0.5 rounded text-[11px] font-bold font-mono inline-flex items-center shrink-0",
                       dockHistoryNetPnl >= 0
                         ? "bg-bull/15 text-bull border border-bull/20"
                         : "bg-bear/15 text-bear border border-bear/20"
@@ -1411,7 +1565,34 @@ export function TerminalCanvas({
                   >
                     <span>{dockHistoryNetPnl >= 0 ? "+" : ""}${dockHistoryNetPnl.toFixed(2)}</span>
                   </div>
-                </div>
+                  <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
+                    <span>
+                      {filteredDockHistory.length !== history.length ? (
+                        <span>
+                          <strong className="text-foreground">{filteredDockHistory.length}</strong>/{history.length} {locale === "vi" ? "đóng" : "closed"}
+                        </span>
+                      ) : (
+                        <span>
+                          <strong className="text-foreground">{history.length}</strong> {locale === "vi" ? "đóng" : "closed"}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-border/60">·</span>
+                    <span>
+                      WR: <span className="font-semibold text-bull font-mono">{dockHistoryWinRate.toFixed(1)}%</span>
+                    </span>
+                    <div
+                      className={cn(
+                        "px-1.5 py-0.5 rounded text-[10.5px] font-bold font-mono inline-flex items-center",
+                        dockHistoryNetPnl >= 0
+                          ? "bg-bull/15 text-bull border border-bull/20"
+                          : "bg-bear/15 text-bear border border-bear/20"
+                      )}
+                    >
+                      <span>{dockHistoryNetPnl >= 0 ? "+" : ""}${dockHistoryNetPnl.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
 
@@ -1443,7 +1624,7 @@ export function TerminalCanvas({
               <button
                 type="button"
                 onClick={toggleMaximizeChart}
-                className="inline-flex items-center justify-center size-6.5 rounded-md border border-border/50 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95"
+                className="inline-flex items-center justify-center size-11 pointer-fine:size-7 rounded-md border border-border/50 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >

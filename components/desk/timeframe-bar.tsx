@@ -263,7 +263,7 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  "relative px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer",
+                  "relative inline-flex items-center justify-center min-h-11 min-w-11 px-2 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:px-1.5 pointer-fine:py-0.5",
                   isActive
                     ? "text-primary-foreground font-black"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -286,7 +286,7 @@ function TimeframeBarImpl({
               type="button"
               onClick={() => setOpen((prev) => !prev)}
               className={cn(
-                "flex items-center justify-center size-5 rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer ml-0.5",
+                "flex items-center justify-center size-11 rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer ml-0.5 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:size-5",
                 open && "bg-muted text-foreground"
               )}
               title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
@@ -305,7 +305,7 @@ function TimeframeBarImpl({
         <HoverCardContent
           align="start"
           sideOffset={6}
-          className="w-72 sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl z-50 text-xs pointer-events-auto"
+          className="w-[min(18rem,calc(100vw-1rem))] sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl z-50 text-xs pointer-events-auto"
         >
           {/* Pinned Section Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">
@@ -345,7 +345,7 @@ function TimeframeBarImpl({
                     }}
                     title={tf.title}
                     className={cn(
-                      "w-full py-1.5 px-2 rounded-lg text-xs font-mono font-bold uppercase text-center transition-all cursor-pointer border",
+                      "w-full min-h-11 py-1.5 px-2 rounded-lg text-xs font-mono font-bold uppercase text-center transition-all cursor-pointer border touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-0",
                       isActive
                         ? "bg-primary text-primary-foreground border-primary shadow-xs"
                         : "bg-muted/20 hover:bg-muted/60 text-foreground border-border/40",
@@ -387,7 +387,7 @@ function TimeframeBarImpl({
                             }}
                             title={tf.title}
                             className={cn(
-                              "w-full flex items-center justify-between py-1 px-2 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer border",
+                              "w-full flex items-center justify-between min-h-11 py-1 px-2 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer border touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-0",
                               isActive
                                 ? "bg-primary text-primary-foreground font-black border-primary shadow-xs"
                                 : "bg-muted/20 hover:bg-muted/60 text-foreground border-border/40"
@@ -406,10 +406,10 @@ function TimeframeBarImpl({
                               }}
                               title={isPinned ? (isVi ? "Bỏ ghim khỏi thanh trên" : "Unpin from bar") : (isVi ? "Ghim lên thanh trên" : "Pin to bar")}
                               className={cn(
-                                "flex items-center justify-center size-4 rounded hover:bg-background/80 transition-opacity cursor-pointer",
+                                "flex items-center justify-center size-8 rounded hover:bg-background/80 transition-opacity cursor-pointer pointer-fine:size-4",
                                 isPinned
                                   ? "text-primary opacity-100"
-                                  : "text-muted-foreground/50 opacity-0 group-hover:opacity-100 hover:text-foreground"
+                                  : "text-muted-foreground/50 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:text-foreground"
                               )}
                             >
                               <IconMorph

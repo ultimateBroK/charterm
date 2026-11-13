@@ -100,7 +100,7 @@ export function ChartTemplateButton({
       <HoverCardContent
         align="end"
         sideOffset={6}
-        className="w-[340px] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover/95 backdrop-blur-xl shadow-2xl z-50 flex flex-col gap-2.5 pointer-events-auto"
+        className="w-[min(21.25rem,calc(100vw-1rem))] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover/95 backdrop-blur-xl shadow-2xl z-50 flex flex-col gap-2.5 pointer-events-auto"
       >
         {/* Header with Title and Quick Clean Button */}
         <div className="flex items-center justify-between pb-2 border-b border-border/50">
