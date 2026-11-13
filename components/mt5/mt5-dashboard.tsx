@@ -162,7 +162,7 @@ export function Mt5Dashboard() {
 
       {/* Pro Sub-Navigation Segmented Control */}
       <div className="flex items-center justify-between gap-2 p-1 sm:p-1.5 rounded-xl surface-card">
-        <div className="flex items-center gap-1 flex-nowrap sm:flex-wrap min-w-0 flex-1 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-0.5 flex-nowrap sm:flex-wrap min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },
             { id: "positions", label: locale === "vi" ? "Vị thế mở" : "Positions", count: positions.length, isLive: positions.length > 0, icon: LayersIcon },
@@ -176,9 +176,10 @@ export function Mt5Dashboard() {
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id as any)}
                 className={cn(
-                  "flex items-center gap-1.5 h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0",
+                  "flex items-center gap-1.5 h-10 pointer-fine:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 touch-manipulation",
                   isActive
                     ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
                     : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50"

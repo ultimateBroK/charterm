@@ -264,13 +264,56 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           </div>
         )}
         <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
+          <div className="sm:hidden divide-y divide-border/30">
+            {sortedPositions.length === 0 ? (
+              <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+                {m.noPositions}
+              </div>
+            ) : (
+              sortedPositions.map((pos, idx) => (
+                <div
+                  key={pos.ticket ? `m-pos-${pos.ticket}-${idx}` : `m-pos-${idx}`}
+                  className="flex flex-col gap-1 px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {onSelectSymbol ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectSymbol(pos.symbol)}
+                          className="min-h-8 inline-flex items-center font-bold text-foreground hover:text-primary hover:underline touch-manipulation"
+                        >
+                          {pos.symbol}
+                        </button>
+                      ) : (
+                        <span className="font-bold text-foreground">{pos.symbol}</span>
+                      )}
+                      <DirectionBadge type={pos.type} size="xs" />
+                      <VolumeDisplay volume={pos.volume} unit="L" size="xs" className="font-semibold text-muted-foreground" />
+                    </div>
+                    <PnlDisplay value={pos.profit} size="xs" />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+                    <span className="truncate">
+                      {pos.openPrice} <span className="opacity-60">→</span>{" "}
+                      <span className="font-semibold text-foreground">{pos.currentPrice}</span>
+                    </span>
+                    <span className="shrink-0">
+                      SL <span className="text-bear/90">{pos.sl > 0 ? pos.sl : "—"}</span> · TP{" "}
+                      <span className="text-bull/90">{pos.tp > 0 ? pos.tp : "—"}</span>
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
           <TradingTable
             variant="terminal"
             data={sortedPositions}
             columns={columns}
             rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
             emptyText={m.noPositions}
-            containerClassName="border-0 rounded-none bg-transparent"
+            containerClassName="hidden sm:block border-0 rounded-none bg-transparent"
           />
         </div>
       </div>

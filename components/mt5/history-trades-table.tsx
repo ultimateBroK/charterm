@@ -361,13 +361,55 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         )}
         <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
+          <div className="sm:hidden divide-y divide-border/30">
+            {sortedHistory.length === 0 ? (
+              <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+                {m.noHistory}
+              </div>
+            ) : (
+              sortedHistory.map((h, idx) => (
+                <div
+                  key={h.ticket ? `m-hist-${h.ticket}-${idx}` : `m-hist-${idx}`}
+                  className="flex flex-col gap-1 px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {onSelectSymbol ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectSymbol(h.symbol)}
+                          className="min-h-8 inline-flex items-center font-bold text-foreground hover:text-primary hover:underline touch-manipulation"
+                        >
+                          {h.symbol}
+                        </button>
+                      ) : (
+                        <span className="font-bold text-foreground">{h.symbol}</span>
+                      )}
+                      <DirectionBadge type={h.type} size="xs" />
+                      <VolumeDisplay volume={h.volume} unit="L" size="xs" className="font-semibold text-muted-foreground" />
+                    </div>
+                    <PnlDisplay value={h.profit + h.swap + h.commission} size="xs" />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+                    <span className="truncate">
+                      {h.openPrice} <span className="opacity-60">→</span>{" "}
+                      <span className="font-semibold text-foreground">{h.closePrice || "-"}</span>
+                    </span>
+                    <span className="shrink-0 truncate">
+                      {formatToLocalDateTime(h.closeTime, false)}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
           <TradingTable
             variant="terminal"
             data={sortedHistory}
             columns={terminalColumns}
             rowKey={(h, idx) => (h.ticket ? `hist-t-${h.ticket}-${idx}` : `hist-${idx}`)}
             emptyText={m.noHistory}
-            containerClassName="border-0 rounded-none bg-transparent"
+            containerClassName="hidden sm:block border-0 rounded-none bg-transparent"
           />
         </div>
       </div>
