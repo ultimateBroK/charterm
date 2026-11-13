@@ -916,4 +916,53 @@ describe("MT5 Service State & Webhook Processor", () => {
     workerState.isProcessing = false;
     workerState.pendingReschedule = false;
   });
+
+  it("prevents autoRefreshSec ping-pong between oscillating passive polls while honoring explicit updates", async () => {
+    const workerState = globalThis.__mt5_background_worker;
+    assert.ok(workerState, "workerState exists");
+
+    const origStarted = workerState.started;
+    const origProcessing = workerState.isProcessing;
+    const origAutoRefresh = workerState.autoRefreshSec;
+    const origUpdatedAt = workerState.lastAutoRefreshUpdatedAt;
+    const origExplicitAt = workerState.lastExplicitAutoRefreshAt;
+    const origSeenAt = workerState.lastCurrentRefreshSeenAt;
+
+    try {
+      workerState.started = true;
+      workerState.isProcessing = true; // prevent scheduling background timers during test
+      workerState.autoRefreshSec = 1;
+      workerState.lastAutoRefreshUpdatedAt = 0;
+      workerState.lastExplicitAutoRefreshAt = 0;
+      workerState.lastCurrentRefreshSeenAt = 0;
+
+      // Passive faster poll (0.5s) overrides slower passive default (1s) once
+      await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, undefined, 0.5, "poll");
+      assert.equal(workerState.autoRefreshSec, 0.5, "Adopts faster active poll 0.5s");
+
+      // Alternating slower passive polls (1s) must NOT flap back and forth
+      await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, undefined, 1, "poll");
+      assert.equal(workerState.autoRefreshSec, 0.5, "Ignores slower passive 1s poll while 0.5s is active");
+
+      await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, undefined, 0.5, "poll");
+      await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, undefined, 1, "poll");
+      assert.equal(workerState.autoRefreshSec, 0.5, "Remains stable at 0.5s across alternating passive polls");
+
+      // Explicit user update (e.g. clicking 2s or Off) must take effect immediately
+      await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, undefined, 2, "explicit");
+      assert.equal(workerState.autoRefreshSec, 2, "Explicit user update applies immediately");
+
+      // Even a faster passive poll (0.5s) must not override a recent explicit user update
+      await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, undefined, 0.5, "poll");
+      assert.equal(workerState.autoRefreshSec, 2, "Passive poll respects recent explicit selection");
+    } finally {
+      workerState.started = origStarted;
+      workerState.isProcessing = origProcessing;
+      workerState.pendingReschedule = false;
+      workerState.autoRefreshSec = origAutoRefresh;
+      workerState.lastAutoRefreshUpdatedAt = origUpdatedAt;
+      workerState.lastExplicitAutoRefreshAt = origExplicitAt;
+      workerState.lastCurrentRefreshSeenAt = origSeenAt;
+    }
+  });
 });

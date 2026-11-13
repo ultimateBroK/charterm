@@ -31,8 +31,15 @@ export const GET = createApiHandler({
     const telegramConfigHeader = req.headers.get("x-telegram-config") || "";
     const autoRefreshParam = searchParams.get("autoRefreshSec");
     const autoRefreshSec = autoRefreshParam !== null ? parseFloat(autoRefreshParam) : undefined;
+    const refreshSource = searchParams.get("refreshSource") === "explicit" ? "explicit" : "poll";
 
-    await ensureMt5BackgroundWorkerStarted(mcpEndpoint, apiKey, telegramConfigHeader, autoRefreshSec);
+    await ensureMt5BackgroundWorkerStarted(
+      mcpEndpoint,
+      apiKey,
+      telegramConfigHeader,
+      autoRefreshSec,
+      refreshSource,
+    );
 
     const workerResult = getLatestMt5Result();
     const connected = isMt5Connected();

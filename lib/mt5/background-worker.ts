@@ -35,6 +35,9 @@ declare global {
     autoRefreshSec: number;
     pendingReschedule?: boolean;
     isTickScheduled?: boolean;
+    lastAutoRefreshUpdatedAt?: number;
+    lastExplicitAutoRefreshAt?: number;
+    lastCurrentRefreshSeenAt?: number;
   } | undefined;
 }
 
@@ -52,9 +55,12 @@ if (!globalThis.__mt5_background_worker) {
     detectedEndpoints: [],
     consecutiveFailures: 0,
     lastDetectTimestamp: 0,
-    autoRefreshSec: 0.5,
+    autoRefreshSec: 1,
     pendingReschedule: false,
     isTickScheduled: false,
+    lastAutoRefreshUpdatedAt: 0,
+    lastExplicitAutoRefreshAt: 0,
+    lastCurrentRefreshSeenAt: 0,
   };
   console.log(
     `[MT5 Worker] initialized with endpoint=${globalThis.__mt5_background_worker.endpoint}`
@@ -314,6 +320,64 @@ export function scheduleNextAdaptiveTick() {
   }, nextDelayMs);
 }
 
+const PASSIVE_REFRESH_HOLD_MS = 15_000;
+const EXPLICIT_REFRESH_LOCK_MS = 60_000;
+
+export type AutoRefreshUpdateSource = "explicit" | "poll";
+
+/**
+ * Prevents multi-tab / stale-poller ping-pong (e.g. 0.5s <-> 1s) while honoring
+ * explicit user changes immediately and favoring the faster active positive poll.
+ */
+function applyAutoRefreshIfAllowed(
+  nextSec: number | undefined,
+  refreshSource: AutoRefreshUpdateSource,
+  now = Date.now()
+): boolean {
+  if (typeof nextSec !== "number" || Number.isNaN(nextSec) || nextSec < 0) {
+    return false;
+  }
+
+  if (nextSec === workerState.autoRefreshSec) {
+    workerState.lastCurrentRefreshSeenAt = now;
+    if (refreshSource === "explicit") {
+      workerState.lastExplicitAutoRefreshAt = now;
+    }
+    return false;
+  }
+
+  if (refreshSource === "explicit") {
+    console.log(`[MT5 Worker] Updated autoRefreshSec: ${workerState.autoRefreshSec}s -> ${nextSec}s`);
+    workerState.autoRefreshSec = nextSec;
+    workerState.lastAutoRefreshUpdatedAt = now;
+    workerState.lastExplicitAutoRefreshAt = now;
+    workerState.lastCurrentRefreshSeenAt = now;
+    return true;
+  }
+
+  // Passive poll: never override a recent explicit user selection
+  if (now - (workerState.lastExplicitAutoRefreshAt ?? 0) < EXPLICIT_REFRESH_LOCK_MS) {
+    return false;
+  }
+
+  // Passive poll: if an active caller is polling at a faster positive interval (or any non-zero vs 0),
+  // keep the faster active rate instead of thrashing back and forth on every request.
+  const currentSec = workerState.autoRefreshSec;
+  const currentActiveRecently = now - (workerState.lastCurrentRefreshSeenAt ?? 0) < PASSIVE_REFRESH_HOLD_MS;
+  const updatedRecently = now - (workerState.lastAutoRefreshUpdatedAt ?? 0) < PASSIVE_REFRESH_HOLD_MS;
+  const isSlowerOrOff = currentSec > 0 && (nextSec === 0 || nextSec > currentSec);
+
+  if (isSlowerOrOff && (currentActiveRecently || updatedRecently)) {
+    return false;
+  }
+
+  console.log(`[MT5 Worker] Updated autoRefreshSec: ${currentSec}s -> ${nextSec}s`);
+  workerState.autoRefreshSec = nextSec;
+  workerState.lastAutoRefreshUpdatedAt = now;
+  workerState.lastCurrentRefreshSeenAt = now;
+  return true;
+}
+
 /**
  * Starts the server-side singleton MT5 background worker with Smart Adaptive Polling.
  * Guarantees exactly ONE thread evaluates MT5 events & Telegram alerts 24/7.
@@ -322,7 +386,8 @@ export function ensureMt5BackgroundWorkerStarted(
   endpoint?: string,
   apiKey?: string,
   telegramConfigStr?: string,
-  autoRefreshSec?: number
+  autoRefreshSec?: number,
+  refreshSource: AutoRefreshUpdateSource = "explicit"
 ): Promise<void> {
   const cleanEndpoint = endpoint?.trim();
   const cleanApiKey = apiKey?.trim();
@@ -348,17 +413,11 @@ export function ensureMt5BackgroundWorkerStarted(
     safeCleanApiKey !== undefined && safeCleanApiKey !== workerState.apiKey
   );
   const telegramChanged = isTelegramConfigDifferent(cleanTelegramConfigStr, workerState.telegramConfigStr);
-  const refreshChanged = typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec;
 
   if (cleanEndpoint && !shouldSkipDefaultEndpointOverride) workerState.endpoint = cleanEndpoint;
   if (safeCleanApiKey !== undefined) workerState.apiKey = safeCleanApiKey;
   if (cleanTelegramConfigStr && telegramChanged) workerState.telegramConfigStr = cleanTelegramConfigStr;
-  if (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec)) {
-    if (autoRefreshSec !== workerState.autoRefreshSec) {
-      console.log(`[MT5 Worker] Updated autoRefreshSec: ${workerState.autoRefreshSec}s -> ${autoRefreshSec}s`);
-      workerState.autoRefreshSec = autoRefreshSec;
-    }
-  }
+  const refreshChanged = applyAutoRefreshIfAllowed(autoRefreshSec, refreshSource);
 
   if (!workerState.started) {
     workerState.started = true;

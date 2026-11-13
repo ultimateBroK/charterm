@@ -66,6 +66,9 @@ export function useMt5AutoRefresh() {
       window.dispatchEvent(
         new CustomEvent<number>(MT5_AUTO_REFRESH_EVENT, { detail: sec })
       );
+      if (typeof fetch === "function" && window.location?.origin?.startsWith("http")) {
+        fetch(`/api/mt5/account?autoRefreshSec=${encodeURIComponent(String(sec))}&refreshSource=explicit`).catch(() => {});
+      }
     }
   }, []);
 
