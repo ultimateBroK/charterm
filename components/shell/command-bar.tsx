@@ -114,9 +114,10 @@ export function CommandBar({
   const location = useLocation();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-  // Fetch calendar events to detect high-impact news window (30m before/after)
+  const isMacroRoute = pathname === "/macro";
+  // Fetch calendar events to detect high-impact news window (30m before/after) outside /macro
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
-    "/api/desk/calendar?scope=next_24h&limit=4"
+    isMacroRoute ? null : "/api/desk/calendar?scope=next_24h&limit=4"
   );
 
   const upcomingHighImpact = useMemo(() => {
@@ -133,10 +134,6 @@ export function CommandBar({
     }
     return null;
   }, [calendarData]);
-  const highImpactCount = useMemo(
-    () => (calendarData?.events ? calendarData.events.filter((ev) => ev.impact === "high").length : 0),
-    [calendarData]
-  );
   const currentTab = searchParams?.get("tab");
 
   const currentHubInfo = useMemo(() => {
@@ -313,7 +310,6 @@ export function CommandBar({
                 const active = isSubtabActive(tab);
                 const fullLabel = isVi ? tab.labelVi : tab.labelEn;
                 const shortLabel = isVi ? tab.shortLabelVi : tab.shortLabelEn;
-                const badgeCount = tab.id === "calendar" && highImpactCount > 0 ? highImpactCount : null;
                 return (
                   <NavAnchor
                     key={tab.id}
@@ -344,18 +340,6 @@ export function CommandBar({
                     ) : (
                       <span>{fullLabel}</span>
                     )}
-                    {badgeCount !== null && (
-                      <span
-                        className={cn(
-                          "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-mono font-semibold tabular-nums transition-colors",
-                          active
-                            ? "bg-amber-500/20 text-amber-300"
-                            : "bg-foreground/[0.08] text-muted-foreground group-hover:text-foreground"
-                        )}
-                      >
-                        {badgeCount}
-                      </span>
-                    )}
                   </NavAnchor>
                 );
               })}
@@ -383,7 +367,7 @@ export function CommandBar({
           </button>
         )}
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
-        {upcomingHighImpact && (
+        {!isMacroRoute && upcomingHighImpact && (
           <div
             className="hidden lg:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-amber-500/25 bg-amber-500/10 text-[10px] font-mono font-medium text-amber-950 dark:text-amber-300"
             title={

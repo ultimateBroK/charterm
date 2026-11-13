@@ -9,7 +9,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PwaRegister } from "@/components/pwa-register";
-import { InstallPrompt } from "@/components/install-prompt";
 import { getBrand } from "@/lib/brand";
 import "@/app/globals.css";
 
@@ -90,7 +89,6 @@ function RootComponent() {
         suppressHydrationWarning
       >
         <PwaRegister />
-        <InstallPrompt />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

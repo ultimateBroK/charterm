@@ -52,6 +52,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { DualClock } from "@/components/desk/dual-clock";
+import { InstallAppSection } from "@/components/install-prompt";
 import { ThemeToggle } from "./theme-toggle";
 
 export type { LabSettings };
@@ -204,6 +205,8 @@ export function SettingsSheet({
                 </p>
               </div>
             </div>
+
+            <InstallAppSection />
           </section>
 
           <Separator />

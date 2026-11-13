@@ -2,8 +2,11 @@
 
 import { useEffect } from "react";
 
+import { initPwaInstallListener } from "./install-prompt";
+
 export function PwaRegister() {
   useEffect(() => {
+    initPwaInstallListener();
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
       return;
     }
