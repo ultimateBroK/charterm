@@ -1,0 +1,403 @@
+"use client";
+
+import React from "react";
+import { ClockIcon, InfoIcon, ShieldCheckIcon } from "lucide-react";
+import type { RiskGuardCalculation, RiskMetricDetail, RiskStatusLevel } from "@/lib/mt5/risk-calc";
+import { formatCurrency } from "@/lib/mt5/format";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+export type PropBufferBindingSource = "daily" | "max";
+
+export interface PropBufferViewModel {
+  hasDailyLimit: boolean;
+  bindingSource: PropBufferBindingSource;
+  bindingMetric: RiskMetricDetail;
+  secondaryMetric: RiskMetricDetail | null;
+  secondarySource: PropBufferBindingSource | null;
+  isSoftPauseBinding: boolean;
+  hasTarget: boolean;
+  targetProgressPct: number;
+  targetEquityFloor: number;
+  runwayPositionPct: number;
+  baselineMarkerPct: number | null;
+  tone: "safe" | "warn" | "danger";
+}
+
+function clampPct(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, value));
+}
+
+function resolveTone(
+  status: RiskStatusLevel,
+  isSoftPauseBinding: boolean,
+  overallStatus: RiskStatusLevel
+): "safe" | "warn" | "danger" {
+  if (status === "breached" || status === "danger") {
+    if (isSoftPauseBinding && overallStatus !== "breached" && overallStatus !== "danger") {
+      return "warn";
+    }
+    return isSoftPauseBinding ? "warn" : "danger";
+  }
+  if (status === "warning") return "warn";
+  return "safe";
+}
+
+/**
+ * Computes the binding-constraint & unified equity runway view model from RiskGuardCalculation.
+ * Always surfaces the tightest active loss limit as the primary actionable buffer.
+ */
+export function derivePropBufferViewModel(risk: RiskGuardCalculation): PropBufferViewModel {
+  const hasDailyLimit = (risk.daily.limitAmount ?? 0) > 0 && (risk.daily.limitPercent ?? 0) > 0;
+  const bindingSource: PropBufferBindingSource =
+    hasDailyLimit && risk.daily.bufferRemaining <= risk.maxDrawdown.bufferRemaining
+      ? "daily"
+      : "max";
+
+  const bindingMetric = bindingSource === "daily" ? risk.daily : risk.maxDrawdown;
+  const secondarySource: PropBufferBindingSource | null =
+    bindingSource === "daily" ? "max" : hasDailyLimit ? "daily" : null;
+  const secondaryMetric =
+    secondarySource === "max"
+      ? risk.maxDrawdown
+      : secondarySource === "daily"
+        ? risk.daily
+        : null;
+
+  const isSoftPauseBinding = bindingSource === "daily" && Boolean(risk.daily.isSoftPause);
+
+  const hasTarget = (risk.profitTarget.targetAmount ?? 0) > 0;
+  const targetProgressPct = clampPct(risk.profitTarget.progressPercent ?? 0);
+  const targetEquityFloor = risk.accountStartingCapital + (risk.profitTarget.targetAmount ?? 0);
+
+  let runwayPositionPct: number;
+  let baselineMarkerPct: number | null = null;
+
+  if (hasTarget) {
+    const floor = bindingMetric.breachThresholdLevel;
+    const span = Math.max(1, targetEquityFloor - floor);
+    runwayPositionPct = clampPct(((risk.currentEquity - floor) / span) * 100);
+    const rawBaseline = ((risk.accountStartingCapital - floor) / span) * 100;
+    if (
+      rawBaseline > 6 &&
+      rawBaseline < 94 &&
+      Math.abs(rawBaseline - runwayPositionPct) > 4
+    ) {
+      baselineMarkerPct = rawBaseline;
+    }
+  } else {
+    runwayPositionPct = clampPct(bindingMetric.bufferPercent ?? 100);
+  }
+
+  const tone = resolveTone(bindingMetric.status, isSoftPauseBinding, risk.overallStatus);
+
+  return {
+    hasDailyLimit,
+    bindingSource,
+    bindingMetric,
+    secondaryMetric,
+    secondarySource,
+    isSoftPauseBinding,
+    hasTarget,
+    targetProgressPct,
+    targetEquityFloor,
+    runwayPositionPct,
+    baselineMarkerPct,
+    tone,
+  };
+}
+
+function formatDrawdownLabel(risk: RiskGuardCalculation, isVi: boolean): string {
+  const ddType = risk.config.drawdownType || risk.selectedModel?.drawdownType || "static";
+  switch (ddType) {
+    case "trailing_eod":
+      return "Trailing EOD";
+    case "trailing_equity":
+      return "Trailing Equity";
+    case "trailing_closed_balance":
+      return isVi ? "Trailing Balance" : "Trailing Closed";
+    case "daily_pause":
+      return "Daily Pause";
+    default:
+      return "Static";
+  }
+}
+
+export interface PropBufferCellProps {
+  risk: RiskGuardCalculation;
+  isVi: boolean;
+  onOpenRules?: () => void;
+}
+
+export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps) {
+  const vm = derivePropBufferViewModel(risk);
+  const fmtUsd = (v: number, showSign = false) =>
+    formatCurrency(v, { showSign, currencySymbol: "$" });
+
+  const bindingTag =
+    vm.bindingSource === "daily"
+      ? vm.isSoftPauseBinding
+        ? isVi
+          ? "tạm dừng ngày"
+          : "daily pause"
+        : isVi
+          ? "ngày"
+          : "daily"
+      : "max";
+
+  const heroColorClass =
+    vm.tone === "danger"
+      ? "text-bear"
+      : vm.tone === "warn"
+        ? "text-warn"
+        : "text-foreground";
+
+  const runwayFillClass =
+    vm.tone === "danger"
+      ? "bg-bear"
+      : vm.tone === "warn"
+        ? "bg-warn"
+        : "bg-bull/85";
+
+  const markerRingClass =
+    vm.tone === "danger"
+      ? "bg-bear ring-card"
+      : vm.tone === "warn"
+        ? "bg-warn ring-card"
+        : "bg-foreground ring-card";
+
+  const remainingRText = `${Math.max(0, vm.bindingMetric.remainingInR).toFixed(1)}R`;
+  const ddTypeLabel = formatDrawdownLabel(risk, isVi);
+  const resetText = risk.resetInfo.countdownFormatted;
+
+  const ariaSummary = isVi
+    ? `Buffer khả dụng ${fmtUsd(vm.bindingMetric.bufferRemaining)} (${bindingTag}, ${remainingRText}), sàn ${fmtUsd(vm.bindingMetric.breachThresholdLevel)}; ${vm.secondaryMetric ? `${vm.secondarySource === "daily" ? "Daily" : "Max"} ${fmtUsd(vm.secondaryMetric.bufferRemaining)}; ` : ""}${vm.hasTarget ? `Target ${vm.targetProgressPct.toFixed(0)}% mục tiêu ${fmtUsd(vm.targetEquityFloor)}` : "Funded"}; reset ${resetText}`
+    : `Effective buffer ${fmtUsd(vm.bindingMetric.bufferRemaining)} (${bindingTag}, ${remainingRText}), floor ${fmtUsd(vm.bindingMetric.breachThresholdLevel)}; ${vm.secondaryMetric ? `${vm.secondarySource === "daily" ? "Daily" : "Max"} ${fmtUsd(vm.secondaryMetric.bufferRemaining)}; ` : ""}${vm.hasTarget ? `Target ${vm.targetProgressPct.toFixed(0)}% goal ${fmtUsd(vm.targetEquityFloor)}` : "Funded"}; reset ${resetText}`;
+
+  return (
+    <div className="bg-card/85 px-3.5 py-2.5 flex flex-col justify-between gap-1.5 min-w-0">
+      {/* Row 1: Header + visible reset countdown + Rules trigger */}
+      <div className="flex items-center justify-between gap-1.5 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            {isVi ? "Buffer quỹ" : "Prop Buffer"}
+          </span>
+          {vm.isSoftPauseBinding && (
+            <span className="hidden lg:inline px-1 py-0.2 rounded text-[9.5px] font-mono font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-tight shrink-0">
+              Soft
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <span
+            className="inline-flex items-center gap-1 text-[10.5px] font-mono text-muted-foreground tabular-nums whitespace-nowrap"
+            title={
+              isVi
+                ? `Reset ngày lúc ${risk.resetInfo.resetTimeFormatted}`
+                : `Daily reset at ${risk.resetInfo.resetTimeFormatted}`
+            }
+          >
+            <ClockIcon className="size-2.5 shrink-0 opacity-75" />
+            <span>{resetText}</span>
+          </span>
+          {onOpenRules && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={onOpenRules}
+              className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground hover:text-primary gap-1 shrink-0 cursor-pointer"
+              title={isVi ? "Xem chi tiết luật quỹ" : "View prop firm rules"}
+            >
+              <ShieldCheckIcon className="size-3" />
+              <span className="hidden sm:inline">{isVi ? "Luật quỹ" : "Rules"}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Row 2: Binding Constraint Hero + R-unit & secondary buffer */}
+      <div className="flex items-baseline justify-between gap-2 min-w-0">
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          <span
+            className={cn(
+              "font-mono text-[20px] sm:text-[24px] lg:text-[26px] font-bold tracking-tight leading-none tabular-nums truncate",
+              heroColorClass
+            )}
+          >
+            {fmtUsd(vm.bindingMetric.bufferRemaining)}
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
+            {bindingTag}
+          </span>
+        </div>
+
+        <div className="hidden sm:flex items-baseline gap-1.5 text-[11px] font-mono text-muted-foreground shrink-0 tabular-nums">
+          <span className="text-foreground/80 font-medium">{remainingRText}</span>
+          {vm.secondaryMetric && (
+            <span className="hidden xl:inline text-muted-foreground/85">
+              · {vm.secondarySource === "max" ? "Max" : "Daily"}{" "}
+              {fmtUsd(vm.secondaryMetric.bufferRemaining)}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Row 3: Unified Equity Runway (Floor -> Equity -> Target) + Tap/Click Popover */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={ariaSummary}
+            className="group w-full text-left flex flex-col gap-1.5 rounded-md -mx-1 px-1 py-0.5 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+          >
+            {/* Runway track */}
+            <div className="relative h-1.5 w-full rounded-full bg-foreground/[0.09]">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-[width,background-color] duration-300",
+                  runwayFillClass
+                )}
+                style={{ width: `${vm.runwayPositionPct}%` }}
+              />
+              {vm.baselineMarkerPct !== null && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 h-1.5 w-px bg-muted-foreground/45"
+                  style={{ left: `${vm.baselineMarkerPct}%` }}
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rounded-full ring-2 transition-[left] duration-300",
+                  markerRingClass
+                )}
+                style={{ left: `${vm.runwayPositionPct}%` }}
+              />
+            </div>
+
+            {/* Runway anchors: Nearest Breach Floor <-> Target / Funded */}
+            <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono leading-none text-muted-foreground tabular-nums">
+              <span className="truncate">
+                {isVi ? "Sàn" : "Fl"} {fmtUsd(vm.bindingMetric.breachThresholdLevel)}
+              </span>
+              <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:text-foreground transition-colors">
+                {vm.hasTarget ? (
+                  <>
+                    <span>
+                      {isVi ? "Mục tiêu" : "Target"} {vm.targetProgressPct.toFixed(0)}%
+                    </span>
+                    <span className="hidden xl:inline text-muted-foreground/80">
+                      · {fmtUsd(vm.targetEquityFloor)}
+                    </span>
+                  </>
+                ) : (
+                  <span>Funded · {vm.bindingMetric.bufferPercent.toFixed(0)}%</span>
+                )}
+                <InfoIcon className="size-2.5 opacity-60 group-hover:opacity-100" />
+              </span>
+            </div>
+          </button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          className="w-80 p-3 bg-popover text-popover-foreground border border-border/80 shadow-xl font-mono text-[11px] space-y-2.5"
+        >
+          {/* Model & Rule Header */}
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">
+            <span className="font-sans font-semibold text-xs text-foreground truncate">
+              {risk.config.presetName || risk.brandTheme.firmName}
+            </span>
+            <span className="px-1.5 py-0.5 rounded text-[10px] border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
+              {ddTypeLabel} · {risk.safetyScore}%
+            </span>
+          </div>
+
+          {/* Drawdown & Target Breakdown */}
+          <div className="space-y-1.5">
+            {vm.hasDailyLimit ? (
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded px-1.5 py-1",
+                  vm.bindingSource === "daily" && "bg-muted/40"
+                )}
+              >
+                <span className="text-muted-foreground">
+                  Daily ({risk.daily.limitPercent}%)
+                  {vm.bindingSource === "daily" ? " · *" : ""}
+                </span>
+                <span className="tabular-nums text-foreground">
+                  {fmtUsd(risk.daily.bufferRemaining)} ({risk.daily.remainingInR.toFixed(1)}R) ·{" "}
+                  {isVi ? "sàn" : "fl"} {fmtUsd(risk.daily.breachThresholdLevel)}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2 px-1.5 py-1 text-muted-foreground">
+                <span>Daily</span>
+                <span>{isVi ? "Không giới hạn ngày" : "No daily limit"}</span>
+              </div>
+            )}
+
+            <div
+              className={cn(
+                "flex items-center justify-between gap-2 rounded px-1.5 py-1",
+                vm.bindingSource === "max" && "bg-muted/40"
+              )}
+            >
+              <span className="text-muted-foreground">
+                Max DD ({risk.maxDrawdown.limitPercent}%)
+                {vm.bindingSource === "max" ? " · *" : ""}
+              </span>
+              <span className="tabular-nums text-foreground">
+                {fmtUsd(risk.maxDrawdown.bufferRemaining)} ({risk.maxDrawdown.remainingInR.toFixed(1)}R) ·{" "}
+                {isVi ? "sàn" : "fl"} {fmtUsd(risk.maxDrawdown.breachThresholdLevel)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 px-1.5 py-1">
+              <span className="text-muted-foreground">
+                {vm.hasTarget
+                  ? `Target (${risk.profitTarget.targetPercent.toFixed(0)}%)`
+                  : "Funded"}
+              </span>
+              <span className="tabular-nums text-foreground">
+                {vm.hasTarget
+                  ? `${vm.targetProgressPct.toFixed(0)}% · ${fmtUsd(vm.targetEquityFloor)} (${isVi ? "còn" : "left"} ${fmtUsd(risk.profitTarget.remainingAmount)})`
+                  : isVi
+                    ? "Không áp target"
+                    : "No target"}
+              </span>
+            </div>
+          </div>
+
+          {vm.isSoftPauseBinding && (
+            <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-[10.5px] font-sans text-warn leading-snug">
+              {isVi ? risk.daily.softPauseExplanationVi : risk.daily.softPauseExplanationEn}
+            </div>
+          )}
+
+          {/* Trading Days & Reset Footer */}
+          <div className="pt-1.5 border-t border-border/50 flex items-center justify-between gap-2 text-muted-foreground">
+            <span>
+              {risk.tradingDays.minRequiredDays > 0
+                ? `${isVi ? "Ngày gd" : "Days"}: ${risk.tradingDays.currentDays}/${risk.tradingDays.minRequiredDays}`
+                : isVi
+                  ? "Reset ngày"
+                  : "Daily reset"}
+            </span>
+            <span className="tabular-nums text-foreground">
+              {resetText} ({risk.resetInfo.resetTimeFormatted})
+            </span>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}

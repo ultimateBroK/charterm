@@ -37,7 +37,7 @@ const RADAR_PAIRS_CONFIG = {
 } satisfies ChartConfig;
 
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border/40 rounded-2xl p-5 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-border/80 relative overflow-hidden";
+  "glass-surface backdrop-blur-xl border border-border rounded-2xl p-5 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
 
 function renderRadarDot(
   dotProps: any,
@@ -272,13 +272,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
           {showWeekdayStats && (
             <div className="grid grid-cols-2 gap-2 pt-3 border-t glass-hairline relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
               <div className="glass-inset p-2 rounded-xl text-center">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.weekday.bestDay ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-bull">
                       {data.radars.weekday.bestDay} {(data.radars.weekday.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.weekday.bestPercent ?? 0).toFixed(2)}%
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
                       {data.radars.weekday.bestTrades} trades
                     </div>
                   </div>
@@ -287,13 +287,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                 )}
               </div>
               <div className="glass-inset p-2 rounded-xl text-center">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.weekday.worstDay ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-bear">
                       {data.radars.weekday.worstDay} {(data.radars.weekday.worstPercent ?? 0).toFixed(2)}%
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
                       {data.radars.weekday.worstTrades} trades
                     </div>
                   </div>
@@ -477,13 +477,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
           {showSessionStats && (
             <div className="grid grid-cols-2 gap-2 pt-3 border-t glass-hairline relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
               <div className="glass-inset p-2 rounded-xl text-center">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.session.bestSession ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-bull">
                       {data.radars.session.bestSession} {(data.radars.session.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.session.bestPercent ?? 0).toFixed(2)}%
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
                       {data.radars.session.bestTrades} trades
                     </div>
                   </div>
@@ -492,13 +492,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                 )}
               </div>
               <div className="glass-inset p-2 rounded-xl text-center">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.session.worstSession ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-bear">
                       {data.radars.session.worstSession} {(data.radars.session.worstPercent ?? 0).toFixed(2)}%
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
                       {data.radars.session.worstTrades} trades
                     </div>
                   </div>
@@ -681,13 +681,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
           {showPairsStats && (
             <div className="grid grid-cols-2 gap-2 pt-3 border-t glass-hairline relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
               <div className="glass-inset p-2 rounded-xl text-center">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.pairs.bestPair ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-bull">
                       {data.radars.pairs.bestPair} {(data.radars.pairs.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.pairs.bestPercent ?? 0).toFixed(2)}%
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
                       {data.radars.pairs.bestTrades} trades
                     </div>
                   </div>
@@ -696,13 +696,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                 )}
               </div>
               <div className="glass-inset p-2 rounded-xl text-center">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.pairs.worstPair ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-bear">
                       {data.radars.pairs.worstPair} {(data.radars.pairs.worstPercent ?? 0) > 0 ? "+" : ""}{(data.radars.pairs.worstPercent ?? 0).toFixed(2)}%
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
                       {data.radars.pairs.worstTrades} trades
                     </div>
                   </div>

@@ -79,10 +79,18 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
             </span>
           </Kpi.Actions>
         </Kpi.Header>
-        <Kpi.Content>
+        <Kpi.Content className="flex-col items-start gap-0.5">
           <Kpi.Value className="text-lg sm:text-2xl">
             <RollingNumber value={equity} format={usd} />
           </Kpi.Value>
+          {account.name && (
+            <span
+              className="max-w-full truncate text-[11px] font-medium text-muted-foreground"
+              title={account.name}
+            >
+              {account.name}
+            </span>
+          )}
         </Kpi.Content>
         <Kpi.Footer className="flex-wrap justify-between gap-x-2 border-t border-border pt-1.5 text-[11px]">
           <span className="truncate">{account.login ? `#${account.login}` : "MT5"}</span>
@@ -146,7 +154,13 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
           </Kpi.Icon>
           <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.freeMargin}</Kpi.Title>
           <Kpi.Actions>
-            <span className="font-mono text-[11px] font-semibold text-info">{freeMarginPercent.toFixed(1)}%</span>
+            <span className="font-sans tabular-nums text-[11px] font-semibold text-info">
+              <RollingNumber
+                value={freeMarginPercent}
+                format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                suffix="%"
+              />
+            </span>
           </Kpi.Actions>
         </Kpi.Header>
         <Kpi.Content>
@@ -163,7 +177,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
         <Kpi.Progress value={freeMarginPercent} color="info" />
       </Kpi>
 
-      <Kpi surface className={cn(shell, isMarginSafe && "border-bull/30", isMarginWarning && "border-warn/30", isMarginDanger && "border-bear/30")}>
+      <Kpi surface className={cn(shell, isMarginSafe && "border-bull/40", isMarginWarning && "border-warn/40", isMarginDanger && "border-bear/40")}>
         <Kpi.Header>
           <Kpi.Icon tone={marginTone} className="size-6 rounded-md">
             {isMarginSafe ? <ShieldCheckIcon /> : <AlertTriangleIcon />}

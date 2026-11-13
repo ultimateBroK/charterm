@@ -409,7 +409,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       iconTone="info"
       title={m.tgHeaderTitle}
       badge={
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 glass-chip shrink-0">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 glass-chip shrink-0">
           100% Read-Only Safe
         </span>
       }
@@ -437,7 +437,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             onChange={(e) => updateConfig("botToken", e.target.value)}
             className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-info font-mono"
           />
-          <p className="text-[10px] text-muted-foreground mt-1">
+          <p className="text-[11px] text-muted-foreground mt-1">
             {m.tgBotTokenHint}
           </p>
         </div>
@@ -448,7 +448,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               <SendIcon className="size-3.5 text-muted-foreground" />
               <span>{m.tgChatIdsLabel}</span>
             </label>
-            <span className="text-[10px] text-muted-foreground font-mono">
+            <span className="text-[11px] text-muted-foreground font-mono">
               {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh đang bật" : "active channels"}
             </span>
           </div>
@@ -511,7 +511,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           <div className="flex items-center gap-2">
             <FlaskConicalIcon className="size-4 text-primary" />
             <span className="text-xs font-bold text-foreground">{m.tgTestSectionTitle}</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20">
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20">
               Test Mode
             </span>
           </div>
@@ -561,7 +561,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           <div className="flex items-center gap-2">
             <SendHorizonalIcon className="size-4 text-info" />
             <span className="text-xs font-bold text-foreground">{m.tgManualPushSectionTitle}</span>
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-info/15 text-info font-bold uppercase border border-info/20 flex items-center gap-1.5">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-info/15 text-info font-bold uppercase border border-info/20 flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-bull animate-pulse" />
               {isVi ? "Dữ liệu thực tế MT5" : "Real MT5 Data"}
             </span>
@@ -624,7 +624,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             <span className="text-xs font-bold text-foreground">
               {isVi ? "Hệ Thống Bắn Tín Hiệu Tự Động (Auto-Signal Dispatcher)" : "Auto-Signal Dispatcher Engine"}
             </span>
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 flex items-center gap-1.5">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-bull animate-ping" />
               {isVi ? "Xu hướng ngắn hạn & Confluence Score" : "Short-term & Confluence"}
             </span>
@@ -665,7 +665,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               <TrendingUpIcon className="size-3.5 text-bull" />
               {isVi ? "Các cặp giao dịch được quét tín hiệu:" : "Monitored Trading Pairs:"}
             </span>
-            <span className="text-[10px] font-mono text-muted-foreground">
+            <span className="text-[11px] font-mono text-muted-foreground">
               {(config.autoSignalPairs || []).length} {isVi ? "cặp chọn" : "selected"}
             </span>
           </label>
@@ -788,7 +788,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                     <span className="text-muted-foreground">({res.timeframe})</span>
                     <span
                       className={cn(
-                        "px-1.5 py-0.2 rounded text-[10px] font-bold uppercase",
+                        "px-1.5 py-0.2 rounded text-[11px] font-bold uppercase",
                         res.stance === "buy" ? "bg-bull/20 text-bull" : res.stance === "sell" ? "bg-bear/20 text-bear" : "bg-muted text-muted-foreground"
                       )}
                     >

@@ -1,0 +1,183 @@
+import { describe, expect, it } from "bun:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { AccountSpine } from "./account-spine";
+import { derivePropBufferViewModel } from "./prop-buffer-cell";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import { calculateRiskGuard } from "@/lib/mt5/risk-calc";
+import { analyzeBehavioralBiases } from "@/lib/desk/behavioral-bias-engine";
+import { formatCurrency } from "@/lib/mt5/format";
+
+const flatAccount: Mt5AccountSummary = {
+  login: 88492015,
+  name: "Charterm Option B Test",
+  broker: "Goat Funded Trader",
+  server: "GFT-Demo",
+  balance: 10450.42,
+  equity: 10450.42,
+  margin: 0,
+  freeMargin: 10450.42,
+  marginLevel: 9999.9,
+  floatingProfit: 0,
+  currency: "USD",
+  leverage: 100,
+  isLive: false,
+  initialBalance: 10000,
+  lastUpdated: new Date().toISOString(),
+};
+
+describe("AccountSpine Component", () => {
+  it("handles flat positions, zero margin, equal balance/equity without duplication, and demo badge", () => {
+    const risk = calculateRiskGuard(flatAccount, [], []);
+    const biasReport = analyzeBehavioralBiases([], {});
+
+    const rawHtml = renderToString(
+      <AccountSpine
+        account={flatAccount}
+        positions={[]}
+        history={[]}
+        risk={risk}
+        biasReport={biasReport}
+        source="demo"
+        isLiveConnected={false}
+        onOpenRules={() => {}}
+      />
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    // Must show flat state instead of emphasizing 0 floating
+    expect(html).toContain("phẳng");
+    // Must omit fake 9,999% margin level when margin === 0
+    expect(html).not.toContain("9,999");
+    expect(html).not.toContain("Margin");
+    // Must not duplicate $10,450.42 when balance === equity === freeMargin
+    const eqMatches = html.match(/\$10,450\.42/g) ?? [];
+    expect(eqMatches.length).toBe(1);
+    expect(html).toContain("Bal = Equity");
+    // Demo watermark badge visible when demo
+    expect(html).toContain("DEMO");
+    // Prop Buffer surfaces binding constraint (Daily < Max), visible reset countdown, floor & Target runway
+    expect(html).toContain(formatCurrency(risk.daily.bufferRemaining));
+    expect(html).toContain("ngày");
+    expect(html).toContain(formatCurrency(risk.maxDrawdown.bufferRemaining));
+    expect(html).toContain(formatCurrency(risk.daily.breachThresholdLevel));
+    expect(html).toContain("Mục tiêu");
+    expect(html).toContain(risk.resetInfo.countdownFormatted);
+    expect(html).toContain("Luật quỹ");
+  });
+
+  it("switches binding constraint to Max DD when overall drawdown is tighter than daily limit", () => {
+    const deepDdAccount: Mt5AccountSummary = {
+      ...flatAccount,
+      balance: 9150,
+      equity: 9150,
+      freeMargin: 9150,
+    };
+    const risk = calculateRiskGuard(deepDdAccount, [], [], {
+      firm: "ftmo",
+      modelId: "ftmo_2step_normal",
+      phase: "phase1",
+      initialBalance: 10000,
+    });
+    const vm = derivePropBufferViewModel(risk);
+
+    expect(vm.bindingSource).toBe("max");
+    expect(vm.bindingMetric.bufferRemaining).toBeCloseTo(150, 2);
+    expect(vm.tone).toBe("danger");
+
+    const rawHtml = renderToString(
+      <AccountSpine
+        account={deepDdAccount}
+        positions={[]}
+        history={[]}
+        risk={risk}
+        biasReport={analyzeBehavioralBiases([], {})}
+        source="mt5-live"
+        isLiveConnected={true}
+      />
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+    expect(html).toContain("$150.00");
+    expect(html).toContain(">max<");
+    expect(html).toContain("$9,000.00");
+  });
+
+  it("renders Funded state cleanly without profit target and uses soft-pause warning tone", () => {
+    const riskFunded = calculateRiskGuard(flatAccount, [], [], {
+      firm: "e8",
+      modelId: "e8_signature",
+      phase: "funded",
+      initialBalance: 10000,
+    });
+    const vm = derivePropBufferViewModel(riskFunded);
+
+    expect(vm.hasTarget).toBe(false);
+    expect(vm.isSoftPauseBinding).toBe(true);
+
+    const rawHtml = renderToString(
+      <AccountSpine
+        account={flatAccount}
+        positions={[]}
+        history={[]}
+        risk={riskFunded}
+        biasReport={analyzeBehavioralBiases([], {})}
+        source="mt5-live"
+        isLiveConnected={true}
+      />
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+    expect(html).toContain("Funded ·");
+    expect(html).toContain(">Soft<");
+    expect(html).toContain("tạm dừng ngày");
+  });
+
+  it("shows live equity delta, floating P&L, and margin level when positions are open", () => {
+    const liveAccount: Mt5AccountSummary = {
+      ...flatAccount,
+      login: 123456,
+      isLive: true,
+      equity: 10625.5,
+      freeMargin: 9800.0,
+      margin: 825.5,
+      marginLevel: 1287.15,
+      floatingProfit: 175.08,
+    };
+    const risk = calculateRiskGuard(liveAccount, [], []);
+    const biasReport = analyzeBehavioralBiases([], {});
+
+    const rawHtml = renderToString(
+      <AccountSpine
+        account={liveAccount}
+        positions={[
+          {
+            ticket: 1001,
+            symbol: "XAUUSD",
+            type: "BUY",
+            volume: 0.2,
+            openPrice: 2710.5,
+            currentPrice: 2719.25,
+            sl: 2700,
+            tp: 2735,
+            profit: 175.08,
+            swap: 0,
+            commission: 0,
+            openTime: new Date().toISOString(),
+          },
+        ]}
+        history={[]}
+        risk={risk}
+        biasReport={biasReport}
+        source="mt5-live"
+        isLiveConnected={true}
+      />
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).not.toContain("DEMO");
+    expect(html).toContain("$10,625.50");
+    expect(html).toContain("Bal $10,450.42");
+    expect(html).toContain("+$175.08");
+    expect(html).toContain("1 vị thế");
+    expect(html).not.toContain("phẳng");
+  });
+});

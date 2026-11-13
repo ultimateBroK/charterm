@@ -252,7 +252,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         {/* Controls */}
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           {/* Mode Switcher */}
-          <div className="flex items-center bg-muted/30 p-1 rounded-xl border border-border/40 text-xs font-medium">
+          <div className="flex items-center bg-muted/30 p-1 rounded-xl border border-border/80 text-xs font-medium">
             <button
               type="button"
               onClick={() => setMode("pnl")}
@@ -278,7 +278,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="p-2 rounded-xl border border-border/40 bg-card/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            className="p-2 rounded-xl border border-border/80 bg-card/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             title={isExpanded ? (isVi ? "Thu nhỏ" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}
           >
             {isExpanded ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
@@ -289,7 +289,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
       {/* 4 Synchronized Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: Net PnL */}
-        <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex flex-col justify-between">
+        <div className="rounded-xl border border-border/80 bg-muted/20 p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "LỢI NHUẬN RÒNG" : "NET PNL"}
@@ -309,7 +309,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         </div>
 
         {/* Card 2: Peak Profit */}
-        <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex flex-col justify-between">
+        <div className="rounded-xl border border-border/80 bg-muted/20 p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "ĐỈNH LỢI NHUẬN" : "PEAK PROFIT"}
@@ -325,7 +325,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         </div>
 
         {/* Card 3: Lowest Point */}
-        <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex flex-col justify-between">
+        <div className="rounded-xl border border-border/80 bg-muted/20 p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "ĐÁY THẤP NHẤT" : "LOWEST POINT"}
@@ -341,7 +341,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         </div>
 
         {/* Card 4: Max Drawdown */}
-        <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex flex-col justify-between">
+        <div className="rounded-xl border border-border/80 bg-muted/20 p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "SỤT GIẢM TỐI ĐA" : "MAX DRAWDOWN"}

@@ -117,7 +117,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       {/* Top row: 8 KPI bento cards */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {/* Card 1: Best Month */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
@@ -160,7 +160,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 2: Worst Month */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bear/15 text-bear flex items-center justify-center shrink-0">
@@ -203,7 +203,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 3: Best Week */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
@@ -246,7 +246,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 4: Worst Week */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bear/15 text-bear flex items-center justify-center shrink-0">
@@ -289,7 +289,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 5: Win Streak */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
@@ -317,7 +317,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 6: Loss Streak */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
@@ -345,7 +345,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 7: Profitable Days */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
@@ -375,7 +375,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 8: Avg Trades/Day */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
@@ -406,9 +406,9 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       </div>
 
       {/* Main calendar container */}
-      <div className="glass-surface border border-border/40 relative overflow-hidden rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="glass-surface border border-border relative overflow-hidden rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         {/* Calendar Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 pb-3">
           <div className="flex items-center gap-2.5">
             <button
               onClick={handlePrevMonth}
@@ -493,7 +493,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
               >
                 {formatPnl(w.netPnl, w.pnlPercent)}
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground/80 select-none">
+              <span className="text-[11px] font-mono text-muted-foreground/80 select-none">
                 {w.tradesCount} Trades
               </span>
             </div>
@@ -572,7 +572,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                           {formatPnl(day.netPnl, day.pnlPercent)}
                         </div>
                         <div className={cn(
-                          "text-[10px] sm:text-[11px] font-mono font-medium",
+                          "text-[11px] font-mono font-medium",
                           isLoss ? "text-bear/80" : isWin ? "text-bull/80" : "text-muted-foreground"
                         )}>
                           {day.tradesCount} {day.tradesCount === 1 ? "Trade" : "Trades"}
@@ -588,9 +588,9 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
           </div>
 
           {/* Right: Cohesive Distribution & 2x2 Stats Panel */}
-          <div className="lg:col-span-4 xl:col-span-3 bg-white/[0.015] border border-white/[0.06] rounded-2xl p-4 flex flex-col justify-between space-y-4">
+          <div className="lg:col-span-4 xl:col-span-3 bg-card/60 border border-border rounded-2xl p-4 flex flex-col justify-between space-y-4">
             {/* Top: Section Header */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+            <div className="flex items-center justify-between border-b border-border/75 pb-2">
               <div className="flex items-center gap-2">
                 <PieChartIcon className="size-4 text-primary" />
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -677,29 +677,29 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             </div>
 
             {/* Bottom: 2x2 Bento Stats Summary Grid */}
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
-              <div className="p-2.5 sm:p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col justify-between">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/75">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
                 <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">Trading Days</span>
                 <span className="text-lg sm:text-xl font-black font-mono text-foreground mt-0.5">
                   {monthData.tradingDays}
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
                 <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">Win Rate</span>
                 <span className="text-lg sm:text-xl font-black font-mono text-foreground mt-0.5">
                   {monthData.dayWinRate.toFixed(1)}%
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
                 <span className="text-[11px] text-bull font-bold uppercase tracking-wider">Winning Days</span>
                 <span className="text-lg sm:text-xl font-black font-mono text-bull mt-0.5">
                   {monthData.winningDays}
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
                 <span className="text-[11px] text-bear font-bold uppercase tracking-wider">Losing Days</span>
                 <span className="text-lg sm:text-xl font-black font-mono text-bear mt-0.5">
                   {monthData.losingDays}
@@ -729,7 +729,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
               {/* Institutional 3-metric KPI Banner */}
               <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-muted/30 border border-border/40">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Net P&L</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Net P&L</span>
                   <span
                     className={cn(
                       "text-sm sm:text-base font-black font-mono tabular-nums",
@@ -744,13 +744,13 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                   </span>
                 </div>
                 <div className="flex flex-col border-x border-white/10 px-2.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Trades</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Trades</span>
                   <span className="text-sm sm:text-base font-black font-mono text-foreground tabular-nums">
                     {inspectedDay.tradesCount}
                   </span>
                 </div>
                 <div className="flex flex-col pl-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Result</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Result</span>
                   <span className={cn(
                     "text-sm sm:text-base font-black font-mono tabular-nums",
                     inspectedDay.winsCount > inspectedDay.lossesCount ? "text-bull" : inspectedDay.lossesCount > 0 ? "text-bear" : "text-foreground"
@@ -786,7 +786,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider shrink-0",
+                            "px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider shrink-0",
                             trade.type === "BUY"
                               ? "bg-bull/20 text-bull border border-bull/30"
                               : "bg-bear/20 text-bear border border-bear/30"
@@ -812,19 +812,19 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                     {/* Row 2: Price Execution Grid & Ticket (Never wraps awkwardly) */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-lg bg-muted/30 border border-border/30 text-xs font-mono">
                       <div className="min-w-0">
-                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider block">Open</span>
+                        <span className="text-[11px] text-muted-foreground/70 uppercase tracking-wider block">Open</span>
                         <span className="font-semibold text-foreground/90 tabular-nums truncate block">
                           {fmtPrice(trade.openPrice)}
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider block">Close</span>
+                        <span className="text-[11px] text-muted-foreground/70 uppercase tracking-wider block">Close</span>
                         <span className="font-semibold text-foreground/90 tabular-nums truncate block">
                           {fmtPrice(trade.closePrice)}
                         </span>
                       </div>
                       <div className="col-span-2 sm:col-span-1 text-left sm:text-right min-w-0">
-                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider block">Ticket</span>
+                        <span className="text-[11px] text-muted-foreground/70 uppercase tracking-wider block">Ticket</span>
                         <span className="text-muted-foreground/90 font-semibold tabular-nums">
                           #{trade.ticket}
                         </span>

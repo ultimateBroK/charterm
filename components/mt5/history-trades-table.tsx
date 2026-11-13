@@ -32,6 +32,8 @@ type HistoryTradesTableProps = {
   onSelectSymbol?: (symbol: string) => void;
   searchTerm?: string;
   hideToolbar?: boolean;
+  hideGrowthChart?: boolean;
+  compact?: boolean;
 };
 
 type SortableHistoryField = keyof Mt5HistoryTrade;
@@ -44,6 +46,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   onSelectSymbol,
   searchTerm: externalSearchTerm,
   hideToolbar = false,
+  hideGrowthChart = false,
+  compact = false,
 }: HistoryTradesTableProps) {
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
@@ -53,7 +57,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const effectiveSearchTerm = externalSearchTerm !== undefined ? externalSearchTerm : internalSearchTerm;
   const [sortField, setSortField] = useState<SortableHistoryField>("closeTime");
   const [sortAsc, setSortAsc] = useState(false);
-  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [viewMode, setViewMode] = useState<"cards" | "table">(compact ? "table" : "cards");
 
   const filteredHistory = useMemo(() => {
     const term = effectiveSearchTerm.toLowerCase();
@@ -418,16 +422,24 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
 
   return (
     <div className={cn("space-y-3", className)}>
-      <AccountGrowthChart history={history} account={account} />
+      {!hideGrowthChart && !compact && <AccountGrowthChart history={history} account={account} />}
 
-      <div className="glass-surface p-3 sm:p-4 rounded-2xl shadow-xs space-y-3 transition-all duration-300">
+      <div
+        className={cn(
+          "space-y-3 transition-all duration-300",
+          compact
+            ? "bg-card/80 border border-border rounded-xl p-3 sm:p-3.5"
+            : "glass-surface border border-border p-3 sm:p-4 rounded-2xl shadow-xs"
+        )}
+      >
+        {!compact && (
         <div className="grid grid-cols-3 gap-2">
           <div className="glass-inset p-2.5 rounded-xl flex items-center gap-2.5">
             <div className="hidden sm:flex glass-chip rounded-xl p-2 text-primary shrink-0">
               <HistoryIcon className="size-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 {m.totalTrades}
               </div>
               <div className="text-sm sm:text-base font-bold text-foreground truncate">
@@ -441,7 +453,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               <AwardIcon className="size-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 {m.winRate}
               </div>
               <div className="text-sm sm:text-base font-bold text-bull">{winRate.toFixed(1)}%</div>
@@ -453,7 +465,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               <PnlDisplay value={totalProfit} showIcon size="sm" />
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 {m.totalRealizedPnl}
               </div>
               <div className="truncate">
@@ -462,8 +474,9 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </div>
           </div>
         </div>
+        )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-2 border-t glass-hairline">
+        <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", !compact && "pt-2 border-t glass-hairline")}>
           <div className="flex items-center gap-3">
             <h3 className="text-base font-bold text-foreground">
               {m.tabHistory}
@@ -528,9 +541,9 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 return (
                   <div
                     key={`card-trade-${h.ticket}-${idx}`}
-                    className="group relative overflow-hidden rounded-xl border border-border/40 bg-card/50 backdrop-blur-md p-4 space-y-3.5 hover:border-primary/40 hover:bg-card/70 transition-all duration-200 shadow-xs"
+                    className="group relative overflow-hidden rounded-xl border border-border bg-card/50 backdrop-blur-md p-4 space-y-3.5 hover:border-primary/45 hover:bg-card/70 transition-all duration-200 shadow-xs"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-border/30">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-border/75">
                       <div className="flex items-center gap-2 flex-wrap">
                         <DirectionBadge type={h.type} size="sm" />
 
@@ -538,7 +551,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                           {h.symbol}
                         </span>
 
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/30 border border-border/40 font-mono text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/30 border border-border/80 font-mono text-xs text-muted-foreground">
                           <HashIcon className="size-3 text-muted-foreground" />
                           {h.ticket}
                         </span>
@@ -547,15 +560,15 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-border/40 bg-card/60 font-mono">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-border/80 bg-card/60 font-mono">
                           <PnlDisplay value={netPnl} percent={tradePct} showIcon size="sm" />
                         </div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-                      <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <div className="rounded-lg border border-border/75 bg-muted/20 p-2.5 flex flex-col justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                           {isVi ? "Giá Vào ➔ Giá Đóng" : "Open ➔ Close Price"}
                         </span>
                         <div className="mt-1 font-mono text-xs font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
@@ -565,8 +578,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                         </div>
                       </div>
 
-                      <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      <div className="rounded-lg border border-border/75 bg-muted/20 p-2.5 flex flex-col justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                           <ClockIcon className="size-3 text-info" />
                           {isVi ? "Thời Gian Giữ Lệnh" : "Holding Duration"}
                         </span>
@@ -575,8 +588,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                         </div>
                       </div>
 
-                      <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      <div className="rounded-lg border border-border/75 bg-muted/20 p-2.5 flex flex-col justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                           <CalendarIcon className="size-3 text-muted-foreground" />
                           {isVi ? "Thời Gian Vào Lệnh" : "Opened At"}
                         </span>
@@ -585,8 +598,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                         </div>
                       </div>
 
-                      <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      <div className="rounded-lg border border-border/75 bg-muted/20 p-2.5 flex flex-col justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                           <CalendarIcon className="size-3 text-muted-foreground" />
                           {isVi ? "Thời Gian Chốt Lệnh" : "Closed At"}
                         </span>

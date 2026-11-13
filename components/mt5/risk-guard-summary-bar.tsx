@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { RiskGuardCard } from "./risk-guard-card";
 
 interface RiskGuardSummaryBarProps {
@@ -55,8 +56,8 @@ export function RiskGuardSummaryBar({
         };
       case "warning":
         return {
-          pill: "bg-amber-500/15 text-amber-500 border-amber-500/30",
-          bar: "bg-amber-500",
+          pill: "bg-warn/15 text-warn border-warn/30",
+          bar: "bg-warn",
           label: isVi ? "Cảnh Báo" : "Warning",
         };
       case "danger":
@@ -88,7 +89,7 @@ export function RiskGuardSummaryBar({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <div className="glass-surface border border-border/40 rounded-2xl p-2.5 sm:p-3 shadow-xs transition-all hover:glass-accent-ring">
+      <div className="glass-surface border border-border rounded-2xl p-2.5 sm:p-3 shadow-xs transition-all hover:glass-accent-ring">
         <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5">
           {/* 1. Prop Model Badge & Safety Status */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -99,7 +100,7 @@ export function RiskGuardSummaryBar({
                   ? "bg-bull/10 text-bull border-bull/25"
                   : risk.overallStatus === "breached"
                   ? "bg-bear/10 text-bear border-bear/25"
-                  : "bg-amber-500/10 text-amber-500 border-amber-500/25"
+                  : "bg-warn/10 text-warn border-warn/25"
               )}
             >
               {risk.overallStatus === "safe" ? (
@@ -118,17 +119,17 @@ export function RiskGuardSummaryBar({
                 </span>
                 <span
                   className={cn(
-                    "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border font-mono",
+                    "px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border font-mono",
                     overallStatus.pill
                   )}
                 >
                   {overallStatus.label}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 font-mono">
+              <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 font-sans">
                 <span>{isVi ? "Điểm an toàn:" : "Safety score:"}</span>
-                <span className="font-bold text-foreground tabular-nums">
-                  {Math.round(risk.safetyScore)}%
+                <span className="font-semibold text-foreground tabular-nums">
+                  <NumberFlow value={Math.round(risk.safetyScore)} suffix="%" />
                 </span>
                 <span className="text-muted-foreground/60">·</span>
                 <span>{risk.selectedModel?.drawdownTypeNameVi || risk.config.drawdownType || "Trailing"}</span>
@@ -146,7 +147,7 @@ export function RiskGuardSummaryBar({
                 </span>
                 <span className="font-mono text-xs tabular-nums text-foreground font-semibold">
                   {risk.daily.todayPnl < 0 ? `-${formatCurrency(Math.abs(risk.daily.todayPnl))}` : "+$0"}
-                  <span className="text-muted-foreground font-normal text-[10px]"> / {formatCurrency(risk.daily.limitAmount)}</span>
+                  <span className="text-muted-foreground font-normal text-[11px]"> / {formatCurrency(risk.daily.limitAmount)}</span>
                 </span>
               </div>
               <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
@@ -155,7 +156,7 @@ export function RiskGuardSummaryBar({
                   style={{ width: `${dailyUsedPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1">
+              <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground mt-1">
                 <span>{isVi ? "Buffer còn:" : "Buffer:"} <strong className="text-foreground">{formatCurrency(risk.daily.bufferRemaining)}</strong></span>
                 <span>{dailyUsedPercent.toFixed(0)}% {isVi ? "chạm" : "used"}</span>
               </div>
@@ -169,7 +170,7 @@ export function RiskGuardSummaryBar({
                 </span>
                 <span className="font-mono text-xs tabular-nums text-foreground font-semibold">
                   {formatCurrency(risk.maxDrawdown.limitAmount - risk.maxDrawdown.bufferRemaining)}
-                  <span className="text-muted-foreground font-normal text-[10px]"> / {formatCurrency(risk.maxDrawdown.limitAmount)}</span>
+                  <span className="text-muted-foreground font-normal text-[11px]"> / {formatCurrency(risk.maxDrawdown.limitAmount)}</span>
                 </span>
               </div>
               <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
@@ -178,7 +179,7 @@ export function RiskGuardSummaryBar({
                   style={{ width: `${maxDdUsedPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1">
+              <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground mt-1">
                 <span>{isVi ? "Khoảng cách:" : "Distance:"} <strong className="text-foreground">{formatCurrency(risk.maxDrawdown.bufferRemaining)}</strong></span>
                 <span>{maxDdUsedPercent.toFixed(0)}% {isVi ? "chạm" : "used"}</span>
               </div>
@@ -206,14 +207,22 @@ export function RiskGuardSummaryBar({
                   style={{ width: `${hasTarget ? targetProgress : 100}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-1">
+              <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground mt-1">
                 <span>
                   {hasTarget
                     ? (isVi ? `Còn thiếu: ${formatCurrency(risk.profitTarget.remainingAmount)}` : `Remaining: ${formatCurrency(risk.profitTarget.remainingAmount)}`)
                     : (isVi ? "Không giới hạn ngày" : "No day limit")}
                 </span>
-                <span className="font-bold text-foreground">
-                  {hasTarget ? `${targetProgress.toFixed(1)}%` : "100%"}
+                <span className="font-bold text-foreground font-sans tabular-nums">
+                  {hasTarget ? (
+                    <NumberFlow
+                      value={targetProgress}
+                      format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                      suffix="%"
+                    />
+                  ) : (
+                    "100%"
+                  )}
                 </span>
               </div>
             </div>
@@ -239,7 +248,7 @@ export function RiskGuardSummaryBar({
                 variant="outline"
                 size="sm"
                 onClick={onNavigateToRules}
-                className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 bg-background/60 hover:bg-accent/60 border-border/40 hover:glass-accent-ring text-foreground cursor-pointer shadow-2xs group"
+                className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 bg-background/60 hover:bg-accent/60 border-border/80 hover:glass-accent-ring text-foreground cursor-pointer shadow-2xs group"
               >
                 <span>{isVi ? "Chi tiết luật quỹ & Drawdown" : "Rules & Risk Details"}</span>
                 <ArrowRightIcon className="size-3 text-primary transition-transform group-hover:translate-x-0.5" />

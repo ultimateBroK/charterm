@@ -203,7 +203,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               <span className="text-[11px] text-foreground/90">{openTimeStr}</span>
               {durationStr ? (
                 <span
-                  className="text-[9.5px] text-muted-foreground/80 font-mono tracking-tight"
+                  className="text-[11px] text-muted-foreground/80 font-mono tracking-tight"
                   title={
                     locale === "vi"
                       ? `Đã giữ lệnh ${durationStr}`
@@ -321,7 +321,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   }
 
   return (
-    <div className={cn("glass-surface rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300", className)}>
+    <div className={cn("glass-surface border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300", className)}>
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b glass-hairline">
         <div className="flex items-center gap-2.5">
           <div className="glass-chip rounded-xl p-1.5 sm:p-2 text-primary">
@@ -350,7 +350,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             />
           </div>
 
-          <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/40 shrink-0">
+          <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/80 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
             <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
           </div>

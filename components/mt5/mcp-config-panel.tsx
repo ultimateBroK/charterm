@@ -129,7 +129,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
       iconTone="primary"
       title={m.mcpTitle}
       badge={
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20 glass-chip shrink-0">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20 glass-chip shrink-0">
           {m.mcpNativeBadge}
         </span>
       }
@@ -146,7 +146,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
             <RadioIcon className="size-3.5 text-primary animate-pulse" />
             {isVi ? "Tự phát hiện cổng MT5 MCP (Auto-Detected Ports):" : "Auto-Detected MT5 MCP Ports:"}
           </span>
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-[11px] text-muted-foreground font-mono">
             Candidate range: 22345 - 22350
           </span>
         </div>
@@ -182,12 +182,12 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
                   />
                   <span>Port {ep.port || ep.endpoint}</span>
                   {ep.online && isSelected && (
-                    <span className="text-[9px] px-1 bg-primary/40 rounded text-primary font-sans">
+                    <span className="text-[11px] px-1 bg-primary/40 rounded text-primary font-sans">
                       Active
                     </span>
                   )}
                   {!ep.online && (
-                    <span className="text-[9px] text-muted-foreground/60 font-sans">
+                    <span className="text-[11px] text-muted-foreground/60 font-sans">
                       Offline
                     </span>
                   )}
@@ -214,7 +214,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
             onChange={(e) => updateConfig("endpoint", e.target.value)}
             className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-primary font-mono"
           />
-          <p className="text-[10px] text-muted-foreground mt-1">
+          <p className="text-[11px] text-muted-foreground mt-1">
             {m.mcpEndpointHint}
           </p>
         </div>
@@ -234,7 +234,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
             onChange={(e) => updateConfig("apiKey", e.target.value)}
             className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-primary font-mono"
           />
-          <p className="text-[10px] text-muted-foreground mt-1">
+          <p className="text-[11px] text-muted-foreground mt-1">
             {m.mcpApiKeyHint}
           </p>
         </div>
