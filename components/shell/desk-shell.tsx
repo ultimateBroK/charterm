@@ -44,6 +44,7 @@ export function DeskShell({
   const pathname = location.pathname || "/";
   const searchParams = new URLSearchParams(location.searchStr);
   const isTerminal = pathname === "/";
+  const isMacro = pathname === "/macro";
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -174,7 +175,11 @@ export function DeskShell({
         <main
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col",
-            isTerminal ? "overflow-hidden p-0" : "overflow-y-auto p-1 scrollbar-thin"
+            isTerminal
+              ? "overflow-hidden p-0"
+              : isMacro
+                ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
+                : "overflow-y-auto p-1 scrollbar-thin"
           )}
         >
           {children}

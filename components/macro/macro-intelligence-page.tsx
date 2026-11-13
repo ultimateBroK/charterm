@@ -40,7 +40,7 @@ export function MacroIntelligencePage() {
   }, [searchParams]);
 
   return (
-    <div className="flex flex-col space-y-3 pb-4">
+    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden gap-2">
       <Suspense
         fallback={
           <div className="flex items-center justify-center p-8 text-xs text-muted-foreground animate-pulse">
