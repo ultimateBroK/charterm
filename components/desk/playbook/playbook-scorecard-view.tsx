@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { NumberFlow } from "@/components/ui/number-flow";
 
@@ -39,10 +40,11 @@ export function PlaybookScorecardView({
               {isVi ? "Tự chấm khi bạn nhìn chart, hoặc giữ điểm máy vừa tính." : "Grade the chart yourself, or keep the engine score."}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setManual((value) => !value)}
-            className="rounded-md border border-border px-2 py-1 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="h-auto px-2 py-1 text-[11px] font-medium"
           >
             {manual
               ? isVi
@@ -51,7 +53,7 @@ export function PlaybookScorecardView({
               : isVi
                 ? "Dùng điểm máy"
                 : "Engine score"}
-          </button>
+          </Button>
         </div>
         <p className={cn("mt-3 font-sans tabular-nums tracking-tight text-2xl font-semibold", grade === "A" ? "text-bull" : grade === "B" ? "text-warn" : "text-red-300")}>
           <NumberFlow value={total} />/9
@@ -70,17 +72,20 @@ export function PlaybookScorecardView({
                 {manual ? (
                   <div className="mt-1 flex gap-1">
                     {Array.from({ length: item.maxScore + 1 }, (_, value) => (
-                      <button
+                      <Button
                         key={value}
-                        type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setScores((prev) => ({ ...prev, [item.id]: value }))}
                         className={cn(
-                          "min-w-7 rounded border px-1.5 py-0.5 text-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                          score === value ? "border-primary bg-primary/20 text-primary" : "border-border text-muted-foreground",
+                          "h-auto min-w-7 rounded px-1.5 py-0.5 text-[11px]",
+                          score === value
+                            ? "border-primary bg-primary/20 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                            : "border-border text-muted-foreground hover:not-disabled:text-foreground",
                         )}
                       >
                         {value}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 ) : null}

@@ -11,6 +11,7 @@ import {
   AlertTriangleIcon,
   ZapIcon,
 } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
@@ -137,17 +138,19 @@ function AdhdMtfHudImpl({
             <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: mtf.ratingColor }} />
             <span>{mtf.ratingText}</span>
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setDockLeft((v) => !v)}
-            className="flex size-11 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:pointer-fine:size-7"
+            className="size-11 md:pointer-fine:size-7 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
             title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
             aria-label="Switch side"
           >
             <ArrowLeftRightIcon className="size-2.5" />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => {
               setForcedOpen((current) => {
                 const wide = window.matchMedia("(min-width: 768px)").matches;
@@ -155,7 +158,7 @@ function AdhdMtfHudImpl({
                 return !isOpen;
               });
             }}
-            className="flex size-11 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:pointer-fine:size-7"
+            className="size-11 md:pointer-fine:size-7 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
             title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
             aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
           >
@@ -169,7 +172,7 @@ function AdhdMtfHudImpl({
             ) : (
               <ChevronDownIcon className="size-3.5" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -222,20 +225,21 @@ function AdhdMtfHudImpl({
                 const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
                 const targetTf = mapScaleToTimeframe(t.tf, t.name);
                 return (
-                  <button
+                  <Button
                     key={t.tf}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     disabled={!onSelectTimeframe}
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "flex flex-col items-center justify-center rounded py-1 px-0.5 min-h-10 pointer-fine:min-h-0 text-[9px] font-mono font-bold leading-tight border transition-all select-none touch-manipulation",
+                      "h-auto flex-col items-center justify-center rounded py-1 px-0.5 min-h-10 pointer-fine:min-h-0 gap-0 text-[9px] font-mono font-bold leading-tight select-none touch-manipulation",
                       onSelectTimeframe
-                        ? "cursor-pointer hover:scale-105 hover:brightness-110 active:scale-95"
+                        ? "hover:scale-105 hover:brightness-110 active:scale-95"
                         : "cursor-default",
                       t.isBull
-                        ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40"
-                        : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/40",
+                        ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40 hover:not-disabled:bg-emerald-100 dark:hover:not-disabled:bg-emerald-950/50 hover:not-disabled:text-emerald-900 dark:hover:not-disabled:text-emerald-400"
+                        : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/40 hover:not-disabled:bg-rose-100 dark:hover:not-disabled:bg-rose-950/50 hover:not-disabled:text-rose-900 dark:hover:not-disabled:text-rose-400",
                       isActive &&
                         "ring-2 ring-primary ring-offset-1 ring-offset-background font-black shadow-md border-primary"
                     )}
@@ -245,7 +249,7 @@ function AdhdMtfHudImpl({
                       {isActive && <span className="text-[7px] text-primary leading-none">●</span>}
                     </span>
                     <span className={cn("size-2 rounded-full shrink-0 mt-0.5", t.isBull ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]")} />
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -279,15 +283,16 @@ function AdhdMtfHudImpl({
                   </div>
                   {onSelectTimeframe && (
                     <div className="flex justify-end pt-0.5">
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => onSelectTimeframe(suggestedTf)}
-                        className="rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 px-2 py-0.5 text-[9px] font-bold border border-amber-500/40 transition-all cursor-pointer hover:scale-105 active:scale-95 inline-flex items-center gap-1"
+                        className="h-auto rounded bg-amber-500/20 hover:not-disabled:bg-amber-500/30 text-amber-950 dark:text-amber-100 hover:not-disabled:text-amber-950 dark:hover:not-disabled:text-amber-100 px-2 py-0.5 text-[9px] font-bold border-amber-500/40 hover:scale-105 active:scale-95 gap-1"
                         title={isVi ? `Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF` : `Switch to ${suggestedTf.toUpperCase()} to align with HTF`}
                       >
                         <ZapIcon className="size-2.5 text-amber-500 shrink-0" />
                         <span>{isVi ? `Đồng bộ HTF (${suggestedTf.toUpperCase()})` : `Sync HTF (${suggestedTf.toUpperCase()})`}</span>
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>

@@ -15,6 +15,7 @@ import {
   InfoIcon,
   TargetIcon,
 } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { UsePriceActionStrategyReturn } from "@/components/panels/terminal-canvas/use-price-action-strategy";
@@ -167,14 +168,15 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <p className="text-xs text-muted-foreground leading-relaxed mb-4">
             Bật chiến lược để tự động quét 6 mô hình vào lệnh A+ (Mục 6.1 – 6.6), tính điểm 9 tiêu chí Gatekeeper, tính toán đệm ATR cho Stop Loss và khối lượng lệnh chuẩn xác theo Section 8.5.
           </p>
-          <button
-            type="button"
+          <Button
+            variant="default"
+            size="md"
             onClick={toggleIsEnabled}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold font-mono text-xs transition-colors cursor-pointer shadow-lg shadow-emerald-950/40"
+            className="gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 font-bold font-mono text-xs shadow-lg shadow-emerald-950/40"
           >
             <TargetIcon className="size-4 fill-slate-950" />
             Kích hoạt Chiến Lược PA 2026
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -235,15 +237,16 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleEvaluateTrade}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-mono text-[10px] font-bold transition-all cursor-pointer active:scale-95"
+              className="h-auto gap-1 px-2 py-0.5 border-cyan-500/40 bg-cyan-500/10 hover:not-disabled:bg-cyan-500/20 text-cyan-300 hover:not-disabled:text-cyan-300 font-mono text-[10px] font-bold active:scale-95"
               title="Kiểm tra tức thì setup đối chiếu với chuỗi nến xem đã chạm TP1 hoặc SL chưa"
             >
               <TargetIcon className="size-3 text-cyan-400" />
               <span>Kiểm tra TP/SL</span>
-            </button>
+            </Button>
             <span className="text-[10px] font-mono text-muted-foreground uppercase">
               {symbol} • {timeframe.toUpperCase()}
             </span>
@@ -413,21 +416,22 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           </span>
           <div className="grid grid-cols-3 gap-1.5">
             {EXECUTION_MODELS.map((m) => (
-              <button
+              <Button
                 key={m.id}
-                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setExecutionModel(m.id)}
                 className={cn(
-                  "flex flex-col items-center justify-center p-2 rounded-lg border text-center transition-all cursor-pointer font-mono",
+                  "h-auto flex-col items-center justify-center gap-0 p-2 rounded-lg text-center font-mono",
                   executionModel === m.id
-                    ? "border-primary/60 bg-primary/15 text-primary font-bold shadow-xs ring-1 ring-primary/30"
-                    : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    ? "border-primary/60 bg-primary/15 text-primary font-bold shadow-xs ring-1 ring-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
                 )}
                 title={m.descVi}
               >
                 <span className="text-[11px] font-bold leading-tight">{m.id.toUpperCase()}</span>
                 <span className="text-[9.5px] opacity-80 mt-0.5 leading-none">{m.section}</span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -439,36 +443,38 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           </span>
           <div className="flex flex-wrap gap-1">
             {SETUP_FILTERS.map((s) => (
-              <button
+              <Button
                 key={s.id}
-                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setSelectedSetupFilter(s.id)}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer border",
+                  "h-auto px-2 py-0.5 rounded text-[10px] font-mono",
                   selectedSetupFilter === s.id
-                    ? "border-amber-500/60 bg-amber-500/20 text-amber-400 font-bold"
-                    : "border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground"
+                    ? "border-amber-500/60 bg-amber-500/20 text-amber-400 font-bold hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400"
+                    : "border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground"
                 )}
               >
                 {s.section}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
         {/* 6. 1-Click MT5 Dispatch Button */}
         <div className="mt-auto pt-2">
-          <button
-            type="button"
+          <Button
+            variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
+            size="md"
             disabled={!signal.executable}
             onClick={handleOrderDispatch}
             className={cn(
-              "w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg font-mono text-xs font-black transition-all cursor-pointer shadow-md active:scale-98",
+              "w-full h-auto gap-2 py-2 px-3 rounded-lg font-mono text-xs font-black shadow-md active:scale-98",
               signal.executable
                 ? signal.stance === "buy"
-                  ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-950/40"
-                  : "bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/40"
-                : "bg-muted/40 border border-border/60 text-muted-foreground opacity-60 cursor-not-allowed pointer-events-none"
+                  ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950 shadow-emerald-950/40"
+                  : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white shadow-rose-950/40"
+                : "bg-muted/40 border-border/60 text-muted-foreground opacity-60"
             )}
           >
             <SendIcon className="size-3.5 shrink-0" />
@@ -477,7 +483,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 ? `Vào lệnh MT5: ${signal.stance.toUpperCase()} ${signal.lotSize} Lot`
                 : "Chưa đủ chuẩn A+ để vào lệnh (Cần ≥ 7/9đ & R:R ≥ 2.0)"}
             </span>
-          </button>
+          </Button>
         </div>
       </div>
 

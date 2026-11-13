@@ -13,6 +13,7 @@ import {
   CheckIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -257,16 +258,17 @@ function TimeframeBarImpl({
               : `${tf.title} (${isVi ? "Tạm thời" : "Temporary"})`;
 
             return (
-              <button
+              <Button
                 key={tf.id}
-                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  "relative inline-flex items-center justify-center min-h-11 min-w-11 px-2 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:px-1.5 pointer-fine:py-0.5",
+                  "h-auto min-h-11 min-w-11 px-2 rounded text-[10px] font-mono font-bold uppercase touch-manipulation pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:px-1.5 pointer-fine:py-0.5",
                   isActive
-                    ? "text-primary-foreground font-black"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                    ? "text-primary-foreground font-black hover:not-disabled:bg-transparent hover:not-disabled:text-primary-foreground"
+                    : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
                 )}
               >
                 {isActive && (
@@ -277,16 +279,17 @@ function TimeframeBarImpl({
                   />
                 )}
                 <span className="relative z-10">{tf.label}</span>
-              </button>
+              </Button>
             );
           })}
           {/* Menu Trigger Button with Arrow */}
           <HoverCardTrigger asChild>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => setOpen((prev) => !prev)}
               className={cn(
-                "flex items-center justify-center size-11 rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer ml-0.5 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:size-5",
+                "size-11 rounded text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 ml-0.5 touch-manipulation pointer-fine:size-5",
                 open && "bg-muted text-foreground"
               )}
               title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
@@ -297,7 +300,7 @@ function TimeframeBarImpl({
               ) : (
                 <ChevronDownIcon className="size-3 text-muted-foreground" />
               )}
-            </button>
+            </Button>
           </HoverCardTrigger>
         </div>
 
@@ -313,18 +316,19 @@ function TimeframeBarImpl({
               <ClockIcon className="size-3.5 text-primary" />
               <span className="text-[11px] font-bold text-foreground">{isVi ? "Đã ghim" : "Pinned"}</span>
             </div>
-            <button
-              type="button"
+            <Button
+              variant={isEditing ? "default" : "outline"}
+              size="sm"
               onClick={() => setIsEditing((v) => !v)}
               className={cn(
-                "px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer border",
+                "h-auto px-2 py-0.5 rounded text-[10px] font-medium",
                 isEditing
-                  ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
-                  : "bg-muted/40 text-muted-foreground hover:text-foreground border-border/40 hover:bg-muted/70"
+                  ? "border border-primary font-bold"
+                  : "bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground border-border/40 hover:not-disabled:bg-muted/70"
               )}
             >
               {isEditing ? (isVi ? "Xong" : "Done") : (isVi ? "Sửa" : "Edit")}
-            </button>
+            </Button>
           </div>
 
           {/* Pinned Items Grid */}
@@ -333,8 +337,9 @@ function TimeframeBarImpl({
               const isActive = curCanonicalTf === tf.id;
               return (
                 <div key={tf.id} className="relative group">
-                  <button
-                    type="button"
+                  <Button
+                    variant={isActive ? "default" : "outline"}
+                    size="sm"
                     onClick={() => {
                       if (!isEditing) {
                         onTimeframeChange(tf.id);
@@ -345,11 +350,11 @@ function TimeframeBarImpl({
                     }}
                     title={tf.title}
                     className={cn(
-                      "w-full min-h-11 py-1.5 px-2 rounded-lg text-xs font-mono font-bold uppercase text-center transition-all cursor-pointer border touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-0",
+                      "w-full h-auto min-h-11 py-1.5 px-2 rounded-lg text-xs font-mono font-bold uppercase touch-manipulation pointer-fine:min-h-0",
                       isActive
-                        ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                        : "bg-muted/20 hover:bg-muted/60 text-foreground border-border/40",
-                      isEditing && "hover:border-rose-400 hover:bg-rose-500/10"
+                        ? "border border-primary"
+                        : "bg-muted/20 hover:not-disabled:bg-muted/60 text-foreground border-border/40",
+                      isEditing && "hover:not-disabled:border-rose-400 hover:not-disabled:bg-rose-500/10"
                     )}
                   >
                     <span>{tf.label}</span>
@@ -358,7 +363,7 @@ function TimeframeBarImpl({
                         ✕
                       </span>
                     )}
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -379,18 +384,19 @@ function TimeframeBarImpl({
                       const isPinned = pinned.includes(tf.id);
                       return (
                         <div key={tf.id} className="relative group flex items-center">
-                          <button
-                            type="button"
+                          <Button
+                            variant={isActive ? "default" : "outline"}
+                            size="sm"
                             onClick={() => {
                               onTimeframeChange(tf.id);
                               setOpen(false);
                             }}
                             title={tf.title}
                             className={cn(
-                              "w-full flex items-center justify-between min-h-11 py-1 px-2 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer border touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-0",
+                              "w-full h-auto justify-between min-h-11 py-1 px-2 rounded-lg text-xs font-mono font-semibold touch-manipulation pointer-fine:min-h-0",
                               isActive
-                                ? "bg-primary text-primary-foreground font-black border-primary shadow-xs"
-                                : "bg-muted/20 hover:bg-muted/60 text-foreground border-border/40"
+                                ? "font-black border border-primary"
+                                : "bg-muted/20 hover:not-disabled:bg-muted/60 text-foreground border-border/40"
                             )}
                           >
                             <span>{tf.label}</span>
@@ -419,7 +425,7 @@ function TimeframeBarImpl({
                                 className="size-4"
                               />
                             </span>
-                          </button>
+                          </Button>
                         </div>
                       );
                     })}

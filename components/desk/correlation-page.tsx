@@ -11,7 +11,7 @@ import {
 
 import { CorrelationPanel } from "@/components/desk/correlation-panel";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Popover,
   PopoverContent,
@@ -150,19 +150,20 @@ export function CorrelationPage({
                 {TIMEFRAMES.map((tf) => {
                   const active = timeframe === tf;
                   return (
-                    <button
+                    <Button
                       key={tf}
-                      type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setTimeframe(tf)}
                       className={cn(
-                        "rounded-md px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors cursor-pointer",
+                        "h-auto rounded-md px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase touch-manipulation",
                         active
-                          ? "bg-primary/15 text-primary"
-                          : "text-muted-foreground hover:text-foreground/80",
+                          ? "bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "text-muted-foreground hover:not-disabled:text-foreground/80",
                       )}
                     >
                       {tf}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -181,15 +182,13 @@ export function CorrelationPage({
                 <span className="hidden sm:inline">{t.common.refresh}</span>
               </Button>
               <Button
-                asChild
                 size="sm"
                 variant="secondary"
                 className="h-8 bg-primary/15 text-primary hover:bg-primary/25"
+                render={<Link to="/chat" search={{ q: chatQ }} />}
               >
-                <Link to="/chat" search={{ q: chatQ }}>
-                  <MessageSquareIcon className="size-3.5" aria-hidden />
-                  <span className="hidden sm:inline">{t.common.chat}</span>
-                </Link>
+                <MessageSquareIcon className="size-3.5" aria-hidden />
+                <span className="hidden sm:inline">{t.common.chat}</span>
               </Button>
             </>
           }
@@ -217,19 +216,20 @@ export function CorrelationPage({
                 validPreset.length === picked.length &&
                 validPreset.every((sym) => picked.includes(sym));
               return (
-                <button
+                <Button
                   key={preset.id}
-                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setPicked(validPreset)}
                   className={cn(
-                    "rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap touch-manipulation transition-colors cursor-pointer",
+                    "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold touch-manipulation",
                     isMatch
-                      ? "border-primary/60 bg-primary/10 text-primary"
-                      : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
+                      ? "border-primary/60 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                      : "border-border/60 bg-background text-muted-foreground hover:not-disabled:border-border hover:not-disabled:text-foreground",
                   )}
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -244,19 +244,20 @@ export function CorrelationPage({
               {TIMEFRAMES.map((tf) => {
                 const active = timeframe === tf;
                 return (
-                  <button
+                  <Button
                     key={tf}
-                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setTimeframe(tf)}
                     className={cn(
-                      "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors cursor-pointer",
+                      "h-auto rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase touch-manipulation",
                       active
-                        ? "bg-primary/15 text-primary"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                        : "text-muted-foreground hover:not-disabled:text-foreground",
                     )}
                   >
                     {tf}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -280,14 +281,15 @@ export function CorrelationPage({
 
             <Popover open={pairPickerOpen} onOpenChange={setPairPickerOpen}>
               <PopoverTrigger asChild>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-primary/50 bg-background px-2.5 font-mono text-[11px] font-semibold tabular-nums text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                  className="h-7 gap-1.5 border-primary/50 bg-background px-2.5 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
                 >
                   <SlidersHorizontalIcon className="size-3" />
                   <span>{isVi ? "Chọn cặp" : "Pairs"} · {picked.length}/6</span>
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-80 sm:w-96 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -316,19 +318,20 @@ export function CorrelationPage({
                   ).map((cat) => {
                     const active = assetCategory === cat.id;
                     return (
-                      <button
+                      <Button
                         key={cat.id}
-                        type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setAssetCategory(cat.id)}
                         className={cn(
-                          "rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                          "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
                           active
-                            ? "border-primary/60 bg-primary/10 text-primary"
-                            : "border-border/60 bg-background text-muted-foreground hover:text-foreground",
+                            ? "border-primary/60 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                            : "border-border/60 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                         )}
                       >
                         {cat.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -350,23 +353,24 @@ export function CorrelationPage({
                     const on = picked.includes(s);
                     const atMax = !on && picked.length >= 6;
                     return (
-                      <button
+                      <Button
                         key={s}
-                        type="button"
+                        variant="outline"
+                        size="sm"
                         disabled={atMax}
                         aria-pressed={on}
                         onClick={() => toggle(s)}
                         className={cn(
-                          "flex h-7 items-center justify-center rounded-md border px-1.5 font-mono text-[11px] touch-manipulation transition-colors cursor-pointer whitespace-nowrap",
+                          "h-7 rounded-md px-1.5 font-mono text-[11px] touch-manipulation",
                           on
-                            ? "border-primary/60 bg-primary/10 text-primary font-bold"
+                            ? "border-primary/60 bg-primary/10 text-primary font-bold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
                             : atMax
-                              ? "cursor-not-allowed border-transparent text-muted-foreground/50 opacity-50"
-                              : "border-border/50 bg-background text-muted-foreground font-medium hover:border-border hover:text-foreground",
+                              ? "border-transparent text-muted-foreground/50 opacity-50"
+                              : "border-border/50 bg-background text-muted-foreground font-medium hover:not-disabled:border-border hover:not-disabled:text-foreground",
                         )}
                       >
                         {s}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>

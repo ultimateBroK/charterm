@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { buildDcaHazardTable, type PlaybookTelemetryReport } from "@/lib/playbook";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./format";
@@ -41,17 +42,20 @@ export function PlaybookSizingView({
         </p>
         <div className="mt-2 flex flex-wrap gap-1">
           {sizing.stopPlacementOptions.map((option) => (
-            <button
+            <Button
               key={option.id}
-              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setStopId(option.id)}
               className={cn(
-                "rounded-md border px-2 py-1 text-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                stopId === option.id ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground",
+                "h-auto px-2 py-1 text-[11px] font-normal",
+                stopId === option.id
+                  ? "border-primary bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "border-border text-muted-foreground hover:not-disabled:text-foreground",
               )}
             >
               {isVi ? option.nameVi : option.nameEn}
-            </button>
+            </Button>
           ))}
         </div>
         {selected ? (

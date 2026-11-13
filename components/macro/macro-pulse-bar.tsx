@@ -10,7 +10,7 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk/types";
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
 import {
@@ -288,11 +288,14 @@ export function MacroPulseBar({
               />
               <span>{t.common.refresh}</span>
             </Button>
-            <Button asChild size="sm" variant="secondary" className="h-7 px-2.5 text-[11px]">
-              <Link to="/chat" search={{ q: chatQuery }}>
-                <MessageSquareIcon className="size-3.5" />
-                <span>{t.common.chat}</span>
-              </Link>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="h-7 px-2.5 text-[11px]"
+              render={<Link to="/chat" search={{ q: chatQuery }} />}
+            >
+              <MessageSquareIcon className="size-3.5" />
+              <span>{t.common.chat}</span>
             </Button>
           </div>
         </div>

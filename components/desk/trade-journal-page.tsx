@@ -21,7 +21,7 @@ import { calculatePipDifference } from "@/lib/forex/instruments";
 import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   BookOpenIcon,
   RefreshCwIcon,
@@ -438,19 +438,20 @@ export function TradeJournalPage() {
               { id: "history", label: isVi ? `Đã đóng ${history.length}` : `Closed ${history.length}` },
               { id: "positions", label: isVi ? `Đang mở ${positions.length}` : `Open ${positions.length}` },
             ].map((tab) => (
-              <button
+              <Button
                 key={tab.id}
-                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
                 className={cn(
-                  "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                  "h-auto px-2.5 py-1 rounded-md text-xs font-semibold shrink-0",
                   categoryTab === tab.id
-                    ? "bg-primary/15 text-primary border border-primary/40"
-                    : "border border-transparent text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-transparent shadow-none"
                 )}
               >
                 {tab.label}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -521,19 +522,20 @@ export function TradeJournalPage() {
                 </span>
                 <div className="grid grid-cols-3 gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/40">
                   {(["all", "BUY", "SELL"] as const).map((dir) => (
-                    <button
+                    <Button
                       key={dir}
-                      type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => setDirectionFilter(dir)}
                       className={cn(
-                        "py-1 rounded text-xs font-semibold cursor-pointer",
+                        "h-auto py-1 rounded text-xs font-semibold",
                         directionFilter === dir
-                          ? "bg-primary/15 text-primary border border-primary/40"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
                       )}
                     >
                       {dir === "all" ? (isVi ? "Tất cả" : "All") : dir}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -588,7 +590,7 @@ export function TradeJournalPage() {
                     placeholder={isVi ? "Tên khung nhìn…" : "View name…"}
                     className="flex-1 h-7 px-2 text-xs rounded border border-border/50 bg-background/60 focus:outline-none focus:border-primary/50"
                   />
-                  <Button type="button" size="xs" variant="outline" onClick={handleSaveView} className="h-7 px-2 text-xs">
+                  <Button type="button" size="sm" variant="outline" onClick={handleSaveView} className="h-7 px-2 text-xs">
                     {isVi ? "Lưu" : "Save"}
                   </Button>
                 </div>
@@ -596,21 +598,23 @@ export function TradeJournalPage() {
                   <div className="space-y-1 max-h-28 overflow-y-auto">
                     {savedViews.map((v) => (
                       <div key={v.id} className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-muted/40">
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleApplyView(v)}
-                          className="text-left text-xs font-medium text-foreground hover:text-primary truncate flex-1 cursor-pointer"
+                          className="h-auto p-0 justify-start text-left text-xs font-medium text-foreground hover:not-disabled:text-primary hover:not-disabled:bg-transparent truncate flex-1"
                         >
                           {v.name}
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           onClick={() => handleDeleteView(v.id)}
-                          className="text-muted-foreground hover:text-bear cursor-pointer"
+                          className="size-auto p-0.5 text-muted-foreground hover:not-disabled:text-bear hover:not-disabled:bg-transparent"
                           aria-label="Delete view"
                         >
                           <Trash2Icon className="size-3" />
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -621,46 +625,49 @@ export function TradeJournalPage() {
 
           {/* View Switcher: Table | Cards | Calendar (Theo ngày) */}
           <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon-sm"
               onClick={() => setViewMode("table")}
               className={cn(
-                "p-1.5 rounded-md transition-colors cursor-pointer",
+                "size-auto p-1.5 rounded-md",
                 viewMode === "table"
-                  ? "bg-primary/15 text-primary border border-primary/40"
-                  : "border border-transparent text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
               )}
               title={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
             >
               <TableIcon className="size-3.5" />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
               onClick={() => setViewMode("cards")}
               className={cn(
-                "p-1.5 rounded-md transition-colors cursor-pointer",
+                "size-auto p-1.5 rounded-md",
                 viewMode === "cards"
-                  ? "bg-primary/15 text-primary border border-primary/40"
-                  : "border border-transparent text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
               )}
               title={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
             >
               <LayoutGridIcon className="size-3.5" />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setViewMode("calendar")}
               className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
+                "h-auto gap-1 px-2 py-1 rounded-md text-xs font-semibold",
                 viewMode === "calendar"
-                  ? "bg-primary/15 text-primary border border-primary/40"
-                  : "border border-transparent text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
               )}
               title={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
             >
               <CalendarIcon className="size-3.5" />
               <span className="hidden sm:inline">{isVi ? "Theo ngày" : "By day"}</span>
-            </button>
+            </Button>
           </div>
 
           {/* Export + Refresh */}
@@ -709,64 +716,70 @@ export function TradeJournalPage() {
               {isVi ? "Đang lọc:" : "Active:"}
             </span>
             {timeFilter !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setTimeFilter("all")}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
                 <span>{timeFilter}</span>
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             )}
             {outcomeFilter !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setOutcomeFilter("all")}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
                 <span>{outcomeFilter === "win" ? (isVi ? "Lãi" : "Win") : (isVi ? "Lỗ" : "Loss")}</span>
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             )}
             {directionFilter !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setDirectionFilter("all")}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
                 <span>{directionFilter}</span>
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             )}
             {symbolFilter !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setSymbolFilter("all")}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
                 <span>{symbolFilter}</span>
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             )}
             {tagFilter !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setTagFilter("all")}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
                 <span>Tag: {tagFilter}</span>
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             )}
             {dayFilter && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setDayFilter(null)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 cursor-pointer"
+                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
                 <span>{dayFilter}</span>
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -780,7 +793,7 @@ export function TradeJournalPage() {
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="outline"
                 onClick={() => {
                   if (calMonth === 0) {
@@ -797,7 +810,7 @@ export function TradeJournalPage() {
               <span className="font-mono text-sm font-bold">{calendarData.monthModel.monthName}</span>
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="outline"
                 onClick={() => {
                   if (calMonth === 11) {

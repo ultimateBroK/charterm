@@ -7,7 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
@@ -387,27 +387,29 @@ export function TradeChartReviewDialog({
         {/* Mobile Tab Switcher (Visible only on < lg screens) */}
         {!isFullscreenChart && (
           <div className="lg:hidden flex items-center border-b border-border/40 bg-muted/20 px-3 py-1.5 gap-2 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setMobileTab("chart")}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                "h-auto flex-1 gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold",
                 mobileTab === "chart"
-                  ? "bg-primary/15 text-primary border border-primary/40 shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                  ? "bg-primary/15 text-primary border-primary/40 shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
               )}
             >
               <BarChart3Icon className="w-3.5 h-3.5" />
               <span>{isVi ? "Biểu Đồ & Chỉ Số" : "Chart & Metrics"}</span>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setMobileTab("journal")}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                "h-auto flex-1 gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold",
                 mobileTab === "journal"
-                  ? "bg-primary/15 text-primary border border-primary/40 shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                  ? "bg-primary/15 text-primary border-primary/40 shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
               )}
             >
               <FileTextIcon className="w-3.5 h-3.5" />
@@ -415,7 +417,7 @@ export function TradeChartReviewDialog({
               {(tags.length > 0 || grade || notes.length > 0) && (
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               )}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -556,24 +558,25 @@ export function TradeChartReviewDialog({
                             {group.tags.map((t) => {
                               const active = tags.includes(t.key);
                               return (
-                                <button
+                                <Button
                                   key={t.key}
-                                  type="button"
+                                  variant="outline"
+                                  size="sm"
                                   onClick={() => toggleTag(t.key)}
                                   title={t.desc}
                                   className={cn(
-                                    "text-[10.5px] py-1 px-1 rounded-md transition-all font-mono text-center truncate border cursor-pointer select-none",
+                                    "h-auto text-[10.5px] py-1 px-1 rounded-md font-mono font-normal truncate select-none",
                                     active
                                       ? group.color === "cyan"
-                                        ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold"
+                                        ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
                                         : group.color === "amber"
-                                        ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold"
-                                        : "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold"
-                                      : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-border/40 hover:text-foreground"
+                                        ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
+                                        : "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold hover:not-disabled:bg-bull/25 hover:not-disabled:text-bull"
+                                      : "bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground border-border/40 hover:not-disabled:text-foreground"
                                   )}
                                 >
                                   {t.label}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -591,14 +594,15 @@ export function TradeChartReviewDialog({
                             className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 font-mono shadow-xs"
                           >
                             <span>#{customTag}</span>
-                            <button
-                              type="button"
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
                               onClick={() => toggleTag(customTag)}
-                              className="hover:text-bear cursor-pointer p-0.5"
+                              className="size-auto hover:not-disabled:text-bear p-0.5"
                               title={isVi ? "Xóa tag" : "Remove tag"}
                             >
                               <XIcon className="w-2.5 h-2.5" />
-                            </button>
+                            </Button>
                           </span>
                         ))}
                       <div className="flex items-center gap-1 flex-1 min-w-[130px]">
@@ -650,25 +654,26 @@ export function TradeChartReviewDialog({
                           const isC = g === "C";
                           const active = grade === g;
                           return (
-                            <button
+                            <Button
                               key={g}
-                              type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => selectGrade(g)}
                               className={cn(
-                                "py-1 text-[11px] font-bold font-mono rounded-md border transition-all text-center cursor-pointer select-none",
+                                "h-auto py-1 text-[11px] font-bold font-mono rounded-md select-none",
                                 active
                                   ? isA
-                                    ? "bg-bull/20 text-bull border-bull/60 shadow-xs font-bold"
+                                    ? "bg-bull/20 text-bull border-bull/60 shadow-xs font-bold hover:not-disabled:bg-bull/25 hover:not-disabled:text-bull"
                                     : isB
-                                    ? "bg-info/20 text-info border-info/60 shadow-xs font-bold"
+                                    ? "bg-info/20 text-info border-info/60 shadow-xs font-bold hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
                                     : isC
-                                    ? "bg-warn/20 text-warn border-warn/60 shadow-xs font-bold"
-                                    : "bg-bear/20 text-bear border-bear/60 shadow-xs font-bold"
-                                  : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-border/40 hover:text-foreground"
+                                    ? "bg-warn/20 text-warn border-warn/60 shadow-xs font-bold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
+                                    : "bg-bear/20 text-bear border-bear/60 shadow-xs font-bold hover:not-disabled:bg-bear/25 hover:not-disabled:text-bear"
+                                  : "bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground border-border/40 hover:not-disabled:text-foreground"
                               )}
                             >
                               {g}
-                            </button>
+                            </Button>
                           );
                         })}
                       </div>
@@ -691,29 +696,30 @@ export function TradeChartReviewDialog({
                         {COMMON_EMOTIONS.map((emo) => {
                           const active = emotion === emo.id;
                           return (
-                            <button
+                            <Button
                               key={emo.id}
-                              type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => selectEmotion(emo.id)}
                               className={cn(
-                                "text-[11px] py-1 px-1 rounded-md transition-all font-mono text-center truncate border cursor-pointer select-none",
+                                "h-auto text-[11px] py-1 px-1 rounded-md font-mono font-normal truncate select-none",
                                 active
                                   ? emo.color === "emerald"
-                                    ? "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold"
+                                    ? "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold hover:not-disabled:bg-bull/25 hover:not-disabled:text-bull"
                                     : emo.color === "cyan"
-                                    ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold"
+                                    ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
                                     : emo.color === "amber"
-                                    ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold"
+                                    ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
                                     : emo.color === "orange"
-                                    ? "bg-orange-500/20 text-orange-300 border-orange-500/50 shadow-xs font-semibold"
+                                    ? "bg-orange-500/20 text-orange-300 border-orange-500/50 shadow-xs font-semibold hover:not-disabled:bg-orange-500/25 hover:not-disabled:text-orange-300"
                                     : emo.color === "yellow"
-                                    ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/50 shadow-xs font-semibold"
-                                    : "bg-bear/20 text-bear border-bear/50 shadow-xs font-semibold"
-                                  : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-border/40 hover:text-foreground"
+                                    ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/50 shadow-xs font-semibold hover:not-disabled:bg-yellow-500/25 hover:not-disabled:text-yellow-300"
+                                    : "bg-bear/20 text-bear border-bear/50 shadow-xs font-semibold hover:not-disabled:bg-bear/25 hover:not-disabled:text-bear"
+                                  : "bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground border-border/40 hover:not-disabled:text-foreground"
                               )}
                             >
                               {isVi ? emo.labelVi : emo.labelEn}
-                            </button>
+                            </Button>
                           );
                         })}
                       </div>

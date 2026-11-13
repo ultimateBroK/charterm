@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/panelui/button";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -811,22 +812,24 @@ export function CalendarTimeline({
             <span className="text-muted-foreground">
               {isVi ? "Đang lọc 1 ngày" : "Filtered to 1 day"}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="sm"
               onClick={() => setDay("all")}
-              className="font-semibold text-primary hover:underline cursor-pointer"
+              className="h-auto p-0 text-[11px] font-semibold text-primary"
             >
               {isVi ? "Hiện cả tuần" : "Show all days"}
-            </button>
+            </Button>
           </div>
         ) : null}
 
         {pastEventCount > 0 ? (
           <div className="border-b border-border/60 bg-muted/15">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setPastExpanded((v) => !v)}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="h-auto w-full justify-start rounded-none gap-2 px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-transparent"
             >
               {pastExpanded ? (
                 <ChevronDownIcon className="size-3.5 shrink-0" />
@@ -838,7 +841,7 @@ export function CalendarTimeline({
                   ? `${pastEventCount} tin đã qua${pastRangeLabel ? ` (${pastRangeLabel})` : ""} — bấm để ${pastExpanded ? "thu gọn" : "mở"}`
                   : `${pastEventCount} past events${pastRangeLabel ? ` (${pastRangeLabel})` : ""} — click to ${pastExpanded ? "collapse" : "expand"}`}
               </span>
-            </button>
+            </Button>
             {pastExpanded ? pastGroups.map(renderGroup) : null}
           </div>
         ) : null}

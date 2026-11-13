@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { RotateCcwIcon } from "lucide-react";
 
 import { RangeMeter } from "@/components/panelui/range-meter";
+import { Button } from "@/components/panelui/button";
 import {
   buildTimelineNewsPins,
   inspectMinuteSnapshot,
@@ -120,23 +121,25 @@ function NewsLane({
                 setOpenPinId((curr) => (curr === pin.id ? null : curr))
               }
             >
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                shape="pill"
                 onClick={() =>
                   setOpenPinId((curr) => (curr === pin.id ? null : pin.id))
                 }
                 aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
                 className={cn(
-                  "flex h-5 items-center justify-center rounded-full border px-1.5 text-[11px] font-mono font-bold leading-none transition-colors cursor-pointer",
+                  "h-5 px-1.5 py-0 text-[11px] font-mono font-bold leading-none",
                   isHigh
-                    ? "border-bear/60 bg-bear/20 text-bear hover:bg-bear/30"
-                    : "border-warn/60 bg-warn/20 text-warn hover:bg-warn/30",
+                    ? "border-bear/60 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
+                    : "border-warn/60 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
                 )}
               >
                 {pin.events.length > 1
                   ? pin.events.length
                   : pin.events[0]?.currency}
-              </button>
+              </Button>
 
               {isOpen ? (
                 <div
@@ -688,14 +691,15 @@ export function SessionTimeline({
             </span>
             <div className="flex items-center gap-2">
               {inspectedMinute != null ? (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => onInspectMinute(null)}
-                  className="inline-flex items-center gap-1 rounded border border-info/40 bg-info/10 px-2 py-0.5 text-[11px] font-semibold text-info hover:bg-info/20 transition-colors cursor-pointer"
+                  className="h-auto gap-1 rounded border-info/40 bg-info/10 px-2 py-0.5 text-[11px] font-semibold text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
                 >
                   <RotateCcwIcon className="size-3" />
                   {t.sessions.resetToLive}
-                </button>
+                </Button>
               ) : (
                 <span className="text-[11px] text-muted-foreground/75">
                   {isVi

@@ -12,6 +12,7 @@ import { PlaybookScorecardView } from "./playbook/playbook-scorecard-view";
 import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
 import { PlaybookAuditView } from "./playbook/playbook-audit-view";
 import { Kpi } from "@/components/panelui/kpi";
+import { Button } from "@/components/panelui/button";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./playbook/format";
 
@@ -152,16 +153,17 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
               </Choice>
             ))}
           </ControlGroup>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={() => void load()}
             disabled={loading}
             aria-label={isVi ? "Tải lại nến" : "Reload bars"}
-            className="inline-flex size-11 pointer-fine:size-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            className="size-11 pointer-fine:size-7 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
             title={isVi ? "Tải lại nến" : "Reload bars"}
           >
             <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -245,15 +247,16 @@ function ControlGroup({ label, children }: { label: string; children: ReactNode 
 
 function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant={active ? "default" : "ghost"}
+      size="sm"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded px-2 pointer-fine:px-1.5 min-h-9 pointer-fine:min-h-6 py-1 text-[11px] font-medium touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+        "h-auto shrink-0 rounded px-2 pointer-fine:px-1.5 min-h-9 pointer-fine:min-h-6 py-1 text-[11px] font-medium touch-manipulation",
+        !active && "text-muted-foreground hover:not-disabled:text-foreground",
       )}
     >
       {children}
-    </button>
+    </Button>
   );
 }

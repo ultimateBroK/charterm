@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { RangeMeter } from "@/components/panelui/range-meter";
+import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/ui/badge";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
@@ -446,10 +447,11 @@ export function CorrelationPanel({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setMobileMatrixMode((v) => !v)}
-                className="md:hidden rounded-md border border-primary/50 bg-background px-2 py-0.5 text-[11px] font-semibold text-primary cursor-pointer"
+                className="md:hidden h-auto rounded-md border-primary/50 bg-background px-2 py-0.5 text-[11px] font-semibold text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
               >
                 {mobileMatrixMode
                   ? isVi
@@ -458,7 +460,7 @@ export function CorrelationPanel({
                   : isVi
                     ? "Xem ma trận"
                     : "View Matrix"}
-              </button>
+              </Button>
 
               <div className="hidden sm:flex items-center gap-1.5">
                 <span className="font-mono text-[11px] font-semibold text-bear tabular-nums">
@@ -1142,9 +1144,10 @@ export function CorrelationPanel({
               const r = p.pearson!;
               const pos = r >= 0;
               return (
-                <button
+                <Button
                   key={`${p.a}-${p.b}`}
-                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() =>
                     setSelectedPair({
                       a: p.a,
@@ -1154,10 +1157,10 @@ export function CorrelationPanel({
                     })
                   }
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[11px] tabular-nums transition-all cursor-pointer shadow-[var(--glass-hairline-specular)]",
+                    "h-auto gap-1.5 rounded-lg px-2 py-0.5 font-mono text-[11px] tabular-nums shadow-[var(--glass-hairline-specular)]",
                     pos
-                      ? "border-bull/30 bg-bull/10 text-bull hover:bg-bull/20 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_30%,transparent)]"
-                      : "border-bear/30 bg-bear/10 text-bear hover:bg-bear/20 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bear)_30%,transparent)]",
+                      ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_30%,transparent)]"
+                      : "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bear)_30%,transparent)]",
                   )}
                 >
                   <span className="font-semibold text-foreground">
@@ -1167,7 +1170,7 @@ export function CorrelationPanel({
                     {pos ? "+" : ""}
                     {r.toFixed(2)}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>

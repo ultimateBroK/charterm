@@ -6,7 +6,7 @@ import { CalendarDaysIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react
 
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Dialog,
   DialogContent,
@@ -364,16 +364,21 @@ export function SessionsPage({
                 />
                 {t.common.refresh}
               </Button>
-              <Button asChild size="sm" variant="secondary" className="h-8">
-                <Link
-                  to="/chat"
-                  search={{
-                    q: `${focusSymbol} m15: forex_session includeSilverBullet`,
-                  }}
-                >
-                  <MessageSquareIcon className="size-3.5" />
-                  <span className="hidden sm:inline">{t.common.chat} OHLC</span>
-                </Link>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-8"
+                render={
+                  <Link
+                    to="/chat"
+                    search={{
+                      q: `${focusSymbol} m15: forex_session includeSilverBullet`,
+                    }}
+                  />
+                }
+              >
+                <MessageSquareIcon className="size-3.5" />
+                <span className="hidden sm:inline">{t.common.chat} OHLC</span>
               </Button>
             </>
           }

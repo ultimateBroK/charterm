@@ -6,7 +6,7 @@ import { CalendarDaysIcon, MessageSquareIcon, PlusIcon, RefreshCwIcon } from "lu
 
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Dialog,
   DialogContent,
@@ -326,21 +326,22 @@ export function CalendarPage({
               {scopes.map((s) => {
                 const active = scope === s.id;
                 return (
-                  <button
+                  <Button
                     key={s.id}
-                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setScope(s.id)}
                     className={cn(
-                      "rounded-md px-2 py-1.5 text-[11px] font-semibold touch-manipulation transition-colors sm:px-2.5",
+                      "h-auto rounded-md px-2 py-1.5 text-[11px] font-semibold touch-manipulation sm:px-2.5",
                       active
                         ? s.id === "upcoming_high"
-                          ? "bg-bear/15 text-bear shadow-sm"
-                          : "bg-primary-soft text-primary shadow-sm"
-                        : "text-muted-foreground hover:text-foreground/80",
+                          ? "bg-bear/15 text-bear shadow-sm hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
+                          : "bg-primary-soft text-primary shadow-sm hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
+                        : "text-muted-foreground hover:not-disabled:text-foreground/80",
                     )}
                   >
                     {s.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -359,18 +360,18 @@ export function CalendarPage({
               <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>
             <Button
-              asChild
               size="sm"
               variant="secondary"
               className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
+              render={
+                <Link
+                  to="/chat"
+                  search={{ q: `economic_calendar scope=${scope}` }}
+                />
+              }
             >
-              <Link
-                to="/chat"
-                search={{ q: `economic_calendar scope=${scope}` }}
-              >
-                <MessageSquareIcon className="size-3.5" />
-                <span className="hidden sm:inline">{t.common.chat}</span>
-              </Link>
+              <MessageSquareIcon className="size-3.5" />
+              <span className="hidden sm:inline">{t.common.chat}</span>
             </Button>
           </>
         }
@@ -403,22 +404,23 @@ export function CalendarPage({
               {scopes.map((s) => {
                 const active = scope === s.id;
                 return (
-                  <button
+                  <Button
                     key={s.id}
-                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setScope(s.id);
                       setSelectedDay("all");
                     }}
                     className={cn(
-                      "rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                      "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
                       active
-                        ? "bg-card text-primary border border-primary/40"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "bg-card text-primary border border-primary/40 hover:not-disabled:bg-card hover:not-disabled:text-primary"
+                        : "border border-transparent text-muted-foreground hover:not-disabled:text-foreground",
                     )}
                   >
                     {s.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -440,21 +442,22 @@ export function CalendarPage({
               ).map((opt) => {
                 const active = impacts.has(opt.id);
                 return (
-                  <button
+                  <Button
                     key={opt.id}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     aria-pressed={active}
                     onClick={() => toggleImpact(opt.id)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                      "h-auto gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold",
                       active
                         ? opt.activeCls
-                        : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                        : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                     )}
                   >
                     <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
                     <span>{opt.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -466,35 +469,37 @@ export function CalendarPage({
               {CORE_CURRENCIES.map((c) => {
                 const active = ccySelected.has(c);
                 return (
-                  <button
+                  <Button
                     key={c}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     aria-pressed={active}
                     onClick={() => toggleCcy(c)}
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
+                      "h-auto rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold",
                       active
-                        ? "border-primary/50 bg-primary/10 text-primary"
-                        : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                        ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                        : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                     )}
                   >
                     {c}
-                  </button>
+                  </Button>
                 );
               })}
 
               <Popover>
                 <PopoverTrigger asChild>
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     aria-label={t.calendar.currencyFilter}
-                    className="inline-flex items-center gap-0.5 rounded-md border border-border/60 bg-background px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-auto gap-0.5 rounded-md border-border/60 bg-background px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground hover:not-disabled:text-foreground"
                   >
                     <PlusIcon className="size-3" />
                     <span>
                       {ccySelected.size}/{currencies.length}
                     </span>
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-64 p-3 space-y-2.5">
                   <div className="space-y-1.5">
@@ -505,19 +510,20 @@ export function CalendarPage({
                       {extraCurrencies.map((c) => {
                         const active = ccySelected.has(c);
                         return (
-                          <button
+                          <Button
                             key={c}
-                            type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => toggleCcy(c)}
                             className={cn(
-                              "rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
+                              "h-auto rounded-md px-2 py-1 font-mono text-[11px] font-semibold",
                               active
-                                ? "border-primary/50 bg-primary/10 text-primary"
-                                : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                                ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                                : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                             )}
                           >
                             {c}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -528,19 +534,20 @@ export function CalendarPage({
                     </span>
                     <div className="grid grid-cols-2 gap-1">
                       {(["forexfactory", "fxempire"] as const).map((src) => (
-                        <button
+                        <Button
                           key={src}
-                          type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => handleSelectSource(src)}
                           className={cn(
-                            "rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                            "h-auto rounded-md px-2 py-1 text-[11px] font-semibold",
                             source === src
-                              ? "border-primary/50 bg-primary/10 text-primary"
-                              : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                              ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                              : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                           )}
                         >
                           {src === "forexfactory" ? "Forex Factory" : "FXEmpire"}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -566,20 +573,21 @@ export function CalendarPage({
               ).map((opt) => {
                 const active = sessionFilter === opt.id;
                 return (
-                  <button
+                  <Button
                     key={opt.id}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     aria-pressed={active}
                     onClick={() => setSessionFilter(opt.id)}
                     className={cn(
-                      "rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                      "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
                       active
-                        ? "border-primary/50 bg-primary/10 text-primary"
-                        : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                        ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                        : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                     )}
                   >
                     {opt.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -617,9 +625,10 @@ export function CalendarPage({
               {weekStrip.map((d) => {
                 const active = selectedDay === d.key;
                 return (
-                  <button
+                  <Button
                     key={d.key}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       if (scope !== "week") {
                         setScope("week");
@@ -629,12 +638,12 @@ export function CalendarPage({
                       setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
                     }}
                     className={cn(
-                      "inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums whitespace-nowrap transition-colors cursor-pointer",
+                      "h-auto gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] tabular-nums",
                       active
-                        ? "border-primary/60 bg-primary/10 text-primary font-semibold"
+                        ? "border-primary/60 bg-primary/10 text-primary font-semibold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
                         : d.isToday
                           ? "border-primary/35 bg-background text-foreground font-semibold"
-                          : "border-border/50 bg-background text-muted-foreground hover:text-foreground",
+                          : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
                     )}
                   >
                     <span>
@@ -646,7 +655,7 @@ export function CalendarPage({
                     {d.high > 0 ? (
                       <span className="size-1.5 rounded-full bg-bear shrink-0" />
                     ) : null}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

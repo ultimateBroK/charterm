@@ -13,6 +13,7 @@ import {
   SendIcon,
   TargetIcon,
 } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { UsePriceActionStrategyReturn } from "@/components/panels/terminal-canvas/use-price-action-strategy";
@@ -154,14 +155,15 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         <span className="font-mono text-[11px] text-muted-foreground">
           {signal.scorecard.totalScore}/9 ({signal.scorecard.grade})
         </span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={() => setCollapsed(false)}
-          className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 hover:text-foreground cursor-pointer transition ml-0.5"
+          className="size-5 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground ml-0.5"
           title="Mở rộng Strategy Cockpit HUD"
         >
           <ChevronDownIcon className="size-3.5" />
-        </button>
+        </Button>
       </div>
     );
   }
@@ -203,31 +205,34 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={handleEvaluateTrade}
-            className="flex size-6 items-center justify-center rounded-md text-cyan-400 border border-cyan-500/30 bg-cyan-500/10 transition hover:bg-cyan-500/20 cursor-pointer"
+            className="size-6 rounded-md text-cyan-400 border-cyan-500/30 bg-cyan-500/10 hover:not-disabled:bg-cyan-500/20 hover:not-disabled:text-cyan-400"
             title="Kiểm tra TP / SL tức thì"
           >
             <TargetIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setCollapsed(true)}
-            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground cursor-pointer"
+            className="size-6 rounded-md text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
             title="Thu gọn HUD"
           >
             <ChevronUpIcon className="size-3.5" />
-          </button>
+          </Button>
           {onClose && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={onClose}
-              className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground cursor-pointer"
+              className="size-6 rounded-md text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
               title="Đóng HUD"
             >
               <XIcon className="size-3.5" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -434,10 +439,11 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
 
       {/* F. 9-Point Scorecard Accordion */}
       <div className="border border-border/50 rounded-lg overflow-hidden bg-background/50">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => setShowChecklist((v) => !v)}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 bg-muted/30 hover:bg-muted/50 transition-colors text-[10.5px] font-mono font-semibold cursor-pointer"
+          className="w-full h-auto justify-between rounded-none px-2.5 py-1.5 bg-muted/30 hover:not-disabled:bg-muted/50 text-[10.5px] font-mono font-semibold"
         >
           <span className="flex items-center gap-1.5">
             <CrosshairIcon className="size-3 text-primary" />
@@ -448,7 +454,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
           ) : (
             <ChevronDownIcon className="size-3 text-muted-foreground" />
           )}
-        </button>
+        </Button>
 
         {showChecklist && (
           <div className="p-2 flex flex-col gap-1 text-[10px] border-t border-border/40 max-h-48 overflow-y-auto scrollbar-thin">
@@ -501,17 +507,18 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
       </div>
 
       {/* G. 1-Click MT5 Dispatch Button */}
-      <button
-        type="button"
+      <Button
+        variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
+        size="md"
         disabled={!signal.executable}
         onClick={handleOrderDispatch}
         className={cn(
-          "w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-mono text-xs font-black transition-all cursor-pointer shadow-md active:scale-98",
+          "w-full h-auto gap-1.5 py-2 px-3 rounded-lg font-mono text-xs font-black shadow-md active:scale-98",
           signal.executable
             ? signal.stance === "buy"
-              ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-950/40"
-              : "bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/40"
-            : "bg-muted/50 border border-border/60 text-muted-foreground opacity-60 cursor-not-allowed pointer-events-none"
+              ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950 shadow-emerald-950/40"
+              : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white shadow-rose-950/40"
+            : "bg-muted/50 border-border/60 text-muted-foreground opacity-60"
         )}
       >
         <SendIcon className="size-3.5 shrink-0" />
@@ -520,7 +527,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
             ? `Vào lệnh MT5: ${signal.stance.toUpperCase()} ${signal.lotSize} Lot`
             : "Chưa đủ điều kiện vào lệnh (Cần A+ ≥ 7đ)"}
         </span>
-      </button>
+      </Button>
     </div>
   );
 });

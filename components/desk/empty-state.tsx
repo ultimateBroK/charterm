@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { InboxIcon, type LucideIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +44,13 @@ export function EmptyState({
       ) : null}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {action}
-        <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium">
-          <Link to="/chat" search={search}>{t.empty.askInChat}</Link>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-xs font-medium"
+          render={<Link to="/chat" search={search} />}
+        >
+          {t.empty.askInChat}
         </Button>
       </div>
     </div>
