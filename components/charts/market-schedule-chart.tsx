@@ -156,37 +156,37 @@ export function MarketScheduleChart({
   return (
     <div
       className={cn(
-        "glass-surface rounded-2xl border border-border/40 bg-card/70 p-4 sm:p-5 text-foreground shadow-sm backdrop-blur-md",
+        "glass-surface flex flex-col rounded-2xl border border-border/40 bg-card/70 p-2.5 sm:p-3 text-foreground shadow-sm backdrop-blur-md",
         className,
       )}
     >
       {/* ── 1. HEADER & CONTROLS ────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 border-b border-border/30 pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary shadow-xs">
-              <ClockIcon className="size-4.5" />
+      <div className="flex flex-col gap-2 border-b border-border/30 pb-2 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+              <ClockIcon className="size-3.5" />
             </span>
-            <div>
-              <h3 className="text-base font-bold tracking-tight text-foreground flex items-center gap-2">
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
                 {t.marketSchedule.cardTitle}
-                <span className="rounded-md border border-primary/30 bg-primary/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                <span className="rounded-md border border-primary/30 bg-primary/15 px-1.5 py-0 font-mono text-[10.5px] font-semibold text-primary">
                   {profile.symbol}
                 </span>
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="hidden xl:block text-[11px] text-muted-foreground truncate">
                 {t.marketSchedule.cardDescription}
               </p>
             </div>
           </div>
 
           {/* Timezone Switcher */}
-          <div className="flex items-center gap-1 rounded-xl border border-border/40 bg-muted/20 p-1">
+          <div className="flex items-center gap-0.5 rounded-lg border border-border/40 bg-muted/20 p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setTimezoneMode("utc7")}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                "rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all cursor-pointer",
                 timezoneMode === "utc7"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
@@ -198,7 +198,7 @@ export function MarketScheduleChart({
               type="button"
               onClick={() => setTimezoneMode("utc")}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                "rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all cursor-pointer",
                 timezoneMode === "utc"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
@@ -210,7 +210,7 @@ export function MarketScheduleChart({
               type="button"
               onClick={() => setTimezoneMode("exchange")}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                "rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all cursor-pointer",
                 timezoneMode === "exchange"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
@@ -223,9 +223,9 @@ export function MarketScheduleChart({
         </div>
 
         {/* Category Pills & Popular Symbols */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5">
           {/* Categories */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0 sm:flex-wrap">
             {CATEGORY_LIST.map((cat) => {
               const Icon = cat.icon;
               const isActive = activeCategory === cat.id;
@@ -235,13 +235,13 @@ export function MarketScheduleChart({
                   type="button"
                   onClick={() => setActiveCategory(cat.id)}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer",
+                    "flex items-center gap-1 rounded-md px-2 py-1 sm:py-0.5 text-[10.5px] font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
                     isActive
                       ? "border border-primary/40 bg-primary-soft text-primary font-semibold shadow-xs"
-                      : "border border-border/30 bg-muted/15 text-muted-foreground hover:bg-muted/35 hover:text-foreground",
+                      : "border border-border/35 bg-muted/20 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
                   )}
                 >
-                  <Icon className="size-3" />
+                  <Icon className="size-3 shrink-0" />
                   {isVi ? cat.labelVi : cat.labelEn}
                 </button>
               );
@@ -249,8 +249,8 @@ export function MarketScheduleChart({
           </div>
 
           {/* Quick Symbol Chips */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-muted-foreground mr-1">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0 sm:flex-wrap">
+            <span className="text-[10.5px] font-medium text-muted-foreground mr-0.5 hidden sm:inline shrink-0">
               {t.marketSchedule.selectSymbol}:
             </span>
             {filteredSymbols.slice(0, 8).map((s) => {
@@ -261,7 +261,7 @@ export function MarketScheduleChart({
                   type="button"
                   onClick={() => handleSelectSymbol(s)}
                   className={cn(
-                    "rounded-md px-2 py-0.5 font-mono text-xs font-bold transition-all cursor-pointer",
+                    "rounded px-2 py-1 sm:px-1.5 sm:py-0.5 font-mono text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
                     isSelected
                       ? "border border-primary bg-primary text-primary-foreground shadow-xs"
                       : "border border-border/50 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/40 hover:text-foreground",
@@ -275,286 +275,277 @@ export function MarketScheduleChart({
         </div>
       </div>
 
-      {/* ── 2. LIVE STATUS STRIP & COUNTDOWN BANNER ────────────────────── */}
-      <div className="my-4 rounded-xl border border-border/40 bg-muted/10 p-3.5 sm:p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Status Badge & Reason */}
-          <div className="flex items-center gap-3">
-            <StatusBadge status={status.status} isVi={isVi} />
+      {/* ── 2. 2-COLUMN COCKPIT BODY: 7-DAY GANTT (LEFT) | STATUS & HOLIDAYS (RIGHT) ─ */}
+      <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_330px] gap-2.5 pt-2">
+        {/* LEFT: 7-DAY VISUAL GANTT TIMELINE CHART */}
+        <div className="flex flex-col justify-between lg:min-h-0 rounded-xl border border-border/50 bg-background/60 p-2.5 sm:p-3">
+          <div className="overflow-x-auto scrollbar-thin lg:min-h-0">
+            <div className="space-y-1.5 min-w-[440px] sm:min-w-0">
+              {/* Time Axis Header */}
+              <div className="grid grid-cols-[54px_1fr] sm:grid-cols-[72px_1fr] items-center gap-2 px-1">
+                <div className="text-[10px] font-bold text-muted-foreground uppercase">
+                  {isVi ? "Thứ / Ngày" : "Day"}
+                </div>
 
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-foreground">
-                {status.isClosed
-                  ? isVi
-                    ? status.localeReason.vi
-                    : status.localeReason.en
-                  : isVi
-                    ? "Thị trường đang trong phiên giao dịch mở cửa"
-                    : "Market is actively open for trading"}
+                <div className="relative flex justify-between text-[10px] font-mono text-muted-foreground/80 px-1 tabular-nums">
+                  {HOUR_TICKS.map((h) => (
+                    <span key={h} className="translate-x-[-50%] first:translate-x-0 last:translate-x-[-100%]">
+                      <span className="sm:hidden">{h < 10 ? `0${h}` : h}</span>
+                      <span className="hidden sm:inline">{h < 10 ? `0${h}:00` : `${h}:00`}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2">
-                <span>
-                  {t.marketSchedule.exchange}: <strong className="text-foreground">{profile.exchange}</strong>
-                </span>
-                <span>•</span>
-                <span>
-                  {t.marketSchedule.timezone}: <strong className="text-foreground">{profile.timezone}</strong>
-                </span>
-              </div>
+
+            {/* 7 Days Grid */}
+            <div className="space-y-1">
+              {weekly.map((day) => {
+                const isToday = day.isToday;
+                const needlePct = (currentMinuteOfDay / 1440) * 100;
+
+                return (
+                  <div
+                    key={day.dayOfWeek}
+                    className={cn(
+                      "grid grid-cols-[54px_1fr] sm:grid-cols-[72px_1fr] items-center gap-2 rounded-lg px-1.5 py-0.5 transition-colors",
+                      isToday
+                        ? "bg-muted/30 border border-primary/30 shadow-xs"
+                        : "hover:bg-muted/15 border border-transparent",
+                    )}
+                  >
+                    {/* Day Label */}
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span
+                        className={cn(
+                          "font-mono text-[11px] font-bold",
+                          isToday ? "text-primary" : "text-foreground",
+                        )}
+                      >
+                        {isVi ? day.shortNameVi : day.shortNameEn}
+                      </span>
+                      {isToday && (
+                        <span className="hidden sm:inline-block rounded bg-primary/20 px-1 py-0 text-[8.5px] font-bold text-primary uppercase">
+                          {t.marketSchedule.today}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 24h Bar Track */}
+                    <div className="relative h-6 sm:h-7 w-full rounded-md bg-card/60 border border-border/40 overflow-hidden select-none">
+                      {/* Subtle 3-hour grid vertical lines */}
+                      {HOUR_TICKS.slice(1, -1).map((h) => (
+                        <div
+                          key={h}
+                          className="absolute top-0 bottom-0 w-px bg-border/25 pointer-events-none"
+                          style={{ left: `${(h / 24) * 100}%` }}
+                        />
+                      ))}
+
+                      {/* Render Segments */}
+                      {day.segments.map((seg, idx) => {
+                        const leftPct = (seg.startMin / 1440) * 100;
+                        const widthPct = ((seg.endMin - seg.startMin) / 1440) * 100;
+                        const style = getSegmentStyle(seg.status);
+
+                        return (
+                          <div
+                            key={`${day.dayOfWeek}-${idx}-${seg.startMin}`}
+                            className={cn(
+                              "absolute top-0.5 bottom-0.5 rounded-sm transition-opacity cursor-pointer group",
+                              style.bg,
+                              style.border,
+                            )}
+                            style={{
+                              left: `${leftPct}%`,
+                              width: `${widthPct}%`,
+                            }}
+                            onMouseEnter={(e) => {
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setHoveredSegment({
+                                segment: seg,
+                                dayName: isVi ? day.dayNameVi : day.dayNameEn,
+                                clientX: rect.left + rect.width / 2,
+                                clientY: rect.top,
+                              });
+                            }}
+                            onMouseLeave={() => setHoveredSegment(null)}
+                          >
+                            {/* Segment label inside bar if width permits */}
+                            {widthPct > 18 && (
+                              <span
+                                className={cn(
+                                  "absolute inset-0 flex items-center justify-center text-[9.5px] font-bold truncate px-1",
+                                  style.text,
+                                )}
+                              >
+                                {seg.targetTimeRange}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {/* Current Time Needle on Active Day */}
+                      {isToday && (
+                        <div
+                          className="absolute top-0 bottom-0 z-20 flex flex-col items-center pointer-events-none"
+                          style={{ left: `${needlePct}%` }}
+                        >
+                          <div className="w-0.5 h-full bg-white shadow-[0_0_8px_#ffffff]" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
             </div>
           </div>
 
-          {/* Event Countdown */}
-          {status.countdown ? (
-            <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-1.5 sm:self-center">
-              <ClockIcon className="size-3.5 text-primary shrink-0" />
-              <div className="text-right sm:text-left">
-                <div className="text-xs font-bold text-primary">
+          {/* Legend */}
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-border/30 text-[10.5px] shrink-0">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500/60" />
+              <span className="text-muted-foreground">{t.marketSchedule.legendTradingHours}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-amber-500/30 border border-amber-500/60" />
+              <span className="text-muted-foreground">{t.marketSchedule.legendDailyBreak}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-rose-500/30 border border-rose-500/60" />
+              <span className="text-muted-foreground">{t.marketSchedule.legendWeekendClose}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-purple-500/30 border border-purple-500/60" />
+              <span className="text-muted-foreground">{t.marketSchedule.legendHoliday}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT RAIL: LIVE STATUS + UPCOMING HOLIDAYS */}
+        <div className="flex flex-col gap-2 lg:min-h-0">
+          {/* Live Status & Countdown */}
+          <div className="rounded-xl border border-border/50 bg-background/60 p-3 shrink-0 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <StatusBadge status={status.status} isVi={isVi} />
+              <span className="font-mono text-[10px] text-muted-foreground truncate">
+                {timezoneMode === "utc7"
+                  ? `${status.currentTimeVN} (UTC+7)`
+                  : timezoneMode === "exchange"
+                    ? `${status.currentTimeExchange} (${profile.timezone.split("/")[1] ?? "Exch"})`
+                    : `${status.currentTimeUTC} UTC`}
+              </span>
+            </div>
+
+            <div className="text-[11px] font-semibold text-foreground leading-snug">
+              {status.isClosed
+                ? isVi
+                  ? status.localeReason.vi
+                  : status.localeReason.en
+                : isVi
+                  ? "Thị trường đang trong phiên giao dịch mở cửa"
+                  : "Market is actively open for trading"}
+            </div>
+
+            {status.countdown ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1.5">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-primary truncate">
+                  <ClockIcon className="size-3 shrink-0" />
                   {isVi ? status.countdown.formattedVi : status.countdown.formattedEn}
-                </div>
-                <div className="text-[10px] text-muted-foreground font-mono">
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground shrink-0">
                   {timezoneMode === "utc7"
                     ? status.countdown.timeVN
                     : status.countdown.timeExchange}
-                </div>
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1.5">
+                <CheckCircle2Icon className="size-3 text-emerald-400 shrink-0" />
+                <span className="text-[11px] font-semibold text-emerald-400">
+                  {isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}
+                </span>
+              </div>
+            )}
+
+            <div className="border-t border-border/30 pt-1.5 text-[10.5px] text-muted-foreground space-y-0.5">
+              <div className="flex items-center gap-1">
+                <InfoIcon className="size-3 text-primary shrink-0" />
+                <span className="line-clamp-2">{isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}</span>
+              </div>
+              <div className="text-[10px] text-muted-foreground/80 truncate">
+                {profile.exchange} · {profile.timezone}
               </div>
             </div>
-          ) : (
-            <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5">
-              <CheckCircle2Icon className="size-3.5 text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold text-emerald-400">
-                {isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}
+          </div>
+
+          {/* Upcoming Holidays */}
+          <div className="flex flex-col lg:flex-1 lg:min-h-0 rounded-xl border border-border/50 bg-background/60 p-3">
+            <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <CalendarIcon className="size-3.5 text-purple-400 shrink-0" />
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-foreground truncate">
+                  {t.marketSchedule.upcomingHolidaysTitle}
+                </h4>
+              </div>
+              <span className="text-[10px] text-muted-foreground truncate max-w-[92px] shrink-0">
+                {profile.exchange.split(" (")[0]}
               </span>
             </div>
-          )}
-        </div>
 
-        {/* Schedule Summary Strip */}
-        <div className="mt-3 pt-2.5 border-t border-border/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <InfoIcon className="size-3.5 text-primary shrink-0" />
-            <span>
-              {isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}
-            </span>
-          </div>
-
-          <div className="font-mono text-[10px]">
-            {timezoneMode === "utc7"
-              ? `Hiện tại (VN): ${status.currentTimeVN} (UTC+7)`
-              : timezoneMode === "exchange"
-                ? `Hiện tại (${profile.timezone.split("/")[1] ?? "Sở GD"}): ${status.currentTimeExchange}`
-                : `Hiện tại (UTC): ${status.currentTimeUTC} UTC`}
-          </div>
-        </div>
-      </div>
-
-      {/* ── 3. 7-DAY VISUAL GANTT TIMELINE CHART ──────────────────────── */}
-      <div className="space-y-3">
-        {/* Time Axis Header */}
-        <div className="grid grid-cols-[60px_1fr] sm:grid-cols-[80px_1fr] items-center gap-2 px-1">
-          <div className="text-[11px] font-bold text-muted-foreground uppercase">
-            {isVi ? "Thứ / Ngày" : "Day"}
-          </div>
-
-          <div className="relative flex justify-between text-[10px] font-mono text-muted-foreground/80 px-1">
-            {HOUR_TICKS.map((h) => (
-              <span key={h} className="translate-x-[-50%] first:translate-x-0 last:translate-x-[-100%]">
-                {h < 10 ? `0${h}:00` : `${h}:00`}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* 7 Days Grid */}
-        <div className="space-y-2">
-          {weekly.map((day) => {
-            const isToday = day.isToday;
-            const needlePct = (currentMinuteOfDay / 1440) * 100;
-
-            return (
-              <div
-                key={day.dayOfWeek}
-                className={cn(
-                  "grid grid-cols-[60px_1fr] sm:grid-cols-[80px_1fr] items-center gap-2 rounded-xl p-1.5 transition-colors",
-                  isToday
-                    ? "bg-muted/30 border border-primary/30 shadow-xs"
-                    : "hover:bg-muted/15 border border-transparent",
-                )}
-              >
-                {/* Day Label */}
-                <div className="flex items-center gap-1.5">
-                  <span
+            {profile.assetClass === "crypto" ? (
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5">
+                <ActivityIcon className="size-4 text-emerald-400 shrink-0" />
+                <p className="text-[11px] text-muted-foreground">
+                  {t.marketSchedule.cryptoContinuousDesc}
+                </p>
+              </div>
+            ) : holidays.length === 0 ? (
+              <div className="py-3 text-center text-[11px] text-muted-foreground">
+                {t.marketSchedule.noUpcomingHolidays}
+              </div>
+            ) : (
+              <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin divide-y divide-border/40">
+                {holidays.map((h) => (
+                  <div
+                    key={h.date}
                     className={cn(
-                      "font-mono text-xs font-bold",
-                      isToday ? "text-primary" : "text-foreground",
+                      "flex items-center justify-between gap-2 px-1.5 py-1.5 transition-colors first:pt-0.5 last:pb-0.5",
+                      h.isToday
+                        ? "rounded-md bg-purple-500/15 px-2"
+                        : "hover:bg-muted/20",
                     )}
+                    title={`${h.date} · ${isVi ? h.nameVi : h.nameEn}`}
                   >
-                    {isVi ? day.shortNameVi : day.shortNameEn}
-                  </span>
-                  {isToday && (
-                    <span className="hidden sm:inline-block rounded bg-primary/20 px-1.5 py-0.2 text-[9px] font-bold text-primary uppercase">
-                      {t.marketSchedule.today}
-                    </span>
-                  )}
-                </div>
-
-                {/* 24h Bar Track */}
-                <div className="relative h-8 w-full rounded-lg bg-card/60 border border-border/40 overflow-hidden select-none">
-                  {/* Subtle 3-hour grid vertical lines */}
-                  {HOUR_TICKS.slice(1, -1).map((h) => (
-                    <div
-                      key={h}
-                      className="absolute top-0 bottom-0 w-px bg-border/25 pointer-events-none"
-                      style={{ left: `${(h / 24) * 100}%` }}
-                    />
-                  ))}
-
-                  {/* Render Segments */}
-                  {day.segments.map((seg, idx) => {
-                    const leftPct = (seg.startMin / 1440) * 100;
-                    const widthPct = ((seg.endMin - seg.startMin) / 1440) * 100;
-                    const style = getSegmentStyle(seg.status);
-
-                    return (
-                      <div
-                        key={`${day.dayOfWeek}-${idx}-${seg.startMin}`}
-                        className={cn(
-                          "absolute top-0.5 bottom-0.5 rounded-sm transition-opacity cursor-pointer group",
-                          style.bg,
-                          style.border,
-                        )}
-                        style={{
-                          left: `${leftPct}%`,
-                          width: `${widthPct}%`,
-                        }}
-                        onMouseEnter={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setHoveredSegment({
-                            segment: seg,
-                            dayName: isVi ? day.dayNameVi : day.dayNameEn,
-                            clientX: rect.left + rect.width / 2,
-                            clientY: rect.top,
-                          });
-                        }}
-                        onMouseLeave={() => setHoveredSegment(null)}
-                      >
-                        {/* Segment label inside bar if width permits */}
-                        {widthPct > 18 && (
-                          <span
-                            className={cn(
-                              "absolute inset-0 flex items-center justify-center text-[10px] font-bold truncate px-1",
-                              style.text,
-                            )}
-                          >
-                            {seg.targetTimeRange}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {/* Current Time Needle on Active Day */}
-                  {isToday && (
-                    <div
-                      className="absolute top-0 bottom-0 z-20 flex flex-col items-center pointer-events-none"
-                      style={{ left: `${needlePct}%` }}
-                    >
-                      <div className="w-0.5 h-full bg-white shadow-[0_0_8px_#ffffff]" />
-                      <div className="absolute -top-1 -translate-y-full rounded bg-white px-1 py-0.2 font-mono text-[8px] font-extrabold text-black shadow-md">
-                        {t.marketSchedule.nowIndicator}
-                      </div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[10.5px] font-bold text-foreground shrink-0 tabular-nums">
+                        {h.date.slice(5)}
+                      </span>
+                      <span className="text-[10.5px] text-muted-foreground truncate">
+                        {isVi ? h.nameVi : h.nameEn}
+                      </span>
                     </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
 
-        {/* Legend */}
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-3 border-t border-border/30 text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded bg-emerald-500/30 border border-emerald-500/60" />
-            <span className="text-muted-foreground">{t.marketSchedule.legendTradingHours}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded bg-amber-500/30 border border-amber-500/60" />
-            <span className="text-muted-foreground">{t.marketSchedule.legendDailyBreak}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded bg-rose-500/30 border border-rose-500/60" />
-            <span className="text-muted-foreground">{t.marketSchedule.legendWeekendClose}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded bg-purple-500/30 border border-purple-500/60" />
-            <span className="text-muted-foreground">{t.marketSchedule.legendHoliday}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 4. UPCOMING HOLIDAYS & CLOSURES SECTION ──────────────────── */}
-      <div className="mt-5 rounded-xl border border-border/40 bg-muted/10 p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="size-4 text-purple-400" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              {t.marketSchedule.upcomingHolidaysTitle}
-            </h4>
-          </div>
-          <span className="text-[11px] text-muted-foreground">
-            {profile.exchange}
-          </span>
-        </div>
-
-        {profile.assetClass === "crypto" ? (
-          <div className="flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-            <ActivityIcon className="size-5 text-emerald-400 shrink-0" />
-            <p className="text-xs text-muted-foreground">
-              {t.marketSchedule.cryptoContinuousDesc}
-            </p>
-          </div>
-        ) : holidays.length === 0 ? (
-          <div className="py-4 text-center text-xs text-muted-foreground">
-            {t.marketSchedule.noUpcomingHolidays}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {holidays.map((h) => (
-              <div
-                key={h.date}
-                className={cn(
-                  "flex items-center justify-between rounded-lg border p-2.5 transition-colors",
-                  h.isToday
-                    ? "border-purple-500/50 bg-purple-500/15"
-                    : "border-border/40 bg-card/40 hover:bg-muted/25",
-                )}
-              >
-                <div className="min-w-0 pr-2">
-                  <div className="font-mono text-xs font-bold text-foreground">
-                    {h.date}
+                    <div className="shrink-0">
+                      {h.isToday ? (
+                        <span className="rounded bg-purple-500 px-1.5 py-0 text-[9px] font-bold text-white uppercase">
+                          {t.marketSchedule.today}
+                        </span>
+                      ) : (
+                        <span className="rounded border border-border/50 bg-muted/30 px-1.5 py-0 font-mono text-[9.5px] text-muted-foreground tabular-nums">
+                          {h.daysAway > 0
+                            ? `${h.daysAway}d`
+                            : t.marketSchedule.today}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-muted-foreground truncate font-medium mt-0.5">
-                    {isVi ? h.nameVi : h.nameEn}
-                  </div>
-                </div>
-
-                <div className="shrink-0">
-                  {h.isToday ? (
-                    <span className="rounded bg-purple-500 px-2 py-0.5 text-[10px] font-bold text-white uppercase shadow-xs">
-                      {t.marketSchedule.today}
-                    </span>
-                  ) : (
-                    <span className="rounded border border-border/50 bg-muted/30 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-                      {h.daysAway > 0
-                        ? `${h.daysAway} ${t.marketSchedule.daysAway}`
-                        : t.marketSchedule.today}
-                    </span>
-                  )}
-                </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* ── TOOLTIP HOVER ─────────────────────────────────────────────── */}
