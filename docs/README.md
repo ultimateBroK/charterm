@@ -44,7 +44,9 @@ docs/trading-guide/
 ├── price-action-playbook-2026.md    # 14 chapters: candles, structure, zones, patience SOP
 ├── price-action-playbook-2026.html  # Offline self-contained HTML (synced at /model-lab)
 ├── vest-markets-guide-2026.md       # Vest Markets: perp, cross margin, funding, Vest Capital
-└── vest-markets-guide-2026.html     # Offline self-contained HTML
+├── vest-markets-guide-2026.html     # Offline self-contained HTML
+├── macro-redesign-2026.md           # /macro: 10 lỗi đo được, 5 luật, đặc tả 3 tab, checklist
+└── macro-redesign-2026.html         # Reading page + bản dựng hình (build_macro_redesign_page.py)
 ```
 
 ---
@@ -62,6 +64,9 @@ docs/trading-guide/
 - **[System Spec](./2-architecture/system-spec.md)** — TanStack Start + React 19 layers, WebGL2 `AuroraChart`, `PanelUI`, Vela Replay, Drawings, Rust FFI (`charterm_core`), `MarketFeedHub`, AMOLED tokens, SSR rules.
 - **[Tools & APIs](./2-architecture/tools-api.md)** — 17 AI tools Zod schemas, `PtcRunner`/`TaskDag`/`GroundingGate`/`SwarmCommittee`, 31 REST APIs, provider routing, prompt rules.
 - **[Database](./2-architecture/database.md)** — Dual SQLite (`data/charterm.sqlite` + `data/market-history.sqlite`), Drizzle schema (`kv`, `trade_memories`, `trading_signals`), WAL + 200-stmt LRU cache.
+
+### Design specs
+- **[Macro Redesign](./trading-guide/macro-redesign-2026.md)** — `/macro`: 10 lỗi đo được ở 1680×1050/1280×720/430×932, 5 luật bố cục, đặc tả từng tab, bảng di trú khối, checklist nghiệm thu. Bản HTML: [macro-redesign-2026.html](./trading-guide/macro-redesign-2026.html) — dựng bằng `scripts/build_macro_redesign_page.py`.
 
 ### 3. Operations
 - **[Workflows](./3-operations/workflows.md)** — Pipelines A–O, MT5/Telegram checks, test commands, Top-Down format, anti-patterns, runtime limits.
