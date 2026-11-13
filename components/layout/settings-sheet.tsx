@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -112,30 +112,32 @@ export function SettingsSheet({
 
         {/* Tabs: General vs Integrations (MT5 MCP + Telegram Bot) */}
         <div className="mt-2 grid grid-cols-2 rounded-lg border border-border/50 bg-muted/30 p-0.5 text-xs font-medium">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setActiveTab("general")}
             className={cn(
-              "rounded-md px-2.5 py-1.5 transition-colors cursor-pointer",
+              "h-auto rounded-md px-2.5 py-1.5 text-xs",
               activeTab === "general"
-                ? "bg-background text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-background text-foreground shadow-xs font-semibold hover:not-disabled:bg-background"
+                : "text-muted-foreground hover:not-disabled:text-foreground"
             )}
           >
             {locale === "vi" ? "Chung & AI" : "General & AI"}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setActiveTab("integrations")}
             className={cn(
-              "rounded-md px-2.5 py-1.5 transition-colors cursor-pointer",
+              "h-auto rounded-md px-2.5 py-1.5 text-xs",
               activeTab === "integrations"
-                ? "bg-background text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-background text-foreground shadow-xs font-semibold hover:not-disabled:bg-background"
+                : "text-muted-foreground hover:not-disabled:text-foreground"
             )}
           >
             {locale === "vi" ? "Tích hợp MT5 & Bot" : "Integrations"}
-          </button>
+          </Button>
         </div>
 
         {activeTab === "integrations" ? (
@@ -213,9 +215,10 @@ export function SettingsSheet({
                 {LOCALES.map((loc) => {
                   const active = settings.locale === loc;
                   return (
-                    <button
+                    <Button
                       key={loc}
-                      type="button"
+                      variant="ghost"
+                      size="sm"
                       role="radio"
                       aria-checked={active}
                       onClick={() =>
@@ -225,17 +228,17 @@ export function SettingsSheet({
                         })
                       }
                       className={cn(
-                        "flex-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors touch-manipulation",
+                        "h-auto flex-1 rounded-lg px-2.5 py-1 text-xs font-medium touch-manipulation",
                         active
-                          ? "bg-primary-soft text-primary shadow-2xs font-semibold"
-                          : "text-muted-foreground hover:text-foreground/80",
+                          ? "bg-primary-soft text-primary shadow-2xs font-semibold hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
+                          : "text-muted-foreground hover:not-disabled:text-foreground/80",
                       )}
                     >
                       <span className="font-mono text-[10px] uppercase opacity-70">
                         {loc}
                       </span>
                       <span className="ml-1.5">{LOCALE_LABEL[loc]}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -371,9 +374,10 @@ function ProviderSection({
           const p = PROVIDERS[pid];
           const active = settings.provider === pid;
           return (
-            <button
+            <Button
               key={pid}
-              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 let nextModelId = settings.modelId;
                 if (p) {
@@ -398,10 +402,10 @@ function ProviderSection({
                 });
               }}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs transition-all touch-manipulation",
+                "h-auto flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs touch-manipulation",
                 active
-                  ? "bg-primary-soft text-primary shadow-sm"
-                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  ? "bg-primary-soft text-primary shadow-sm hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
+                  : "text-muted-foreground hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
               )}
             >
               <span
@@ -411,7 +415,7 @@ function ProviderSection({
               <span className="font-medium truncate w-full text-center">
                 {p.label}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -472,9 +476,10 @@ function ProviderSection({
         ) : (
           <Popover open={modelOpen} onOpenChange={setModelOpen}>
             <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="glass-inset flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm hover:bg-muted/30 transition-colors"
+              <Button
+                variant="outline"
+                size="sm"
+                className="glass-inset h-auto w-full justify-between rounded-xl px-3 py-2 text-sm font-normal border-transparent hover:not-disabled:bg-muted/30"
               >
                 <span className="truncate">
                   {(selectedModel?.name ?? settings.modelId) ||
@@ -489,7 +494,7 @@ function ProviderSection({
                         : "Select model...")}
                 </span>
                 <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent
               align="start"
@@ -526,18 +531,19 @@ function ProviderSection({
                 {models.map((m) => {
                   const active = m.id === settings.modelId;
                   return (
-                    <button
+                    <Button
                       key={m.id}
-                      type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
                         onChange({ ...settings, modelId: m.id });
                         setModelOpen(false);
                       }}
                       className={cn(
-                        "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors",
+                        "h-auto w-full justify-start gap-2 rounded-xl px-2.5 py-2 text-xs font-normal",
                         active
-                          ? "bg-primary-soft text-primary font-medium"
-                          : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                          ? "bg-primary-soft text-primary font-medium hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
+                          : "text-muted-foreground hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
                       )}
                     >
                       <span className="flex-1 truncate text-left">{m.name}</span>
@@ -551,7 +557,7 @@ function ProviderSection({
                         {m.id}
                       </span>
                       {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
-                    </button>
+                    </Button>
                   );
                 })}
                 {models.length === 0 && (
@@ -720,17 +726,19 @@ function ApiKeySection({
             autoComplete="off"
             spellCheck={false}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setShowKey(!showKey)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={showKey ? (locale === "vi" ? "Ẩn API key" : "Hide API key") : (locale === "vi" ? "Hiện API key" : "Show API key")}
+            className="absolute right-2 top-1/2 -translate-y-1/2 size-6 text-muted-foreground hover:not-disabled:text-foreground"
           >
             {showKey ? (
               <EyeOffIcon className="size-4" />
             ) : (
               <EyeIcon className="size-4" />
             )}
-          </button>
+          </Button>
         </div>
         <p className="text-[10px] text-muted-foreground/70">
           {settings.provider === "lmstudio"

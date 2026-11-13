@@ -19,6 +19,7 @@ import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { cn } from "@/lib/utils";
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { Button } from "@/components/panelui/button";
 import { ConfigCard } from "@/components/ui/config-card";
 
 const STORAGE_KEY = "charterm:mt5-mcp-config";
@@ -160,18 +161,19 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
             detectedEndpoints.map((ep) => {
               const isSelected = config.endpoint === ep.endpoint;
               return (
-                <button
+                <Button
                   key={ep.endpoint}
-                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => ep.online && updateConfig("endpoint", ep.endpoint)}
                   disabled={!ep.online}
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium border transition-all",
+                    "h-auto gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium",
                     ep.online
                       ? isSelected
-                        ? "bg-primary/25 border-primary/60 text-primary font-bold shadow-xs"
-                        : "bg-bull/10 border-bull/30 text-bull hover:bg-bull/20 cursor-pointer"
-                      : "bg-muted/40 border-border/40 text-muted-foreground opacity-60 cursor-not-allowed"
+                        ? "bg-primary/25 border-primary/60 text-primary font-bold shadow-xs hover:not-disabled:bg-primary/30 hover:not-disabled:text-primary"
+                        : "bg-bull/10 border-bull/30 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
+                      : "bg-muted/40 border-border/40 text-muted-foreground opacity-60"
                   )}
                 >
                   <span
@@ -191,7 +193,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
                       Offline
                     </span>
                   )}
-                </button>
+                </Button>
               );
             })
           )}
@@ -253,19 +255,20 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
         </div>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
           {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
-            <button
+            <Button
               key={sec}
-              type="button"
+              variant={autoRefreshSec === sec ? "default" : "outline"}
+              size="sm"
               onClick={() => updateRefreshSec(sec)}
               className={cn(
-                "py-1.5 px-2 rounded-lg text-xs font-mono transition-all cursor-pointer border text-center",
+                "h-auto py-1.5 px-2 rounded-lg text-xs font-mono text-center",
                 autoRefreshSec === sec
-                  ? "bg-primary border-primary text-white font-bold shadow-xs"
-                  : "bg-muted/40 border-border/40 text-muted-foreground hover:text-foreground hover:bg-muted"
+                  ? "border border-primary text-white font-bold shadow-xs"
+                  : "bg-muted/40 border-border/40 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted"
               )}
             >
               {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -276,17 +279,18 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           <span className="truncate">{m.mcpSafetyNotice}</span>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="default"
+          size="md"
           onClick={handleTestConnection}
           disabled={testing || !config.endpoint}
-          className="h-9 px-4 rounded-xl bg-primary hover:bg-primary text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer shrink-0"
+          className="h-9 px-4 rounded-xl text-white text-xs font-semibold gap-2 shadow-sm shrink-0"
         >
           <ZapIcon className="size-3.5" />
           {testing
             ? (isVi ? "Đang quét..." : "Scanning...")
             : (isVi ? "Kiểm tra / Auto-Detect" : "Test / Auto-Detect")}
-        </button>
+        </Button>
       </div>
     </ConfigCard>
   );

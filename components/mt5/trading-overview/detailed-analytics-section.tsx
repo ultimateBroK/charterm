@@ -18,6 +18,7 @@ import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { formatCurrency } from "@/lib/mt5/format";
 import { TradingRadarCards } from "../trading-radar-cards";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
@@ -154,10 +155,11 @@ export function DetailedAnalyticsSection({
   return (
     <div className="space-y-2.5">
       {collapsible && (
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => setExpanded((v) => !v)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-border bg-card/70 hover:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 hover:not-disabled:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:not-disabled:text-foreground"
         >
           <span>
             {isVi
@@ -168,7 +170,7 @@ export function DetailedAnalyticsSection({
             <span>{expanded ? (isVi ? "Thu gọn" : "Hide") : (isVi ? "Mở rộng" : "Expand")}</span>
             {expanded ? <ChevronUpIcon className="size-3.5" /> : <ChevronDownIcon className="size-3.5" />}
           </span>
-        </button>
+        </Button>
       )}
 
       {(expanded || !collapsible) && (
@@ -268,19 +270,20 @@ export function DetailedAnalyticsSection({
               </h4>
               <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/80">
                 {(["All", "Long", "Short"] as const).map((dir) => (
-                  <button
+                  <Button
                     key={dir}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => setDirectionFilter(dir)}
                     className={cn(
-                      "px-2.5 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer",
+                      "h-auto px-2.5 py-0.5 rounded-md text-[11px] font-semibold",
                       directionFilter === dir
-                        ? "bg-primary/15 text-primary border border-primary/40"
-                        : "border border-transparent text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                        : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
                     )}
                   >
                     {dir}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

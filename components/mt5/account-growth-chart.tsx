@@ -9,6 +9,7 @@ import {
   Minimize2Icon,
 } from "lucide-react";
 import { AreaChart } from "@/components/panelui/area-chart";
+import { Button } from "@/components/panelui/button";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -253,36 +254,43 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           {/* Mode Switcher */}
           <div className="flex items-center bg-muted/30 p-1 rounded-xl border border-border/80 text-xs font-medium">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setMode("pnl")}
               className={cn(
-                "px-3 py-1 rounded-lg transition-all cursor-pointer",
-                mode === "pnl" ? "bg-card text-foreground shadow-xs font-bold border border-border/50" : "text-muted-foreground hover:text-foreground"
+                "h-auto px-3 py-1 rounded-lg",
+                mode === "pnl"
+                  ? "bg-card text-foreground shadow-xs font-bold border-border/50 hover:not-disabled:bg-card"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
               )}
             >
               {isVi ? "Lợi Nhuận ($)" : "PnL ($)"}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setMode("equity")}
               className={cn(
-                "px-3 py-1 rounded-lg transition-all cursor-pointer",
-                mode === "equity" ? "bg-card text-foreground shadow-xs font-bold border border-border/50" : "text-muted-foreground hover:text-foreground"
+                "h-auto px-3 py-1 rounded-lg",
+                mode === "equity"
+                  ? "bg-card text-foreground shadow-xs font-bold border-border/50 hover:not-disabled:bg-card"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
               )}
             >
               {isVi ? "Tài Sản (Equity)" : "Equity ($)"}
-            </button>
+            </Button>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="p-2 rounded-xl border border-border/80 bg-card/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            className="size-8 p-2 rounded-xl border-border/80 bg-card/40 hover:not-disabled:bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground"
             title={isExpanded ? (isVi ? "Thu nhỏ" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}
           >
             {isExpanded ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
-          </button>
+          </Button>
         </div>
       </div>
 

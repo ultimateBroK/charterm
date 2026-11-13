@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckIcon, DownloadIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 
 type BeforeInstallPromptEvent = Event & {

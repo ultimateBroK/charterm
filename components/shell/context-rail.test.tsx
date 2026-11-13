@@ -91,9 +91,9 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("Phase 1 · Đánh giá");
     // Quick switcher label and phase buttons
     expect(html).toContain("Chuyển Phase:");
-    expect(html).toContain(">P1</button>");
-    expect(html).toContain(">P2</button>");
-    expect(html).toContain(">Funded</button>");
+    expect(html).toContain(">P1<");
+    expect(html).toContain(">P2<");
+    expect(html).toContain(">Funded<");
   });
 
   it("formats negative floating PnL correctly without double minus (--$)", () => {

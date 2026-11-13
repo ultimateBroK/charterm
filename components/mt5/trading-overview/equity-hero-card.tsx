@@ -13,6 +13,7 @@ import {
   calculateCumulativeYAxis,
 } from "@/lib/mt5/cumulative-analytics";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
+import { Button } from "@/components/panelui/button";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 
@@ -218,34 +219,38 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
         <div className="flex items-center gap-1.5 flex-wrap">
           <div className="flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-lg border border-border/80">
             {(["1D", "1W", "1M", "1Y", "All"] as const).map((tf) => (
-              <button
+              <Button
                 key={tf}
                 type="button"
+                variant={timeframe === tf ? "outline" : "ghost"}
+                size="sm"
                 onClick={() => setTimeframe(tf)}
                 className={cn(
-                  "px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer",
+                  "h-auto px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold",
                   timeframe === tf
-                    ? "bg-primary/15 text-primary border border-primary/40"
-                    : "border border-transparent text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border border-transparent text-muted-foreground hover:not-disabled:text-foreground"
                 )}
               >
                 {tf}
-              </button>
+              </Button>
             ))}
           </div>
 
           <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
             <PopoverTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 className={cn(
-                  "h-6.5 px-2.5 rounded-lg border border-border/80 bg-background/60 text-[11px] font-semibold flex items-center gap-1 hover:bg-muted/50 transition-colors cursor-pointer",
-                  (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary"
+                  "h-6.5 px-2.5 rounded-lg border-border/80 bg-background/60 text-[11px] font-semibold gap-1 hover:not-disabled:bg-muted/50",
+                  (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary hover:not-disabled:text-primary"
                 )}
               >
                 <span>Insights{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
                 {cumInsightsOpen ? <ChevronUpIcon className="size-3" /> : <ChevronDownIcon className="size-3" />}
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent
               align="end"
@@ -297,19 +302,21 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 </div>
                 <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
                   {(["equity", "drawdown", "both"] as const).map((mode) => (
-                    <button
+                    <Button
                       key={mode}
                       type="button"
+                      variant={cumViewMode === mode ? "outline" : "ghost"}
+                      size="sm"
                       onClick={() => setCumViewMode(mode)}
                       className={cn(
-                        "py-1 rounded text-[11px] capitalize font-semibold cursor-pointer",
+                        "h-auto py-1 rounded text-[11px] capitalize font-semibold",
                         cumViewMode === mode
-                          ? "bg-primary/15 text-primary border border-primary/30"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "text-muted-foreground hover:not-disabled:text-foreground"
                       )}
                     >
                       {mode}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -320,19 +327,21 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 </div>
                 <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
                   {(["trading", "weekdays", "calendar"] as const).map((days) => (
-                    <button
+                    <Button
                       key={days}
                       type="button"
+                      variant={cumXAxisDays === days ? "outline" : "ghost"}
+                      size="sm"
                       onClick={() => setCumXAxisDays(days)}
                       className={cn(
-                        "py-1 rounded text-[11px] capitalize font-semibold cursor-pointer",
+                        "h-auto py-1 rounded text-[11px] capitalize font-semibold",
                         cumXAxisDays === days
-                          ? "bg-primary/15 text-primary border border-primary/30"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "text-muted-foreground hover:not-disabled:text-foreground"
                       )}
                     >
                       {days}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

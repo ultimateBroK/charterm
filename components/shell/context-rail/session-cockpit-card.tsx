@@ -12,6 +12,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import type { DeskSessionResponse } from "@/lib/desk";
 import {
   FOREX_SESSIONS,
@@ -169,10 +170,11 @@ export function SessionCockpitCard({
             {isVi ? "Phiên Giao Dịch" : "Forex Sessions"}
           </span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={toggleCollapse}
-          className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          className="size-5 rounded text-muted-foreground"
           title={
             isCollapsed
               ? isVi
@@ -197,7 +199,7 @@ export function SessionCockpitCard({
           ) : (
             <ChevronUpIcon className="w-3.5 h-3.5" />
           )}
-        </button>
+        </Button>
       </div>
 
       {/* Synchronized Clock & Market State Row */}

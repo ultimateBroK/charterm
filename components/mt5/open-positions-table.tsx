@@ -5,6 +5,7 @@ import { SearchIcon, LayersIcon } from "lucide-react";
 import type { Mt5Position } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
 import {
@@ -103,13 +104,15 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         sortable: true,
         cell: (pos) =>
           onSelectSymbol ? (
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="sm"
               onClick={() => onSelectSymbol(pos.symbol)}
-              className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
+              className="h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary"
             >
               {pos.symbol}
-            </button>
+            </Button>
           ) : (
             <span className="font-bold text-foreground">{pos.symbol}</span>
           ),
@@ -119,7 +122,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         header: m.type,
         accessorKey: "type",
         sortable: true,
-        cell: (pos) => <DirectionBadge type={pos.type} size="xs" />,
+        cell: (pos) => <DirectionBadge type={pos.type} size="sm" />,
       },
       {
         id: "volume",
@@ -130,7 +133,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           <VolumeDisplay
             volume={pos.volume}
             unit={isTerminal ? "L" : "Lot"}
-            size="xs"
+            size="sm"
             className="font-semibold"
           />
         ),
@@ -223,7 +226,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         accessorKey: "profit",
         sortable: true,
         align: "right",
-        cell: (pos) => <PnlDisplay value={pos.profit} size="xs" />,
+        cell: (pos) => <PnlDisplay value={pos.profit} size="sm" />,
       },
     ];
   }, [m, onSelectSymbol, variant, nowMs, locale]);
@@ -243,11 +246,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               <span className="text-border/80">|</span>
               <span>
                 {m.totalLots}:{" "}
-                <VolumeDisplay volume={totalVolume} unit="L" size="xs" className="font-semibold text-foreground" />
+                <VolumeDisplay volume={totalVolume} unit="L" size="sm" className="font-semibold text-foreground" />
               </span>
               <span className="text-border/80">|</span>
               <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
-                <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
+                <PnlDisplay value={totalProfit} size="sm" showIcon={false} />
               </div>
             </div>
 
@@ -278,20 +281,22 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {onSelectSymbol ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
+                          size="sm"
                           onClick={() => onSelectSymbol(pos.symbol)}
-                          className="min-h-8 inline-flex items-center font-bold text-foreground hover:text-primary hover:underline touch-manipulation"
+                          className="min-h-8 h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary touch-manipulation"
                         >
                           {pos.symbol}
-                        </button>
+                        </Button>
                       ) : (
                         <span className="font-bold text-foreground">{pos.symbol}</span>
                       )}
-                      <DirectionBadge type={pos.type} size="xs" />
-                      <VolumeDisplay volume={pos.volume} unit="L" size="xs" className="font-semibold text-muted-foreground" />
+                      <DirectionBadge type={pos.type} size="sm" />
+                      <VolumeDisplay volume={pos.volume} unit="L" size="sm" className="font-semibold text-muted-foreground" />
                     </div>
-                    <PnlDisplay value={pos.profit} size="xs" />
+                    <PnlDisplay value={pos.profit} size="sm" />
                   </div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
                     <span className="truncate">
@@ -333,7 +338,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             </h3>
             <p className="text-xs text-muted-foreground">
               {positions.length} {locale === "vi" ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
-              <VolumeDisplay volume={totalVolume} unit="Lot" size="xs" className="font-semibold text-foreground" />
+              <VolumeDisplay volume={totalVolume} unit="Lot" size="sm" className="font-semibold text-foreground" />
             </p>
           </div>
         </div>
@@ -352,7 +357,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
           <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/80 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
-            <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
+            <PnlDisplay value={totalProfit} size="sm" showIcon={false} />
           </div>
         </div>
       </div>

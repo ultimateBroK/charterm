@@ -18,7 +18,7 @@ import { ShadowTradeInspectionDialog } from "./shadow-trade-inspection-dialog";
 import { useI18n } from "@/lib/i18n";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   Scale,
   RefreshCw,
@@ -327,85 +327,97 @@ export function ShadowAuditDashboard() {
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Source toggle */}
           <div className="inline-flex items-center rounded-lg border border-border/50 bg-muted/30 p-0.5 text-[11px] font-medium">
-            <button
+            <Button
               type="button"
+              variant={!isDemo ? "outline" : "ghost"}
+              size="sm"
               onClick={() => setSourceMode("live")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                "h-auto px-2.5 py-1 rounded-md",
                 !isDemo
-                  ? "bg-primary/15 text-primary border border-primary/30 font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/15 text-primary border-primary/30 font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {isVi ? "MT5 thực tế" : "Live MT5"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant={isDemo ? "outline" : "ghost"}
+              size="sm"
               onClick={() => setSourceMode("demo")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer",
+                "h-auto px-2.5 py-1 rounded-md gap-1",
                 isDemo
-                  ? "bg-warn/15 text-warn border border-warn/30 font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-warn/15 text-warn border-warn/30 font-semibold hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                  : "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               <FlaskConical className="h-3 w-3" />
               <span>{isVi ? "Mẫu đối soát" : "Sample"}</span>
-            </button>
+            </Button>
           </div>
 
           {/* Violation filters */}
           <div className="inline-flex items-center rounded-lg border border-border/50 bg-muted/30 p-0.5 text-[11px] font-medium">
-            <button
+            <Button
               type="button"
+              variant={violationFilter === "all" ? "secondary" : "ghost"}
+              size="sm"
               onClick={() => setViolationFilter("all")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                "h-auto px-2.5 py-1 rounded-md",
                 violationFilter === "all"
-                  ? "bg-background text-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-background text-foreground shadow-xs font-semibold hover:not-disabled:bg-background"
+                  : "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {isVi ? `Tất cả (${report.summary.totalTrades})` : `All (${report.summary.totalTrades})`}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant={violationFilter === "violations-only" ? "secondary" : "ghost"}
+              size="sm"
               onClick={() => setViolationFilter("violations-only")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                "h-auto px-2.5 py-1 rounded-md",
                 violationFilter === "violations-only"
-                  ? "bg-bear/15 text-bear font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-bear/15 text-bear font-semibold hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
+                  : "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {isVi
                 ? `Lệch kỷ luật (${report.summary.violationCount})`
                 : `Violations (${report.summary.violationCount})`}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant={violationFilter === "disciplined-only" ? "secondary" : "ghost"}
+              size="sm"
               onClick={() => setViolationFilter("disciplined-only")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                "h-auto px-2.5 py-1 rounded-md",
                 violationFilter === "disciplined-only"
-                  ? "bg-bull/15 text-bull font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-bull/15 text-bull font-semibold hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
+                  : "text-muted-foreground hover:not-disabled:text-foreground"
               )}
             >
               {isVi ? "Đúng chuẩn" : "Clean"}
-            </button>
+            </Button>
           </div>
 
           {violationFilter !== "all" &&
             violationFilter !== "violations-only" &&
             violationFilter !== "disciplined-only" && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setViolationFilter("all")}
-                className="px-2 py-1 rounded-md border border-primary/35 bg-primary/10 text-primary text-[11px] font-medium cursor-pointer"
+                className="h-auto px-2 py-1 rounded-md border-primary/35 bg-primary/10 text-primary text-[11px] font-medium hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
               >
                 {violationFilter} ×
-              </button>
+              </Button>
             )}
         </div>
 
@@ -417,19 +429,21 @@ export function ShadowAuditDashboard() {
             </span>
           )}
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setShowMethodology((v) => !v)}
             className={cn(
-              "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer",
+              "h-auto gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium",
               showMethodology
-                ? "border-info/40 bg-info/10 text-info"
-                : "border-border/50 bg-muted/30 text-muted-foreground hover:text-foreground"
+                ? "border-info/40 bg-info/10 text-info hover:not-disabled:bg-info/15 hover:not-disabled:text-info"
+                : "border-border/50 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground"
             )}
           >
             <Info className="h-3 w-3" />
             <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
-          </button>
+          </Button>
 
           <Button
             variant="outline"
@@ -502,10 +516,12 @@ export function ShadowAuditDashboard() {
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
               <span>{isVi ? "Sắp theo |Δ$|" : "Sorted by |Δ$|"}</span>
               {sortedComparisons.length > 10 && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setShowAllRows((v) => !v)}
-                  className="px-2.5 py-1 rounded-md border border-border/60 bg-background/70 text-foreground hover:bg-muted/50 text-[11px] font-medium transition-colors cursor-pointer"
+                  className="h-auto px-2.5 py-1 rounded-md border-border/60 bg-background/70 text-foreground hover:not-disabled:bg-muted/50 text-[11px] font-medium"
                 >
                   {showAllRows
                     ? isVi
@@ -514,7 +530,7 @@ export function ShadowAuditDashboard() {
                     : isVi
                     ? `Xem tất cả (${sortedComparisons.length})`
                     : `Show all (${sortedComparisons.length})`}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -564,7 +580,7 @@ export function ShadowAuditDashboard() {
                         {/* Col 1: Symbol/Ticket/Dir/Time (Visible everywhere) */}
                         <td className="py-2.5 pl-4 pr-2 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
-                            <DirectionBadge type={row.type} size="xs" />
+                            <DirectionBadge type={row.type} size="sm" />
                             <span className="font-mono font-semibold text-foreground">
                               {row.symbol}
                             </span>
@@ -595,12 +611,12 @@ export function ShadowAuditDashboard() {
 
                         {/* Col 4: Actual PnL (Desktop only) */}
                         <td className="py-2 px-2 hidden md:table-cell text-right whitespace-nowrap">
-                          <PnlDisplay value={row.actualPnl} size="xs" />
+                          <PnlDisplay value={row.actualPnl} size="sm" />
                         </td>
 
                         {/* Col 5: Shadow PnL (Desktop only) */}
                         <td className="py-2 px-2 hidden md:table-cell text-right whitespace-nowrap">
-                          <PnlDisplay value={row.shadowPnl} size="xs" />
+                          <PnlDisplay value={row.shadowPnl} size="sm" />
                         </td>
 
                         {/* Col 6: Delta $ (Visible everywhere) */}
@@ -671,11 +687,11 @@ export function ShadowAuditDashboard() {
               </span>
               <span>
                 <span className="text-muted-foreground">{isVi ? "Thực tế:" : "Actual:"}</span>{" "}
-                <PnlDisplay value={heroTotals.actual} size="xs" />
+                <PnlDisplay value={heroTotals.actual} size="sm" />
               </span>
               <span>
                 <span className="text-muted-foreground">Shadow:</span>{" "}
-                <PnlDisplay value={heroTotals.shadow} size="xs" />
+                <PnlDisplay value={heroTotals.shadow} size="sm" />
               </span>
             </div>
 
@@ -831,10 +847,12 @@ export function ShadowAuditDashboard() {
                     {isVi ? "Toa thuốc hành vi" : "Priority Prescription"}
                   </h3>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowCoachDetail((v) => !v)}
-                  className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                  className="h-auto px-1.5 py-0.5 gap-0.5 text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground shrink-0"
                 >
                   <span>{showCoachDetail ? (isVi ? "Thu gọn" : "Hide") : isVi ? "Chi tiết" : "Details"}</span>
                   <ChevronDown
@@ -843,7 +861,7 @@ export function ShadowAuditDashboard() {
                       showCoachDetail && "rotate-180"
                     )}
                   />
-                </button>
+                </Button>
               </div>
 
               <p className="text-xs text-foreground font-medium leading-snug">

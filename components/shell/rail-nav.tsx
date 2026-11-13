@@ -8,6 +8,7 @@ import { SHELL_HUBS } from "@/lib/shell/nav";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 
 type RailNavProps = {
   onOpenSettings?: () => void;
@@ -113,12 +114,13 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
       })}
 
       {/* Settings Action Button */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={onOpenSettings}
         title={isVi ? "Cài đặt hệ thống" : "System Settings"}
         aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
-        className="relative flex flex-col items-center justify-center flex-1 min-w-11 h-11 touch-manipulation text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring rounded-sm"
+        className="flex-col flex-1 min-w-11 h-11 gap-0.5 px-0 rounded-sm touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent hover:not-disabled:text-foreground"
       >
         <div className="relative">
           <Settings2Icon className="w-4 h-4" aria-hidden="true" />
@@ -130,10 +132,10 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             )}
           />
         </div>
-        <span data-mobile-nav-label="true" className="text-[10px] tracking-tight mt-0.5 leading-none">
+        <span data-mobile-nav-label="true" className="text-[10px] font-normal tracking-tight leading-none">
           {isVi ? "Cài đặt" : "Settings"}
         </span>
-      </button>
+      </Button>
     </nav>
   );
 }

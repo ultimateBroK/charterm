@@ -16,7 +16,7 @@ import { ProductLogo } from "@/components/brand/product-logo";
 import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SettingsSheet } from "@/components/layout/settings-sheet";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
@@ -355,16 +355,17 @@ export function CommandBar({
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5 shrink-0">
         {/* Mobile/Tablet Cockpit Drawer Trigger (< xl on Terminal) */}
         {showMobileCockpitTrigger && onOpenMobileCockpit && (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden inline-flex items-center justify-center gap-1 px-2.5 rounded-md border border-primary/35 bg-primary/10 text-[10.5px] h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors cursor-pointer shrink-0 touch-manipulation"
+            className="xl:hidden gap-1 px-2.5 border-primary/35 bg-primary/10 text-[10.5px] h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
             <ShieldCheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden min-[400px]:inline">Cockpit</span>
-          </button>
+          </Button>
         )}
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
         {!isMacroRoute && upcomingHighImpact && (
@@ -387,14 +388,15 @@ export function CommandBar({
         )}
 
         {/* 2. Nút kích hoạt Command Palette ⌘K */}
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex items-center justify-center gap-1.5 px-2.5 pointer-fine:px-2 rounded-md border border-border/60 bg-muted/30 text-[10.5px] h-11 min-w-11 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors cursor-pointer touch-manipulation"
+          className="hidden sm:inline-flex gap-1.5 px-2.5 pointer-fine:px-2 border-border/60 bg-muted/30 text-[10.5px] h-11 min-w-11 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 touch-manipulation"
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
           <span>⌘K</span>
-        </button>
+        </Button>
 
         {/* 3. AI Copilot Drawer */}
         {!isChatHub && (

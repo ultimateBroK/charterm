@@ -17,7 +17,7 @@ import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { useI18n } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { RiskGuardCard } from "./risk-guard-card";
 

@@ -5,7 +5,7 @@ import { ClockIcon, InfoIcon, ShieldCheckIcon } from "lucide-react";
 import type { RiskGuardCalculation, RiskMetricDetail, RiskStatusLevel } from "@/lib/mt5/risk-calc";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export type PropBufferBindingSource = "daily" | "max";
@@ -207,9 +207,9 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
             <Button
               type="button"
               variant="ghost"
-              size="xs"
+              size="sm"
               onClick={onOpenRules}
-              className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground hover:text-primary gap-1 shrink-0 cursor-pointer"
+              className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground hover:text-primary gap-1 shrink-0"
               title={isVi ? "Xem chi tiết luật quỹ" : "View prop firm rules"}
             >
               <ShieldCheckIcon className="size-3" />

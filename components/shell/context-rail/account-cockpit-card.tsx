@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
@@ -234,10 +235,11 @@ export function AccountCockpitCard({
             <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-bold">LIVE</span>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={toggleCollapse}
-            className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="size-5 rounded text-muted-foreground"
             title={
               isCollapsed
                 ? isVi
@@ -262,7 +264,7 @@ export function AccountCockpitCard({
             ) : (
               <ChevronUpIcon className="w-3.5 h-3.5" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -359,26 +361,27 @@ export function AccountCockpitCard({
             {availablePhases.map((p) => {
               const isActive = currentPhase === p.id;
               return (
-                <button
+                <Button
                   key={p.id}
-                  type="button"
+                  variant={isActive ? "outline" : "ghost"}
+                  size="sm"
                   onClick={() => handleSwitchPhase(p.id)}
                   title={p.tooltip}
                   className={cn(
-                    "px-2 py-0.5 rounded text-[9.5px] font-mono font-bold border transition-all cursor-pointer whitespace-nowrap",
+                    "h-auto px-2 py-0.5 rounded text-[9.5px] font-mono font-bold border whitespace-nowrap",
                     isActive
                       ? p.id === "phase1"
-                        ? "bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs"
+                        ? "bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs hover:not-disabled:bg-sky-500/25 hover:not-disabled:text-sky-300"
                         : p.id === "phase2"
-                          ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-300"
                           : p.id === "phase3"
-                            ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/50 shadow-xs"
-                            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs"
-                      : "bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 border-border/30",
+                            ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/50 shadow-xs hover:not-disabled:bg-indigo-500/25 hover:not-disabled:text-indigo-300"
+                            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs hover:not-disabled:bg-emerald-500/25 hover:not-disabled:text-emerald-300"
+                      : "bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 border-border/30",
                   )}
                 >
                   {p.label}
-                </button>
+                </Button>
               );
             })}
           </div>

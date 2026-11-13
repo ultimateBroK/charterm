@@ -31,7 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 interface TradingCalendarCardProps {
@@ -410,32 +410,36 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         {/* Calendar Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 pb-3">
           <div className="flex items-center gap-2.5">
-            <button
+            <Button
+              variant="outline"
+              size="icon-sm"
               onClick={handlePrevMonth}
-              className="size-8 rounded-lg bg-white/[0.03] hover:bg-primary/20 hover:text-primary hover:border-primary/40 text-muted-foreground flex items-center justify-center transition-all cursor-pointer border border-white/10 shadow-xs"
+              className="size-8 rounded-lg bg-white/[0.03] hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary hover:not-disabled:border-primary/40 text-muted-foreground border-white/10 shadow-xs"
               title="Previous Month"
               aria-label="Previous Month"
             >
               <ChevronLeftIcon className="size-4" />
-            </button>
+            </Button>
             <h2 className="text-base sm:text-lg font-black tracking-tight text-foreground uppercase min-w-[140px] select-none">
               {monthData.monthName}
             </h2>
-            <button
+            <Button
+              variant="outline"
+              size="icon-sm"
               onClick={handleNextMonth}
-              className="size-8 rounded-lg bg-white/[0.03] hover:bg-primary/20 hover:text-primary hover:border-primary/40 text-muted-foreground flex items-center justify-center transition-all cursor-pointer border border-white/10 shadow-xs"
+              className="size-8 rounded-lg bg-white/[0.03] hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary hover:not-disabled:border-primary/40 text-muted-foreground border-white/10 shadow-xs"
               title="Next Month"
               aria-label="Next Month"
             >
               <ChevronRightIcon className="size-4" />
-            </button>
+            </Button>
 
             {!isCurrentMonthView && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleJumpToToday}
-                className="h-7 text-xs px-2.5 rounded-lg border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary cursor-pointer font-bold font-mono"
+                className="h-7 text-xs px-2.5 rounded-lg border-primary/30 bg-primary/10 hover:not-disabled:bg-primary/20 text-primary hover:not-disabled:text-primary font-bold font-mono"
               >
                 Today
               </Button>
@@ -444,30 +448,34 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
 
           {/* Currency vs Percent Toggle Pill */}
           <div className="flex items-center p-1 rounded-xl bg-white/[0.03] border border-white/10 shadow-inner gap-1">
-            <button
+            <Button
+              variant={displayMode === "currency" ? "default" : "ghost"}
+              size="sm"
               onClick={() => setDisplayMode("currency")}
               className={cn(
-                "px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer select-none",
+                "h-auto px-3 py-1 rounded-lg text-xs font-black select-none",
                 displayMode === "currency"
-                  ? "bg-primary text-primary-foreground shadow-md"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                  ? "shadow-md"
+                  : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-white/5"
               )}
               title="Display values in Currency ($)"
             >
               $
-            </button>
-            <button
+            </Button>
+            <Button
+              variant={displayMode === "percent" ? "default" : "ghost"}
+              size="sm"
               onClick={() => setDisplayMode("percent")}
               className={cn(
-                "px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer select-none",
+                "h-auto px-3 py-1 rounded-lg text-xs font-black select-none",
                 displayMode === "percent"
-                  ? "bg-primary text-primary-foreground shadow-md"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                  ? "shadow-md"
+                  : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-white/5"
               )}
               title="Display values in Percentage (%)"
             >
               %
-            </button>
+            </Button>
           </div>
         </div>
 

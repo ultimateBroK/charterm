@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
+import { Button } from "@/components/panelui/button";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { cn } from "@/lib/utils";
 
@@ -118,28 +119,32 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
               </div>
               <div className="flex items-center gap-2">
                 {/* Independent Stats Button */}
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setShowWeekdayStats((prev) => !prev)}
                   className={cn(
-                    "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
+                    "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
                     showWeekdayStats
-                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "text-muted-foreground hover:not-disabled:text-foreground"
                   )}
                 >
                   <LayoutGrid className="size-3.5" />
                   <span>Stats</span>
-                </button>
+                </Button>
 
                 {/* Independent Highlight Mode Dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className={cn(
-                        "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
+                        "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
                         weekdayHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                          : "text-muted-foreground hover:not-disabled:text-foreground"
                       )}
                     >
                       {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
@@ -155,7 +160,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                           ? "Worst"
                           : "Above avg"}
                       </span>
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-36">
                     <DropdownMenuItem
@@ -319,28 +324,32 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
               </div>
               <div className="flex items-center gap-2">
                 {/* Independent Stats Button */}
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setShowSessionStats((prev) => !prev)}
                   className={cn(
-                    "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
+                    "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
                     showSessionStats
-                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "text-muted-foreground hover:not-disabled:text-foreground"
                   )}
                 >
                   <LayoutGrid className="size-3.5" />
                   <span>Stats</span>
-                </button>
+                </Button>
 
                 {/* Independent Highlight Mode Dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className={cn(
-                        "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
+                        "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
                         sessionHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                          : "text-muted-foreground hover:not-disabled:text-foreground"
                       )}
                     >
                       {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
@@ -356,7 +365,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                           ? "Worst"
                           : "Above avg"}
                       </span>
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-36">
                     <DropdownMenuItem
@@ -524,28 +533,32 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
               </div>
               <div className="flex items-center gap-2">
                 {/* Independent Stats Button */}
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setShowPairsStats((prev) => !prev)}
                   className={cn(
-                    "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
+                    "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
                     showPairsStats
-                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "text-muted-foreground hover:not-disabled:text-foreground"
                   )}
                 >
                   <LayoutGrid className="size-3.5" />
                   <span>Stats</span>
-                </button>
+                </Button>
 
                 {/* Independent Highlight Mode Dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className={cn(
-                        "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
+                        "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
                         pairsHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                          : "text-muted-foreground hover:not-disabled:text-foreground"
                       )}
                     >
                       {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
@@ -561,7 +574,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                           ? "Worst"
                           : "Above avg"}
                       </span>
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-36">
                     <DropdownMenuItem

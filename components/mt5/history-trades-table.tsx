@@ -15,6 +15,7 @@ import {
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
@@ -134,13 +135,15 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       sortable: true,
       cell: (h) =>
         onSelectSymbol ? (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="sm"
             onClick={() => onSelectSymbol(h.symbol)}
-            className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
+            className="h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary"
           >
             {h.symbol}
-          </button>
+          </Button>
         ) : (
           <span className="font-bold text-foreground">{h.symbol}</span>
         ),
@@ -150,14 +153,14 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       header: m.type,
       accessorKey: "type",
       sortable: true,
-      cell: (h) => <DirectionBadge type={h.type} size="xs" />,
+      cell: (h) => <DirectionBadge type={h.type} size="sm" />,
     },
     {
       id: "volume",
       header: "VOL",
       accessorKey: "volume",
       sortable: true,
-      cell: (h) => <VolumeDisplay volume={h.volume} unit="L" size="xs" className="font-semibold" />,
+      cell: (h) => <VolumeDisplay volume={h.volume} unit="L" size="sm" className="font-semibold" />,
     },
     {
       id: "openPrice",
@@ -217,7 +220,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       accessorKey: "profit",
       sortable: true,
       align: "right",
-      cell: (h) => <PnlDisplay value={h.profit + h.swap + h.commission} size="xs" />,
+      cell: (h) => <PnlDisplay value={h.profit + h.swap + h.commission} size="sm" />,
     },
   ], [m, onSelectSymbol]);
 
@@ -245,14 +248,14 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       header: m.type,
       accessorKey: "type",
       align: "center",
-      cell: (h) => <DirectionBadge type={h.type} size="xs" />,
+      cell: (h) => <DirectionBadge type={h.type} size="sm" />,
     },
     {
       id: "volume",
       header: "VOL (LOT)",
       accessorKey: "volume",
       align: "right",
-      cell: (h) => <VolumeDisplay volume={h.volume} unit="none" size="xs" className="font-mono text-[11px]" />,
+      cell: (h) => <VolumeDisplay volume={h.volume} unit="none" size="sm" className="font-mono text-[11px]" />,
     },
     {
       id: "openPrice",
@@ -322,7 +325,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       cell: (h) => {
         const netPnl = h.profit + h.swap + h.commission;
         const tradePct = (netPnl / validBase) * 100;
-        return <PnlDisplay value={netPnl} percent={tradePct} showIcon size="xs" />;
+        return <PnlDisplay value={netPnl} percent={tradePct} showIcon size="sm" />;
       },
     },
   ], [m, isVi, validBase]);
@@ -348,7 +351,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               </span>
               <span className="text-border/80">|</span>
               <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
-                <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
+                <PnlDisplay value={totalProfit} size="sm" showIcon={false} />
               </div>
             </div>
 
@@ -379,20 +382,22 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {onSelectSymbol ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
+                          size="sm"
                           onClick={() => onSelectSymbol(h.symbol)}
-                          className="min-h-8 inline-flex items-center font-bold text-foreground hover:text-primary hover:underline touch-manipulation"
+                          className="min-h-8 h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary touch-manipulation"
                         >
                           {h.symbol}
-                        </button>
+                        </Button>
                       ) : (
                         <span className="font-bold text-foreground">{h.symbol}</span>
                       )}
-                      <DirectionBadge type={h.type} size="xs" />
-                      <VolumeDisplay volume={h.volume} unit="L" size="xs" className="font-semibold text-muted-foreground" />
+                      <DirectionBadge type={h.type} size="sm" />
+                      <VolumeDisplay volume={h.volume} unit="L" size="sm" className="font-semibold text-muted-foreground" />
                     </div>
-                    <PnlDisplay value={h.profit + h.swap + h.commission} size="xs" />
+                    <PnlDisplay value={h.profit + h.swap + h.commission} size="sm" />
                   </div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
                     <span className="truncate">
@@ -483,32 +488,36 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </h3>
 
             <div className="flex items-center glass-chip p-1 rounded-xl text-xs font-medium">
-              <button
+              <Button
                 type="button"
+                variant={viewMode === "cards" ? "default" : "ghost"}
+                size="sm"
                 onClick={() => setViewMode("cards")}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer",
+                  "h-auto gap-1.5 px-3 py-1 rounded-lg",
                   viewMode === "cards"
-                    ? "bg-primary text-white font-bold shadow-xs glass-accent-ring"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-primary text-white font-bold shadow-xs glass-accent-ring hover:not-disabled:bg-primary/90 hover:not-disabled:text-white"
+                    : "text-muted-foreground hover:not-disabled:text-foreground",
                 )}
               >
                 <LayoutGridIcon className="size-3.5" />
                 <span>{isVi ? "Thẻ Card" : "Cards"}</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant={viewMode === "table" ? "default" : "ghost"}
+                size="sm"
                 onClick={() => setViewMode("table")}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer",
+                  "h-auto gap-1.5 px-3 py-1 rounded-lg",
                   viewMode === "table"
-                    ? "bg-primary text-white font-bold shadow-xs glass-accent-ring"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-primary text-white font-bold shadow-xs glass-accent-ring hover:not-disabled:bg-primary/90 hover:not-disabled:text-white"
+                    : "text-muted-foreground hover:not-disabled:text-foreground",
                 )}
               >
                 <TableIcon className="size-3.5" />
                 <span>{isVi ? "Bảng Table" : "Table"}</span>
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -556,7 +565,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                           {h.ticket}
                         </span>
 
-                        <VolumeDisplay volume={h.volume} unit="Lot" size="xs" className="px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-primary" />
+                        <VolumeDisplay volume={h.volume} unit="Lot" size="sm" className="px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-primary" />
                       </div>
 
                       <div className="flex items-center gap-2">

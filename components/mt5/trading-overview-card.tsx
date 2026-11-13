@@ -27,7 +27,7 @@ import {
   FlameIcon,
   CoinsIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { formatCurrency } from "@/lib/mt5/format";
 import { motion } from "motion/react";
 import {
@@ -626,28 +626,32 @@ export function TradingOverviewCard({
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 glass-inset p-1 rounded-xl">
               {(["All", "1Y", "1M", "1W", "1D"] as const).map((tf) => (
-                <button
+                <Button
                   key={tf}
+                  variant="outline"
+                  size="sm"
                   onClick={() => setTimeframe(tf)}
                   className={cn(
-                    "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer",
+                    "h-auto px-2.5 py-1 rounded-lg text-xs font-semibold",
                     timeframe === tf
-                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
+                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
                   )}
                 >
                   {tf}
-                </button>
+                </Button>
               ))}
             </div>
 
             {/* Insights Dropdown Popover */}
             <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
               <PopoverTrigger asChild>
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   className={cn(
-                    "h-8 px-3 rounded-xl border border-border bg-card/60 text-xs font-semibold flex items-center gap-1.5 hover:bg-muted/40 transition-all select-none cursor-pointer",
-                    cumInsightsOpen && "border-warn/50 bg-warn/10 text-warn"
+                    "h-8 px-3 rounded-xl border-border bg-card/60 text-xs font-semibold gap-1.5 hover:not-disabled:bg-muted/40 select-none",
+                    cumInsightsOpen && "border-warn/50 bg-warn/10 text-warn hover:not-disabled:bg-warn/15 hover:not-disabled:text-warn"
                   )}
                 >
                   <span>Insights</span>
@@ -656,7 +660,7 @@ export function TradingOverviewCard({
                   ) : (
                     <ChevronDownIcon className="size-3.5" />
                   )}
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent
                 align="end"
@@ -801,18 +805,20 @@ export function TradingOverviewCard({
                   </div>
                   <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
                     {(["equity", "drawdown", "both"] as const).map((mode) => (
-                      <button
+                      <Button
                         key={mode}
+                        variant="outline"
+                        size="sm"
                         onClick={() => setCumViewMode(mode)}
                         className={cn(
-                          "py-1 rounded-lg text-xs capitalize transition-all font-semibold cursor-pointer",
+                          "h-auto py-1 rounded-lg text-xs capitalize font-semibold",
                           cumViewMode === mode
-                            ? "bg-warn/20 text-warn border border-warn/30 shadow-xs"
-                            : "text-muted-foreground hover:text-foreground border border-transparent"
+                            ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
+                            : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
                         )}
                       >
                         {mode === "equity" ? "Equity" : mode === "drawdown" ? "Drawdown" : "Both"}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -824,14 +830,16 @@ export function TradingOverviewCard({
                   </div>
                   <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
                     {(["trading", "weekdays", "calendar"] as const).map((days) => (
-                      <button
+                      <Button
                         key={days}
+                        variant="outline"
+                        size="sm"
                         onClick={() => setCumXAxisDays(days)}
                         className={cn(
-                          "py-1 rounded-lg text-xs capitalize transition-all font-semibold cursor-pointer",
+                          "h-auto py-1 rounded-lg text-xs capitalize font-semibold",
                           cumXAxisDays === days
-                            ? "bg-warn/20 text-warn border border-warn/30 shadow-xs"
-                            : "text-muted-foreground hover:text-foreground border border-transparent"
+                            ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
+                            : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
                         )}
                       >
                         {days === "trading"
@@ -839,7 +847,7 @@ export function TradingOverviewCard({
                           : days === "weekdays"
                           ? "Weekdays"
                           : "Calendar"}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -1400,13 +1408,15 @@ export function TradingOverviewCard({
           </div>
 
           <div className="relative">
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setIsOverlayOpen(!isOverlayOpen)}
               className={cn(
-                "h-8 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] relative select-none glass-chip cursor-pointer",
+                "h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] relative select-none glass-chip",
                 isOverlayOpen
-                  ? "border-warn/50 bg-warn/15 text-warn shadow-sm"
-                  : "hover:bg-muted/40 text-foreground"
+                  ? "border-warn/50 bg-warn/15 text-warn shadow-sm hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                  : "hover:not-disabled:bg-muted/40 text-foreground"
               )}
             >
               <span>Overlay</span>
@@ -1414,7 +1424,7 @@ export function TradingOverviewCard({
               {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
                 <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
               )}
-            </button>
+            </Button>
 
             {/* Overlay Dropdown Popover */}
             {isOverlayOpen && (
@@ -1906,18 +1916,20 @@ export function TradingOverviewCard({
 
             <div className="flex items-center gap-1 glass-inset p-1 rounded-xl">
               {(["All", "Long", "Short"] as const).map((dir) => (
-                <button
+                <Button
                   key={dir}
+                  variant="outline"
+                  size="sm"
                   onClick={() => setDirectionFilter(dir)}
                   className={cn(
-                    "px-3 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer",
+                    "h-auto px-3 py-1 rounded-lg text-xs font-semibold",
                     directionFilter === dir
-                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
+                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
                   )}
                 >
                   {dir}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

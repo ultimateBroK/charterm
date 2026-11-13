@@ -8,6 +8,7 @@ import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import {
   DEFAULT_CALENDAR_FILTER_STATE,
   loadCalendarFilterState,
@@ -154,10 +155,11 @@ export function ContextRail({
           <span>{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
         </div>
         {onCollapse && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={onCollapse}
-            className="flex items-center justify-center size-6 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="size-6 rounded-md text-muted-foreground"
             title={
               isVi
                 ? "Thu gọn thanh bên (Ctrl+B)"
@@ -166,7 +168,7 @@ export function ContextRail({
             aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
           >
             <ChevronRightIcon className="size-4" />
-          </button>
+          </Button>
         )}
       </div>
 

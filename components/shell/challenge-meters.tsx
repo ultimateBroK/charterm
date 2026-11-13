@@ -20,6 +20,7 @@ import {
   GaugeTrack,
   GaugeValue,
 } from "@/components/gauge";
+import { Button } from "@/components/panelui/button";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -208,10 +209,11 @@ export function ChallengeMeters({
                 ? (isVi ? "CẢNH BÁO" : "WARNING")
                 : (isVi ? "NGUY HIỂM" : "DANGER")}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={toggleCollapse}
-            className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="size-5 p-0.5 rounded text-muted-foreground hover:not-disabled:bg-muted/50 hover:not-disabled:text-foreground"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối thách thức quỹ" : "Expand challenge meters") : (isVi ? "Thu gọn khối thách thức quỹ" : "Collapse challenge meters")}
           >
@@ -220,7 +222,7 @@ export function ChallengeMeters({
             ) : (
               <ChevronUpIcon className="w-3.5 h-3.5" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -563,14 +565,15 @@ export function ChallengeMeters({
 
           {/* 5. DCA Warning Rule (Mục 8.7 Playbook) — clean interactive accordion */}
           <div className="flex flex-col gap-1">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 flex items-center justify-between text-[10.5px] text-amber-400/90 transition-colors cursor-pointer text-left font-mono"
+              className="w-full h-auto px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:not-disabled:bg-amber-500/15 border-amber-500/25 justify-between text-[10.5px] text-amber-400/90 hover:not-disabled:text-amber-400 text-left font-mono"
             >
               <div className="flex items-center gap-1.5 font-semibold min-w-0">
                 <AlertOctagonIcon className="size-3 text-amber-400 shrink-0" />
-                <span className="whitespace-nowrap">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
+                <span className="truncate">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
               </div>
               <ChevronDownIcon
                 className={cn(
@@ -578,7 +581,7 @@ export function ChallengeMeters({
                   showDcaInfo && "rotate-180"
                 )}
               />
-            </button>
+            </Button>
 
             {showDcaInfo && (
               <div className="p-1.5 rounded-md bg-amber-500/5 border border-amber-500/20 text-[10px] text-amber-200/90 leading-relaxed font-sans animate-in fade-in-50 duration-150">

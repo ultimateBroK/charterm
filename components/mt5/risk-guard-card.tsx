@@ -55,7 +55,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -500,14 +500,16 @@ export function RiskGuardCard({
                       {models.map((model) => {
                         const isSelectedModel = config.modelId === model.id || (!config.modelId && risk.selectedModel?.id === model.id);
                         return (
-                          <button
+                          <Button
                             key={model.id}
+                            variant="outline"
+                            size="sm"
                             onClick={() => handleSelectModel(model.id)}
                             className={cn(
-                              "w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-left transition-all cursor-pointer border text-xs",
+                              "h-auto w-full justify-between px-2.5 py-1.5 rounded-md text-left text-xs font-normal whitespace-normal",
                               isSelectedModel
-                                ? "bg-primary/10 text-foreground border-primary/30 font-bold shadow-2xs dark:bg-white/15 dark:text-white dark:border-white/30"
-                                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60 dark:text-white/70 dark:hover:text-white dark:hover:bg-white/5"
+                                ? "bg-primary/10 text-foreground border-primary/30 font-bold shadow-2xs dark:bg-white/15 dark:text-white dark:border-white/30 hover:not-disabled:bg-primary/15"
+                                : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 dark:text-white/70 dark:hover:not-disabled:text-white dark:hover:not-disabled:bg-white/5 shadow-none"
                             )}
                           >
                             <div className="min-w-0 pr-2">
@@ -526,7 +528,7 @@ export function RiskGuardCard({
                             <span className="shrink-0 text-[11px] font-mono font-semibold opacity-70">
                               {model.totalSteps === 0 ? "Instant" : `${model.totalSteps}-Step`}
                             </span>
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -560,14 +562,16 @@ export function RiskGuardCard({
               const isActive = config.phase === phaseId;
               const label = phaseId === "phase1" ? "P1" : phaseId === "phase2" ? "P2" : phaseId === "phase3" ? "P3" : "Funded";
               return (
-                <button
+                <Button
                   key={phaseId}
+                  variant="outline"
+                  size="sm"
                   onClick={() => handleSelectPhase(phaseId)}
                   className={cn(
-                    "px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition-all cursor-pointer",
+                    "h-auto px-2.5 py-1 rounded-md text-[11px] font-mono font-bold",
                     isActive
-                      ? "shadow-2xs border font-black"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                      ? "shadow-2xs font-black"
+                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
                   )}
                   style={
                     isActive
@@ -590,7 +594,7 @@ export function RiskGuardCard({
                   }
                 >
                   {label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -615,9 +619,9 @@ export function RiskGuardCard({
                 </span>
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   onClick={() => setTempConfig(DEFAULT_RISK_GUARD_CONFIG)}
-                  className="h-6 text-[11px] text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
+                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
                 >
                   <RotateCcwIcon className="size-3 mr-1" />
                   Reset
@@ -898,14 +902,16 @@ export function RiskGuardCard({
             const Icon = asset.icon;
             const isSelected = (config.activeAssetClass || "forex") === asset.id;
             return (
-              <button
+              <Button
                 key={asset.id}
+                variant="outline"
+                size="sm"
                 onClick={() => handleSelectAssetClass(asset.id)}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none",
+                  "h-auto gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold select-none",
                   isSelected
-                    ? "shadow-2xs border font-bold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent"
+                    ? "shadow-2xs font-bold"
+                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
                 )}
                 style={
                   isSelected
@@ -920,7 +926,7 @@ export function RiskGuardCard({
               >
                 <Icon className="size-3.5" style={{ color: isSelected ? (isDark ? theme.accentColor : effectiveAccentColor) : "currentColor" }} />
                 <span>{isVi ? asset.labelVi.split("(")[0].trim() : asset.labelEn}</span>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -1210,12 +1216,14 @@ export function RiskGuardCard({
                 {/* Quick Edit Popover */}
                 <Popover open={isTargetPopoverOpen} onOpenChange={setIsTargetPopoverOpen}>
                   <PopoverTrigger asChild>
-                    <button
-                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer border border-border/40 bg-card/60"
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      className="size-auto p-1 rounded-md text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 border-border/40 bg-card/60"
                       title={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
                     >
                       <PencilIcon className="size-3" />
-                    </button>
+                    </Button>
                   </PopoverTrigger>
                   <PopoverContent
                     align="end"

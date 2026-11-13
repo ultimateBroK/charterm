@@ -25,7 +25,7 @@ import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -215,15 +215,16 @@ export function Mt5Dashboard() {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
-              <button
+              <Button
                 key={tab.id}
-                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer select-none whitespace-nowrap shrink-0",
+                  "h-8 gap-1.5 px-2.5 rounded-lg text-xs font-medium select-none shrink-0",
                   isActive
-                    ? "bg-primary/12 text-primary border border-primary/35 font-semibold"
-                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/35"
+                    ? "bg-primary/12 text-primary border-primary/35 font-semibold hover:not-disabled:bg-primary/18 hover:not-disabled:text-primary"
+                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/35 shadow-none"
                 )}
               >
                 <Icon className="size-3.5 shrink-0" />
@@ -242,7 +243,7 @@ export function Mt5Dashboard() {
                     {tab.count}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>

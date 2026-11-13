@@ -7,7 +7,7 @@ import {
   SheetTitle,
   SheetClose,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/panelui/button";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import type { ShadowTradeComparison } from "@/lib/desk/behavioral-bias-engine";
 import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactual";
@@ -382,13 +382,14 @@ export function ShadowTradeInspectionDialog({
             </Button>
 
             <SheetClose asChild>
-              <button
-                type="button"
-                className="h-8 w-8 rounded-lg border border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center justify-center transition-colors"
+              <Button
+                variant="outline"
+                size="icon-sm"
+                className="h-8 w-8 rounded-lg border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
               >
                 <X className="h-4 w-4" />
                 <span className="sr-only">Close</span>
-              </button>
+              </Button>
             </SheetClose>
           </div>
         </div>
