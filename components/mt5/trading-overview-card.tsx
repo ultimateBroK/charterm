@@ -114,7 +114,7 @@ const WIN_LOSS_CONFIG = {
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border/40 rounded-2xl p-3.5 sm:p-4 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-border/80 relative overflow-hidden";
+  "glass-surface backdrop-blur-xl border border-border rounded-2xl p-3.5 sm:p-4 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
 
 function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -127,8 +127,8 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   const isPos = (point.cumulativePnl ?? 0) >= 0;
 
   return (
-    <div className="bg-popover/95 border border-border/80 rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
-      <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
+    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+      <div className="font-bold text-foreground pb-1 border-b border-border/75 text-xs">
         {label || point.date}
       </div>
 
@@ -143,7 +143,7 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
       </div>
 
       {showStdDev && point.stdDevPlus2 !== undefined && (
-        <div className="pt-1.5 border-t border-border/30 space-y-1 text-[11px]">
+        <div className="pt-1.5 border-t border-border/75 space-y-1 text-[11px]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-xs bg-primary shrink-0" />
@@ -646,7 +646,7 @@ export function TradingOverviewCard({
               <PopoverTrigger asChild>
                 <button
                   className={cn(
-                    "h-8 px-3 rounded-xl border border-border/50 bg-card/60 text-xs font-semibold flex items-center gap-1.5 hover:bg-muted/40 transition-all select-none cursor-pointer",
+                    "h-8 px-3 rounded-xl border border-border bg-card/60 text-xs font-semibold flex items-center gap-1.5 hover:bg-muted/40 transition-all select-none cursor-pointer",
                     cumInsightsOpen && "border-warn/50 bg-warn/10 text-warn"
                   )}
                 >
@@ -660,7 +660,7 @@ export function TradingOverviewCard({
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-72 bg-popover/95 border-border/60 backdrop-blur-xl p-4 rounded-2xl shadow-[var(--glass-shadow-elevated)] space-y-4 text-xs select-none"
+                className="w-72 bg-popover/95 border-border backdrop-blur-xl p-4 rounded-2xl shadow-[var(--glass-shadow-elevated)] space-y-4 text-xs select-none"
               >
                 {/* TREND LINES */}
                 <div>
@@ -722,7 +722,7 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* STATISTICAL */}
-                <div className="pt-2 border-t border-border/40">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     Statistical
                   </div>
@@ -764,7 +764,7 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* VISUAL AIDS */}
-                <div className="pt-2 border-t border-border/40">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     Visual Aids
                   </div>
@@ -795,11 +795,11 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* VIEW MODE */}
-                <div className="pt-2 border-t border-border/40">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     View Mode
                   </div>
-                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/50 text-center">
+                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
                     {(["equity", "drawdown", "both"] as const).map((mode) => (
                       <button
                         key={mode}
@@ -818,11 +818,11 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* X-AXIS DAYS */}
-                <div className="pt-2 border-t border-border/40">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     X-Axis Days
                   </div>
-                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/50 text-center">
+                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
                     {(["trading", "weekdays", "calendar"] as const).map((days) => (
                       <button
                         key={days}
@@ -1297,7 +1297,7 @@ export function TradingOverviewCard({
 
         {/* Sub-chart Panel: Rolling Sharpe (30d, annualized) matching Image 1 */}
         {cumShowRollingSharpe && (
-          <div className="mt-4 pt-4 border-t border-border/40">
+          <div className="mt-4 pt-4 border-t border-border/80">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-medium text-muted-foreground">
                 Rolling Sharpe (30d, annualized)
@@ -1418,7 +1418,7 @@ export function TradingOverviewCard({
 
             {/* Overlay Dropdown Popover */}
             {isOverlayOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-2xl p-4 shadow-[var(--glass-shadow-elevated)] z-50 text-xs space-y-4 animate-in fade-in-0 zoom-in-95 origin-top-right duration-200 ease-out">
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border bg-card/95 backdrop-blur-2xl p-4 shadow-[var(--glass-shadow-elevated)] z-50 text-xs space-y-4 animate-in fade-in-0 zoom-in-95 origin-top-right duration-200 ease-out">
                 {/* 1. AVERAGES */}
                 <div>
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
@@ -1467,7 +1467,7 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* 2. STATISTICAL */}
-                <div className="pt-2 border-t border-border/30">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
                     Statistical
                   </div>
@@ -1501,7 +1501,7 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* 3. VISUAL AIDS */}
-                <div className="pt-2 border-t border-border/30">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
                     Visual Aids
                   </div>
@@ -1517,7 +1517,7 @@ export function TradingOverviewCard({
                 </div>
 
                 {/* 4. X-AXIS DAYS */}
-                <div className="pt-2 border-t border-border/30">
+                <div className="pt-2 border-t border-border/75">
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
                     X-Axis Days
                   </div>

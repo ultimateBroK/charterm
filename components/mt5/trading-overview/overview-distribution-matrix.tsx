@@ -18,8 +18,8 @@ export const OverviewDistributionMatrix: React.FC<
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-2">
       {/* Weekly Trade Distribution */}
-      <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border/40 p-2.5 sm:p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/25">
+      <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border p-2.5 sm:p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/70">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-bull animate-pulse shrink-0" />
             <span className="text-xs sm:text-sm font-bold text-foreground truncate">
@@ -77,7 +77,7 @@ export const OverviewDistributionMatrix: React.FC<
           return (
             <div
               key={sess.name}
-              className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-2.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group"
+              className="glass-surface relative overflow-hidden rounded-xl border border-border p-2.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group"
             >
               <div className="flex items-center justify-between text-xs gap-1">
                 <div className="flex items-center gap-1.5 font-bold text-foreground truncate text-xs sm:text-[13px]">
@@ -85,7 +85,7 @@ export const OverviewDistributionMatrix: React.FC<
                   <span className="truncate">{sess.name}</span>
                 </div>
                 {sess.timeRangeUtc7 && (
-                  <span className="text-[10px] sm:text-[11px] text-bull font-mono font-bold shrink-0">
+                  <span className="text-[11px] text-bull font-mono font-bold shrink-0">
                     {sess.timeRangeUtc7}
                   </span>
                 )}
@@ -109,7 +109,7 @@ export const OverviewDistributionMatrix: React.FC<
                 </div>
                 <span
                   className={cn(
-                    "text-[10px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0",
+                    "text-[11px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0",
                     isProfit && "text-bull bg-bull/10 border border-bull/20",
                     isLoss && "text-bear bg-bear/10 border border-bear/20",
                     !isProfit && !isLoss && "text-muted-foreground bg-secondary/50",
@@ -119,7 +119,7 @@ export const OverviewDistributionMatrix: React.FC<
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 border-t border-border/25 font-mono">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 border-t border-border/70 font-mono">
                 <span>
                   {sess.trades} {isVi ? "lệnh" : "trades"}
                 </span>

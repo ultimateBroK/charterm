@@ -41,4 +41,4 @@ export const WIN_LOSS_CONFIG = {
 } satisfies ChartConfig;
 
 export const CARD =
-  "glass-surface backdrop-blur-xl border border-border/40 rounded-2xl p-5 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-border/80 relative overflow-hidden";
+  "glass-surface backdrop-blur-xl border border-border rounded-2xl p-5 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";

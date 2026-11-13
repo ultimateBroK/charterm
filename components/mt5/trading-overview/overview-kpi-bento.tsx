@@ -2,12 +2,12 @@
 
 import React from "react";
 import { DollarSign, Target, Percent, PieChart } from "lucide-react";
-import { formatCurrency } from "@/lib/common/formatting";
 import { cn } from "@/lib/utils";
 import { Kpi } from "@/components/panelui/kpi";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { BentoStatCard } from "@/components/ui/bento-stat-card";
 import { ProgressMeter } from "@/components/ui/progress-meter";
+import { NumberFlow } from "@/components/ui/number-flow";
 
 export interface OverviewKpiBentoProps {
   data: TradingOverviewData;
@@ -34,7 +34,10 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
         }}
         value={
           <span className={isNetProfit ? "text-bull" : "text-bear"}>
-            {formatCurrency(data.netPnL)}
+            <NumberFlow
+              value={data.netPnL}
+              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
+            />
           </span>
         }
         sparkline={
@@ -82,9 +85,15 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
         }
         value={
           <span className="text-foreground">
-            {data.lossesCount === 0 && data.winsCount > 0
-              ? "Max"
-              : `${(data.avgRealizedRR ?? 0).toFixed(2)}R`}
+            {data.lossesCount === 0 && data.winsCount > 0 ? (
+              "Max"
+            ) : (
+              <NumberFlow
+                value={data.avgRealizedRR ?? 0}
+                format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                suffix="R"
+              />
+            )}
           </span>
         }
         subValue={
@@ -119,7 +128,11 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
         }}
         value={
           <span className="text-foreground">
-            {(data.winRatePercent ?? 0).toFixed(1)}%
+            <NumberFlow
+              value={data.winRatePercent ?? 0}
+              format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+              suffix="%"
+            />
           </span>
         }
         subValue={
@@ -206,13 +219,18 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
               (data.profitFactor ?? 0) >= 1.0 ? "text-bull" : "text-bear"
             }
           >
-            {(data.profitFactor ?? 0).toFixed(2)}
+            <NumberFlow
+              value={data.profitFactor ?? 0}
+              format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+            />
           </span>
         }
         subValue={
-          <div className="text-right text-xs text-muted-foreground font-mono">
+          <div className="text-right text-xs text-muted-foreground font-sans tabular-nums">
             Total:{" "}
-            <strong className="text-foreground font-bold">{totalTrades}</strong>{" "}
+            <strong className="text-foreground font-semibold">
+              <NumberFlow value={totalTrades} />
+            </strong>{" "}
             trades
           </div>
         }

@@ -1,0 +1,571 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import {
+  calculateCumulativeAnalytics,
+  calculateCumulativeYAxis,
+} from "@/lib/mt5/cumulative-analytics";
+import type { TradingOverviewData } from "@/lib/mt5/analytics";
+import { formatCurrency } from "@/lib/mt5/format";
+import { cn } from "@/lib/utils";
+
+const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
+const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] };
+
+const CUMULATIVE_CONFIG = {
+  cumulativePnl: { label: "Cumulative P&L", colors: EMERALD },
+  pnlPos: { label: "Cumulative Gain", colors: EMERALD },
+  pnlNeg: { label: "Cumulative Loss", colors: ROSE },
+  dayPnlPos: { label: "Daily Profit Bar", colors: EMERALD },
+  dayPnlNeg: { label: "Daily Loss Bar", colors: ROSE },
+} satisfies ChartConfig;
+
+function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
+  if (!active || !payload || payload.length === 0) return null;
+  const point = payload[0]?.payload;
+  if (!point) return null;
+  const fmt = (v: number | undefined) => formatCurrency(v);
+  const isPos = (point.cumulativePnl ?? 0) >= 0;
+
+  return (
+    <div className="bg-popover/95 border border-border/80 rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+      <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
+        {label || point.date}
+      </div>
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-1.5">
+          <span className={cn("size-2.5 rounded-xs shrink-0", isPos ? "bg-bull" : "bg-bear")} />
+          <span className="text-muted-foreground font-medium">Cumulative P&amp;L:</span>
+        </div>
+        <span className={cn("font-mono font-bold", isPos ? "text-bull" : "text-bear")}>
+          {fmt(point.cumulativePnl)}
+        </span>
+      </div>
+
+      {showStdDev && point.stdDevPlus2 !== undefined && (
+        <div className="pt-1.5 border-t border-border/30 space-y-1 text-[11px]">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">+2σ / -2σ:</span>
+            <span className="font-mono font-bold text-primary">
+              {fmt(point.stdDevPlus2)} / {fmt(point.stdDevMinus2)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">+1σ / -1σ:</span>
+            <span className="font-mono font-bold text-primary">
+              {fmt(point.stdDevPlus1)} / {fmt(point.stdDevMinus1)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Mean:</span>
+            <span className="font-mono font-bold text-foreground">{fmt(point.stdDevMean)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface EquityHeroCardProps {
+  data: TradingOverviewData;
+  expectancy: number;
+  isVi: boolean;
+}
+
+/**
+ * Primary Hero card on the MT5 surface: Daily Net Cumulative P&L curve (>= 300px tall)
+ * with timeframe chips, Insights overlay controls, and compact inline footer stats.
+ */
+export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) {
+  const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
+  const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
+
+  const [cumShowMa7, setCumShowMa7] = useState(false);
+  const [cumShowEma10, setCumShowEma10] = useState(false);
+  const [cumShowEma20, setCumShowEma20] = useState(false);
+  const [cumShowMa30, setCumShowMa30] = useState(false);
+  const [cumShowLinearReg, setCumShowLinearReg] = useState(false);
+  const [cumShowStdDevBands, setCumShowStdDevBands] = useState(false);
+  const [cumShowMarketRegime, setCumShowMarketRegime] = useState(false);
+  const [cumShowRollingSharpe, setCumShowRollingSharpe] = useState(false);
+  const [cumShowDailyPnlBars, setCumShowDailyPnlBars] = useState(false);
+  const [cumShowMonthlyDividers, setCumShowMonthlyDividers] = useState(false);
+  const [cumViewMode, setCumViewMode] = useState<"equity" | "drawdown" | "both">("equity");
+  const [cumXAxisDays, setCumXAxisDays] = useState<"trading" | "weekdays" | "calendar">("trading");
+
+  const activeInsightsCount = [
+    cumShowMa7,
+    cumShowEma10,
+    cumShowEma20,
+    cumShowMa30,
+    cumShowLinearReg,
+    cumShowStdDevBands,
+    cumShowMarketRegime,
+    cumShowRollingSharpe,
+    cumShowDailyPnlBars,
+    cumShowMonthlyDividers,
+  ].filter(Boolean).length;
+
+  const filteredCumulative = useMemo(() => {
+    const points = data.cumulativePnl.points || [];
+    if (points.length === 0 || timeframe === "All") {
+      return data.cumulativePnl;
+    }
+
+    const parseTs = (p: (typeof points)[0]) => {
+      if (typeof p.ts === "number" && p.ts > 0) return p.ts;
+      if (p.fullDate) {
+        const parsed = new Date(p.fullDate).getTime();
+        if (!isNaN(parsed)) return parsed;
+      }
+      const parsed = new Date(p.date).getTime();
+      return isNaN(parsed) ? 0 : parsed;
+    };
+
+    const latestTs = Math.max(...points.map((p) => parseTs(p)));
+    let activePoints: typeof points = [];
+    if (timeframe === "1D") {
+      activePoints = points.slice(-1);
+    } else if (timeframe === "1W") {
+      const cutoffTs = latestTs - 7 * 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
+      activePoints = filtered.length > 0 ? filtered : points.slice(-3);
+    } else if (timeframe === "1M") {
+      const cutoffTs = latestTs - 30 * 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
+      activePoints = filtered.length > 0 ? filtered : points.slice(-10);
+    } else if (timeframe === "1Y") {
+      const cutoffTs = latestTs - 365 * 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
+      activePoints = filtered.length > 0 ? filtered : points.slice(-250);
+    } else {
+      activePoints = points;
+    }
+
+    const startCumulative = activePoints[0].cumulativePnl - (activePoints[0].pnl || 0);
+    const currentPnL = activePoints[activePoints.length - 1].cumulativePnl;
+    const periodPnL = currentPnL - startCumulative;
+
+    let peakVal = -Infinity;
+    let troughVal = Infinity;
+    let peakIdx = -1;
+    let troughIdx = -1;
+
+    const markedPoints = activePoints.map((p, idx) => {
+      if (p.cumulativePnl > peakVal) {
+        peakVal = p.cumulativePnl;
+        peakIdx = idx;
+      }
+      if (p.cumulativePnl < troughVal) {
+        troughVal = p.cumulativePnl;
+        troughIdx = idx;
+      }
+      return { ...p, isPeak: false, isTrough: false };
+    });
+
+    if (peakIdx >= 0) markedPoints[peakIdx].isPeak = true;
+    if (troughIdx >= 0) markedPoints[troughIdx].isTrough = true;
+
+    return {
+      points: markedPoints,
+      current: currentPnL,
+      period: periodPnL,
+      peak: peakVal === -Infinity ? 0 : peakVal,
+      trough: troughVal === Infinity ? 0 : troughVal,
+      bestDayDate: data.cumulativePnl.bestDayDate,
+      worstDayDate: data.cumulativePnl.worstDayDate,
+    };
+  }, [data.cumulativePnl, timeframe]);
+
+  const computedCumulativeData = useMemo(
+    () => calculateCumulativeAnalytics(filteredCumulative.points, cumXAxisDays),
+    [filteredCumulative.points, cumXAxisDays]
+  );
+
+  const { cumYDomain, cumYTicks, zeroOffsetPercent } = useMemo(
+    () => calculateCumulativeYAxis(computedCumulativeData.points),
+    [computedCumulativeData.points]
+  );
+
+  const maxDrawdownDollars = useMemo(() => {
+    const drawdowns = computedCumulativeData.points.map((p) => Math.abs(p.drawdown || 0));
+    return drawdowns.length > 0 ? Math.max(...drawdowns) : 0;
+  }, [computedCumulativeData.points]);
+
+  const fmtSigned = (v: number) =>
+    formatCurrency(v, { showSign: true, currencySymbol: "$" });
+
+  return (
+    <section
+      aria-label={isVi ? "Đường vốn tích luỹ theo ngày" : "Daily Net Cumulative P&L"}
+      className="bg-card/80 border border-border rounded-xl flex flex-col justify-between overflow-hidden min-w-0"
+    >
+      {/* Header */}
+      <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/75 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
+          </h3>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-lg border border-border/80">
+            {(["1D", "1W", "1M", "1Y", "All"] as const).map((tf) => (
+              <button
+                key={tf}
+                type="button"
+                onClick={() => setTimeframe(tf)}
+                className={cn(
+                  "px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer",
+                  timeframe === tf
+                    ? "bg-primary/15 text-primary border border-primary/40"
+                    : "border border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tf}
+              </button>
+            ))}
+          </div>
+
+          <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "h-6.5 px-2.5 rounded-lg border border-border/80 bg-background/60 text-[11px] font-semibold flex items-center gap-1 hover:bg-muted/50 transition-colors cursor-pointer",
+                  (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary"
+                )}
+              >
+                <span>Insights{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
+                {cumInsightsOpen ? <ChevronUpIcon className="size-3" /> : <ChevronDownIcon className="size-3" />}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-72 bg-popover/95 border-border/60 backdrop-blur-xl p-4 rounded-xl shadow-[var(--glass-shadow-elevated)] space-y-3 text-xs select-none"
+            >
+              <div>
+                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
+                  Trend Lines
+                </div>
+                <div className="space-y-2">
+                  {[
+                    { label: "MA 7", checked: cumShowMa7, set: setCumShowMa7 },
+                    { label: "EMA 10", checked: cumShowEma10, set: setCumShowEma10 },
+                    { label: "EMA 20", checked: cumShowEma20, set: setCumShowEma20 },
+                    { label: "MA 30", checked: cumShowMa30, set: setCumShowMa30 },
+                    { label: "Linear Regression", checked: cumShowLinearReg, set: setCumShowLinearReg },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center justify-between">
+                      <span className="font-medium text-foreground">{item.label}</span>
+                      <Switch size="sm" checked={item.checked} onCheckedChange={item.set} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-border/40">
+                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
+                  Statistical &amp; Visual
+                </div>
+                <div className="space-y-2">
+                  {[
+                    { label: "Std-Dev Bands", checked: cumShowStdDevBands, set: setCumShowStdDevBands },
+                    { label: "Market Regime", checked: cumShowMarketRegime, set: setCumShowMarketRegime },
+                    { label: "Rolling Sharpe", checked: cumShowRollingSharpe, set: setCumShowRollingSharpe },
+                    { label: "Daily P&L Bars", checked: cumShowDailyPnlBars, set: setCumShowDailyPnlBars },
+                    { label: "Monthly Dividers", checked: cumShowMonthlyDividers, set: setCumShowMonthlyDividers },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center justify-between">
+                      <span className="font-medium text-foreground">{item.label}</span>
+                      <Switch size="sm" checked={item.checked} onCheckedChange={item.set} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-border/40">
+                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
+                  View Mode
+                </div>
+                <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
+                  {(["equity", "drawdown", "both"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setCumViewMode(mode)}
+                      className={cn(
+                        "py-1 rounded text-[11px] capitalize font-semibold cursor-pointer",
+                        cumViewMode === mode
+                          ? "bg-primary/15 text-primary border border-primary/30"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-border/40">
+                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
+                  X-Axis Days
+                </div>
+                <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
+                  {(["trading", "weekdays", "calendar"] as const).map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => setCumXAxisDays(days)}
+                      className={cn(
+                        "py-1 rounded text-[11px] capitalize font-semibold cursor-pointer",
+                        cumXAxisDays === days
+                          ? "bg-primary/15 text-primary border border-primary/30"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {days}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </header>
+
+      {/* Main Chart (>= 300px tall) */}
+      <div className="px-2 pt-2">
+        <div className="h-[300px] w-full relative">
+          <EvilAreaChart
+            data={computedCumulativeData.points}
+            config={CUMULATIVE_CONFIG}
+            className="h-[300px] w-full"
+          >
+            <EvilAreaChart.XAxis dataKey="date" />
+            <EvilAreaChart.YAxis
+              domain={cumYDomain}
+              ticks={cumYTicks}
+              tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`)}
+            />
+            <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
+
+            <defs>
+              <clipPath id="cumEquityWipeClip" clipPathUnits="objectBoundingBox">
+                <motion.rect
+                  x="0"
+                  y="0"
+                  height="1"
+                  initial={{ width: 0 }}
+                  animate={{ width: 1 }}
+                  transition={{ duration: 0.8, ease: [0, 0.7, 0.5, 1] }}
+                />
+              </clipPath>
+
+              <linearGradient id="cumSignGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#00df81" />
+                <stop offset={`${zeroOffsetPercent}%`} stopColor="#00df81" />
+                <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
+                <stop offset="100%" stopColor="#f43f5e" />
+              </linearGradient>
+
+              <pattern id="cumStemTexture" patternUnits="userSpaceOnUse" width="4" height="4">
+                <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeWidth="1.2" />
+              </pattern>
+
+              <mask id="cumStemMask">
+                <rect width="100%" height="100%" fill="url(#cumStemTexture)" fillOpacity="0.3" />
+              </mask>
+
+              <pattern id="cumStemFill" patternUnits="userSpaceOnUse" width="100%" height="100%">
+                <rect width="100%" height="100%" fill="url(#cumSignGrad)" mask="url(#cumStemMask)" />
+              </pattern>
+            </defs>
+
+            {cumShowDailyPnlBars && (
+              <>
+                <Bar dataKey="dayPnlPos" fill="rgba(16, 185, 129, 0.45)" barSize={28} radius={[4, 4, 4, 4]} />
+                <Bar dataKey="dayPnlNeg" fill="rgba(244, 63, 94, 0.45)" barSize={28} radius={[4, 4, 4, 4]} />
+              </>
+            )}
+
+            {cumShowMarketRegime &&
+              computedCumulativeData.regimeSegments.map((seg, idx) => (
+                <ReferenceArea
+                  key={`regime-${idx}-${seg.startDate}-${seg.endDate}`}
+                  x1={seg.startDate}
+                  x2={seg.endDate}
+                  fill={
+                    seg.regime === "Uptrend"
+                      ? "rgba(16, 185, 129, 0.06)"
+                      : seg.regime === "Downtrend"
+                      ? "rgba(244, 63, 94, 0.12)"
+                      : "rgba(245, 158, 11, 0.08)"
+                  }
+                  stroke="none"
+                />
+              ))}
+
+            {cumShowStdDevBands && computedCumulativeData.stdDevBands && (
+              <>
+                <ReferenceArea
+                  y1={computedCumulativeData.stdDevBands.plus1}
+                  y2={computedCumulativeData.stdDevBands.plus2}
+                  fill="rgba(168, 85, 247, 0.12)"
+                  strokeOpacity={0}
+                />
+                <ReferenceArea
+                  y1={computedCumulativeData.stdDevBands.minus2}
+                  y2={computedCumulativeData.stdDevBands.minus1}
+                  fill="rgba(168, 85, 247, 0.12)"
+                  strokeOpacity={0}
+                />
+                <ReferenceLine y={computedCumulativeData.stdDevBands.mean} stroke="#a855f7" strokeWidth={1.2} />
+              </>
+            )}
+
+            {(cumViewMode === "equity" || cumViewMode === "both") && (
+              <Area
+                type="monotone"
+                dataKey="cumulativePnl"
+                stroke="url(#cumSignGrad)"
+                strokeWidth={2}
+                fill="url(#cumStemFill)"
+                baseValue={0}
+                isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+              />
+            )}
+
+            {(cumViewMode === "drawdown" || cumViewMode === "both") && (
+              <Area
+                type="monotone"
+                dataKey="drawdown"
+                stroke="#f43f5e"
+                fill="#f43f5e"
+                fillOpacity={0.15}
+                strokeWidth={1.8}
+                isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+              />
+            )}
+
+            {cumShowMa7 && (
+              <Line type="monotone" dataKey="ma7" stroke="#a855f7" strokeWidth={1.4} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+            )}
+            {cumShowEma10 && (
+              <Line type="monotone" dataKey="ema10" stroke="#ec4899" strokeWidth={1.4} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+            )}
+            {cumShowEma20 && (
+              <Line type="monotone" dataKey="ema20" stroke="#06b6d4" strokeWidth={1.4} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+            )}
+            {cumShowMa30 && (
+              <Line type="monotone" dataKey="ma30" stroke="#f59e0b" strokeWidth={1.4} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+            )}
+            {cumShowLinearReg && (
+              <Line type="monotone" dataKey="linReg" stroke="#14b8a6" strokeWidth={1.8} dot={false} isAnimationActive={false} />
+            )}
+
+            {cumShowMonthlyDividers &&
+              computedCumulativeData.monthDividers.map((divider) => (
+                <ReferenceLine
+                  key={`month-${divider.date}`}
+                  x={divider.date}
+                  stroke="rgba(255, 255, 255, 0.25)"
+                  strokeDasharray="3 3"
+                  label={{ value: divider.label, position: "top", fill: "#9ca3af", fontSize: 11 }}
+                />
+              ))}
+
+            <ReferenceLine y={0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+
+            {filteredCumulative.bestDayDate && (() => {
+              const pt = computedCumulativeData.points.find((p) => p.date === filteredCumulative.bestDayDate);
+              return (
+                <ReferenceDot
+                  x={filteredCumulative.bestDayDate}
+                  y={pt ? pt.cumulativePnl : filteredCumulative.peak}
+                  r={4}
+                  fill="#00df81"
+                  stroke="#03624c"
+                  strokeWidth={2}
+                />
+              );
+            })()}
+            {filteredCumulative.worstDayDate && (() => {
+              const pt = computedCumulativeData.points.find((p) => p.date === filteredCumulative.worstDayDate);
+              return (
+                <ReferenceDot
+                  x={filteredCumulative.worstDayDate}
+                  y={pt ? pt.cumulativePnl : filteredCumulative.trough}
+                  r={4}
+                  fill="#f43f5e"
+                  stroke="#be123c"
+                  strokeWidth={2}
+                />
+              );
+            })()}
+          </EvilAreaChart>
+        </div>
+
+        {cumShowRollingSharpe && (
+          <div className="mt-2 pt-2 border-t border-border/75">
+            <div className="flex items-center justify-between mb-1 text-[11px] text-muted-foreground">
+              <span>Rolling Sharpe (30d)</span>
+              <span className="font-mono font-semibold text-foreground">
+                {computedCumulativeData.avgSharpe.toFixed(2)}
+              </span>
+            </div>
+            <div className="h-20 w-full">
+              <EvilAreaChart
+                data={computedCumulativeData.points}
+                config={{ rollingSharpe: { label: "Rolling Sharpe", colors: EMERALD } }}
+                className="h-20 w-full"
+              >
+                <EvilAreaChart.XAxis dataKey="date" />
+                <EvilAreaChart.YAxis domain={[-3.5, 3.5]} ticks={[-3, 0, 3]} />
+                <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" strokeDasharray="3 3" />
+                <Line type="monotone" dataKey="rollingSharpe" stroke="#00df81" strokeWidth={1.6} dot={false} isAnimationActive={false} />
+              </EvilAreaChart>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Inline Hero Footer */}
+      <footer className="flex items-center gap-4 flex-wrap px-3 py-2 border-t border-border/75 text-[11px] text-muted-foreground">
+        <span>
+          Peak{" "}
+          <strong className="font-mono text-foreground font-semibold">
+            {fmtSigned(filteredCumulative.peak)}
+          </strong>
+        </span>
+        <span>
+          Trough{" "}
+          <strong className="font-mono text-bear font-semibold">
+            {fmtSigned(filteredCumulative.trough)}
+          </strong>
+        </span>
+        <span>
+          Expectancy{" "}
+          <strong className={cn("font-mono font-semibold", expectancy >= 0 ? "text-bull" : "text-bear")}>
+            {fmtSigned(expectancy)}/{isVi ? "lệnh" : "trade"}
+          </strong>
+        </span>
+        <span>
+          Max DD{" "}
+          <strong className="font-mono text-bear font-semibold">
+            {formatCurrency(maxDrawdownDollars)}
+          </strong>
+        </span>
+      </footer>
+    </section>
+  );
+}
