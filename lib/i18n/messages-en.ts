@@ -540,6 +540,10 @@ export const en: Messages = {
     sessionLondon: "London",
     sessionNyAm: "NY AM",
     sessionNyPm: "NY PM",
+    prevWeek: "Prev week",
+    nextWeek: "Next week",
+    thisWeek: "This week",
+    backToThisWeek: "Back to this week",
   },
   sessions: {
     title: "Trading Sessions & Killzones",

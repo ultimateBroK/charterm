@@ -540,6 +540,10 @@ export const vi: Messages = {
     sessionLondon: "London",
     sessionNyAm: "NY AM",
     sessionNyPm: "NY PM",
+    prevWeek: "Tuần trước",
+    nextWeek: "Tuần sau",
+    thisWeek: "Tuần này",
+    backToThisWeek: "Về tuần này",
   },
   sessions: {
     title: "Phiên giao dịch & Killzones",

@@ -535,6 +535,10 @@ export type Messages = {
     sessionLondon: string;
     sessionNyAm: string;
     sessionNyPm: string;
+    prevWeek: string;
+    nextWeek: string;
+    thisWeek: string;
+    backToThisWeek: string;
   };
   sessions: {
     title: string;
