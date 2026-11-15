@@ -284,15 +284,21 @@ function readValue(cell: AreaChartDatum[string]): number | null {
   return typeof cell === 'number' && !Number.isNaN(cell) ? cell : null;
 }
 
-/** Sits each band on the running total of the ones declared before it, or on zero when overlaid. */
-function bandRows(data: readonly AreaChartDatum[], series: readonly SeriesEntry[], stacked: boolean): BandRow[] {
+/** Sits each band on the running total of the ones declared before it, or on `baseline` when overlaid. */
+function bandRows(
+  data: readonly AreaChartDatum[],
+  series: readonly SeriesEntry[],
+  stacked: boolean,
+  baseline = 0
+): BandRow[] {
   return series.flatMap(({ key }, seriesIndex) =>
     data.map((datum, index) => {
       const value = readValue(datum[key]);
       const bottom = stacked
         ? series.slice(0, seriesIndex).reduce((sum, below) => sum + (readValue(datum[below.key]) ?? 0), 0)
-        : 0;
-      return { index, series: key, value, bottom, top: value === null ? null : bottom + value };
+        : baseline;
+      const top = value === null ? null : stacked ? bottom + value : value;
+      return { index, series: key, value, bottom, top };
     })
   );
 }
@@ -364,6 +370,8 @@ export interface AreaChartProps extends Omit<ComponentProps<'div'>, 'ref' | 'onS
   status?: AreaChartStatus;
   /** The plot's width ÷ height. `2` is the wide card shape. */
   aspectRatio?: number;
+  /** Explicit pixel height for the plot container; overrides `aspectRatio` when provided. */
+  height?: number;
   /** Milliseconds for the bands to grow in. */
   animationDuration?: number;
   /** Milliseconds for the bands and the axis to settle after the data changes. */
@@ -404,6 +412,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
     xDataKey = 'date',
     status = 'ready',
     aspectRatio = 2,
+    height,
     animationDuration = 700,
     domainDuration = 500,
     yDomain,
@@ -511,7 +520,15 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
   const { grid, xAxis, yAxis, tooltip, skeleton } = slots;
 
   const definition = useMemo(() => {
-    const rows = bandRows(data, series, stacked);
+    const nonStackedBaseline =
+      !stacked && yDomain
+        ? 0 < yDomain[0]
+          ? yDomain[0]
+          : 0 > yDomain[1]
+            ? yDomain[1]
+            : 0
+        : 0;
+    const rows = bandRows(data, series, stacked, nonStackedBaseline);
     const ruleRows = lineRows(data, lines);
     const strokes = new Map([...series, ...lines].map(({ key, stroke }) => [key, stroke]));
     const gradientId = (key: string) => `panelui-area-${series.findIndex((entry) => entry.key === key)}`;
@@ -659,8 +676,14 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
       axis: xAxis
         ? {
             line: false as const,
-            tickLabels: { opacity: 1 },
-            ticks: { size: 0, format: pointLabel, values: tickValues },
+            tickLabels: {
+              opacity: 1,
+              thin: true,
+              anchor: ({ value }: { value: number }) =>
+                value <= 0 ? ('start' as const) : value >= span ? ('end' as const) : ('middle' as const),
+              dy: 4,
+            },
+            ticks: { size: 0, padding: 8, format: pointLabel, values: tickValues },
           }
         : (false as const),
     };
@@ -681,7 +704,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
         ? {
             line: false as const,
             tickLabels: { opacity: 1 },
-            ticks: { size: 0, format: valueFormat, ...(valueTicks ? { count: valueTicks } : {}) },
+            ticks: { size: 0, padding: 8, format: valueFormat, ...(valueTicks ? { count: valueTicks } : {}) },
           }
         : (false as const),
     };
@@ -889,7 +912,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
               ref={plotRef}
               data-slot="area-chart-plot"
               className={slotClasses.plot()}
-              style={{ aspectRatio }}
+              style={height ? { height } : { aspectRatio }}
               onPointerDownCapture={() => {
                 pressedByKey.current = false;
               }}
@@ -910,7 +933,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
                   definition={definition}
                   renderer={renderer}
                   ariaLabel={summary}
-                  aspectRatio={aspectRatio}
+                  {...(height ? { height } : { aspectRatio })}
                   initialWidth={width}
                   className={slotClasses.chart()}
                   onFocusChange={onFocusChange}

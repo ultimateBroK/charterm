@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   TrendingUpIcon,
   TrendingDownIcon,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { Button } from "@/components/panelui/button";
+import { NumberFlow } from "@/components/ui/number-flow";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -17,20 +18,43 @@ import { cn } from "@/lib/utils";
 type AccountGrowthChartProps = {
   history: Mt5HistoryTrade[];
   account?: Mt5AccountSummary;
+  compact?: boolean;
   className?: string;
 };
 
-export function AccountGrowthChart({ history, account, className }: AccountGrowthChartProps) {
+export function AccountGrowthChart({
+  history,
+  account,
+  compact = false,
+  className,
+}: AccountGrowthChartProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
   const [mode, setMode] = useState<"pnl" | "equity">("pnl");
   const [isExpanded, setIsExpanded] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
+  const chartBoxRef = useRef<HTMLDivElement>(null);
+  const [chartBoxSize, setChartBoxSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!compact || !isMounted) return;
+    const node = chartBoxRef.current;
+    if (!node) return;
+    const measure = () => {
+      const w = node.clientWidth;
+      const h = Math.max(0, node.clientHeight - 2);
+      setChartBoxSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [compact, isMounted]);
 
   // Compute cumulative growth curve from closed trade history
   const chartData = useMemo(() => {
@@ -153,6 +177,20 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   }, [chartData]);
   const maxDrawdownPct = (maxDrawdown / baseBalance) * 100;
 
+  const { totalTrades, winCount, winRate } = useMemo(() => {
+    const total = history?.length ?? 0;
+    let wins = 0;
+    for (const h of history ?? []) {
+      const net = (Number(h.profit) || 0) + (Number(h.swap) || 0) + (Number(h.commission) || 0);
+      if (net >= 0) wins++;
+    }
+    return {
+      totalTrades: total,
+      winCount: wins,
+      winRate: total > 0 ? (wins / total) * 100 : 0,
+    };
+  }, [history]);
+
   // Dynamic Y-Axis Domain & Ticks calculation based on active mode
   const { yDomain, yTicks } = useMemo(() => {
     if (!chartData || chartData.length === 0) {
@@ -213,13 +251,187 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
       const formattedNum = absVal % 1 !== 0 ? absVal.toFixed(2) : absVal.toFixed(0);
       return isNegative ? `-$${formattedNum}` : `$${formattedNum}`;
     }
-    // Equity mode
-    if (val >= 10000) {
+    // Equity mode: uniform k-notation across $1k+ so ticks stay consistent width
+    if (Math.abs(val) >= 1000) {
       const kVal = val / 1000;
-      return `$${kVal % 1 === 0 ? kVal.toFixed(0) : kVal.toFixed(1)}k`;
+      const decimals = Math.abs(kVal * 10 - Math.round(kVal * 10)) > 0.05 ? 2 : 1;
+      return `$${kVal.toFixed(decimals)}k`;
     }
-    return `$${val}`;
+    return `$${val.toFixed(0)}`;
   };
+
+  const tooltipValueFormatter = (val: number) => {
+    if (mode === "pnl") {
+      const sign = val > 0 ? "+" : val < 0 ? "-" : "";
+      return `${sign}$${Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    return `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
+  const compactHeight = chartBoxSize.h > 140 ? chartBoxSize.h : 280;
+
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-2xl border border-border bg-card flex flex-col lg:min-h-0",
+          className,
+        )}
+      >
+        {/* Synced Header Bar matching Trade History Workbench */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60 bg-muted/15 min-h-[42px] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <ActivityIcon className={cn("size-3.5 shrink-0", isPositive ? "text-bull" : "text-bear")} />
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground truncate">
+              {isVi ? "Đường Tăng Trưởng" : "Growth Curve"}
+            </h3>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold",
+                isPositive ? "bg-bull/12 text-bull" : "bg-bear/12 text-bear",
+              )}
+            >
+              {isPositive ? "+" : "-"}${Math.abs(currentNetPnl).toFixed(2)}
+              <span className="opacity-80">({isPositive ? "+" : ""}{netPnlPct.toFixed(1)}%)</span>
+            </span>
+          </div>
+
+          <div className="flex items-center bg-muted/40 p-0.5 rounded-lg border border-border/70 text-[11px] font-medium shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setMode("pnl")}
+              className={cn(
+                "h-6 px-2.5 py-0 rounded-md text-[11px]",
+                mode === "pnl"
+                  ? "bg-card text-foreground shadow-2xs font-semibold border-border/70 hover:not-disabled:bg-card"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none",
+              )}
+            >
+              PnL
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setMode("equity")}
+              className={cn(
+                "h-6 px-2.5 py-0 rounded-md text-[11px]",
+                mode === "equity"
+                  ? "bg-card text-foreground shadow-2xs font-semibold border-border/70 hover:not-disabled:bg-card"
+                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none",
+              )}
+            >
+              Equity
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 flex flex-col gap-2.5 p-2.5">
+          {/* Hairline 2x3 Metric Matrix matching AccountSpine */}
+          <div className="grid grid-cols-3 gap-px bg-border border border-border rounded-xl overflow-hidden shrink-0">
+            <div className="bg-card/85 px-2.5 py-1.5 min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                {isVi ? "Lợi nhuận" : "Net PnL"}
+              </div>
+              <div className={cn("text-xs font-bold font-mono tabular-nums truncate mt-0.5", isPositive ? "text-bull" : "text-bear")}>
+                {isPositive ? "+" : "-"}${Math.abs(currentNetPnl).toFixed(2)}
+              </div>
+            </div>
+
+            <div className="bg-card/85 px-2.5 py-1.5 min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                {isVi ? "Tỷ lệ thắng" : "Win Rate"}
+              </div>
+              <div className="text-xs font-bold font-mono tabular-nums text-bull truncate mt-0.5 flex items-baseline gap-1">
+                <NumberFlow
+                  value={winRate}
+                  format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                  suffix="%"
+                  className="font-mono"
+                />
+                <span className="text-[10px] font-normal text-muted-foreground">
+                  ({winCount}/{totalTrades})
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-card/85 px-2.5 py-1.5 min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                {isVi ? "Tổng lệnh" : "Trades"}
+              </div>
+              <div className="text-xs font-bold font-mono tabular-nums text-foreground truncate mt-0.5">
+                <NumberFlow value={totalTrades} format={{ maximumFractionDigits: 0 }} className="font-mono" />
+              </div>
+            </div>
+
+            <div className="bg-card/85 px-2.5 py-1.5 min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                {isVi ? "Đỉnh lãi" : "Peak"}
+              </div>
+              <div className="text-xs font-bold font-mono tabular-nums text-bull truncate mt-0.5">
+                +${peakPnl.toFixed(2)}
+              </div>
+            </div>
+
+            <div className="bg-card/85 px-2.5 py-1.5 min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                {isVi ? "Đáy thấp" : "Lowest"}
+              </div>
+              <div className="text-xs font-bold font-mono tabular-nums text-bear truncate mt-0.5">
+                {troughPnl < 0 ? `-$${Math.abs(troughPnl).toFixed(2)}` : troughPnl > 0 ? `+$${troughPnl.toFixed(2)}` : "$0.00"}
+              </div>
+            </div>
+
+            <div className="bg-card/85 px-2.5 py-1.5 min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                Max DD
+              </div>
+              <div className="text-xs font-bold font-mono tabular-nums text-warn truncate mt-0.5">
+                -${maxDrawdown.toFixed(2)}
+                <span className="text-[10px] opacity-80 ml-1">(-{maxDrawdownPct.toFixed(1)}%)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Growth Curve Chart filling 100% of remaining panel height */}
+          <div ref={chartBoxRef} className="relative w-full flex-1 min-h-[190px] overflow-hidden">
+            {isMounted ? (
+              <div className="absolute inset-0">
+                <AreaChart
+                  key={`growth-chart-compact-${mode}-${chartData.length}`}
+                  data={chartData}
+                  xDataKey="label"
+                  yDomain={yDomain}
+                  curve="monotone"
+                  height={compactHeight}
+                  label={seriesLabel}
+                  aria-label={seriesLabel}
+                >
+                  <AreaChart.Grid opacity={0.35} />
+                  <AreaChart.XAxis ticks={4} />
+                  <AreaChart.YAxis ticks={Math.min(5, Math.max(3, yTicks.length))} format={tickFormatter} />
+                  <AreaChart.ReferenceLine y={mode === "pnl" ? 0 : baseBalance} color="var(--muted-foreground)" />
+                  <AreaChart.Area
+                    dataKey={seriesKey}
+                    color={isPositive ? "var(--bull)" : "var(--bear)"}
+                    strokeWidth={2}
+                  />
+                  <AreaChart.Tooltip
+                    labels={{ [seriesKey]: seriesLabel }}
+                    formatValue={tooltipValueFormatter}
+                  />
+                </AreaChart>
+              </div>
+            ) : (
+              <div className="flex h-full min-h-[190px] w-full items-center justify-center rounded-xl bg-muted/20 text-xs text-muted-foreground">
+                ...
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -380,7 +592,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
             <AreaChart.Grid opacity={0.35} />
             <AreaChart.XAxis ticks={6} />
             <AreaChart.YAxis ticks={Math.min(6, Math.max(2, yTicks.length))} format={tickFormatter} />
-            {mode === "pnl" ? <AreaChart.ReferenceLine y={0} color="var(--muted-foreground)" /> : null}
+            <AreaChart.ReferenceLine y={mode === "pnl" ? 0 : baseBalance} color="var(--muted-foreground)" />
             <AreaChart.Area
               dataKey={seriesKey}
               color={isPositive ? "var(--bull)" : "var(--bear)"}
