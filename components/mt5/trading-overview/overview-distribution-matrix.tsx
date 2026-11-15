@@ -10,16 +10,17 @@ import { WEEKLY_CONFIG } from "./shared-constants";
 export interface OverviewDistributionMatrixProps {
   data: TradingOverviewData;
   isVi: boolean;
+  className?: string;
 }
 
 export const OverviewDistributionMatrix: React.FC<
   OverviewDistributionMatrixProps
-> = ({ data, isVi }) => {
+> = ({ data, isVi, className }) => {
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-2">
+    <div className={cn("grid grid-cols-1 xl:grid-cols-12 gap-2.5 lg:min-h-0", className)}>
       {/* Weekly Trade Distribution */}
-      <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border p-2.5 sm:p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/70">
+      <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between lg:h-full">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-bull animate-pulse shrink-0" />
             <span className="text-xs sm:text-sm font-bold text-foreground truncate">
@@ -37,11 +38,11 @@ export const OverviewDistributionMatrix: React.FC<
           </div>
         </div>
 
-        <div className="h-36 mt-1.5 relative z-10">
+        <div className="h-44 lg:h-auto lg:flex-1 lg:min-h-[160px] mt-2 relative z-10">
           <EvilBarChart
             data={data.weeklyDistribution}
             config={WEEKLY_CONFIG}
-            className="h-36 w-full"
+            className="h-44 lg:h-full w-full aspect-auto"
             barGap={4}
           >
             <EvilBarChart.XAxis dataKey="day" />
@@ -64,7 +65,7 @@ export const OverviewDistributionMatrix: React.FC<
       </div>
 
       {/* 4 Market Sessions Matrix */}
-      <div className="xl:col-span-5 grid grid-cols-2 gap-2">
+      <div className="xl:col-span-5 grid grid-cols-2 grid-rows-2 gap-2.5 lg:h-full">
         {[
           { ...data.sessions.london, color: "emerald" },
           { ...data.sessions.newYork, color: "cyan" },

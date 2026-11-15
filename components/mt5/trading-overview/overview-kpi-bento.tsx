@@ -11,16 +11,17 @@ import { NumberFlow } from "@/components/ui/number-flow";
 
 export interface OverviewKpiBentoProps {
   data: TradingOverviewData;
+  className?: string;
 }
 
-export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
+export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, className }) => {
   const isNetProfit = data.netPnL >= 0;
   const totalTrades =
     data.tradingActivity?.totalTrades ??
     data.winsCount + data.lossesCount + data.beCount;
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+    <div className={cn("grid grid-cols-2 lg:grid-cols-4 gap-2", className)}>
       {/* Card 1: Net P&L */}
       <BentoStatCard
         variant="compact"

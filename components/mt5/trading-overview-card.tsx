@@ -69,6 +69,7 @@ interface TradingOverviewCardProps {
   account: Mt5AccountSummary;
   source?: string;
   onNavigateTab?: (tab: "overview" | "positions" | "history" | "rules" | "calendar" | "integrations") => void;
+  className?: string;
 }
 // Theme-aware chart palettes (light / dark) — synced with the desk design tokens
 
@@ -114,7 +115,7 @@ const WIN_LOSS_CONFIG = {
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border rounded-2xl p-3.5 sm:p-4 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
+  "glass-surface backdrop-blur-xl border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
 
 function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -195,6 +196,7 @@ export function TradingOverviewCard({
   account,
   source,
   onNavigateTab,
+  className,
 }: TradingOverviewCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -207,6 +209,7 @@ export function TradingOverviewCard({
     () => calculateAccountAgeFromTrades(history, positions),
     [history, positions]
   );
+  const [overviewLens, setOverviewLens] = useState<"summary" | "charts" | "performance" | "radars">("summary");
   const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [directionFilter, setDirectionFilter] = useState<"All" | "Long" | "Short">("All");
 
@@ -607,17 +610,78 @@ export function TradingOverviewCard({
   }, [data.longShortStats, history, directionFilter]);
 
 
+  const overviewLenses = [
+    { id: "summary" as const, label: isVi ? "Tổng quan" : "Summary", icon: LayoutGrid },
+    { id: "charts" as const, label: isVi ? "Biểu đồ P&L" : "P&L Charts", icon: TrendingUpIcon },
+    { id: "performance" as const, label: isVi ? "Hiệu suất & Chuỗi" : "Performance", icon: BarChart2 },
+    { id: "radars" as const, label: isVi ? "Radar phân tích" : "Radars", icon: Target },
+  ];
+
   return (
-    <div className="space-y-2.5 text-foreground font-sans selection:bg-bull/20">
-      {/* Section 1: Top 4 compact KPI bento tiles */}
-      <OverviewKpiBento data={data} />
+    <div className={cn("flex flex-col gap-1.5 min-w-0 lg:min-h-0 lg:overflow-hidden text-foreground font-sans selection:bg-bull/20", className)}>
+      {/* Viewport-locked Overview Lens Bar */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/85 px-2 py-1">
+        <div className="flex items-center gap-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {overviewLenses.map((lens) => {
+            const LensIcon = lens.icon;
+            const active = overviewLens === lens.id;
+            return (
+              <Button
+                key={lens.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setOverviewLens(lens.id)}
+                className={cn(
+                  "h-7 gap-1.5 px-2.5 rounded-lg text-[11px] font-semibold shrink-0",
+                  active
+                    ? "bg-primary/14 text-primary border-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
+                )}
+              >
+                <LensIcon className="size-3 shrink-0" />
+                <span>{lens.label}</span>
+              </Button>
+            );
+          })}
+        </div>
 
-      {/* Section 2: Compact weekly distribution & session matrix row */}
-      <OverviewDistributionMatrix data={data} isVi={isVi} />
+        <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono">
+          {positions.length > 0 && onNavigateTab && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigateTab("positions")}
+              className="h-7 px-2.5 rounded-lg text-[11px] font-semibold gap-1.5 border-bull/35 bg-bull/10 text-bull hover:bg-bull/15 cursor-pointer"
+            >
+              <LayersIcon className="size-3" />
+              <span>{positions.length} {isVi ? "vị thế mở" : "open"}</span>
+              <ArrowRightIcon className="size-3" />
+            </Button>
+          )}
+          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-muted/40 border border-border/60 text-muted-foreground">
+            {data.tradingActivity.totalTrades} {isVi ? "lệnh" : "trades"} · PF {data.profitFactor.toFixed(2)}
+          </span>
+        </div>
+      </div>
 
+      <div className="space-y-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
+      {overviewLens === "summary" && (
+        <div className="flex flex-col gap-2.5 lg:h-full lg:min-h-0">
+          {/* Section 1: Top 4 compact KPI bento tiles */}
+          <OverviewKpiBento data={data} className="shrink-0" />
+
+          {/* Section 2: Compact weekly distribution & session matrix row */}
+          <OverviewDistributionMatrix data={data} isVi={isVi} className="lg:flex-1 lg:min-h-0" />
+        </div>
+      )}
+
+      {overviewLens === "charts" && (
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5 items-stretch lg:h-full lg:min-h-0">
       {/* Section 3: Daily net cumulative P&L */}
-      <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 relative z-10">
+      <div className={cn(CARD, "flex flex-col lg:h-full relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2 relative z-10 shrink-0">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs" />
             <h3 className="text-base font-bold text-foreground">Daily Net Cumulative P&L</h3>
@@ -664,43 +728,67 @@ export function TradingOverviewCard({
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-72 bg-popover/95 border-border backdrop-blur-xl p-4 rounded-2xl shadow-[var(--glass-shadow-elevated)] space-y-4 text-xs select-none"
+                sideOffset={8}
+                collisionPadding={12}
+                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-[var(--glass-shadow-elevated)] text-xs select-none"
               >
-                {/* TREND LINES */}
-                <div>
-                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
-                    Trend Lines
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                    Cumulative P&amp;L Insights
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground">
+                    {[
+                      cumShowMa7,
+                      cumShowEma10,
+                      cumShowEma20,
+                      cumShowMa30,
+                      cumShowBollingerBands,
+                      cumShowLinearReg,
+                      cumShowStdDevBands,
+                      cumShowMarketRegime,
+                      cumShowRollingSharpe,
+                      cumShowDailyPnlBars,
+                      cumShowMonthlyDividers,
+                    ].filter(Boolean).length}{" "}
+                    active
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Left Column: Trend Lines & Bands */}
+                  <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+                    <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
+                      Trend Lines &amp; Bands
+                    </div>
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#a855f7]" />
                         <span className="font-medium text-foreground">MA 7</span>
                       </div>
                       <Switch size="sm" checked={cumShowMa7} onCheckedChange={setCumShowMa7} />
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#ec4899]" />
                         <span className="font-medium text-foreground">EMA 10</span>
                       </div>
                       <Switch size="sm" checked={cumShowEma10} onCheckedChange={setCumShowEma10} />
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#06b6d4]" />
                         <span className="font-medium text-foreground">EMA 20</span>
                       </div>
                       <Switch size="sm" checked={cumShowEma20} onCheckedChange={setCumShowEma20} />
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#f59e0b]" />
                         <span className="font-medium text-foreground">MA 30</span>
                       </div>
                       <Switch size="sm" checked={cumShowMa30} onCheckedChange={setCumShowMa30} />
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Bollinger Bands</span>
@@ -711,7 +799,7 @@ export function TradingOverviewCard({
                         onCheckedChange={setCumShowBollingerBands}
                       />
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Linear Regression</span>
@@ -722,16 +810,7 @@ export function TradingOverviewCard({
                         onCheckedChange={setCumShowLinearReg}
                       />
                     </div>
-                  </div>
-                </div>
-
-                {/* STATISTICAL */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
-                    Statistical
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-info" />
                         <span className="font-medium text-foreground">Std-Dev Bands</span>
@@ -742,113 +821,113 @@ export function TradingOverviewCard({
                         onCheckedChange={setCumShowStdDevBands}
                       />
                     </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-bull" />
-                        <span className="font-medium text-foreground">Market Regime</span>
-                      </div>
-                      <Switch
-                        size="sm"
-                        checked={cumShowMarketRegime}
-                        onCheckedChange={setCumShowMarketRegime}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-warn" />
-                        <span className="font-medium text-foreground">Rolling Sharpe</span>
-                      </div>
-                      <Switch
-                        size="sm"
-                        checked={cumShowRollingSharpe}
-                        onCheckedChange={setCumShowRollingSharpe}
-                      />
-                    </div>
                   </div>
-                </div>
 
-                {/* VISUAL AIDS */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
-                    Visual Aids
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-bull/80" />
-                        <span className="font-medium text-foreground">Daily P&L Bars</span>
+                  {/* Right Column: Analytics, Visuals, View & Axis */}
+                  <div className="flex flex-col justify-between gap-2.5">
+                    <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+                      <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
+                        Analytics &amp; Visuals
                       </div>
-                      <Switch
-                        size="sm"
-                        checked={cumShowDailyPnlBars}
-                        onCheckedChange={setCumShowDailyPnlBars}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-muted-foreground" />
-                        <span className="font-medium text-foreground">Monthly Dividers</span>
+                      <div className="flex items-center justify-between py-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="size-2 rounded-full bg-bull" />
+                          <span className="font-medium text-foreground">Market Regime</span>
+                        </div>
+                        <Switch
+                          size="sm"
+                          checked={cumShowMarketRegime}
+                          onCheckedChange={setCumShowMarketRegime}
+                        />
                       </div>
-                      <Switch
-                        size="sm"
-                        checked={cumShowMonthlyDividers}
-                        onCheckedChange={setCumShowMonthlyDividers}
-                      />
+                      <div className="flex items-center justify-between py-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="size-2 rounded-full bg-warn" />
+                          <span className="font-medium text-foreground">Rolling Sharpe</span>
+                        </div>
+                        <Switch
+                          size="sm"
+                          checked={cumShowRollingSharpe}
+                          onCheckedChange={setCumShowRollingSharpe}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between py-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="size-2 rounded-full bg-bull/80" />
+                          <span className="font-medium text-foreground">Daily P&amp;L Bars</span>
+                        </div>
+                        <Switch
+                          size="sm"
+                          checked={cumShowDailyPnlBars}
+                          onCheckedChange={setCumShowDailyPnlBars}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between py-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="size-2 rounded-full bg-muted-foreground" />
+                          <span className="font-medium text-foreground">Monthly Dividers</span>
+                        </div>
+                        <Switch
+                          size="sm"
+                          checked={cumShowMonthlyDividers}
+                          onCheckedChange={setCumShowMonthlyDividers}
+                        />
+                      </div>
                     </div>
-                  </div>
-                </div>
 
-                {/* VIEW MODE */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
-                    View Mode
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
-                    {(["equity", "drawdown", "both"] as const).map((mode) => (
-                      <Button
-                        key={mode}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCumViewMode(mode)}
-                        className={cn(
-                          "h-auto py-1 rounded-lg text-xs capitalize font-semibold",
-                          cumViewMode === mode
-                            ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                            : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
-                        )}
-                      >
-                        {mode === "equity" ? "Equity" : mode === "drawdown" ? "Drawdown" : "Both"}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                    <div className="space-y-2">
+                      <div>
+                        <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1">
+                          View Mode
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
+                          {(["equity", "drawdown", "both"] as const).map((mode) => (
+                            <Button
+                              key={mode}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setCumViewMode(mode)}
+                              className={cn(
+                                "h-auto py-1 rounded-lg text-[11px] capitalize font-semibold",
+                                cumViewMode === mode
+                                  ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
+                                  : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
+                              )}
+                            >
+                              {mode === "equity" ? "Equity" : mode === "drawdown" ? "Drawdown" : "Both"}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
 
-                {/* X-AXIS DAYS */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
-                    X-Axis Days
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
-                    {(["trading", "weekdays", "calendar"] as const).map((days) => (
-                      <Button
-                        key={days}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCumXAxisDays(days)}
-                        className={cn(
-                          "h-auto py-1 rounded-lg text-xs capitalize font-semibold",
-                          cumXAxisDays === days
-                            ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                            : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
-                        )}
-                      >
-                        {days === "trading"
-                          ? "Trading"
-                          : days === "weekdays"
-                          ? "Weekdays"
-                          : "Calendar"}
-                      </Button>
-                    ))}
+                      <div>
+                        <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1">
+                          X-Axis Days
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
+                          {(["trading", "weekdays", "calendar"] as const).map((days) => (
+                            <Button
+                              key={days}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setCumXAxisDays(days)}
+                              className={cn(
+                                "h-auto py-1 rounded-lg text-[11px] capitalize font-semibold",
+                                cumXAxisDays === days
+                                  ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
+                                  : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
+                              )}
+                            >
+                              {days === "trading"
+                                ? "Trading"
+                                : days === "weekdays"
+                                ? "Weekdays"
+                                : "Calendar"}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </PopoverContent>
@@ -856,11 +935,11 @@ export function TradingOverviewCard({
           </div>
         </div>
 
-        <div className="h-72 w-full relative">
+        <div className="h-56 xl:h-auto xl:flex-1 xl:min-h-[220px] w-full relative">
           <EvilAreaChart
             data={computedCumulativeData.points}
             config={CUMULATIVE_CONFIG}
-            className="h-72 w-full"
+            className="h-56 xl:h-full w-full aspect-auto"
           >
             <EvilAreaChart.XAxis dataKey="date" />
             <EvilAreaChart.YAxis
@@ -1225,7 +1304,7 @@ export function TradingOverviewCard({
         </div>
 
         {/* Bottom Metrics Bar */}
-        <div className="flex flex-wrap items-center gap-3 pt-4 border-t glass-hairline text-xs relative z-10">
+        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t glass-hairline text-xs relative z-10">
           <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
             <span className="text-muted-foreground">Current:</span>
             <span
@@ -1399,183 +1478,154 @@ export function TradingOverviewCard({
 
 
       {/* Section 4: Net daily P&L */}
-      <div className={cn(CARD, "relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-        <div className="flex items-center justify-between mb-6 relative z-10">
+      <div className={cn(CARD, "flex flex-col lg:h-full relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+        <div className="flex items-center justify-between mb-3 relative z-10 shrink-0">
           <div className="flex items-center gap-2 text-base font-bold text-foreground">
             <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs" />
             <span>Net Daily P&L</span>
             <InfoIcon className="size-4 opacity-50 hover:opacity-100 transition-opacity" />
           </div>
 
-          <div className="relative">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsOverlayOpen(!isOverlayOpen)}
-              className={cn(
-                "h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] relative select-none glass-chip",
-                isOverlayOpen
-                  ? "border-warn/50 bg-warn/15 text-warn shadow-sm hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                  : "hover:not-disabled:bg-muted/40 text-foreground"
-              )}
+          {/* Overlay Dropdown Popover (Radix Portal prevents overflow-hidden/bottom clipping) */}
+          <Popover open={isOverlayOpen} onOpenChange={setIsOverlayOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 duration-200 ease-out active:scale-95 relative select-none glass-chip",
+                  isOverlayOpen
+                    ? "border-warn/50 bg-warn/15 text-warn shadow-sm hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                    : "hover:not-disabled:bg-muted/40 text-foreground"
+                )}
+              >
+                <span>Overlay</span>
+                <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
+                {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
+                  <span className="size-1.5 rounded-full bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
+                )}
+              </Button>
+            </PopoverTrigger>
+
+            <PopoverContent
+              align="end"
+              sideOffset={8}
+              collisionPadding={12}
+              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-[var(--glass-shadow-elevated)] text-xs select-none"
             >
-              <span>Overlay</span>
-              <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
-              {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
-                <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
-              )}
-            </Button>
+              <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                  Daily P&amp;L Overlays
+                </span>
+                <span className="text-[10px] font-mono text-muted-foreground">
+                  {[showMa7, showMa30, showLinearReg, showExpectedRange, showOutliers, showMonthlyDividers].filter(Boolean).length}{" "}
+                  active
+                </span>
+              </div>
 
-            {/* Overlay Dropdown Popover */}
-            {isOverlayOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border bg-card/95 backdrop-blur-2xl p-4 shadow-[var(--glass-shadow-elevated)] z-50 text-xs space-y-4 animate-in fade-in-0 zoom-in-95 origin-top-right duration-200 ease-out">
-                {/* 1. AVERAGES */}
-                <div>
-                  <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
-                    Averages
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Left Column: Averages, Statistical, Visual Aids */}
+                <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+                  <div className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-1.5">
+                    Averages &amp; Signals
                   </div>
-                  <div className="space-y-2">
-                    <label className="flex items-center justify-between cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-primary" />
-                        <span className="font-semibold text-foreground">7-Day MA</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showMa7}
-                        onChange={(e) => setShowMa7(e.target.checked)}
-                        className="size-4 accent-warn rounded cursor-pointer"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-warn" />
-                        <span className="font-semibold text-foreground">30-Day MA</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showMa30}
-                        onChange={(e) => setShowMa30(e.target.checked)}
-                        className="size-4 accent-warn rounded cursor-pointer"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-info" />
-                        <span className="font-semibold text-foreground">Linear Regression</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showLinearReg}
-                        onChange={(e) => setShowLinearReg(e.target.checked)}
-                        className="size-4 accent-warn rounded cursor-pointer"
-                      />
-                    </label>
+                  <div className="flex items-center justify-between py-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-primary" />
+                      <span className="font-medium text-foreground">7-Day MA</span>
+                    </div>
+                    <Switch size="sm" checked={showMa7} onCheckedChange={setShowMa7} />
                   </div>
-                </div>
-
-                {/* 2. STATISTICAL */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
-                    Statistical
+                  <div className="flex items-center justify-between py-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-warn" />
+                      <span className="font-medium text-foreground">30-Day MA</span>
+                    </div>
+                    <Switch size="sm" checked={showMa30} onCheckedChange={setShowMa30} />
                   </div>
-                  <div className="space-y-2">
-                    <label className="flex items-center justify-between cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-info" />
-                        <span className="font-semibold text-foreground">Expected Range Band</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showExpectedRange}
-                        onChange={(e) => setShowExpectedRange(e.target.checked)}
-                        className="size-4 accent-warn rounded cursor-pointer"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-warn" />
-                        <span className="font-semibold text-foreground">Outlier Highlighting</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={showOutliers}
-                        onChange={(e) => setShowOutliers(e.target.checked)}
-                        className="size-4 accent-warn rounded cursor-pointer"
-                      />
-                    </label>
+                  <div className="flex items-center justify-between py-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-info" />
+                      <span className="font-medium text-foreground">Linear Regression</span>
+                    </div>
+                    <Switch size="sm" checked={showLinearReg} onCheckedChange={setShowLinearReg} />
+                  </div>
+                  <div className="flex items-center justify-between py-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-info" />
+                      <span className="font-medium text-foreground">Expected Range</span>
+                    </div>
+                    <Switch size="sm" checked={showExpectedRange} onCheckedChange={setShowExpectedRange} />
+                  </div>
+                  <div className="flex items-center justify-between py-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-warn" />
+                      <span className="font-medium text-foreground">Outliers</span>
+                    </div>
+                    <Switch size="sm" checked={showOutliers} onCheckedChange={setShowOutliers} />
+                  </div>
+                  <div className="flex items-center justify-between py-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-muted-foreground" />
+                      <span className="font-medium text-foreground">Monthly Dividers</span>
+                    </div>
+                    <Switch size="sm" checked={showMonthlyDividers} onCheckedChange={setShowMonthlyDividers} />
                   </div>
                 </div>
 
-                {/* 3. VISUAL AIDS */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
-                    Visual Aids
-                  </div>
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <span className="font-semibold text-foreground">Monthly Dividers</span>
-                    <input
-                      type="checkbox"
-                      checked={showMonthlyDividers}
-                      onChange={(e) => setShowMonthlyDividers(e.target.checked)}
-                      className="size-4 accent-warn rounded cursor-pointer"
-                    />
-                  </label>
-                </div>
-
-                {/* 4. X-AXIS DAYS */}
-                <div className="pt-2 border-t border-border/75">
-                  <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
+                {/* Right Column: X-Axis Days */}
+                <div className="flex flex-col">
+                  <div className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-1.5">
                     X-Axis Days
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 flex-1">
                     {(
                       [
                         { id: "trading", label: "Trading Days Only", desc: "Only days with trades" },
                         { id: "weekdays", label: "Weekdays (Mon–Fri)", desc: "Fills quiet weekdays with $0" },
                         { id: "calendar", label: "Calendar Days (Mon–Sun)", desc: "Every day incl. weekends" },
                       ] as const
-                    ).map((mode) => (
-                      <div
-                        key={mode.id}
-                        onClick={() => setXAxisMode(mode.id)}
-                        className={cn(
-                          "flex items-start gap-2.5 p-2 rounded-xl cursor-pointer transition-all border select-none",
-                          xAxisMode === mode.id
-                            ? "bg-warn/15 border-warn/40 text-warn"
-                            : "border-transparent hover:bg-muted/50 text-foreground"
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name="xAxisMode"
-                          checked={xAxisMode === mode.id}
-                          onChange={() => setXAxisMode(mode.id)}
-                          className="mt-0.5 accent-warn cursor-pointer pointer-events-none"
-                        />
-                        <div>
-                          <div className="font-semibold text-xs text-foreground">
-                            {mode.label}
+                    ).map((mode) => {
+                      const active = xAxisMode === mode.id;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => setXAxisMode(mode.id)}
+                          className={cn(
+                            "w-full text-left flex items-start gap-2 p-2 rounded-xl cursor-pointer transition-all border select-none",
+                            active
+                              ? "bg-warn/15 border-warn/40 text-warn"
+                              : "border-border/50 bg-card/40 hover:bg-muted/40 text-foreground"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "mt-1 size-2 rounded-full shrink-0",
+                              active ? "bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" : "bg-muted-foreground/40"
+                            )}
+                          />
+                          <div className="min-w-0">
+                            <div className={cn("font-semibold text-[11px]", active ? "text-warn" : "text-foreground")}>
+                              {mode.label}
+                            </div>
+                            <div className="text-[10px] text-muted-foreground leading-tight">{mode.desc}</div>
                           </div>
-                          <div className="text-[10px] text-muted-foreground">{mode.desc}</div>
-                        </div>
-                      </div>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
-            )}
-          </div>
+            </PopoverContent>
+          </Popover>
         </div>
 
-        <div className="h-64 w-full">
+        <div className="h-56 xl:h-auto xl:flex-1 xl:min-h-[220px] w-full">
           <EvilComposedChart
             data={computedDailyPnlData.points}
             config={DYNAMIC_DAILY_CONFIG}
-            className="h-64 w-full"
+            className="h-56 xl:h-full w-full aspect-auto"
           >
             <EvilComposedChart.XAxis dataKey="date" />
             <EvilComposedChart.YAxis tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`)} />
@@ -1652,7 +1702,7 @@ export function TradingOverviewCard({
           </EvilComposedChart>
         </div>
 
-        <div className="mt-4 p-3 rounded-xl glass-inset border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
+        <div className="mt-2 px-2.5 py-1.5 rounded-lg glass-inset border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
           <div className="flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-warn animate-ping" />
             <span>
@@ -1664,55 +1714,54 @@ export function TradingOverviewCard({
         {/* Ambient Glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
       </div>
+      </div>
+      )}
 
+      {overviewLens === "performance" && (
+      <div className="grid grid-cols-1 lg:grid-rows-[auto_minmax(0,1fr)] gap-2 lg:h-full lg:min-h-0">
       {/* Section 5: Institutional performance & expectancy bento matrix */}
       <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 relative z-10">
-          <div className="flex items-center gap-2.5">
-            <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs" />
-            <div>
-              <h3 className="text-base font-bold text-foreground tracking-tight">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 relative z-10">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs shrink-0" />
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
                 Institutional Performance & Expectancy Matrix
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {isVi
-                  ? "Phân tích định lượng chuyên sâu · Lợi thế kỳ vọng, động học lệnh thắng/thua & kỷ luật giao dịch"
-                  : "Quantitative Performance Breakdown · Edge Expectancy, Win/Loss Dynamics & Discipline"}
-              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="glass-chip px-2.5 py-1 rounded-lg text-xs font-mono text-muted-foreground font-semibold">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="glass-chip px-2 py-0.5 rounded-lg text-[11px] font-mono text-muted-foreground font-semibold">
               {data.tradingActivity.totalTrades} {isVi ? "lệnh đóng" : "trades"} · {data.tradingActivity.tradingDays} {isVi ? "ngày gd" : "days"}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2 relative z-10">
           {/* Bento Block 1: Profit & Expectancy */}
-          <div className="space-y-3 glass-inset p-4 rounded-2xl flex flex-col justify-between">
+          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-bull border-l-2 border-bull pl-2 mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-bull border-l-2 border-bull pl-2 mb-1.5">
                 <TrendingUpIcon className="size-3.5" />
                 <span>{isVi ? "Lợi Nhuận & Expectancy" : "Profit & Expectancy"}</span>
               </div>
-              <div className="space-y-2 text-[12px]">
-                <div className="flex justify-between items-center py-0.5">
+              <div className="space-y-1 text-[11px]">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Profit Factor" : "Profit Factor"}</span>
                   <span
                     className={cn(
-                      "font-bold font-mono text-sm tabular-nums",
+                      "font-bold font-mono text-xs tabular-nums",
                       data.profitFactor >= 1.5 ? "text-bull" : data.profitFactor >= 1.0 ? "text-amber-500" : "text-bear"
                     )}
                   >
                     {data.profitFactor.toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Lợi thế kỳ vọng (Payoff)" : "Expected Payoff"}</span>
                   <span
                     className={cn(
-                      "font-bold font-mono text-sm tabular-nums",
+                      "font-bold font-mono text-xs tabular-nums",
                       expectancy >= 0 ? "text-bull" : "text-bear"
                     )}
                   >
@@ -1720,23 +1769,23 @@ export function TradingOverviewCard({
                     <span className="text-[10px] text-muted-foreground font-normal"> /trade</span>
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Realized R:R Ratio" : "Realized R:R"}</span>
-                  <span className="font-bold font-mono text-foreground text-sm tabular-nums">
+                  <span className="font-bold font-mono text-foreground text-xs tabular-nums">
                     {data.avgRealizedRR > 0 ? `${data.avgRealizedRR.toFixed(2)}R` : "1.42R"}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Hệ số phục hồi (Recovery)" : "Recovery Factor"}</span>
-                  <span className="font-bold font-mono text-foreground text-sm tabular-nums">
+                  <span className="font-bold font-mono text-foreground text-xs tabular-nums">
                     {recoveryFactor.toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Lãi/Lỗ tb ngày (Daily PnL)" : "Avg Daily P&L"}</span>
                   <span
                     className={cn(
-                      "font-bold font-mono text-sm tabular-nums",
+                      "font-bold font-mono text-xs tabular-nums",
                       data.pnlStats.avgDailyPnL >= 0 ? "text-bull" : "text-bear"
                     )}
                   >
@@ -1745,7 +1794,7 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-2.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Lãi tb mỗi lệnh:" : "Avg Trade P&L:"}</span>
               <span className={cn("font-bold tabular-nums", data.pnlStats.avgTradePnL >= 0 ? "text-bull" : "text-bear")}>
                 {data.pnlStats.avgTradePnL >= 0 ? "+" : ""}${data.pnlStats.avgTradePnL.toFixed(2)}
@@ -1754,134 +1803,134 @@ export function TradingOverviewCard({
           </div>
 
           {/* Bento Block 2: Win / Loss Dynamics */}
-          <div className="space-y-3 glass-inset p-4 rounded-2xl flex flex-col justify-between">
+          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-info border-l-2 border-info pl-2 mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-info border-l-2 border-info pl-2 mb-1.5">
                 <Target className="size-3.5" />
                 <span>{isVi ? "Động Học Thắng / Thua" : "Win / Loss Dynamics"}</span>
               </div>
-              <div className="space-y-2 text-[12px]">
-                <div className="flex justify-between items-center py-0.5">
+              <div className="space-y-1 text-[11px]">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Tỷ lệ thắng (Win Rate)" : "Win Rate"}</span>
-                  <span className="font-bold font-mono text-sm text-foreground tabular-nums">
+                  <span className="font-bold font-mono text-xs text-foreground tabular-nums">
                     {data.winRatePercent.toFixed(1)}%
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Lệnh thắng trung bình" : "Avg Winning Trade"}</span>
-                  <span className="font-bold font-mono text-sm text-bull tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bull tabular-nums">
                     +${(data.pnlStats.avgWinningTrade || data.performanceOverview.avgTradeWin || 0).toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Lệnh thua trung bình" : "Avg Losing Trade"}</span>
-                  <span className="font-bold font-mono text-sm text-bear tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bear tabular-nums">
                     -${Math.abs(data.pnlStats.avgLosingTrade || data.performanceOverview.avgTradeLoss || 0).toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Tỷ lệ Win/Loss (Payoff)" : "Win/Loss Ratio"}</span>
-                  <span className="font-bold font-mono text-sm text-foreground tabular-nums">
+                  <span className="font-bold font-mono text-xs text-foreground tabular-nums">
                     {payoffRatio.toFixed(2)}:1
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Ngày thắng tb / Ngày thua tb" : "Avg Win/Loss Day"}</span>
-                  <span className="font-mono text-xs tabular-nums text-foreground">
+                  <span className="font-mono text-[11px] tabular-nums text-foreground">
                     <strong className="text-bull">+${data.pnlStats.avgWinningDay.toFixed(0)}</strong> / <strong className="text-bear">-${Math.abs(data.pnlStats.avgLosingDay).toFixed(0)}</strong>
                   </span>
                 </div>
               </div>
             </div>
-            <div className="pt-2.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Phân bổ lệnh:" : "Trade split:"}</span>
               <span><strong className="text-bull">{data.winsCount}W</strong> · <strong className="text-bear">{data.lossesCount}L</strong> · {data.beCount || 0}BE</span>
             </div>
           </div>
 
           {/* Bento Block 3: Streaks & Records */}
-          <div className="space-y-3 glass-inset p-4 rounded-2xl flex flex-col justify-between">
+          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-primary border-l-2 border-primary pl-2 mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-primary border-l-2 border-primary pl-2 mb-1.5">
                 <FlameIcon className="size-3.5" />
                 <span>{isVi ? "Chuỗi Lệnh & Kỷ Lục" : "Streaks & Records"}</span>
               </div>
-              <div className="space-y-2 text-[12px]">
-                <div className="flex justify-between items-center py-0.5">
+              <div className="space-y-1 text-[11px]">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Chuỗi thắng kỷ lục" : "Max Win Streak"}</span>
-                  <span className="font-bold font-mono text-sm text-bull tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bull tabular-nums">
                     {data.streaksAndPatterns.maxWinStreak} {isVi ? "lệnh" : "trades"}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Chuỗi thua kỷ lục" : "Max Loss Streak"}</span>
-                  <span className="font-bold font-mono text-sm text-bear tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bear tabular-nums">
                     {data.streaksAndPatterns.maxLossStreak} {isVi ? "lệnh" : "trades"}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Lệnh thắng lớn nhất" : "Best Trade"}</span>
-                  <span className="font-bold font-mono text-sm text-bull tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bull tabular-nums">
                     +{formatCurrency(data.performanceOverview.bestTrade)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Lệnh thua lớn nhất" : "Worst Trade"}</span>
-                  <span className="font-bold font-mono text-sm text-bear tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bear tabular-nums">
                     -{formatCurrency(Math.abs(data.performanceOverview.worstTrade))}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Chuỗi ngày thắng/thua" : "Max Win/Loss Days"}</span>
-                  <span className="font-mono text-xs tabular-nums text-foreground">
+                  <span className="font-mono text-[11px] tabular-nums text-foreground">
                     <strong className="text-bull">{data.streaksAndPatterns.maxWinningDays}d</strong> / <strong className="text-bear">{data.streaksAndPatterns.maxLosingDays}d</strong>
                   </span>
                 </div>
               </div>
             </div>
-            <div className="pt-2.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Tuần tốt/xấu nhất:" : "Best/Worst Week:"}</span>
               <span><strong className="text-bull">+${data.performanceOverview.weeklyBest.toFixed(0)}</strong> / <strong className="text-bear">-${Math.abs(data.performanceOverview.weeklyWorst).toFixed(0)}</strong></span>
             </div>
           </div>
 
           {/* Bento Block 4: Volume & Costs */}
-          <div className="space-y-3 glass-inset p-4 rounded-2xl flex flex-col justify-between">
+          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-warn border-l-2 border-warn pl-2 mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-warn border-l-2 border-warn pl-2 mb-1.5">
                 <CoinsIcon className="size-3.5" />
                 <span>{isVi ? "Khối Lượng & Chi Phí" : "Volume & Fees"}</span>
               </div>
-              <div className="space-y-2 text-[12px]">
-                <div className="flex justify-between items-center py-0.5">
+              <div className="space-y-1 text-[11px]">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Tổng lệnh đã đóng" : "Total Closed Trades"}</span>
-                  <span className="font-bold font-mono text-sm text-foreground tabular-nums">
+                  <span className="font-bold font-mono text-xs text-foreground tabular-nums">
                     {data.tradingActivity.totalTrades}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Vị thế đang mở" : "Open Positions"}</span>
-                  <span className="font-bold font-mono text-sm text-foreground tabular-nums">
+                  <span className="font-bold font-mono text-xs text-foreground tabular-nums">
                     {positions.length}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Khối lượng tb/ngày" : "Avg Daily Volume"}</span>
-                  <span className="font-bold font-mono text-sm text-foreground tabular-nums">
-                    {data.tradingActivity.avgDailyVolume.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">lots</span>
+                  <span className="font-bold font-mono text-xs text-foreground tabular-nums">
+                    {data.tradingActivity.avgDailyVolume.toFixed(2)} <span className="text-[11px] font-normal text-muted-foreground">lots</span>
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Tổng phí hoa hồng" : "Commissions"}</span>
-                  <span className="font-bold font-mono text-sm text-bear tabular-nums">
+                  <span className="font-bold font-mono text-xs text-bear tabular-nums">
                     -${Math.abs(data.costsAndFees.totalCommissions).toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-0.5">
+                <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Tổng phí Swap qua đêm" : "Overnight Swap"}</span>
                   <span
                     className={cn(
-                      "font-bold font-mono text-sm tabular-nums",
+                      "font-bold font-mono text-xs tabular-nums",
                       (data.costsAndFees?.totalSwap ?? 0) >= 0 ? "text-bull" : "text-bear"
                     )}
                   >
@@ -1890,7 +1939,7 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-2.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Tuổi tài khoản:" : "Account Age:"}</span>
               <span className="font-bold text-foreground">
                 {accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays} ${isVi ? "ngày" : "days"}` : (isVi ? "Chưa vào lệnh" : "No trades")}
@@ -1904,17 +1953,17 @@ export function TradingOverviewCard({
       </div>
 
       {/* Section 6: Long/short trades & recent trades */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:min-h-0">
         {/* Long/Short Card */}
-        <div className={cn("lg:col-span-8", CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-          <div className="flex items-center justify-between mb-6 relative z-10">
-            <div className="flex items-center gap-2 text-base font-bold text-foreground">
+        <div className={cn("lg:col-span-8", CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+          <div className="flex items-center justify-between mb-2 relative z-10 shrink-0">
+            <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground">
               <span className="size-2 rounded-full bg-info animate-pulse shadow-xs" />
               <span>Long/Short Trades</span>
-              <InfoIcon className="size-4 opacity-50 hover:opacity-100 transition-opacity" />
+              <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
             </div>
 
-            <div className="flex items-center gap-1 glass-inset p-1 rounded-xl">
+            <div className="flex items-center gap-1 glass-inset p-0.5 rounded-lg">
               {(["All", "Long", "Short"] as const).map((dir) => (
                 <Button
                   key={dir}
@@ -1922,7 +1971,7 @@ export function TradingOverviewCard({
                   size="sm"
                   onClick={() => setDirectionFilter(dir)}
                   className={cn(
-                    "h-auto px-3 py-1 rounded-lg text-xs font-semibold",
+                    "h-auto px-2.5 py-0.5 rounded-md text-xs font-semibold",
                     directionFilter === dir
                       ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                       : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
@@ -1934,15 +1983,15 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center relative z-10 flex-1 my-auto">
             {/* Donut Gauge Arc */}
             <div className="md:col-span-4 flex flex-col items-center justify-center">
-              <span className="text-xs text-muted-foreground font-medium">Total Trades</span>
-              <div className="text-3xl font-black font-mono text-foreground mt-1 mb-2">
+              <span className="text-[11px] text-muted-foreground font-medium">Total Trades</span>
+              <div className="text-2xl font-black font-mono text-foreground mt-0.5 mb-1">
                 {computedLongShortStats.totalTrades}
               </div>
 
-              <div className="h-36 w-full relative flex items-center justify-center">
+              <div className="h-32 w-full relative flex items-center justify-center">
                 <EvilPieChart
                   data={[
                     { name: "Win", value: computedLongShortStats.win.totalWinners },
@@ -1951,29 +2000,29 @@ export function TradingOverviewCard({
                   dataKey="value"
                   nameKey="name"
                   config={WIN_LOSS_CONFIG}
-                  className="h-36 w-full"
+                  className="h-32 w-full aspect-auto"
                 >
                   <EvilPieChart.Pie
                     startAngle={180}
                     endAngle={0}
-                    innerRadius={55}
-                    outerRadius={75}
+                    innerRadius={44}
+                    outerRadius={60}
                     paddingAngle={2}
                     isClickable
-                    pieProps={{ cx: "50%", cy: "75%", isAnimationActive: false }}
+                    pieProps={{ cx: "50%", cy: "78%", isAnimationActive: false }}
                   />
                 </EvilPieChart>
               </div>
             </div>
 
             {/* Win & Loss Stats Tables */}
-            <div className="md:col-span-8 grid grid-cols-2 gap-4 text-xs">
+            <div className="md:col-span-8 grid grid-cols-2 gap-2.5 text-xs">
               {/* Win Stats */}
-              <div className="space-y-3 glass-inset p-3.5 rounded-2xl">
+              <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
                 <div className="flex items-center gap-2 font-bold text-bull border-l-2 border-bull pl-2">
                   <span>Win Statistics</span>
                 </div>
-                <div className="space-y-2 text-[11px]">
+                <div className="space-y-1 text-[11px]">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Winners</span>
                     <span className="font-bold font-mono text-foreground">{computedLongShortStats.win.totalWinners}</span>
@@ -2006,11 +2055,11 @@ export function TradingOverviewCard({
               </div>
 
               {/* Loss Stats */}
-              <div className="space-y-3 glass-inset p-3.5 rounded-2xl">
+              <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
                 <div className="flex items-center gap-2 font-bold text-bear border-l-2 border-bear pl-2">
                   <span>Loss Statistics</span>
                 </div>
-                <div className="space-y-2 text-[11px]">
+                <div className="space-y-1 text-[11px]">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Losers</span>
                     <span className="font-bold font-mono text-foreground">{computedLongShortStats.loss.totalLosers}</span>
@@ -2049,124 +2098,131 @@ export function TradingOverviewCard({
         </div>
 
         {/* Fast Execution & Order Distribution Hub */}
-        <div className={cn("lg:col-span-4", CARD, "flex flex-col justify-between relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-          <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-base font-bold text-foreground">
-                <span className="size-2 rounded-full bg-warn animate-pulse shadow-xs" />
-                <span>{isVi ? "Khớp Lệnh & Trạng Thái Vị Thế" : "Execution & Positions Hub"}</span>
+        <div className={cn("lg:col-span-4", CARD, "flex flex-col gap-2 lg:h-full lg:min-h-0 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+          {/* Header */}
+          <div className="relative z-10 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground min-w-0">
+              <span className="size-2 rounded-full bg-warn animate-pulse shadow-xs shrink-0" />
+              <span className="truncate">{isVi ? "Khớp Lệnh & Vị Thế" : "Execution & Positions Hub"}</span>
+            </div>
+            <span
+              className={cn(
+                "text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full border shrink-0",
+                positions.length > 0
+                  ? "bg-bull/10 text-bull border-bull/25"
+                  : "bg-warn/10 text-warn border-warn/20"
+              )}
+            >
+              {positions.length > 0 ? `${positions.length} Live` : "Flat"}
+            </span>
+          </div>
+
+          {/* Compact Open Positions Snapshot (single cohesive row/card so feed below never gets pushed off) */}
+          <div className="relative z-10 shrink-0 glass-inset px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <LayersIcon className="size-3.5 text-primary shrink-0" />
+              <div className="min-w-0 truncate">
+                <span className="font-medium text-foreground">
+                  {positions.length > 0
+                    ? `${positions.length} ${isVi ? "lệnh mở" : "open"}`
+                    : isVi ? "0 lệnh mở" : "0 orders"}
+                </span>
+                <span className="text-muted-foreground mx-1.5">·</span>
+                {positions.length > 0 ? (
+                  <span
+                    className={cn(
+                      "font-mono font-bold tabular-nums",
+                      (account.floatingProfit || 0) >= 0 ? "text-bull" : "text-bear"
+                    )}
+                  >
+                    {(account.floatingProfit || 0) >= 0 ? "+" : ""}${Number(account.floatingProfit || 0).toFixed(2)}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">
+                    {isVi ? "100% Tiền mặt" : "100% Cash"}
+                  </span>
+                )}
               </div>
-              <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-warn/10 text-warn border border-warn/20">
-                {positions.length > 0 ? `${positions.length} Live` : "Flat"}
+            </div>
+            {positions.length > 0 && onNavigateTab && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onNavigateTab("positions")}
+                className="h-6 px-2 text-[11px] font-semibold gap-1 bg-bull/10 hover:bg-bull/20 text-bull border-bull/30 cursor-pointer rounded-lg shrink-0"
+              >
+                <span>{isVi ? "Quản lý" : "Manage"}</span>
+                <ArrowRightIcon className="size-3" />
+              </Button>
+            )}
+          </div>
+
+          {/* Scrollable Recent Executions Feed (shows all recent trades cleanly without clipping) */}
+          <div className="relative z-10 flex-1 min-h-0 flex flex-col glass-inset p-2.5 rounded-xl gap-1.5">
+            <div className="flex items-center justify-between text-xs shrink-0">
+              <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+                <HistoryIcon className="size-3.5 text-info" />
+                {isVi ? "Lệnh đóng gần nhất" : "Recent Executions"}
+              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">
+                {data.recentTrades.length} {isVi ? "lệnh mới" : "trades"}
               </span>
             </div>
 
-            {/* Live Positions Snapshot */}
-            <div className="glass-inset p-3.5 rounded-2xl space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-                  <LayersIcon className="size-3.5 text-primary" />
-                  {isVi ? "Vị thế đang mở" : "Open Positions"}
-                </span>
-                <span className="font-mono font-bold text-foreground tabular-nums">
-                  {positions.length} {isVi ? "lệnh" : "orders"}
-                </span>
+            {data.recentTrades.length === 0 ? (
+              <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground py-2">
+                {isVi ? "Chưa có dữ liệu lịch sử" : "No recent trades recorded"}
               </div>
-
-              {positions.length > 0 ? (
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="text-muted-foreground">{isVi ? "Lãi/Lỗ tạm tính (P/L)" : "Floating P/L"}:</span>
+            ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin pr-0.5 space-y-1">
+                {data.recentTrades.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between py-1 px-2 rounded-lg bg-background/40 hover:bg-white/[0.04] transition-colors text-xs font-mono"
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="font-bold text-foreground">{t.symbol}</span>
+                      <span className="text-[10px] text-muted-foreground">{t.closeDate}</span>
+                    </div>
                     <span
                       className={cn(
-                        "font-mono font-bold tabular-nums",
-                        (account.floatingProfit || 0) >= 0 ? "text-bull" : "text-bear"
+                        "font-bold tabular-nums shrink-0",
+                        t.pnl > 0 ? "text-bull" : t.pnl < 0 ? "text-bear" : "text-muted-foreground"
                       )}
                     >
-                      {(account.floatingProfit || 0) >= 0 ? "+" : ""}${Number(account.floatingProfit || 0).toFixed(2)}
+                      {t.pnl > 0 ? "+" : ""}${t.pnl.toFixed(2)}
                     </span>
                   </div>
-                  {onNavigateTab && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onNavigateTab("positions")}
-                      className="w-full h-8 text-xs font-semibold gap-1.5 bg-bull/10 hover:bg-bull/20 text-bull border-bull/30 cursor-pointer rounded-xl"
-                    >
-                      <span>{isVi ? `Quản lý ${positions.length} vị thế mở` : `Manage ${positions.length} open positions`}</span>
-                      <ArrowRightIcon className="size-3" />
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <div className="text-xs text-muted-foreground py-1 flex items-center gap-2">
-                  <span className="size-1.5 rounded-full bg-bull" />
-                  <span>{isVi ? "Không có lệnh đang chạy (100% Tiền mặt)" : "All positions flat (100% Cash / Margin Free)"}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Recent Executions Preview */}
-            <div className="glass-inset p-3.5 rounded-2xl space-y-2">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-                  <HistoryIcon className="size-3.5 text-info" />
-                  {isVi ? "Lệnh đóng gần nhất" : "Recent Executions"}
-                </span>
-                <span className="text-[10px] text-muted-foreground font-mono">
-                  {data.recentTrades.length} {isVi ? "lệnh mới" : "trades"}
-                </span>
+                ))}
               </div>
-
-              {data.recentTrades.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-2 text-center">
-                  {isVi ? "Chưa có dữ liệu lịch sử" : "No recent trades recorded"}
-                </p>
-              ) : (
-                <div className="space-y-1.5">
-                  {data.recentTrades.slice(0, 3).map((t) => (
-                    <div
-                      key={t.id}
-                      className="flex items-center justify-between py-1 px-2 rounded-lg bg-background/40 hover:bg-white/[0.04] transition-colors text-xs font-mono"
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span className="font-bold text-foreground">{t.symbol}</span>
-                        <span className="text-[10px] text-muted-foreground">{t.closeDate}</span>
-                      </div>
-                      <span
-                        className={cn(
-                          "font-bold tabular-nums shrink-0",
-                          t.pnl > 0 ? "text-bull" : t.pnl < 0 ? "text-bear" : "text-muted-foreground"
-                        )}
-                      >
-                        {t.pnl > 0 ? "+" : ""}${t.pnl.toFixed(2)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {onNavigateTab && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onNavigateTab("history")}
-                  className="w-full h-8 mt-2 text-xs font-semibold gap-1.5 text-primary hover:text-primary hover:bg-primary/10 cursor-pointer rounded-xl"
-                >
-                  <span>{isVi ? "Xem toàn bộ lịch sử lệnh & Biểu đồ tăng trưởng" : "View full history & growth chart"}</span>
-                  <ArrowRightIcon className="size-3" />
-                </Button>
-              )}
-            </div>
+            )}
           </div>
+
+          {/* Pinned Bottom Action CTA — always visible outside scrollable feed */}
+          {onNavigateTab && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigateTab("history")}
+              className="relative z-10 shrink-0 w-full h-7 text-xs font-semibold gap-1.5 text-primary hover:text-primary bg-primary/8 hover:bg-primary/15 border-primary/25 cursor-pointer rounded-lg"
+            >
+              <span>{isVi ? "Xem toàn bộ lịch sử lệnh & Biểu đồ tăng trưởng" : "View full history & growth chart"}</span>
+              <ArrowRightIcon className="size-3" />
+            </Button>
+          )}
 
           {/* Ambient Glow */}
           <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-warn/[0.08] blur-2xl pointer-events-none" />
         </div>
       </div>
+      </div>
+      )}
 
-      {/* SECTION 8: 3 RADAR CHART CARDS ROW (tách sang trading-radar-cards.tsx) */}
-      <TradingRadarCards radars={data.radars} />
+      {overviewLens === "radars" && (
+      /* SECTION 8: 3 RADAR CHART CARDS ROW (tách sang trading-radar-cards.tsx) */
+      <TradingRadarCards radars={data.radars} className="lg:h-full" />
+      )}
+      </div>
     </div>
   );
 }
