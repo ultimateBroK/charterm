@@ -60,6 +60,7 @@ import { curveLinear, curveMonotoneX, curveStepAfter } from 'd3-shape';
 import {
   createContext,
   forwardRef,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -73,6 +74,8 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from 'tailwind-variants';
+
+const MemoChart = memo(Chart) as typeof Chart;
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -634,12 +637,13 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
             fill: stroke,
             stroke: 'var(--card)',
             strokeWidth: 2,
+            motion: false,
           }
         ),
         { match: 'x' }
       )
     );
-    const guide = crosshair<number, number>({ x: { stroke: 'var(--muted-foreground)', strokeOpacity: 0.6 }, y: false });
+    const guide = crosshair<number, number>({ x: { stroke: 'var(--muted-foreground)', strokeOpacity: 0.6 }, y: false, motion: false });
 
     const showBand = loading && skeleton !== undefined;
     const placeholderRows: BandRow[] = showBand
@@ -714,6 +718,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
     const readout = tooltip
       ? {
           use: chartTooltip,
+          motion: false as const,
           className: tooltip.className,
           // Beside the crosshair and along the top, clear of the dots it is reading.
           anchor: { x: 'value', y: 'plot-top' } as const,
@@ -861,8 +866,55 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
     setActiveIndex(index);
     onActiveIndexChange?.(index, index >= 0 ? (data[index] ?? null) : null);
   };
-  const onFocusChange = (point: ChartPoint<BandRow, number, number> | null) =>
+  const onFocusChangeRef = useRef<(point: ChartPoint<BandRow, number, number> | null) => void>(() => {});
+  onFocusChangeRef.current = (point: ChartPoint<BandRow, number, number> | null) =>
     reportActive(point ? point.datum.index : -1);
+  const stableOnFocusChange = useCallback(
+    (point: ChartPoint<BandRow, number, number> | null) => onFocusChangeRef.current(point),
+    []
+  );
+
+  const onSelectRef = useRef<((point: ChartPoint<BandRow, number, number> | null) => void) | undefined>(undefined);
+  onSelectRef.current = onSelect
+    ? (point) => {
+        const key = point?.datum.series;
+        if (key && !pressedByKey.current && series.some((entry) => entry.key === key)) onSelect(key);
+      }
+    : undefined;
+  const stableOnSelect = useCallback(
+    (point: ChartPoint<BandRow, number, number> | null) => onSelectRef.current?.(point),
+    []
+  );
+
+  const onRenderRef = useRef<NonNullable<ComponentProps<typeof Chart<BandRow, number, number>>['onRender']>>(() => {});
+  onRenderRef.current = ({ scene, interaction }) => {
+    interactionRef.current = interaction;
+    const nextOutline = skeletonOutline(scene.nodes);
+    setOutline((prev) => (prev === nextOutline ? prev : nextOutline));
+    const scale = scene.scales.y;
+    if (!scale) return;
+    const zero = scale.map(0);
+    const unit = scale.map(1) - zero;
+    const top = scene.chart.y;
+    const bottom = top + scene.chart.height;
+    setValueAxis((current) =>
+      current &&
+      current.zero === zero &&
+      current.unit === unit &&
+      current.top === top &&
+      current.bottom === bottom
+        ? current
+        : { zero, unit, top, bottom }
+    );
+  };
+  const stableOnRender = useCallback<NonNullable<ComponentProps<typeof Chart<BandRow, number, number>>['onRender']>>(
+    (payload) => onRenderRef.current(payload),
+    []
+  );
+
+  const chartClassName = slotClasses.chart();
+  const hasOnSelect = Boolean(onSelect);
+  const chartAspectRatio = height ? undefined : aspectRatio;
 
   // A remounted chart says nothing about the focus it lost.
   useEffect(() => reportActive(-1), [revision, status]);
@@ -926,44 +978,20 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
               onPointerCancel={() => interactionRef.current?.setControlledFocus(null)}
             >
               {width > 0 ? (
-                <Chart
+                <MemoChart
                   // An entrance only grows from the baseline on a chart's first paint,
                   // so the bands arriving after a load, or a replay, are a new chart.
                   key={`${revision}:${status}`}
                   definition={definition}
                   renderer={renderer}
                   ariaLabel={summary}
-                  {...(height ? { height } : { aspectRatio })}
+                  height={height}
+                  aspectRatio={chartAspectRatio}
                   initialWidth={width}
-                  className={slotClasses.chart()}
-                  onFocusChange={onFocusChange}
-                  onSelect={
-                    onSelect
-                      ? (point) => {
-                          const key = point?.datum.series;
-                          if (key && !pressedByKey.current && series.some((entry) => entry.key === key)) onSelect(key);
-                        }
-                      : undefined
-                  }
-                  onRender={({ scene, interaction }) => {
-                    interactionRef.current = interaction;
-                    setOutline(skeletonOutline(scene.nodes));
-                    const scale = scene.scales.y;
-                    if (!scale) return;
-                    const zero = scale.map(0);
-                    const unit = scale.map(1) - zero;
-                    const top = scene.chart.y;
-                    const bottom = top + scene.chart.height;
-                    setValueAxis((current) =>
-                      current &&
-                      current.zero === zero &&
-                      current.unit === unit &&
-                      current.top === top &&
-                      current.bottom === bottom
-                        ? current
-                        : { zero, unit, top, bottom }
-                    );
-                  }}
+                  className={chartClassName}
+                  onFocusChange={stableOnFocusChange}
+                  onSelect={hasOnSelect ? stableOnSelect : undefined}
+                  onRender={stableOnRender}
                 />
               ) : null}
               {loading && skeleton && outline ? (
