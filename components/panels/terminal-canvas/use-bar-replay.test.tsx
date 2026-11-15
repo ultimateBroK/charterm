@@ -1,7 +1,11 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "bun:test";
-import { useBarReplay } from "./use-bar-replay";
+import {
+  useBarReplay,
+  mapReplayMarkersToTradingMarkers,
+  filterPrimitivesForReplay,
+} from "./use-bar-replay";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { CommitteeVerdictEvent } from "@/lib/chat/event-log";
 
@@ -118,5 +122,66 @@ describe("useBarReplay with DeepSeek Event Log Sync", () => {
     expect(html).toContain('data-markers-count="1"');
     expect(html).toContain("marker-1-BUY");
     expect(html).not.toContain("marker-3-SELL");
+  });
+
+  it("filters future overlays strictly beyond cursorTime to prevent replay lookahead", () => {
+    const cursorSec = baseTime + 1800; // bar 2
+    const filtered = filterPrimitivesForReplay({
+      cursorTime: cursorSec,
+      boxes: [
+        { id: "past-box", top: 1.1, bottom: 1.0, startTime: baseTime, endTime: baseTime + 3600, color: "#00f" },
+        { id: "future-box", top: 1.1, bottom: 1.0, startTime: baseTime + 2700, color: "#f00" },
+      ],
+      lines: [
+        {
+          key: "ema-like",
+          color: "#fff",
+          data: [
+            { time: baseTime, value: 1.08 },
+            { time: baseTime + 1800, value: 1.085 },
+            { time: baseTime + 2700, value: 1.09 },
+          ],
+        },
+      ],
+      segments: [
+        { id: "past-seg", t1: baseTime, y1: 1.08, t2: baseTime + 900, y2: 1.085, color: "#0f0" },
+        { id: "future-seg", t1: baseTime + 900, y1: 1.08, t2: baseTime + 2700, y2: 1.09, color: "#f00" },
+      ],
+      polylines: [
+        {
+          id: "zig",
+          color: "#fff",
+          points: [
+            { time: baseTime, price: 1.08 },
+            { time: baseTime + 900, price: 1.085 },
+            { time: baseTime + 2700, price: 1.09 },
+          ],
+        },
+      ],
+      bands: [],
+      markers: [
+        { time: baseTime + 900, position: "belowBar", color: "#0f0", shape: "arrowUp" },
+        { time: baseTime + 2700, position: "aboveBar", color: "#f00", shape: "arrowDown" },
+      ],
+      marks: [
+        { id: "m1", time: baseTime + 900, title: "Past News" },
+        { id: "m2", time: baseTime + 2700, title: "Future News" },
+      ],
+      levels: [],
+    });
+
+    expect(filtered.boxes.map((b) => b.id)).toEqual(["past-box"]);
+    expect(filtered.boxes[0]!.endTime).toBe(cursorSec);
+    expect(filtered.lines[0]!.data.length).toBe(2);
+    expect(filtered.segments.map((s) => s.id)).toEqual(["past-seg"]);
+    expect(filtered.polylines[0]!.points.length).toBe(2);
+    expect(filtered.markers.length).toBe(1);
+    expect(filtered.marks.map((m) => m.id)).toEqual(["m1"]);
+
+    const replayTradingMarkers = mapReplayMarkersToTradingMarkers([
+      { candleIndex: 1, time: baseTime + 900, type: "BUY", verdict: mockEvents[0]! },
+    ]);
+    expect(replayTradingMarkers[0]?.shape).toBe("arrowUp");
+    expect(replayTradingMarkers[0]?.text).toBe("AI BUY");
   });
 });

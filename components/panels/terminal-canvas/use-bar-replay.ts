@@ -1,6 +1,88 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import type { TradingCandle } from "@/lib/charts/types";
+import type {
+  TimelineMark,
+  TradingBand,
+  TradingBox,
+  TradingCandle,
+  TradingLevel,
+  TradingLine,
+  TradingMarker,
+  TradingPolyline,
+  TradingSegment,
+} from "@/lib/charts/types";
+import { toUnixSeconds } from "@/lib/forex/candle";
 import { sessionEventLog, type CommitteeVerdictEvent } from "@/lib/chat/event-log";
+
+export function mapReplayMarkersToTradingMarkers(
+  replayMarkers: UseBarReplayReturn["replayMarkers"],
+): TradingMarker[] {
+  return replayMarkers.map((rm) => {
+    const isBuy = rm.type === "BUY";
+    const isSell = rm.type === "SELL";
+    return {
+      time: toUnixSeconds(rm.time),
+      position: isBuy ? "belowBar" : isSell ? "aboveBar" : "inBar",
+      color: isBuy ? "#00d67d" : isSell ? "#ff4660" : "#94a3b8",
+      shape: isBuy ? "arrowUp" : isSell ? "arrowDown" : "circle",
+      text: `AI ${rm.type}`,
+    };
+  });
+}
+
+/**
+ * Strips any chart primitive extending beyond the active replay cursor timestamp
+ * so Bar Replay remains strictly free of future lookahead bias.
+ */
+export function filterPrimitivesForReplay(params: {
+  cursorTime: number | null | undefined;
+  boxes: TradingBox[];
+  lines: TradingLine[];
+  segments: TradingSegment[];
+  polylines: TradingPolyline[];
+  bands: TradingBand[];
+  markers: TradingMarker[];
+  marks: TimelineMark[];
+  levels: TradingLevel[];
+}) {
+  const { cursorTime, boxes, lines, segments, polylines, bands, markers, marks, levels } = params;
+  if (cursorTime == null || !Number.isFinite(cursorTime)) {
+    return { boxes, lines, segments, polylines, bands, markers, marks, levels };
+  }
+  const cursorSec = toUnixSeconds(cursorTime);
+
+  return {
+    boxes: boxes
+      .filter((b) => b.startTime == null || toUnixSeconds(b.startTime) <= cursorSec)
+      .map((b) =>
+        b.endTime != null && toUnixSeconds(b.endTime) > cursorSec
+          ? { ...b, endTime: cursorSec }
+          : b,
+      ),
+    lines: lines.map((l) => ({
+      ...l,
+      data: l.data.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
+    })),
+    segments: segments.filter((s) => {
+      const t1Ok = s.t1 == null || toUnixSeconds(s.t1) <= cursorSec;
+      const t2Ok = s.t2 == null || toUnixSeconds(s.t2) <= cursorSec;
+      return t1Ok && t2Ok;
+    }),
+    polylines: polylines
+      .map((pl) => ({
+        ...pl,
+        points: pl.points.filter((pt) => pt.time == null || toUnixSeconds(pt.time) <= cursorSec),
+      }))
+      .filter((pl) => pl.points.length >= 2),
+    bands: bands.map((b) => ({
+      ...b,
+      upperData: b.upperData?.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
+      lowerData: b.lowerData?.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
+    })),
+    markers: markers.filter((m) => toUnixSeconds(m.time) <= cursorSec),
+    marks: marks.filter((m) => toUnixSeconds(m.time) <= cursorSec),
+    levels,
+  };
+}
 export interface UseBarReplayOptions {
   candles: TradingCandle[];
   timeframe?: string;
