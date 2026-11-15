@@ -103,6 +103,17 @@ describe("ADHD Pro indicator presets & constants", () => {
     assert.equal(p.kz, false);
   });
 
+  it("smc_pro preset enables OB, HTF, Killzones, EMA, Breaks, and Pivots while disabling MTF and VWAP", () => {
+    const p = PRESETS.smc_pro;
+    assert.equal(p.ob, true);
+    assert.equal(p.htf, true);
+    assert.equal(p.kz, true);
+    assert.equal(p.ema, true);
+    assert.equal(p.mtf_dash, false);
+    assert.equal(p.vwap, false);
+    assert.equal(p.breaks, true);
+    assert.equal(p.pp, true);
+  });
 
   it("clean preset turns off all indicators", () => {
     const p = PRESETS.clean;
@@ -139,6 +150,7 @@ describe("detectPreset", () => {
     assert.equal(detectPreset(PRESETS.vwap), "vwap");
     assert.equal(detectPreset(PRESETS.key_levels), "key_levels");
     assert.equal(detectPreset(PRESETS.smc_blocks), "smc_blocks");
+    assert.equal(detectPreset(PRESETS.smc_pro), "smc_pro");
     assert.equal(detectPreset(PRESETS.pivots), "pivots");
     assert.equal(detectPreset(PRESETS.clean), "clean");
     assert.equal(detectPreset(PRESETS.full), "full");

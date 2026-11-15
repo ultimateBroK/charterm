@@ -11,6 +11,7 @@ import {
   ActivityIcon,
   CalendarOffIcon,
   CrosshairIcon,
+  CompassIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { IndicatorPresetId, IndicatorKey } from "@/lib/desk/indicator-profiles";
@@ -21,6 +22,8 @@ export function renderPresetIcon(preset: IndicatorPreset | string, className = "
   switch (preset) {
     case "smc_blocks":
       return <BoxesIcon className={cn(className, "text-emerald-400")} />;
+    case "smc_pro":
+      return <CompassIcon className={cn(className, "text-cyan-400")} />;
     case "trend_mtf":
       return <TrendingUpIcon className={cn(className, "text-amber-400")} />;
     case "key_levels":

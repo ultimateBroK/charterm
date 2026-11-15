@@ -7,8 +7,10 @@
  * 2. vwap: Anchored VWAP + StdDev Bands
  * 3. key_levels: HTF Levels (PDH/PDL, 2D H/L, PWH/PWL) + ICT Killzones
  * 4. smc_blocks: Order Blocks (+OB/-OB) + Breaker Blocks (+BB/-BB)
- * 5. clean: 100% Naked Candlesticks
- * 6. full: All indicators active
+ * 5. smc_pro: OB & BB + HTF Levels + Killzones + EMA 89 + Pivots + Breaks
+ * 6. pivots: Pivot Points MTF (Fibonacci) + Breaks
+ * 7. clean: 100% Naked Candlesticks
+ * 8. full: All indicators active
  */
 
 export type IndicatorKey =
@@ -28,6 +30,7 @@ export type IndicatorPresetId =
   | "vwap"
   | "key_levels"
   | "smc_blocks"
+  | "smc_pro"
   | "pivots"
   | "clean"
   | "full";
@@ -100,7 +103,18 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     breaks: true,
     pp: false,
   },
-  /** 5. Điểm Xoay Pivot MTF */
+  /** 5. SMC Pro (OB & BB, HTF, Killzones, EMA 89, Breaks, Pivot MTF) */
+  smc_pro: {
+    mtf_dash: false,
+    ema: true,
+    vwap: false,
+    ob: true,
+    htf: true,
+    kz: true,
+    breaks: true,
+    pp: true,
+  },
+  /** 6. Điểm Xoay Pivot MTF */
   pivots: {
     mtf_dash: false,
     ema: false,
@@ -187,6 +201,18 @@ export const ADHD_PRESETS_META: Record<
     descVi: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
     descEn: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) with 50% Mean Threshold",
   },
+  smc_pro: {
+    label: "SMC Pro Tổng Hợp",
+    shortLabel: "SMC Pro",
+    icon: "Compass",
+    desc: "OB & BB, HTF Key Levels, Killzones, EMA 89, Vùng nghỉ & Pivot MTF",
+    labelVi: "SMC Pro Tổng Hợp",
+    labelEn: "SMC Pro Confluence",
+    shortLabelVi: "SMC Pro",
+    shortLabelEn: "SMC Pro",
+    descVi: "OB & BB, HTF Key Levels, Killzones, EMA 89, Vùng nghỉ & Pivot MTF",
+    descEn: "OB & BB, HTF Levels, Killzones, EMA 89, Market Breaks & Fibonacci Pivots",
+  },
   pivots: {
     label: "Điểm Xoay Pivot MTF",
     shortLabel: "Pivot Points",
@@ -243,6 +269,7 @@ export function detectPreset(
     "vwap",
     "key_levels",
     "smc_blocks",
+    "smc_pro",
     "pivots",
     "clean",
     "full",

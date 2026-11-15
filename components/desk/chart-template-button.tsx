@@ -33,6 +33,7 @@ export type ChartTemplateButtonProps = {
 
 const PRESET_ORDER: IndicatorPresetId[] = [
   "smc_blocks",
+  "smc_pro",
   "trend_mtf",
   "key_levels",
   "vwap",
@@ -124,7 +125,7 @@ export function ChartTemplateButton({
           )}
         </div>
 
-        {/* 6 Presets Grid (2 cols x 3 rows) */}
+        {/* Presets Grid (2 cols x 4 rows) */}
         <div className="grid grid-cols-2 gap-2">
           {PRESET_ORDER.map((id) => {
             const meta = ADHD_PRESETS_META[id];

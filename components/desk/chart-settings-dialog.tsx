@@ -177,6 +177,7 @@ export function ChartSettingsDialog({
 
   const presetList: IndicatorPresetId[] = [
     "smc_blocks",
+    "smc_pro",
     "trend_mtf",
     "key_levels",
     "vwap",

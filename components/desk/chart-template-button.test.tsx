@@ -41,7 +41,7 @@ describe("ChartTemplateButton Component", () => {
     );
     expect(cleanHtml).toContain("Nến Trơn");
   });
-  it("updates label when preset is pivots", () => {
+  it("updates label when preset is pivots or smc_pro", () => {
     const pivotsHtml = renderToString(
       <ChartTemplateButton
         indicators={PRESETS.pivots}
@@ -49,6 +49,14 @@ describe("ChartTemplateButton Component", () => {
       />
     );
     expect(pivotsHtml).toContain("Pivot Points");
+
+    const smcProHtml = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.smc_pro}
+        onIndicatorsChange={() => {}}
+      />
+    );
+    expect(smcProHtml).toContain("SMC Pro");
   });
 
 
