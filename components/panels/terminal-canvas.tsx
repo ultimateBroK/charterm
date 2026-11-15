@@ -61,16 +61,13 @@ import {
   useTerminalStreamData,
   useTerminalAnnotations,
 } from "./terminal-canvas/index";
-import { useBarReplay } from "./terminal-canvas/use-bar-replay";
-import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
-
 import {
-  type DrawingToolType,
-  type MagnetMode,
-  type UserDrawing,
-  convertDrawingsToPrimitives,
-  snapToCandleOHLC,
-} from "./terminal-canvas/drawing-tools";
+  useBarReplay,
+  mapReplayMarkersToTradingMarkers,
+  filterPrimitivesForReplay,
+} from "./terminal-canvas/use-bar-replay";
+import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
+import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
@@ -504,85 +501,6 @@ export function TerminalCanvas({
     timeframe,
   });
   const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
-
-  // User Interactive Drawing State
-  const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType>("cursor");
-  const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
-  const [userDrawings, setUserDrawings] = useState<UserDrawing[]>([]);
-  const [drawingHistory, setDrawingHistory] = useState<UserDrawing[][]>([]);
-  const [pendingAnchor, setPendingAnchor] = useState<{ time: number; price: number } | null>(null);
-
-
-  const handleCycleMagnet = useCallback(() => {
-    setMagnetMode((prev) => (prev === "off" ? "weak" : prev === "weak" ? "strong" : "off"));
-  }, []);
-
-
-  const handleUndoDrawing = useCallback(() => {
-    if (drawingHistory.length === 0) return;
-    const prev = drawingHistory[drawingHistory.length - 1]!;
-    setDrawingHistory((h) => h.slice(0, -1));
-    setUserDrawings(prev);
-  }, [drawingHistory]);
-
-  const handleClearDrawings = useCallback(() => {
-    if (userDrawings.length === 0) return;
-    setDrawingHistory((h) => [...h, userDrawings]);
-    setUserDrawings([]);
-  }, [userDrawings]);
-
-  const handleChartPointerClick = useCallback(
-    (coords: {
-      time: number;
-      price: number;
-      logical: number;
-      screenX: number;
-      screenY: number;
-      shiftKey: boolean;
-      ctrlKey: boolean;
-    }) => {
-      if (activeDrawingTool === "cursor") return;
-      const snapped = snapToCandleOHLC(
-        coords.time,
-        coords.price,
-        candles,
-        magnetMode,
-        coords.ctrlKey
-      );
-
-      if (activeDrawingTool === "horizontal") {
-        const newDrawing: UserDrawing = {
-          id: `h-${Date.now()}`,
-          type: "horizontal",
-          t1: snapped.time,
-          p1: snapped.price,
-        };
-        setDrawingHistory((h) => [...h, userDrawings]);
-        setUserDrawings((prev) => [...prev, newDrawing]);
-        setActiveDrawingTool("cursor");
-        setPendingAnchor(null);
-        return;
-      }
-
-      if (!pendingAnchor) {
-        setPendingAnchor({ time: snapped.time, price: snapped.price });
-      } else {
-        const newDrawing: UserDrawing = {
-          id: `draw-${Date.now()}`,
-          type: activeDrawingTool,
-          t1: pendingAnchor.time,
-          p1: pendingAnchor.price,
-          t2: snapped.time,
-          p2: snapped.price,
-        };
-        setDrawingHistory((h) => [...h, userDrawings]);
-        setUserDrawings((prev) => [...prev, newDrawing]);
-        setActiveDrawingTool("cursor");
-        setPendingAnchor(null);
-      }
-    },
-    [activeDrawingTool, magnetMode, candles, pendingAnchor, userDrawings]
-  );
   const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Fetch SMC structure for the insight tab
   const { data: smcData, loading: smcLoading } = useDeskFetch<DeskSmcResponse>(
@@ -819,7 +737,7 @@ export function TerminalCanvas({
     combinedSegments,
   } = useTerminalAnnotations({
     candles,
-    liveCandle,
+    liveCandle: barReplay.isReplayActive ? null : liveCandle,
     seriesData,
     smcData,
     positions,
@@ -833,28 +751,52 @@ export function TerminalCanvas({
     brokerOffsetHours: serverOffsetHours,
   });
 
-  // Convert user drawings to primitives
-  const drawingPrimitives = useMemo(() => {
-    return convertDrawingsToPrimitives(
-      userDrawings,
-      candles,
-      account?.balance ?? 10000,
-      1.0,
-      decimals
-    );
-  }, [userDrawings, candles, account?.balance, decimals]);
+  const countdownState = useCandleCountdown(timeframe, symbol);
+  const chartCountdown =
+    barReplay.isReplayActive || isMarketClosed || !countdownState.countdownStr
+      ? undefined
+      : countdownState.countdownStr;
 
-  const allChartBoxes = useMemo(() => {
-    return [...chartBoxes, ...drawingPrimitives.boxes];
-  }, [chartBoxes, drawingPrimitives.boxes]);
-
-  const allChartSegments = useMemo(() => {
-    return [...combinedSegments, ...drawingPrimitives.segments];
-  }, [combinedSegments, drawingPrimitives.segments]);
-
-  const allChartLevels = useMemo(() => {
-    return [...combinedLevels, ...drawingPrimitives.levels];
-  }, [combinedLevels, drawingPrimitives.levels]);
+  const effectiveChartOverlays = useMemo(() => {
+    const mergedMarkers = barReplay.isReplayActive
+      ? [...combinedMarkers, ...mapReplayMarkersToTradingMarkers(barReplay.replayMarkers)]
+      : combinedMarkers;
+    if (!barReplay.isReplayActive) {
+      return {
+        boxes: chartBoxes,
+        lines: chartLines,
+        segments: combinedSegments,
+        polylines: chartPolylines,
+        bands: chartBands,
+        markers: mergedMarkers,
+        marks: timelineMarks,
+        levels: combinedLevels,
+      };
+    }
+    return filterPrimitivesForReplay({
+      cursorTime: barReplay.currentReplayCandle?.time,
+      boxes: chartBoxes,
+      lines: chartLines,
+      segments: combinedSegments,
+      polylines: chartPolylines,
+      bands: chartBands,
+      markers: mergedMarkers,
+      marks: timelineMarks,
+      levels: combinedLevels,
+    });
+  }, [
+    barReplay.isReplayActive,
+    barReplay.currentReplayCandle?.time,
+    barReplay.replayMarkers,
+    chartBoxes,
+    chartLines,
+    combinedSegments,
+    chartPolylines,
+    chartBands,
+    combinedMarkers,
+    timelineMarks,
+    combinedLevels,
+  ]);
 
   return (
     <div
@@ -1409,21 +1351,22 @@ export function TerminalCanvas({
               <>
                 <AuroraChart
                   candles={candles}
-                  lines={chartLines}
-                  boxes={allChartBoxes}
-                  segments={allChartSegments}
-                  levels={allChartLevels}
-                  bands={chartBands}
-                  markers={combinedMarkers}
-                  marks={timelineMarks}
+                  lines={effectiveChartOverlays.lines}
+                  boxes={effectiveChartOverlays.boxes}
+                  segments={effectiveChartOverlays.segments}
+                  polylines={effectiveChartOverlays.polylines}
+                  levels={effectiveChartOverlays.levels}
+                  bands={effectiveChartOverlays.bands}
+                  markers={effectiveChartOverlays.markers}
+                  marks={effectiveChartOverlays.marks}
                   fitContainerHeight={true}
                   decimals={decimals}
                   visibleBars={chartVisibleBars}
                   className="h-full w-full"
                   extraRightBars={12}
+                  countdown={chartCountdown}
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
-                  onPointerClick={handleChartPointerClick}
                   isDark={isDark}
                 />
                 <AdhdPerformanceHud
