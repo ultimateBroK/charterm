@@ -1,3 +1,4 @@
+import { DEFAULT_PRICE_SCALE_CONFIG, type TradingPriceScaleConfig } from "@/lib/charts/types";
 import { calculateVisiblePriceRange } from "./spatial-math";
 import type {
   KinematicsConfig,
@@ -54,12 +55,16 @@ export class GestureKinematicsController {
   // Interactive right price-scale vertical zoom
   private isScalingPrice: boolean = false;
   private manualPriceZoom: number = 1;
+  private priceScaleConfig: Required<TradingPriceScaleConfig> = {
+    ...DEFAULT_PRICE_SCALE_CONFIG,
+  };
 
   // Dimensions
   private width: number = 800;
   private height: number = 500;
   private priceScaleWidth: number = 65;
   private timeScaleHeight: number = 26;
+  private panesHeight: number = 0;
   private dpr: number = 1;
   private isFlinging: boolean = false;
   private dragDeltaBars: number = 0;
@@ -118,14 +123,46 @@ export class GestureKinematicsController {
     dpr: number,
     priceScaleWidth = 65,
     timeScaleHeight = 26,
+    panesHeight = 0,
   ): void {
     this.width = width;
     this.height = height;
     this.dpr = dpr;
     this.priceScaleWidth = priceScaleWidth;
     this.timeScaleHeight = timeScaleHeight;
+    this.panesHeight = Math.max(0, panesHeight);
     this.needsRender = true;
     this.wakeUp();
+  }
+
+  public setPriceScaleConfig(config?: TradingPriceScaleConfig): void {
+    this.priceScaleConfig = {
+      ...DEFAULT_PRICE_SCALE_CONFIG,
+      ...config,
+      scaleMargins: {
+        ...DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+        ...config?.scaleMargins,
+      },
+    };
+    this.applyScaleFlags(this.priceRange);
+    this.applyScaleFlags(this.targetPriceRange);
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+    this.wakeUp();
+  }
+
+  private applyScaleFlags(range: PriceRange): PriceRange {
+    if (this.priceScaleConfig.invertScale) {
+      range.inverted = true;
+    } else {
+      delete range.inverted;
+    }
+    if (this.priceScaleConfig.mode === "logarithmic") {
+      range.isLog = true;
+    } else {
+      delete range.isLog;
+    }
+    return range;
   }
 
   public setRange(range: LogicalRange, immediate = false): void {
@@ -142,7 +179,7 @@ export class GestureKinematicsController {
   }
 
   public getPlotHeight(): number {
-    return Math.max(10, this.height - this.timeScaleHeight);
+    return Math.max(10, this.height - this.timeScaleHeight - this.panesHeight);
   }
 
   public getLogicalRange(): LogicalRange {
@@ -153,8 +190,37 @@ export class GestureKinematicsController {
     return { ...this.priceRange };
   }
 
+  public isManualScaled(): boolean {
+    return this.manualPriceZoom !== 1 || this.priceScaleConfig.autoScale === false;
+  }
+
+  public panByBars(deltaBars: number): void {
+    this.targetLogicalRange = {
+      from: this.targetLogicalRange.from + deltaBars,
+      to: this.targetLogicalRange.to + deltaBars,
+    };
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+    this.wakeUp();
+  }
+
+  public zoomByFactor(factor: number, anchorRatio = 0.75): void {
+    const currentSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
+    const newSpan = Math.max(6, Math.min(3000, currentSpan * factor));
+    const clampedAnchor = Math.max(0, Math.min(1, anchorRatio));
+    const anchorLogical = this.targetLogicalRange.from + clampedAnchor * currentSpan;
+    this.targetLogicalRange = {
+      from: anchorLogical - clampedAnchor * newSpan,
+      to: anchorLogical + (1 - clampedAnchor) * newSpan,
+    };
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+    this.wakeUp();
+  }
+
   public resetPriceScale(): void {
     this.manualPriceZoom = 1;
+    this.priceScaleConfig.autoScale = true;
     this.updateTargetPriceRange();
     this.needsRender = true;
     this.wakeUp();
@@ -451,30 +517,44 @@ export class GestureKinematicsController {
   }
 
   private updateTargetPriceRange(): void {
+    const isUninitialized = this.priceRange.min === 0 && this.priceRange.max === 100;
+    if (this.priceScaleConfig.autoScale === false && !isUninitialized) {
+      this.applyScaleFlags(this.priceRange);
+      this.applyScaleFlags(this.targetPriceRange);
+      return;
+    }
+
+    const margins = this.priceScaleConfig.scaleMargins;
     if (!this.config.autoScaleEasing) {
-      this.priceRange = this.applyManualPriceZoom(
-        calculateVisiblePriceRange(
-          this.candleData,
-          this.candleCount,
-          this.candleStride,
-          this.logicalRange,
+      this.priceRange = this.applyScaleFlags(
+        this.applyManualPriceZoom(
+          calculateVisiblePriceRange(
+            this.candleData,
+            this.candleCount,
+            this.candleStride,
+            this.logicalRange,
+            margins,
+          ),
         ),
       );
       this.targetPriceRange = { ...this.priceRange };
       return;
     }
 
-    this.targetPriceRange = this.applyManualPriceZoom(
-      calculateVisiblePriceRange(
-        this.candleData,
-        this.candleCount,
-        this.candleStride,
-        this.targetLogicalRange,
+    this.targetPriceRange = this.applyScaleFlags(
+      this.applyManualPriceZoom(
+        calculateVisiblePriceRange(
+          this.candleData,
+          this.candleCount,
+          this.candleStride,
+          this.targetLogicalRange,
+          margins,
+        ),
       ),
     );
 
     // Initial snap if priceRange is uninitialized
-    if (this.priceRange.min === 0 && this.priceRange.max === 100) {
+    if (isUninitialized) {
       this.priceRange = { ...this.targetPriceRange };
     }
   }
@@ -631,6 +711,11 @@ export class GestureKinematicsController {
     // Emit viewport update
     const plotWidth = this.getPlotWidth();
     const plotHeight = this.getPlotHeight();
+    let basePrice: number | undefined;
+    if (this.candleCount > 0) {
+      const firstVis = Math.max(0, Math.min(this.candleCount - 1, Math.floor(this.logicalRange.from)));
+      basePrice = this.candleData[firstVis * this.candleStride + 2]; // open of first visible bar
+    }
     const viewport: ViewportState = {
       logicalRange: { ...this.logicalRange },
       priceRange: { ...this.priceRange },
@@ -645,6 +730,8 @@ export class GestureKinematicsController {
         plotHeight,
       },
       subPanes: [],
+      priceScale: this.priceScaleConfig,
+      basePrice,
     };
     if (needsRender || this.isFlinging || this.isDragging) {
       this.callbacks.onViewportChange(viewport, effectiveDpr);

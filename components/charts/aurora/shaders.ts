@@ -33,6 +33,8 @@ uniform float uWickWidth;     // wick width in CSS px (e.g. 1.0 or 1.5)
 uniform float uCornerRadius;  // SDF corner radius
 uniform float uDpr;           // device pixel ratio
 uniform float uInstanceOffset; // starting instance offset for frustum culling
+uniform float uInvertScale;   // 1.0 = inverted Y axis, 0.0 = normal
+uniform float uIsLog;         // 1.0 = logarithmic price scale, 0.0 = linear
 
 // Varyings to Fragment Shader
 out vec2 vPosRelBody;         // Fragment pos in CSS px relative to body center
@@ -42,20 +44,34 @@ out vec2 vWickHalfSize;       // Wick half width & height in CSS px
 out float vIsUp;              // 1.0 for bull, 0.0 for bear
 out float vRadius;
 
+float mapPriceToY(float price, vec2 pRange, float screenH, float isLog, float invertScale) {
+    float norm;
+    if (isLog > 0.5 && price > 0.0 && pRange.x > 0.0 && pRange.y > 0.0) {
+        float lMin = log(pRange.x);
+        float lMax = log(pRange.y);
+        float lSpan = max(1e-6, lMax - lMin);
+        norm = (log(price) - lMin) / lSpan;
+    } else {
+        float priceSpan = pRange.y - pRange.x;
+        if (priceSpan <= 0.0) priceSpan = 1.0;
+        norm = (price - pRange.x) / priceSpan;
+    }
+    float ratio = invertScale > 0.5 ? norm : (1.0 - norm);
+    return ratio * screenH;
+}
+
 void main() {
     float indexSpan = uIndexRange.y - uIndexRange.x;
     if (indexSpan <= 0.0) indexSpan = 1.0;
-    float priceSpan = uPriceRange.y - uPriceRange.x;
-    if (priceSpan <= 0.0) priceSpan = 1.0;
 
     // Screen pixel coordinates (0 = left, uScreenSize.x = right)
     float centerX = ((aIndex - uIndexRange.x) / indexSpan) * uScreenSize.x;
 
     // Y coordinates (0 = top, uScreenSize.y = bottom)
-    float yHigh = (1.0 - (aHigh - uPriceRange.x) / priceSpan) * uScreenSize.y;
-    float yLow = (1.0 - (aLow - uPriceRange.x) / priceSpan) * uScreenSize.y;
-    float yOpen = (1.0 - (aOpen - uPriceRange.x) / priceSpan) * uScreenSize.y;
-    float yClose = (1.0 - (aClose - uPriceRange.x) / priceSpan) * uScreenSize.y;
+    float yHigh = mapPriceToY(aHigh, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
+    float yLow = mapPriceToY(aLow, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
+    float yOpen = mapPriceToY(aOpen, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
+    float yClose = mapPriceToY(aClose, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
 
     float yBodyTop = min(yOpen, yClose);
     float yBodyBottom = max(yOpen, yClose);
@@ -71,13 +87,13 @@ void main() {
     vec2 bodyHalf = vec2(max(1.0, uCandleWidth * 0.5), (yBodyBottom - yBodyTop) * 0.5);
 
     vec2 wickCenter = vec2(centerX, (yHigh + yLow) * 0.5);
-    vec2 wickHalf = vec2(max(0.5, uWickWidth * 0.5), max(0.5, (yLow - yHigh) * 0.5));
+    vec2 wickHalf = vec2(max(0.5, uWickWidth * 0.5), max(0.5, abs(yLow - yHigh) * 0.5));
 
     // Bounding box of instance in CSS px (covering both wick and body with 2px AA margin)
     float minX = centerX - max(bodyHalf.x, wickHalf.x) - 2.0;
     float maxX = centerX + max(bodyHalf.x, wickHalf.x) + 2.0;
-    float minY = min(yHigh, yBodyTop) - 2.0;
-    float maxY = max(yLow, yBodyBottom) + 2.0;
+    float minY = min(min(yHigh, yLow), yBodyTop) - 2.0;
+    float maxY = max(max(yHigh, yLow), yBodyBottom) + 2.0;
 
     // Map aQuad [-1, 1] to bounding box
     float pxX = mix(minX, maxX, (aQuad.x + 1.0) * 0.5);

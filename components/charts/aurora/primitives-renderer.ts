@@ -965,7 +965,7 @@ export function renderSegments(
       if (shouldDrawLabel) {
         const bx = Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2));
         const by = Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2));
-        const isDark = theme ? theme.isDark : true;
+        const isDark = theme ? theme.isDark !== false : true;
         const accent = seg.labelColor || seg.color;
         const labelRect = { x: bx, y: by, w: bw, h: bh };
         const segPrefix = prefix;
@@ -973,7 +973,9 @@ export function renderSegments(
         const segSuffix = suffix;
         const segText = seg.label;
         const mutedColor = theme?.textMuted ?? "#64748b";
-        const bg = seg.labelBgColor || "rgba(10, 10, 12, 0.62)";
+        const bg =
+          seg.labelBgColor ||
+          (isDark ? "rgba(10, 10, 12, 0.62)" : "rgba(248, 250, 252, 0.92)");
         submitLabel(ctx, labelRect, LABEL_PRIORITY.segment, (c) => {
           c.fillStyle = bg;
           c.beginPath();
@@ -1133,6 +1135,8 @@ export function renderLevels(
 
   // Cơ chế giãn nhãn bên trái chống đè chữ (ưu tiên vị thế MT5)
   let lastLabelY = -999;
+  const isDark = theme.isDark !== false;
+  const labelPillBg = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.94)";
   ctx.font = "10px sans-serif";
   for (const item of visibleLabels) {
     const diff = item.y - lastLabelY;
@@ -1140,7 +1144,7 @@ export function renderLevels(
       if (item.isPosition) {
         const shiftedY = Math.min(mainPlotHeight - 2, lastLabelY + 16);
         const metrics = ctx.measureText(item.title);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.fillStyle = labelPillBg;
         ctx.fillRect(4, shiftedY - 14, metrics.width + 6, 13);
         ctx.fillStyle = item.color;
         ctx.fillText(item.title, 7, shiftedY - 4);
@@ -1151,7 +1155,7 @@ export function renderLevels(
       }
     } else {
       const metrics = ctx.measureText(item.title);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillStyle = labelPillBg;
       ctx.fillRect(4, item.y - 14, metrics.width + 6, 13);
       ctx.fillStyle = item.color;
       ctx.fillText(item.title, 7, item.y - 4);

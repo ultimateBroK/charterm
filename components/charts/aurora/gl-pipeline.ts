@@ -185,6 +185,8 @@ export class AuroraGLPipeline {
       "uCornerRadius",
       "uDpr",
       "uInstanceOffset",
+      "uInvertScale",
+      "uIsLog",
       "uBullColor",
       "uBearColor",
       "uBullWickColor",
@@ -371,6 +373,12 @@ export class AuroraGLPipeline {
     }
     if (this.uniforms.uDpr) {
       gl.uniform1f(this.uniforms.uDpr, dpr);
+    }
+    if (this.uniforms.uInvertScale) {
+      gl.uniform1f(this.uniforms.uInvertScale, priceRange.inverted ? 1.0 : 0.0);
+    }
+    if (this.uniforms.uIsLog) {
+      gl.uniform1f(this.uniforms.uIsLog, priceRange.isLog ? 1.0 : 0.0);
     }
 
     // Theme colors

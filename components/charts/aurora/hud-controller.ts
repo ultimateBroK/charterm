@@ -42,17 +42,20 @@ export class HUDController {
 
   private unsubscribeBus: (() => void) | null = null;
   private onHoverChange: ((hover: HoverData | null) => void) | null = null;
+  private onSyncUpdate: (() => void) | null = null;
 
   constructor(
     paneId: string = "main",
     syncCrosshair = false,
     decimals = 2,
     onHoverChange?: (hover: HoverData | null) => void,
+    onSyncUpdate?: () => void,
   ) {
     this.paneId = paneId;
     this.syncCrosshair = syncCrosshair;
     this.decimals = decimals;
     this.onHoverChange = onHoverChange || null;
+    this.onSyncUpdate = onSyncUpdate || null;
 
     if (this.syncCrosshair) {
       this.subscribeToBus();
@@ -82,10 +85,20 @@ export class HUDController {
         this.crosshairX = null;
         this.hoverLogical = null;
         this.syncedTime = null;
+        if (this.crosshairY == null) {
+          this.hoverPrice = null;
+          this.hoverData = null;
+          this.onHoverChange?.(null);
+        }
       } else {
-        // Will be mapped during render using times array
+        // Clear stale cached crosshairX so next render recomputes from the new syncedTime
         this.syncedTime = evt.time;
+        if (this.crosshairY == null) {
+          this.crosshairX = null;
+          this.hoverLogical = null;
+        }
       }
+      this.onSyncUpdate?.();
     });
   }
 
@@ -193,19 +206,65 @@ export class HUDController {
     }
   }
 
+  private buildHoverData(
+    nearestIdx: number,
+    candleData: Float32Array,
+    candleCount: number,
+    times: Float64Array,
+  ): HoverData | null {
+    if (candleCount <= 0 || nearestIdx < 0) return null;
+    const displayIdx = Math.min(candleCount - 1, nearestIdx);
+    const offset = displayIdx * 8;
+    const open = candleData[offset + 2]!;
+    const high = candleData[offset + 3]!;
+    const low = candleData[offset + 4]!;
+    const close = candleData[offset + 5]!;
+    const isUp = close >= open;
+
+    const change = close - open;
+    const changePct = open !== 0 ? (change / open) * 100 : 0;
+    const changeStr = `${change >= 0 ? "+" : ""}${change.toFixed(this.decimals)} (${change >= 0 ? "+" : ""}${changePct.toFixed(2)}%)`;
+
+    const candleTime =
+      displayIdx >= 0 && displayIdx < times.length
+        ? times[displayIdx]!
+        : logicalToTime(displayIdx, times);
+
+    const rawTime = candleTime ?? 0;
+    const sec = toUnixSeconds(rawTime);
+    const d = new Date(sec * 1000);
+    const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return {
+      timeStr,
+      timeSec: sec,
+      open: open.toFixed(this.decimals),
+      high: high.toFixed(this.decimals),
+      low: low.toFixed(this.decimals),
+      close: close.toFixed(this.decimals),
+      changeStr,
+      isUp,
+    };
+  }
+
   public render(
     ctx: CanvasRenderingContext2D,
     viewport: ViewportState,
     theme: AuroraTheme,
     times: Float64Array,
+    candleData?: Float32Array,
+    candleCount?: number,
   ): void {
     const { plotWidth, plotHeight } = viewport.dimensions;
 
-    // Handle external synced time from other panes
-    if (this.crosshairX == null && this.syncedTime != null) {
+    // Handle external synced time from other panes when pointer is not hovering locally
+    if (this.crosshairY == null && this.syncedTime != null) {
       const logical = timeToLogical(this.syncedTime, times);
       this.crosshairX = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
       this.hoverLogical = logical;
+      if (candleData && candleCount && candleCount > 0) {
+        this.hoverData = this.buildHoverData(Math.round(logical), candleData, candleCount, times);
+        this.onHoverChange?.(this.hoverData);
+      }
     }
 
     if (this.crosshairX == null && this.crosshairY == null) return;
@@ -265,5 +324,6 @@ export class HUDController {
   public destroy(): void {
     this.unsubscribeFromBus();
     this.onHoverChange = null;
+    this.onSyncUpdate = null;
   }
 }

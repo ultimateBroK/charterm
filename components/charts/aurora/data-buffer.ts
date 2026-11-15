@@ -40,7 +40,7 @@ export class CandleDataBuffer {
       this.data[offset + 3] = c.high;
       this.data[offset + 4] = c.low;
       this.data[offset + 5] = c.close;
-      this.data[offset + 6] = 0.0; // volume
+      this.data[offset + 6] = Number.isFinite(c.volume) ? (c.volume as number) : 0.0;
       this.data[offset + 7] = isUp;
 
       this.times[i] = c.time;
@@ -66,7 +66,7 @@ export class CandleDataBuffer {
     this.data[offset + 3] = c.high;
     this.data[offset + 4] = c.low;
     this.data[offset + 5] = c.close;
-    this.data[offset + 6] = 0.0;
+    this.data[offset + 6] = Number.isFinite(c.volume) ? (c.volume as number) : 0.0;
     this.data[offset + 7] = isUp;
 
     this.times[lastIdx] = c.time;
@@ -86,7 +86,7 @@ export class CandleDataBuffer {
     this.data[offset + 3] = c.high;
     this.data[offset + 4] = c.low;
     this.data[offset + 5] = c.close;
-    this.data[offset + 6] = 0.0;
+    this.data[offset + 6] = Number.isFinite(c.volume) ? (c.volume as number) : 0.0;
     this.data[offset + 7] = isUp;
 
     this.times[idx] = c.time;
@@ -104,6 +104,7 @@ export class CandleDataBuffer {
       high: this.data[offset + 3]!,
       low: this.data[offset + 4]!,
       close: this.data[offset + 5]!,
+      volume: this.data[offset + 6]!,
     };
   }
 

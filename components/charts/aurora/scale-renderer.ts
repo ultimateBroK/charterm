@@ -12,14 +12,34 @@ export { snap };
 import type {
   AuroraTheme,
   LogicalRange,
+  PaneLayout,
   PriceRange,
   TradingLevel,
+  TradingPane,
+  TradingPriceScaleMode,
   ViewportState,
   CandlePulseState,
 } from "./types";
 
 export function formatPrice(price: number, decimals: number): string {
   if (typeof price !== "number" || !Number.isFinite(price)) return "—";
+  return price.toFixed(decimals);
+}
+
+export function formatScaledPrice(
+  price: number,
+  decimals: number,
+  mode?: TradingPriceScaleMode,
+  basePrice?: number,
+): string {
+  if (typeof price !== "number" || !Number.isFinite(price)) return "—";
+  if (mode === "percentage" && basePrice && basePrice > 0) {
+    const pct = ((price - basePrice) / basePrice) * 100;
+    return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
+  }
+  if (mode === "indexedTo100" && basePrice && basePrice > 0) {
+    return ((price / basePrice) * 100).toFixed(2);
+  }
   return price.toFixed(decimals);
 }
 
@@ -33,7 +53,11 @@ export function formatTime(timestampSec: number, spanSeconds: number): string {
   const dd = String(d.getDate()).padStart(2, "0");
   const hh = String(d.getHours()).padStart(2, "0");
   const mi = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
 
+  if (spanSeconds < 300 && ss !== "00") {
+    return `${hh}:${mi}:${ss}`;
+  }
   if (spanSeconds < 86400 * 2) {
     // Within 2 days: show HH:mm
     return `${hh}:${mi}`;
@@ -130,6 +154,10 @@ export class ScaleRenderer {
   ): void {
     const { width, height, priceScaleWidth, plotWidth, plotHeight } =
       viewport.dimensions;
+    const isDark = theme.isDark !== false;
+    const scaleMode = viewport.priceScale?.mode;
+    const basePrice = viewport.basePrice;
+    const borderVisible = viewport.priceScale?.borderVisible !== false;
 
     ctx.save();
     // Background for price scale column
@@ -137,18 +165,21 @@ export class ScaleRenderer {
     ctx.fillRect(plotWidth, 0, priceScaleWidth, height);
 
     // Left border line
-    ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(Math.floor(plotWidth) + 0.5, 0);
-    ctx.lineTo(Math.floor(plotWidth) + 0.5, height);
-    ctx.stroke();
+    if (borderVisible) {
+      ctx.strokeStyle = viewport.priceScale?.borderColor ?? theme.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.floor(plotWidth) + 0.5, 0);
+      ctx.lineTo(Math.floor(plotWidth) + 0.5, height);
+      ctx.stroke();
+    }
 
     // Price ticks
     const ticks = generatePriceTicks(viewport.priceRange, plotHeight, decimals);
     ctx.font = "10px sans-serif";
     ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "left";
+    ctx.strokeStyle = theme.border;
 
     for (const tick of ticks) {
       // Tick mark
@@ -157,8 +188,12 @@ export class ScaleRenderer {
       ctx.lineTo(plotWidth + 4, tick.y);
       ctx.stroke();
 
-      // Text label
-      ctx.fillText(tick.text, plotWidth + 7, tick.y + 3);
+      // Text label (percentage / indexed / normal)
+      const label =
+        scaleMode && scaleMode !== "normal" && scaleMode !== "logarithmic"
+          ? formatScaledPrice(tick.price, decimals, scaleMode, basePrice)
+          : tick.text;
+      ctx.fillText(label, plotWidth + 7, tick.y + 3);
     }
 
     // Horizontal Level badges (with collision de-clutter and MT5 position priority)
@@ -242,10 +277,14 @@ export class ScaleRenderer {
             ctx.fill();
 
             ctx.fillStyle = "#ffffff";
-            ctx.fillText(formatPrice(item.lvl.price, decimals), plotWidth + 5, item.y + 4);
+            ctx.fillText(
+              formatScaledPrice(item.lvl.price, decimals, scaleMode, basePrice),
+              plotWidth + 5,
+              item.y + 4,
+            );
           } else {
-            // Nền bán trong suốt viền màu chỉ báo
-            ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+            // Nền bán trong suốt viền màu chỉ báo (thích ứng Light/Dark theme)
+            ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.94)";
             ctx.beginPath();
             safeRoundRect(ctx, plotWidth + 2, item.y - 8, priceScaleWidth - 4, 16, 2);
             ctx.fill();
@@ -257,7 +296,11 @@ export class ScaleRenderer {
             ctx.stroke();
 
             ctx.fillStyle = item.lvl.color;
-            ctx.fillText(formatPrice(item.lvl.price, decimals), plotWidth + 5, item.y + 4);
+            ctx.fillText(
+              formatScaledPrice(item.lvl.price, decimals, scaleMode, basePrice),
+              plotWidth + 5,
+              item.y + 4,
+            );
           }
         } else {
           // Vạch tick nhỏ cạnh trục cho mức bị tinh giản
@@ -275,7 +318,7 @@ export class ScaleRenderer {
       const y = priceToScreenY(lastPrice, viewport.priceRange, plotHeight);
       if (y >= 0 && y <= plotHeight) {
         const badgeColor = isLastBull ? theme.bull : theme.bear;
-        const text = formatPrice(lastPrice, decimals);
+        const text = formatScaledPrice(lastPrice, decimals, scaleMode, basePrice);
 
         if (pulse && pulse.intensity > 0) {
           ctx.save();
@@ -304,7 +347,7 @@ export class ScaleRenderer {
 
         // Candle Close Countdown Timer Pill directly below price badge
         if (countdown && y + 26 <= plotHeight) {
-          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.92)" : theme.badgeBg;
           ctx.beginPath();
           safeRoundRect(ctx, plotWidth + 3, y + 10, priceScaleWidth - 6, 15, 2);
           ctx.fill();
@@ -315,7 +358,7 @@ export class ScaleRenderer {
           safeRoundRect(ctx, plotWidth + 3, y + 10, priceScaleWidth - 6, 15, 2);
           ctx.stroke();
 
-          ctx.fillStyle = "#e2e8f0";
+          ctx.fillStyle = isDark ? "#e2e8f0" : theme.badgeText;
           ctx.font = "bold 9px monospace";
           ctx.textAlign = "center";
           ctx.fillText(countdown, plotWidth + priceScaleWidth / 2, y + 21);
@@ -328,7 +371,7 @@ export class ScaleRenderer {
     if (crosshairPrice != null && Number.isFinite(crosshairPrice)) {
       const y = priceToScreenY(crosshairPrice, viewport.priceRange, plotHeight);
       if (y >= 0 && y <= plotHeight) {
-        const text = formatPrice(crosshairPrice, decimals);
+        const text = formatScaledPrice(crosshairPrice, decimals, scaleMode, basePrice);
 
         ctx.fillStyle = theme.badgeBg;
         ctx.beginPath();
@@ -347,6 +390,71 @@ export class ScaleRenderer {
     ctx.restore();
   }
 
+  public renderSubPanePriceScales(
+    ctx: CanvasRenderingContext2D,
+    viewport: ViewportState,
+    panes: TradingPane[],
+    paneLayouts: PaneLayout[],
+    theme: AuroraTheme,
+  ): void {
+    if (!panes || panes.length === 0 || paneLayouts.length === 0) return;
+    const { width, priceScaleWidth, plotWidth } = viewport.dimensions;
+
+    ctx.save();
+    for (let idx = 0; idx < panes.length; idx++) {
+      const pane = panes[idx]!;
+      const layout = paneLayouts[idx];
+      if (!layout || layout.height < 16) continue;
+
+      const { top, height } = layout;
+      // Top divider across full width including price scale column
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(plotWidth, snap(top));
+      ctx.lineTo(width, snap(top));
+      ctx.stroke();
+
+      let minVal = Infinity;
+      let maxVal = -Infinity;
+      for (const s of pane.series) {
+        for (const pt of s.data) {
+          if (pt.value < minVal) minVal = pt.value;
+          if (pt.value > maxVal) maxVal = pt.value;
+        }
+      }
+      if (pane.refs) {
+        for (const r of pane.refs) {
+          if (r.value < minVal) minVal = r.value;
+          if (r.value > maxVal) maxVal = r.value;
+        }
+      }
+      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal) || minVal === maxVal) {
+        minVal = 0;
+        maxVal = 100;
+      }
+      const valDiff = maxVal - minVal;
+      const subRange: PriceRange = {
+        min: minVal - valDiff * 0.05,
+        max: maxVal + valDiff * 0.05,
+      };
+      const ticks = generatePriceTicks(subRange, height, Math.abs(valDiff) < 5 ? 2 : 1, 3);
+      ctx.font = "9px sans-serif";
+      ctx.fillStyle = theme.scaleText;
+      ctx.textAlign = "left";
+      for (const tick of ticks) {
+        const y = top + tick.y;
+        if (y < top + 8 || y > top + height - 6) continue;
+        ctx.beginPath();
+        ctx.moveTo(plotWidth, snap(y));
+        ctx.lineTo(plotWidth + 3, snap(y));
+        ctx.stroke();
+        ctx.fillText(tick.text, plotWidth + 6, y + 3);
+      }
+    }
+    ctx.restore();
+  }
+
   public renderTimeScale(
     ctx: CanvasRenderingContext2D,
     viewport: ViewportState,
@@ -357,18 +465,19 @@ export class ScaleRenderer {
   ): void {
     const { width, height, timeScaleHeight, plotWidth, plotHeight } =
       viewport.dimensions;
+    const timeScaleTop = Math.max(plotHeight, height - timeScaleHeight);
 
     ctx.save();
     // Background for time scale row
     ctx.fillStyle = theme.scaleBackground;
-    ctx.fillRect(0, plotHeight, width, timeScaleHeight);
+    ctx.fillRect(0, timeScaleTop, width, timeScaleHeight);
 
     // Top border line
     ctx.strokeStyle = theme.border;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(0, Math.floor(plotHeight) + 0.5);
-    ctx.lineTo(width, Math.floor(plotHeight) + 0.5);
+    ctx.moveTo(0, Math.floor(timeScaleTop) + 0.5);
+    ctx.lineTo(width, Math.floor(timeScaleTop) + 0.5);
     ctx.stroke();
 
     // Time ticks
@@ -384,12 +493,12 @@ export class ScaleRenderer {
 
         // Tick mark
         ctx.beginPath();
-        ctx.moveTo(snappedX, plotHeight);
-        ctx.lineTo(snappedX, plotHeight + 4);
+        ctx.moveTo(snappedX, timeScaleTop);
+        ctx.lineTo(snappedX, timeScaleTop + 4);
         ctx.stroke();
 
         // Label
-        ctx.fillText(tick.text, x, plotHeight + 16);
+        ctx.fillText(tick.text, x, timeScaleTop + 16);
       }
     }
 
@@ -412,14 +521,14 @@ export class ScaleRenderer {
 
         ctx.fillStyle = theme.badgeBg;
         ctx.beginPath();
-        safeRoundRect(ctx, badgeX, plotHeight + 2, badgeW, 18, 2);
+        safeRoundRect(ctx, badgeX, timeScaleTop + 2, badgeW, 18, 2);
         ctx.fill();
 
         ctx.strokeStyle = theme.border;
-        ctx.strokeRect(badgeX, plotHeight + 2, badgeW, 18);
+        ctx.strokeRect(badgeX, timeScaleTop + 2, badgeW, 18);
 
         ctx.fillStyle = theme.badgeText;
-        ctx.fillText(text, badgeX + badgeW / 2, plotHeight + 15);
+        ctx.fillText(text, badgeX + badgeW / 2, timeScaleTop + 15);
       }
     }
 

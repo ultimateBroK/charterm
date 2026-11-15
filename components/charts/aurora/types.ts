@@ -36,6 +36,8 @@ export interface LogicalRange {
 export interface PriceRange {
   min: number;
   max: number;
+  inverted?: boolean;
+  isLog?: boolean;
 }
 
 export interface ScreenPoint {
@@ -72,6 +74,8 @@ export interface ViewportState {
   targetPriceRange: PriceRange;
   dimensions: ChartDimensions;
   subPanes: PaneLayout[];
+  priceScale?: TradingPriceScaleConfig;
+  basePrice?: number;
 }
 
 export interface AuroraTheme {
@@ -148,16 +152,6 @@ export type AuroraChartProps = {
   bands?: TradingBand[];
   /** Vela-style timeline marks lane above time axis (economic news, MT5 trade executions, session resets) */
   marks?: TimelineMark[];
-  /** Fired when user clicks inside the chart plot area (used for interactive drawing tools) */
-  onPointerClick?: (coords: {
-    time: number;
-    price: number;
-    logical: number;
-    screenX: number;
-    screenY: number;
-    shiftKey: boolean;
-    ctrlKey: boolean;
-  }) => void;
   /** Click handler for timeline marks */
   onMarkClick?: (mark: TimelineMark) => void;
   /** Sub-panes under the main price chart (volatility, e.g. ATR) */

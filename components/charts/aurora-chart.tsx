@@ -1,7 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2Icon, RotateCcwIcon, XIcon, CalendarIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
+import {
+  Loader2Icon,
+  RotateCcwIcon,
+  XIcon,
+  CalendarIcon,
+  ArrowUpRightIcon,
+  ArrowDownRightIcon,
+  ChevronsRightIcon,
+  CameraIcon,
+  CopyIcon,
+} from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
@@ -20,7 +30,7 @@ import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
-import { logicalToTime, screenXToLogical, screenYToPrice } from "./aurora/spatial-math";
+import { screenYToPrice } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
 import { beginLabelFrame, flushLabels } from "./aurora/label-layer";
 import {
@@ -140,7 +150,6 @@ export function AuroraChart({
   panes = [],
   marks = [],
   onMarkClick,
-  onPointerClick,
   height = 460,
   decimals = 2,
   className,
@@ -174,8 +183,6 @@ export function AuroraChart({
   const timelineMarkHitsRef = useRef<RenderedTimelineMarkHit[]>([]);
   const onMarkClickRef = useRef(onMarkClick);
   onMarkClickRef.current = onMarkClick;
-  const onPointerClickRef = useRef(onPointerClick);
-  onPointerClickRef.current = onPointerClick;
   const [hoveredMarkInfo, setHoveredMarkInfo] = useState<{
     marks: TimelineMark[];
     x: number;
@@ -184,6 +191,14 @@ export function AuroraChart({
   const hoveredMarkInfoRef = useRef(hoveredMarkInfo);
   hoveredMarkInfoRef.current = hoveredMarkInfo;
   const [selectedMarkModal, setSelectedMarkModal] = useState<TimelineMark | null>(null);
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const [isAwayFromLive, setIsAwayFromLive] = useState(false);
+  const [isManualYScale, setIsManualYScale] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    price: number | null;
+  } | null>(null);
 
   const getBgCtx = () => {
     if (!bgCtxRef.current && backgroundCanvasRef.current) {
@@ -513,6 +528,14 @@ export function AuroraChart({
           candleAnimatorRef.current.getPulse(),
         );
 
+        scaleRendererRef.current.renderSubPanePriceScales(
+          ctx,
+          vp,
+          panes,
+          paneLayouts,
+          theme,
+        );
+
         scaleRendererRef.current.renderTimeScale(
           ctx,
           vp,
@@ -536,7 +559,7 @@ export function AuroraChart({
         const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
         const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
         ctx.clearRect(0, 0, clearW, clearH);
-        hudControllerRef.current.render(ctx, vp, theme, layout.times);
+        hudControllerRef.current.render(ctx, vp, theme, layout.times, layout.buffer, layout.count);
         ctx.restore();
       }
     }
@@ -548,7 +571,7 @@ export function AuroraChart({
   // Redraw primitives whenever visual props update without re-attaching kinematics
   useEffect(() => {
     drawFrame();
-  }, [boxes, lines, levels, markers, panes, marks, theme, decimals, drawFrame]);
+  }, [candles, boxes, lines, levels, markers, segments, polylines, bands, panes, marks, theme, decimals, priceScale, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -558,20 +581,23 @@ export function AuroraChart({
     if (!hudCanvas || !hudControllerRef.current) return;
     const dpr = effectiveDprRef.current;
     const layout = bufferRef.current.getLayout();
+    const currentH = dimensionsRef.current.height;
+    const paneLayouts = getPaneLayouts(currentH);
     const {
       theme: currentTheme,
       decimals: currentDecimals,
       levels: currentLevels,
       countdown: currentCountdown,
+      panes: currentPanes,
     } = renderStateRef.current;
 
-    // 1. Draw HUD crosshairs
+    // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
     const ctx = getHudCtx();
     if (ctx) {
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
-      hudControllerRef.current.render(ctx, vp, currentTheme, layout.times);
+      hudControllerRef.current.render(ctx, vp, currentTheme, layout.times, layout.buffer, layout.count);
       ctx.restore();
     }
 
@@ -600,6 +626,15 @@ export function AuroraChart({
           crosshairPrice,
           currentLevels,
           currentCountdown,
+          candleAnimatorRef.current.getPulse(),
+        );
+
+        scaleRendererRef.current.renderSubPanePriceScales(
+          sCtx,
+          vp,
+          currentPanes,
+          paneLayouts,
+          currentTheme,
         );
 
         scaleRendererRef.current.renderTimeScale(
@@ -614,7 +649,7 @@ export function AuroraChart({
         sCtx.restore();
       }
     }
-  }, []);
+  }, [getPaneLayouts]);
 
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
@@ -629,11 +664,14 @@ export function AuroraChart({
     if (!sCtx) return;
     const dpr = effectiveDprRef.current;
     const layout = bufferRef.current.getLayout();
+    const currentH = dimensionsRef.current.height;
+    const paneLayouts = getPaneLayouts(currentH);
     const {
       theme: currentTheme,
       decimals: currentDecimals,
       levels: currentLevels,
       countdown: currentCountdown,
+      panes: currentPanes,
     } = renderStateRef.current;
 
     sCtx.save();
@@ -656,6 +694,15 @@ export function AuroraChart({
       crosshairPrice,
       currentLevels,
       currentCountdown,
+      candleAnimatorRef.current.getPulse(),
+    );
+
+    scaleRendererRef.current.renderSubPanePriceScales(
+      sCtx,
+      vp,
+      currentPanes,
+      paneLayouts,
+      currentTheme,
     );
 
     scaleRendererRef.current.renderTimeScale(
@@ -668,7 +715,7 @@ export function AuroraChart({
     );
 
     sCtx.restore();
-  }, []);
+  }, [getPaneLayouts]);
 
   // Redraw countdown timer without recalculating primitives or WebGL
   useEffect(() => {
@@ -862,7 +909,13 @@ export function AuroraChart({
 
   // Setup HUD Controller
   useEffect(() => {
-    const hud = new HUDController(paneId, syncCrosshair, decimals, updateDomLegend);
+    const hud = new HUDController(
+      paneId,
+      syncCrosshair,
+      decimals,
+      updateDomLegend,
+      () => drawHudOnlyRef.current(),
+    );
     hudControllerRef.current = hud;
 
     return () => {
@@ -870,6 +923,11 @@ export function AuroraChart({
       hudControllerRef.current = null;
     };
   }, [paneId, syncCrosshair, decimals, updateDomLegend]);
+
+  // Sync external priceScale configuration without tearing down kinematics
+  useEffect(() => {
+    kinematicsRef.current?.setPriceScaleConfig(priceScale);
+  }, [priceScale]);
 
   // Setup Kinematics & WebGL2 Pipeline (Runs ONCE on mount, NEVER tears down on prop updates)
   useEffect(() => {
@@ -912,6 +970,14 @@ export function AuroraChart({
           viewportRef.current = vp;
           effectiveDprRef.current = effectiveDpr;
           drawFrameRef.current();
+
+          const layout = bufferRef.current.getLayout();
+          if (layout.count > 0) {
+            const away = vp.logicalRange.to < layout.count - 2;
+            setIsAwayFromLive((prev) => (prev === away ? prev : away));
+          }
+          const manualY = controller.isManualScaled();
+          setIsManualYScale((prev) => (prev === manualY ? prev : manualY));
 
           // Infinite history scroll trigger: when user pans close to earliest candle (left edge)
           if (
@@ -993,6 +1059,9 @@ export function AuroraChart({
     );
 
     kinematicsRef.current = controller;
+    if (renderStateRef.current) {
+      controller.setPriceScaleConfig(priceScale);
+    }
     const initialLayout = bufferRef.current.getLayout();
     if (initialLayout.count > 0) {
       controller.setCandleData(initialLayout.buffer, initialLayout.count, 8);
@@ -1081,7 +1150,15 @@ export function AuroraChart({
         }
 
         if (kinematicsRef.current) {
-          kinematicsRef.current.setDimensions(w, h, dpr, activePriceScaleW, timeScaleHeight);
+          const panesTotalH = Math.max(0, h - timeScaleHeight - currentMainPlotH);
+          kinematicsRef.current.setDimensions(
+            w,
+            h,
+            dpr,
+            activePriceScaleW,
+            timeScaleHeight,
+            panesTotalH,
+          );
         }
 
         // Update 2D Canvas resolutions
@@ -1182,6 +1259,110 @@ export function AuroraChart({
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
   }, [visibleBars, extraRightBars]);
 
+  const handleJumpToLive = useCallback(() => {
+    const layout = bufferRef.current.getLayout();
+    if (!kinematicsRef.current || layout.count === 0) return;
+    const current = kinematicsRef.current.getLogicalRange();
+    const span = Math.max(10, current.to - current.from);
+    const to = layout.count + (extraRightBars ?? 12);
+    kinematicsRef.current.setRange({ from: to - span, to }, false);
+  }, [extraRightBars]);
+
+  const handleResetAutoYOnly = useCallback(() => {
+    kinematicsRef.current?.resetPriceScale();
+  }, []);
+
+  const handleDownloadSnapshot = useCallback(() => {
+    const w = dimensionsRef.current.width;
+    const h = dimensionsRef.current.height;
+    const dpr = effectiveDprRef.current;
+    if (w <= 0 || h <= 0) return;
+    // Re-draw synchronously so WebGL2 canvas holds its freshly rendered backbuffer
+    drawFrameRef.current();
+
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = Math.round(w * dpr);
+    exportCanvas.height = Math.round(h * dpr);
+    const eCtx = exportCanvas.getContext("2d");
+    if (!eCtx) return;
+
+    eCtx.fillStyle = theme.background;
+    eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+    const layers = [
+      backgroundCanvasRef.current,
+      isWebGLSupported ? glCanvasRef.current : null,
+      primitivesCanvasRef.current,
+      scalesCanvasRef.current,
+      hudCanvasRef.current,
+    ];
+    for (const layer of layers) {
+      if (layer && layer.width > 0 && layer.height > 0) {
+        eCtx.drawImage(layer, 0, 0);
+      }
+    }
+
+    const link = document.createElement("a");
+    link.download = `aurora-chart-${Date.now()}.png`;
+    link.href = exportCanvas.toDataURL("image/png");
+    link.click();
+  }, [isWebGLSupported, theme.background]);
+
+  const handleContainerKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Escape") {
+        setContextMenu(null);
+        setSelectedMarkModal(null);
+        return;
+      }
+      const ctrl = kinematicsRef.current;
+      if (!ctrl) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        ctrl.panByBars(e.shiftKey ? -24 : -6);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        ctrl.panByBars(e.shiftKey ? 24 : 6);
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        ctrl.zoomByFactor(0.82);
+      } else if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        ctrl.zoomByFactor(1.22);
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        handleResetScale();
+      } else if (e.key === "g" || e.key === "G" || e.key === "End") {
+        e.preventDefault();
+        handleJumpToLive();
+      }
+    },
+    [handleJumpToLive, handleResetScale],
+  );
+
+  const handleContainerPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+    setContextMenu(null);
+  }, []);
+
+  const handleContainerContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current || !viewportRef.current) return;
+    e.preventDefault();
+    const rect = containerRef.current.getBoundingClientRect();
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    const vp = viewportRef.current;
+    const cursorPrice =
+      relY >= 0 && relY <= vp.dimensions.plotHeight
+        ? screenYToPrice(relY, vp.priceRange, vp.dimensions.plotHeight)
+        : null;
+    setContextMenu({
+      x: Math.min(Math.max(8, relX), Math.max(8, vp.dimensions.width - 196)),
+      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 170)),
+      price: cursorPrice,
+    });
+  }, []);
+
   const handleContainerDoubleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current || !kinematicsRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
@@ -1190,15 +1371,24 @@ export function AuroraChart({
       kinematicsRef.current.resetPriceScale();
     }
   }, []);
-  // Handle click on chart elements (Timeline Marks, etc.)
-  // Handle click on chart elements (Timeline Marks, Drawing tool points, etc.)
+  // Handle click on chart elements (Timeline Marks, Pointer clicks with drag guard)
   const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current) return;
+
+    // Ignore clicks that were actually pan/scale drags (> 4px travel)
+    if (pointerDownPosRef.current) {
+      const dragDist = Math.hypot(
+        e.clientX - pointerDownPosRef.current.x,
+        e.clientY - pointerDownPosRef.current.y,
+      );
+      if (dragDist > 4) return;
+    }
+
     const rect = containerRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
 
-    // 1. Check timeline mark hits
+    // Check timeline mark hits
     const hits = timelineMarkHitsRef.current;
     for (const h of hits) {
       if (Math.hypot(clickX - h.x, clickY - h.y) <= h.radius + 6) {
@@ -1208,38 +1398,19 @@ export function AuroraChart({
         return;
       }
     }
-
-    // Ignore clicks on the price/time axes for drawing tools
-    const vp = viewportRef.current;
-    if (clickX >= vp.dimensions.plotWidth || clickY >= vp.dimensions.plotHeight) {
-      return;
-    }
-
-    // 2. Interactive user drawing click
-    if (onPointerClickRef.current) {
-      const logical = screenXToLogical(clickX, vp.logicalRange, vp.dimensions.plotWidth);
-      const price = screenYToPrice(clickY, vp.priceRange, vp.dimensions.plotHeight);
-      const layout = bufferRef.current.getLayout();
-      const time = logicalToTime(logical, layout.times);
-      onPointerClickRef.current({
-        time,
-        price,
-        logical,
-        screenX: clickX,
-        screenY: clickY,
-        shiftKey: e.shiftKey,
-        ctrlKey: e.ctrlKey || e.metaKey,
-      });
-    }
   }, []);
 
   return (
     <div
       ref={containerRef}
+      tabIndex={0}
+      onPointerDown={handleContainerPointerDown}
       onClick={handleContainerClick}
       onDoubleClick={handleContainerDoubleClick}
+      onContextMenu={handleContainerContextMenu}
+      onKeyDown={handleContainerKeyDown}
       className={cn(
-        "relative w-full select-none overflow-hidden rounded-lg font-sans",
+        "relative w-full select-none overflow-hidden rounded-lg font-sans outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
         fitContainerHeight && "h-full flex flex-col min-h-0",
         className,
       )}
@@ -1393,7 +1564,7 @@ export function AuroraChart({
           className="pointer-events-none absolute z-[15] -translate-x-1/2 -translate-y-full pb-2 animate-in fade-in zoom-in-95 duration-150"
           style={{
             left: Math.max(120, Math.min((dimensionsRef.current.width || 400) - 120, hoveredMarkInfo.x)),
-            top: hoveredMarkInfo.y - 12,
+            top: Math.max(72, hoveredMarkInfo.y - 12),
           }}
         >
           <div className="flex flex-col gap-1 rounded-md border border-border/80 bg-background/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md">
@@ -1437,8 +1608,14 @@ export function AuroraChart({
 
       {/* Floating Timeline Mark Modal Detail (z-25) */}
       {selectedMarkModal && (
-        <div className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4">
-          <div className="relative w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150">
+        <div
+          className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4"
+          onClick={() => setSelectedMarkModal(null)}
+        >
+          <div
+            className="relative w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Button
               variant="ghost"
               size="icon-sm"
@@ -1488,18 +1665,118 @@ export function AuroraChart({
         </div>
       )}
 
-      {/* Reset Scale Button (z-10) */}
-      {showScaleReset && (
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={handleResetScale}
-          title="Đặt lại góc nhìn biểu đồ (Reset chart view)"
-          aria-label="Đặt lại góc nhìn biểu đồ"
-          className="absolute bottom-8 right-[64px] sm:bottom-9 sm:right-[72px] z-[10] size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs touch-manipulation"
+      {/* Right-Click Context Menu (z-30) */}
+      {contextMenu && (
+        <div
+          className="absolute z-[30] flex w-48 flex-col rounded-lg border border-border/70 bg-background/95 p-1 text-xs shadow-xl backdrop-blur-md"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onClick={(e) => e.stopPropagation()}
         >
-          <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
-        </Button>
+          {contextMenu.price !== null && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  void navigator.clipboard.writeText(contextMenu.price!.toFixed(decimals));
+                }
+                setContextMenu(null);
+              }}
+              className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            >
+              <CopyIcon className="size-3.5 text-muted-foreground" />
+              <span>Copy {contextMenu.price.toFixed(decimals)}</span>
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              handleResetAutoYOnly();
+              setContextMenu(null);
+            }}
+            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <RotateCcwIcon className="size-3.5 text-muted-foreground" />
+            <span>Auto Price Scale</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              handleJumpToLive();
+              setContextMenu(null);
+            }}
+            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <ChevronsRightIcon className="size-3.5 text-muted-foreground" />
+            <span>Jump to Latest (G)</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              handleResetScale();
+              setContextMenu(null);
+            }}
+            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <RotateCcwIcon className="size-3.5 text-muted-foreground" />
+            <span>Reset View (R)</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setContextMenu(null);
+              handleDownloadSnapshot();
+            }}
+            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <CameraIcon className="size-3.5 text-muted-foreground" />
+            <span>Save Snapshot (PNG)</span>
+          </Button>
+        </div>
+      )}
+
+      {/* Smart Viewport Controls: Auto Y-Scale, Jump to Live, Reset View (z-10) */}
+      {showScaleReset && (
+        <div className="absolute bottom-8 right-[64px] sm:bottom-9 sm:right-[72px] z-[10] flex items-center gap-1.5">
+          {isManualYScale && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleResetAutoYOnly}
+              title="Khôi phục Auto-Scale trục giá"
+              aria-label="Khôi phục Auto-Scale trục giá"
+              className="h-7 px-2 font-mono text-[10px] font-semibold rounded-md border-primary/40 bg-background/90 text-primary shadow-sm backdrop-blur-xs touch-manipulation"
+            >
+              Auto
+            </Button>
+          )}
+          {isAwayFromLive && (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={handleJumpToLive}
+              title="Về nến mới nhất (G)"
+              aria-label="Về nến mới nhất"
+              className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/85 text-foreground shadow-sm backdrop-blur-xs touch-manipulation"
+            >
+              <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={handleResetScale}
+            title="Đặt lại góc nhìn biểu đồ (R)"
+            aria-label="Đặt lại góc nhìn biểu đồ"
+            className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs touch-manipulation"
+          >
+            <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
+          </Button>
+        </div>
       )}
     </div>
   );

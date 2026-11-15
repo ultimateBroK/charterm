@@ -152,8 +152,22 @@ export function screenXToLogical(
   return range.from + (x / plotWidth) * span;
 }
 
+function priceToNormalized(price: number, range: PriceRange): number {
+  if (range.isLog && range.min > 0 && range.max > 0 && price > 0) {
+    const logMin = Math.log(range.min);
+    const logMax = Math.log(range.max);
+    const logSpan = logMax - logMin;
+    if (logSpan <= 0) return 0.5;
+    return (Math.log(price) - logMin) / logSpan;
+  }
+  const span = range.max - range.min;
+  if (span <= 0) return 0.5;
+  return (price - range.min) / span;
+}
+
 /**
  * Maps price to screen pixel Y coordinate (0 = top, plotHeight = bottom).
+ * Honors optional logarithmic and inverted scale flags on PriceRange.
  */
 export function priceToScreenY(
   price: number,
@@ -163,11 +177,20 @@ export function priceToScreenY(
 ): number {
   const span = range.max - range.min;
   if (span <= 0) return topOffset + plotHeight / 2;
-  return topOffset + ((range.max - price) / span) * plotHeight;
+  if (!range.isLog) {
+    const ratio = range.inverted
+      ? (price - range.min) / span
+      : (range.max - price) / span;
+    return topOffset + ratio * plotHeight;
+  }
+  const norm = priceToNormalized(price, range);
+  const ratio = range.inverted ? norm : 1 - norm;
+  return topOffset + ratio * plotHeight;
 }
 
 /**
  * Maps screen pixel Y coordinate to price.
+ * Honors optional logarithmic and inverted scale flags on PriceRange.
  */
 export function screenYToPrice(
   y: number,
@@ -176,8 +199,15 @@ export function screenYToPrice(
   topOffset = 0,
 ): number {
   if (plotHeight <= 0) return (range.min + range.max) / 2;
+  const rawRatio = (y - topOffset) / plotHeight;
+  const norm = range.inverted ? rawRatio : 1 - rawRatio;
+  if (range.isLog && range.min > 0 && range.max > 0) {
+    const logMin = Math.log(range.min);
+    const logMax = Math.log(range.max);
+    return Math.exp(logMin + norm * (logMax - logMin));
+  }
   const span = range.max - range.min;
-  return range.max - ((y - topOffset) / plotHeight) * span;
+  return range.min + norm * span;
 }
 
 /**
