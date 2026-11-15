@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import sys
 import re
@@ -68,10 +69,21 @@ def parse_ff_datetime(date_str, time_str, now):
     except Exception:
         return datetime.now(timezone.utc).isoformat()
 
-def fetch_calendar():
+def parse_ref_date(ref_date_str):
+    if not ref_date_str:
+        return datetime.now(timezone.utc)
+    try:
+        return datetime.strptime(ref_date_str.strip()[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    except Exception:
+        return datetime.now(timezone.utc)
+
+def fetch_calendar(week_param=None, ref_date_str=None):
+    url = "https://www.forexfactory.com/calendar"
+    if week_param:
+        url = f"{url}?week={week_param.strip()}"
     try:
         res = Fetcher.get(
-            "https://www.forexfactory.com/calendar",
+            url,
             timeout=8,
             retries=2,
             retry_delay=1,
@@ -87,7 +99,7 @@ def fetch_calendar():
     events = []
     cur_date = ""
     cur_time = ""
-    now = datetime.now(timezone.utc)
+    now = parse_ref_date(ref_date_str)
     
     for r in rows:
         # Check date cell
@@ -155,5 +167,9 @@ def fetch_calendar():
     }
 
 if __name__ == "__main__":
-    data = fetch_calendar()
+    parser = argparse.ArgumentParser(description="Fetch Forex Factory economic calendar")
+    parser.add_argument("--week", default=None, help="FF week query param e.g. nov8.2026")
+    parser.add_argument("--ref-date", default=None, help="Reference date YYYY-MM-DD for year resolution")
+    args = parser.parse_args()
+    data = fetch_calendar(week_param=args.week, ref_date_str=args.ref_date)
     print(json.dumps(data))

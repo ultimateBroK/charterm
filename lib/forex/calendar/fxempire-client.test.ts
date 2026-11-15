@@ -192,10 +192,43 @@ describe("fetchFxEmpireCalendar", () => {
       networkTouched = true;
       return new Response("{}");
     }) as typeof fetch;
-    const second = await fetchFxEmpireCalendar();
+    const second = await fetchFxEmpireCalendar({
+      dateFrom: "2020-01-06",
+      dateTo: "2020-01-12",
+    });
     assert.ok(!("error" in second));
     if ("error" in second) return;
     assert.equal(second.cached, true);
     assert.equal(networkTouched, false);
+  });
+
+  it("isolates cache entries across different date ranges", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return pageResponse(
+        [
+          {
+            date: "2020-01-13T13:30:00.000Z",
+            name: "Next Week CPI",
+            impact: 3,
+            country: "United States",
+            previous: "2.0%",
+            forecast: "2.1%",
+          },
+        ],
+        true,
+      );
+    }) as typeof fetch;
+
+    const r = await fetchFxEmpireCalendar({
+      dateFrom: "2020-01-13",
+      dateTo: "2020-01-19",
+    });
+    assert.ok(!("error" in r));
+    if ("error" in r) return;
+    assert.equal(calls, 1);
+    assert.equal(r.events[0]?.title, "Next Week CPI");
+    assert.equal(r.events[0]?.previous, "2.0%");
   });
 });

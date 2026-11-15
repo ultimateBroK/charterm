@@ -9,13 +9,14 @@ import {
   type CalendarImpact,
 } from "./schema";
 import { mapCountryToCurrency } from "./map-currency";
+import { clampWeekOffset, resolveCalendarWeekWindow } from "./week-window";
 
 const FF_WEEKLY_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
 export const FF_WEEKLY_CACHE_KEY = "ff_calendar_thisweek_v1";
 const TTL_MS = 30 * 60 * 1000; // 30 minutes — respect FF rate limits
 const STALE_MAX_AGE_MS = 12 * 3600_000;
 const FAILURE_BACKOFF_MS = 60_000;
-let lastTotalFailureAt = 0;
+const lastFailureByWeek = new Map<number, number>();
 
 export type EconomicCalendarResult = {
   /** fxempire | forexfactory (Scrapling) | forexfactory-weekly */
@@ -134,10 +135,22 @@ async function fetchForexFactoryWeek(options?: {
 }
 
 /** Newest cached calendar (any source, any age ≤ 12h), flagged stale. */
-export function readStaleCalendar(now = Date.now()): EconomicCalendarResult | null {
+export function readStaleCalendar(
+  now = Date.now(),
+  weekOffset = 0,
+): EconomicCalendarResult | null {
+  const offset = clampWeekOffset(weekOffset);
+  const win = resolveCalendarWeekWindow(offset, new Date(now));
+  const keys =
+    offset === 0
+      ? [FF_SCRAPLING_CACHE_KEY, FXEMPIRE_CACHE_KEY, FF_WEEKLY_CACHE_KEY]
+      : [
+          `${FF_SCRAPLING_CACHE_KEY}:${win.cacheSuffix}`,
+          `${FXEMPIRE_CACHE_KEY}:${win.dateFrom}_${win.dateTo}`,
+        ];
   let best: EconomicCalendarResult | null = null;
   let bestAt = -Infinity;
-  for (const key of [FF_SCRAPLING_CACHE_KEY, FXEMPIRE_CACHE_KEY, FF_WEEKLY_CACHE_KEY]) {
+  for (const key of keys) {
     const v = cacheGetStale<EconomicCalendarResult>(key);
     if (!v || !Array.isArray(v.events)) continue;
     const at = Date.parse(v.fetchedAt);
@@ -152,36 +165,48 @@ export function readStaleCalendar(now = Date.now()): EconomicCalendarResult | nu
 
 /**
  * Preferred: Forex Factory (via Scrapling) or FXEmpire; the third source is
- * the FF weekly JSON. When every source fails, serves the last good data
- * (flagged stale) and suppresses upstream retries for FAILURE_BACKOFF_MS.
+ * the FF weekly JSON (current week only). When every source fails, serves the
+ * last good data (flagged stale) and suppresses upstream retries for FAILURE_BACKOFF_MS.
  */
 export async function fetchEconomicCalendar(options?: {
   bypassCache?: boolean;
   preferredSource?: "forexfactory" | "fxempire";
+  weekOffset?: number;
 }): Promise<EconomicCalendarResult | { error: string }> {
-  if (!options?.bypassCache && Date.now() - lastTotalFailureAt < FAILURE_BACKOFF_MS) {
-    const s = readStaleCalendar();
+  const weekOffset = clampWeekOffset(options?.weekOffset ?? 0);
+  const lastFail = lastFailureByWeek.get(weekOffset) ?? 0;
+
+  if (!options?.bypassCache && Date.now() - lastFail < FAILURE_BACKOFF_MS) {
+    const s = readStaleCalendar(Date.now(), weekOffset);
     if (s) return s;
   }
 
-  const sourceOpts = { bypassCache: options?.bypassCache };
+  const sourceOpts = {
+    bypassCache: options?.bypassCache,
+    weekOffset,
+  };
+  const pref = options?.preferredSource ?? "forexfactory";
   const attempts =
-    (options?.preferredSource ?? "forexfactory") === "fxempire"
-      ? [fetchFxEmpireCalendar, fetchForexFactoryScrapling, fetchForexFactoryWeek]
-      : [fetchForexFactoryScrapling, fetchFxEmpireCalendar, fetchForexFactoryWeek];
+    weekOffset === 0
+      ? pref === "fxempire"
+        ? [fetchFxEmpireCalendar, fetchForexFactoryScrapling, fetchForexFactoryWeek]
+        : [fetchForexFactoryScrapling, fetchFxEmpireCalendar, fetchForexFactoryWeek]
+      : pref === "fxempire"
+        ? [fetchFxEmpireCalendar, fetchForexFactoryScrapling]
+        : [fetchForexFactoryScrapling, fetchFxEmpireCalendar];
 
   const errors: string[] = [];
   for (const attempt of attempts) {
     const r = await attempt(sourceOpts);
     if (!("error" in r)) {
-      lastTotalFailureAt = 0;
+      lastFailureByWeek.delete(weekOffset);
       return r;
     }
     errors.push(r.error);
   }
 
-  lastTotalFailureAt = Date.now();
-  const s = readStaleCalendar();
+  lastFailureByWeek.set(weekOffset, Date.now());
+  const s = readStaleCalendar(Date.now(), weekOffset);
   if (s) return s;
   return { error: errors.join(" · ") };
 }

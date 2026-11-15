@@ -5,11 +5,13 @@ import { promisify } from "util";
 import { cacheGet, cacheSet } from "../cache";
 import type { EconomicCalendarResult } from "./ff-client";
 import { hasPendingRelease, normalizeImpact, type CalendarEvent } from "./schema";
+import { resolveCalendarWeekWindow } from "./week-window";
 
 const execFileAsync = promisify(execFile);
 const SCRIPT_PATH = path.join(process.cwd(), "scripts", "fetch-ff-calendar.py");
 export const FF_SCRAPLING_CACHE_KEY = "ff_scrapling_calendar_week_v1";
 const TTL_MS = 10 * 60 * 1000; // 10 minutes
+const PAST_WEEK_TTL_MS = 6 * 3600 * 1000; // 6 hours for historical weeks
 const SCRAPER_TIMEOUT_MS = 25_000;
 
 /** Short, human-readable reason for an execFile failure (stderr is mostly scrapling log noise). */
@@ -41,19 +43,28 @@ export function describeScraperFailure(err: unknown): string {
   return msg.split("\n")[0];
 }
 
-let inflight: Promise<EconomicCalendarResult> | null = null;
+const inflightMap = new Map<string, Promise<EconomicCalendarResult>>();
 
 export async function fetchForexFactoryScrapling(options?: {
   bypassCache?: boolean;
+  weekOffset?: number;
 }): Promise<EconomicCalendarResult | { error: string }> {
+  const win = resolveCalendarWeekWindow(options?.weekOffset ?? 0);
+  const cacheKey = win.isCurrentWeek
+    ? FF_SCRAPLING_CACHE_KEY
+    : `${FF_SCRAPLING_CACHE_KEY}:${win.cacheSuffix}`;
+
   if (!options?.bypassCache) {
-    const hit = cacheGet<EconomicCalendarResult>(FF_SCRAPLING_CACHE_KEY);
-    if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
+    const hit = cacheGet<EconomicCalendarResult>(cacheKey);
+    if (hit && (win.isPastWeek || !hasPendingRelease(hit.events))) {
+      return { ...hit, cached: true };
+    }
   }
 
-  if (inflight) {
+  const existingInflight = inflightMap.get(cacheKey);
+  if (existingInflight) {
     try {
-      return await inflight;
+      return await existingInflight;
     } catch (e) {
       return {
         error: e instanceof Error ? e.message : "Scrapling FF fetch failed",
@@ -61,16 +72,20 @@ export async function fetchForexFactoryScrapling(options?: {
     }
   }
 
-  inflight = (async () => {
+  const scriptArgs = win.isCurrentWeek
+    ? [SCRIPT_PATH]
+    : [SCRIPT_PATH, "--week", win.ffWeekParam, "--ref-date", win.refDate];
+
+  const promise = (async () => {
     let stdout: string;
     try {
       try {
-        ({ stdout } = await execFileAsync("pixi", ["run", "python", SCRIPT_PATH], {
+        ({ stdout } = await execFileAsync("pixi", ["run", "python", ...scriptArgs], {
           timeout: SCRAPER_TIMEOUT_MS,
           maxBuffer: 10 * 1024 * 1024,
         }));
       } catch {
-        ({ stdout } = await execFileAsync("python3", [SCRIPT_PATH], {
+        ({ stdout } = await execFileAsync("python3", scriptArgs, {
           timeout: SCRAPER_TIMEOUT_MS,
           maxBuffer: 10 * 1024 * 1024,
         }));
@@ -99,18 +114,19 @@ export async function fetchForexFactoryScrapling(options?: {
       source: "forexfactory",
       fetchedAt: parsed.fetchedAt || new Date().toISOString(),
       cached: false,
-      from: times[0] ?? new Date().toISOString(),
-      to: times[times.length - 1] ?? new Date().toISOString(),
+      from: times[0] ?? `${win.dateFrom}T00:00:00.000Z`,
+      to: times[times.length - 1] ?? `${win.dateTo}T23:59:59.000Z`,
       events,
       totalRaw: parsed.totalRaw || events.length,
     };
 
-    cacheSet(FF_SCRAPLING_CACHE_KEY, result, TTL_MS);
+    cacheSet(cacheKey, result, win.isPastWeek ? PAST_WEEK_TTL_MS : TTL_MS);
     return result;
   })();
 
+  inflightMap.set(cacheKey, promise);
   try {
-    return await inflight;
+    return await promise;
   } catch (e) {
     return {
       error:
@@ -119,6 +135,6 @@ export async function fetchForexFactoryScrapling(options?: {
           : "Không lấy được lịch Forex Factory.",
     };
   } finally {
-    inflight = null;
+    inflightMap.delete(cacheKey);
   }
 }

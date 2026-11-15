@@ -13,6 +13,7 @@ import {
 } from "./ff-client";
 import { FF_SCRAPLING_CACHE_KEY } from "./ff-scrapling";
 import { FXEMPIRE_CACHE_KEY } from "./fxempire-client";
+import { resolveCalendarWeekWindow } from "./week-window";
 
 // Keep fixture writes out of the real .cache/forex (cache.ts picks its dir lazily).
 process.env.NODE_ENV ??= "test";
@@ -149,6 +150,71 @@ describe("fetchEconomicCalendar", () => {
     if ("error" in r) return;
     assert.equal(r.source, "fxempire");
     assert.ok(r.events.some((e) => e.title === "GDP"));
+  });
+
+  it("passes date bounds for past/future weekOffset to FXEmpire", async () => {
+    let requestedUrl = "";
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      requestedUrl = String(input);
+      return new Response(
+        JSON.stringify({
+          calendar: [
+            {
+              day: "2026-11-09",
+              events: [
+                {
+                  date: "2026-11-09T13:30:00.000Z",
+                  name: "Past Week Event",
+                  impact: 3,
+                  country: "United States",
+                  previous: "1.5%",
+                  forecast: "1.6%",
+                  actual: "1.7%",
+                },
+              ],
+            },
+          ],
+          last: true,
+        }),
+      );
+    }) as typeof fetch;
+
+    const r = await fetchEconomicCalendar({
+      preferredSource: "fxempire",
+      weekOffset: -1,
+      bypassCache: true,
+    });
+    assert.ok(!("error" in r));
+    if ("error" in r) return;
+    const expected = resolveCalendarWeekWindow(-1);
+    assert.ok(requestedUrl.includes(`dateFrom=${expected.dateFrom}`));
+    assert.ok(requestedUrl.includes(`dateTo=${expected.dateTo}`));
+    assert.equal(r.events[0]?.previous, "1.5%");
+  });
+});
+
+describe("resolveCalendarWeekWindow", () => {
+  it("computes Sunday-based FF week params for current, past, and future weeks", () => {
+    const base = new Date("2026-11-15T10:00:00.000Z"); // Sunday
+    const curr = resolveCalendarWeekWindow(0, base);
+    const prev = resolveCalendarWeekWindow(-1, base);
+    const next = resolveCalendarWeekWindow(1, base);
+
+    assert.equal(curr.ffWeekParam, "nov15.2026");
+    assert.equal(curr.dateFrom, "2026-11-15");
+    assert.equal(curr.dateTo, "2026-11-21");
+    assert.equal(curr.mondayDate, "2026-11-16");
+
+    assert.equal(prev.ffWeekParam, "nov8.2026");
+    assert.equal(prev.dateFrom, "2026-11-08");
+    assert.equal(prev.dateTo, "2026-11-14");
+    assert.equal(prev.isPastWeek, true);
+
+    assert.equal(next.ffWeekParam, "nov22.2026");
+    assert.equal(next.dateFrom, "2026-11-22");
+    assert.equal(next.dateTo, "2026-11-28");
+    assert.equal(next.isCurrentWeek, false);
+    assert.equal(next.isPastWeek, false);
   });
 });
 

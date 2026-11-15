@@ -100,4 +100,41 @@ describe("buildDeskCalendar", () => {
     assert.equal(highOnlyRes.events.length, 1);
     assert.equal(highOnlyRes.events[0]?.title, "High Impact USD");
   });
+
+  it("forces week scope and preserves previous field when weekOffset != 0", async () => {
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          calendar: [
+            {
+              day: "2026-11-09",
+              events: [
+                {
+                  date: "2026-11-09T13:30:00.000Z",
+                  name: "Past CPI",
+                  impact: 3,
+                  country: "United States",
+                  previous: "2.4%",
+                  forecast: "2.5%",
+                  actual: "2.6%",
+                },
+              ],
+            },
+          ],
+          last: true,
+        }),
+      )) as typeof fetch;
+
+    const res = await buildDeskCalendar({
+      scope: "today",
+      weekOffset: -1,
+      source: "fxempire",
+      bypassCache: true,
+    });
+
+    assert.equal(res.weekOffset, -1);
+    assert.equal(res.scope, "week");
+    assert.equal(res.events.length, 1);
+    assert.equal(res.events[0]?.previous, "2.4%");
+  });
 });

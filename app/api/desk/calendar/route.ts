@@ -1,5 +1,5 @@
 import { buildDeskCalendar, parseCalendarScope } from "@/lib/desk";
-import { normalizeImpact, type CalendarImpact } from "@/lib/forex/calendar";
+import { clampWeekOffset, normalizeImpact, type CalendarImpact } from "@/lib/forex/calendar";
 import { createApiHandler } from "@/lib/api/handler";
 
 export const GET = createApiHandler({
@@ -30,6 +30,8 @@ export const GET = createApiHandler({
     }
     const limitRaw = url.searchParams.get("limit");
     const limit = limitRaw ? Number(limitRaw) : undefined;
+    const weekOffsetRaw = url.searchParams.get("weekOffset");
+    const weekOffset = weekOffsetRaw != null ? clampWeekOffset(Number(weekOffsetRaw)) : 0;
     const sourceParam = url.searchParams.get("source")?.toLowerCase();
     const source =
       sourceParam === "fxempire" || sourceParam === "forexfactory"
@@ -50,6 +52,7 @@ export const GET = createApiHandler({
       limit: Number.isFinite(limit) ? limit : undefined,
       source,
       bypassCache,
+      weekOffset,
     });
     return Response.json(data, {
       headers: {

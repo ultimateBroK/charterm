@@ -5,6 +5,7 @@ import {
   type CalendarImpact,
 } from "./schema";
 import { mapCountryToCurrency } from "./map-currency";
+import { resolveCalendarWeekWindow } from "./week-window";
 
 /**
  * FXEmpire public calendar — includes Actual (unlike FF weekly export).
@@ -15,6 +16,7 @@ const BASE =
 export const FXEMPIRE_CACHE_KEY = "fxempire_calendar_week_v2";
 /** Shorter TTL so Actuals refresh after releases */
 const TTL_MS = 10 * 60 * 1000;
+const PAST_WEEK_TTL_MS = 6 * 3600 * 1000;
 const MAX_PAGES = 16;
 const PAGE_HINT = 50;
 
@@ -47,7 +49,7 @@ type RawResponse = {
   last?: boolean;
 };
 
-let inflight: Promise<FxEmpireCalendarResult> | null = null;
+const inflightMap = new Map<string, Promise<FxEmpireCalendarResult>>();
 
 function impactFromRank(n: unknown): CalendarImpact {
   if (n === 3) return "high";
@@ -146,15 +148,37 @@ export async function fetchFxEmpireCalendar(options?: {
   bypassCache?: boolean;
   dateFrom?: string;
   dateTo?: string;
+  weekOffset?: number;
 }): Promise<FxEmpireCalendarResult | { error: string }> {
+  const hasExplicitRange = Boolean(options?.dateFrom || options?.dateTo);
+  const weekOffset = options?.weekOffset ?? 0;
+  const win = resolveCalendarWeekWindow(weekOffset);
+  const bounds = weekBounds();
+
+  const dateFrom =
+    options?.dateFrom ??
+    (weekOffset !== 0 ? win.dateFrom : bounds.from);
+  const dateTo =
+    options?.dateTo ??
+    (weekOffset !== 0 ? win.dateTo : bounds.to);
+
+  const isDefaultCurrentWeek = !hasExplicitRange && win.isCurrentWeek;
+  const cacheKey = isDefaultCurrentWeek
+    ? FXEMPIRE_CACHE_KEY
+    : `${FXEMPIRE_CACHE_KEY}:${dateFrom}_${dateTo}`;
+  const isHistoricalRange = dateTo < new Date().toISOString().slice(0, 10);
+
   if (!options?.bypassCache) {
-    const hit = cacheGet<FxEmpireCalendarResult>(FXEMPIRE_CACHE_KEY);
-    if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
+    const hit = cacheGet<FxEmpireCalendarResult>(cacheKey);
+    if (hit && (isHistoricalRange || !hasPendingRelease(hit.events))) {
+      return { ...hit, cached: true };
+    }
   }
 
-  if (inflight) {
+  const existingInflight = inflightMap.get(cacheKey);
+  if (existingInflight) {
     try {
-      return await inflight;
+      return await existingInflight;
     } catch (e) {
       return {
         error: e instanceof Error ? e.message : "FXEmpire calendar failed",
@@ -162,11 +186,7 @@ export async function fetchFxEmpireCalendar(options?: {
     }
   }
 
-  const bounds = weekBounds();
-  const dateFrom = options?.dateFrom ?? bounds.from;
-  const dateTo = options?.dateTo ?? bounds.to;
-
-  inflight = (async () => {
+  const promise = (async () => {
     const all: CalendarEvent[] = [];
     let totalRaw = 0;
 
@@ -203,12 +223,13 @@ export async function fetchFxEmpireCalendar(options?: {
       events,
       totalRaw,
     };
-    cacheSet(FXEMPIRE_CACHE_KEY, result, TTL_MS);
+    cacheSet(cacheKey, result, isHistoricalRange ? PAST_WEEK_TTL_MS : TTL_MS);
     return result;
   })();
 
+  inflightMap.set(cacheKey, promise);
   try {
-    return await inflight;
+    return await promise;
   } catch (e) {
     return {
       error:
@@ -217,6 +238,6 @@ export async function fetchFxEmpireCalendar(options?: {
           : "Không lấy được lịch kinh tế.",
     };
   } finally {
-    inflight = null;
+    inflightMap.delete(cacheKey);
   }
 }

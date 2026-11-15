@@ -1,4 +1,5 @@
 import {
+  clampWeekOffset,
   fetchEconomicCalendar,
   filterCalendarEvents,
   type CalendarEvent,
@@ -119,13 +120,17 @@ export async function buildDeskCalendar(options?: {
   limit?: number;
   source?: "forexfactory" | "fxempire";
   bypassCache?: boolean;
+  weekOffset?: number;
 }): Promise<DeskCalendarResponse> {
-  const scope = options?.scope ?? "week";
-  const limit = options?.limit ?? 60;
+  const weekOffset = clampWeekOffset(options?.weekOffset ?? 0);
+  const scope: DeskCalendarScope =
+    weekOffset !== 0 ? "week" : (options?.scope ?? "week");
+  const limit = options?.limit ?? (weekOffset !== 0 ? 200 : 60);
   const preferredSource = options?.source ?? "forexfactory";
   const week = await fetchEconomicCalendar({
     preferredSource,
     bypassCache: options?.bypassCache,
+    weekOffset,
   });
   if ("error" in week) {
     throw new Error(week.error);
@@ -162,6 +167,7 @@ export async function buildDeskCalendar(options?: {
     from: week.from,
     to: week.to,
     highImpactCount,
+    weekOffset,
     cached: week.cached,
     fetchedAt: new Date().toISOString(),
     source: week.source,

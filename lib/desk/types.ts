@@ -84,6 +84,7 @@ export type DeskCalendarResponse = {
   from: string;
   to: string;
   highImpactCount: number;
+  weekOffset?: number;
   cached?: boolean;
   fetchedAt: string;
   /** fxempire | forexfactory (scrapling) | forexfactory-weekly */
