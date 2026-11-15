@@ -3,6 +3,9 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "bun:test";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
+import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
+import { I18nProvider } from "@/lib/i18n";
+import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { OverviewKpiBento } from "@/components/mt5/trading-overview/overview-kpi-bento";
 import { BentoStatCard } from "@/components/ui/bento-stat-card";
 import { ProgressMeter } from "@/components/ui/progress-meter";
@@ -13,6 +16,7 @@ import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-stri
 import { ConfigCard, ConfigStatusBanner } from "@/components/ui/config-card";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
+import { AreaChart } from "@/components/panelui/area-chart";
 
 describe("Trading UI Smoke Test", () => {
   it("renders all trading atoms cleanly", () => {
@@ -88,5 +92,59 @@ describe("Trading UI Smoke Test", () => {
     expect(() => {
       renderToString(<TelegramConfigPanel />);
     }).not.toThrow();
+  });
+
+  it("renders AccountSummaryCards without colored border highlights on Floating P/L and Margin Level", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <AccountSummaryCards
+          account={MOCK_DEMO_ACCOUNT}
+          history={MOCK_DEMO_HISTORY}
+          positions={MOCK_DEMO_POSITIONS}
+        />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain("Floating P/L");
+    expect(html).toContain("Margin Level");
+    expect(html).not.toContain("border-bull/40");
+    expect(html).not.toContain("border-bear/40");
+    expect(html).not.toContain("border-warn/40");
+  });
+
+  it("renders HistoryTradesTable workbench with locked scroll region and sticky table header", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <HistoryTradesTable history={MOCK_DEMO_HISTORY} account={MOCK_DEMO_ACCOUNT} />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain("Growth Curve");
+    expect(html).toContain("lg:grid-rows-[minmax(0,1fr)]");
+    expect(html).toContain('role="region"');
+    expect(html).toContain("sticky top-0");
+    expect(html).toContain("Wins");
+    expect(html).toContain("Losses");
+  });
+
+  it("renders AreaChart with explicit height without aspect-ratio lock", () => {
+    const html = renderToString(
+      <AreaChart
+        data={[
+          { label: "Start", equity: 10000 },
+          { label: "T1", equity: 10250 },
+        ]}
+        xDataKey="label"
+        yDomain={[9900, 10400]}
+        height={360}
+      >
+        <AreaChart.ReferenceLine y={10000} color="var(--muted-foreground)" />
+        <AreaChart.Area dataKey="equity" color="var(--bull)" />
+      </AreaChart>,
+    );
+
+    expect(html).toContain('data-slot="area-chart-plot"');
+    expect(html).toContain("height:360px");
+    expect(html).not.toContain("aspect-ratio");
   });
 });

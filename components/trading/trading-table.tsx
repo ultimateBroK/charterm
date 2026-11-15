@@ -37,6 +37,8 @@ export interface TradingTableProps<T> {
   defaultSort?: { field: string; direction: "asc" | "desc" };
   className?: string;
   containerClassName?: string;
+  stickyHeader?: boolean;
+  scrollLabel?: string;
 }
 
 export function TradingTable<T>({
@@ -50,6 +52,8 @@ export function TradingTable<T>({
   defaultSort,
   className,
   containerClassName,
+  stickyHeader = false,
+  scrollLabel,
 }: TradingTableProps<T>) {
   const [sortField, setSortField] = React.useState<string | null>(
     defaultSort?.field ?? null,
@@ -107,8 +111,13 @@ export function TradingTable<T>({
   return (
     <div
       data-slot="trading-table-container"
+      tabIndex={scrollLabel ? 0 : undefined}
+      role={scrollLabel ? "region" : undefined}
+      aria-label={scrollLabel}
       className={cn(
         "relative w-full overflow-auto scrollbar-thin",
+        stickyHeader &&
+          "overscroll-contain [scrollbar-gutter:stable] [&>[data-slot=table-container]]:overflow-visible",
         isTerminal ? "border border-border/30 bg-background" : "rounded-md border border-border/60 bg-card/60 backdrop-blur-md",
         containerClassName,
       )}
@@ -116,9 +125,10 @@ export function TradingTable<T>({
       <Table className={cn("w-full border-collapse", className)}>
         <TableHeader
           className={cn(
+            stickyHeader && "sticky top-0 z-10 backdrop-blur-md",
             isTerminal
-              ? "bg-muted/30 border-b border-border/40 [&_tr]:border-b-0"
-              : "bg-muted/50 border-b border-border/60",
+              ? cn("border-b border-border/40 [&_tr]:border-b-0", stickyHeader ? "bg-card/95" : "bg-muted/30")
+              : cn("border-b border-border/60", stickyHeader ? "bg-card/95" : "bg-muted/50"),
           )}
         >
           <TableRow className="hover:bg-transparent border-0">
