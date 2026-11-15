@@ -121,6 +121,7 @@ export const CandlestickChart = memo(function CandlestickChart({
 
   const containerRef = useRef<SVGSVGElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState(720);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -177,12 +178,32 @@ export const CandlestickChart = memo(function CandlestickChart({
   const xLabelEvery = Math.max(1, Math.ceil(n / (isCompactWidth ? 4 : 7)));
 
   const last = displayData.length ? displayData[displayData.length - 1] : null;
+  const activeBar =
+    hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < displayData.length
+      ? displayData[hoveredIdx]!
+      : last;
+
+  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const svg = containerRef.current;
+    if (!svg || displayData.length === 0) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const svgX = ((e.clientX - rect.left) / rect.width) * width;
+    if (svgX < pad.left || svgX > width - pad.right) {
+      setHoveredIdx(null);
+      return;
+    }
+    const idx = Math.max(0, Math.min(displayData.length - 1, Math.floor((svgX - pad.left) / slot)));
+    setHoveredIdx((prev) => (prev === idx ? prev : idx));
+  };
 
   const plot = (
     <>
       <svg
         ref={containerRef}
         viewBox={`0 0 ${width} ${height}`}
+        onMouseMove={handleSvgMouseMove}
+        onMouseLeave={() => setHoveredIdx(null)}
         className="h-auto w-full text-muted-foreground transition-all duration-300 animate-in fade-in-50 duration-500"
         role="img"
         aria-label={title ?? "Candlestick chart"}
@@ -348,6 +369,30 @@ export const CandlestickChart = memo(function CandlestickChart({
           })}
         </g>
 
+        {/* Hover crosshair */}
+        {hoveredIdx !== null && activeBar ? (
+          <g className="pointer-events-none">
+            <line
+              x1={pad.left + slot * hoveredIdx + slot / 2}
+              x2={pad.left + slot * hoveredIdx + slot / 2}
+              y1={pad.top}
+              y2={pad.top + innerH}
+              stroke="currentColor"
+              strokeOpacity={0.35}
+              strokeDasharray="3 3"
+            />
+            <line
+              x1={pad.left}
+              x2={width - pad.right}
+              y1={yScale(activeBar.close)}
+              y2={yScale(activeBar.close)}
+              stroke="currentColor"
+              strokeOpacity={0.25}
+              strokeDasharray="3 3"
+            />
+          </g>
+        ) : null}
+
         {/* X labels */}
         {displayData.map((d, i) => {
           if (i % xLabelEvery !== 0 && i !== displayData.length - 1) return null;
@@ -384,10 +429,11 @@ export const CandlestickChart = memo(function CandlestickChart({
             />
             {t.chart.down}
           </span>
-          {last ? (
-            <span className="tabular-nums opacity-60">
-              O {formatTick(last.open)} · H {formatTick(last.high)} · L{" "}
-              {formatTick(last.low)} · C {formatTick(last.close)}
+          {activeBar ? (
+            <span className="tabular-nums opacity-75">
+              {hoveredIdx !== null ? `${activeBar.t} · ` : ""}
+              O {formatTick(activeBar.open)} · H {formatTick(activeBar.high)} · L{" "}
+              {formatTick(activeBar.low)} · C {formatTick(activeBar.close)}
             </span>
           ) : (
             <span className="tabular-nums opacity-60">
