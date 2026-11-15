@@ -427,9 +427,9 @@ export function TradeJournalPage() {
   const tableColCount = 6 + (showSymbolColumn ? 1 : 0) + (hasAnyTagsInView ? 1 : 0);
 
   return (
-    <div className="w-full text-foreground space-y-2.5 min-w-0">
+    <div className="w-full text-foreground flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* Compact Journal Toolbar (<= 5 filter controls) */}
-      <div className="border border-border/70 bg-card rounded-xl p-1.5 space-y-1.5">
+      <div className="shrink-0 border border-border/70 bg-card rounded-xl p-1.5 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Control 1: Category Segmented Pills */}
           <div className="flex items-center gap-0.5 bg-muted/40 border border-border/40 rounded-lg p-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -788,7 +788,7 @@ export function TradeJournalPage() {
       {/* Main Surface Content */}
       {viewMode === "calendar" && calendarData ? (
         /* 4-State Day Calendar View (§6.7) */
-        <div className="border border-border/70 bg-card rounded-xl p-3 space-y-3">
+        <div className="border border-border/70 bg-card rounded-xl p-3 space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <Button
@@ -934,7 +934,7 @@ export function TradeJournalPage() {
         </div>
       ) : viewMode === "cards" ? (
         /* MOBILE COMPACT 2-LINE CARDS (< 768px) */
-        <div className="space-y-2">
+        <div className="space-y-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           {dayGroups.map((group) => (
             <div key={group.dateKey} className="space-y-1.5">
               <div className="sticky top-0 z-10 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/90 backdrop-blur-sm border border-border/50 text-[11px] font-mono">
@@ -1018,8 +1018,8 @@ export function TradeJournalPage() {
         </div>
       ) : (
         /* DESKTOP GROUPED TABLE VIEW (>= 768px) — zero data-trade-card */
-        <div className="border border-border/70 bg-card rounded-xl overflow-hidden">
-          <div className="max-h-[calc(100vh-220px)] overflow-auto">
+        <div className="border border-border/70 bg-card rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
+          <div className="flex-1 min-h-0 max-h-[calc(100vh-220px)] lg:max-h-none overflow-auto scrollbar-thin">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="sticky top-0 z-20 bg-card border-b border-border/70 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                 <tr>

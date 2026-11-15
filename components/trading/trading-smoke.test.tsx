@@ -16,6 +16,7 @@ import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-stri
 import { ConfigCard, ConfigStatusBanner } from "@/components/ui/config-card";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
+import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import { AreaChart } from "@/components/panelui/area-chart";
 
 describe("Trading UI Smoke Test", () => {
@@ -140,11 +141,38 @@ describe("Trading UI Smoke Test", () => {
       >
         <AreaChart.ReferenceLine y={10000} color="var(--muted-foreground)" />
         <AreaChart.Area dataKey="equity" color="var(--bull)" />
+        <AreaChart.Tooltip />
       </AreaChart>,
     );
 
     expect(html).toContain('data-slot="area-chart-plot"');
     expect(html).toContain("height:360px");
     expect(html).not.toContain("aspect-ratio");
+  });
+
+  it("renders TradingOverviewCard with viewport-locked lens bar and OpenPositionsTable with sticky header", () => {
+    const overviewHtml = renderToString(
+      <I18nProvider locale="en">
+        <TradingOverviewCard
+          account={MOCK_DEMO_ACCOUNT}
+          history={MOCK_DEMO_HISTORY}
+          positions={MOCK_DEMO_POSITIONS}
+          className="lg:flex-1 lg:min-h-0"
+        />
+      </I18nProvider>,
+    );
+
+    expect(overviewHtml).toContain("Summary");
+    expect(overviewHtml).toContain("P&amp;L Charts");
+    expect(overviewHtml).toContain("Performance");
+    expect(overviewHtml).toContain("Radars");
+    expect(overviewHtml).toContain("Weekly Trade Distribution");
+
+    const posHtml = renderToString(
+      <I18nProvider locale="en">
+        <OpenPositionsTable positions={MOCK_DEMO_POSITIONS} className="lg:flex-1 lg:min-h-0" />
+      </I18nProvider>,
+    );
+    expect(posHtml).toContain("sticky top-0");
   });
 });

@@ -96,8 +96,8 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const verdict = report?.topVerdict;
 
   return (
-    <div data-testid="playbook-page" className="flex-1 min-h-0 w-full overflow-y-auto p-2 sm:p-3 space-y-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2.5">
+    <div data-testid="playbook-page" className="flex flex-col flex-1 min-h-0 w-full lg:overflow-hidden p-2 sm:p-2.5 gap-2.5">
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
             <BookOpenCheckIcon className="size-4" aria-hidden="true" />
@@ -167,6 +167,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         </div>
       </header>
 
+      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin space-y-2.5 pr-0.5">
       {loading && !report ? (
         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
           {isVi ? "Đang đọc nến và chấm điểm..." : "Reading bars and scoring the setup..."}
@@ -232,6 +233,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           {tab !== "scorecard" && tab !== "sizing" && tab !== "audit" ? <PlaybookFunnelView report={report} isVi={isVi} /> : null}
         </div>
       ) : null}
+      </div>
     </div>
   );
 }
