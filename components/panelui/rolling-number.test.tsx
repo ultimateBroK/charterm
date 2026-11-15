@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "bun:test";
-import { NumberFlow, RollingNumber } from "./rolling-number";
+import { DurationFlow, NumberFlow, RollingNumber, TimeFlow } from "./rolling-number";
 
 describe("RollingNumber / NumberFlow", () => {
   it("renders accessible sr-only label and rolling digit columns", () => {
@@ -47,5 +47,37 @@ describe("RollingNumber / NumberFlow", () => {
 
     expect(html).toContain("0.00");
     expect(html).not.toContain("-0.00");
+  });
+});
+
+describe("TimeFlow & DurationFlow", () => {
+  it("renders HH:MM:SS with rolling digit columns and accessible text", () => {
+    const html = renderToString(<TimeFlow time="09:05:42" />);
+
+    expect(html).toContain("09:05:42");
+    expect(html).toContain("number-flow-column");
+    expect(html).toContain("translateY(-90%)");
+    expect(html).toContain("translateY(-40%)");
+  });
+
+  it("renders fallback cleanly when TimeFlow receives placeholder or null", () => {
+    const html = renderToString(<TimeFlow time="--:--:--" />);
+    const nullHtml = renderToString(<TimeFlow time={null} fallback="--:--" />);
+
+    expect(html).toContain("--:--:--");
+    expect(nullHtml).toContain("--:--");
+  });
+
+  it("renders DurationFlow in English and Vietnamese units", () => {
+    const enHtml = renderToString(<DurationFlow totalMinutes={263} locale="en" />);
+    const viHtml = renderToString(<DurationFlow totalMinutes={45} locale="vi" />);
+    const exactHoursHtml = renderToString(<DurationFlow totalMinutes={120} locale="en" />);
+
+    expect(enHtml).toContain("<span>h</span>");
+    expect(enHtml).toContain("<span class=\"sr-only\">4h 23m</span>");
+    expect(enHtml).toContain("number-flow-column");
+    expect(viHtml).toContain("<span class=\"sr-only\">45p</span>");
+    expect(exactHoursHtml).toContain("<span class=\"sr-only\">2h</span>");
+    expect(exactHoursHtml).not.toContain("<span>m</span>");
   });
 });
