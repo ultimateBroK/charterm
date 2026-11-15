@@ -10,6 +10,7 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
+import { DurationFlow, NumberFlow, TimeFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk/types";
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
@@ -157,7 +158,7 @@ export function MacroPulseBar({
             <div className="flex items-baseline gap-1.5 shrink-0">
               <div className="flex items-baseline gap-1">
                 <span className="font-sans text-[13px] md:text-xl font-semibold tracking-tight tabular-nums text-foreground">
-                  {clock.utc7}
+                  <TimeFlow time={clock.utc7} duration={280} />
                 </span>
                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                   {LABEL_UTC7}
@@ -166,7 +167,7 @@ export function MacroPulseBar({
               <span className="hidden xl:inline text-border/70">·</span>
               <div className="hidden xl:flex items-baseline gap-1">
                 <span className="font-sans text-[13px] font-medium tabular-nums text-muted-foreground">
-                  {clock.utc}
+                  <TimeFlow time={clock.utc} duration={280} />
                 </span>
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground/75">
                   {LABEL_UTC}
@@ -256,8 +257,13 @@ export function MacroPulseBar({
                   {hazardState.event.currency}
                 </span>{" "}
                 {hazardState.event.title} ·{" "}
-                <span className="font-mono tabular-nums">
-                  {isVi ? "còn" : "in"} {formatDuration(hazardState.deltaMin)}
+                <span className="font-mono tabular-nums inline-flex items-baseline gap-1">
+                  <span>{isVi ? "còn" : "in"}</span>
+                  <DurationFlow
+                    totalMinutes={hazardState.deltaMin}
+                    locale={isVi ? "vi" : "en"}
+                    className="font-mono"
+                  />
                 </span>
               </span>
             ) : hazardState.kind === "none" ? (
@@ -271,8 +277,10 @@ export function MacroPulseBar({
             )}
           </Link>
 
-          <span className="md:hidden shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
-            Tier-1: {highTodayCount} {isVi ? "hôm nay" : "today"}
+          <span className="md:hidden shrink-0 inline-flex items-baseline gap-1 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
+            <span>Tier-1:</span>
+            <NumberFlow value={highTodayCount} className="font-mono" />
+            <span>{isVi ? "hôm nay" : "today"}</span>
           </span>
 
           <div className="hidden md:flex items-center gap-1.5 shrink-0">

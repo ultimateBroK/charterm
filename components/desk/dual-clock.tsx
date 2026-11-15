@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { TimeFlow } from "@/components/ui/number-flow";
 import {
   formatDateTimePair,
   formatTimePair,
@@ -117,6 +118,9 @@ export function DualClock({
 
   if (variant === "topbar") {
     const pair = formatDateTimePair(now);
+    const timePair = formatTimePair(now);
+    const dateOnlyUtc = pair.utc.replace(/,?\s*\d{2}:\d{2}:\d{2}/, "");
+    const dateOnlyUtc7 = pair.utc7.replace(/,?\s*\d{2}:\d{2}:\d{2}/, "");
     return (
       <span
         className={cn(
@@ -125,14 +129,18 @@ export function DualClock({
         )}
         title={`${pair.utc} ${LABEL_UTC} · ${pair.utc7} ${LABEL_UTC7}`}
       >
-        <span>
-          <span className="text-foreground/80">{pair.utc}</span>
-          <span className="ml-1 text-muted-foreground">{LABEL_UTC}</span>
+        <span className="inline-flex items-baseline gap-1">
+          <span className="text-foreground/80">
+            {dateOnlyUtc}, <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
+          </span>
+          <span className="text-muted-foreground">{LABEL_UTC}</span>
         </span>
         <span className="text-muted-foreground/40">·</span>
-        <span>
-          <span className="text-primary">{pair.utc7}</span>
-          <span className="ml-1 text-muted-foreground">{LABEL_UTC7}</span>
+        <span className="inline-flex items-baseline gap-1">
+          <span className="text-primary">
+            {dateOnlyUtc7}, <TimeFlow time={timePair.utc7} duration={280} className="font-mono" />
+          </span>
+          <span className="text-muted-foreground">{LABEL_UTC7}</span>
         </span>
       </span>
     );
@@ -143,13 +151,13 @@ export function DualClock({
     return (
       <span
         className={cn(
-          "font-mono text-[11px] tabular-nums text-muted-foreground",
+          "inline-flex items-baseline gap-1 font-mono text-[11px] tabular-nums text-muted-foreground",
           className,
         )}
       >
-        {pair.utc} {LABEL_UTC}
-        <span className="mx-1 opacity-40">·</span>
-        {pair.utc7} {LABEL_UTC7}
+        <TimeFlow time={pair.utc} duration={280} className="font-mono" /> {LABEL_UTC}
+        <span className="mx-0.5 opacity-40">·</span>
+        <TimeFlow time={pair.utc7} duration={280} className="font-mono" /> {LABEL_UTC7}
       </span>
     );
   }
@@ -175,7 +183,7 @@ export function DualClock({
           <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc}</span>
         </div>
         <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
-          {timePair.utc}
+          <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
         </p>
       </div>
       <div className="min-w-0 text-right">
@@ -186,7 +194,7 @@ export function DualClock({
           </p>
         </div>
         <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-primary/95 leading-tight">
-          {timePair.utc7}
+          <TimeFlow time={timePair.utc7} duration={280} className="font-mono" />
         </p>
       </div>
     </div>

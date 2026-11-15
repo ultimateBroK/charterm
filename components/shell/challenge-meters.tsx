@@ -21,6 +21,7 @@ import {
   GaugeValue,
 } from "@/components/gauge";
 import { Button } from "@/components/panelui/button";
+import { DurationFlow, NumberFlow } from "@/components/ui/number-flow";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -74,15 +75,19 @@ export function ChallengeMeters({
     return () => clearInterval(timer);
   }, []);
 
-  const liveCountdown = useMemo(() => {
-    if (!risk?.resetInfo?.nextResetTime) return risk?.resetInfo?.countdownFormatted || "";
+  const liveResetMinutes = useMemo(() => {
+    if (!risk?.resetInfo?.nextResetTime) return null;
     const nextMs = new Date(risk.resetInfo.nextResetTime).getTime();
-    const diffMs = Math.max(0, nextMs - Date.now());
-    const totalMinutes = Math.floor(diffMs / 60000);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
+    if (Number.isNaN(nextMs)) return null;
+    return Math.max(0, Math.floor((nextMs - Date.now()) / 60000));
+  }, [risk?.resetInfo?.nextResetTime, resetTicker]);
+
+  const liveCountdown = useMemo(() => {
+    if (liveResetMinutes == null) return risk?.resetInfo?.countdownFormatted || "";
+    const hours = Math.floor(liveResetMinutes / 60);
+    const minutes = liveResetMinutes % 60;
     return `${hours}h ${minutes}m`;
-  }, [risk?.resetInfo?.nextResetTime, risk?.resetInfo?.countdownFormatted, resetTicker]);
+  }, [liveResetMinutes, risk?.resetInfo?.countdownFormatted]);
   if (!risk) return null;
 
   // Engine đã tính sẵn progress/buffer — widget chỉ hiển thị, không tự tính lại
@@ -113,12 +118,17 @@ export function ChallengeMeters({
         ? "var(--warn)"
         : "var(--bear)";
 
-  const fmtMoney = (n: number) => {
+  const moneyFormat = (n: number): Intl.NumberFormatOptions => {
     const val = Math.abs(n);
-    return `$${val.toLocaleString(undefined, {
+    return {
       minimumFractionDigits: val % 1 === 0 ? 0 : 2,
       maximumFractionDigits: 2,
-    })}`;
+    };
+  };
+
+  const fmtMoney = (n: number) => {
+    const val = Math.abs(n);
+    return `$${val.toLocaleString(undefined, moneyFormat(val))}`;
   };
 
   const isNearDailyStop =
@@ -348,9 +358,12 @@ export function ChallengeMeters({
                     risk.profitTarget.currentProfit < 0 ? "text-bear" : "text-bull"
                   )}
                 >
-                  {risk.profitTarget.currentProfit >= 0
-                    ? `+${fmtMoney(risk.profitTarget.currentProfit)}`
-                    : `-${fmtMoney(risk.profitTarget.currentProfit)}`}
+                  <NumberFlow
+                    value={Math.abs(risk.profitTarget.currentProfit)}
+                    prefix={risk.profitTarget.currentProfit < 0 ? "-$" : "+$"}
+                    format={moneyFormat(risk.profitTarget.currentProfit)}
+                    className="font-mono"
+                  />
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 min-w-0 text-right border-l border-border/30 pl-2">
@@ -363,9 +376,16 @@ export function ChallengeMeters({
                     isFunded ? "text-emerald-400 font-semibold" : "text-foreground"
                   )}
                 >
-                  {isFunded
-                    ? (isVi ? "Tài khoản thật" : "Live Account")
-                    : fmtMoney(risk.profitTarget.remainingAmount)}
+                  {isFunded ? (
+                    isVi ? "Tài khoản thật" : "Live Account"
+                  ) : (
+                    <NumberFlow
+                      value={Math.abs(risk.profitTarget.remainingAmount)}
+                      prefix="$"
+                      format={moneyFormat(risk.profitTarget.remainingAmount)}
+                      className="font-mono"
+                    />
+                  )}
                 </span>
               </div>
             </div>
@@ -406,7 +426,12 @@ export function ChallengeMeters({
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
                 <span className="text-muted-foreground text-[10px]">{isVi ? "Đệm:" : "Buffer:"}</span>
                 <span className="font-bold text-foreground tabular-nums text-xs">
-                  {fmtMoney(risk.daily.bufferRemaining)}
+                  <NumberFlow
+                    value={Math.abs(risk.daily.bufferRemaining)}
+                    prefix="$"
+                    format={moneyFormat(risk.daily.bufferRemaining)}
+                    className="font-mono"
+                  />
                 </span>
               </div>
 
@@ -420,7 +445,15 @@ export function ChallengeMeters({
                   {isVi ? "Reset sau" : "Reset in"}
                 </span>
                 <span className="text-amber-400 font-bold tabular-nums text-[9.5px]">
-                  {liveCountdown || "--"}
+                  {liveResetMinutes != null ? (
+                    <DurationFlow
+                      totalMinutes={liveResetMinutes}
+                      showZeroMinutes
+                      className="font-mono"
+                    />
+                  ) : (
+                    liveCountdown || "--"
+                  )}
                 </span>
               </div>
 
@@ -499,7 +532,12 @@ export function ChallengeMeters({
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
                 <span className="text-muted-foreground text-[10px]">{isVi ? "Đệm:" : "Buffer:"}</span>
                 <span className="font-bold text-foreground tabular-nums text-xs">
-                  {fmtMoney(risk.maxDrawdown.bufferRemaining)}
+                  <NumberFlow
+                    value={Math.abs(risk.maxDrawdown.bufferRemaining)}
+                    prefix="$"
+                    format={moneyFormat(risk.maxDrawdown.bufferRemaining)}
+                    className="font-mono"
+                  />
                 </span>
               </div>
               <div className="text-[10px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1 border-t border-border/30">
@@ -526,9 +564,15 @@ export function ChallengeMeters({
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-foreground font-bold tabular-nums whitespace-nowrap">
-                {risk.accountAgeDays > 0
-                  ? (isVi ? `${risk.accountAgeDays} ngày` : `${risk.accountAgeDays} ${risk.accountAgeDays === 1 ? "day" : "days"}`)
-                  : (isVi ? "Chưa vào lệnh" : "No trades")}
+                {risk.accountAgeDays > 0 ? (
+                  <NumberFlow
+                    value={risk.accountAgeDays}
+                    suffix={isVi ? " ngày" : risk.accountAgeDays === 1 ? " day" : " days"}
+                    className="font-mono"
+                  />
+                ) : (
+                  isVi ? "Chưa vào lệnh" : "No trades"
+                )}
               </span>
               {risk.firstTradeDate && (
                 <span className="text-[9.5px] text-muted-foreground font-normal whitespace-nowrap">

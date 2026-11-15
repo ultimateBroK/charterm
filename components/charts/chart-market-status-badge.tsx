@@ -15,6 +15,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { DurationFlow } from "@/components/ui/number-flow";
 import { Switch } from "@/components/ui/switch";
 import {
   Popover,
@@ -171,7 +172,30 @@ export function ChartMarketStatusBadge({
           {status.countdown ? (
             <div className="text-[11px] font-mono font-bold text-primary flex items-center gap-1">
               <ClockIcon className="size-3 shrink-0" />
-              <span>{isVi ? status.countdown.formattedVi : status.countdown.formattedEn}</span>
+              {(() => {
+                const mins = Math.max(
+                  0,
+                  Math.round((status.countdown.targetTimestampSec * 1000 - nowTs) / 60_000),
+                );
+                const prefix =
+                  status.countdown.type === "reopen"
+                    ? isVi
+                      ? "Mở lại sau "
+                      : "Reopens in "
+                    : isVi
+                      ? "Đóng sau "
+                      : "Closes in ";
+                return mins < 24 * 60 ? (
+                  <DurationFlow
+                    totalMinutes={mins}
+                    locale={isVi ? "vi" : "en"}
+                    prefix={prefix}
+                    className="font-mono"
+                  />
+                ) : (
+                  <span>{isVi ? status.countdown.formattedVi : status.countdown.formattedEn}</span>
+                );
+              })()}
               <span className="text-[10px] text-muted-foreground font-normal ml-auto">
                 {status.countdown.timeVN}
               </span>

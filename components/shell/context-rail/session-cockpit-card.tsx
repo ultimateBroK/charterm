@@ -13,6 +13,7 @@ import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { DurationFlow, TimeFlow } from "@/components/ui/number-flow";
 import type { DeskSessionResponse } from "@/lib/desk";
 import {
   FOREX_SESSIONS,
@@ -92,7 +93,7 @@ export function SessionCockpitCard({
       minute: "2-digit",
       hour12: false,
     }).format(now);
-    return `UTC ${utc} · VN ${vn}`;
+    return { utc, vn };
   }, [now]);
 
   // Check which of the 4 classic sessions are active
@@ -157,6 +158,7 @@ export function SessionCockpitCard({
       label: closestKz.label,
       vnTime,
       timeStr,
+      minWait,
     };
   }, [now, isClosed, activeKillzones, isVi]);
 
@@ -204,8 +206,11 @@ export function SessionCockpitCard({
 
       {/* Synchronized Clock & Market State Row */}
       <div className="flex items-center justify-between text-[10.5px] font-mono px-0.5">
-        <span className="text-muted-foreground/90 whitespace-nowrap tracking-tight">
-          {clockPair}
+        <span className="text-muted-foreground/90 whitespace-nowrap tracking-tight inline-flex items-baseline gap-1">
+          <span>UTC</span>
+          <TimeFlow time={clockPair.utc} duration={300} className="font-mono" />
+          <span>· VN</span>
+          <TimeFlow time={clockPair.vn} duration={300} className="font-mono" />
         </span>
         {isClosed ? (
           <span className="text-warn font-semibold whitespace-nowrap">
@@ -285,16 +290,24 @@ export function SessionCockpitCard({
                     </span>
                   ) : nextKz ? (
                     <span
-                      className="font-mono text-foreground font-medium truncate max-w-[140px] text-right"
+                      className="font-mono text-foreground font-medium truncate max-w-[155px] text-right inline-flex items-baseline gap-1"
                       title={
                         isVi
                           ? `Chờ ${nextKz.label} (${nextKz.vnTime} VN)`
                           : `Waiting ${nextKz.label} (${nextKz.vnTime} VN)`
                       }
                     >
-                      {isVi
-                        ? `Chờ ${nextKz.label} (${nextKz.timeStr})`
-                        : `Waiting ${nextKz.label} (${nextKz.timeStr})`}
+                      <span className="truncate">
+                        {isVi ? `Chờ ${nextKz.label}` : `Waiting ${nextKz.label}`}
+                      </span>
+                      <span className="shrink-0 inline-flex items-baseline">
+                        (<DurationFlow
+                          totalMinutes={nextKz.minWait}
+                          locale={isVi ? "vi" : "en"}
+                          spaced={false}
+                          className="font-mono"
+                        />)
+                      </span>
                     </span>
                   ) : (
                     <span className="font-mono text-muted-foreground whitespace-nowrap">

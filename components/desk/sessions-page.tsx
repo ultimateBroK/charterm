@@ -6,6 +6,7 @@ import { CalendarDaysIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react
 
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
+import { DurationFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
 import {
   Dialog,
@@ -258,6 +259,7 @@ export function SessionsPage({
       return {
         isActive: false,
         pct: 0,
+        mins: null as number | null,
         label: "LDN–NY Overlap",
       };
     }
@@ -265,6 +267,7 @@ export function SessionsPage({
       return {
         isActive: false,
         pct: 0,
+        mins: null as number | null,
         label: isVi ? "Nghỉ cuối tuần" : "Weekend Closed",
       };
     }
@@ -280,6 +283,7 @@ export function SessionsPage({
       return {
         isActive: true,
         pct,
+        mins: rem,
         label: isVi
           ? `Overlap · Còn ${formatDuration(rem)}`
           : `Overlap · ${formatDuration(rem)} left`,
@@ -296,6 +300,7 @@ export function SessionsPage({
     return {
       isActive: false,
       pct,
+      mins: minsLeft,
       label: isVi
         ? `LDN–NY sau ${formatDuration(minsLeft)}`
         : `LDN–NY in ${formatDuration(minsLeft)}`,
@@ -496,7 +501,7 @@ export function SessionsPage({
                     railSummary.sessionActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  {formatDuration(railSummary.sessionMins)}
+                  <DurationFlow totalMinutes={railSummary.sessionMins} />
                 </span>
               </div>
 
@@ -516,7 +521,7 @@ export function SessionsPage({
                     railSummary.sbInfo?.active ? "text-primary" : "text-info",
                   )}
                 >
-                  {railSummary.sbInfo ? formatDuration(railSummary.sbInfo.mins) : "—"}
+                  {railSummary.sbInfo ? <DurationFlow totalMinutes={railSummary.sbInfo.mins} /> : "—"}
                 </span>
               </div>
 
@@ -541,7 +546,7 @@ export function SessionsPage({
                     railSummary.activeKz ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  {railSummary.nextKz ? formatDuration(railSummary.kzMins) : "—"}
+                  {railSummary.nextKz ? <DurationFlow totalMinutes={railSummary.kzMins} /> : "—"}
                 </span>
               </div>
             </div>
@@ -558,11 +563,26 @@ export function SessionsPage({
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={cn(
-                    "font-mono text-[11px] font-semibold tabular-nums shrink-0",
+                    "font-mono text-[11px] font-semibold tabular-nums shrink-0 inline-flex items-baseline gap-1",
                     overlapStatus.isActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  {overlapStatus.label}
+                  {overlapStatus.mins != null ? (
+                    overlapStatus.isActive ? (
+                      <>
+                        <span>{isVi ? "Overlap · Còn" : "Overlap ·"}</span>
+                        <DurationFlow totalMinutes={overlapStatus.mins} className="font-mono" />
+                        {!isVi && <span>left</span>}
+                      </>
+                    ) : (
+                      <>
+                        <span>{isVi ? "LDN–NY sau" : "LDN–NY in"}</span>
+                        <DurationFlow totalMinutes={overlapStatus.mins} className="font-mono" />
+                      </>
+                    )
+                  ) : (
+                    overlapStatus.label
+                  )}
                 </span>
                 <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                   13:00–16:00 UTC

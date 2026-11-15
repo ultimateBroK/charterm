@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { NumberFlow } from "@/components/ui/number-flow";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import { calculatePipDifference } from "@/lib/forex/instruments";
@@ -35,9 +36,16 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
         </span>
         <div className="flex items-baseline gap-1.5 shrink-0">
           <strong className="font-mono text-[13px] font-bold tabular-nums text-foreground">
-            {data.lossesCount === 0 && data.winsCount > 0
-              ? "Max"
-              : `${(data.avgRealizedRR ?? 0).toFixed(2)}R`}
+            {data.lossesCount === 0 && data.winsCount > 0 ? (
+              "Max"
+            ) : (
+              <NumberFlow
+                value={data.avgRealizedRR ?? 0}
+                format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                suffix="R"
+                className="font-mono"
+              />
+            )}
           </strong>
           <span className="text-[11px] text-muted-foreground font-mono">
             target {data.targetRR || 2}:1
@@ -51,7 +59,12 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
         </span>
         <div className="flex items-baseline gap-1.5 shrink-0">
           <strong className="font-mono text-[13px] font-bold tabular-nums text-foreground">
-            {(data.winRatePercent ?? 0).toFixed(1)}%
+            <NumberFlow
+              value={data.winRatePercent ?? 0}
+              format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+              suffix="%"
+              className="font-mono"
+            />
           </strong>
           <span className="text-[11px] text-muted-foreground font-mono">
             {data.winsCount}W / {data.lossesCount}L
@@ -70,7 +83,11 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
               (data.profitFactor ?? 0) >= 1 ? "text-bull" : "text-bear"
             )}
           >
-            {(data.profitFactor ?? 0).toFixed(2)}
+            <NumberFlow
+              value={data.profitFactor ?? 0}
+              format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              className="font-mono"
+            />
           </strong>
           <span className="text-[11px] text-muted-foreground font-mono">
             avg win ${avgWin.toFixed(1)}
@@ -89,8 +106,12 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
               totalPips >= 0 ? "text-bull" : "text-bear"
             )}
           >
-            {totalPips > 0 ? "+" : ""}
-            {totalPips.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            <NumberFlow
+              value={totalPips}
+              prefix={totalPips > 0 ? "+" : ""}
+              format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+              className="font-mono"
+            />
           </strong>
           <span className="text-[11px] text-muted-foreground font-mono">pips</span>
         </div>

@@ -17,6 +17,7 @@ import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SettingsSheet } from "@/components/layout/settings-sheet";
 import { Button } from "@/components/panelui/button";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
@@ -382,7 +383,16 @@ export function CommandBar({
               {upcomingHighImpact.event.title}
             </span>
             <span className="tabular-nums font-bold text-amber-900 dark:text-amber-200">
-              {upcomingHighImpact.diffMin > 0 ? `-${upcomingHighImpact.diffMin}m` : "LIVE"}
+              {upcomingHighImpact.diffMin > 0 ? (
+                <NumberFlow
+                  value={upcomingHighImpact.diffMin}
+                  prefix="-"
+                  suffix="m"
+                  className="font-mono"
+                />
+              ) : (
+                "LIVE"
+              )}
             </span>
           </div>
         )}

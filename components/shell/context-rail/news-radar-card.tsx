@@ -14,6 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { DurationFlow, NumberFlow } from "@/components/ui/number-flow";
 import type { DeskCalendarEvent } from "@/lib/desk";
 import type { ImpactLevel } from "@/components/desk/calendar-timeline";
 
@@ -129,8 +130,9 @@ export function NewsRadarCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
-            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">
-              {isVi ? `${redCount} ĐỎ` : `${redCount} RED`}
+            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap inline-flex items-baseline gap-0.5">
+              <NumberFlow value={redCount} className="font-mono" />
+              <span>{isVi ? "ĐỎ" : "RED"}</span>
             </span>
           )}
           <Button
@@ -185,6 +187,9 @@ export function NewsRadarCard({
               {events.map((ev, idx) => {
                 const isHigh = ev.impact === "high";
                 const isLockout = isHighImpactLockout(ev);
+                const diffMins = Math.round(
+                  (new Date(ev.at).getTime() - now.getTime()) / 60000,
+                );
                 const countdown = getCountdownText(ev.at);
                 const timeOnly = new Intl.DateTimeFormat("en-GB", {
                   timeZone: "Asia/Ho_Chi_Minh",
@@ -260,13 +265,22 @@ export function NewsRadarCard({
                           countdown === "đang ra tin" ||
                             countdown === "releasing now"
                             ? "text-rose-400 font-bold animate-pulse"
-                            : countdown.includes("sau") ||
-                                countdown.startsWith("in ")
+                            : diffMins > 0
                               ? "text-primary"
                               : "text-muted-foreground/70",
                         )}
                       >
-                        {countdown}
+                        {diffMins > 0 ? (
+                          <DurationFlow
+                            totalMinutes={diffMins}
+                            locale={isVi ? "vi" : "en"}
+                            spaced={false}
+                            prefix={isVi ? "sau " : "in "}
+                            className="font-mono"
+                          />
+                        ) : (
+                          countdown
+                        )}
                       </span>
                     </div>
                   </div>

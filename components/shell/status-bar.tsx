@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { NumberFlow, TimeFlow } from "@/components/ui/number-flow";
 
 type StatusBarProps = {
   riskPerTrade?: string;
@@ -26,14 +26,14 @@ export function StatusBar({
   const displayRiskPerTrade = riskPerTrade ?? (isVi ? "0,5% / lệnh" : "0.5% / trade");
   const displayMaxDailyRisk = maxDailyRisk ?? (isVi ? "Max 2,0R" : "Max 2.0R");
   const { isConnected, pingMs } = useMt5Connection();
-  const [timeStr, setTimeStr] = useState<string>("");
+  const [clocks, setClocks] = useState<{ utc: string; h7: string } | null>(null);
 
   useEffect(() => {
     function updateClock() {
       const now = new Date();
       const utc = now.toISOString().slice(11, 19);
       const h7 = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(11, 19);
-      setTimeStr(`UTC ${utc} · VN ${h7}`);
+      setClocks({ utc, h7 });
     }
     updateClock();
     const interval = setInterval(updateClock, 1000);
@@ -96,12 +96,16 @@ export function StatusBar({
 
       {/* Right side stats: Server clock & Version */}
       <div className="ml-auto flex items-center gap-3">
-        {timeStr && (
+        {clocks && (
           <span
-            className="font-sans tabular-nums text-foreground hidden sm:inline"
+            className="font-sans tabular-nums text-foreground hidden sm:inline-flex items-baseline gap-1"
             aria-live="off"
           >
-            {timeStr}
+            <span>UTC</span>
+            <TimeFlow time={clocks.utc} duration={280} />
+            <span className="text-muted-foreground">·</span>
+            <span>VN</span>
+            <TimeFlow time={clocks.h7} duration={280} />
           </span>
         )}
         <span className="w-px h-3 bg-border/50 hidden sm:inline" />
