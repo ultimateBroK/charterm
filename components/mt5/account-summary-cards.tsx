@@ -120,7 +120,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
         </Kpi.Footer>
       </Kpi>
 
-      <Kpi surface className={cn(shell, isProfitable ? "border-bull/40" : "border-bear/40")}>
+      <Kpi surface className={shell}>
         <Kpi.Header>
           <Kpi.Icon tone={isProfitable ? "good" : "bad"} className="size-6 rounded-md">
             <TrendingUpIcon className={cn(!isProfitable && "rotate-180")} />
@@ -177,7 +177,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
         <Kpi.Progress value={freeMarginPercent} color="info" />
       </Kpi>
 
-      <Kpi surface className={cn(shell, isMarginSafe && "border-bull/40", isMarginWarning && "border-warn/40", isMarginDanger && "border-bear/40")}>
+      <Kpi surface className={shell}>
         <Kpi.Header>
           <Kpi.Icon tone={marginTone} className="size-6 rounded-md">
             {isMarginSafe ? <ShieldCheckIcon /> : <AlertTriangleIcon />}

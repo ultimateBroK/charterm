@@ -12,7 +12,7 @@ import {
   ChevronDownIcon,
   CheckIcon,
 } from "lucide-react";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { RiskGuardSummaryBar } from "@/components/mt5/risk-guard-summary-bar";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
@@ -60,6 +60,7 @@ export function Mt5Dashboard() {
   const { t, locale } = useI18n();
   const m = t.mt5Monitor;
   const location = useLocation();
+  const navigate = useNavigate();
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const shared = useOptionalPortfolioMt5Data();
 
@@ -81,13 +82,27 @@ export function Mt5Dashboard() {
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => parseSubtab(searchParams));
 
-  // Sync subtab when URL query changes (e.g. clicking Rules on AccountSpine)
+  // Sync subtab when URL query changes (e.g. clicking Rules on AccountSpine or back/forward)
   useEffect(() => {
-    const sub = searchParams.get("subtab");
-    if (sub) {
-      setActiveTab(parseSubtab(searchParams));
-    }
+    setActiveTab(parseSubtab(searchParams));
   }, [searchParams]);
+
+  const handleSelectTab = useCallback(
+    (tabId: DashboardTab) => {
+      setActiveTab(tabId);
+      navigate({
+        to: (location.pathname || "/portfolio") as any,
+        search: ((prev: Record<string, unknown>) => {
+          const next = { ...prev };
+          if (tabId === "overview") delete next.subtab;
+          else next.subtab = tabId;
+          return next;
+        }) as any,
+        replace: true,
+      });
+    },
+    [location.pathname, navigate],
+  );
 
   const loadLocalMt5Data = useCallback(async (silent = false) => {
     if (!silent) setLocalLoading(true);
@@ -207,9 +222,15 @@ export function Mt5Dashboard() {
   ];
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div
+      className={
+        activeTab === "history"
+          ? "flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+          : "space-y-2.5 min-w-0"
+      }
+    >
       {/* Quiet hairline toolbar with unified Live/Interval pill */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border min-w-0">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border min-w-0 shrink-0">
         <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {toolbarItems.map((tab) => {
             const Icon = tab.icon;
@@ -219,7 +240,7 @@ export function Mt5Dashboard() {
                 key={tab.id}
                 variant="outline"
                 size="sm"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 className={cn(
                   "h-8 gap-1.5 px-2.5 rounded-lg text-xs font-medium select-none shrink-0",
                   isActive
@@ -326,14 +347,14 @@ export function Mt5Dashboard() {
             account={account}
             history={history}
             positions={positions}
-            onNavigateToRules={() => setActiveTab("rules")}
+            onNavigateToRules={() => handleSelectTab("rules")}
           />
           <TradingOverviewCard
             account={account}
             positions={positions}
             history={history}
             source={source}
-            onNavigateTab={setActiveTab}
+            onNavigateTab={handleSelectTab}
           />
           {/* Live open positions only shown on Overview when an active position exists */}
           {positions.length > 0 && (

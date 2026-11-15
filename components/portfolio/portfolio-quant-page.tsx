@@ -31,13 +31,22 @@ function PortfolioContent() {
     if (tabParam === "backtest" || tabParam === "quant" || tabParam === "journal") return "journal";
     return "mt5";
   })();
+  const isHistorySubtab =
+    mainTab === "mt5" &&
+    (searchParams.get("subtab") === "history" || searchParams.get("tab") === "history");
 
   const handleOpenRules = useCallback(() => {
     navigate({ to: "/portfolio", search: { subtab: "rules" } as any });
   }, [navigate]);
 
   return (
-    <div className="flex flex-col space-y-2.5 pb-4 min-w-0">
+    <div
+      className={
+        isHistorySubtab
+          ? "flex flex-col space-y-2 pb-0 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+          : "flex flex-col space-y-2.5 pb-4 min-w-0"
+      }
+    >
       {shared && (
         <AccountSpine
           account={shared.account}
@@ -48,6 +57,7 @@ function PortfolioContent() {
           source={shared.source}
           isLiveConnected={shared.isLiveConnected}
           onOpenRules={handleOpenRules}
+          className={isHistorySubtab ? "shrink-0" : undefined}
         />
       )}
       <Suspense
