@@ -321,9 +321,9 @@ export function ShadowAuditDashboard() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* ── Compact Quiet Toolbar ── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/45">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/45">
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Source toggle */}
           <div className="inline-flex items-center rounded-lg border border-border/50 bg-muted/30 p-0.5 text-[11px] font-medium">
@@ -474,7 +474,7 @@ export function ShadowAuditDashboard() {
 
       {/* Collapsible Methodology Explainer */}
       {showMethodology && (
-        <div className="rounded-xl border border-info/25 bg-info/5 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
+        <div className="shrink-0 rounded-xl border border-info/25 bg-info/5 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
           {isVi ? (
             <>
               <span className="font-semibold text-foreground">Shadow Benchmark:</span>{" "}
@@ -496,13 +496,13 @@ export function ShadowAuditDashboard() {
       )}
 
       {/* ── Main Layout: Hero Table FIRST in DOM (Left), Analytics Rail SECOND (Right) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_340px] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_340px] gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-hidden">
         {/* ═══ 1. HERO SECTION: Per-Trade Shadow Divergence Table ═══ */}
         <section
           data-shadow-hero-table
-          className="rounded-xl border border-border/45 bg-card/75 overflow-hidden"
+          className="rounded-xl border border-border/45 bg-card/75 overflow-hidden flex flex-col lg:min-h-0"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border/35 bg-muted/10">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border/35 bg-muted/10">
             <div className="flex items-center gap-2 min-w-0">
               <Scale className="h-4 w-4 text-primary shrink-0" />
               <h2 className="text-sm font-semibold text-foreground truncate">
@@ -542,9 +542,9 @@ export function ShadowAuditDashboard() {
                 : "No trades match the selected filter."}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
               <table className="w-full text-left border-collapse">
-                <thead>
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr className="border-b border-border/50 bg-muted/15 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
                     <th className="py-2 pl-4 pr-2 font-medium">
                       {isVi ? "Lệnh · Giờ" : "Trade · Time"}
@@ -671,7 +671,7 @@ export function ShadowAuditDashboard() {
           )}
 
           {/* Inline Hero Footer (Replaces the 4 removed top KPI cards) */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border/50 bg-muted/20 text-xs font-mono tabular-nums">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border/50 bg-muted/20 text-xs font-mono tabular-nums">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>
                 <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Δ:"}</span>{" "}
@@ -707,7 +707,7 @@ export function ShadowAuditDashboard() {
         </section>
 
         {/* ═══ 2. RIGHT RAIL: Curve + $ Bias Ranking + Priority Prescription ═══ */}
-        <aside className="space-y-3">
+        <aside className="min-w-0 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 space-y-3">
           {/* Card 2A: Compact Counterfactual Equity Curve */}
           <div className="rounded-xl border border-border/45 bg-card/75 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
