@@ -2,10 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDaysIcon, MessageSquareIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import {
+  CalendarDaysIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  MessageSquareIcon,
+  PlusIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
+import { NumberFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
 import {
   Dialog,
@@ -21,6 +29,11 @@ import {
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
+import {
+  MAX_CALENDAR_WEEK_OFFSET,
+  MIN_CALENDAR_WEEK_OFFSET,
+  resolveCalendarWeekWindow,
+} from "@/lib/forex/calendar/week-window";
 import {
   classifyCalendarEventSession,
   computeNewsSurprise,
@@ -63,6 +76,7 @@ export function CalendarPage({
 } = {}) {
   const { t, locale } = useI18n();
   const [scope, setScope] = useState<DeskCalendarScope>("week");
+  const [weekOffset, setWeekOffset] = useState<number>(0);
   const [source, setSource] = useState<"forexfactory" | "fxempire">(() => {
     return loadCalendarFilterState().source ?? "forexfactory";
   });
@@ -78,8 +92,9 @@ export function CalendarPage({
   const [selectedDay, setSelectedDay] = useState<string>("all");
   const [weekDialogOpen, setWeekDialogOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const effectiveScope: DeskCalendarScope = weekOffset !== 0 ? "week" : scope;
   const { data, error, loading, refetch } = useDeskFetch<DeskCalendarResponse>(
-    `/api/desk/calendar?scope=${scope}&source=${source}&limit=120`,
+    `/api/desk/calendar?scope=${effectiveScope}&source=${source}&weekOffset=${weekOffset}&limit=160`,
   );
 
   useEffect(() => {
@@ -222,13 +237,15 @@ export function CalendarPage({
     return best;
   }, [displayEvents]);
 
+  const weekWindow = useMemo(
+    () => (clock != null ? resolveCalendarWeekWindow(weekOffset, new Date(clock)) : null),
+    [clock, weekOffset],
+  );
+
   const weekStrip = useMemo(() => {
-    if (clock == null) return [];
+    if (clock == null || !weekWindow) return [];
     const nowDate = new Date(clock);
-    const mondayOffset = (nowDate.getUTCDay() + 6) % 7;
-    const start = new Date(nowDate);
-    start.setUTCDate(nowDate.getUTCDate() - mondayOffset);
-    start.setUTCHours(5, 0, 0, 0);
+    const start = new Date(`${weekWindow.mondayDate}T05:00:00.000Z`);
 
     const dayNames =
       locale === "vi"
@@ -262,7 +279,31 @@ export function CalendarPage({
         isToday: key === todayKey,
       };
     });
-  }, [clock, displayEvents, locale]);
+  }, [clock, weekWindow, displayEvents, locale]);
+
+  const weekRangeLabel = useMemo(() => {
+    if (weekStrip.length < 7) return "";
+    const first = weekStrip[0]!;
+    const last = weekStrip[6]!;
+    const [m1, d1] = first.key.split("/");
+    const [m2, d2] = last.key.split("/");
+    if (d1 && m1 && d2 && m2) {
+      return `${d1}/${m1}–${d2}/${m2}`;
+    }
+    return `${first.dayNum}–${last.dayNum}`;
+  }, [weekStrip]);
+
+  const goWeekOffset = (next: number) => {
+    const clamped = Math.max(
+      MIN_CALENDAR_WEEK_OFFSET,
+      Math.min(MAX_CALENDAR_WEEK_OFFSET, next),
+    );
+    setWeekOffset(clamped);
+    setSelectedDay("all");
+    if (clamped !== 0) {
+      setScope("week");
+    }
+  };
 
   const toggleImpact = (level: ImpactLevel) => {
     setImpacts((prev) => {
@@ -402,12 +443,14 @@ export function CalendarPage({
               aria-label={t.calendar.window}
             >
               {scopes.map((s) => {
-                const active = scope === s.id;
+                const active = effectiveScope === s.id;
+                const disabledForOtherWeek = weekOffset !== 0 && s.id !== "week";
                 return (
                   <Button
                     key={s.id}
                     variant="ghost"
                     size="sm"
+                    disabled={disabledForOtherWeek}
                     onClick={() => {
                       setScope(s.id);
                       setSelectedDay("all");
@@ -423,6 +466,57 @@ export function CalendarPage({
                   </Button>
                 );
               })}
+            </div>
+
+            {/* Week Stepper (Past / Current / Future Weeks) */}
+            <div
+              className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-0.5 shrink-0"
+              role="group"
+              aria-label={t.calendar.week}
+            >
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => goWeekOffset(weekOffset - 1)}
+                disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
+                title={t.calendar.prevWeek}
+                aria-label={t.calendar.prevWeek}
+                className="size-6 rounded-md text-muted-foreground hover:not-disabled:text-foreground"
+              >
+                <ChevronLeftIcon className="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => goWeekOffset(0)}
+                disabled={loading}
+                title={
+                  weekOffset === 0
+                    ? t.calendar.thisWeek
+                    : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
+                }
+                className={cn(
+                  "h-6 rounded-md px-2 font-mono text-[11px] font-semibold tabular-nums",
+                  weekOffset === 0
+                    ? "text-foreground"
+                    : "bg-primary/15 text-primary hover:not-disabled:bg-primary/20",
+                )}
+              >
+                {weekOffset === 0
+                  ? `${t.calendar.thisWeek}${weekRangeLabel ? ` · ${weekRangeLabel}` : ""}`
+                  : `${weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`} · ${weekRangeLabel}`}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => goWeekOffset(weekOffset + 1)}
+                disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
+                title={t.calendar.nextWeek}
+                aria-label={t.calendar.nextWeek}
+                className="size-6 rounded-md text-muted-foreground hover:not-disabled:text-foreground"
+              >
+                <ChevronRightIcon className="size-3.5" />
+              </Button>
             </div>
 
             <span className="hidden sm:inline-block h-4 w-px bg-border/70" />
@@ -594,14 +688,16 @@ export function CalendarPage({
 
             <div className="ml-auto flex items-center gap-2 shrink-0">
               <span className="hidden xl:inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
-                <span>
-                  {displayEvents.length} {isVi ? "tin" : "events"}
+                <span className="inline-flex items-baseline gap-1">
+                  <NumberFlow value={displayEvents.length} className="[font-family:inherit]" />
+                  <span>{isVi ? "tin" : "events"}</span>
                 </span>
                 {highDisplayCount > 0 ? (
                   <>
                     <span>·</span>
-                    <span className="text-bear font-semibold">
-                      {highDisplayCount} high
+                    <span className="inline-flex items-baseline gap-1 text-bear font-semibold">
+                      <NumberFlow value={highDisplayCount} className="[font-family:inherit]" />
+                      <span>high</span>
                     </span>
                   </>
                 ) : null}
@@ -649,8 +745,8 @@ export function CalendarPage({
                     <span>
                       {d.short} {d.dayNum}
                     </span>
-                    <span className="text-muted-foreground">
-                      ·{d.total > 0 ? d.total : "–"}
+                    <span className="text-muted-foreground inline-flex items-baseline">
+                      ·{d.total > 0 ? <NumberFlow value={d.total} className="[font-family:inherit]" /> : "–"}
                     </span>
                     {d.high > 0 ? (
                       <span className="size-1.5 rounded-full bg-bear shrink-0" />
@@ -712,12 +808,13 @@ export function CalendarPage({
             </Dialog>
           </div>
 
-          {/* HERO: Full-Width 5-Column Event Table */}
+          {/* HERO: Full-Width 6-Column Event Table */}
           <CalendarTimeline
             events={displayEvents}
             nowMs={clock}
             selectedDay={selectedDay}
             onSelectDay={setSelectedDay}
+            collapsePastGroups={weekOffset === 0}
             emptyLabel={
               enriched.length === 0
                 ? t.calendar.noEvents
@@ -748,9 +845,16 @@ export function CalendarPage({
                 </span>
               </span>
             ) : (
-              <span className="font-mono tabular-nums text-muted-foreground">
-                {displayEvents.length} {isVi ? "tin" : "events"}
-                {highDisplayCount > 0 ? ` · ${highDisplayCount} high` : ""}
+              <span className="inline-flex items-baseline gap-1 font-mono tabular-nums text-muted-foreground">
+                <NumberFlow value={displayEvents.length} className="[font-family:inherit]" />
+                <span>{isVi ? "tin" : "events"}</span>
+                {highDisplayCount > 0 ? (
+                  <>
+                    <span>·</span>
+                    <NumberFlow value={highDisplayCount} className="[font-family:inherit]" />
+                    <span>high</span>
+                  </>
+                ) : null}
               </span>
             )}
 

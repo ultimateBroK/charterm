@@ -21,6 +21,7 @@ export type CalendarEventRow = {
   previous?: string;
   actual?: string;
 };
+import { DurationFlow, NumberFlow } from "@/components/ui/number-flow";
 import { fill, useI18n, type Messages } from "@/lib/i18n";
 import {
   formatEventTimeShortPair,
@@ -417,7 +418,7 @@ function EventRow({
         )}
       />
 
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[10.5rem_minmax(0,1fr)_5.5rem_6.5rem_2.25rem] sm:items-center sm:gap-2">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[10.5rem_minmax(0,1fr)_5rem_5rem_6.25rem_2.25rem] sm:items-center sm:gap-2">
         {/* Col 1: Time (UTC+7 / UTC) */}
         <div className="min-w-0 pl-1.5 sm:pl-1 flex items-center gap-1.5 font-mono text-[11px] tabular-nums whitespace-nowrap">
           {showTime ? (
@@ -438,7 +439,16 @@ function EventRow({
                       : "text-muted-foreground",
                 )}
               >
-                {rel}
+                {(e.isNext || e.status === "live") && e.ts - nowMs >= 60_000 ? (
+                  <DurationFlow
+                    totalMinutes={Math.round((e.ts - nowMs) / 60_000)}
+                    locale={isVi ? "vi" : "en"}
+                    prefix={isVi ? "còn " : "in "}
+                    className="font-mono"
+                  />
+                ) : (
+                  rel
+                )}
               </span>
             </>
           ) : (
@@ -477,8 +487,17 @@ function EventRow({
           )}
         </button>
 
-        {/* Col 3 & 4: Forecast & Actual */}
-        <div className="grid grid-cols-2 gap-2 border-t border-border/40 pt-1 pl-1.5 sm:contents sm:border-0 sm:pt-0 sm:pl-0">
+        {/* Col 3, 4 & 5: Previous, Forecast & Actual */}
+        <div className="grid grid-cols-3 gap-2 border-t border-border/40 pt-1 pl-1.5 sm:contents sm:border-0 sm:pt-0 sm:pl-0">
+          <div className="min-w-0 sm:text-right">
+            <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
+              {t.calendar.previous}
+            </span>
+            <span className="block truncate font-mono text-[13px] tabular-nums text-muted-foreground">
+              {prevText}
+            </span>
+          </div>
+
           <div className="min-w-0 sm:text-right">
             <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
               {t.calendar.forecast}
@@ -567,6 +586,7 @@ export function CalendarTimeline({
   emptyLabel,
   selectedDay = "all",
   onSelectDay,
+  collapsePastGroups = true,
   className,
 }: {
   events: Enriched[];
@@ -574,6 +594,7 @@ export function CalendarTimeline({
   emptyLabel: string;
   selectedDay?: string;
   onSelectDay?: (dayKey: string) => void;
+  collapsePastGroups?: boolean;
   className?: string;
 }) {
   const { t, locale } = useI18n();
@@ -628,7 +649,7 @@ export function CalendarTimeline({
           ? groups
           : groups.filter((g) => g.key === activeDayKey);
 
-      if (activeDayKey !== "all") {
+      if (activeDayKey !== "all" || !collapsePastGroups) {
         return {
           pastGroups: [] as typeof groups,
           currentAndFutureGroups: filteredGroups,
@@ -662,7 +683,7 @@ export function CalendarTimeline({
         pastEventCount: count,
         pastRangeLabel: range,
       };
-    }, [groups, activeDayKey]);
+    }, [groups, activeDayKey, collapsePastGroups]);
 
   useEffect(() => {
     const box = scrollBoxRef.current;
@@ -737,10 +758,12 @@ export function CalendarTimeline({
           </span>
         </div>
         <div className="tabular-nums text-muted-foreground">
-          <span className="text-foreground/85">{g.events.length}</span>
+          <span className="text-foreground/85">
+            <NumberFlow value={g.events.length} className="[font-family:inherit]" />
+          </span>
           {g.highCount > 0 ? (
             <span className="ml-1.5 text-bear">
-              · {fill(t.calendar.highCount, { n: g.highCount })}
+              · <NumberFlow value={g.highCount} className="[font-family:inherit]" /> high
             </span>
           ) : null}
         </div>
@@ -783,12 +806,13 @@ export function CalendarTimeline({
         className,
       )}
     >
-      {/* 5-Column Sticky Table Header (Desktop) */}
-      <div className="hidden sm:grid sm:grid-cols-[10.5rem_minmax(0,1fr)_5.5rem_6.5rem_2.25rem] items-center gap-2 border-b border-border/60 bg-muted/20 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
+      {/* 6-Column Sticky Table Header (Desktop) */}
+      <div className="hidden sm:grid sm:grid-cols-[10.5rem_minmax(0,1fr)_5rem_5rem_6.25rem_2.25rem] items-center gap-2 border-b border-border/60 bg-muted/20 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
         <span className="pl-1">
           {LABEL_UTC7} / {LABEL_UTC}
         </span>
         <span>{isVi ? "Sự kiện" : "Event"}</span>
+        <span className="text-right">{t.calendar.previous}</span>
         <span className="text-right">{t.calendar.forecast}</span>
         <span className="text-right">{t.calendar.actual}</span>
         <span className="text-right">AI</span>
