@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
-import { RiskGuardSummaryBar } from "@/components/mt5/risk-guard-summary-bar";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
 import { TradingCalendarCard } from "@/components/mt5/trading-calendar-card";
@@ -222,15 +221,9 @@ export function Mt5Dashboard() {
   ];
 
   return (
-    <div
-      className={
-        activeTab === "history"
-          ? "flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
-          : "space-y-2.5 min-w-0"
-      }
-    >
+    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
       {/* Quiet hairline toolbar with unified Live/Interval pill */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border min-w-0 shrink-0">
+      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border min-w-0 shrink-0">
         <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {toolbarItems.map((tab) => {
             const Icon = tab.icon;
@@ -242,7 +235,7 @@ export function Mt5Dashboard() {
                 size="sm"
                 onClick={() => handleSelectTab(tab.id)}
                 className={cn(
-                  "h-8 gap-1.5 px-2.5 rounded-lg text-xs font-medium select-none shrink-0",
+                  "h-7 gap-1.5 px-2.5 rounded-lg text-xs font-medium select-none shrink-0",
                   isActive
                     ? "bg-primary/12 text-primary border-primary/35 font-semibold hover:not-disabled:bg-primary/18 hover:not-disabled:text-primary"
                     : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/35 shadow-none"
@@ -341,47 +334,46 @@ export function Mt5Dashboard() {
       </div>
 
       {activeTab === "overview" && (
-        <div className="space-y-3">
-          <AccountSummaryCards account={account} history={history} positions={positions} />
-          <RiskGuardSummaryBar
-            account={account}
-            history={history}
-            positions={positions}
-            onNavigateToRules={() => handleSelectTab("rules")}
-          />
+        <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+          <div className="shrink-0">
+            <AccountSummaryCards account={account} history={history} positions={positions} compact />
+          </div>
           <TradingOverviewCard
             account={account}
             positions={positions}
             history={history}
             source={source}
             onNavigateTab={handleSelectTab}
+            className="lg:flex-1 lg:min-h-0"
           />
-          {/* Live open positions only shown on Overview when an active position exists */}
-          {positions.length > 0 && (
-            <section id="mt5-positions-section">
-              <OpenPositionsTable positions={positions} />
-            </section>
-          )}
         </div>
       )}
 
       {activeTab === "rules" && (
-        <div className="space-y-4">
+        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
           <RiskGuardCard account={account} history={history} positions={positions} isFullView={true} />
         </div>
       )}
 
-      {activeTab === "positions" && <OpenPositionsTable positions={positions} />}
+      {activeTab === "positions" && (
+        <OpenPositionsTable positions={positions} className="lg:flex-1 lg:min-h-0" />
+      )}
 
       {activeTab === "history" && <HistoryTradesTable history={history} account={account} />}
 
       {/* Legacy ?subtab=calendar and ?subtab=integrations alias support */}
-      {activeTab === "calendar" && <TradingCalendarCard account={account} history={history} />}
+      {activeTab === "calendar" && (
+        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
+          <TradingCalendarCard account={account} history={history} />
+        </div>
+      )}
 
       {activeTab === "integrations" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <TelegramConfigPanel />
-          <McpConfigPanel />
+        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TelegramConfigPanel />
+            <McpConfigPanel />
+          </div>
         </div>
       )}
     </div>

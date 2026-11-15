@@ -326,8 +326,13 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   }
 
   return (
-    <div className={cn("glass-surface border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300", className)}>
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b glass-hairline">
+    <div
+      className={cn(
+        "glass-surface border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
+        className,
+      )}
+    >
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b glass-hairline shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="glass-chip rounded-xl p-1.5 sm:p-2 text-primary">
             <LayersIcon className="size-4 sm:size-5" />
@@ -362,9 +367,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         </div>
       </div>
 
-      <div className="mt-2.5 overflow-x-auto">
+      <div className="mt-2.5 flex-1 min-h-0 overflow-auto scrollbar-thin">
         <TradingTable
           variant="surface"
+          stickyHeader
+          scrollLabel={m.openPositionsTitle}
           data={sortedPositions}
           columns={columns}
           rowKey={(p, idx) => (p.ticket ? `ticket-${p.ticket}-${idx}` : `pos-${idx}`)}

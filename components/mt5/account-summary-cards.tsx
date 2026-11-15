@@ -20,11 +20,12 @@ type AccountSummaryCardsProps = {
   account: Mt5AccountSummary;
   history?: Mt5HistoryTrade[];
   positions?: Mt5Position[];
+  compact?: boolean;
 };
 
 const usd = { style: "currency", currency: "USD" } as const;
 
-export function AccountSummaryCards({ account, history = [], positions = [] }: AccountSummaryCardsProps) {
+export function AccountSummaryCards({ account, history = [], positions = [], compact = false }: AccountSummaryCardsProps) {
   const { t, locale } = useI18n();
   const m = t.mt5Monitor;
 
@@ -60,13 +61,17 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
 
   const marginTone = isMarginDanger ? "bad" : isMarginWarning ? "flat" : "good";
   const marginColor = isMarginDanger ? "destructive" : isMarginWarning ? "warning" : "success";
-  const shell = "rounded-2xl p-3 gap-1.5 shadow-none";
+  const shell = compact
+    ? "rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none"
+    : "rounded-2xl p-3 gap-1.5 shadow-none";
+  const valueSize = compact ? "text-base sm:text-xl" : "text-lg sm:text-2xl";
+  const footerPad = compact ? "pt-1 text-[11px]" : "pt-1.5 text-[11px]";
 
   return (
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       <Kpi surface className={shell}>
         <Kpi.Header>
-          <Kpi.Icon tone="neutral" className="size-6 rounded-md">
+          <Kpi.Icon tone="neutral" className={cn("rounded-md", compact ? "size-5" : "size-6")}>
             <WalletIcon />
           </Kpi.Icon>
           <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.balanceEquity}</Kpi.Title>
@@ -80,10 +85,10 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
           </Kpi.Actions>
         </Kpi.Header>
         <Kpi.Content className="flex-col items-start gap-0.5">
-          <Kpi.Value className="text-lg sm:text-2xl">
+          <Kpi.Value className={valueSize}>
             <RollingNumber value={equity} format={usd} />
           </Kpi.Value>
-          {account.name && (
+          {account.name && !compact && (
             <span
               className="max-w-full truncate text-[11px] font-medium text-muted-foreground"
               title={account.name}
@@ -92,7 +97,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
             </span>
           )}
         </Kpi.Content>
-        <Kpi.Footer className="flex-wrap justify-between gap-x-2 border-t border-border pt-1.5 text-[11px]">
+        <Kpi.Footer className={cn("flex-wrap justify-between gap-x-2 border-t border-border", footerPad)}>
           <span className="truncate">{account.login ? `#${account.login}` : "MT5"}</span>
           <span>
             Bal{" "}
@@ -122,13 +127,13 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
 
       <Kpi surface className={shell}>
         <Kpi.Header>
-          <Kpi.Icon tone={isProfitable ? "good" : "bad"} className="size-6 rounded-md">
+          <Kpi.Icon tone={isProfitable ? "good" : "bad"} className={cn("rounded-md", compact ? "size-5" : "size-6")}>
             <TrendingUpIcon className={cn(!isProfitable && "rotate-180")} />
           </Kpi.Icon>
           <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.floatingPnl}</Kpi.Title>
         </Kpi.Header>
         <Kpi.Content>
-          <Kpi.Value className={cn("text-lg sm:text-2xl", isProfitable ? "text-bull" : "text-bear")}>
+          <Kpi.Value className={cn(valueSize, isProfitable ? "text-bull" : "text-bear")}>
             <RollingNumber
               value={floatingProfit}
               format={{ ...usd, signDisplay: "exceptZero" }}
@@ -136,7 +141,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
           </Kpi.Value>
           <Kpi.Trend value={pnlPercent} variant="badge" />
         </Kpi.Content>
-        <Kpi.Footer className="justify-between border-t border-border pt-1.5 text-[11px]">
+        <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
           <span>{m.realized}</span>
           <span className={cn("font-semibold", isRealizedProfitable ? "text-bull" : "text-bear")}>
             <RollingNumber
@@ -149,7 +154,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
 
       <Kpi surface color="info" className={shell}>
         <Kpi.Header>
-          <Kpi.Icon tone="neutral" className="size-6 rounded-md bg-info/15 text-info">
+          <Kpi.Icon tone="neutral" className={cn("rounded-md bg-info/15 text-info", compact ? "size-5" : "size-6")}>
             <ActivityIcon />
           </Kpi.Icon>
           <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.freeMargin}</Kpi.Title>
@@ -164,11 +169,11 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
           </Kpi.Actions>
         </Kpi.Header>
         <Kpi.Content>
-          <Kpi.Value className="text-lg sm:text-2xl">
+          <Kpi.Value className={valueSize}>
             <RollingNumber value={freeMargin} format={usd} />
           </Kpi.Value>
         </Kpi.Content>
-        <Kpi.Footer className="text-[11px]">
+        <Kpi.Footer className={footerPad}>
           Used:{" "}
           <strong className="font-semibold text-foreground">
             <RollingNumber value={margin} format={usd} />
@@ -179,7 +184,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
 
       <Kpi surface className={shell}>
         <Kpi.Header>
-          <Kpi.Icon tone={marginTone} className="size-6 rounded-md">
+          <Kpi.Icon tone={marginTone} className={cn("rounded-md", compact ? "size-5" : "size-6")}>
             {isMarginSafe ? <ShieldCheckIcon /> : <AlertTriangleIcon />}
           </Kpi.Icon>
           <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.marginLevel}</Kpi.Title>
@@ -199,7 +204,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
         <Kpi.Content>
           <Kpi.Value
             className={cn(
-              "text-lg sm:text-2xl",
+              valueSize,
               isMarginSafe && "text-bull",
               isMarginWarning && "text-warn",
               isMarginDanger && "text-bear",

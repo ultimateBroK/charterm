@@ -38,7 +38,7 @@ const RADAR_PAIRS_CONFIG = {
 } satisfies ChartConfig;
 
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border rounded-2xl p-5 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
+  "glass-surface backdrop-blur-xl border border-border rounded-xl p-3 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
 
 function renderRadarDot(
   dotProps: any,
@@ -89,9 +89,10 @@ function renderRadarDot(
 
 export interface TradingRadarCardsProps {
   radars: any;
+  className?: string;
 }
 
-export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
+export function TradingRadarCards({ radars, className }: TradingRadarCardsProps) {
   const [showWeekdayStats, setShowWeekdayStats] = useState(true);
   const [weekdayHighlightMode, setWeekdayHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
 
@@ -104,13 +105,13 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
   const data = { radars };
 
   return (
-<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2.5", className)}>
         {/* Radar 1: WEEKDAY */}
-        <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+        <div className={cn(CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           {/* Ambient Theme Radial Glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-info/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10">
+          <div className="relative z-10 flex-1 flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
                 <span className="size-2 rounded-full bg-info animate-pulse shadow-xs" />
@@ -209,7 +210,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
             </div>
             <p className="text-xs font-semibold text-bull">{data.radars.weekday.subtitle}</p>
 
-            <div className="h-64 sm:h-72 my-2 flex items-center justify-center">
+            <div className="h-56 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] my-1 flex items-center justify-center">
               <EvilRadarChart
                 data={data.radars.weekday.data}
                 config={RADAR_WEEKDAY_CONFIG}
@@ -217,7 +218,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                   outerRadius: "68%",
                   margin: { top: 12, right: 24, bottom: 12, left: 24 },
                 }}
-                className="h-64 sm:h-72 w-full"
+                className="h-56 sm:h-60 lg:h-full w-full aspect-auto"
               >
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis
@@ -311,11 +312,11 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
         </div>
 
         {/* Radar 2: SESSION PROFIT */}
-        <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+        <div className={cn(CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           {/* Ambient Theme Radial Glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-warn/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10">
+          <div className="relative z-10 flex-1 flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
                 <span className="size-2 rounded-full bg-warn animate-pulse shadow-xs" />
@@ -417,7 +418,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
               <span className="text-muted-foreground">London/NY overlap</span>
             </p>
 
-            <div className="h-64 sm:h-72 my-2 flex items-center justify-center">
+            <div className="h-56 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] my-1 flex items-center justify-center">
               <EvilRadarChart
                 data={data.radars.session.data}
                 config={RADAR_SESSION_CONFIG}
@@ -425,7 +426,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                   outerRadius: "68%",
                   margin: { top: 12, right: 24, bottom: 12, left: 24 },
                 }}
-                className="h-64 sm:h-72 w-full"
+                className="h-56 sm:h-60 lg:h-full w-full aspect-auto"
               >
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis
@@ -520,11 +521,11 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
         </div>
 
         {/* Radar 3: PAIRS */}
-        <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+        <div className={cn(CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           {/* Ambient Theme Radial Glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10">
+          <div className="relative z-10 flex-1 flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
                 <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs" />
@@ -626,7 +627,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
               <span className="text-muted-foreground">leads with {data.radars.pairs.leadPercent ?? 0}%</span>
             </p>
 
-            <div className="h-64 sm:h-72 my-2 flex items-center justify-center">
+            <div className="h-56 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] my-1 flex items-center justify-center">
               <EvilRadarChart
                 data={data.radars.pairs.data}
                 config={RADAR_PAIRS_CONFIG}
@@ -634,7 +635,7 @@ export function TradingRadarCards({ radars }: TradingRadarCardsProps) {
                   outerRadius: "68%",
                   margin: { top: 12, right: 24, bottom: 12, left: 24 },
                 }}
-                className="h-64 sm:h-72 w-full"
+                className="h-56 sm:h-60 lg:h-full w-full aspect-auto"
               >
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis
