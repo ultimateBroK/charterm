@@ -5,6 +5,7 @@ import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { Progress } from "@/components/panelui/progress";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
@@ -490,19 +491,17 @@ export function AccountCockpitCard({
               </div>
             </div>
 
-            <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden relative border border-border/20">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-500",
-                  marginUtilPct < 30
-                    ? "bg-emerald-500"
-                    : marginUtilPct < 70
-                      ? "bg-amber-500"
-                      : "bg-rose-500",
-                )}
-                style={{ width: `${Math.max(2, marginUtilPct)}%` }}
-              />
-            </div>
+            <Progress
+              value={Math.max(2, marginUtilPct)}
+              size="sm"
+              color={
+                marginUtilPct < 30
+                  ? "success"
+                  : marginUtilPct < 70
+                    ? "warning"
+                    : "destructive"
+              }
+            />
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@ import type { TeamTaskSnapshot } from "@/lib/ai/swarm/task-dag";
 import { generatePineScriptV6, generateMql5Ea } from "@/lib/desk/export-strategy-code";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { Progress } from "@/components/panelui/progress";
 import {
   Users,
   ShieldCheck,
@@ -161,16 +162,13 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
             <TrendingDown className="h-3 w-3" />
           </span>
         </div>
-        <div className="h-2 w-full bg-secondary/50 border border-border/25 rounded-full overflow-hidden flex">
-          <div
-            className="bg-emerald-500 h-full transition-all duration-500"
-            style={{ width: `${verdict.bullPercent}%` }}
-          />
-          <div
-            className="bg-rose-500 h-full transition-all duration-500"
-            style={{ width: `${verdict.bearPercent}%` }}
-          />
-        </div>
+        <Progress
+          size="md"
+          segments={[
+            { value: verdict.bullPercent, color: "success", label: `${verdict.bullPercent}% Bullish` },
+            { value: verdict.bearPercent, color: "destructive", label: `${verdict.bearPercent}% Bearish` },
+          ]}
+        />
       </div>
 
       {/* ── Executive Lead PM Verdict Card ── */}

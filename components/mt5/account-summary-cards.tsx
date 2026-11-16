@@ -14,6 +14,7 @@ import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Kpi } from "@/components/panelui/kpi";
+import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 
 type AccountSummaryCardsProps = {
@@ -61,14 +62,35 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
 
   const marginTone = isMarginDanger ? "bad" : isMarginWarning ? "flat" : "good";
   const marginColor = isMarginDanger ? "destructive" : isMarginWarning ? "warning" : "success";
+  const equityRatioPct =
+    balance > 0 ? Math.min(100, Math.max(0, (equity / balance) * 100)) : 100;
+  const equityProgressColor =
+    equity >= balance * 0.995
+      ? "success"
+      : equity >= balance * 0.95
+        ? "warning"
+        : "destructive";
+  const floatingProgressValue =
+    Math.abs(floatingProfit) >= 0.01
+      ? Math.min(100, Math.max(6, Math.abs(pnlPercent) * 20))
+      : 0;
+  const floatingProgressColor =
+    Math.abs(floatingProfit) < 0.01
+      ? "muted"
+      : isProfitable
+        ? "success"
+        : "destructive";
+  const marginLevelProgressValue =
+    marginLevel === 0 ? 100 : Math.min(100, (marginLevel / 1000) * 100);
   const shell = compact
-    ? "rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none"
-    : "rounded-2xl p-3 gap-1.5 shadow-none";
+    ? "h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none"
+    : "h-full rounded-2xl p-3 gap-1.5 shadow-none";
   const valueSize = compact ? "text-base sm:text-xl" : "text-lg sm:text-2xl";
   const footerPad = compact ? "pt-1 text-[11px]" : "pt-1.5 text-[11px]";
+  const bottomCluster = "mt-auto flex flex-col gap-1.5";
 
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
       <Kpi surface className={shell}>
         <Kpi.Header>
           <Kpi.Icon tone="neutral" className={cn("rounded-md", compact ? "size-5" : "size-6")}>
@@ -84,7 +106,7 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
             </span>
           </Kpi.Actions>
         </Kpi.Header>
-        <Kpi.Content className="flex-col items-start gap-0.5">
+        <Kpi.Content className="flex-1 flex-col items-start justify-end gap-0.5">
           <Kpi.Value className={valueSize}>
             <RollingNumber value={equity} format={usd} />
           </Kpi.Value>
@@ -97,32 +119,40 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
             </span>
           )}
         </Kpi.Content>
-        <Kpi.Footer className={cn("flex-wrap justify-between gap-x-2 border-t border-border", footerPad)}>
-          <span className="truncate">{account.login ? `#${account.login}` : "MT5"}</span>
-          <span>
-            Bal{" "}
-            <strong className="font-semibold text-foreground">
-              <RollingNumber value={balance} format={usd} />
-            </strong>
-          </span>
-          {accountAge.accountAgeDays > 0 ? (
-            <span
-              className="flex shrink-0 items-center gap-1 font-semibold text-primary"
-              title={
-                accountAge.firstTradeDate
-                  ? locale === "vi"
-                    ? `Lệnh đầu tiên: ${accountAge.firstTradeDate}`
-                    : `First trade: ${accountAge.firstTradeDate}`
-                  : undefined
-              }
-            >
-              <CalendarDaysIcon className="size-3" />
-              <span>{locale === "vi" ? `${accountAge.accountAgeDays} ngày tuổi` : `${accountAge.accountAgeDays}d age`}</span>
+        <div className={bottomCluster}>
+          <Kpi.Footer className={cn("flex-wrap justify-between gap-x-2 border-t border-border", footerPad)}>
+            <span className="truncate">{account.login ? `#${account.login}` : "MT5"}</span>
+            <span>
+              Bal{" "}
+              <strong className="font-semibold text-foreground">
+                <RollingNumber value={balance} format={usd} />
+              </strong>
             </span>
-          ) : (
-            <span className="shrink-0">Lev 1:{account.leverage || 100}</span>
-          )}
-        </Kpi.Footer>
+            {accountAge.accountAgeDays > 0 ? (
+              <span
+                className="flex shrink-0 items-center gap-1 font-semibold text-primary"
+                title={
+                  accountAge.firstTradeDate
+                    ? locale === "vi"
+                      ? `Lệnh đầu tiên: ${accountAge.firstTradeDate}`
+                      : `First trade: ${accountAge.firstTradeDate}`
+                    : undefined
+                }
+              >
+                <CalendarDaysIcon className="size-3" />
+                <span>{locale === "vi" ? `${accountAge.accountAgeDays} ngày tuổi` : `${accountAge.accountAgeDays}d age`}</span>
+              </span>
+            ) : (
+              <span className="shrink-0">Lev 1:{account.leverage || 100}</span>
+            )}
+          </Kpi.Footer>
+          <Progress
+            value={equityRatioPct}
+            size="sm"
+            color={equityProgressColor}
+            aria-label={m.balanceEquity}
+          />
+        </div>
       </Kpi>
 
       <Kpi surface className={shell}>
@@ -132,7 +162,7 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           </Kpi.Icon>
           <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.floatingPnl}</Kpi.Title>
         </Kpi.Header>
-        <Kpi.Content>
+        <Kpi.Content className="flex-1 items-end">
           <Kpi.Value className={cn(valueSize, isProfitable ? "text-bull" : "text-bear")}>
             <RollingNumber
               value={floatingProfit}
@@ -141,15 +171,23 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           </Kpi.Value>
           <Kpi.Trend value={pnlPercent} variant="badge" />
         </Kpi.Content>
-        <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
-          <span>{m.realized}</span>
-          <span className={cn("font-semibold", isRealizedProfitable ? "text-bull" : "text-bear")}>
-            <RollingNumber
-              value={totalRealizedPnl}
-              format={{ ...usd, signDisplay: "exceptZero" }}
-            />
-          </span>
-        </Kpi.Footer>
+        <div className={bottomCluster}>
+          <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
+            <span>{m.realized}</span>
+            <span className={cn("font-semibold", isRealizedProfitable ? "text-bull" : "text-bear")}>
+              <RollingNumber
+                value={totalRealizedPnl}
+                format={{ ...usd, signDisplay: "exceptZero" }}
+              />
+            </span>
+          </Kpi.Footer>
+          <Progress
+            value={floatingProgressValue}
+            size="sm"
+            color={floatingProgressColor}
+            aria-label={m.floatingPnl}
+          />
+        </div>
       </Kpi>
 
       <Kpi surface color="info" className={shell}>
@@ -168,18 +206,25 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
             </span>
           </Kpi.Actions>
         </Kpi.Header>
-        <Kpi.Content>
+        <Kpi.Content className="flex-1 items-end">
           <Kpi.Value className={valueSize}>
             <RollingNumber value={freeMargin} format={usd} />
           </Kpi.Value>
         </Kpi.Content>
-        <Kpi.Footer className={footerPad}>
-          Used:{" "}
-          <strong className="font-semibold text-foreground">
-            <RollingNumber value={margin} format={usd} />
-          </strong>
-        </Kpi.Footer>
-        <Kpi.Progress value={freeMarginPercent} color="info" />
+        <div className={bottomCluster}>
+          <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
+            <span>Used</span>
+            <strong className="font-semibold text-foreground">
+              <RollingNumber value={margin} format={usd} />
+            </strong>
+          </Kpi.Footer>
+          <Progress
+            value={freeMarginPercent}
+            size="sm"
+            color="info"
+            aria-label={m.freeMargin}
+          />
+        </div>
       </Kpi>
 
       <Kpi surface className={shell}>
@@ -201,7 +246,7 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
             </span>
           </Kpi.Actions>
         </Kpi.Header>
-        <Kpi.Content>
+        <Kpi.Content className="flex-1 items-end">
           <Kpi.Value
             className={cn(
               valueSize,
@@ -218,10 +263,20 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
             {marginLevel > 0 ? <span className="text-base">%</span> : null}
           </Kpi.Value>
         </Kpi.Content>
-        <Kpi.Progress
-          value={marginLevel === 0 ? 100 : Math.min(100, (marginLevel / 1000) * 100)}
-          color={marginColor}
-        />
+        <div className={bottomCluster}>
+          <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
+            <span>Lev 1:{account.leverage || 100}</span>
+            <span className="font-medium text-muted-foreground">
+              {locale === "vi" ? "An toàn ≥ 500%" : "Safe ≥ 500%"}
+            </span>
+          </Kpi.Footer>
+          <Progress
+            value={marginLevelProgressValue}
+            size="sm"
+            color={marginColor}
+            aria-label={m.marginLevel}
+          />
+        </div>
       </Kpi>
     </div>
   );

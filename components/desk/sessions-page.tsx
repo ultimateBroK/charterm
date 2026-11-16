@@ -8,6 +8,7 @@ import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { DurationFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
+import { Progress } from "@/components/panelui/progress";
 import {
   Dialog,
   DialogContent,
@@ -588,15 +589,12 @@ export function SessionsPage({
                   13:00–16:00 UTC
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-muted/40 overflow-hidden [@media(max-height:800px)]:hidden">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    overlapStatus.isActive ? "bg-primary" : "bg-muted-foreground/45",
-                  )}
-                  style={{ width: `${overlapStatus.pct}%` }}
-                />
-              </div>
+              <Progress
+                value={overlapStatus.pct}
+                size="sm"
+                color={overlapStatus.isActive ? "primary" : "muted"}
+                className="[@media(max-height:800px)]:hidden"
+              />
             </div>
           </DeskCard>
         </div>

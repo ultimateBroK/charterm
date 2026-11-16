@@ -8,6 +8,7 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/panelui/button";
+import { Progress } from "@/components/panelui/progress";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import type { ShadowTradeComparison } from "@/lib/desk/behavioral-bias-engine";
 import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactual";
@@ -502,12 +503,13 @@ export function ShadowTradeInspectionDialog({
                 </div>
 
                 {/* Background track bar */}
-                <div className="h-2.5 w-full rounded-full bg-muted/60 overflow-hidden relative border border-border/40">
-                  <div
-                    className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-cyan-500 via-emerald-500 to-emerald-400"
-                    style={{ width: `${Math.max(2, Math.min(100, progressPercent))}%` }}
-                  />
-                </div>
+                <Progress
+                  value={Math.max(2, Math.min(100, progressPercent))}
+                  size="lg"
+                  color="success"
+                  className="h-2.5 border border-border/40"
+                  indicatorClassName="bg-gradient-to-r from-cyan-500 via-emerald-500 to-emerald-400"
+                />
 
                 {/* Markers (BELOW track) */}
                 <div className="absolute bottom-0 left-0 flex items-center gap-1 text-[11px] font-mono text-info">

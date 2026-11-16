@@ -50,8 +50,24 @@ export function ContextRail({
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 10000);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setNow(new Date());
+    }, 10000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        setNow(new Date());
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -114,7 +130,7 @@ export function ContextRail({
   }, [events]);
 
   const { data: sessionData } = useDeskSessionQuery();
-  const { data: mt5Data } = useMt5AccountQuery();
+  const { data: mt5Data } = useMt5AccountQuery({ refreshIntervalMs: 10_000 });
   const account = mt5Data?.account ?? null;
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);

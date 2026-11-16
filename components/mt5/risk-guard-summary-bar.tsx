@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { Progress, type ProgressColor } from "@/components/panelui/progress";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { RiskGuardCard } from "./risk-guard-card";
 
@@ -51,25 +52,26 @@ export function RiskGuardSummaryBar({
       case "safe":
         return {
           pill: "bg-bull/15 text-bull border-bull/30",
-          bar: "bg-bull",
+          color: "success" as ProgressColor,
           label: isVi ? "An Toàn" : "Safe",
         };
       case "warning":
         return {
           pill: "bg-warn/15 text-warn border-warn/30",
-          bar: "bg-warn",
+          color: "warning" as ProgressColor,
           label: isVi ? "Cảnh Báo" : "Warning",
         };
       case "danger":
         return {
           pill: "bg-orange-500/15 text-orange-500 border-orange-500/30",
-          bar: "bg-orange-500",
+          color: "warning" as ProgressColor,
+          barClass: "bg-orange-500",
           label: isVi ? "Nguy Hiểm" : "Danger",
         };
       case "breached":
         return {
           pill: "bg-bear/15 text-bear border-bear/30",
-          bar: "bg-bear",
+          color: "destructive" as ProgressColor,
           label: isVi ? "Vi Phạm" : "Breached",
         };
     }
@@ -150,12 +152,12 @@ export function RiskGuardSummaryBar({
                   <span className="text-muted-foreground font-normal text-[11px]"> / {formatCurrency(risk.daily.limitAmount)}</span>
                 </span>
               </div>
-              <div className="h-1 w-full bg-muted/60 rounded-full overflow-hidden">
-                <div
-                  className={cn("h-full transition-all duration-500 rounded-full", dailyStatus.bar)}
-                  style={{ width: `${dailyUsedPercent}%` }}
-                />
-              </div>
+              <Progress
+                value={dailyUsedPercent}
+                size="xs"
+                color={dailyStatus.color}
+                indicatorClassName={dailyStatus.barClass}
+              />
               <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-0.5">
                 <span>{isVi ? "Buffer còn:" : "Buffer:"} <strong className="text-foreground">{formatCurrency(risk.daily.bufferRemaining)}</strong></span>
                 <span>{dailyUsedPercent.toFixed(0)}% {isVi ? "chạm" : "used"}</span>
@@ -173,12 +175,12 @@ export function RiskGuardSummaryBar({
                   <span className="text-muted-foreground font-normal text-[11px]"> / {formatCurrency(risk.maxDrawdown.limitAmount)}</span>
                 </span>
               </div>
-              <div className="h-1 w-full bg-muted/60 rounded-full overflow-hidden">
-                <div
-                  className={cn("h-full transition-all duration-500 rounded-full", maxDdStatus.bar)}
-                  style={{ width: `${maxDdUsedPercent}%` }}
-                />
-              </div>
+              <Progress
+                value={maxDdUsedPercent}
+                size="xs"
+                color={maxDdStatus.color}
+                indicatorClassName={maxDdStatus.barClass}
+              />
               <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-0.5">
                 <span>{isVi ? "Khoảng cách:" : "Distance:"} <strong className="text-foreground">{formatCurrency(risk.maxDrawdown.bufferRemaining)}</strong></span>
                 <span>{maxDdUsedPercent.toFixed(0)}% {isVi ? "chạm" : "used"}</span>
@@ -198,15 +200,11 @@ export function RiskGuardSummaryBar({
                     : (isVi ? "Tài khoản Funded" : "Funded Account")}
                 </span>
               </div>
-              <div className="h-1 w-full bg-muted/60 rounded-full overflow-hidden">
-                <div
-                  className={cn(
-                    "h-full transition-all duration-500 rounded-full",
-                    risk.profitTarget.isAchieved ? "bg-bull" : "bg-primary"
-                  )}
-                  style={{ width: `${hasTarget ? targetProgress : 100}%` }}
-                />
-              </div>
+              <Progress
+                value={hasTarget ? targetProgress : 100}
+                size="xs"
+                color={risk.profitTarget.isAchieved ? "success" : "primary"}
+              />
               <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mt-0.5">
                 <span>
                   {hasTarget

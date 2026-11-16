@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { RangeMeter } from "@/components/panelui/range-meter";
+import { Progress } from "@/components/panelui/progress";
 import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/ui/badge";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
@@ -520,15 +521,12 @@ export function CorrelationPanel({
                       <span className="w-32 truncate text-left text-[13px] font-semibold text-foreground">
                         {p.a}/{p.b}
                       </span>
-                      <div className="flex-1 h-2 rounded-full bg-muted/40 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full rounded-full",
-                            pos ? "bg-bull/85" : "bg-bear/85",
-                          )}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
+                      <Progress
+                        value={pct}
+                        size="md"
+                        color={pos ? "success" : "destructive"}
+                        className="flex-1"
+                      />
                       <span
                         className={cn(
                           "w-14 text-right text-[13px] font-bold shrink-0",
@@ -750,15 +748,11 @@ export function CorrelationPanel({
                           {r.toFixed(2)}
                         </span>
                       </div>
-                      <div className="h-1 w-full rounded-full bg-muted/40 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full rounded-full",
-                            pos ? "bg-bull/70" : "bg-bear/70",
-                          )}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
+                      <Progress
+                        value={pct}
+                        size="xs"
+                        color={pos ? "success" : "destructive"}
+                      />
                     </button>
                   );
                 })}

@@ -43,9 +43,23 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   useEffect(() => {
     if (positions.length === 0) return;
     const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       setNowMs(Date.now());
-    }, 1000);
-    return () => clearInterval(interval);
+    }, 15_000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        setNowMs(Date.now());
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return () => {
+      clearInterval(interval);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+    };
   }, [positions.length]);
 
   const filteredPositions = useMemo(() => {

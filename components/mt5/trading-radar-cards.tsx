@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   InfoIcon,
   LayoutGrid,
@@ -38,7 +38,84 @@ const RADAR_PAIRS_CONFIG = {
 } satisfies ChartConfig;
 
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border rounded-xl p-3 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
+  "glass-surface border border-border rounded-xl p-3 shadow-xs transition-colors duration-150 hover:border-primary/45 relative overflow-hidden";
+
+const RADAR_CHART_PROPS = {
+  outerRadius: "68%",
+  margin: { top: 12, right: 24, bottom: 12, left: 24 },
+};
+
+const RADAR_RADIUS_DOMAIN: [number, "auto"] = [0, "auto"];
+
+function renderWeekdayAngleTick({ payload, x, y, textAnchor }: any) {
+  const val = String(payload?.value || "");
+  const short = val.length > 3 ? val.slice(0, 3) : val;
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={textAnchor}
+      fontSize={11}
+      className="fill-muted-foreground font-semibold text-[11px]"
+    >
+      {short}
+    </text>
+  );
+}
+
+function renderSessionAngleTick({ payload, x, y, textAnchor }: any) {
+  let text = String(payload?.value || "");
+  if (text === "London/NY Overlap" || text.includes("Overlap") || text.includes("London/NY")) text = "LDN/NY";
+  else if (text === "New York") text = "NY";
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={textAnchor}
+      fontSize={11}
+      className="fill-muted-foreground font-semibold text-[11px]"
+    >
+      {text}
+    </text>
+  );
+}
+
+function renderPairsAngleTick({ payload, x, y, textAnchor }: any) {
+  let text = String(payload?.value || "");
+  text = text.replace(/[._]([a-zA-Z0-9]+)$/, "");
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={textAnchor}
+      fontSize={11}
+      className="fill-muted-foreground font-semibold text-[11px]"
+    >
+      {text}
+    </text>
+  );
+}
+
+function formatRadarTooltip(value: any, _name: any, item: any) {
+  const payload = item?.payload || {};
+  const pct =
+    typeof payload.profitPercent === "number"
+      ? payload.profitPercent
+      : typeof value === "number"
+        ? value
+        : 0;
+  const trades = payload.trades ?? 0;
+  const isPos = pct >= 0;
+  return (
+    <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
+      <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
+        {isPos ? "+" : ""}
+        {pct.toFixed(2)}%
+      </div>
+      <div className="text-xs text-muted-foreground">{trades} trades</div>
+    </div>
+  );
+}
 
 function renderRadarDot(
   dotProps: any,
@@ -46,16 +123,17 @@ function renderRadarDot(
   mode: "none" | "best" | "worst" | "above_avg",
   defaultColor = "#06b6d4"
 ) {
-  const { cx, cy, payload } = dotProps;
+  const { cx, cy, payload, index } = dotProps;
   if (!cx || !cy || !payload) return null;
+  const dotKey = `dot-${index ?? `${cx}-${cy}`}`;
 
   if (mode === "none") {
-    return <circle cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
+    return <circle key={dotKey} cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
   }
 
   const validItems = data.filter((d) => typeof d.profitPercent === "number");
   if (validItems.length === 0) {
-    return <circle cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
+    return <circle key={dotKey} cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
   }
 
   const tradedItems = validItems.filter((d) => (d.trades ?? 0) > 0);
@@ -76,13 +154,13 @@ function renderRadarDot(
   }
 
   if (!shouldHighlight) {
-    return <circle cx={cx} cy={cy} r={2.5} fill={defaultColor} opacity={0.3} />;
+    return <circle key={dotKey} cx={cx} cy={cy} r={2.5} fill={defaultColor} opacity={0.3} />;
   }
 
   return (
-    <g key={`dot-${cx}-${cy}`}>
-      <circle cx={cx} cy={cy} r={7} fill="#ffffff" opacity={0.3} className="animate-pulse" />
-      <circle cx={cx} cy={cy} r={5} fill="#ffffff" stroke="#000000" strokeWidth={1.5} className="shadow-lg" />
+    <g key={dotKey}>
+      <circle cx={cx} cy={cy} r={7} fill="#ffffff" opacity={0.25} />
+      <circle cx={cx} cy={cy} r={4.5} fill="#ffffff" stroke="#000000" strokeWidth={1.5} />
     </g>
   );
 }
@@ -92,7 +170,7 @@ export interface TradingRadarCardsProps {
   className?: string;
 }
 
-export function TradingRadarCards({ radars, className }: TradingRadarCardsProps) {
+export const TradingRadarCards = React.memo(function TradingRadarCards({ radars, className }: TradingRadarCardsProps) {
   const [showWeekdayStats, setShowWeekdayStats] = useState(true);
   const [weekdayHighlightMode, setWeekdayHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
 
@@ -103,6 +181,48 @@ export function TradingRadarCards({ radars, className }: TradingRadarCardsProps)
   const [pairsHighlightMode, setPairsHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
 
   const data = { radars };
+
+  const weekdayDotFn = useCallback(
+    (dotProps: any) => renderRadarDot(dotProps, radars.weekday.data, weekdayHighlightMode, "#06b6d4"),
+    [radars.weekday.data, weekdayHighlightMode]
+  );
+  const weekdayRadarProps = useMemo(
+    () => ({
+      isAnimationActive: false,
+      strokeWidth: 1.75,
+      dot: weekdayDotFn,
+      activeDot: { r: 5, fill: "#06b6d4", stroke: "#000000", strokeWidth: 1.5 },
+    }),
+    [weekdayDotFn]
+  );
+
+  const sessionDotFn = useCallback(
+    (dotProps: any) => renderRadarDot(dotProps, radars.session.data, sessionHighlightMode, "#f59e0b"),
+    [radars.session.data, sessionHighlightMode]
+  );
+  const sessionRadarProps = useMemo(
+    () => ({
+      isAnimationActive: false,
+      strokeWidth: 1.75,
+      dot: sessionDotFn,
+      activeDot: { r: 5, fill: "#f59e0b", stroke: "#000000", strokeWidth: 1.5 },
+    }),
+    [sessionDotFn]
+  );
+
+  const pairsDotFn = useCallback(
+    (dotProps: any) => renderRadarDot(dotProps, radars.pairs.data, pairsHighlightMode, "#a855f7"),
+    [radars.pairs.data, pairsHighlightMode]
+  );
+  const pairsRadarProps = useMemo(
+    () => ({
+      isAnimationActive: false,
+      strokeWidth: 1.75,
+      dot: pairsDotFn,
+      activeDot: { r: 5, fill: "#a855f7", stroke: "#000000", strokeWidth: 1.5 },
+    }),
+    [pairsDotFn]
+  );
 
   return (
 <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2.5", className)}>
@@ -214,63 +334,26 @@ export function TradingRadarCards({ radars, className }: TradingRadarCardsProps)
               <EvilRadarChart
                 data={data.radars.weekday.data}
                 config={RADAR_WEEKDAY_CONFIG}
-                chartProps={{
-                  outerRadius: "68%",
-                  margin: { top: 12, right: 24, bottom: 12, left: 24 },
-                }}
-                className="h-56 sm:h-60 lg:h-full w-full aspect-auto"
+                chartProps={RADAR_CHART_PROPS}
+                className="h-56 sm:h-60 lg:h-full w-full aspect-auto animate-none"
               >
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis
                   dataKey="label"
-                  tick={({ payload, x, y, textAnchor }: any) => {
-                    const val = String(payload?.value || "");
-                    const short = val.length > 3 ? val.slice(0, 3) : val;
-                    return (
-                      <text
-                        x={x}
-                        y={y}
-                        textAnchor={textAnchor}
-                        fontSize={11}
-                        className="fill-muted-foreground font-semibold text-[11px]"
-                      >
-                        {short}
-                      </text>
-                    );
-                  }}
+                  tick={renderWeekdayAngleTick}
                 />
-                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
+                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={RADAR_RADIUS_DOMAIN} />
                 <EvilRadarChart.Tooltip
                   roundness="lg"
-                  formatter={(value: any, name: any, item: any) => {
-                    const payload = item?.payload || {};
-                    const pct = typeof payload.profitPercent === "number" ? payload.profitPercent : (typeof value === "number" ? value : 0);
-                    const trades = payload.trades ?? 0;
-                    const isPos = pct >= 0;
-                    return (
-                      <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
-                          {isPos ? "+" : ""}{pct.toFixed(2)}%
-                        </div>
-                        <div className="text-xs text-muted-foreground">{trades} trades</div>
-                      </div>
-                    );
-                  }}
+                  formatter={formatRadarTooltip}
                 />
                 <EvilRadarChart.Radar
                   dataKey="value"
                   variant="filled"
                   fillOpacity={0.25}
-                  isGlowing
                   isClickable
-                  radarProps={{
-                    isAnimationActive: false,
-                    dot: (dotProps: any) => renderRadarDot(dotProps, data.radars.weekday.data, weekdayHighlightMode, "#06b6d4"),
-                  }}
-                >
-                  <EvilRadarChart.Dot variant="colored-border" />
-                  <EvilRadarChart.ActiveDot variant="default" />
-                </EvilRadarChart.Radar>
+                  radarProps={weekdayRadarProps}
+                />
               </EvilRadarChart>
             </div>
           </div>
@@ -422,64 +505,26 @@ export function TradingRadarCards({ radars, className }: TradingRadarCardsProps)
               <EvilRadarChart
                 data={data.radars.session.data}
                 config={RADAR_SESSION_CONFIG}
-                chartProps={{
-                  outerRadius: "68%",
-                  margin: { top: 12, right: 24, bottom: 12, left: 24 },
-                }}
-                className="h-56 sm:h-60 lg:h-full w-full aspect-auto"
+                chartProps={RADAR_CHART_PROPS}
+                className="h-56 sm:h-60 lg:h-full w-full aspect-auto animate-none"
               >
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis
                   dataKey="label"
-                  tick={({ payload, x, y, textAnchor }: any) => {
-                    let text = String(payload?.value || "");
-                    if (text === "London/NY Overlap" || text.includes("Overlap") || text.includes("London/NY")) text = "LDN/NY";
-                    else if (text === "New York") text = "NY";
-                    return (
-                      <text
-                        x={x}
-                        y={y}
-                        textAnchor={textAnchor}
-                        fontSize={11}
-                        className="fill-muted-foreground font-semibold text-[11px]"
-                      >
-                        {text}
-                      </text>
-                    );
-                  }}
+                  tick={renderSessionAngleTick}
                 />
-                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
+                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={RADAR_RADIUS_DOMAIN} />
                 <EvilRadarChart.Tooltip
                   roundness="lg"
-                  formatter={(value: any, name: any, item: any) => {
-                    const payload = item?.payload || {};
-                    const pct = typeof payload.profitPercent === "number" ? payload.profitPercent : (typeof value === "number" ? value : 0);
-                    const trades = payload.trades ?? 0;
-                    const isPos = pct >= 0;
-                    return (
-                      <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
-                          {isPos ? "+" : ""}{pct.toFixed(2)}%
-                        </div>
-                        <div className="text-xs text-muted-foreground">{trades} trades</div>
-                      </div>
-                    );
-                  }}
+                  formatter={formatRadarTooltip}
                 />
                 <EvilRadarChart.Radar
                   dataKey="value"
                   variant="filled"
                   fillOpacity={0.25}
-                  isGlowing
                   isClickable
-                  radarProps={{
-                    isAnimationActive: false,
-                    dot: (dotProps: any) => renderRadarDot(dotProps, data.radars.session.data, sessionHighlightMode, "#f59e0b"),
-                  }}
-                >
-                  <EvilRadarChart.Dot variant="colored-border" />
-                  <EvilRadarChart.ActiveDot variant="default" />
-                </EvilRadarChart.Radar>
+                  radarProps={sessionRadarProps}
+                />
               </EvilRadarChart>
             </div>
           </div>
@@ -631,63 +676,26 @@ export function TradingRadarCards({ radars, className }: TradingRadarCardsProps)
               <EvilRadarChart
                 data={data.radars.pairs.data}
                 config={RADAR_PAIRS_CONFIG}
-                chartProps={{
-                  outerRadius: "68%",
-                  margin: { top: 12, right: 24, bottom: 12, left: 24 },
-                }}
-                className="h-56 sm:h-60 lg:h-full w-full aspect-auto"
+                chartProps={RADAR_CHART_PROPS}
+                className="h-56 sm:h-60 lg:h-full w-full aspect-auto animate-none"
               >
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis
                   dataKey="label"
-                  tick={({ payload, x, y, textAnchor }: any) => {
-                    let text = String(payload?.value || "");
-                    text = text.replace(/[._]([a-zA-Z0-9]+)$/, "");
-                    return (
-                      <text
-                        x={x}
-                        y={y}
-                        textAnchor={textAnchor}
-                        fontSize={11}
-                        className="fill-muted-foreground font-semibold text-[11px]"
-                      >
-                        {text}
-                      </text>
-                    );
-                  }}
+                  tick={renderPairsAngleTick}
                 />
-                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
+                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={RADAR_RADIUS_DOMAIN} />
                 <EvilRadarChart.Tooltip
                   roundness="lg"
-                  formatter={(value: any, name: any, item: any) => {
-                    const payload = item?.payload || {};
-                    const pct = typeof payload.profitPercent === "number" ? payload.profitPercent : (typeof value === "number" ? value : 0);
-                    const trades = payload.trades ?? 0;
-                    const isPos = pct >= 0;
-                    return (
-                      <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
-                          {isPos ? "+" : ""}{pct.toFixed(2)}%
-                        </div>
-                        <div className="text-xs text-muted-foreground">{trades} trades</div>
-                      </div>
-                    );
-                  }}
+                  formatter={formatRadarTooltip}
                 />
                 <EvilRadarChart.Radar
                   dataKey="value"
                   variant="filled"
                   fillOpacity={0.25}
-                  isGlowing
                   isClickable
-                  radarProps={{
-                    isAnimationActive: false,
-                    dot: (dotProps: any) => renderRadarDot(dotProps, data.radars.pairs.data, pairsHighlightMode, "#a855f7"),
-                  }}
-                >
-                  <EvilRadarChart.Dot variant="colored-border" />
-                  <EvilRadarChart.ActiveDot variant="default" />
-                </EvilRadarChart.Radar>
+                  radarProps={pairsRadarProps}
+                />
               </EvilRadarChart>
             </div>
           </div>
@@ -729,4 +737,4 @@ export function TradingRadarCards({ radars, className }: TradingRadarCardsProps)
         </div>
       </div>
   );
-}
+});

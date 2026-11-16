@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { Progress } from "@/components/panelui/progress";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { SerializablePlan, SerializablePlanStep } from "./schema";
@@ -93,12 +94,7 @@ export function PlanView({ plan, className }: PlanProps) {
       </div>
 
       {/* Progress Bar */}
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
-        <div
-          className="h-full bg-primary transition-all duration-300 ease-out"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
+      <Progress value={progressPercent} size="sm" color="primary" className="mt-3" />
 
       {/* Plan Steps Accordion */}
       <AnimatePresence initial={false}>

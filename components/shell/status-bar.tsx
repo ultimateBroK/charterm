@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { NumberFlow, TimeFlow } from "@/components/ui/number-flow";
 
 type StatusBarProps = {
   riskPerTrade?: string;
@@ -36,8 +35,24 @@ export function StatusBar({
       setClocks({ utc, h7 });
     }
     updateClock();
-    const interval = setInterval(updateClock, 1000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      updateClock();
+    }, 1000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        updateClock();
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return () => {
+      clearInterval(interval);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+    };
   }, []);
 
   return (
@@ -63,7 +78,7 @@ export function StatusBar({
         </span>
         {isConnected && pingMs !== undefined && (
           <span className="font-sans tabular-nums text-muted-foreground hidden sm:inline">
-            <NumberFlow value={pingMs} suffix="ms" duration={300} />
+            {pingMs}ms
           </span>
         )}
       </div>
@@ -83,13 +98,7 @@ export function StatusBar({
       <div className="hidden md:flex items-center gap-2">
         <span>Spread:</span>
         <span className="font-sans tabular-nums font-semibold text-foreground">
-          {typeof spreadPip === "number" ? (
-            <NumberFlow value={spreadPip} suffix=" pip" duration={300} />
-          ) : spreadPip !== undefined ? (
-            `${spreadPip} pip`
-          ) : (
-            "--"
-          )}
+          {spreadPip !== undefined ? `${spreadPip} pip` : "--"}
         </span>
       </div>
 
@@ -102,10 +111,10 @@ export function StatusBar({
             aria-live="off"
           >
             <span>UTC</span>
-            <TimeFlow time={clocks.utc} duration={280} />
+            <span>{clocks.utc}</span>
             <span className="text-muted-foreground">·</span>
             <span>VN</span>
-            <TimeFlow time={clocks.h7} duration={280} />
+            <span>{clocks.h7}</span>
           </span>
         )}
         <span className="w-px h-3 bg-border/50 hidden sm:inline" />

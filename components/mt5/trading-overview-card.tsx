@@ -205,6 +205,16 @@ export function TradingOverviewCard({
     () => calculateTradingOverview(history, positions, account, 3, isMock),
     [history, positions, account, isMock]
   );
+  // Stabilize radars by serialized signature so live tick equity updates don't flash SVG radars.
+  const radarsSig = React.useMemo(() => JSON.stringify(data.radars), [data.radars]);
+  const radarsCacheRef = React.useRef<{ sig: string; value: typeof data.radars } | null>(null);
+  const stableRadars = React.useMemo(() => {
+    if (radarsCacheRef.current && radarsCacheRef.current.sig === radarsSig) {
+      return radarsCacheRef.current.value;
+    }
+    radarsCacheRef.current = { sig: radarsSig, value: data.radars };
+    return data.radars;
+  }, [radarsSig, data.radars]);
   const accountAge = React.useMemo(
     () => calculateAccountAgeFromTrades(history, positions),
     [history, positions]
@@ -2220,7 +2230,7 @@ export function TradingOverviewCard({
 
       {overviewLens === "radars" && (
       /* SECTION 8: 3 RADAR CHART CARDS ROW (tách sang trading-radar-cards.tsx) */
-      <TradingRadarCards radars={data.radars} className="lg:h-full" />
+      <TradingRadarCards radars={stableRadars} className="lg:h-full" />
       )}
       </div>
     </div>

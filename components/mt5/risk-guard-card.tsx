@@ -56,6 +56,13 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { Progress, type ProgressColor } from "@/components/panelui/progress";
+
+function riskStatusToProgressColor(status: RiskStatusLevel): ProgressColor {
+  if (status === "safe") return "success";
+  if (status === "warning") return "warning";
+  return "destructive";
+}
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -1041,17 +1048,11 @@ export function RiskGuardCard({
           )}
 
           <div className="mt-2.5 space-y-1.5">
-            <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-300",
-                  risk.daily.status === "safe" && "bg-bull",
-                  risk.daily.status === "warning" && "bg-warn",
-                  (risk.daily.status === "danger" || risk.daily.status === "breached") && "bg-bear"
-                )}
-                style={{ width: `${Math.min(100, Math.max(3, risk.daily.bufferPercent))}%` }}
-              />
-            </div>
+            <Progress
+              value={Math.min(100, Math.max(3, risk.daily.bufferPercent))}
+              size="sm"
+              color={riskStatusToProgressColor(risk.daily.status)}
+            />
             <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>
                 {isVi ? "Đầu ngày:" : "Day start:"}{" "}
@@ -1151,18 +1152,11 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-300",
-                  risk.maxDrawdown.status === "safe" && "bg-bull",
-                  risk.maxDrawdown.status === "warning" && "bg-warn",
-                  (risk.maxDrawdown.status === "danger" || risk.maxDrawdown.status === "breached") &&
-                    "bg-bear"
-                )}
-                style={{ width: `${Math.min(100, Math.max(3, risk.maxDrawdown.bufferPercent))}%` }}
-              />
-            </div>
+            <Progress
+              value={Math.min(100, Math.max(3, risk.maxDrawdown.bufferPercent))}
+              size="sm"
+              color={riskStatusToProgressColor(risk.maxDrawdown.status)}
+            />
             <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>
                 {isVi ? "Ngưỡng vi phạm:" : "Hard stop:"}{" "}
@@ -1353,12 +1347,11 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
-              <div
-                className="h-full bg-bull rounded-full transition-all duration-300"
-                style={{ width: `${Math.min(100, Math.max(0, risk.profitTarget.progressPercent))}%` }}
-              />
-            </div>
+            <Progress
+              value={Math.min(100, Math.max(0, risk.profitTarget.progressPercent))}
+              size="sm"
+              color="success"
+            />
             <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>
                 {risk.profitTarget.isAchieved ? (
@@ -1451,27 +1444,21 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-300",
-                  risk.tradingDays.isRequirementMet ? "bg-bull" : "bg-info"
-                )}
-                style={{
-                  width: `${
-                    risk.tradingDays.minRequiredDays > 0
-                      ? Math.min(
-                          100,
-                          Math.max(
-                            5,
-                            (risk.tradingDays.currentDays / risk.tradingDays.minRequiredDays) * 100
-                          )
-                        )
-                      : 100
-                  }%`,
-                }}
-              />
-            </div>
+            <Progress
+              value={
+                risk.tradingDays.minRequiredDays > 0
+                  ? Math.min(
+                      100,
+                      Math.max(
+                        5,
+                        (risk.tradingDays.currentDays / risk.tradingDays.minRequiredDays) * 100
+                      )
+                    )
+                  : 100
+              }
+              size="sm"
+              color={risk.tradingDays.isRequirementMet ? "success" : "info"}
+            />
             <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>
                 {risk.tradingDays.type === "profitable_days" ? (
