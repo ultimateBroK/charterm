@@ -633,6 +633,38 @@ export function isSymbolMarketClosed(
   return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
 }
 
+/**
+ * Checks whether an entire candle interval [barStartMs, barStartMs + stepMs) falls
+ * inside closed market hours. Returns false if any portion of the candle overlaps
+ * an open trading session (e.g. an H4 22:00 UTC bar whose 23:00-02:00 UTC span is open).
+ */
+export function isCandleIntervalMarketClosed(
+  symbolInput: string,
+  barStartMs: number,
+  stepMs: number,
+): boolean {
+  if (!isSymbolMarketClosed(symbolInput, barStartMs).isClosed) {
+    return false;
+  }
+  if (stepMs <= 60_000) {
+    return true;
+  }
+
+  const barEndProbeMs = barStartMs + stepMs - 60_000;
+  if (barEndProbeMs > barStartMs && !isSymbolMarketClosed(symbolInput, barEndProbeMs).isClosed) {
+    return false;
+  }
+
+  const probeStepMs = stepMs <= 3_600_000 ? 900_000 : 3_600_000;
+  for (let probe = barStartMs + probeStepMs; probe < barEndProbeMs; probe += probeStepMs) {
+    if (!isSymbolMarketClosed(symbolInput, probe).isClosed) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 // ── COUNTDOWN TO NEXT EVENT ────────────────────────────────────────────────
 
 function findNextTransition(

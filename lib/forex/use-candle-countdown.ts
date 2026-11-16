@@ -45,7 +45,7 @@ export function formatCountdown(remainingSec: number): string {
   return `${mins}:${secs}`;
 }
 
-function computeCountdownState(timeframe: string, symbol?: string): UseCandleCountdownResult {
+export function computeCountdownState(timeframe: string, symbol?: string): UseCandleCountdownResult {
   const now = new Date();
   const market = symbol
     ? isSymbolMarketClosed(symbol, now)
@@ -88,7 +88,10 @@ export function useCandleCountdown(
 
     sync();
 
-    const timer = setInterval(sync, 1000);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      sync();
+    }, 1000);
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") {

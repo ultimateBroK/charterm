@@ -25,6 +25,7 @@ import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
 import { TIMEFRAME_CONFIG } from "./candle-aggregator";
+import { isCandleIntervalMarketClosed } from "./market-schedule";
 import {
   saveCandlesBatch,
   queryHistoricalCandles,
@@ -53,6 +54,99 @@ export type FetchForexSeriesOptions = {
   source?: ForexDataSource;
   beforeTs?: number;
 };
+
+function findOpenMarketGapWindows(
+  symbol: ForexSymbol,
+  tf: ForexTimeframe,
+  bars: OhlcBar[],
+  maxSpanMs: number,
+): Array<{ fromTs: number; toTs: number }> {
+  if (bars.length < 2) return [];
+  const stepMs = TIMEFRAME_CONFIG[tf]?.ms ?? 3_600_000;
+  const thresholdMs =
+    tf === "mn"
+      ? 35 * 86_400_000
+      : tf === "w1"
+        ? 10 * 86_400_000
+        : stepMs * 1.5;
+
+  const rawGaps: Array<{ fromTs: number; toTs: number }> = [];
+  for (let i = 1; i < bars.length; i++) {
+    const prevTs = bars[i - 1]!.timestamp;
+    const currTs = bars[i]!.timestamp;
+    if (currTs - prevTs <= thresholdMs) continue;
+
+    if (tf === "w1" || tf === "mn") {
+      rawGaps.push({ fromTs: prevTs, toTs: currTs });
+      continue;
+    }
+
+    // Check if at least one intermediate bar slot overlaps open market hours
+    let hasOpenSlot = false;
+    for (let t = prevTs + stepMs; t < currTs - stepMs * 0.25; t += stepMs) {
+      if (!isCandleIntervalMarketClosed(symbol, t, stepMs)) {
+        hasOpenSlot = true;
+        break;
+      }
+    }
+    if (hasOpenSlot) {
+      rawGaps.push({ fromTs: prevTs, toTs: currTs });
+    }
+  }
+
+  if (rawGaps.length === 0) return [];
+
+  // Merge gap windows within 1,200 bars (fits comfortably in a single Gate TradFi range call)
+  // so scattered historical gaps are healed in 1-2 requests instead of dozens.
+  const mergeToleranceMs = Math.min(maxSpanMs, stepMs * 1200);
+  const merged: Array<{ fromTs: number; toTs: number }> = [];
+  for (const g of rawGaps) {
+    const clampedFrom = Math.max(g.fromTs, g.toTs - maxSpanMs);
+    const prev = merged[merged.length - 1];
+    if (
+      prev &&
+      clampedFrom - prev.toTs <= mergeToleranceMs &&
+      g.toTs - prev.fromTs <= stepMs * 3000
+    ) {
+      prev.toTs = Math.max(prev.toTs, g.toTs);
+    } else {
+      merged.push({ fromTs: clampedFrom, toTs: g.toTs });
+    }
+  }
+
+  // Prioritize the 3 most recent gap windows (closest to visible viewport)
+  return merged.slice(-3).reverse();
+}
+
+async function backfillGapWindows(
+  symbol: ForexSymbol,
+  tf: ForexTimeframe,
+  windows: Array<{ fromTs: number; toTs: number }>,
+): Promise<boolean> {
+  if (windows.length === 0) return false;
+  const stepMs = TIMEFRAME_CONFIG[tf]?.ms ?? 3_600_000;
+  let savedAny = false;
+
+  for (const w of windows) {
+    const attemptKey = `gap_backfill_v1:${symbol}:${tf}:${w.fromTs}:${w.toTs}`;
+    if (cacheGet<boolean>(attemptKey)) continue;
+    cacheSet(attemptKey, true, 15 * 60_000);
+
+    const beginTimeSec = Math.max(0, Math.floor((w.fromTs - stepMs) / 1000));
+    const endTimeSec = Math.ceil((w.toTs + stepMs) / 1000);
+    const fetched = await fetchGateKlines(symbol, tf, {
+      beginTimeSec,
+      endTimeSec,
+    }).catch(() => [] as OhlcBar[]);
+
+    if (fetched.length > 0) {
+      saveCandlesBatch(symbol, tf, fetched);
+      savedAny = true;
+    }
+  }
+
+  return savedAny;
+}
 
 // ── Main Fetch ────────────────────────────────────────────
 
@@ -92,15 +186,19 @@ export async function fetchForexSeries(
     }
 
     try {
-      const bars = await fetchMt5Klines(symbol, tf, mcb);
+      const bars = await fetchMt5Klines(symbol, tf, mcb, {
+        beforeTs: opts.beforeTs,
+      });
       if (bars.length > 0) {
-        // Overlay real-time Market Watch live tick onto the forming candle
-        const liveCandle = await fetchMt5LiveCandle(symbol).catch(() => null);
-        if (liveCandle && liveCandle.price > 0 && bars.length > 0) {
-          const lastBar = bars[bars.length - 1]!;
-          lastBar.close = liveCandle.price;
-          lastBar.high = Math.max(lastBar.high, liveCandle.price);
-          lastBar.low = Math.min(lastBar.low, liveCandle.price);
+        // Overlay real-time Market Watch live tick onto the forming candle (only on latest series, not pagination)
+        if (!opts.beforeTs) {
+          const liveCandle = await fetchMt5LiveCandle(symbol).catch(() => null);
+          if (liveCandle && liveCandle.price > 0 && bars.length > 0) {
+            const lastBar = bars[bars.length - 1]!;
+            lastBar.close = liveCandle.price;
+            lastBar.high = Math.max(lastBar.high, liveCandle.price);
+            lastBar.low = Math.min(lastBar.low, liveCandle.price);
+          }
         }
 
         saveCandlesBatch(symbol, tf, bars);
@@ -150,12 +248,13 @@ export async function fetchForexSeries(
         limit: mcb,
       });
 
+      const spanMultiplier =
+        tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
+      const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
+
       // If local DB doesn't have enough history before beforeTs, backfill from Gate
       if (bars.length < mcb) {
         const endTimeSec = Math.floor(opts.beforeTs / 1000);
-        const spanMultiplier =
-          tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
-        const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
         const beginTimeSec = Math.max(0, endTimeSec - Math.ceil(spanSec));
 
         const fetched = await fetchGateKlines(symbol, tf, {
@@ -165,6 +264,16 @@ export async function fetchForexSeries(
 
         if (fetched.length > 0) {
           saveCandlesBatch(symbol, tf, fetched);
+          bars = queryHistoricalCandles({
+            symbol,
+            timeframe: tf,
+            beforeTs: opts.beforeTs,
+            limit: mcb,
+          });
+        }
+      } else {
+        const gapWindows = findOpenMarketGapWindows(symbol, tf, bars, spanSec * 1000);
+        if (await backfillGapWindows(symbol, tf, gapWindows)) {
           bars = queryHistoricalCandles({
             symbol,
             timeframe: tf,
@@ -194,12 +303,22 @@ export async function fetchForexSeries(
         limit: mcb,
         toTs: latestGateTs,
       });
-      // 3. If SQLite still has fewer bars than requested mcb (e.g. unseeded deep history), fetch deep range
-      if (bars.length < mcb) {
-        const nowSec = Math.floor(Date.now() / 1000);
-        const spanMultiplier =
-          tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
-        const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
+
+      const spanMultiplier =
+        tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
+      const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
+
+      // 3. If SQLite has fewer bars than requested mcb (unseeded deep history) or is stale at head, fetch deep range
+      const stepMs = TIMEFRAME_CONFIG[tf]?.ms ?? 3_600_000;
+      const nowMs = Date.now();
+      const isHeadStale =
+        latestGateTs === undefined &&
+        bars.length > 0 &&
+        nowMs - bars[bars.length - 1]!.timestamp > stepMs * 2 &&
+        !isCandleIntervalMarketClosed(symbol, bars[bars.length - 1]!.timestamp + stepMs, stepMs);
+
+      if (bars.length < mcb || isHeadStale) {
+        const nowSec = Math.floor(nowMs / 1000);
         const beginTimeSec = Math.max(0, nowSec - Math.ceil(spanSec));
 
         const deepBars = await fetchGateKlines(symbol, tf, {
@@ -209,6 +328,17 @@ export async function fetchForexSeries(
 
         if (deepBars.length > 0) {
           saveCandlesBatch(symbol, tf, deepBars);
+          bars = queryHistoricalCandles({
+            symbol,
+            timeframe: tf,
+            limit: mcb,
+            toTs: latestGateTs ?? deepBars[deepBars.length - 1]!.timestamp,
+          });
+        }
+      } else {
+        // 4. Detect & backfill any internal open-market gaps (e.g. between older SQLite history and latest 300 live bars)
+        const gapWindows = findOpenMarketGapWindows(symbol, tf, bars, spanSec * 1000);
+        if (await backfillGapWindows(symbol, tf, gapWindows)) {
           bars = queryHistoricalCandles({
             symbol,
             timeframe: tf,

@@ -222,7 +222,7 @@ export class MarketFeedHub {
         this.activeTimeframes.delete(symbol);
         this.aggregator.clear(symbol);
       }
-    }, 30000); // 30s grace period
+    }, 15000); // 15s grace period
 
     this.idleTimers.set(symbol, timer);
   }
@@ -282,8 +282,8 @@ export class MarketFeedHub {
     let lastPrice: number | null = null;
     let quietTicksCount = 0;
 
-    const POLL_ACTIVE_MS = 50;  // 50ms when market has ticks/price movement
-    const POLL_QUIET_MS = 120;  // 120ms when price is quiet to save CPU
+    const POLL_ACTIVE_MS = 50;  // 50ms when market has active ticks (preserves <=65ms micro-poll SLA)
+    const POLL_QUIET_MS = 750;  // 750ms when price is quiet to save CPU (~85% fewer idle polls)
 
     const pollLoop = async () => {
       if (!isRunning) return;
@@ -302,7 +302,7 @@ export class MarketFeedHub {
         if (res && res.candle) {
           if (lastPrice !== null && res.price === lastPrice) {
             quietTicksCount++;
-            if (quietTicksCount > 4) {
+            if (quietTicksCount > 2) {
               currentInterval = POLL_QUIET_MS;
             }
           } else {
@@ -553,7 +553,8 @@ export class MarketFeedHub {
           this.startMt5Source(sym);
         }
       }
-    }, 10000);
+    }, 15000);
+    this.healthCheckInterval.unref?.();
   }
 
   public destroy(): void {

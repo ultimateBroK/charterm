@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   getSymbolProfile,
   isSymbolMarketClosed,
+  isCandleIntervalMarketClosed,
   getSymbolMarketStatus,
   getSymbolWeeklySchedule,
   getSymbolUpcomingHolidays,
@@ -116,6 +117,23 @@ describe("Symbol Market Schedule Engine", () => {
       assert.equal(xauHol.isClosed, true);
       assert.equal(xauHol.status, "holiday_closed");
       assert.match(xauHol.reason ?? "", /Thứ Sáu Tốt Lành|Good Friday/i);
+    });
+  });
+
+  describe("isCandleIntervalMarketClosed", () => {
+    it("keeps H4 and H2 bars spanning daily reopen (22:00 UTC EST) even though barStart is in 17:00-18:00 NY break", () => {
+      // Monday 2026-11-09 22:00 UTC = 17:00 EST (daily break 17:00-18:00 NY, reopens 23:00 UTC)
+      const monH4Start = Date.parse("2026-11-09T22:00:00.000Z");
+      assert.equal(isSymbolMarketClosed("XAUUSD", monH4Start).isClosed, true);
+      assert.equal(isCandleIntervalMarketClosed("XAUUSD", monH4Start, 4 * 3600_000), false);
+      assert.equal(isCandleIntervalMarketClosed("XAUUSD", monH4Start, 2 * 3600_000), false);
+      // H1 22:00-23:00 UTC is entirely inside the daily maintenance break
+      assert.equal(isCandleIntervalMarketClosed("XAUUSD", monH4Start, 3600_000), true);
+    });
+
+    it("drops Friday 22:00 UTC H4 bar when entire 4h span is weekend closed", () => {
+      const friH4Start = Date.parse("2026-11-13T22:00:00.000Z");
+      assert.equal(isCandleIntervalMarketClosed("XAUUSD", friH4Start, 4 * 3600_000), true);
     });
   });
 

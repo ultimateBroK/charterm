@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LiveCandle } from "./candle-aggregator";
-import { isSymbolMarketClosed } from "./market-schedule";
+import { TIMEFRAME_MS, normalizeTimeframe, type LiveCandle } from "./candle-aggregator";
+import { isCandleIntervalMarketClosed } from "./market-schedule";
 
 export type CandleStreamState = {
   liveCandle: LiveCandle | null;
@@ -51,7 +51,9 @@ export function useCandleStream(
     }
     let es: EventSource | null = null;
     let reconnectTimer: NodeJS.Timeout | null = null;
+    let hiddenDisconnectTimer: NodeJS.Timeout | null = null;
     let isCancelled = false;
+    const HIDDEN_DISCONNECT_GRACE_MS = 10_000;
 
     const scheduleBatchUpdate = (candle: LiveCandle) => {
       pendingQueueRef.current.push(candle);
@@ -79,8 +81,19 @@ export function useCandleStream(
       }
     };
 
+    const closeStream = () => {
+      clearTimeout(reconnectTimer!);
+      reconnectTimer = null;
+      if (es) {
+        es.close();
+        es = null;
+      }
+    };
+
     const connect = () => {
       if (isCancelled || typeof window === "undefined") return;
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (es) return;
       try {
         const sourceParam = preferredSource ? `&source=${encodeURIComponent(preferredSource)}` : "";
         const url = `/api/desk/candle-stream?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}${sourceParam}`;
@@ -102,7 +115,8 @@ export function useCandleStream(
               typeof data.time === "number"
             ) {
               const candleTimeMs = data.time > 1e11 ? data.time : data.time * 1000;
-              if (!isSymbolMarketClosed(symbol, candleTimeMs).isClosed) {
+              const stepMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000;
+              if (!isCandleIntervalMarketClosed(symbol, candleTimeMs, stepMs)) {
                 scheduleBatchUpdate(data as LiveCandle);
               }
             }
@@ -110,13 +124,12 @@ export function useCandleStream(
         };
 
         es.onerror = () => {
-          if (es) {
-            es.close();
-            es = null;
-          }
+          closeStream();
           if (!isCancelled) {
             setState((prev) => ({ ...prev, isConnected: false }));
-            clearTimeout(reconnectTimer!);
+            if (typeof document !== "undefined" && document.hidden) {
+              return;
+            }
             reconnectTimer = setTimeout(() => {
               reconnectTimer = null;
               connect();
@@ -128,20 +141,42 @@ export function useCandleStream(
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (isCancelled || typeof document === "undefined") return;
+      if (document.hidden) {
+        clearTimeout(hiddenDisconnectTimer!);
+        hiddenDisconnectTimer = setTimeout(() => {
+          hiddenDisconnectTimer = null;
+          if (!isCancelled && document.hidden) {
+            closeStream();
+            setState((prev) => (prev.isConnected ? { ...prev, isConnected: false } : prev));
+          }
+        }, HIDDEN_DISCONNECT_GRACE_MS);
+      } else {
+        clearTimeout(hiddenDisconnectTimer!);
+        hiddenDisconnectTimer = null;
+        connect();
+      }
+    };
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+
     connect();
 
     return () => {
       isCancelled = true;
-      clearTimeout(reconnectTimer!);
-      reconnectTimer = null;
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
+      clearTimeout(hiddenDisconnectTimer!);
+      hiddenDisconnectTimer = null;
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
-      if (es) {
-        es.close();
-        es = null;
-      }
+      closeStream();
     };
   }, [symbol, timeframe, preferredSource]);
 

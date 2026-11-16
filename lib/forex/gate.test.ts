@@ -230,6 +230,49 @@ describe("fetchGateKlines", () => {
     assert.match(requestedUrl, /from=1699900000/);
     assert.match(requestedUrl, /to=1700000000/);
   });
+
+  it("switches TradFi limit > 500 to begin_time/end_time for aggregated timeframes like h3", async () => {
+    const urls: string[] = [];
+    stubFetch((url) => {
+      urls.push(url);
+      return jsonResponse(
+        tradfiKlines([
+          { t: 1700000000, o: "2000", h: "2010", l: "1990", c: "2005" },
+          { t: 1700003600, o: "2005", h: "2015", l: "2000", c: "2012" },
+          { t: 1700007200, o: "2012", h: "2020", l: "2008", c: "2018" },
+        ]),
+      );
+    });
+    const bars = await fetchGateKlines("XAUUSD", "h3", 300);
+    assert.ok(bars.length >= 1);
+    assert.ok(urls.some((u) => /kline_type=1h/.test(u) && /begin_time=/.test(u) && /end_time=/.test(u)));
+    assert.ok(urls.every((u) => !/limit=/.test(u)));
+  });
+
+  it("chunks large Gate Spot range queries into <= 900-candle windows", async () => {
+    const urls: string[] = [];
+    stubFetch((url) => {
+      urls.push(url);
+      const m = url.match(/from=(\d+)&to=(\d+)/);
+      const from = Number(m?.[1] ?? 0);
+      const to = Number(m?.[2] ?? 0);
+      return jsonResponse([
+        [String(from), "10", "50000", "50100", "49900", "50000", "1", "false"],
+        [String(to), "10", "50200", "50300", "50100", "50150", "1", "false"],
+      ]);
+    });
+    const endSec = 1700500000;
+    const beginSec = endSec - 2000 * 60; // 2000 m1 bars (> 950 limit)
+    const bars = await fetchGateKlines("BTCUSD", "m1", {
+      beginTimeSec: beginSec,
+      endTimeSec: endSec,
+    });
+    assert.ok(urls.length >= 3);
+    assert.ok(bars.length >= 4);
+    for (let i = 1; i < bars.length; i++) {
+      assert.ok(bars[i]!.timestamp > bars[i - 1]!.timestamp);
+    }
+  });
 });
 
 describe("fetchGateTicker", () => {

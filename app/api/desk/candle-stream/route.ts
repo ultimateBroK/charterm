@@ -20,6 +20,7 @@ export async function GET(req: Request) {
   let unsub: (() => void) | null = null;
   let pingTimer: NodeJS.Timeout | null = null;
   let isClosed = false;
+  let cleanupRef: (() => void) | null = null;
 
   const stream = new ReadableStream({
     start(controller) {
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
           controller.close();
         } catch {}
       };
+      cleanupRef = cleanup;
 
       req.signal.addEventListener("abort", cleanup);
 
@@ -71,16 +73,7 @@ export async function GET(req: Request) {
       }, 15000);
     },
     cancel() {
-      isClosed = true;
-      req.signal.removeEventListener("abort", () => {});
-      if (pingTimer) {
-        clearInterval(pingTimer);
-        pingTimer = null;
-      }
-      if (unsub) {
-        unsub();
-        unsub = null;
-      }
+      cleanupRef?.();
     },
   });
 

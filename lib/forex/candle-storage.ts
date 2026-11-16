@@ -4,7 +4,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import type { OhlcBar } from "./analyze";
 import { normalizeTimeframe, TIMEFRAME_MS, TIMEFRAME_SECONDS } from "./candle-aggregator";
-import { isSymbolMarketClosed } from "./market-schedule";
+import { isCandleIntervalMarketClosed } from "./market-schedule";
 
 export { TIMEFRAME_SECONDS };
 
@@ -166,7 +166,8 @@ export function sanitizeClosedMarketCandles(db: DatabaseSync): number {
   const toDelete: Array<{ symbol: string; timeframe: string; timestamp: number }> = [];
   for (const row of candidateRows) {
     const sym = row.symbol.trim().toUpperCase();
-    if (isSymbolMarketClosed(sym, row.timestamp).isClosed) {
+    const stepMs = TIMEFRAME_MS[normalizeTimeframe(row.timeframe)] ?? 60_000;
+    if (isCandleIntervalMarketClosed(sym, row.timestamp, stepMs)) {
       toDelete.push(row);
     }
   }
@@ -375,8 +376,8 @@ export function saveCandlesBatch(
     ) {
       continue;
     }
-    // Intraday filter: drop candles during closed market hours
-    if (stepMs <= 14400_000 && isSymbolMarketClosed(sym, ts).isClosed) {
+    // Intraday filter: drop candles whose entire interval falls during closed market hours
+    if (stepMs <= 14400_000 && isCandleIntervalMarketClosed(sym, ts, stepMs)) {
       continue;
     }
 

@@ -380,4 +380,25 @@ describe("Candle Storage (SQLite)", () => {
     assert.equal(queried.length, 1);
     assert.equal(queried[0]!.timestamp, t2045);
   });
+
+  it("preserves XAUUSD H4 and H2 bars starting at 22:00 UTC EST that overlap open Asian session", () => {
+    const mon2200 = Date.parse("2026-11-09T22:00:00.000Z");
+    const fri2200 = Date.parse("2026-11-13T22:00:00.000Z");
+
+    const insertedH4 = saveCandlesBatch(
+      "XAUUSD",
+      "h4",
+      [
+        { timestamp: mon2200, open: 2600, high: 2610, low: 2595, close: 2608, volume: 100 },
+        { timestamp: fri2200, open: 2608, high: 2609, low: 2607, close: 2608, volume: 0 },
+      ],
+      db,
+    );
+    assert.equal(insertedH4, 1);
+    assert.equal(sanitizeClosedMarketCandles(db), 0);
+
+    const rows = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h4" }, db);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]!.timestamp, mon2200);
+  });
 });

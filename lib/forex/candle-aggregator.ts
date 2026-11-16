@@ -4,7 +4,7 @@
  * (M1, M3, M5, M15, M30, H1, H4, D1, etc.) with exact time bucketing and O(1) lookups.
  */
 
-import { isSymbolMarketClosed } from "./market-schedule";
+import { isCandleIntervalMarketClosed } from "./market-schedule";
 import { toUnixSeconds } from "./candle";
 import type { TradingCandle } from "@/lib/charts/types";
 
@@ -387,7 +387,9 @@ export function fillCandleGaps(
   if (!baseCandles || baseCandles.length === 0) {
     if (!liveCandle) return [];
     const liveTimeSec = toUnixSeconds(liveCandle.time);
-    if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, liveTimeSec * 1000).isClosed) {
+    const canonTf = normalizeTimeframe(timeframe);
+    const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+    if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
       return [];
     }
     return [
@@ -415,9 +417,9 @@ export function fillCandleGaps(
   const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
-  // If live candle falls in market closed hours (weekend, holiday, maintenance break),
+  // If live candle falls entirely in market closed hours (weekend, holiday, maintenance break),
   // halt appending or synthesizing any candles into closed time
-  if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, liveTimeSec * 1000).isClosed) {
+  if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
     return baseCandles;
   }
   const minThresholdSec = Math.floor(stepSec * 0.70);
@@ -450,7 +452,7 @@ export function fillCandleGaps(
     if (gapBars > 1 && gapBars <= 3) {
       let currTime = lastTimeSec + stepSec;
       while (currTime < liveTimeSec) {
-        if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, currTime * 1000).isClosed) {
+        if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, currTime * 1000, stepMs)) {
           currTime += stepSec;
           continue;
         }

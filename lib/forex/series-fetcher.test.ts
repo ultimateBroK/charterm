@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { cacheClearAll } from "./cache";
+import { saveCandlesBatch, closeCandleDb } from "./candle-storage";
 import {
   fetchForexSeries,
   formatBarLabel,
@@ -105,6 +106,59 @@ describe("fetchForexSeries", () => {
       bypassCache: true,
     });
     assert.ok(!("error" in r));
+  });
+
+  it("detects and backfills open-market gaps in cached SQLite history even when total bars >= maxChartBars", async () => {
+    closeCandleDb();
+    // Seed BTCUSD m15 with old block + gap of 10 bars + latest block (total >= maxChartBars = 20)
+    const stepMs = 900_000;
+    const nowAlignedMs = Math.floor(Date.now() / stepMs) * stepMs;
+    const oldBars = Array.from({ length: 15 }, (_, i) => ({
+      timestamp: nowAlignedMs - (35 - i) * stepMs,
+      open: 90000,
+      high: 90100,
+      low: 89900,
+      close: 90050,
+    }));
+    saveCandlesBatch("BTCUSD", "m15", oldBars);
+
+    // 10 missing bars at indices -20..-11; live fetch returns last 10 bars (-10..0)
+    // and gap backfill returns all bars in the missing range.
+    let sawRangeFetch = false;
+    stubFetch((url) => {
+      if (url.includes("from=") && url.includes("to=")) {
+        sawRangeFetch = true;
+        const m = url.match(/from=(\d+)&to=(\d+)/);
+        const fromSec = Number(m?.[1] ?? 0);
+        const toSec = Number(m?.[2] ?? 0);
+        const items: string[][] = [];
+        for (let t = fromSec - (fromSec % 900); t <= toSec; t += 900) {
+          items.push([String(t), "1", "90050", "90100", "89900", "90000", "1", "false"]);
+        }
+        return new Response(JSON.stringify(items));
+      }
+      const recent: string[][] = [];
+      for (let i = 10; i >= 0; i--) {
+        const t = Math.floor((nowAlignedMs - i * stepMs) / 1000);
+        recent.push([String(t), "1", "90050", "90100", "89900", "90000", "1", "false"]);
+      }
+      return new Response(JSON.stringify(recent));
+    });
+
+    const res = await fetchForexSeries({
+      symbol: "BTCUSD",
+      timeframe: "m15",
+      source: "gate",
+      maxChartBars: 20,
+      bypassCache: true,
+    });
+    assert.ok(!("error" in res));
+    if ("error" in res) return;
+    assert.equal(sawRangeFetch, true);
+    assert.equal(res.bars.length, 20);
+    for (let i = 1; i < res.bars.length; i++) {
+      assert.equal(res.bars[i]!.timestamp - res.bars[i - 1]!.timestamp, stepMs);
+    }
   });
 });
 
