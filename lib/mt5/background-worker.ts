@@ -32,6 +32,7 @@ declare global {
     detectedEndpoints: McpEndpointStatus[];
     consecutiveFailures: number;
     lastDetectTimestamp: number;
+    lastHistoryFetchAt?: number;
     autoRefreshSec: number;
     pendingReschedule?: boolean;
     isTickScheduled?: boolean;
@@ -39,6 +40,13 @@ declare global {
     lastExplicitAutoRefreshAt?: number;
     lastCurrentRefreshSeenAt?: number;
   } | undefined;
+}
+
+const HISTORY_REFRESH_INTERVAL_MS = 30_000;
+
+export function getOfflineBackoffMs(consecutiveFailures: number): number {
+  const step = Math.min(3, Math.floor(Math.max(0, consecutiveFailures) / 3));
+  return Math.min(60_000, 10_000 * Math.pow(2, step));
 }
 
 if (!globalThis.__mt5_background_worker) {
@@ -55,7 +63,8 @@ if (!globalThis.__mt5_background_worker) {
     detectedEndpoints: [],
     consecutiveFailures: 0,
     lastDetectTimestamp: 0,
-    autoRefreshSec: 1,
+    lastHistoryFetchAt: 0,
+    autoRefreshSec: 2,
     pendingReschedule: false,
     isTickScheduled: false,
     lastAutoRefreshUpdatedAt: 0,
@@ -167,10 +176,11 @@ export async function pollMt5Once(
     // 1) explicitly requested (forceDetect), or
     // 2) no endpoint detected yet, or
     // 3) sustained offline failures (>= 3 consecutive failures) and cooldown > 10s
+    const detectCooldownMs = getOfflineBackoffMs(workerState.consecutiveFailures);
     const shouldDetect =
       forceDetect ||
       workerState.detectedEndpoints.length === 0 ||
-      (workerState.consecutiveFailures >= 3 && now - workerState.lastDetectTimestamp > 10000);
+      (workerState.consecutiveFailures >= 3 && now - workerState.lastDetectTimestamp > detectCooldownMs);
 
     if (shouldDetect) {
       workerState.lastDetectTimestamp = now;
@@ -200,18 +210,60 @@ export async function pollMt5Once(
       }
     }
 
+    const shouldFetchHistory =
+      forceDetect ||
+      !workerState.latestResult ||
+      !workerState.lastPollOk ||
+      now - (workerState.lastHistoryFetchAt ?? 0) >= HISTORY_REFRESH_INTERVAL_MS;
+
     // Attempt poll on active endpoint with generous timeout (6s)
     const mcpResult = await fetchMt5FromMcp(workerState.endpoint, workerState.apiKey, {
       timeoutMs: 6000,
+      includeHistory: shouldFetchHistory,
     });
 
     if (mcpResult.success && mcpResult.account) {
+      let activeResult = mcpResult;
+      let resolvedAccount = mcpResult.account;
+
+      const prevPositions = workerState.latestResult?.positions || [];
+      const nextPositions = mcpResult.positions || [];
+      const nextTicketSet = new Set(nextPositions.map((p) => Number(p.ticket)));
+      const hasClosedPosition = prevPositions.some((p) => !nextTicketSet.has(Number(p.ticket)));
+
+      // If a previously open position closed while history was skipped, fetch fresh history immediately
+      if (!shouldFetchHistory && hasClosedPosition) {
+        const refreshed = await fetchMt5FromMcp(workerState.endpoint, workerState.apiKey, {
+          timeoutMs: 6000,
+          includeHistory: true,
+        });
+        if (refreshed.success && refreshed.account) {
+          activeResult = refreshed;
+          resolvedAccount = refreshed.account;
+        }
+      }
+
+      const resolvedHistory = activeResult.historyFetched
+        ? (activeResult.history || [])
+        : (workerState.latestResult?.history || activeResult.history || []);
+
+      if (activeResult.historyFetched) {
+        workerState.lastHistoryFetchAt = now;
+      } else if (resolvedHistory.length > 0 && resolvedAccount.totalRealizedProfit === undefined) {
+        const totalRealized = resolvedHistory.reduce(
+          (acc, h) => acc + (h.profit || 0) + (h.swap || 0) + (h.commission || 0),
+          0
+        );
+        resolvedAccount.totalRealizedProfit = parseFloat(totalRealized.toFixed(2));
+        resolvedAccount.initialBalance = parseFloat((resolvedAccount.balance - totalRealized).toFixed(2));
+      }
+
       // Evaluate diffs and send Telegram notifications in this SINGLE worker thread
       await processMt5WebhookPayload(
         {
-          account: mcpResult.account,
-          positions: mcpResult.positions || [],
-          history: mcpResult.history || [],
+          account: resolvedAccount,
+          positions: activeResult.positions || [],
+          history: resolvedHistory,
         },
         telegramConfig
       );
@@ -231,9 +283,9 @@ export async function pollMt5Once(
         connected: true,
         activeEndpoint: workerState.endpoint,
         detectedEndpoints: workerState.detectedEndpoints,
-        account: mcpResult.account,
-        positions: mcpResult.positions || [],
-        history: mcpResult.history || [],
+        account: resolvedAccount,
+        positions: activeResult.positions || [],
+        history: resolvedHistory,
         serverOffsetHours,
       };
 
@@ -309,8 +361,12 @@ export function scheduleNextAdaptiveTick() {
 
   const baseMs = Math.max(200, workerState.autoRefreshSec * 1000);
 
-  // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 3s or baseMs; Offline -> 10s backoff
-  const nextDelayMs = isOffline ? 10000 : activePositionsCount > 0 ? baseMs : Math.max(baseMs, 3000);
+  // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 3s or baseMs; Offline -> exponential backoff 10s..60s
+  const nextDelayMs = isOffline
+    ? getOfflineBackoffMs(workerState.consecutiveFailures)
+    : activePositionsCount > 0
+      ? baseMs
+      : Math.max(baseMs, 3000);
 
   workerState.isTickScheduled = true;
   workerState.intervalId = setTimeout(async () => {
@@ -387,7 +443,8 @@ export function ensureMt5BackgroundWorkerStarted(
   apiKey?: string,
   telegramConfigStr?: string,
   autoRefreshSec?: number,
-  refreshSource: AutoRefreshUpdateSource = "explicit"
+  refreshSource: AutoRefreshUpdateSource = "explicit",
+  forceDetect = false
 ): Promise<void> {
   const cleanEndpoint = endpoint?.trim();
   const cleanApiKey = apiKey?.trim();
@@ -429,7 +486,7 @@ export function ensureMt5BackgroundWorkerStarted(
     });
   }
 
-  if (endpointChanged || apiKeyChanged) {
+  if (endpointChanged || apiKeyChanged || forceDetect) {
     return pollMt5Once(undefined, undefined, undefined, true).then(() => {
       if (!workerState.isTickScheduled && !workerState.isProcessing) {
         scheduleNextAdaptiveTick();

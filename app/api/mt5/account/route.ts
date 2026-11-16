@@ -32,6 +32,8 @@ export const GET = createApiHandler({
     const autoRefreshParam = searchParams.get("autoRefreshSec");
     const autoRefreshSec = autoRefreshParam !== null ? parseFloat(autoRefreshParam) : undefined;
     const refreshSource = searchParams.get("refreshSource") === "explicit" ? "explicit" : "poll";
+    const includeHistory = searchParams.get("includeHistory") !== "0" && searchParams.get("includeHistory") !== "false";
+    const forceDetect = searchParams.get("forceDetect") === "1" || searchParams.get("forceDetect") === "true";
 
     await ensureMt5BackgroundWorkerStarted(
       mcpEndpoint,
@@ -39,6 +41,7 @@ export const GET = createApiHandler({
       telegramConfigHeader,
       autoRefreshSec,
       refreshSource,
+      forceDetect,
     );
 
     const workerResult = getLatestMt5Result();
@@ -49,6 +52,7 @@ export const GET = createApiHandler({
     if (workerResult && workerResult.success && workerResult.account) {
       return Response.json({
         ...workerResult,
+        history: includeHistory ? workerResult.history : [],
         connected,
         activeEndpoint: workerResult.activeEndpoint || activeEndpoint,
         detectedEndpoints: workerResult.detectedEndpoints || detectedEndpoints,
@@ -57,7 +61,7 @@ export const GET = createApiHandler({
 
     const summary = getMt5AccountSummary();
     const positions = getMt5Positions();
-    const history = getMt5History();
+    const history = includeHistory ? getMt5History() : [];
 
     return Response.json({
       success: true,

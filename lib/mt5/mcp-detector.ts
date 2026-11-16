@@ -65,7 +65,7 @@ export async function probeMt5McpEndpoint(
   const now = new Date().toISOString();
 
   try {
-    const result = await fetchMt5FromMcp(endpoint, apiKey, { timeoutMs });
+    const result = await fetchMt5FromMcp(endpoint, apiKey, { timeoutMs, includeHistory: false });
     if (result.success && result.account) {
       return {
         endpoint,

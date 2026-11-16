@@ -20,6 +20,6 @@ describe("use-mt5-auto-refresh constants and storage synchronization", () => {
   it("uses charterm:mt5-auto-refresh storage key", () => {
     expect(MT5_AUTO_REFRESH_STORAGE_KEY).toBe("charterm:mt5-auto-refresh");
     expect(MT5_AUTO_REFRESH_EVENT).toBe("charterm:mt5-auto-refresh-change");
-    expect(DEFAULT_AUTO_REFRESH_SEC).toBe(1);
+    expect(DEFAULT_AUTO_REFRESH_SEC).toBe(2);
   });
 });

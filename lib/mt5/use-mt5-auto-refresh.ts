@@ -7,7 +7,7 @@ export const MT5_AUTO_REFRESH_STORAGE_KEY = "charterm:mt5-auto-refresh";
 const LEGACY_MT5_AUTO_REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
 export const MT5_AUTO_REFRESH_EVENT = "charterm:mt5-auto-refresh-change";
 
-export const DEFAULT_AUTO_REFRESH_SEC = 1;
+export const DEFAULT_AUTO_REFRESH_SEC = 2;
 
 export const AUTO_REFRESH_OPTIONS = [0.5, 1, 2, 3, 5, 10, 0] as const;
 

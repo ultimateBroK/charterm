@@ -54,7 +54,8 @@ type JsonRpcResponse<T = any> = {
 async function sendMcpToolCalls(
   cleanEndpoint: string,
   headers: Record<string, string>,
-  timeoutMs: number
+  timeoutMs: number,
+  includeHistory = true
 ) {
   const signal = AbortSignal.timeout(timeoutMs);
 
@@ -81,17 +82,19 @@ async function sendMcpToolCalls(
         params: { name: "get_trading_open_positions", arguments: {} },
       }),
     }),
-    fetch(cleanEndpoint, {
-      method: "POST",
-      headers,
-      signal,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 4,
-        method: "tools/call",
-        params: { name: "get_trading_history_positions", arguments: {} },
-      }),
-    }).catch(() => null),
+    includeHistory
+      ? fetch(cleanEndpoint, {
+          method: "POST",
+          headers,
+          signal,
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 4,
+            method: "tools/call",
+            params: { name: "get_trading_history_positions", arguments: {} },
+          }),
+        }).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   return { accountRes, posRes, historyRes };
@@ -105,12 +108,13 @@ async function sendMcpToolCalls(
 export async function fetchMt5FromMcp(
   endpoint: string,
   apiKey: string,
-  options?: { timeoutMs?: number }
+  options?: { timeoutMs?: number; includeHistory?: boolean }
 ): Promise<{
   success: boolean;
   account?: Mt5AccountSummary;
   positions?: Mt5Position[];
   history?: Mt5HistoryTrade[];
+  historyFetched?: boolean;
   error?: string;
 }> {
   if (!endpoint) {
@@ -118,6 +122,7 @@ export async function fetchMt5FromMcp(
   }
 
   const timeoutMs = options?.timeoutMs || 6000;
+  const includeHistory = options?.includeHistory !== false;
   const cleanEndpoint = endpoint.trim();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -136,7 +141,7 @@ export async function fetchMt5FromMcp(
     if (cachedSessionId) {
       headers["Mcp-Session-Id"] = cachedSessionId;
       try {
-        const toolResults = await sendMcpToolCalls(cleanEndpoint, headers, timeoutMs);
+        const toolResults = await sendMcpToolCalls(cleanEndpoint, headers, timeoutMs, includeHistory);
         accountRes = toolResults.accountRes;
         posRes = toolResults.posRes;
         historyRes = toolResults.historyRes;
@@ -158,7 +163,7 @@ export async function fetchMt5FromMcp(
     // Handshake if no valid cached session response
     if (!accountRes) {
       await performMcpHandshake(cleanEndpoint, headers, timeoutMs);
-      const toolResults = await sendMcpToolCalls(cleanEndpoint, headers, timeoutMs);
+      const toolResults = await sendMcpToolCalls(cleanEndpoint, headers, timeoutMs, includeHistory);
       accountRes = toolResults.accountRes;
       posRes = toolResults.posRes;
       historyRes = toolResults.historyRes;
@@ -306,6 +311,7 @@ export async function fetchMt5FromMcp(
       account: accountSummary,
       positions,
       history,
+      historyFetched: includeHistory && Boolean(historyRes && historyRes.ok),
     };
   } catch (err: any) {
     const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError" || String(err?.message || "").toLowerCase().includes("abort");

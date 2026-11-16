@@ -21,6 +21,69 @@ const LEGACY_MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
 const TG_STORAGE_KEY = "charterm:telegram-config";
 const LEGACY_TG_STORAGE_KEY = "chat-lab:telegram-config";
 
+function isSameAccount(a: Mt5AccountSummary, b: Mt5AccountSummary): boolean {
+  return (
+    a.login === b.login &&
+    a.server === b.server &&
+    a.currency === b.currency &&
+    a.leverage === b.leverage &&
+    a.balance === b.balance &&
+    a.equity === b.equity &&
+    a.floatingProfit === b.floatingProfit &&
+    a.margin === b.margin &&
+    a.freeMargin === b.freeMargin &&
+    a.marginLevel === b.marginLevel &&
+    a.initialBalance === b.initialBalance &&
+    a.totalRealizedProfit === b.totalRealizedProfit &&
+    a.dailyStartingEquity === b.dailyStartingEquity &&
+    a.isLive === b.isLive &&
+    a.broker === b.broker &&
+    a.name === b.name
+  );
+}
+
+function isSamePositions(a: Mt5Position[], b: Mt5Position[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const p1 = a[i];
+    const p2 = b[i];
+    if (
+      p1.ticket !== p2.ticket ||
+      p1.symbol !== p2.symbol ||
+      p1.type !== p2.type ||
+      p1.volume !== p2.volume ||
+      p1.profit !== p2.profit ||
+      p1.swap !== p2.swap ||
+      p1.commission !== p2.commission ||
+      p1.openPrice !== p2.openPrice ||
+      p1.currentPrice !== p2.currentPrice ||
+      p1.sl !== p2.sl ||
+      p1.tp !== p2.tp
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isSameHistory(a: Mt5HistoryTrade[], b: Mt5HistoryTrade[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const h1 = a[i];
+    const h2 = b[i];
+    if (
+      h1.ticket !== h2.ticket ||
+      h1.profit !== h2.profit ||
+      h1.closeTime !== h2.closeTime ||
+      h1.commission !== h2.commission ||
+      h1.swap !== h2.swap
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export type PortfolioMt5ContextValue = {
   account: Mt5AccountSummary;
   positions: Mt5Position[];
@@ -106,6 +169,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       url.searchParams.set("mcpEndpoint", endpoint);
       if (!silent) {
         url.searchParams.set("autoRefreshSec", String(autoRefreshSecRef.current));
+        url.searchParams.set("forceDetect", "1");
       }
 
       const headers: Record<string, string> = {};
@@ -116,12 +180,15 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       const data = await res.json();
 
       if (data.success && data.account) {
-        setAccount(data.account);
-        setPositions(Array.isArray(data.positions) ? data.positions : []);
-        setHistory(Array.isArray(data.history) ? data.history : []);
-        setConnected(Boolean(data.connected));
-        setSource(data.connected === false ? "disconnected" : data.source || "cached");
-        setConsecutiveErrors(0);
+        const nextPositions = Array.isArray(data.positions) ? data.positions : [];
+        const nextHistory = Array.isArray(data.history) ? data.history : [];
+        setAccount((prev) => (isSameAccount(prev, data.account) ? prev : data.account));
+        setPositions((prev) => (isSamePositions(prev, nextPositions) ? prev : nextPositions));
+        setHistory((prev) => (isSameHistory(prev, nextHistory) ? prev : nextHistory));
+        setConnected((prev) => (prev === Boolean(data.connected) ? prev : Boolean(data.connected)));
+        const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
+        setSource((prev) => (prev === nextSource ? prev : nextSource));
+        setConsecutiveErrors((prev) => (prev === 0 ? prev : 0));
       } else if (data.connected === false) {
         setConnected(false);
         setConsecutiveErrors((prev) => {
@@ -159,9 +226,23 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (autoRefreshSec === 0) return;
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       refresh(true);
     }, refreshIntervalMs);
-    return () => clearInterval(timer);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        refresh(true);
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+    };
   }, [autoRefreshSec, refreshIntervalMs, refresh]);
 
   const { config: riskConfig } = useRiskGuardConfig(account);

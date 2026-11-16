@@ -7,7 +7,7 @@
 import { DEFAULT_MT5_MCP_CONFIG } from "./mcp-client";
 import { loadRuntimeMcpConfig } from "./runtime-config";
 import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
-import type { M1Bar } from "@/lib/forex/candle-aggregator";
+import { TIMEFRAME_MS, normalizeTimeframe, type M1Bar } from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import { mcpSessionCache, callMcpTool } from "./mcp-transport";
@@ -382,15 +382,23 @@ export async function fetchMt5Klines(
   symbol: string,
   timeframe: string,
   limit: number = 300,
-  options?: { endpoint?: string; apiKey?: string; timeoutMs?: number }
+  options?: { endpoint?: string; apiKey?: string; timeoutMs?: number; beforeTs?: number }
 ): Promise<OhlcBar[]> {
   const cleanSymbol = symbol.trim().toUpperCase();
   const brokerSymbol = await resolveMt5BrokerSymbol(cleanSymbol, options);
   const period = toMt5Period(timeframe);
+  const stepMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000;
 
   const now = Date.now();
-  const fromIso = new Date(now - 60 * 24 * 3600 * 1000).toISOString();
-  const toIso = new Date(now + 24 * 3600 * 1000).toISOString();
+  const endMs = options?.beforeTs && Number.isFinite(options.beforeTs)
+    ? options.beforeTs
+    : now + 24 * 3600 * 1000;
+  const lookbackMs = Math.max(
+    60 * 24 * 3600 * 1000,
+    Math.min(10 * 365 * 24 * 3600 * 1000, stepMs * limit * 2.5),
+  );
+  const fromIso = new Date(endMs - lookbackMs).toISOString();
+  const toIso = new Date(endMs).toISOString();
 
   try {
     const [raw, offsetSec] = await Promise.all([
@@ -429,6 +437,7 @@ export async function fetchMt5Klines(
         (b) =>
           Number.isFinite(b.timestamp) &&
           b.timestamp > 0 &&
+          (!options?.beforeTs || b.timestamp < options.beforeTs) &&
           Number.isFinite(b.close) &&
           b.close > 0
       )
