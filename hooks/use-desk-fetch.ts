@@ -14,6 +14,7 @@ export type State<T> = {
 export type UseDeskFetchOptions = {
   refreshIntervalMs?: number;
   autoRefresh?: boolean;
+  enabled?: boolean;
 };
 
 export function useDeskFetch<T>(
@@ -22,6 +23,7 @@ export function useDeskFetch<T>(
 ): State<T> {
   const refreshIntervalMs = options?.refreshIntervalMs;
   const autoRefresh = options?.autoRefresh ?? true;
+  const isEnabled = options?.enabled ?? true;
 
   const query = useQuery<T, Error>({
     queryKey: [url],
@@ -38,11 +40,12 @@ export function useDeskFetch<T>(
       }
       return (await res.json()) as T;
     },
-    enabled: Boolean(url),
+    enabled: Boolean(url) && isEnabled,
     refetchInterval:
-      autoRefresh && typeof refreshIntervalMs === "number" && refreshIntervalMs > 0
+      autoRefresh && isEnabled && typeof refreshIntervalMs === "number" && refreshIntervalMs > 0
         ? refreshIntervalMs
         : false,
+    refetchIntervalInBackground: false,
   });
 
   return {

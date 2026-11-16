@@ -48,6 +48,7 @@ import { tv } from 'tailwind-variants';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
+import { Progress, type ProgressSize } from './progress';
 
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */
 type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentProps<Tag>['render'] };
@@ -76,10 +77,6 @@ const kpiVariants = tv({
     trend: 'inline-flex shrink-0 items-center gap-1 font-medium',
     caption: 'font-normal text-muted-foreground',
     chart: 'block w-full overflow-visible',
-    progress: 'flex w-full flex-col gap-2',
-    progressHeader: 'flex items-baseline justify-between gap-3 text-sm',
-    progressTrack: 'h-2 w-full overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--pu-color)_16%,transparent)]',
-    progressFill: 'h-full rounded-full bg-[var(--pu-color)]',
     footer: 'flex items-center gap-2 text-sm text-muted-foreground',
     separator: 'h-px w-full shrink-0 bg-border',
     group: 'flex w-full divide-border',
@@ -92,14 +89,11 @@ const kpiVariants = tv({
       },
     },
     color: {
-      primary: { chart: '[--pu-color:var(--primary)]', progress: '[--pu-color:var(--primary)]' },
-      info: { chart: '[--pu-color:var(--info)]', progress: '[--pu-color:var(--info)]' },
-      success: { chart: '[--pu-color:var(--success)]', progress: '[--pu-color:var(--success)]' },
-      warning: { chart: '[--pu-color:var(--warning)]', progress: '[--pu-color:var(--warning)]' },
-      destructive: {
-        chart: '[--pu-color:var(--destructive)]',
-        progress: '[--pu-color:var(--destructive)]',
-      },
+      primary: { chart: '[--pu-color:var(--primary)]' },
+      info: { chart: '[--pu-color:var(--info)]' },
+      success: { chart: '[--pu-color:var(--success)]' },
+      warning: { chart: '[--pu-color:var(--warning)]' },
+      destructive: { chart: '[--pu-color:var(--destructive)]' },
     },
     /** Which way the number moved, after the metric's own polarity. */
     tone: {
@@ -468,12 +462,22 @@ KpiChart.displayName = 'Kpi.Chart';
 export interface KpiProgressProps extends Omit<ComponentProps<'div'>, 'children' | 'color'> {
   /** How far along. */
   value: number;
+  /** Lower bound of the range. */
+  minValue?: number;
   /** What `value` is out of. */
   maxValue?: number;
   /** Words at the start of the row over the bar: "of 5,000". */
   label?: ReactNode;
   /** Writes the percentage at the end of the row over the bar. */
   showValueLabel?: boolean;
+  /** Override for the formatted value label. */
+  valueLabel?: ReactNode;
+  /** Intl formatting options for the value label. */
+  formatOptions?: Intl.NumberFormatOptions;
+  /** Indeterminate loading state. */
+  indeterminate?: boolean;
+  /** Bar thickness. Defaults to `md`. */
+  size?: ProgressSize;
   /** Which of the theme's roles the bar is drawn in. */
   color?: KpiColor;
 }
@@ -481,47 +485,36 @@ export interface KpiProgressProps extends Omit<ComponentProps<'div'>, 'children'
 /** Progress towards a target, under the number. */
 function KpiProgress({
   value,
+  minValue = 0,
   maxValue = 100,
   label,
   showValueLabel = false,
+  valueLabel,
+  formatOptions,
+  indeterminate = false,
+  size = 'md',
   color = 'primary',
   className,
   render,
   ...props
 }: KpiProgressProps & RenderProp<'div'>) {
-  const slots = kpiVariants({ color });
-  const share = Math.min(1, Math.max(0, maxValue === 0 ? 0 : value / maxValue));
-  const percent = Math.round(share * 100);
-  return useRender({
-    defaultTagName: 'div',
-    render,
-    props: mergeProps(
-      {
-        className: slots.progress({ className }),
-        children: (
-          <>
-            {label !== undefined || showValueLabel ? (
-              <div className={slots.progressHeader()}>
-                <span className="font-medium">{label}</span>
-                {showValueLabel ? <span className="text-muted-foreground">{percent}%</span> : null}
-              </div>
-            ) : null}
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={maxValue}
-              aria-valuenow={value}
-              aria-label={typeof label === 'string' ? label : 'Progress'}
-              className={slots.progressTrack()}
-            >
-              <div className={slots.progressFill()} style={{ width: `${percent}%` }} />
-            </div>
-          </>
-        ),
-      },
-      props
-    ),
-  });
+  return (
+    <Progress
+      value={value}
+      minValue={minValue}
+      maxValue={maxValue}
+      label={label}
+      showValueLabel={showValueLabel}
+      valueLabel={valueLabel}
+      formatOptions={formatOptions}
+      indeterminate={indeterminate}
+      size={size}
+      color={color}
+      className={className}
+      render={render}
+      {...props}
+    />
+  );
 }
 KpiProgress.displayName = 'Kpi.Progress';
 

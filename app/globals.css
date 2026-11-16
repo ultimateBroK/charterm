@@ -503,7 +503,6 @@
   .surface-overlay,
   .glass-elevated,
   .liquid-glass-elevated,
-  .liquid-glass-hud,
   .glass-dropdown,
   .liquid-glass-nav,
   .liquid-glass-gold,
@@ -536,13 +535,10 @@
   }
   /* ── Liquid Glass Trading Terminal Utilities (LGTT-2026) ── */
   .liquid-glass-hud {
-    background: var(--glass-refract-hud);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
+    background: var(--card);
     border: 1px solid var(--border);
     box-shadow: var(--glass-hairline-specular), var(--glass-rim-glow);
     contain: paint;
-    transform: translateZ(0);
   }
 
   .liquid-glass-panel {
@@ -554,9 +550,7 @@
 
   .liquid-glass-chip {
     border: 1px solid var(--border);
-    background: color-mix(in oklab, var(--muted) 65%, transparent);
-    -webkit-backdrop-filter: blur(10px) saturate(130%);
-    backdrop-filter: blur(10px) saturate(130%);
+    background: color-mix(in oklab, var(--muted) 88%, var(--background));
     box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.12);
     font-variant-numeric: tabular-nums;
   }
@@ -588,18 +582,6 @@
     background: color-mix(in oklab, var(--warning) 14%, var(--card));
     border: 1px solid color-mix(in oklab, var(--warning) 50%, transparent);
     box-shadow: inset 0 1px 0 0 color-mix(in oklab, var(--warning) 40%, white), 0 0 16px -2px color-mix(in oklab, var(--warning) 25%, transparent);
-    animation: liquid-hazard-pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  @keyframes liquid-hazard-pulse {
-    0%, 100% {
-      opacity: 1;
-      border-color: color-mix(in oklab, var(--warning) 50%, transparent);
-    }
-    50% {
-      opacity: 0.82;
-      border-color: color-mix(in oklab, var(--warning) 80%, transparent);
-    }
   }
 
   /* Mobile floating panel optimization */
@@ -660,7 +642,6 @@
   .surface-overlay,
   .glass-elevated,
   .liquid-glass-elevated,
-  .liquid-glass-hud,
   .glass-dropdown,
   .liquid-glass-nav,
   .liquid-glass-gold,
@@ -941,4 +922,24 @@
 .segmented-subnav-scroll[data-overflow-end="true"] {
   --nav-fade-end: 1rem;
 }
+
+@keyframes panelui-progress-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes panelui-progress-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
 

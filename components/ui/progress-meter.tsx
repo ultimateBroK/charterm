@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Progress, type ProgressColor } from "@/components/panelui/progress";
 import { cn } from "@/lib/utils";
 
 export type ProgressMeterTone =
@@ -16,7 +17,8 @@ export interface ProgressSegment {
   label?: string;
 }
 
-export interface ProgressMeterProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface ProgressMeterProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "color"> {
   value?: number; // 0 to 100
   max?: number;
   tone?: ProgressMeterTone;
@@ -24,6 +26,15 @@ export interface ProgressMeterProps extends React.HTMLAttributes<HTMLDivElement>
   size?: "xs" | "sm" | "md";
   showGlow?: boolean;
 }
+
+const TONE_TO_COLOR: Record<ProgressMeterTone, ProgressColor> = {
+  bull: "success",
+  bear: "destructive",
+  primary: "primary",
+  warn: "warning",
+  info: "info",
+  muted: "muted",
+};
 
 const TONE_CLASSES: Record<ProgressMeterTone, string> = {
   bull: "bg-bull",
@@ -42,6 +53,7 @@ const GLOW_CLASSES: Partial<Record<ProgressMeterTone, string>> = {
   warn: "shadow-[0_0_6px_rgba(245,158,11,0.5)]",
 };
 
+/** Adapter bridging legacy `ProgressMeter` tone/segment callers onto PanelUI `Progress`. */
 export function ProgressMeter({
   value,
   max = 100,
@@ -52,72 +64,42 @@ export function ProgressMeter({
   className,
   ...props
 }: ProgressMeterProps) {
-  const heightClass = {
-    xs: "h-1",
-    sm: "h-1.5",
-    md: "h-2",
-  }[size];
-
   if (segments && segments.length > 0) {
     return (
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className={cn(
-          "w-full bg-secondary/50 rounded-full overflow-hidden flex border border-border/25",
-          heightClass,
-          className,
-        )}
-        {...props}
-      >
-        {segments.map((seg, idx) => {
+      <Progress
+        size={size}
+        color={TONE_TO_COLOR[tone]}
+        className={className}
+        segments={segments.map((seg) => {
           const segTone = seg.tone ?? "primary";
-          const widthPct = Math.max(0, Math.min(seg.value, 100));
-          if (widthPct <= 0) return null;
-
-          return (
-            <div
-              key={idx}
-              title={seg.label}
-              className={cn(
-                "h-full transition-all duration-300",
-                TONE_CLASSES[segTone],
-                showGlow && GLOW_CLASSES[segTone],
-                seg.className,
-              )}
-              style={{ width: `${widthPct}%` }}
-            />
-          );
+          return {
+            value: seg.value,
+            color: TONE_TO_COLOR[segTone],
+            label: seg.label,
+            className: cn(
+              TONE_CLASSES[segTone],
+              showGlow && GLOW_CLASSES[segTone],
+              seg.className,
+            ),
+          };
         })}
-      </div>
+        {...props}
+      />
     );
   }
 
-  const normalizedPct =
-    value != null ? Math.max(0, Math.min((value / max) * 100, 100)) : 0;
-
   return (
-    <div
-      role="progressbar"
-      aria-valuenow={Math.round(normalizedPct)}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      className={cn(
-        "w-full bg-secondary/50 rounded-full overflow-hidden border border-border/25",
-        heightClass,
-        className,
+    <Progress
+      value={value ?? 0}
+      maxValue={max}
+      size={size}
+      color={TONE_TO_COLOR[tone]}
+      className={className}
+      indicatorClassName={cn(
+        TONE_CLASSES[tone],
+        showGlow && GLOW_CLASSES[tone],
       )}
       {...props}
-    >
-      <div
-        className={cn(
-          "h-full rounded-full transition-all duration-300",
-          TONE_CLASSES[tone],
-          showGlow && GLOW_CLASSES[tone],
-        )}
-        style={{ width: `${normalizedPct}%` }}
-      />
-    </div>
+    />
   );
 }

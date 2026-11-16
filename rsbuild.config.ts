@@ -267,6 +267,7 @@ if (!globalPatchStore[RSBUILD_PATCH_KEY]) {
 
 const { parsed: envFile } = loadEnv({ prefixes: ["NEXT_PUBLIC_"] });
 const env = { ...process.env, ...envFile };
+const isLowMem = process.env.RSBUILD_LOW_MEM === "1";
 
 export default defineConfig({
   plugins: [
@@ -315,14 +316,31 @@ export default defineConfig({
   },
   output: {
     sourceMap: {
-      js: process.env.NODE_ENV === "development" ? "cheap-module-source-map" : false,
-      css: process.env.NODE_ENV === "development",
+      js:
+        !isLowMem && process.env.NODE_ENV === "development"
+          ? "cheap-module-source-map"
+          : false,
+      css: !isLowMem && process.env.NODE_ENV === "development",
     },
     legalComments: "none",
   },
   tools: {
     rspack: {
       ignoreWarnings: [/supports-color/],
+      watchOptions: {
+        ignored: [
+          "**/.git/**",
+          "**/node_modules/**",
+          "**/data/**",
+          "**/.pixi/**",
+          "**/target/**",
+          "**/.codegraph/**",
+          "**/.cache/**",
+          "**/dist/**",
+          "**/docs/**",
+          "**/.tanstack/**",
+        ],
+      },
     },
   },
   server: {
