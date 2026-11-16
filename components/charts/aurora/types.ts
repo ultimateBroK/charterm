@@ -176,6 +176,12 @@ export type AuroraChartProps = {
   engine?: "aurora" | "lightweight";
   /** Live candle close countdown string e.g. "00:42" or "03:15" */
   countdown?: string;
+  /** Optional target to tick countdown internally without re-rendering parent components */
+  countdownTarget?: {
+    timeframe: string;
+    symbol?: string;
+    disabled?: boolean;
+  };
   /** Callback fired when user scrolls near the earliest candle history (prepend trigger) */
   onLoadOlderCandles?: (earliestTimeSec: number) => Promise<void> | void;
   /** Whether chart is currently loading older historical candles */

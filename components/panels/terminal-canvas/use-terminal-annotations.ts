@@ -42,6 +42,22 @@ export interface UseTerminalAnnotationsOptions {
   brokerOffsetHours?: number;
 }
 
+export function isIndicatorDatasetChanged(
+  prev: { symbol: string; timeframe: string; candles: TradingCandle[] },
+  next: { symbol: string; timeframe: string; candles: TradingCandle[] },
+): boolean {
+  if (prev.symbol !== next.symbol || prev.timeframe !== next.timeframe) {
+    return true;
+  }
+  if (prev.candles.length === 0 && next.candles.length === 0) {
+    return false;
+  }
+  if (prev.candles.length === 0 || next.candles.length === 0) {
+    return true;
+  }
+  return prev.candles[0]!.time !== next.candles[0]!.time;
+}
+
 export function useTerminalAnnotations({
   candles,
   liveCandle,
@@ -57,27 +73,48 @@ export function useTerminalAnnotations({
   isDark,
   brokerOffsetHours,
 }: UseTerminalAnnotationsOptions) {
-  // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
-  const [indicatorCandles, setIndicatorCandles] = useState<TradingCandle[]>(candles);
-  const lastIndicatorTimeRef = useRef<number>(0);
+  // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
+  // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
+  const [indicatorState, setIndicatorState] = useState<{
+    symbol: string;
+    timeframe: string;
+    candles: TradingCandle[];
+  }>(() => ({ symbol, timeframe, candles }));
+  const lastIndicatorTimeRef = useRef<number>(
+    candles.length > 0 ? candles[candles.length - 1]!.time : 0,
+  );
   const lastIndicatorUpdateRef = useRef<number>(0);
+
+  const datasetChanged = isIndicatorDatasetChanged(indicatorState, {
+    symbol,
+    timeframe,
+    candles,
+  });
+
+  // Synchronously use latest candles on dataset switches so overlays never render 1 frame stale
+  const indicatorCandles = datasetChanged ? candles : indicatorState.candles;
 
   useEffect(() => {
     if (!candles.length) {
-      if (indicatorCandles.length) setIndicatorCandles([]);
+      lastIndicatorTimeRef.current = 0;
+      lastIndicatorUpdateRef.current = 0;
+      if (indicatorState.candles.length || indicatorState.symbol !== symbol || indicatorState.timeframe !== timeframe) {
+        setIndicatorState({ symbol, timeframe, candles: [] });
+      }
       return;
     }
+
     const lastBar = candles[candles.length - 1]!;
     const now = Date.now();
     const barTimeChanged = lastBar.time !== lastIndicatorTimeRef.current;
     const isThrottleExpired = now - lastIndicatorUpdateRef.current >= 1000;
 
-    if (barTimeChanged || isThrottleExpired || liveCandle?.isClosed) {
+    if (datasetChanged || barTimeChanged || isThrottleExpired || liveCandle?.isClosed) {
       lastIndicatorTimeRef.current = lastBar.time;
       lastIndicatorUpdateRef.current = now;
-      setIndicatorCandles(candles);
+      setIndicatorState({ symbol, timeframe, candles });
     }
-  }, [candles, liveCandle?.isClosed, indicatorCandles.length]);
+  }, [candles, symbol, timeframe, liveCandle?.isClosed, datasetChanged, indicatorState]);
 
   const decimals = seriesData?.snapshot?.decimals ?? 2;
 

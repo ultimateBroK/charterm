@@ -67,7 +67,6 @@ import {
   filterPrimitivesForReplay,
 } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
-import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
@@ -104,7 +103,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { NumberFlow } from "@/components/ui/number-flow";
 import {
   chartPanelMinSize,
   dockStripPx,
@@ -646,11 +644,13 @@ export function TerminalCanvas({
   }, [calendarData, currentSymbolHistory, symbol]);
 
   const mt5Connected = Boolean(mt5Data?.connected);
+  const needsMt5PricePoll =
+    mt5Connected && dataSource === "gate" && currentSymbolPositions.length === 0;
   const { data: mt5PriceData } = useDeskFetch<{ connected: boolean; price: number | null }>(
-    mt5Connected ? `/api/mt5/price?symbol=${encodeURIComponent(symbol)}` : null,
+    needsMt5PricePoll ? `/api/mt5/price?symbol=${encodeURIComponent(symbol)}` : null,
     {
       refreshIntervalMs: mt5RefreshIntervalMs,
-      autoRefresh: isAutoRefreshEnabled && mt5Connected,
+      autoRefresh: isAutoRefreshEnabled && needsMt5PricePoll,
     }
   );
 
@@ -751,11 +751,14 @@ export function TerminalCanvas({
     brokerOffsetHours: serverOffsetHours,
   });
 
-  const countdownState = useCandleCountdown(timeframe, symbol);
-  const chartCountdown =
-    barReplay.isReplayActive || isMarketClosed || !countdownState.countdownStr
-      ? undefined
-      : countdownState.countdownStr;
+  const chartCountdownTarget = useMemo(
+    () => ({
+      timeframe,
+      symbol,
+      disabled: barReplay.isReplayActive || isMarketClosed,
+    }),
+    [timeframe, symbol, barReplay.isReplayActive, isMarketClosed],
+  );
 
   const effectiveChartOverlays = useMemo(() => {
     const mergedMarkers = barReplay.isReplayActive
@@ -846,14 +849,7 @@ export function TerminalCanvas({
                     <span className="font-bold text-foreground">{symbol}</span>
                     {liveCandle?.close ? (
                       <span className="text-[11px] font-sans font-semibold text-bull bg-bull/10 border border-bull/20 px-1.5 py-0.5 rounded tabular-nums">
-                        <NumberFlow
-                          value={liveCandle.close}
-                          format={{
-                            minimumFractionDigits: decimals,
-                            maximumFractionDigits: decimals,
-                          }}
-                          duration={300}
-                        />
+                        {liveCandle.close.toFixed(decimals)}
                       </span>
                     ) : null}
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
@@ -1046,7 +1042,7 @@ export function TerminalCanvas({
                 <span
                   className={cn(
                     "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-background shrink-0",
-                    isLiveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/50"
+                    isLiveConnected ? "bg-emerald-400" : "bg-muted-foreground/50"
                   )}
                   title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
                 />
@@ -1204,7 +1200,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/85 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none"
+                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/95 shadow-[var(--glass-shadow)] text-xs font-mono select-none"
                     >
                       <span
                         className={cn(
@@ -1253,7 +1249,7 @@ export function TerminalCanvas({
                   return (
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
-                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/85 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none">
+                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/95 shadow-[var(--glass-shadow)] text-xs font-mono select-none">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30">
                           {currentSymbolPositions.length} {locale === "vi" ? "VỊ THẾ" : "POS"} • {totalVol.toFixed(2)}L
                         </span>
@@ -1310,7 +1306,7 @@ export function TerminalCanvas({
                             return (
                               <div
                                 key={`chart-pos-hud-${pos.ticket}`}
-                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-md border border-border/60 bg-background/80 backdrop-blur-md text-[11px] font-mono select-none"
+                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-md border border-border/60 bg-background/95 text-[11px] font-mono select-none"
                               >
                                 <span
                                   className={cn(
@@ -1364,7 +1360,7 @@ export function TerminalCanvas({
                   visibleBars={chartVisibleBars}
                   className="h-full w-full"
                   extraRightBars={12}
-                  countdown={chartCountdown}
+                  countdownTarget={chartCountdownTarget}
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
                   isDark={isDark}

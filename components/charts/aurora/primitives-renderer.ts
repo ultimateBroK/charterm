@@ -842,6 +842,7 @@ export function renderSegments(
     let y1 = priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
     let x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
     let y2 = priceToScreenY(seg.y2, viewport.priceRange, mainPlotHeight);
+    const origX2 = x2;
 
     if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
 
@@ -892,8 +893,12 @@ export function renderSegments(
       drawArrowhead(ctx, x2, y2, x1, y1, 8);
     }
     if (seg.endpoint === "circle") {
+      const circleX =
+        seg.id?.startsWith("pos-ray-") && (seg.extend === "right" || seg.extend === "both")
+          ? origX2
+          : x2;
       ctx.beginPath();
-      ctx.arc(x2, y2, 3, 0, Math.PI * 2);
+      ctx.arc(circleX, y2, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -976,7 +981,10 @@ export function renderSegments(
         const bg =
           seg.labelBgColor ||
           (isDark ? "rgba(10, 10, 12, 0.62)" : "rgba(248, 250, 252, 0.92)");
-        submitLabel(ctx, labelRect, LABEL_PRIORITY.segment, (c) => {
+        const labelPriority = seg.id?.startsWith("pos-ray-")
+          ? LABEL_PRIORITY.position
+          : LABEL_PRIORITY.segment;
+        submitLabel(ctx, labelRect, labelPriority, (c) => {
           c.fillStyle = bg;
           c.beginPath();
           safeRoundRect(c, bx, by, bw, bh, LABEL_RADIUS);

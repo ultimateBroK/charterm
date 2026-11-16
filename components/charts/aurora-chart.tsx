@@ -30,7 +30,7 @@ import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
-import { screenYToPrice } from "./aurora/spatial-math";
+import { getEstimatedBarStep, screenYToPrice } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
 import { beginLabelFrame, flushLabels } from "./aurora/label-layer";
 import {
@@ -55,6 +55,7 @@ import {
 } from "./aurora/scale-renderer";
 import { getAuroraTheme } from "./aurora/theme";
 import type { PaneLayout, ViewportState } from "./aurora/types";
+import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
 
 export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   if (!candles || candles.length === 0) return [];
@@ -161,6 +162,7 @@ export function AuroraChart({
   priceScale,
   showScaleReset = true,
   countdown,
+  countdownTarget,
   onLoadOlderCandles,
   isLoadingOlder = false,
   isDark: propIsDark,
@@ -259,6 +261,7 @@ export function AuroraChart({
   extraRightBarsRef.current = resolvedExtraRightBars;
   const prevCountRef = useRef<number>(0);
   const prevFirstBarTimeRef = useRef<number | null>(null);
+  const prevBarStepRef = useRef<number | null>(null);
   const onLoadOlderCandlesRef = useRef(onLoadOlderCandles);
   onLoadOlderCandlesRef.current = onLoadOlderCandles;
   const isLoadingOlderRef = useRef(isLoadingOlder);
@@ -312,6 +315,10 @@ export function AuroraChart({
     [paneCount, panes, timeScaleHeight],
   );
 
+  const countdownRef = useRef<string | undefined>(countdown);
+  if (countdown !== undefined) {
+    countdownRef.current = countdown;
+  }
   const renderStateRef = useRef({
     boxes,
     segments,
@@ -340,8 +347,10 @@ export function AuroraChart({
     theme,
     decimals,
     isWebGLSupported,
-    countdown,
+    countdown: countdown ?? countdownRef.current,
   };
+  const lastBgKeyRef = useRef<string>("");
+  const lastBgRefsRef = useRef<{ bands: typeof bands; boxes: typeof boxes; theme: typeof theme } | null>(null);
 
   // Redraw full frame
   const drawFrame = useCallback(() => {
@@ -396,29 +405,41 @@ export function AuroraChart({
     }
 
     // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
+    // Skip expensive full-canvas clear + grid/band/box redraw on live ticks when viewport/bg inputs are unchanged
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const bgCtx = getBgCtx();
-      if (bgCtx) {
-        bgCtx.save();
-        bgCtx.scale(dpr, dpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
-        bgCtx.clearRect(0, 0, clearW, clearH);
+      const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
+      const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${clearW}|${clearH}|${dpr}|${totalPlotH}|${decimals}|${layout.count}`;
+      const prevBgRefs = lastBgRefsRef.current;
+      const bgRefsSame =
+        prevBgRefs !== null &&
+        prevBgRefs.bands === bands &&
+        prevBgRefs.boxes === boxes &&
+        prevBgRefs.theme === theme;
+      if (bgKey !== lastBgKeyRef.current || !bgRefsSame) {
+        const bgCtx = getBgCtx();
+        if (bgCtx) {
+          bgCtx.save();
+          bgCtx.scale(dpr, dpr);
+          bgCtx.clearRect(0, 0, clearW, clearH);
 
-        const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
-        const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
+          const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
+          const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
 
-        // Grid
-        renderGrid(bgCtx, vp, theme, priceTicks, timeTicks, totalPlotH);
+          // Grid
+          renderGrid(bgCtx, vp, theme, priceTicks, timeTicks, totalPlotH);
 
-        // Bands / Clouds (Linefill)
-        renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
+          // Bands / Clouds (Linefill)
+          renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
 
-        // SMC Boxes (Fill pass behind candles)
-        renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill");
+          // SMC Boxes (Fill pass behind candles)
+          renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill");
 
-        bgCtx.restore();
+          bgCtx.restore();
+          lastBgKeyRef.current = bgKey;
+          lastBgRefsRef.current = { bands, boxes, theme };
+        }
       }
     }
 
@@ -568,10 +589,11 @@ export function AuroraChart({
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
 
-  // Redraw primitives whenever visual props update without re-attaching kinematics
+  // Redraw primitives whenever visual/overlay props update without re-attaching kinematics
+  // (`candles` updates are handled separately with O(1) same-bar fast path below)
   useEffect(() => {
     drawFrame();
-  }, [candles, boxes, lines, levels, markers, segments, polylines, bands, panes, marks, theme, decimals, priceScale, drawFrame]);
+  }, [boxes, lines, levels, markers, segments, polylines, bands, panes, marks, theme, decimals, priceScale, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -719,8 +741,62 @@ export function AuroraChart({
 
   // Redraw countdown timer without recalculating primitives or WebGL
   useEffect(() => {
-    drawCountdownOnly();
+    if (countdown !== undefined) {
+      countdownRef.current = countdown;
+      renderStateRef.current.countdown = countdown;
+      drawCountdownOnly();
+    }
   }, [countdown, drawCountdownOnly]);
+
+  // Imperative 1s countdown ticker when countdownTarget is provided (zero React re-renders)
+  const countdownTf = countdownTarget?.timeframe;
+  const countdownSym = countdownTarget?.symbol;
+  const countdownDisabled = countdownTarget?.disabled ?? false;
+  useEffect(() => {
+    if (countdown !== undefined || !countdownTf) return;
+
+    const syncCountdown = () => {
+      if (countdownDisabled) {
+        if (countdownRef.current !== undefined) {
+          countdownRef.current = undefined;
+          renderStateRef.current.countdown = undefined;
+          drawCountdownOnly();
+        }
+        return;
+      }
+      const next = computeCountdownState(countdownTf, countdownSym);
+      const nextStr = next.isClosed || !next.countdownStr ? undefined : next.countdownStr;
+      if (countdownRef.current !== nextStr) {
+        countdownRef.current = nextStr;
+        renderStateRef.current.countdown = nextStr;
+        drawCountdownOnly();
+      }
+    };
+
+    syncCountdown();
+    if (countdownDisabled) return;
+
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      syncCountdown();
+    }, 1000);
+
+    const onVisibilityChange = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        syncCountdown();
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+    };
+  }, [countdown, countdownTf, countdownSym, countdownDisabled, drawCountdownOnly]);
   // Direct DOM legend update (Zero React component re-renders)
   const updateDomLegend = useCallback((hover: HoverData | null) => {
     if (hover) {
@@ -820,10 +896,19 @@ export function AuroraChart({
     const deduped = normalizeCandles(candles);
     const prevLastTime = buffer.count > 0 ? buffer.getLayout().times[buffer.count - 1] : null;
     const currentLastTime = deduped.length > 0 ? deduped[deduped.length - 1]!.time : null;
+    const currentBarStep =
+      deduped.length > 1
+        ? getEstimatedBarStep(deduped.map((c) => c.time))
+        : null;
+    const barStepChanged =
+      prevBarStepRef.current !== null &&
+      currentBarStep !== null &&
+      Math.abs(currentBarStep - prevBarStepRef.current) > Math.max(10, prevBarStepRef.current * 0.15);
 
     // Detect if this is prepended older history:
-    // candles got longer, firstBarTime moved to the past, but latest candle timestamp is essentially identical
+    // candles got longer, firstBarTime moved to the past, bar step is unchanged, and latest candle timestamp is essentially identical
     const isPrependedBarsUpdate =
+      !barStepChanged &&
       hasInitializedRangeRef.current &&
       prevCount > 20 &&
       deduped.length > prevCount &&
@@ -835,12 +920,13 @@ export function AuroraChart({
       Math.abs(currentLastTime - prevLastTime) < 300;
 
     const isDatasetChange =
-      !isPrependedBarsUpdate &&
-      prevFirstBarTimeRef.current !== null &&
-      firstBarTime !== null &&
-      prevFirstBarTimeRef.current !== firstBarTime;
+      barStepChanged ||
+      (!isPrependedBarsUpdate &&
+        prevFirstBarTimeRef.current !== null &&
+        firstBarTime !== null &&
+        prevFirstBarTimeRef.current !== firstBarTime);
 
-    if (isDatasetChange) {
+    if (isDatasetChange || deduped.length === 0) {
       hasInitializedRangeRef.current = false;
     }
 
@@ -856,6 +942,9 @@ export function AuroraChart({
     }
 
     if (kinematicsRef.current) {
+      if (isDatasetChange) {
+        kinematicsRef.current.resetPriceScale();
+      }
       kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
 
       if (isPrependedBarsUpdate) {
@@ -892,6 +981,7 @@ export function AuroraChart({
     }
     prevCountRef.current = layout.count;
     prevFirstBarTimeRef.current = firstBarTime;
+    prevBarStepRef.current = currentBarStep;
     drawFrame();
   }, [candles, drawFrame]);
 
@@ -1474,7 +1564,7 @@ export function AuroraChart({
         ) : null}
         <div
           ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/40 bg-background/90 px-2 py-0.5 font-mono text-[11px] shadow-xs backdrop-blur-xs sm:flex-nowrap sm:gap-2 dark:bg-black/70"
+          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/40 bg-background/95 px-2 py-0.5 font-mono text-[11px] shadow-xs sm:flex-nowrap sm:gap-2 dark:bg-black/85"
         >
           <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0" />
           <span className="shrink-0">
@@ -1516,7 +1606,7 @@ export function AuroraChart({
           return null;
         }
         return (
-          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2 py-0.5 rounded-md bg-background/85 dark:bg-black/60 backdrop-blur-xs border border-border/40 shadow-xs">
+          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2 py-0.5 rounded-md bg-background/95 dark:bg-black/85 border border-border/40 shadow-xs">
             {legendLines.map((l) => (
               <span key={l.key} className="inline-flex items-center gap-1.5">
                 <span
@@ -1567,7 +1657,7 @@ export function AuroraChart({
             top: Math.max(72, hoveredMarkInfo.y - 12),
           }}
         >
-          <div className="flex flex-col gap-1 rounded-md border border-border/80 bg-background/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md">
+          <div className="flex flex-col gap-1 rounded-md border border-border/80 bg-background/95 px-3 py-2 text-xs shadow-xl">
             {hoveredMarkInfo.marks.length === 1 ? (
               <>
                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
@@ -1609,7 +1699,7 @@ export function AuroraChart({
       {/* Floating Timeline Mark Modal Detail (z-25) */}
       {selectedMarkModal && (
         <div
-          className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4"
+          className="absolute inset-0 z-[25] flex items-center justify-center bg-black/55 p-3 sm:p-4"
           onClick={() => setSelectedMarkModal(null)}
         >
           <div
@@ -1668,7 +1758,7 @@ export function AuroraChart({
       {/* Right-Click Context Menu (z-30) */}
       {contextMenu && (
         <div
-          className="absolute z-[30] flex w-48 flex-col rounded-lg border border-border/70 bg-background/95 p-1 text-xs shadow-xl backdrop-blur-md"
+          className="absolute z-[30] flex w-48 flex-col rounded-lg border border-border/70 bg-background/95 p-1 text-xs shadow-xl"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -1749,7 +1839,7 @@ export function AuroraChart({
               onClick={handleResetAutoYOnly}
               title="Khôi phục Auto-Scale trục giá"
               aria-label="Khôi phục Auto-Scale trục giá"
-              className="h-7 px-2 font-mono text-[10px] font-semibold rounded-md border-primary/40 bg-background/90 text-primary shadow-sm backdrop-blur-xs touch-manipulation"
+              className="h-7 px-2 font-mono text-[10px] font-semibold rounded-md border-primary/40 bg-background/95 text-primary shadow-sm touch-manipulation"
             >
               Auto
             </Button>
@@ -1761,7 +1851,7 @@ export function AuroraChart({
               onClick={handleJumpToLive}
               title="Về nến mới nhất (G)"
               aria-label="Về nến mới nhất"
-              className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/85 text-foreground shadow-sm backdrop-blur-xs touch-manipulation"
+              className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/95 text-foreground shadow-sm touch-manipulation"
             >
               <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
             </Button>
@@ -1772,7 +1862,7 @@ export function AuroraChart({
             onClick={handleResetScale}
             title="Đặt lại góc nhìn biểu đồ (R)"
             aria-label="Đặt lại góc nhìn biểu đồ"
-            className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-xs touch-manipulation"
+            className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/95 text-muted-foreground shadow-sm touch-manipulation"
           >
             <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
           </Button>

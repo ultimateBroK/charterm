@@ -152,6 +152,23 @@ export function saveTradeOverlayPrefs(prefs: Partial<TradeOverlayConfig>): void 
 
 
 /**
+ * Estimate the bar duration (seconds) using median positive delta across up to 30 bars,
+ * avoiding distortion from weekend or market-holiday gaps on candles[0..1].
+ */
+export function estimateCandleSpanSec(candles: TradingCandle[]): number {
+  if (!candles || candles.length < 2) return 60;
+  const deltas: number[] = [];
+  const limit = Math.min(candles.length, 32);
+  for (let i = 1; i < limit; i++) {
+    const d = candles[i]!.time - candles[i - 1]!.time;
+    if (d > 0) deltas.push(d);
+  }
+  if (deltas.length === 0) return 60;
+  deltas.sort((a, b) => a - b);
+  return Math.max(1, deltas[(deltas.length - 1) >> 1]!);
+}
+
+/**
  * Detect the MT5 broker server timezone offset (in hours) relative to UTC.
  * MT5 brokers use a single consistent server timezone across all positions and history
  * (most commonly UTC+3 for EEST summer, UTC+2 for EET winter, UTC+1 for prop firms, UTC+0 for Tickmill/UK).
@@ -178,7 +195,7 @@ export function detectBrokerOffsetHours(
 
   const minCandleSec = candles[0].time;
   const maxCandleSec = candles[candles.length - 1].time;
-  const candleSpan = candles.length >= 2 ? Math.max(1, candles[1].time - candles[0].time) : 60;
+  const candleSpan = estimateCandleSpanSec(candles);
   const chartEndSec = maxCandleSec + candleSpan;
   const nowUtcSec = Math.floor(Date.now() / 1000);
 
@@ -330,8 +347,9 @@ export function parseMt5TimeToUtcMs(
     const naiveUtc = Date.UTC(y, m - 1, d, hh, mm, ss);
 
     if (candles && candles.length > 0) {
+      const candleSpan = estimateCandleSpanSec(candles);
       const minCandleSec = candles[0].time;
-      const maxCandleSec = candles[candles.length - 1].time + 3600;
+      const maxCandleSec = candles[candles.length - 1].time + Math.max(3600, candleSpan);
       const nowUtcSec = Math.floor(Date.now() / 1000);
 
       const sym = (symbol || "").toUpperCase();
@@ -371,12 +389,12 @@ export function parseMt5TimeToUtcMs(
 
           if (candUtcSec > nowUtcSec + 60) continue; // Must not be in the future!
 
-          if (candUtcSec >= minCandleSec - 1800 && candUtcSec <= maxCandleSec) {
+          if (candUtcSec >= minCandleSec - Math.max(1800, candleSpan) && candUtcSec <= maxCandleSec) {
             const cand = candles.find((c, idx) => {
               const nextTime =
                 idx < candles.length - 1
                   ? candles[idx + 1].time
-                  : c.time + 3600;
+                  : c.time + Math.max(3600, candleSpan);
               return candUtcSec >= c.time && candUtcSec < nextTime;
             });
             if (cand && targetPrice >= cand.low - priceTolerance && targetPrice <= cand.high + priceTolerance) {
@@ -445,7 +463,7 @@ export function findMatchingCandle(
     };
   }
 
-  const candleSpan = n >= 2 ? Math.max(1, candles[1].time - candles[0].time) : 60;
+  const candleSpan = estimateCandleSpanSec(candles);
   const lastCandleEndSec = lastCandle.time + candleSpan;
 
   if (targetSec >= lastCandleEndSec) {
@@ -720,8 +738,15 @@ export function buildTradeOverlays(
         // Ray from entry candle to latest candle
         if (entryMatch && config.entryStyle !== "none") {
           const t1 = entryMatch.isBeforeChart ? candles[0].time : entryMatch.candle.time;
-          const extend = entryMatch.isBeforeChart ? "left" : "none";
           const t2 = lastCandle.time;
+          const isSameBarOrFuture = t1 >= t2;
+          const extend = entryMatch.isBeforeChart
+            ? isSameBarOrFuture
+              ? "both"
+              : "left"
+            : isSameBarOrFuture
+              ? "right"
+              : "none";
 
           const rayLabel =
             config.density === "detailed"

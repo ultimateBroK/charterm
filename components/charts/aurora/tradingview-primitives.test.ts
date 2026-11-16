@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { beginLabelFrame, flushLabels } from "./label-layer";
 import {
   renderBands,
   renderBoxes,
@@ -39,6 +40,7 @@ function createMockCtx() {
   const fills: Array<{ color: unknown; rect?: { x: number; y: number; w: number; h: number }; isPath?: boolean }> = [];
   const strokes: Array<{ color: unknown; rect?: { x: number; y: number; w: number; h: number }; isPath?: boolean }> = [];
   const paths: Array<{ fromX: number; fromY: number; toX: number; toY: number }> = [];
+  const arcs: Array<{ x: number; y: number; r: number }> = [];
   let currentStroke = "";
   let currentFill = "";
   let currentX = 0;
@@ -73,7 +75,9 @@ function createMockCtx() {
     },
     rect: () => {},
     clip: () => {},
-    arc: () => {},
+    arc: (x: number, y: number, r: number) => {
+      arcs.push({ x, y, r });
+    },
     arcTo: () => {},
     measureText: (text: string) => ({ width: text.length * 6 }),
     fillText: (text: string, x: number, y: number) => {
@@ -104,7 +108,7 @@ function createMockCtx() {
     font: "",
   } as unknown as CanvasRenderingContext2D;
 
-  return { ctx, texts, fills, strokes, paths };
+  return { ctx, texts, fills, strokes, paths, arcs };
 }
 
 describe("TradingView Indicator Drawings Renderer", () => {
@@ -530,5 +534,54 @@ describe("TradingView Indicator Drawings Renderer", () => {
     // Fills should only be the chip badge background, not the full 474 backdrop
     const backdropFill = overlayContext.fills.find((f) => f.rect && f.rect.h === 474);
     expect(backdropFill).toBeUndefined();
+  });
+
+  it("renderSegments keeps circle endpoint on candle for extended pos-ray and prioritizes position label over HTF/Pivot labels", () => {
+    const { ctx, texts, paths, arcs } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "htf-pdh",
+        x1: 9,
+        y1: 150,
+        x2: 15,
+        y2: 150,
+        color: "#D97706",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "PDH 150.00",
+        labelPosition: "right",
+        kind: "ray",
+      },
+      {
+        id: "pos-ray-901",
+        x1: 9,
+        y1: 150,
+        x2: 9,
+        y2: 150,
+        color: "rgba(16, 185, 129, 0.75)",
+        lineStyle: "dashed",
+        endpoint: "circle",
+        extend: "right",
+        label: "BUY 0.25L • +$42.00",
+        labelPosition: "right",
+        labelBgColor: "rgba(6, 78, 59, 0.85)",
+        labelColor: "#10b981",
+        kind: "ray",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    // Line extends from candle 9 to right edge
+    const posLine = paths.find((p) => p.toX > baseViewport.dimensions.plotWidth);
+    expect(posLine).toBeDefined();
+    // Circle endpoint stays on the candle (not pushed offscreen to plotWidth + 20)
+    expect(arcs.some((a) => a.x < baseViewport.dimensions.plotWidth)).toBe(true);
+    // Open position label wins collision against PDH label at the same price
+    expect(texts.some((t) => t.text === "BUY 0.25L")).toBe(true);
+    expect(texts.some((t) => t.text === "PDH 150.00")).toBe(false);
   });
 });

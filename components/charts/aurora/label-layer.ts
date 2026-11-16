@@ -25,6 +25,7 @@ export const LABEL_PRIORITY = {
   swing: 30,
   box: 40,
   segment: 60,
+  position: 80,
   riskReward: 90,
 } as const;
 

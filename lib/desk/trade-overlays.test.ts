@@ -977,3 +977,76 @@ describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
     expect(buyLevelLight?.textColor).toBe("#b91c1c");
   });
 });
+
+describe("buildTradeOverlays - Timeframe Consistency", () => {
+  it("extends open position ray right when position opened in the latest candle (e.g. H1/H4/D1)", () => {
+    const h4Start = Math.floor(Date.now() / 1000) - 3 * 3600;
+    const h4Candles: TradingCandle[] = [
+      { time: h4Start - 8 * 3600, open: 2900, high: 2910, low: 2895, close: 2905 },
+      { time: h4Start - 4 * 3600, open: 2905, high: 2915, low: 2900, close: 2910 },
+      { time: h4Start, open: 2910, high: 2925, low: 2908, close: 2920 },
+    ];
+    const recentPos: Mt5Position = {
+      ticket: 777,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 0.5,
+      openPrice: 2918.0,
+      currentPrice: 2920.0,
+      sl: 2905.0,
+      tp: 2945.0,
+      profit: 100.0,
+      swap: 0,
+      commission: 0,
+      // Opened 2 hours after H4 candle open (still inside lastCandle)
+      openTime: new Date((h4Start + 2 * 3600) * 1000).toISOString(),
+    };
+
+    const res = buildTradeOverlays({
+      positions: [recentPos],
+      symbol: "XAUUSD",
+      candles: h4Candles,
+    });
+
+    const ray = res.segments.find((s) => s.id === "pos-ray-777");
+    expect(ray).toBeDefined();
+    expect(ray?.t1).toBe(h4Start);
+    expect(ray?.t2).toBe(h4Start);
+    // Must extend right instead of collapsing to a 0-px segment
+    expect(ray?.extend).toBe("right");
+  });
+
+  it("matches MT5 server timestamps >1 hour inside current H4/D1 candle using candle span", () => {
+    // H4 candles ending at a recent bar [08:00..12:00 UTC]
+    const bar2Start = Math.floor(Date.now() / 14400_000) * 14400 - 14400;
+    const h4Candles: TradingCandle[] = [
+      { time: bar2Start - 2 * 14400, open: 2900, high: 2910, low: 2890, close: 2905 },
+      { time: bar2Start - 14400, open: 2905, high: 2930, low: 2900, close: 2925 },
+      { time: bar2Start, open: 2925, high: 2950, low: 2920, close: 2945 },
+    ];
+    // Trade 3.5 hours into bar2 (past the old hardcoded +3600s cap), broker offset -5h
+    const tradeUtcMs = (bar2Start + 3.5 * 3600) * 1000;
+    const srvDate = new Date(tradeUtcMs - 5 * 3600 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const mt5Str = `${srvDate.getUTCFullYear()}.${pad(srvDate.getUTCMonth() + 1)}.${pad(srvDate.getUTCDate())} ${pad(srvDate.getUTCHours())}:${pad(srvDate.getUTCMinutes())}:00`;
+
+    // Price 2948 only fits h4Candles[2] (high 2950); offsets 3,2,1,0 land in bar0/bar1 (high <= 2930)
+    const parsedMs = parseMt5TimeToUtcMs(mt5Str, h4Candles, 2948, undefined, "XAUUSD");
+    expect(parsedMs).toBe(tradeUtcMs);
+  });
+
+  it("estimates candle span robustly even when candles[0] and candles[1] cross a weekend gap", () => {
+    const friBar = 1763154000; // Friday bar
+    const monBar = friBar + 48 * 3600; // 48h weekend gap between bar 0 and bar 1
+    const m15Candles: TradingCandle[] = [
+      { time: friBar, open: 2900, high: 2905, low: 2895, close: 2902 },
+      { time: monBar, open: 2903, high: 2910, low: 2900, close: 2908 },
+      { time: monBar + 900, open: 2908, high: 2915, low: 2905, close: 2912 },
+      { time: monBar + 1800, open: 2912, high: 2918, low: 2910, close: 2916 },
+    ];
+    // 2 hours after last M15 candle should be marked isAfterChart (not swallowed by 48h gap!)
+    const futureAfterM15 = new Date((monBar + 1800 + 2 * 3600) * 1000).toISOString();
+    const match = findMatchingCandle(futureAfterM15, m15Candles, 2916, 0, "XAUUSD");
+    expect(match?.isAfterChart).toBe(true);
+  });
+});
