@@ -190,6 +190,7 @@ export function PnlDisplay({
 export interface VolumeDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   volume: number | null | undefined;
   unit?: "L" | "Lot" | "lots" | "none";
+  animated?: boolean;
   size?: "xs" | "sm" | "md";
   decimals?: number;
 }
@@ -197,6 +198,7 @@ export interface VolumeDisplayProps extends React.HTMLAttributes<HTMLSpanElement
 export function VolumeDisplay({
   volume,
   unit = "L",
+  animated = false,
   size = "sm",
   decimals = 2,
   className,
@@ -220,7 +222,18 @@ export function VolumeDisplay({
       )}
       {...props}
     >
-      <span>{num.toFixed(decimals)}</span>
+      {animated ? (
+        <RollingNumber
+          value={num}
+          format={{
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+            useGrouping: false,
+          }}
+        />
+      ) : (
+        <span>{num.toFixed(decimals)}</span>
+      )}
       {unitLabel && (
         <span className="text-[0.85em] text-muted-foreground ml-0.5 font-sans font-normal">
           {unitLabel}

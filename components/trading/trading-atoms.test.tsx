@@ -84,10 +84,11 @@ describe("Trading Atoms", () => {
       expect(html).toContain("<svg");
     });
 
-    it("supports animated NumberFlow mode preserving accessible text", () => {
+    it("supports animated RollingNumber mode preserving accessible text", () => {
       const html = renderToString(<PnlDisplay value={124.5} animated />);
       expect(html).toContain("+$124.50");
-      expect(html).toContain("number-flow-mask");
+      expect(html).toContain("sr-only");
+      expect(html).toContain("translateY(-20%)");
     });
   });
 
