@@ -236,6 +236,8 @@ export function AuroraChart({
     return hudCtxRef.current;
   };
   const [isWebGLSupported, setIsWebGLSupported] = useState<boolean>(true);
+  const [glCanvasKey, setGlCanvasKey] = useState<number>(0);
+  const lostContextRetryRef = useRef<number>(0);
 
   // Direct DOM refs for 120 FPS HUD updates without React re-renders
   const legendTitleRef = useRef<HTMLSpanElement>(null);
@@ -1165,39 +1167,66 @@ export function AuroraChart({
     kinematicsRef.current?.setPriceScaleConfig(priceScale);
   }, [priceScale]);
 
-  // Setup Kinematics & WebGL2 Pipeline (Runs ONCE on mount, NEVER tears down on prop updates)
+  // Setup WebGL2 Pipeline (self-recovers if StrictMode/remount encounters a previously lost canvas context)
+  useEffect(() => {
+    const glCanvas = glCanvasRef.current;
+    if (!glCanvas) return;
+
+    const vp = viewportRef.current;
+    if (vp) {
+      const dpr = backingDprRef.current;
+      const plotW = vp.dimensions.plotWidth;
+      const plotH = vp.dimensions.plotHeight;
+      glCanvas.width = Math.max(1, Math.round(plotW * dpr));
+      glCanvas.height = Math.max(1, Math.round(plotH * dpr));
+      glCanvas.style.width = `${plotW}px`;
+      glCanvas.style.height = `${plotH}px`;
+    }
+
+    const pipeline = new AuroraGLPipeline();
+    pipeline.onContextLost = () => {
+      setIsWebGLSupported(false);
+      drawFrameRef.current();
+    };
+    pipeline.onContextRestored = () => {
+      setIsWebGLSupported(true);
+      const layout = bufferRef.current.getLayout();
+      if (layout.count > 0) {
+        pipeline.uploadCandles(layout.buffer, layout.count);
+      }
+      drawFrameRef.current();
+    };
+    const ok = pipeline.init(glCanvas);
+    if (ok) {
+      lostContextRetryRef.current = 0;
+      glPipelineRef.current = pipeline;
+      setIsWebGLSupported(true);
+      const layout = bufferRef.current.getLayout();
+      if (layout.count > 0) {
+        pipeline.uploadCandles(layout.buffer, layout.count);
+      }
+      drawFrameRef.current();
+    } else if (pipeline.hasLostContext() && lostContextRetryRef.current < 2) {
+      lostContextRetryRef.current += 1;
+      pipeline.destroy();
+      setGlCanvasKey((k) => k + 1);
+      return;
+    } else {
+      setIsWebGLSupported(false);
+    }
+
+    return () => {
+      if (glPipelineRef.current === pipeline) {
+        glPipelineRef.current = null;
+      }
+      pipeline.destroy();
+    };
+  }, [glCanvasKey]);
+
+  // Setup Kinematics Controller (Runs ONCE on mount, NEVER tears down on prop updates)
   useEffect(() => {
     const container = containerRef.current;
-    const glCanvas = glCanvasRef.current;
     if (!container) return;
-
-    // WebGL2 Initialization
-    if (glCanvas) {
-      const pipeline = new AuroraGLPipeline();
-      pipeline.onContextLost = () => {
-        setIsWebGLSupported(false);
-        drawFrameRef.current();
-      };
-      pipeline.onContextRestored = () => {
-        setIsWebGLSupported(true);
-        const layout = bufferRef.current.getLayout();
-        if (layout.count > 0) {
-          pipeline.uploadCandles(layout.buffer, layout.count);
-        }
-        drawFrameRef.current();
-      };
-      const ok = pipeline.init(glCanvas);
-      if (ok) {
-        glPipelineRef.current = pipeline;
-        setIsWebGLSupported(true);
-        const layout = bufferRef.current.getLayout();
-        if (layout.count > 0) {
-          pipeline.uploadCandles(layout.buffer, layout.count);
-        }
-      } else {
-        setIsWebGLSupported(false);
-      }
-    }
 
     // Kinematics Controller
     const controller = new GestureKinematicsController(
@@ -1314,11 +1343,6 @@ export function AuroraChart({
       controller.detach();
       kinematicsRef.current = null;
       hasInitializedRangeRef.current = false;
-
-      if (glPipelineRef.current) {
-        glPipelineRef.current.destroy();
-        glPipelineRef.current = null;
-      }
       bufferRef.current.destroy();
 
       const release2DCanvas = (
@@ -1667,6 +1691,7 @@ export function AuroraChart({
 
       {/* Layer 1: GPU Base WebGL2 Canvas (z-1) */}
       <canvas
+        key={glCanvasKey}
         ref={glCanvasRef}
         id="aurora-gl-canvas"
         className={cn(

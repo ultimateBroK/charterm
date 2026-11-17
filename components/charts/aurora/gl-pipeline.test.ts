@@ -191,4 +191,31 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
       expect(call.split(",").length).toBe(5);
     }
   });
+
+  it("snaps candle body and wick to physical pixel grid with matched parity in shaders", () => {
+    expect(CANDLE_VERTEX_SHADER).toContain("uniform vec2 uViewportSize;");
+    expect(CANDLE_VERTEX_SHADER).toContain("wickParity");
+    expect(CANDLE_FRAGMENT_SHADER).toContain("float aa = 0.5;");
+  });
+
+  it("detects pre-lost WebGL2 context on init without throwing shader errors", () => {
+    const lostGl = {
+      isContextLost: () => true,
+      createShader: mock(() => null),
+    };
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: mock(() => lostGl),
+      addEventListener: mock(() => {}),
+      removeEventListener: mock(() => {}),
+    } as unknown as HTMLCanvasElement;
+
+    const pipeline = new AuroraGLPipeline();
+    const ok = pipeline.init(canvas);
+
+    expect(ok).toBe(false);
+    expect(pipeline.hasLostContext()).toBe(true);
+    expect(lostGl.createShader).not.toHaveBeenCalled();
+  });
 });

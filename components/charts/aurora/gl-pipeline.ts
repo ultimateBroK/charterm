@@ -74,8 +74,13 @@ export class AuroraGLPipeline {
   public onContextLost?: () => void;
   public onContextRestored?: () => void;
 
+  public hasLostContext(): boolean {
+    return this.isContextLost;
+  }
+
   public init(canvas: HTMLCanvasElement): boolean {
     this.canvas = canvas;
+    this.isContextLost = false;
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       antialias: false,
@@ -87,6 +92,12 @@ export class AuroraGLPipeline {
 
     if (!gl) {
       console.warn("[AuroraGLPipeline] WebGL2 not supported on this device.");
+      return false;
+    }
+
+    if (typeof gl.isContextLost === "function" && gl.isContextLost()) {
+      this.isContextLost = true;
+      this.gl = null;
       return false;
     }
 
@@ -353,7 +364,7 @@ export class AuroraGLPipeline {
     gl.useProgram(this.program);
     gl.bindVertexArray(this.vao);
 
-    // Uniforms in CSS pixels
+    // Uniforms in CSS pixels and framebuffer physical pixels
     if (this.uniforms.uIndexRange) {
       gl.uniform2f(this.uniforms.uIndexRange, logicalRange.from, logicalRange.to);
     }
