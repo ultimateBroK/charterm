@@ -25,6 +25,14 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/panelui/table";
+import {
   BookOpenIcon,
   RefreshCwIcon,
   DownloadIcon,
@@ -1001,40 +1009,49 @@ export function TradeJournalPage() {
       ) : (
         /* DESKTOP GROUPED TABLE VIEW (>= 768px) — zero data-trade-card */
         <div className="border border-border/70 bg-card rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
-          <div className="flex-1 min-h-0 max-h-[calc(100vh-220px)] lg:max-h-none overflow-auto scrollbar-thin">
-            <table className="w-full text-left border-collapse text-[13px]">
-              <thead className="sticky top-0 z-20 bg-card border-b border-border/70 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                <tr>
-                  <th className="sticky left-0 z-30 bg-card py-2 px-3 whitespace-nowrap">
-                    {isVi ? "Giờ" : "Time"}
-                  </th>
-                  <th className="py-2 px-3 whitespace-nowrap">{isVi ? "Chiều · lot" : "Side · lot"}</th>
-                  {showSymbolColumn && <th className="py-2 px-3 whitespace-nowrap">Symbol</th>}
-                  <th className="py-2 px-3 whitespace-nowrap">{isVi ? "Vào → Ra" : "Entry → Exit"}</th>
-                  {hasAnyTagsInView && <th className="py-2 px-3 whitespace-nowrap">Tag</th>}
-                  <th className="py-2 px-3 text-right whitespace-nowrap">Pip</th>
-                  <th className="py-2 px-3 text-right whitespace-nowrap">P&amp;L</th>
-                  <th className="py-2 px-3 text-right whitespace-nowrap">R</th>
-                </tr>
-              </thead>
+          <Table
+            density="compact"
+            framed
+            maxHeight="calc(100vh - 220px)"
+            containerClassName="flex-1 min-h-0 lg:max-h-full! scrollbar-thin"
+            containerProps={{
+              tabIndex: 0,
+              role: "region",
+              "aria-label": isVi ? "Nhật ký giao dịch" : "Trade journal",
+            }}
+            className="text-[13px]"
+          >
+            <TableHeader className="z-20 in-data-[sticky]:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="sticky left-0 z-30 bg-card py-2 px-3 whitespace-nowrap">
+                  {isVi ? "Giờ" : "Time"}
+                </TableHead>
+                <TableHead className="py-2 px-3 whitespace-nowrap">{isVi ? "Chiều · lot" : "Side · lot"}</TableHead>
+                {showSymbolColumn && <TableHead className="py-2 px-3 whitespace-nowrap">Symbol</TableHead>}
+                <TableHead className="py-2 px-3 whitespace-nowrap">{isVi ? "Vào → Ra" : "Entry → Exit"}</TableHead>
+                {hasAnyTagsInView && <TableHead className="py-2 px-3 whitespace-nowrap">Tag</TableHead>}
+                <TableHead align="end" className="py-2 px-3 whitespace-nowrap">Pip</TableHead>
+                <TableHead align="end" className="py-2 px-3 whitespace-nowrap">P&amp;L</TableHead>
+                <TableHead align="end" className="py-2 px-3 whitespace-nowrap">R</TableHead>
+              </TableRow>
+            </TableHeader>
 
-              <tbody className="font-mono">
-                {dayGroups.map((group) => (
-                  <DayGroupRows
-                    key={group.dateKey}
-                    group={group}
-                    colSpan={tableColCount}
-                    showSymbolColumn={showSymbolColumn}
-                    hasAnyTagsInView={hasAnyTagsInView}
-                    journalEntries={journalEntries}
-                    isVi={isVi}
-                    fmtUsd={fmtUsd}
-                    onRowClick={handleOpenTradeReview}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+            <TableBody className="font-mono">
+              {dayGroups.map((group) => (
+                <DayGroupRows
+                  key={group.dateKey}
+                  group={group}
+                  colSpan={tableColCount}
+                  showSymbolColumn={showSymbolColumn}
+                  hasAnyTagsInView={hasAnyTagsInView}
+                  journalEntries={journalEntries}
+                  isVi={isVi}
+                  fmtUsd={fmtUsd}
+                  onRowClick={handleOpenTradeReview}
+                />
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
 
@@ -1081,8 +1098,8 @@ function DayGroupRows({
 }) {
   return (
     <>
-      <tr className="bg-muted/60 border-y border-border/50">
-        <td colSpan={colSpan} className="sticky top-[33px] z-10 bg-muted/95 backdrop-blur-sm py-1.5 px-3">
+      <TableRow className="bg-muted/60 border-y border-border/50 hover:bg-muted/60">
+        <TableCell colSpan={colSpan} className="sticky top-8 z-10 bg-muted/95 backdrop-blur-sm py-1.5 px-3">
           <div className="flex items-center justify-between gap-3 text-[11px]">
             <span className="font-sans font-semibold text-foreground">
               {formatDayGroupLabel(group.dateKey, isVi)} · {group.trades.length}{" "}
@@ -1106,8 +1123,8 @@ function DayGroupRows({
               </span>
             </div>
           </div>
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
 
       {group.trades.map((trade) => {
         const entry = journalEntries[trade.ticket];
@@ -1127,16 +1144,16 @@ function DayGroupRows({
         );
 
         return (
-          <tr
+          <TableRow
             key={trade.ticket}
             data-trade-row="true"
             onClick={() => onRowClick(trade)}
             className="border-b border-border/40 hover:bg-muted/35 cursor-pointer transition-colors"
           >
-            <td className="sticky left-0 z-10 bg-card py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
+            <TableCell className="sticky left-0 z-10 bg-card py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
               {timeStr}
-            </td>
-            <td className="py-1.5 px-3 whitespace-nowrap">
+            </TableCell>
+            <TableCell className="py-1.5 px-3 whitespace-nowrap">
               <span
                 className={cn(
                   "font-semibold",
@@ -1146,17 +1163,17 @@ function DayGroupRows({
                 {trade.type}
               </span>{" "}
               <span className="text-foreground tabular-nums">{trade.volume}</span>
-            </td>
+            </TableCell>
             {showSymbolColumn && (
-              <td className="py-1.5 px-3 font-semibold text-foreground whitespace-nowrap">
+              <TableCell className="py-1.5 px-3 font-semibold text-foreground whitespace-nowrap">
                 {trade.symbol}
-              </td>
+              </TableCell>
             )}
-            <td className="py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
+            <TableCell className="py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
               {trade.openPrice} → <span className="text-foreground">{exitPrice}</span>
-            </td>
+            </TableCell>
             {hasAnyTagsInView && (
-              <td className="py-1.5 px-3 whitespace-nowrap">
+              <TableCell className="py-1.5 px-3 whitespace-nowrap">
                 {entry?.tags?.[0] ? (
                   <span className="px-1.5 py-0.5 rounded border border-border/60 text-[11px] text-muted-foreground">
                     {entry.tags[0]}
@@ -1168,29 +1185,31 @@ function DayGroupRows({
                 ) : (
                   <span className="text-muted-foreground/50">—</span>
                 )}
-              </td>
+              </TableCell>
             )}
-            <td
+            <TableCell
+              align="end"
               className={cn(
-                "py-1.5 px-3 text-right tabular-nums whitespace-nowrap",
+                "py-1.5 px-3 whitespace-nowrap",
                 pips >= 0 ? "text-bull" : "text-bear"
               )}
             >
               {pips > 0 ? "+" : ""}
               {pips}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
+              align="end"
               className={cn(
-                "py-1.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap",
+                "py-1.5 px-3 font-semibold whitespace-nowrap",
                 netPnl >= 0 ? "text-bull" : "text-bear"
               )}
             >
               {fmtUsd(netPnl, true)}
-            </td>
-            <td className="py-1.5 px-3 text-right text-muted-foreground tabular-nums whitespace-nowrap">
+            </TableCell>
+            <TableCell align="end" className="py-1.5 px-3 text-muted-foreground whitespace-nowrap">
               {rMult !== null ? `${rMult > 0 ? "+" : ""}${rMult}R` : "—"}
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         );
       })}
     </>

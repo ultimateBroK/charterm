@@ -18,6 +18,14 @@ import type {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/panelui/table";
 
 type StrategyFingerprintCardProps = {
   historyCount?: number;
@@ -418,68 +426,74 @@ export function StrategyFingerprintCard({
           )}
         </div>
 
-        <div className="overflow-x-auto max-h-[380px] overflow-y-auto scrollbar-thin">
-          <table className="w-full text-left border-collapse text-[11px] font-mono">
-            <thead className="sticky top-0 bg-card z-10 border-b border-border/60 text-muted-foreground">
-              <tr>
-                <th className="py-1.5 pr-2">Ticket</th>
-                <th className="py-1.5 pr-2">{isVi ? "Giờ vào" : "Open"}</th>
-                <th className="py-1.5 pr-2">{isVi ? "Lệnh" : "Side"}</th>
-                <th className="py-1.5 pr-2">{isVi ? "Giá vào → ra" : "Entry → Exit"}</th>
-                <th className="py-1.5 pr-2">H1</th>
-                <th className="py-1.5 pr-2">MAE / MFE</th>
-                <th className="py-1.5 pr-2">{isVi ? "Chiến thuật" : "Setup"}</th>
-                <th className="py-1.5 pr-2">{isVi ? "Vùng Chart" : "Chart Zones"}</th>
-                <th className="py-1.5 text-right">Net</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/30">
-              {filteredTrades.map((t) => (
-                <tr key={t.ticket} className="hover:bg-muted/20">
-                  <td className="py-1.5 pr-2 text-muted-foreground">#{t.ticket}</td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground">
-                    {formatUtcShort(t.openTimeUtcMs)}
-                  </td>
-                  <td className={cn("py-1.5 pr-2 font-bold", t.type === "BUY" ? "text-bull" : "text-bear")}>
-                    {t.type}
-                  </td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap">
-                    {t.openPrice.toFixed(2)} → {t.closePrice.toFixed(2)}
-                  </td>
-                  <td className="py-1.5 pr-2">
-                    <span
-                      className={cn(
-                        "px-1 py-0.5 rounded text-[10px]",
-                        t.alignedH1 ? "bg-bull/15 text-bull" : "bg-amber-500/15 text-amber-400",
-                      )}
-                    >
-                      {t.alignedH1 ? "OK" : "CT"}
-                    </span>
-                  </td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground">
-                    -${t.mae.toFixed(1)} / +${t.mfe.toFixed(1)}
-                  </td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap">
-                    <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                      {t.archetypeShortTag}
-                    </span>
-                  </td>
-                  <td className="py-1.5 pr-2 max-w-[220px] truncate text-muted-foreground" title={t.matchedZones.join(", ")}>
-                    {t.matchedZones.slice(0, 3).join(", ") || "-"}
-                  </td>
-                  <td
+        <Table
+          density="compact"
+          striped
+          framed
+          maxHeight="380px"
+          containerClassName="scrollbar-thin"
+          className="text-[11px] font-mono"
+        >
+          <TableHeader className="in-data-[sticky]:bg-card">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="py-1.5 pr-2 pl-0">Ticket</TableHead>
+              <TableHead className="py-1.5 pr-2">{isVi ? "Giờ vào" : "Open"}</TableHead>
+              <TableHead className="py-1.5 pr-2">{isVi ? "Lệnh" : "Side"}</TableHead>
+              <TableHead className="py-1.5 pr-2">{isVi ? "Giá vào → ra" : "Entry → Exit"}</TableHead>
+              <TableHead className="py-1.5 pr-2">H1</TableHead>
+              <TableHead className="py-1.5 pr-2">MAE / MFE</TableHead>
+              <TableHead className="py-1.5 pr-2">{isVi ? "Chiến thuật" : "Setup"}</TableHead>
+              <TableHead className="py-1.5 pr-2">{isVi ? "Vùng Chart" : "Chart Zones"}</TableHead>
+              <TableHead align="end" className="py-1.5 pr-0">Net</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredTrades.map((t) => (
+              <TableRow key={t.ticket} className="border-border/30">
+                <TableCell className="py-1.5 pr-2 pl-0 text-muted-foreground">#{t.ticket}</TableCell>
+                <TableCell className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground">
+                  {formatUtcShort(t.openTimeUtcMs)}
+                </TableCell>
+                <TableCell className={cn("py-1.5 pr-2 font-bold", t.type === "BUY" ? "text-bull" : "text-bear")}>
+                  {t.type}
+                </TableCell>
+                <TableCell className="py-1.5 pr-2 whitespace-nowrap tabular-nums">
+                  {t.openPrice.toFixed(2)} → {t.closePrice.toFixed(2)}
+                </TableCell>
+                <TableCell className="py-1.5 pr-2">
+                  <span
                     className={cn(
-                      "py-1.5 text-right font-bold whitespace-nowrap",
-                      t.netPnl > 0 ? "text-bull" : t.netPnl < 0 ? "text-bear" : "text-muted-foreground",
+                      "px-1 py-0.5 rounded text-[10px]",
+                      t.alignedH1 ? "bg-bull/15 text-bull" : "bg-amber-500/15 text-amber-400",
                     )}
                   >
-                    {formatMoney(t.netPnl)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    {t.alignedH1 ? "OK" : "CT"}
+                  </span>
+                </TableCell>
+                <TableCell className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground tabular-nums">
+                  -${t.mae.toFixed(1)} / +${t.mfe.toFixed(1)}
+                </TableCell>
+                <TableCell className="py-1.5 pr-2 whitespace-nowrap">
+                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                    {t.archetypeShortTag}
+                  </span>
+                </TableCell>
+                <TableCell className="py-1.5 pr-2 max-w-[220px] truncate text-muted-foreground" title={t.matchedZones.join(", ")}>
+                  {t.matchedZones.slice(0, 3).join(", ") || "-"}
+                </TableCell>
+                <TableCell
+                  align="end"
+                  className={cn(
+                    "py-1.5 pr-0 font-bold whitespace-nowrap",
+                    t.netPnl > 0 ? "text-bull" : t.netPnl < 0 ? "text-bear" : "text-muted-foreground",
+                  )}
+                >
+                  {formatMoney(t.netPnl)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

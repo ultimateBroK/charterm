@@ -8,7 +8,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+  type TableAlign,
+} from "@/components/panelui/table";
+
+const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 export interface ColumnDef<T> {
   id: string;
@@ -38,7 +41,14 @@ export interface TradingTableProps<T> {
   className?: string;
   containerClassName?: string;
   stickyHeader?: boolean;
+  maxHeight?: React.CSSProperties["maxHeight"];
   scrollLabel?: string;
+}
+
+function toTableAlign(align?: "left" | "center" | "right"): TableAlign {
+  if (align === "right") return "end";
+  if (align === "center") return "center";
+  return "start";
 }
 
 export function TradingTable<T>({
@@ -53,6 +63,7 @@ export function TradingTable<T>({
   className,
   containerClassName,
   stickyHeader = false,
+  maxHeight,
   scrollLabel,
 }: TradingTableProps<T>) {
   const [sortField, setSortField] = React.useState<string | null>(
@@ -68,15 +79,13 @@ export function TradingTable<T>({
     if (sortField !== col.id) {
       setSortField(col.id);
       setSortDirection("asc");
+    } else if (sortDirection === "asc") {
+      setSortDirection("desc");
+    } else if (sortDirection === "desc") {
+      setSortField(null);
+      setSortDirection(null);
     } else {
-      if (sortDirection === "asc") {
-        setSortDirection("desc");
-      } else if (sortDirection === "desc") {
-        setSortField(null);
-        setSortDirection(null);
-      } else {
-        setSortDirection("asc");
-      }
+      setSortDirection("asc");
     }
   };
 
@@ -98,78 +107,92 @@ export function TradingTable<T>({
         return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
       }
 
-      const strA = String(aVal);
-      const strB = String(bVal);
-      return sortDirection === "asc"
-        ? strA.localeCompare(strB)
-        : strB.localeCompare(strA);
+      const cmp = TEXT_COLLATOR.compare(String(aVal), String(bVal));
+      return sortDirection === "asc" ? cmp : -cmp;
     });
   }, [data, sortField, sortDirection, columns]);
 
   const isTerminal = variant === "terminal";
+  const resolvedMaxHeight = maxHeight ?? (stickyHeader ? "100%" : undefined);
+  const isPinned = resolvedMaxHeight != null;
 
   return (
     <div
       data-slot="trading-table-container"
-      tabIndex={scrollLabel ? 0 : undefined}
-      role={scrollLabel ? "region" : undefined}
-      aria-label={scrollLabel}
       className={cn(
-        "relative w-full overflow-auto scrollbar-thin",
-        stickyHeader &&
-          "overscroll-contain [scrollbar-gutter:stable] [&>[data-slot=table-container]]:overflow-visible",
-        isTerminal ? "border border-border/30 bg-background" : "rounded-md border border-border/60 bg-card/60 backdrop-blur-md",
+        "relative flex flex-col w-full min-h-0 overflow-hidden",
+        isTerminal
+          ? "border border-border/30 bg-background"
+          : "rounded-md border border-border/60 bg-card/60 backdrop-blur-md",
         containerClassName,
       )}
     >
-      <Table className={cn("w-full border-collapse", className)}>
+      <Table
+        density="compact"
+        framed
+        maxHeight={resolvedMaxHeight}
+        containerClassName={cn(
+          "flex-1 min-h-0 scrollbar-thin",
+          isPinned && "overscroll-contain [scrollbar-gutter:stable]",
+        )}
+        containerProps={{
+          tabIndex: scrollLabel ? 0 : undefined,
+          role: scrollLabel ? "region" : undefined,
+          "aria-label": scrollLabel,
+        }}
+        className={cn(className)}
+      >
         <TableHeader
           className={cn(
-            stickyHeader && "sticky top-0 z-10 backdrop-blur-md",
+            isPinned && "sticky top-0 z-10 backdrop-blur-md",
             isTerminal
-              ? cn("border-b border-border/40 [&_tr]:border-b-0", stickyHeader ? "bg-card/95" : "bg-muted/30")
-              : cn("border-b border-border/60", stickyHeader ? "bg-card/95" : "bg-muted/50"),
+              ? cn("border-b border-border/40 [&_tr]:border-b-0", isPinned ? "bg-background/95" : "bg-muted/30")
+              : cn("border-b border-border/60", isPinned ? "bg-card/95" : "bg-muted/50"),
           )}
         >
           <TableRow className="hover:bg-transparent border-0">
             {columns.map((col) => {
               const isSorted = sortField === col.id;
-              const alignClass =
-                col.align === "right"
-                  ? "text-right"
-                  : col.align === "center"
-                    ? "text-center"
-                    : "text-left";
+              const panelAlign = toTableAlign(col.align);
+              const headerContent =
+                typeof col.header === "function"
+                  ? col.header({ isSorted, sortDirection: isSorted ? sortDirection : null })
+                  : col.header;
 
               return (
                 <TableHead
                   key={col.id}
+                  align={panelAlign}
+                  aria-sort={
+                    col.sortable && isSorted && sortDirection
+                      ? sortDirection === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : undefined
+                  }
                   className={cn(
-                    "select-none font-mono font-medium text-muted-foreground",
-                    isTerminal ? "h-6 px-2 py-0 text-[10px]" : "h-7.5 px-2.5 py-1 text-[11px]",
-                    col.sortable && "cursor-pointer hover:text-foreground transition-colors",
-                    alignClass,
+                    "select-none font-sans font-medium text-muted-foreground",
+                    isTerminal ? "h-6 text-[10.5px]" : "h-7.5 text-[11px]",
+                    col.sortable ? "p-0" : isTerminal ? "px-2 py-0" : "px-2.5 py-1",
                     col.headerClassName,
                   )}
-                  onClick={() => handleHeaderClick(col)}
                 >
-                  <div
-                    className={cn(
-                      "inline-flex items-center gap-1.5",
-                      col.align === "right"
-                        ? "justify-end w-full"
-                        : col.align === "center"
-                          ? "justify-center w-full"
-                          : "justify-start",
-                    )}
-                  >
-                    <span>
-                      {typeof col.header === "function"
-                        ? col.header({ isSorted, sortDirection: isSorted ? sortDirection : null })
-                        : col.header}
-                    </span>
-                    {col.sortable && (
-                      <span className="shrink-0 text-muted-foreground/60">
+                  {col.sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => handleHeaderClick(col)}
+                      className={cn(
+                        "inline-flex w-full min-h-6 items-center gap-1.5 cursor-pointer hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                        isTerminal ? "px-2 py-0.5" : "px-2.5 py-1",
+                        col.align === "right"
+                          ? "justify-end"
+                          : col.align === "center"
+                            ? "justify-center"
+                            : "justify-start",
+                      )}
+                    >
+                      <span>{headerContent}</span>
+                      <span aria-hidden="true" className="shrink-0 text-muted-foreground/60">
                         {isSorted && sortDirection === "asc" ? (
                           <ChevronUp className="size-3 text-primary" />
                         ) : isSorted && sortDirection === "desc" ? (
@@ -178,8 +201,21 @@ export function TradingTable<T>({
                           <ArrowUpDown className="size-2.5 opacity-40 hover:opacity-100" />
                         )}
                       </span>
-                    )}
-                  </div>
+                    </button>
+                  ) : (
+                    <div
+                      className={cn(
+                        "inline-flex items-center gap-1.5",
+                        col.align === "right"
+                          ? "justify-end w-full"
+                          : col.align === "center"
+                            ? "justify-center w-full"
+                            : "justify-start",
+                      )}
+                    >
+                      <span>{headerContent}</span>
+                    </div>
+                  )}
                 </TableHead>
               );
             })}
@@ -191,8 +227,9 @@ export function TradingTable<T>({
             <TableRow className="hover:bg-transparent">
               <TableCell
                 colSpan={columns.length}
+                align="center"
                 className={cn(
-                  "text-center font-mono text-muted-foreground py-8",
+                  "font-sans text-muted-foreground py-8",
                   isTerminal ? "text-xs py-6" : "text-sm",
                 )}
               >
@@ -219,28 +256,19 @@ export function TradingTable<T>({
                     isClickable && "cursor-pointer active:bg-muted/60",
                   )}
                 >
-                  {columns.map((col) => {
-                    const alignClass =
-                      col.align === "right"
-                        ? "text-right"
-                        : col.align === "center"
-                          ? "text-center"
-                          : "text-left";
-
-                    return (
-                      <TableCell
-                        key={col.id}
-                        className={cn(
-                          "font-mono tabular-nums",
-                          isTerminal ? "py-1 px-2 text-xs" : "py-1.5 px-2.5 text-xs",
-                          alignClass,
-                          col.className,
-                        )}
-                      >
-                        {col.cell(row, index)}
-                      </TableCell>
-                    );
-                  })}
+                  {columns.map((col) => (
+                    <TableCell
+                      key={col.id}
+                      align={toTableAlign(col.align)}
+                      className={cn(
+                        col.align === "right" ? "font-mono tabular-nums" : "font-sans",
+                        isTerminal ? "py-1 px-2 text-xs" : "py-1.5 px-2.5 text-xs",
+                        col.className,
+                      )}
+                    >
+                      {col.cell(row, index)}
+                    </TableCell>
+                  ))}
                 </TableRow>
               );
             })

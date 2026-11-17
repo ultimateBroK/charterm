@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/common/formatting";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
+import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
 import {
   DirectionBadge,
@@ -66,6 +67,8 @@ export function ShadowTradeInspectionDialog({
 
   const [loadingChart, setLoadingChart] = useState(false);
   const [svgContent, setSvgContent] = useState<string | null>(null);
+  const [bars, setBars] = useState<OhlcBar[] | null>(null);
+  const [levels, setLevels] = useState<PositionChartLevels | null>(null);
   const [chartError, setChartError] = useState<string | null>(null);
   const [chartMeta, setChartMeta] = useState<{
     barSource?: string;
@@ -129,10 +132,12 @@ export function ShadowTradeInspectionDialog({
       }
       const data = await res.json();
       if (signal?.aborted) return;
-      if (!data.success || !data.svg) {
-        throw new Error(data.error || "Failed to generate SVG chart");
+      if (!data.success || (!data.svg && !Array.isArray(data.bars))) {
+        throw new Error(data.error || "Failed to generate chart");
       }
-      setSvgContent(data.svg);
+      setSvgContent(data.svg ?? null);
+      setBars(Array.isArray(data.bars) ? data.bars : null);
+      setLevels(data.levels ?? null);
       if (data.resolvedOpenTimeUtc || data.barSource) {
         setChartMeta({
           barSource: data.barSource,
@@ -160,6 +165,8 @@ export function ShadowTradeInspectionDialog({
   useEffect(() => {
     if (!open || !trade?.ticket) {
       setSvgContent(null);
+      setBars(null);
+      setLevels(null);
       setChartMeta(null);
       setCounterfactual(null);
       setChartError(null);
@@ -167,6 +174,8 @@ export function ShadowTradeInspectionDialog({
     }
     const controller = new AbortController();
     setSvgContent(null);
+    setBars(null);
+    setLevels(null);
     setChartMeta(null);
     setCounterfactual(null);
     setChartError(null);
@@ -476,6 +485,11 @@ export function ShadowTradeInspectionDialog({
               <SvgReplayViewer
                 title={isVi ? "Biểu đồ nến M30" : "M30 Candlestick Review"}
                 svgContent={svgContent}
+                bars={bars}
+                levels={levels}
+                shadowTargetPrice={!isEntryViolation && shadowTargetNum > 0 ? shadowTargetNum : null}
+                shadowTargetLabel={isProtective ? "SHADOW SL" : "SHADOW TP"}
+                decimals={decimals}
                 loading={loadingChart}
                 error={chartError}
                 onReload={() => void fetchChart()}

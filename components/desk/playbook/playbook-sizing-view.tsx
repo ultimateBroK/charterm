@@ -4,6 +4,14 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/panelui/table";
 import { formatPlaybookPrice } from "./format";
 
 export function PlaybookSizingView({
@@ -103,30 +111,34 @@ export function PlaybookSizingView({
         </p>
       </section>
 
-      <section className="overflow-x-auto rounded-xl border border-border bg-card p-3">
+      <section className="rounded-xl border border-border bg-card p-3">
         <h2 className="text-sm font-semibold">{isVi ? "Bảng lot nhanh" : "Quick lot table"}</h2>
-        <table className="mt-2 w-full min-w-[36rem] text-left text-[11px]">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-1 pr-2 font-medium">{isVi ? "Vốn" : "Balance"}</th>
-              <th className="py-1 pr-2 font-medium">{isVi ? "Rủi ro" : "Risk"}</th>
+        <Table density="compact" striped containerClassName="mt-2" className="min-w-[36rem] text-[11px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Vốn" : "Balance"}</TableHead>
+              <TableHead align="end" className="h-7 py-1 pr-2 font-medium">{isVi ? "Rủi ro" : "Risk"}</TableHead>
               {sizing.quickLotTable[0]?.lotsByStopDistance.map((cell) => (
-                <th key={cell.stopLabel} className="py-1 pr-2 font-medium">Stop {cell.stopLabel}</th>
+                <TableHead key={cell.stopLabel} align="end" className="h-7 py-1 pr-2 font-medium">
+                  Stop {cell.stopLabel}
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sizing.quickLotTable.map((row) => (
-              <tr key={`${row.accountBalance}-${row.riskPercent}`} className="border-t border-border/50 font-mono">
-                <td className="py-1 pr-2">{row.accountBalance.toLocaleString("en-US")}</td>
-                <td className="py-1 pr-2">{row.riskPercent.toFixed(2)}%</td>
+              <TableRow key={`${row.accountBalance}-${row.riskPercent}`} className="font-mono">
+                <TableCell className="py-1.5 pr-2 tabular-nums">{row.accountBalance.toLocaleString("en-US")}</TableCell>
+                <TableCell align="end" className="py-1.5 pr-2">{row.riskPercent.toFixed(2)}%</TableCell>
                 {row.lotsByStopDistance.map((cell) => (
-                  <td key={cell.stopLabel} className="py-1 pr-2">{cell.lotSize.toFixed(3)}</td>
+                  <TableCell key={cell.stopLabel} align="end" className="py-1.5 pr-2">
+                    {cell.lotSize.toFixed(3)}
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </section>
 
       <section className="rounded-xl border border-bear/30 bg-card p-3">
@@ -161,62 +173,60 @@ export function PlaybookSizingView({
             </select>
           </label>
         </div>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-[11px]">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-1 pr-2 font-medium">{isVi ? "Lần" : "Adds"}</th>
-                <th className="py-1 pr-2 font-medium">{isVi ? "Tổng lot" : "Total lots"}</th>
-                <th className="py-1 pr-2 font-medium">{isVi ? "Giá TB" : "Average"}</th>
-                <th className="py-1 pr-2 font-medium">Stop</th>
-                <th className="py-1 pr-2 font-medium">{isVi ? "Lỗ tại stop" : "Loss at stop"}</th>
-                <th className="py-1 font-medium">{isVi ? "% tài khoản" : "Account %"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {table.rows.map((row) => (
-                <tr key={row.entryCount} className="border-t border-border/50 font-mono">
-                  <td className="py-1 pr-2">{isVi ? row.labelVi : row.labelEn}</td>
-                  <td className="py-1 pr-2">
-                    <RollingNumber
-                      value={row.totalLots}
-                      format={{ minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false }}
-                      duration={240}
-                    />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <RollingNumber
-                      value={row.averageEntryPrice}
-                      format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
-                      duration={240}
-                    />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <RollingNumber
-                      value={row.stopPrice}
-                      format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
-                      duration={240}
-                    />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <RollingNumber
-                      value={row.lossAtStopUsd}
-                      format={{ maximumFractionDigits: 0, useGrouping: false }}
-                      duration={240}
-                    />
-                  </td>
-                  <td className={cn("py-1", row.exceedsDailyGuard ? "text-red-300" : "text-foreground")}>
-                    <RollingNumber
-                      value={row.accountLossPct / 100}
-                      format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                      duration={240}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table density="compact" striped containerClassName="mt-2" className="min-w-[40rem] text-[11px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Lần" : "Adds"}</TableHead>
+              <TableHead align="end" className="h-7 py-1 pr-2 font-medium">{isVi ? "Tổng lot" : "Total lots"}</TableHead>
+              <TableHead align="end" className="h-7 py-1 pr-2 font-medium">{isVi ? "Giá TB" : "Average"}</TableHead>
+              <TableHead align="end" className="h-7 py-1 pr-2 font-medium">Stop</TableHead>
+              <TableHead align="end" className="h-7 py-1 pr-2 font-medium">{isVi ? "Lỗ tại stop" : "Loss at stop"}</TableHead>
+              <TableHead align="end" className="h-7 py-1 font-medium">{isVi ? "% tài khoản" : "Account %"}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {table.rows.map((row) => (
+              <TableRow key={row.entryCount} className="font-mono">
+                <TableCell className="py-1.5 pr-2">{isVi ? row.labelVi : row.labelEn}</TableCell>
+                <TableCell align="end" className="py-1.5 pr-2">
+                  <RollingNumber
+                    value={row.totalLots}
+                    format={{ minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false }}
+                    duration={240}
+                  />
+                </TableCell>
+                <TableCell align="end" className="py-1.5 pr-2">
+                  <RollingNumber
+                    value={row.averageEntryPrice}
+                    format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+                    duration={240}
+                  />
+                </TableCell>
+                <TableCell align="end" className="py-1.5 pr-2">
+                  <RollingNumber
+                    value={row.stopPrice}
+                    format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+                    duration={240}
+                  />
+                </TableCell>
+                <TableCell align="end" className="py-1.5 pr-2">
+                  <RollingNumber
+                    value={row.lossAtStopUsd}
+                    format={{ maximumFractionDigits: 0, useGrouping: false }}
+                    duration={240}
+                  />
+                </TableCell>
+                <TableCell align="end" className={cn("py-1.5", row.exceedsDailyGuard ? "text-red-300" : "text-foreground")}>
+                  <RollingNumber
+                    value={row.accountLossPct / 100}
+                    format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                    duration={240}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
         <ul className="mt-2 space-y-1">
           {table.tailScenarios.map((scenario) => (
             <li key={`${scenario.entryCount}-${scenario.adversePrice}`} className="text-[11px] text-bear/80 flex flex-wrap items-baseline gap-1">

@@ -28,6 +28,15 @@ const LazyMermaidDiagram = lazy(() =>
   import("@/components/assistant-ui/mermaid-diagram").then((m) => ({ default: m.MermaidDiagram }))
 );
 import { parseTradingDeskDossier } from "@/lib/ai/prompts/swarm-committee";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type TableAlign,
+} from "@/components/panelui/table";
 
 const LazyTradingDeskCommittee = lazy(() =>
   import("@/components/chat/trading-desk-committee").then((m) => ({ default: m.TradingDeskCommittee }))
@@ -458,52 +467,67 @@ export const defaultComponents: Components = {
     <hr className={cn("aui-md-hr my-4 border-0 h-px bg-gradient-to-r from-transparent via-border/70 to-transparent", className)} {...props} />
   ),
   table: ({ className, ...props }) => (
-    <div className="aui-md-table-container my-4 w-full overflow-x-auto rounded-xl border border-border/60 bg-card/40 backdrop-blur-xs shadow-2xs">
-      <table className={cn("aui-md-table w-full border-collapse text-xs sm:text-sm", className)} {...props} />
-    </div>
+    <Table
+      density="compact"
+      framed
+      striped
+      containerClassName="aui-md-table-container my-4 rounded-xl border border-border/60 bg-card/40 backdrop-blur-xs shadow-2xs"
+      className={cn("aui-md-table text-xs sm:text-sm", className)}
+      {...props}
+    />
   ),
-  th: ({ className, children, ...props }) => {
-    const align = (props as { align?: string }).align;
+  thead: ({ className, ...props }) => (
+    <TableHeader className={cn("bg-muted/70 dark:bg-muted/30", className)} {...props} />
+  ),
+  tbody: ({ className, ...props }) => (
+    <TableBody className={className} {...props} />
+  ),
+  th: ({ className, children, align: rawAlign, ...props }) => {
+    const align: TableAlign =
+      rawAlign === "center" ? "center" : rawAlign === "right" ? "end" : "start";
     const alignClass =
-      align === "center" ? "text-center" :
-      align === "right" ? "text-right" :
-      align === "left" ? "text-left" : "text-start";
+      rawAlign === "center" ? "text-center" :
+      rawAlign === "right" ? "text-right" :
+      rawAlign === "left" ? "text-left" : "text-start";
     return (
-      <th
+      <TableHead
+        align={align}
         className={cn(
-          "aui-md-th bg-muted/70 dark:bg-muted/30 px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase whitespace-nowrap border-b border-border/70 [&[align=center]]:text-center [&[align=right]]:text-right [&[align=left]]:text-left",
+          "aui-md-th px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase whitespace-nowrap",
           alignClass,
           className,
         )}
         {...props}
       >
         {sanitizeTableCellChildren(children)}
-      </th>
+      </TableHead>
     );
   },
-  td: ({ className, children, ...props }) => {
-    const align = (props as { align?: string }).align;
+  td: ({ className, children, align: rawAlign, ...props }) => {
+    const align: TableAlign =
+      rawAlign === "center" ? "center" : rawAlign === "right" ? "end" : "start";
     const alignClass =
-      align === "center" ? "text-center" :
-      align === "right" ? "text-right" :
-      align === "left" ? "text-left" : "";
+      rawAlign === "center" ? "text-center" :
+      rawAlign === "right" ? "text-right" :
+      rawAlign === "left" ? "text-left" : "";
     return (
-      <td
+      <TableCell
+        align={align}
         className={cn(
-          "aui-md-td px-4 py-2 text-foreground/90 tabular-nums border-b border-border/30 [&[align=center]]:text-center [&[align=right]]:text-right [&[align=left]]:text-left",
+          "aui-md-td px-4 py-2 text-foreground/90 tabular-nums",
           alignClass,
           className,
         )}
         {...props}
       >
         {sanitizeTableCellChildren(children)}
-      </td>
+      </TableCell>
     );
   },
   tr: ({ className, ...props }) => (
-    <tr
+    <TableRow
       className={cn(
-        "aui-md-tr m-0 transition-colors even:bg-muted/15 hover:bg-muted/35 dark:hover:bg-muted/20",
+        "aui-md-tr m-0 hover:bg-muted/35 dark:hover:bg-muted/20",
         className,
       )}
       {...props}

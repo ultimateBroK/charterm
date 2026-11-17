@@ -132,12 +132,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               variant="link"
               size="sm"
               onClick={() => onSelectSymbol(pos.symbol)}
-              className="h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary"
+              className="h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary"
             >
               {pos.symbol}
             </Button>
           ) : (
-            <span className="font-bold text-foreground">{pos.symbol}</span>
+            <span className="font-mono font-bold text-foreground">{pos.symbol}</span>
           ),
       },
       {
@@ -237,10 +237,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             : "";
           return (
             <div className="flex flex-col leading-tight whitespace-nowrap">
-              <span className="text-[11px] text-foreground/90">{openTimeStr}</span>
+              <span className="font-mono tabular-nums text-[11px] text-foreground/90">{openTimeStr}</span>
               {durationStr ? (
                 <span
-                  className="text-[11px] text-muted-foreground/80 font-mono tracking-tight"
+                  className="text-[11px] text-muted-foreground/80 font-mono tabular-nums tracking-tight"
                   title={
                     locale === "vi"
                       ? `Đã giữ lệnh ${durationStr}`
@@ -300,8 +300,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             </div>
           </div>
         )}
-        <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
-          <div className="sm:hidden divide-y divide-border/30">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="sm:hidden flex-1 min-h-0 overflow-auto scrollbar-thin divide-y divide-border/30">
             {sortedPositions.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">
                 {m.noPositions}
@@ -358,11 +358,14 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           </div>
           <TradingTable
             variant="terminal"
+            stickyHeader
+            maxHeight="100%"
+            scrollLabel={m.openPositionsTitle}
             data={sortedPositions}
             columns={columns}
             rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
             emptyText={m.noPositions}
-            containerClassName="hidden sm:block border-0 rounded-none bg-transparent"
+            containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
           />
         </div>
       </div>
@@ -412,15 +415,17 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         </div>
       </div>
 
-      <div className="mt-2.5 flex-1 min-h-0 overflow-auto scrollbar-thin">
+      <div className="mt-2.5 flex-1 min-h-0 flex flex-col">
         <TradingTable
           variant="surface"
           stickyHeader
+          maxHeight="480px"
           scrollLabel={m.openPositionsTitle}
           data={sortedPositions}
           columns={columns}
           rowKey={(p, idx) => (p.ticket ? `ticket-${p.ticket}-${idx}` : `pos-${idx}`)}
           emptyText={m.noPositions}
+          containerClassName="lg:flex-1 lg:min-h-0 [&>[data-slot=table-container]]:lg:max-h-full!"
         />
       </div>
     </div>

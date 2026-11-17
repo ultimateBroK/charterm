@@ -23,6 +23,14 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/panelui/table";
+import {
   Scale,
   RefreshCw,
   Copy,
@@ -841,137 +849,145 @@ export function ShadowAuditDashboard({
               )}
             </div>
           ) : (
-            <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
-              <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
-                  <tr className="border-b border-border/50 bg-muted/15 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
-                    <th className="py-2 pl-4 pr-2 font-medium">
-                      {isVi ? "Lệnh · Giờ (Mở → Đóng)" : "Trade · Window"}
-                    </th>
-                    <th className="py-2 px-2 font-medium hidden md:table-cell">Lot</th>
-                    <th className="py-2 px-2 font-medium hidden md:table-cell">
-                      {isVi ? "Giữ / Chuẩn" : "Hold / Rule"}
-                    </th>
-                    <th className="py-2 px-2 font-medium text-right hidden md:table-cell">
-                      {isVi ? "Thực tế" : "Actual"}
-                    </th>
-                    <th className="py-2 px-2 font-medium text-right hidden md:table-cell">
-                      Shadow
-                    </th>
-                    <th className="py-2 px-2 font-medium text-right">Δ$</th>
-                    <th className="py-2 pl-2 pr-4 font-medium">
-                      {isVi ? "Lý do" : "Reason"}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/35 text-xs">
-                  {visibleComparisons.map((row) => {
-                    const isDisciplined = !row.ruleViolated;
-                    const reasonText = isVi ? row.reasonVi : row.reasonEn;
-                    const deltaSign = row.deltaPnl >= 0 ? "+" : "";
-                    const isSkippedLuckyWin = row.ruleViolated === "Revenge" && row.actualPnl > 0 && row.deltaPnl < 0;
-                    const isBeatShadow =
-                      row.ruleViolated === "ProtectiveExit" ||
-                      (!row.ruleViolated && row.deltaPnl < 0);
+            <Table
+              density="compact"
+              framed
+              maxHeight="540px"
+              containerClassName="flex-1 min-h-0 lg:max-h-full! scrollbar-thin [&>[data-slot=table]]:text-xs"
+              containerProps={{
+                tabIndex: 0,
+                role: "region",
+                "aria-label": isVi ? "Đối chiếu Shadow Audit" : "Shadow audit ledger",
+              }}
+            >
+              <TableHeader className="in-data-[sticky]:bg-card">
+                <TableRow className="border-b border-border/50 bg-muted/15 text-[11px] uppercase tracking-wider text-muted-foreground font-mono hover:bg-muted/15">
+                  <TableHead className="py-2 pl-4 pr-2 font-medium h-auto">
+                    {isVi ? "Lệnh · Giờ (Mở → Đóng)" : "Trade · Window"}
+                  </TableHead>
+                  <TableHead className="py-2 px-2 font-medium h-auto hidden md:table-cell">Lot</TableHead>
+                  <TableHead className="py-2 px-2 font-medium h-auto hidden md:table-cell">
+                    {isVi ? "Giữ / Chuẩn" : "Hold / Rule"}
+                  </TableHead>
+                  <TableHead align="end" className="py-2 px-2 font-medium h-auto hidden md:table-cell">
+                    {isVi ? "Thực tế" : "Actual"}
+                  </TableHead>
+                  <TableHead align="end" className="py-2 px-2 font-medium h-auto hidden md:table-cell">
+                    Shadow
+                  </TableHead>
+                  <TableHead align="end" className="py-2 px-2 font-medium h-auto">Δ$</TableHead>
+                  <TableHead className="py-2 pl-2 pr-4 font-medium h-auto">
+                    {isVi ? "Lý do" : "Reason"}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border/35 text-xs">
+                {visibleComparisons.map((row) => {
+                  const isDisciplined = !row.ruleViolated;
+                  const reasonText = isVi ? row.reasonVi : row.reasonEn;
+                  const deltaSign = row.deltaPnl >= 0 ? "+" : "";
+                  const isSkippedLuckyWin = row.ruleViolated === "Revenge" && row.actualPnl > 0 && row.deltaPnl < 0;
+                  const isBeatShadow =
+                    row.ruleViolated === "ProtectiveExit" ||
+                    (!row.ruleViolated && row.deltaPnl < 0);
 
-                    return (
-                      <tr
-                        key={row.ticket}
-                        onClick={() => handleRowClick(row.ticket)}
-                        className="group hover:bg-muted/30 transition-colors cursor-pointer"
-                      >
-                        {/* Col 1: Symbol/Ticket/Dir/Time (Visible everywhere) */}
-                        <td className="py-2 pl-4 pr-2 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            <DirectionBadge type={row.type} size="sm" />
-                            <span className="font-mono font-semibold text-foreground">
-                              {row.symbol}
-                            </span>
-                            <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground">
-                              #{row.ticket}
-                            </span>
-                          </div>
-                          <div className="text-[11px] font-mono text-muted-foreground mt-0.5 tabular-nums">
-                            {formatTradeTimeWindow(row.openTime, row.closeTime)}
-                          </div>
-                        </td>
-
-                        {/* Col 2: Lot (Desktop only) */}
-                        <td className="py-2 px-2 hidden md:table-cell font-mono text-muted-foreground tabular-nums whitespace-nowrap">
-                          {row.volume.toFixed(2)}
-                        </td>
-
-                        {/* Col 3: Hold vs Rule duration (Desktop only) */}
-                        <td className="py-2 px-2 hidden md:table-cell font-mono text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
-                          <span>{row.actualDurationMin}m</span>
-                          {row.shadowDurationMin !== row.actualDurationMin && (
-                            <span className="text-muted-foreground/75">
-                              {row.shadowDurationMin === 0 ? " / Skip" : ` / ${row.shadowDurationMin}m`}
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Col 4: Actual PnL (Desktop only) */}
-                        <td className="py-2 px-2 hidden md:table-cell text-right whitespace-nowrap">
-                          <PnlDisplay value={row.actualPnl} size="sm" />
-                        </td>
-
-                        {/* Col 5: Shadow PnL (Desktop only) */}
-                        <td className="py-2 px-2 hidden md:table-cell text-right whitespace-nowrap">
-                          <PnlDisplay value={row.shadowPnl} size="sm" />
-                        </td>
-
-                        {/* Col 6: Delta $ (Visible everywhere) */}
-                        <td className="py-2 px-2 text-right whitespace-nowrap font-mono font-semibold tabular-nums">
-                          <span
-                            className={cn(
-                              Math.abs(row.deltaPnl) < 0.05 || isSkippedLuckyWin
-                                ? "text-muted-foreground"
-                                : isBeatShadow
-                                ? "text-bull"
-                                : row.deltaPnl > 0
-                                ? "text-warn"
-                                : "text-muted-foreground"
-                            )}
-                          >
-                            {deltaSign}
-                            {formatCurrency(row.deltaPnl)}
+                  return (
+                    <TableRow
+                      key={row.ticket}
+                      onClick={() => handleRowClick(row.ticket)}
+                      className="group hover:bg-muted/30 transition-colors cursor-pointer"
+                    >
+                      {/* Col 1: Symbol/Ticket/Dir/Time (Visible everywhere) */}
+                      <TableCell className="py-2 pl-4 pr-2 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <DirectionBadge type={row.type} size="sm" />
+                          <span className="font-mono font-semibold text-foreground">
+                            {row.symbol}
                           </span>
-                        </td>
+                          <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground">
+                            #{row.ticket}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono text-muted-foreground mt-0.5 tabular-nums">
+                          {formatTradeTimeWindow(row.openTime, row.closeTime)}
+                        </div>
+                      </TableCell>
 
-                        {/* Col 7: Rule badge + concise reason (Visible everywhere) */}
-                        <td className="py-2 pl-2 pr-3 w-full">
-                          <div className="flex items-center justify-between gap-2 min-w-0">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <RuleBadge rule={row.ruleViolated} isVi={isVi} />
-                                {row.isReplayVerified && (
-                                  <span className="text-[11px] font-mono text-bull">
-                                    ✓ M30
-                                  </span>
-                                )}
-                              </div>
-                              <p
-                                className={cn(
-                                  "text-[11px] line-clamp-1 mt-0.5",
-                                  isDisciplined
-                                    ? "text-muted-foreground/80"
-                                    : "text-foreground/85"
-                                )}
-                                title={reasonText}
-                              >
-                                {reasonText}
-                              </p>
+                      {/* Col 2: Lot (Desktop only) */}
+                      <TableCell className="py-2 px-2 hidden md:table-cell font-mono text-muted-foreground tabular-nums whitespace-nowrap">
+                        {row.volume.toFixed(2)}
+                      </TableCell>
+
+                      {/* Col 3: Hold vs Rule duration (Desktop only) */}
+                      <TableCell className="py-2 px-2 hidden md:table-cell font-mono text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                        <span>{row.actualDurationMin}m</span>
+                        {row.shadowDurationMin !== row.actualDurationMin && (
+                          <span className="text-muted-foreground/75">
+                            {row.shadowDurationMin === 0 ? " / Skip" : ` / ${row.shadowDurationMin}m`}
+                          </span>
+                        )}
+                      </TableCell>
+
+                      {/* Col 4: Actual PnL (Desktop only) */}
+                      <TableCell align="end" className="py-2 px-2 hidden md:table-cell whitespace-nowrap">
+                        <PnlDisplay value={row.actualPnl} size="sm" />
+                      </TableCell>
+
+                      {/* Col 5: Shadow PnL (Desktop only) */}
+                      <TableCell align="end" className="py-2 px-2 hidden md:table-cell whitespace-nowrap">
+                        <PnlDisplay value={row.shadowPnl} size="sm" />
+                      </TableCell>
+
+                      {/* Col 6: Delta $ (Visible everywhere) */}
+                      <TableCell align="end" className="py-2 px-2 whitespace-nowrap font-mono font-semibold">
+                        <span
+                          className={cn(
+                            Math.abs(row.deltaPnl) < 0.05 || isSkippedLuckyWin
+                              ? "text-muted-foreground"
+                              : isBeatShadow
+                              ? "text-bull"
+                              : row.deltaPnl > 0
+                              ? "text-warn"
+                              : "text-muted-foreground"
+                          )}
+                        >
+                          {deltaSign}
+                          {formatCurrency(row.deltaPnl)}
+                        </span>
+                      </TableCell>
+
+                      {/* Col 7: Rule badge + concise reason (Visible everywhere) */}
+                      <TableCell className="py-2 pl-2 pr-3 w-full">
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <RuleBadge rule={row.ruleViolated} isVi={isVi} />
+                              {row.isReplayVerified && (
+                                <span className="text-[11px] font-mono text-bull">
+                                  ✓ M30
+                                </span>
+                              )}
                             </div>
-                            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-foreground shrink-0" />
+                            <p
+                              className={cn(
+                                "text-[11px] line-clamp-1 mt-0.5",
+                                isDisciplined
+                                  ? "text-muted-foreground/80"
+                                  : "text-foreground/85"
+                              )}
+                              title={reasonText}
+                            >
+                              {reasonText}
+                            </p>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-foreground shrink-0" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
 
           {/* Inline Hero Footer */}

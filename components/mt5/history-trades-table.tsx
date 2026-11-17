@@ -165,12 +165,12 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             variant="link"
             size="sm"
             onClick={() => onSelectSymbol(h.symbol)}
-            className="h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary"
+            className="h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary"
           >
             {h.symbol}
           </Button>
         ) : (
-          <span className="font-bold text-foreground">{h.symbol}</span>
+          <span className="font-mono font-bold text-foreground">{h.symbol}</span>
         ),
     },
     {
@@ -375,8 +375,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </div>
           </div>
         )}
-        <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
-          <div className="sm:hidden divide-y divide-border/30">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="sm:hidden flex-1 min-h-0 overflow-auto scrollbar-thin divide-y divide-border/30">
             {sortedHistory.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">
                 {m.noHistory}
@@ -422,11 +422,14 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
           <TradingTable
             variant="terminal"
+            stickyHeader
+            maxHeight="100%"
+            scrollLabel={m.tabHistory}
             data={sortedHistory}
             columns={terminalColumns}
             rowKey={(h, idx) => (h.ticket ? `hist-t-${h.ticket}-${idx}` : `hist-${idx}`)}
             emptyText={m.noHistory}
-            containerClassName="hidden sm:block border-0 rounded-none bg-transparent"
+            containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
           />
         </div>
       </div>
@@ -616,6 +619,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             <TradingTable
               variant="surface"
               stickyHeader
+              maxHeight="100%"
               scrollLabel={m.tabHistory}
               data={sortedHistory}
               columns={cardColumns}
