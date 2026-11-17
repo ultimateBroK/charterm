@@ -14,6 +14,7 @@ import {
 } from "./spatial-math";
 import { formatTime } from "./scale-renderer";
 import { getAuroraTheme } from "./theme";
+import { isCandleIntervalMarketClosed } from "@/lib/forex/market-schedule";
 import { normalizeCandles } from "../aurora-chart";
 
 describe("Aurora Chart Display Bugs & Edge Cases", () => {
@@ -624,6 +625,38 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(darkTheme.background).toBe("#000000");
       expect(darkTheme.scaleBackground).toBe("#000000");
       expect(darkTheme.surface).toBe("#0a0a0c");
+    });
+
+    it("normalizeCandles drops non-positive/NaN OHLC bars and clamps inverted high/low bounds", () => {
+      const normalized = normalizeCandles([
+        { time: 1792790400, open: 0, high: 4010, low: 3990, close: 4005 }, // invalid open=0
+        { time: 1792794000, open: 4000, high: NaN, low: 3990, close: 4005 }, // invalid high=NaN
+        { time: 1792797600, open: 4000, high: 3998, low: 4010, close: 4005 }, // inverted bounds -> clamped
+      ]);
+      expect(normalized.length).toBe(1);
+      expect(normalized[0]!.time).toBe(1792797600);
+      expect(normalized[0]!.high).toBe(4005);
+      expect(normalized[0]!.low).toBe(4000);
+    });
+
+    it("CandleDataBuffer updates closing bar before appending new bar and keeps H4 NY rollover intervals open", () => {
+      const buf = new CandleDataBuffer(8);
+      buf.setCandles([
+        { time: 1000, open: 2000, high: 2002, low: 1999, close: 2001 },
+        { time: 1060, open: 2001, high: 2003, low: 2000, close: 2002 },
+      ]);
+      // Final closing tick on bar 1060 arrives alongside new bar 1120
+      buf.updateLastCandle({ time: 1060, open: 2001, high: 2006, low: 2000, close: 2005 });
+      buf.appendCandle({ time: 1120, open: 2005, high: 2007, low: 2004, close: 2006 });
+
+      expect(buf.count).toBe(3);
+      expect(buf.getCandle(1)?.close).toBe(2005);
+      expect(buf.getCandle(1)?.high).toBe(2006);
+      expect(buf.getCandle(2)?.open).toBe(2005);
+
+      // XAUUSD H4 bar starting at 22:00 UTC EST (17:00 NY maintenance break) spans open 18:00-21:00 NY hours
+      const monEstRolloverMs = Date.UTC(2026, 10, 16, 22, 0, 0);
+      expect(isCandleIntervalMarketClosed("XAUUSD", monEstRolloverMs, 4 * 3600_000)).toBe(false);
     });
   });
 });

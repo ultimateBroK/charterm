@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import { AuroraGLPipeline, parseColorToVec4 } from "./gl-pipeline";
+import { CANDLE_VERTEX_SHADER } from "./shaders";
 
 describe("parseColorToVec4", () => {
   it("parses 6-digit hex color", () => {
@@ -180,5 +181,14 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
 
     // Context lost/restored listeners must be removed
     expect(fixture.getListenersCount()).toBe(0);
+  });
+
+  it("passes all 5 arguments to every mapPriceToY call in CANDLE_VERTEX_SHADER", () => {
+    const calls = CANDLE_VERTEX_SHADER.match(/mapPriceToY\([^;]+/g) ?? [];
+    // 1 definition + 4 call sites (yHigh, yLow, yOpen, yClose)
+    expect(calls.length).toBe(5);
+    for (const call of calls) {
+      expect(call.split(",").length).toBe(5);
+    }
   });
 });

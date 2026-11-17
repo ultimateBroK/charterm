@@ -334,15 +334,30 @@ export const CandlestickChart = memo(function CandlestickChart({
         {/* Candles */}
         <g clipPath={`url(#${gid}-clip)`}>
           {displayData.map((d, i) => {
-            if (!d || typeof d.open !== "number" || !Number.isFinite(d.open)) return null;
+            if (
+              !d ||
+              typeof d.open !== "number" ||
+              !Number.isFinite(d.open) ||
+              !Number.isFinite(d.high) ||
+              !Number.isFinite(d.low) ||
+              !Number.isFinite(d.close) ||
+              d.open <= 0 ||
+              d.high <= 0 ||
+              d.low <= 0 ||
+              d.close <= 0
+            ) {
+              return null;
+            }
             const cx = pad.left + slot * i + slot / 2;
-            const yHigh = yScale(d.high);
-            const yLow = yScale(d.low);
+            const cleanHigh = Math.max(d.high, d.open, d.close);
+            const cleanLow = Math.min(d.low, d.open, d.close);
+            const yHigh = yScale(cleanHigh);
+            const yLow = yScale(cleanLow);
             const yOpen = yScale(d.open);
             const yClose = yScale(d.close);
             const top = Math.min(yOpen, yClose);
             const h = Math.max(Math.abs(yClose - yOpen), 1);
-            const color = d.isUp ? upColor : downColor;
+            const color = (d.isUp ?? d.close >= d.open) ? upColor : downColor;
             return (
               <g key={i}>
                 <line

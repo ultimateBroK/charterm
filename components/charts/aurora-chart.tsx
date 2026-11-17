@@ -15,7 +15,7 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
-import { toUnixSeconds } from "@/lib/forex/candle";
+import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
 import type {
   TradingBox,
   TradingCandle,
@@ -67,9 +67,18 @@ export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
 
   for (let i = 0; i < n; i++) {
     const c = candles[i];
-    if (!c || !(c.time > 0) || !Number.isFinite(c.close)) continue;
+    if (!c || !(c.time > 0)) continue;
+    const clean = sanitizeOhlcValues(c.open, c.high, c.low, c.close);
+    if (!clean) continue;
     const time = toUnixSeconds(c.time);
-    const item = time === c.time ? c : { ...c, time };
+    const item =
+      time === c.time &&
+      clean.open === c.open &&
+      clean.high === c.high &&
+      clean.low === c.low &&
+      clean.close === c.close
+        ? c
+        : { ...c, time, ...clean };
     if (time <= prevTime) {
       if (time === prevTime) hasDuplicate = true;
       else isSorted = false;
@@ -248,6 +257,7 @@ export function AuroraChart({
   // Viewport dimensions & state
   const viewportRef = useRef<ViewportState | null>(null);
   const effectiveDprRef = useRef<number>(1);
+  const backingDprRef = useRef<number>(1);
   const initialH = fitContainerHeight ? height : height + panes.length * 96;
   const dimensionsRef = useRef({ width: 800, height: initialH });
   const hasInitializedRangeRef = useRef<boolean>(false);
@@ -260,6 +270,7 @@ export function AuroraChart({
   const extraRightBarsRef = useRef(resolvedExtraRightBars);
   extraRightBarsRef.current = resolvedExtraRightBars;
   const prevCountRef = useRef<number>(0);
+  const prevRawCountRef = useRef<number>(0);
   const prevFirstBarTimeRef = useRef<number | null>(null);
   const prevBarStepRef = useRef<number | null>(null);
   const onLoadOlderCandlesRef = useRef(onLoadOlderCandles);
@@ -373,7 +384,8 @@ export function AuroraChart({
       countdown,
     } = renderStateRef.current;
 
-    const dpr = effectiveDprRef.current;
+    const dpr = backingDprRef.current;
+    const canvasDpr = backingDprRef.current;
     const { plotWidth } = vp.dimensions;
     const currentH = dimensionsRef.current.height;
     const totalPlotH = getMainPlotHeight(currentH);
@@ -385,8 +397,8 @@ export function AuroraChart({
       containerRef.current.style.backgroundColor = theme.background;
     }
 
-    const candleSpacing = Math.max(1, plotWidth / (vp.logicalRange.to - vp.logicalRange.from));
-    const candleWidth = Math.max(2, candleSpacing * 0.72);
+    const candleSpacing = Math.max(0.5, plotWidth / Math.max(1, vp.logicalRange.to - vp.logicalRange.from));
+    const candleWidth = candleSpacing >= 3 ? Math.max(2, candleSpacing * 0.72) : Math.max(1, candleSpacing * 0.78);
 
     // 1. Render Candlesticks (WebGL2 or Canvas 2D Fallback)
     const glPipeline = glPipelineRef.current;
@@ -410,7 +422,7 @@ export function AuroraChart({
     if (bgCanvas) {
       const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
       const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${clearW}|${clearH}|${dpr}|${totalPlotH}|${decimals}|${layout.count}`;
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${clearW}|${clearH}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -421,7 +433,7 @@ export function AuroraChart({
         const bgCtx = getBgCtx();
         if (bgCtx) {
           bgCtx.save();
-          bgCtx.scale(dpr, dpr);
+          bgCtx.scale(canvasDpr, canvasDpr);
           bgCtx.clearRect(0, 0, clearW, clearH);
 
           const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
@@ -449,7 +461,7 @@ export function AuroraChart({
       const ctx = getPrimitivesCtx();
       if (ctx) {
         ctx.save();
-        ctx.scale(dpr, dpr);
+        ctx.scale(canvasDpr, canvasDpr);
         const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
         const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
         ctx.clearRect(0, 0, clearW, clearH);
@@ -525,7 +537,7 @@ export function AuroraChart({
       const ctx = getScalesCtx();
       if (ctx) {
         ctx.save();
-        ctx.scale(dpr, dpr);
+        ctx.scale(canvasDpr, canvasDpr);
         const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
         const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
         ctx.clearRect(0, 0, clearW, clearH);
@@ -576,7 +588,7 @@ export function AuroraChart({
       const ctx = getHudCtx();
       if (ctx) {
         ctx.save();
-        ctx.scale(dpr, dpr);
+        ctx.scale(canvasDpr, canvasDpr);
         const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
         const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
         ctx.clearRect(0, 0, clearW, clearH);
@@ -601,7 +613,7 @@ export function AuroraChart({
     if (!vp) return;
     const hudCanvas = hudCanvasRef.current;
     if (!hudCanvas || !hudControllerRef.current) return;
-    const dpr = effectiveDprRef.current;
+    const dpr = backingDprRef.current;
     const layout = bufferRef.current.getLayout();
     const currentH = dimensionsRef.current.height;
     const paneLayouts = getPaneLayouts(currentH);
@@ -684,7 +696,7 @@ export function AuroraChart({
     if (!scalesCanvas) return;
     const sCtx = getScalesCtx();
     if (!sCtx) return;
-    const dpr = effectiveDprRef.current;
+    const dpr = backingDprRef.current;
     const layout = bufferRef.current.getLayout();
     const currentH = dimensionsRef.current.height;
     const paneLayouts = getPaneLayouts(currentH);
@@ -824,77 +836,166 @@ export function AuroraChart({
   useEffect(() => {
     const buffer = bufferRef.current;
     const prevCount = prevCountRef.current;
+    const prevRawCount = prevRawCountRef.current;
     const firstBar = candles.length > 0 ? candles[0] : null;
-    const firstBarTime = firstBar ? Number(firstBar.time) : null;
+    const firstBarTime = firstBar && firstBar.time > 0 ? toUnixSeconds(firstBar.time) : null;
     const lastBar = candles.length > 0 ? candles[candles.length - 1] : null;
-    const lastBarTime = lastBar ? Number(lastBar.time) : null;
+    const lastBarTime = lastBar && lastBar.time > 0 ? toUnixSeconds(lastBar.time) : null;
+
+    const cleanLastBar = (() => {
+      if (!lastBar || lastBarTime === null) return null;
+      const clean = sanitizeOhlcValues(lastBar.open, lastBar.high, lastBar.low, lastBar.close);
+      return clean ? { ...lastBar, time: lastBarTime, ...clean } : null;
+    })();
+
+    const approxEqualF32 = (a: number, b: number) =>
+      Math.abs(a - b) <= Math.max(1e-5, Math.abs(b) * 1e-6);
+
+    const historyHeadMatches = (() => {
+      if (buffer.count === 0 || !firstBar) return false;
+      const bufFirst = buffer.getCandle(0);
+      if (!bufFirst || !approxEqualF32(bufFirst.close, firstBar.close)) return false;
+      if (buffer.count >= 2 && candles.length >= 2) {
+        const idx = candles.length === prevRawCount ? candles.length - 2 : prevRawCount - 1;
+        const rawPrev = candles[idx];
+        const bufPrev = buffer.getCandle(buffer.count === prevCount ? buffer.count - 2 : buffer.count - 1);
+        if (rawPrev && bufPrev && !approxEqualF32(bufPrev.close, rawPrev.close)) {
+          return false;
+        }
+      }
+      return true;
+    })();
 
     // 1. Same-bar tick update: O(1) bufferSubData (32 bytes) without memory allocation
     const isSameBarUpdate =
       prevCount > 0 &&
-      candles.length === prevCount &&
+      prevRawCount > 0 &&
+      candles.length === prevRawCount &&
       buffer.count === prevCount &&
       firstBarTime !== null &&
       prevFirstBarTimeRef.current === firstBarTime &&
       lastBarTime !== null &&
-      buffer.getTime(buffer.count - 1) === lastBarTime;
+      buffer.getTime(buffer.count - 1) === lastBarTime &&
+      cleanLastBar !== null &&
+      historyHeadMatches;
 
-    if (isSameBarUpdate && lastBar) {
+    if (isSameBarUpdate && cleanLastBar) {
       if (!kinematicsRef.current) {
-        buffer.updateLastCandle(lastBar);
+        buffer.updateLastCandle(cleanLastBar);
         drawFrame();
         return;
       }
-      candleAnimatorRef.current.updateTarget(lastBar);
+      const prevOpen = buffer.getCandle(buffer.count - 1)?.open;
+      candleAnimatorRef.current.updateTarget(cleanLastBar);
+      if (
+        !candleAnimatorRef.current.isCurrentlyAnimating() ||
+        (prevOpen !== undefined && !approxEqualF32(prevOpen, cleanLastBar.open))
+      ) {
+        buffer.updateLastCandle(cleanLastBar);
+        if (glPipelineRef.current) {
+          glPipelineRef.current.updateLastCandle(buffer.data, buffer.count - 1);
+        }
+        drawFrame();
+        return;
+      }
       kinematicsRef.current.wakeUp();
       return;
     }
 
-    // 2. Appended bar(s) update: append new candle(s) without full re-normalization
+    // 2. Appended bar(s) update: update previously-forming bar and append new candle(s)
+    const prevRawLast = prevRawCount > 0 && prevRawCount < candles.length ? candles[prevRawCount - 1] : null;
+    const prevRawLastTime = prevRawLast && prevRawLast.time > 0 ? toUnixSeconds(prevRawLast.time) : null;
     const isAppendedBarsUpdate =
-      prevCount > 0 &&
-      candles.length > prevCount &&
-      candles.length <= prevCount + 5 &&
+      prevCount >= 2 &&
+      prevRawCount > 0 &&
+      candles.length > prevRawCount &&
+      candles.length <= prevRawCount + 5 &&
       buffer.count === prevCount &&
       firstBarTime !== null &&
-      prevFirstBarTimeRef.current === firstBarTime;
+      prevFirstBarTimeRef.current === firstBarTime &&
+      prevRawLastTime !== null &&
+      buffer.getTime(buffer.count - 1) === prevRawLastTime;
 
-    if (isAppendedBarsUpdate) {
-      for (let i = prevCount; i < candles.length; i++) {
-        buffer.appendCandle(candles[i]!);
+    if (isAppendedBarsUpdate && prevRawLast) {
+      const minStep = prevBarStepRef.current
+        ? Math.max(30, Math.floor(prevBarStepRef.current * 0.70))
+        : 30;
+      const cleanPrevLast = sanitizeOhlcValues(
+        prevRawLast.open,
+        prevRawLast.high,
+        prevRawLast.low,
+        prevRawLast.close,
+      );
+      if (cleanPrevLast) {
+        buffer.updateLastCandle({
+          ...prevRawLast,
+          time: prevRawLastTime!,
+          ...cleanPrevLast,
+        });
       }
-      if (lastBar) {
-        candleAnimatorRef.current.updateTarget(lastBar, true);
-      }
-      const layout = buffer.getLayout();
-      if (glPipelineRef.current) {
-        glPipelineRef.current.uploadCandles(layout.buffer, layout.count);
-      }
-      if (kinematicsRef.current) {
-        kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
-        const currentRange = kinematicsRef.current.getLogicalRange();
-        const delta = layout.count - prevCount;
-        const extraBars = extraRightBarsRef.current ?? 12;
-        const expectedTo = prevCount + extraBars;
-        const isNearRightEdge = currentRange.to >= expectedTo - 5;
-        if (isNearRightEdge) {
-          kinematicsRef.current.setRange(
-            {
-              from: currentRange.from + delta,
-              to: currentRange.to + delta,
-            },
-            true,
-          );
+
+      let appendedCount = 0;
+      let hasStepViolation = false;
+      let lastAppended: TradingCandle | null = null;
+      for (let i = prevRawCount; i < candles.length; i++) {
+        const raw = candles[i];
+        if (!raw || !(raw.time > 0)) continue;
+        const clean = sanitizeOhlcValues(raw.open, raw.high, raw.low, raw.close);
+        if (!clean) continue;
+        const time = toUnixSeconds(raw.time);
+        const lastBufTime = buffer.getTime(buffer.count - 1);
+        if (lastBufTime !== null) {
+          if (time <= lastBufTime) continue;
+          if (time - lastBufTime < minStep) {
+            hasStepViolation = true;
+            break;
+          }
         }
+        const normalizedBar: TradingCandle = { ...raw, time, ...clean };
+        buffer.appendCandle(normalizedBar);
+        lastAppended = normalizedBar;
+        appendedCount++;
       }
-      prevCountRef.current = layout.count;
-      drawFrame();
-      return;
+      if (!hasStepViolation && appendedCount > 0) {
+        if (lastAppended) {
+          candleAnimatorRef.current.updateTarget(lastAppended, true);
+        }
+        const layout = buffer.getLayout();
+        if (glPipelineRef.current) {
+          glPipelineRef.current.uploadCandles(layout.buffer, layout.count);
+        }
+        if (kinematicsRef.current) {
+          kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
+          const currentRange = kinematicsRef.current.getLogicalRange();
+          const delta = layout.count - prevCount;
+          const extraBars = extraRightBarsRef.current ?? 12;
+          const expectedTo = prevCount + extraBars;
+          const isNearRightEdge = currentRange.to >= expectedTo - 5;
+          if (isNearRightEdge && delta > 0) {
+            kinematicsRef.current.setRange(
+              {
+                from: currentRange.from + delta,
+                to: currentRange.to + delta,
+              },
+              true,
+            );
+          }
+        }
+        prevCountRef.current = layout.count;
+        prevRawCountRef.current = candles.length;
+        drawFrame();
+        return;
+      }
+      // Fall through to full normalize if trailing bars were same-timestamp, invalid, or violated minStep
     }
 
-    // 3. Dataset change / initial load / large history load / prepended bars
+    // 3. Dataset change / initial load / large history load / prepended bars / sliding window refresh
+    const prevTimesSnapshot = buffer.count > 0 ? buffer.getLayout().times.slice() : null;
     const deduped = normalizeCandles(candles);
-    const prevLastTime = buffer.count > 0 ? buffer.getLayout().times[buffer.count - 1] : null;
+    const prevLastTime =
+      prevTimesSnapshot && prevTimesSnapshot.length > 0
+        ? prevTimesSnapshot[prevTimesSnapshot.length - 1]!
+        : null;
     const currentLastTime = deduped.length > 0 ? deduped[deduped.length - 1]!.time : null;
     const currentBarStep =
       deduped.length > 1
@@ -919,9 +1020,36 @@ export function AuroraChart({
       currentLastTime !== null &&
       Math.abs(currentLastTime - prevLastTime) < 300;
 
+    // Detect sliding-window refresh (e.g. series poll dropped oldest N bars while retaining overlap)
+    let slidingShiftIdx = -1;
+    if (
+      !barStepChanged &&
+      !isPrependedBarsUpdate &&
+      hasInitializedRangeRef.current &&
+      prevTimesSnapshot &&
+      prevCount > 20 &&
+      deduped.length > 20 &&
+      firstBarTime !== null &&
+      prevFirstBarTimeRef.current !== null &&
+      firstBarTime > prevFirstBarTimeRef.current &&
+      prevLastTime !== null &&
+      firstBarTime <= prevLastTime
+    ) {
+      const targetFirst = deduped[0]!.time;
+      const matchTol = Math.max(1, Math.floor((currentBarStep ?? 60) * 0.25));
+      for (let i = 1; i < prevTimesSnapshot.length; i++) {
+        if (Math.abs(prevTimesSnapshot[i]! - targetFirst) <= matchTol) {
+          slidingShiftIdx = i;
+          break;
+        }
+      }
+    }
+    const isSlidingWindowUpdate = slidingShiftIdx > 0;
+
     const isDatasetChange =
       barStepChanged ||
       (!isPrependedBarsUpdate &&
+        !isSlidingWindowUpdate &&
         prevFirstBarTimeRef.current !== null &&
         firstBarTime !== null &&
         prevFirstBarTimeRef.current !== firstBarTime);
@@ -958,6 +1086,23 @@ export function AuroraChart({
           },
           true,
         );
+      } else if (isSlidingWindowUpdate) {
+        const currentRange = kinematicsRef.current.getLogicalRange();
+        const extraBars = extraRightBarsRef.current ?? 12;
+        const isNearRightEdge = currentRange.to >= prevCount + extraBars - 5;
+        if (isNearRightEdge) {
+          const span = Math.max(10, currentRange.to - currentRange.from);
+          const to = layout.count + extraBars;
+          kinematicsRef.current.setRange({ from: to - span, to }, true);
+        } else {
+          kinematicsRef.current.setRange(
+            {
+              from: currentRange.from - slidingShiftIdx,
+              to: currentRange.to - slidingShiftIdx,
+            },
+            true,
+          );
+        }
       } else if (!hasInitializedRangeRef.current && layout.count > 0) {
         const to = layout.count + (extraRightBarsRef.current ?? 12);
         const from = to - visibleBarsRef.current;
@@ -980,6 +1125,7 @@ export function AuroraChart({
       }
     }
     prevCountRef.current = layout.count;
+    prevRawCountRef.current = candles.length;
     prevFirstBarTimeRef.current = firstBarTime;
     prevBarStepRef.current = currentBarStep;
     drawFrame();
@@ -1218,6 +1364,7 @@ export function AuroraChart({
         const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
         const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
         const dpr = typeof window !== "undefined" ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0) : 1;
+        backingDprRef.current = dpr;
 
         dimensionsRef.current = { width: w, height: h };
 
@@ -1365,7 +1512,7 @@ export function AuroraChart({
   const handleDownloadSnapshot = useCallback(() => {
     const w = dimensionsRef.current.width;
     const h = dimensionsRef.current.height;
-    const dpr = effectiveDprRef.current;
+    const dpr = backingDprRef.current;
     if (w <= 0 || h <= 0) return;
     // Re-draw synchronously so WebGL2 canvas holds its freshly rendered backbuffer
     drawFrameRef.current();

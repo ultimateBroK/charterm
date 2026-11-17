@@ -1494,6 +1494,18 @@ export function renderFallbackCandles(
     const high = candleData[offset + 3]!;
     const low = candleData[offset + 4]!;
     const close = candleData[offset + 5]!;
+    if (
+      !Number.isFinite(open) ||
+      !Number.isFinite(high) ||
+      !Number.isFinite(low) ||
+      !Number.isFinite(close) ||
+      open <= 0 ||
+      high <= 0 ||
+      low <= 0 ||
+      close <= 0
+    ) {
+      continue;
+    }
     const isUp = close >= open;
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
