@@ -56,9 +56,11 @@ export const buttonVariants = tv({
       link: 'text-foreground underline-offset-4 hover:underline',
     },
     size: {
+      xs: 'h-7 rounded-md px-2.5 text-xs [&_svg:not([class*=size-])]:size-3.5',
       sm: 'h-8 rounded-md px-3 text-[0.8125rem]',
       md: 'h-9 rounded-lg px-4 text-sm',
       lg: 'h-11 rounded-xl px-5 text-[0.9375rem]',
+      'icon-xs': 'size-7 rounded-md [&_svg:not([class*=size-])]:size-3.5',
       'icon-sm': 'size-8 rounded-md',
       icon: 'size-9 rounded-lg',
       'icon-lg': 'size-11 rounded-xl [&_svg:not([class*=size-])]:size-5',
@@ -68,12 +70,18 @@ export const buttonVariants = tv({
       default: '',
       pill: 'rounded-full',
     },
+    /** Stretches the button to fill its container width. */
+    fullWidth: {
+      true: 'w-full',
+      false: '',
+    },
   },
-  defaultVariants: { variant: 'default', size: 'md', shape: 'default' },
+  defaultVariants: { variant: 'default', size: 'md', shape: 'default', fullWidth: false },
 });
 
 export type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>['variant']>;
 export type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>['size']>;
+export type ButtonShape = NonNullable<VariantProps<typeof buttonVariants>['shape']>;
 
 export interface ButtonProps extends ComponentProps<'button'> {
   /** How much the button asks to be pressed. Default `default`. */
@@ -81,7 +89,9 @@ export interface ButtonProps extends ComponentProps<'button'> {
   /** Its height and padding. The `icon` sizes are square, for a button that holds only an icon. Default `md`. */
   size?: ButtonSize;
   /** `pill` rounds the ends fully. Default `default`. */
-  shape?: 'default' | 'pill';
+  shape?: ButtonShape;
+  /** Stretches the button to fill its container width. */
+  fullWidth?: boolean;
   /** Shows a spinner over the label, sets `aria-busy` and stops presses, keeping the width. */
   loading?: boolean;
   /**
@@ -120,6 +130,7 @@ function ButtonRoot({
   variant,
   size,
   shape,
+  fullWidth,
   loading = false,
   disabled,
   type = 'button',
@@ -141,7 +152,7 @@ function ButtonRoot({
       focusableWhenDisabled={loading}
       nativeButton={native}
       render={render as ReactElement | undefined}
-      className={buttonVariants({ variant, size, shape, className })}
+      className={buttonVariants({ variant, size, shape, fullWidth, className })}
       {...(props as Omit<BaseButton.Props, 'className'>)}
     >
       {loading ? <Spinner /> : null}
