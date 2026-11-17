@@ -12,6 +12,7 @@ import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,
 } from "@/lib/mt5/cumulative-analytics";
+import { formatShortUtcDate, parseCalendarDateMs } from "@/lib/mt5/daily-analytics";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { Button } from "@/components/panelui/button";
 import { formatCurrency } from "@/lib/mt5/format";
@@ -496,11 +497,17 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             <ReferenceLine y={0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
 
             {filteredCumulative.bestDayDate && (() => {
-              const pt = computedCumulativeData.points.find((p) => p.date === filteredCumulative.bestDayDate);
+              const pt =
+                computedCumulativeData.points.find((p) => {
+                  if (p.date === filteredCumulative.bestDayDate) return true;
+                  const ms = parseCalendarDateMs(p);
+                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
+                }) ?? computedCumulativeData.points.find((p) => p.isPeak);
+              if (!pt) return null;
               return (
                 <ReferenceDot
-                  x={filteredCumulative.bestDayDate}
-                  y={pt ? pt.cumulativePnl : filteredCumulative.peak}
+                  x={pt.date}
+                  y={pt.cumulativePnl}
                   r={4}
                   fill="#00df81"
                   stroke="#03624c"
@@ -509,11 +516,17 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               );
             })()}
             {filteredCumulative.worstDayDate && (() => {
-              const pt = computedCumulativeData.points.find((p) => p.date === filteredCumulative.worstDayDate);
+              const pt =
+                computedCumulativeData.points.find((p) => {
+                  if (p.date === filteredCumulative.worstDayDate) return true;
+                  const ms = parseCalendarDateMs(p);
+                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
+                }) ?? computedCumulativeData.points.find((p) => p.isTrough);
+              if (!pt) return null;
               return (
                 <ReferenceDot
-                  x={filteredCumulative.worstDayDate}
-                  y={pt ? pt.cumulativePnl : filteredCumulative.trough}
+                  x={pt.date}
+                  y={pt.cumulativePnl}
                   r={4}
                   fill="#f43f5e"
                   stroke="#be123c"

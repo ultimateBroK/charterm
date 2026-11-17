@@ -1,3 +1,24 @@
+import {
+  formatIsoUtcDate,
+  parseCalendarDateMs,
+} from "./daily-analytics";
+
+const MS_PER_DAY = 86_400_000;
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
 export interface CumulativePoint {
   date: string;
   fullDate?: string;
@@ -82,48 +103,74 @@ export function calculateCumulativeAnalytics(
 
   // Expand points for Weekdays / Calendar if selected
   if (cumXAxisDays === "weekdays" || cumXAxisDays === "calendar") {
-    const dateMap = new Map(rawPoints.map((p) => [p.fullDate || p.date, p]));
-    const firstTs =
-      rawPoints[0].ts ||
-      (rawPoints[0].fullDate
-        ? new Date(rawPoints[0].fullDate).getTime()
-        : new Date(rawPoints[0].date).getTime());
-    const lastTs =
-      rawPoints[rawPoints.length - 1].ts ||
-      (rawPoints[rawPoints.length - 1].fullDate
-        ? new Date(rawPoints[rawPoints.length - 1].fullDate!).getTime()
-        : new Date(rawPoints[rawPoints.length - 1].date).getTime());
+    const dayMap = new Map<string, CumulativePoint>();
+    let firstMidnightMs: number | null = null;
+    let lastMidnightMs: number | null = null;
 
-    if (!isNaN(firstTs) && !isNaN(lastTs) && firstTs > 0 && lastTs > 0) {
-      const firstDate = new Date(firstTs);
-      const lastDate = new Date(lastTs);
+    for (const p of rawPoints) {
+      const dayMs = parseCalendarDateMs(p);
+      if (dayMs === null) continue;
+      const iso = formatIsoUtcDate(dayMs);
+      if (firstMidnightMs === null || dayMs < firstMidnightMs) firstMidnightMs = dayMs;
+      if (lastMidnightMs === null || dayMs > lastMidnightMs) lastMidnightMs = dayMs;
+
+      const existing = dayMap.get(iso);
+      if (existing) {
+        existing.pnl = parseFloat(((existing.pnl || 0) + (p.pnl || 0)).toFixed(2));
+        existing.cumulativePnl = p.cumulativePnl;
+        existing.isPeak = !!(existing.isPeak || p.isPeak);
+        existing.isTrough = !!(existing.isTrough || p.isTrough);
+      } else {
+        dayMap.set(iso, {
+          ...p,
+          fullDate: iso,
+          ts: dayMs,
+          pnl: parseFloat((p.pnl || 0).toFixed(2)),
+          isPeak: !!p.isPeak,
+          isTrough: !!p.isTrough,
+        });
+      }
+    }
+
+    if (firstMidnightMs !== null && lastMidnightMs !== null) {
+      const spansMultipleYears =
+        new Date(firstMidnightMs).getUTCFullYear() !== new Date(lastMidnightMs).getUTCFullYear();
+      const formatAxisDay = (utcMs: number) => {
+        const d = new Date(utcMs);
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+        if (spansMultipleYears) {
+          const yr = String(d.getUTCFullYear()).slice(-2);
+          return `${day}/${month}/${yr}`;
+        }
+        return `${day}/${month}`;
+      };
+
       const filledPoints: CumulativePoint[] = [];
+      let lastCumulative = 0;
 
-      let curr = new Date(firstDate);
-      let lastCumulative = rawPoints[0].cumulativePnl;
-
-      while (curr <= lastDate) {
-        const dateStr = curr.toISOString().split("T")[0];
-        const dayOfWeek = curr.getUTCDay(); // 0: Sun, 6: Sat
+      for (let curMs = firstMidnightMs; curMs <= lastMidnightMs; curMs += MS_PER_DAY) {
+        const iso = formatIsoUtcDate(curMs);
+        const dayOfWeek = new Date(curMs).getUTCDay(); // 0: Sun, 6: Sat
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
         const shouldInclude = cumXAxisDays === "calendar" || !isWeekend;
+        const existing = dayMap.get(iso);
+
+        if (existing) {
+          lastCumulative = existing.cumulativePnl;
+        }
 
         if (shouldInclude) {
-          const existing = dateMap.get(dateStr);
           if (existing) {
-            lastCumulative = existing.cumulativePnl;
             filledPoints.push({
               ...existing,
-              isPeak: !!existing.isPeak,
-              isTrough: !!existing.isTrough,
+              date: formatAxisDay(curMs),
             });
           } else {
-            const day = String(curr.getUTCDate()).padStart(2, "0");
-            const month = String(curr.getUTCMonth() + 1).padStart(2, "0");
             filledPoints.push({
-              date: `${day}/${month}`,
-              fullDate: dateStr,
-              ts: curr.getTime(),
+              date: formatAxisDay(curMs),
+              fullDate: iso,
+              ts: curMs,
               pnl: 0,
               cumulativePnl: lastCumulative,
               isPeak: false,
@@ -131,7 +178,6 @@ export function calculateCumulativeAnalytics(
             });
           }
         }
-        curr.setUTCDate(curr.getUTCDate() + 1);
       }
       if (filledPoints.length > 0) {
         points = filledPoints;
@@ -201,6 +247,31 @@ export function calculateCumulativeAnalytics(
 
   let runningPeak = -Infinity;
   const monthDividers: MonthDivider[] = [];
+  let prevMonthKey = "";
+
+  const getMonthInfo = (p: CumulativePoint): { monthKey: string; label: string } | null => {
+    const dayMs = parseCalendarDateMs(p);
+    if (dayMs !== null) {
+      const iso = formatIsoUtcDate(dayMs);
+      const monthIdx = Number(iso.slice(5, 7)) - 1;
+      return {
+        monthKey: iso.slice(0, 7),
+        label: SHORT_MONTHS[monthIdx] ?? iso.slice(5, 7),
+      };
+    }
+    const ddmmyyMatch = p.date.match(/^(\d{2})\/(\d{2})(?:\/(\d{2}))?/);
+    if (ddmmyyMatch) {
+      const monthIdx = Number(ddmmyyMatch[2]) - 1;
+      const yearPart = ddmmyyMatch[3] ?? "";
+      if (monthIdx >= 0 && monthIdx < 12) {
+        return {
+          monthKey: `${yearPart}-${ddmmyyMatch[2]}`,
+          label: SHORT_MONTHS[monthIdx],
+        };
+      }
+    }
+    return null;
+  };
 
   const enrichedPoints: EnrichedCumulativePoint[] = points.map((p, idx) => {
     const val = p.cumulativePnl;
@@ -250,14 +321,12 @@ export function calculateCumulativeAnalytics(
     const rollingSharpe = smoothedSharpes[idx];
 
     // Month dividers
-    if (idx > 0) {
-      const prevM = points[idx - 1].date.substring(0, 7);
-      const currM = p.date.substring(0, 7);
-      if (prevM !== currM) {
-        const mDate = new Date(p.date);
-        const mLabel = mDate.toLocaleString("en-US", { month: "short" });
-        monthDividers.push({ date: p.date, label: mLabel });
+    const monthInfo = getMonthInfo(p);
+    if (monthInfo) {
+      if (prevMonthKey && prevMonthKey !== monthInfo.monthKey) {
+        monthDividers.push({ date: p.date, label: monthInfo.label });
       }
+      prevMonthKey = monthInfo.monthKey;
     }
 
     const dayPnl = p.pnl || 0;

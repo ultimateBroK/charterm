@@ -14,6 +14,7 @@ import {
   SAMPLE_BEHAVIORAL_TRADES,
   type BehavioralAuditReport,
 } from "@/lib/desk/behavioral-bias-engine";
+import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactual";
 import { useI18n } from "@/lib/i18n";
 
 const MCP_STORAGE_KEY = "charterm:mt5-mcp-config";
@@ -98,6 +99,8 @@ export type PortfolioMt5ContextValue = {
   journalEntries: Record<number, TradeJournalEntry>;
   reloadJournal: () => void;
   setJournalEntryLocal: (ticket: number, entry: TradeJournalEntry) => void;
+  counterfactualMap: Record<number, MarketCounterfactualOutcome>;
+  mergeCounterfactuals: (updates: Record<number, MarketCounterfactualOutcome>) => void;
   risk: RiskGuardCalculation;
   biasReport: BehavioralAuditReport;
 };
@@ -121,6 +124,28 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   const [consecutiveErrors, setConsecutiveErrors] = useState<number>(0);
 
   const [journalEntries, setJournalEntries] = useState<Record<number, TradeJournalEntry>>({});
+  const [counterfactualMap, setCounterfactualMap] = useState<Record<number, MarketCounterfactualOutcome>>({});
+
+  const mergeCounterfactuals = useCallback((updates: Record<number, MarketCounterfactualOutcome>) => {
+    setCounterfactualMap((prev) => {
+      let changed = false;
+      for (const [k, cf] of Object.entries(updates)) {
+        const ticket = Number(k);
+        const existing = prev[ticket];
+        if (
+          !existing ||
+          existing.outcome !== cf.outcome ||
+          existing.verdict !== cf.verdict ||
+          existing.shadowPnl !== cf.shadowPnl ||
+          existing.shadowExitPrice !== cf.shadowExitPrice
+        ) {
+          changed = true;
+          break;
+        }
+      }
+      return changed ? { ...prev, ...updates } : prev;
+    });
+  }, []);
 
   const { autoRefreshSec, setAutoRefreshSec: setStoredRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
   const autoRefreshSecRef = useRef(autoRefreshSec);
@@ -255,8 +280,8 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   const biasReport = useMemo(() => {
     const activeTrades = history.length > 0 ? history : SAMPLE_BEHAVIORAL_TRADES;
     const activeEntries = history.length > 0 ? journalEntries : SAMPLE_BEHAVIORAL_JOURNAL;
-    return analyzeBehavioralBiases(activeTrades, activeEntries);
-  }, [history, journalEntries]);
+    return analyzeBehavioralBiases(activeTrades, activeEntries, counterfactualMap);
+  }, [history, journalEntries, counterfactualMap]);
 
   const isLiveConnected = source === "mt5-mcp" || source === "live";
 
@@ -275,6 +300,8 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       journalEntries,
       reloadJournal,
       setJournalEntryLocal,
+      counterfactualMap,
+      mergeCounterfactuals,
       risk,
       biasReport,
     }),
@@ -292,6 +319,8 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       journalEntries,
       reloadJournal,
       setJournalEntryLocal,
+      counterfactualMap,
+      mergeCounterfactuals,
       risk,
       biasReport,
     ]

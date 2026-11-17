@@ -59,6 +59,11 @@ import {
   calculateCumulativeYAxis,
 } from "@/lib/mt5/cumulative-analytics";
 import {
+  calculateDailyPnlAnalytics,
+  formatShortUtcDate,
+  parseCalendarDateMs,
+} from "@/lib/mt5/daily-analytics";
+import {
   OverviewKpiBento,
   OverviewDistributionMatrix,
 } from "./trading-overview";
@@ -184,6 +189,99 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
             </div>
             <span className="font-mono font-bold text-foreground">{fmt(point.stdDevMean)}</span>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CustomDailyPnlTooltip({
+  active,
+  payload,
+  showMa7,
+  showMa30,
+  showLinearReg,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: any }>;
+  showMa7: boolean;
+  showMa30: boolean;
+  showLinearReg: boolean;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const point = payload[0]?.payload;
+  if (!point) return null;
+
+  const pnl = Number(point.pnl ?? 0);
+  const isQuiet = !!point.isQuietDay || Math.abs(pnl) < 0.005;
+  const isPos = pnl > 0;
+
+  return (
+    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[180px] text-xs font-sans space-y-1.5 z-50">
+      <div className="flex items-center justify-between gap-3 pb-1 border-b border-border/75">
+        <span className="font-bold text-foreground">{point.date}</span>
+        {point.fullDate && (
+          <span className="text-[10px] font-mono text-muted-foreground">{point.fullDate}</span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={cn(
+              "size-2.5 rounded-xs shrink-0",
+              isQuiet ? "bg-muted-foreground/50" : isPos ? "bg-bull" : "bg-bear"
+            )}
+          />
+          <span className="text-muted-foreground font-medium">Net P&amp;L:</span>
+        </div>
+        <span
+          className={cn(
+            "font-mono font-bold tabular-nums",
+            isQuiet ? "text-muted-foreground" : isPos ? "text-bull" : "text-bear"
+          )}
+        >
+          {isQuiet
+            ? "$0.00"
+            : formatCurrency(pnl, { showSign: true, currencySymbol: "$" })}
+        </span>
+      </div>
+
+      {(showMa7 || showMa30 || showLinearReg) && (
+        <div className="pt-1 border-t border-border/75 space-y-1 text-[11px]">
+          {showMa7 && point.ma7 !== undefined && (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-primary shrink-0" />
+                <span className="text-muted-foreground">7-Day MA:</span>
+              </div>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {formatCurrency(point.ma7, { showSign: true, currencySymbol: "$" })}
+              </span>
+            </div>
+          )}
+          {showMa30 && point.ma30 !== undefined && (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-warn shrink-0" />
+                <span className="text-muted-foreground">30-Day MA:</span>
+              </div>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {formatCurrency(point.ma30, { showSign: true, currencySymbol: "$" })}
+              </span>
+            </div>
+          )}
+          {showLinearReg && point.linReg !== undefined && (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-info shrink-0" />
+                <span className="text-muted-foreground">Linear Reg:</span>
+              </div>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {formatCurrency(point.linReg, { showSign: true, currencySymbol: "$" })}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -394,108 +492,15 @@ export function TradingOverviewCard({
   const [pairsHighlightMode, setPairsHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
 
   // Dynamic Net Daily P&L calculation based on Overlay settings and X-Axis mode
-  const computedDailyPnlData = React.useMemo(() => {
-    const rawPoints = data.dailyPnl.points || [];
-    if (rawPoints.length === 0) {
-      return { points: [], monthDividers: [], bestDayDate: null, worstDayDate: null, bestDayVal: 0, worstDayVal: 0 };
-    }
+  const computedDailyPnlData = React.useMemo(
+    () => calculateDailyPnlAnalytics(data.dailyPnl.points, xAxisMode),
+    [data.dailyPnl.points, xAxisMode]
+  );
 
-    let points = rawPoints.map((p) => ({ ...p }));
-    if (xAxisMode === "weekdays" || xAxisMode === "calendar") {
-      const dateMap = new Map(rawPoints.map((p) => [p.date, p]));
-      const firstFullDate = rawPoints[0]?.fullDate;
-      const lastFullDate = rawPoints[rawPoints.length - 1]?.fullDate;
-      const firstTs = rawPoints[0]?.ts || (firstFullDate ? new Date(firstFullDate).getTime() : 0);
-      const lastTs = rawPoints[rawPoints.length - 1]?.ts || (lastFullDate ? new Date(lastFullDate).getTime() : 0);
-
-      if (firstTs > 0 && lastTs > 0) {
-        const filled: typeof rawPoints = [];
-        const cur = new Date(firstTs);
-        const endDate = new Date(lastTs);
-        while (cur <= endDate) {
-          const dayOfWeek = cur.getUTCDay();
-          const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
-          if (xAxisMode === "calendar" || (xAxisMode === "weekdays" && !isWeekend)) {
-            const dateStr = cur.toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
-            if (dateMap.has(dateStr)) {
-              filled.push(dateMap.get(dateStr)!);
-            } else {
-              filled.push({ date: dateStr, pnl: 0, fullDate: cur.toISOString().slice(0, 10), ts: cur.getTime() });
-            }
-          }
-          cur.setUTCDate(cur.getUTCDate() + 1);
-        }
-        if (filled.length > 0) points = filled;
-      }
-    }
-
-    const n = points.length;
-    const pnlVals = points.map((p) => p.pnl);
-
-    let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
-    pnlVals.forEach((y, x) => {
-      sumX += x;
-      sumY += y;
-      sumXY += x * y;
-      sumXX += x * x;
-    });
-    const slope = n > 1 && (n * sumXX - sumX * sumX) !== 0 ? (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX) : 0;
-    const intercept = n > 1 ? (sumY - slope * sumX) / n : (pnlVals[0] || 0);
-
-    let maxVal = -Infinity;
-    let minVal = Infinity;
-    let bestDayDate: string | null = null;
-    let worstDayDate: string | null = null;
-
-    const enriched = points.map((p, i) => {
-      const window7 = pnlVals.slice(Math.max(0, i - 6), i + 1);
-      const ma7 = window7.reduce((a, b) => a + b, 0) / window7.length;
-
-      const window30 = pnlVals.slice(Math.max(0, i - 29), i + 1);
-      const ma30 = window30.reduce((a, b) => a + b, 0) / window30.length;
-
-      const linReg = slope * i + intercept;
-
-      if (p.pnl > maxVal) {
-        maxVal = p.pnl;
-        bestDayDate = p.date;
-      }
-      if (p.pnl < minVal) {
-        minVal = p.pnl;
-        worstDayDate = p.date;
-      }
-
-      return {
-        date: p.date,
-        pnl: p.pnl,
-        pnlPos: p.pnl >= 0 ? p.pnl : 0,
-        pnlNeg: p.pnl < 0 ? p.pnl : 0,
-        ma7: parseFloat(ma7.toFixed(2)),
-        ma30: parseFloat(ma30.toFixed(2)),
-        linReg: parseFloat(linReg.toFixed(2)),
-      };
-    });
-
-    const monthDividers: { date: string; monthLabel: string }[] = [];
-    let lastMonth = "";
-    enriched.forEach((p) => {
-      const monthStr = p.date.split(" ")[0];
-      if (lastMonth && monthStr !== lastMonth) {
-        monthDividers.push({ date: p.date, monthLabel: monthStr });
-      }
-      lastMonth = monthStr;
-    });
-
-    return {
-      points: enriched,
-      monthDividers,
-      bestDayDate: maxVal > 0 ? bestDayDate : null,
-      bestDayVal: maxVal > 0 ? maxVal : 0,
-      worstDayDate: minVal < 0 ? worstDayDate : null,
-      worstDayVal: minVal < 0 ? minVal : 0,
-    };
-  }, [data.dailyPnl.points, xAxisMode]);
+  const dailyAxisLabelMap = React.useMemo(
+    () => new Map(computedDailyPnlData.points.map((p) => [p.axisKey, p.date])),
+    [computedDailyPnlData.points]
+  );
 
   const DYNAMIC_DAILY_CONFIG = React.useMemo(() => {
     return {
@@ -1240,13 +1245,17 @@ export function TradingOverviewCard({
             />
 
             {filteredCumulative.bestDayDate && (() => {
-              const bestDotPoint = computedCumulativeData.points.find(
-                (p) => p.date === filteredCumulative.bestDayDate
-              );
+              const bestDotPoint =
+                computedCumulativeData.points.find((p) => {
+                  if (p.date === filteredCumulative.bestDayDate) return true;
+                  const ms = parseCalendarDateMs(p);
+                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
+                }) ?? computedCumulativeData.points.find((p) => p.isPeak);
+              if (!bestDotPoint) return null;
               return (
                 <ReferenceDot
-                  x={filteredCumulative.bestDayDate}
-                  y={bestDotPoint ? bestDotPoint.cumulativePnl : filteredCumulative.peak}
+                  x={bestDotPoint.date}
+                  y={bestDotPoint.cumulativePnl}
                   r={5}
                   fill="#00df81"
                   stroke="#03624c"
@@ -1262,13 +1271,17 @@ export function TradingOverviewCard({
               );
             })()}
             {filteredCumulative.worstDayDate && (() => {
-              const worstDotPoint = computedCumulativeData.points.find(
-                (p) => p.date === filteredCumulative.worstDayDate
-              );
+              const worstDotPoint =
+                computedCumulativeData.points.find((p) => {
+                  if (p.date === filteredCumulative.worstDayDate) return true;
+                  const ms = parseCalendarDateMs(p);
+                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
+                }) ?? computedCumulativeData.points.find((p) => p.isTrough);
+              if (!worstDotPoint) return null;
               return (
                 <ReferenceDot
-                  x={filteredCumulative.worstDayDate}
-                  y={worstDotPoint ? worstDotPoint.cumulativePnl : filteredCumulative.trough}
+                  x={worstDotPoint.date}
+                  y={worstDotPoint.cumulativePnl}
                   r={5}
                   fill="#f43f5e"
                   stroke="#be123c"
@@ -1636,10 +1649,23 @@ export function TradingOverviewCard({
             data={computedDailyPnlData.points}
             config={DYNAMIC_DAILY_CONFIG}
             className="h-56 xl:h-full w-full aspect-auto"
+            chartProps={{ margin: { top: 16, right: 8, left: 0, bottom: 0 } }}
           >
-            <EvilComposedChart.XAxis dataKey="date" />
+            <EvilComposedChart.XAxis
+              dataKey="axisKey"
+              tickFormatter={(val) => dailyAxisLabelMap.get(String(val)) ?? String(val)}
+            />
             <EvilComposedChart.YAxis tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`)} />
-            <EvilComposedChart.Tooltip roundness="lg" />
+            <Tooltip
+              cursor={{ strokeDasharray: "3 3", strokeWidth: 2 }}
+              content={
+                <CustomDailyPnlTooltip
+                  showMa7={showMa7}
+                  showMa30={showMa30}
+                  showLinearReg={showLinearReg}
+                />
+              }
+            />
             <EvilComposedChart.Bar
               dataKey="pnlPos"
               radius={4}
@@ -1675,21 +1701,21 @@ export function TradingOverviewCard({
               y={0}
               strokeDasharray="3 3"
               stroke="#9ca3af"
-              label={{ value: "Breakeven", position: "insideBottomRight", fill: "#9ca3af", fontSize: 10 }}
+              label={{ value: "Breakeven", position: "insideTopLeft", fill: "#6b7280", fontSize: 10 }}
             />
             {showMonthlyDividers &&
               computedDailyPnlData.monthDividers.map((div) => (
                 <ReferenceLine
-                  key={div.date}
-                  x={div.date}
+                  key={div.key}
+                  x={div.axisKey}
                   strokeDasharray="3 3"
                   stroke="#4b5563"
                   label={{ value: div.monthLabel, position: "top", fill: "#9ca3af", fontSize: 10 }}
                 />
               ))}
-            {computedDailyPnlData.bestDayDate && (
+            {computedDailyPnlData.bestDayKey && (
               <ReferenceDot
-                x={computedDailyPnlData.bestDayDate}
+                x={computedDailyPnlData.bestDayKey}
                 y={computedDailyPnlData.bestDayVal}
                 r={5}
                 fill="#00df81"
@@ -1698,9 +1724,9 @@ export function TradingOverviewCard({
                 label={{ value: "Best Day", position: "top", fill: "#00df81", fontSize: 10, fontWeight: "bold" }}
               />
             )}
-            {computedDailyPnlData.worstDayDate && (
+            {computedDailyPnlData.worstDayKey && (
               <ReferenceDot
-                x={computedDailyPnlData.worstDayDate}
+                x={computedDailyPnlData.worstDayKey}
                 y={computedDailyPnlData.worstDayVal}
                 r={5}
                 fill="#f43f5e"
@@ -1712,14 +1738,16 @@ export function TradingOverviewCard({
           </EvilComposedChart>
         </div>
 
-        <div className="mt-2 px-2.5 py-1.5 rounded-lg glass-inset border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
-          <div className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-warn animate-ping" />
-            <span>
-              Need 20+ days for: <span className="font-bold">• 30-Day MA</span> (Have {data.dailyPnl.daysCount} days)
-            </span>
+        {showMa30 && computedDailyPnlData.points.length < 30 && (
+          <div className="mt-2 px-2.5 py-1.5 rounded-lg glass-inset border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
+            <div className="flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-warn animate-ping" />
+              <span>
+                Need 30 days for: <span className="font-bold">• 30-Day MA</span> (Have {computedDailyPnlData.points.length} days)
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Ambient Glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
