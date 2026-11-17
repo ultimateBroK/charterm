@@ -6,7 +6,7 @@ import { CalendarDaysIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react
 
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
-import { DurationFlow } from "@/components/ui/number-flow";
+import { DurationFlow } from "@/components/desk/rolling-time";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";

@@ -13,7 +13,7 @@ import {
 
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
@@ -629,14 +629,14 @@ export function CalendarPage({
             <div className="ml-auto flex items-center gap-2 shrink-0">
               <span className="hidden xl:inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
                 <span className="inline-flex items-baseline gap-1">
-                  <NumberFlow value={displayEvents.length} className="[font-family:inherit]" />
+                  <RollingNumber value={displayEvents.length} />
                   <span>{isVi ? "tin" : "events"}</span>
                 </span>
                 {highDisplayCount > 0 ? (
                   <>
                     <span>·</span>
                     <span className="inline-flex items-baseline gap-1 text-bear font-semibold">
-                      <NumberFlow value={highDisplayCount} className="[font-family:inherit]" />
+                      <RollingNumber value={highDisplayCount} />
                       <span>high</span>
                     </span>
                   </>
@@ -686,7 +686,7 @@ export function CalendarPage({
                       {d.short} {d.dayNum}
                     </span>
                     <span className="text-muted-foreground inline-flex items-baseline">
-                      ·{d.total > 0 ? <NumberFlow value={d.total} className="[font-family:inherit]" /> : "–"}
+                      ·{d.total > 0 ? <RollingNumber value={d.total} /> : "–"}
                     </span>
                     {d.high > 0 ? (
                       <span className="size-1.5 rounded-full bg-bear shrink-0" />
@@ -786,12 +786,12 @@ export function CalendarPage({
               </span>
             ) : (
               <span className="inline-flex items-baseline gap-1 font-mono tabular-nums text-muted-foreground">
-                <NumberFlow value={displayEvents.length} className="[font-family:inherit]" />
+                <RollingNumber value={displayEvents.length} />
                 <span>{isVi ? "tin" : "events"}</span>
                 {highDisplayCount > 0 ? (
                   <>
                     <span>·</span>
-                    <NumberFlow value={highDisplayCount} className="[font-family:inherit]" />
+                    <RollingNumber value={highDisplayCount} />
                     <span>high</span>
                   </>
                 ) : null}

@@ -21,7 +21,8 @@ export type CalendarEventRow = {
   previous?: string;
   actual?: string;
 };
-import { DurationFlow, NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { DurationFlow } from "@/components/desk/rolling-time";
 import { fill, useI18n, type Messages } from "@/lib/i18n";
 import {
   formatEventTimeShortPair,
@@ -759,11 +760,11 @@ export function CalendarTimeline({
         </div>
         <div className="tabular-nums text-muted-foreground">
           <span className="text-foreground/85">
-            <NumberFlow value={g.events.length} className="[font-family:inherit]" />
+            <RollingNumber value={g.events.length} />
           </span>
           {g.highCount > 0 ? (
             <span className="ml-1.5 text-bear">
-              · <NumberFlow value={g.highCount} className="[font-family:inherit]" /> high
+              · <RollingNumber value={g.highCount} /> high
             </span>
           ) : null}
         </div>

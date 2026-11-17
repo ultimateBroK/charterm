@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { SETUP_METADATA, type PriceActionSetupType } from "@/lib/signals/price-action-engine";
 import { Kpi } from "@/components/panelui/kpi";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatPlaybookPrice } from "./format";
 
 const SETUPS: Array<Exclude<PriceActionSetupType, "none">> = [
@@ -29,22 +29,27 @@ export function PlaybookAuditView({
       <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Card
           label={isVi ? "Win rate" : "Win rate"}
-          value={<NumberFlow value={audit.winRatePct} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} suffix="%" />}
+          value={<RollingNumber value={audit.winRatePct / 100} format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }} />}
           detail={`${audit.winTrades}/${audit.totalTrades || 0}`}
         />
         <Card
           label="Expectancy"
-          value={<NumberFlow value={audit.expectancyR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} suffix="R" />}
+          value={
+            <span className="inline-flex items-baseline">
+              <RollingNumber value={audit.expectancyR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
+              R
+            </span>
+          }
           detail={`PF ${audit.profitFactor}`}
         />
         <Card
           label={isVi ? "MAE trung bình" : "Average MAE"}
-          value={<NumberFlow value={audit.avgMaePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
+          value={<RollingNumber value={audit.avgMaePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
           detail={isVi ? audit.maeDiagnosticVi : audit.maeDiagnosticEn}
         />
         <Card
           label={isVi ? "MFE trung bình" : "Average MFE"}
-          value={<NumberFlow value={audit.avgMfePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
+          value={<RollingNumber value={audit.avgMfePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
           detail={isVi ? audit.mfeDiagnosticVi : audit.mfeDiagnosticEn}
         />
       </section>

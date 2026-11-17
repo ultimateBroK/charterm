@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import type { UseBarReplayReturn } from "./use-bar-replay";
 import { toUnixMillis } from "@/lib/forex/candle";
 
@@ -152,8 +153,13 @@ export const ReplayToolbar = memo(function ReplayToolbar({
         />
         <div className="flex flex-col font-mono text-[10px] leading-tight">
           <span className="text-foreground font-semibold">{formattedTime}</span>
-          <span className="text-muted-foreground text-[9px]">
-            {cursorIndex + 1}/{totalBars} bars
+          <span className="text-muted-foreground text-[9px] inline-flex items-baseline">
+            <RollingNumber
+              value={cursorIndex + 1}
+              format={{ useGrouping: false, maximumFractionDigits: 0 }}
+              duration={220}
+            />
+            /{totalBars} bars
           </span>
         </div>
       </div>

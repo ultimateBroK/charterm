@@ -3,7 +3,7 @@ import { buildDcaHazardTable, type PlaybookTelemetryReport } from "@/lib/playboo
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatPlaybookPrice } from "./format";
 
 export function PlaybookSizingView({
@@ -62,26 +62,44 @@ export function PlaybookSizingView({
           <dl className="mt-3 grid gap-2 sm:grid-cols-4">
             <Stat
               label="Entry"
-              value={<NumberFlow value={sizing.entryPrice} format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals }} />}
+              value={<RollingNumber value={sizing.entryPrice} format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals }} />}
             />
             <Stat
               label="Stop"
-              value={<NumberFlow value={selected.stopPrice} format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals }} />}
+              value={<RollingNumber value={selected.stopPrice} format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals }} />}
             />
             <Stat
               label="R:R"
-              value={<NumberFlow value={selected.rrToTp1} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />}
+              value={<RollingNumber value={selected.rrToTp1} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />}
             />
             <Stat
               label={isVi ? "Lot" : "Lot"}
-              value={<NumberFlow value={selected.lotSize} format={{ minimumFractionDigits: 3, maximumFractionDigits: 3 }} />}
+              value={<RollingNumber value={selected.lotSize} format={{ minimumFractionDigits: 3, maximumFractionDigits: 3 }} />}
             />
           </dl>
         ) : null}
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          {isVi
-            ? `Hòa vốn cần thắng ${sizing.breakevenWinRatePct}%. Kỳ vọng ở WR 45% là ${sizing.expectancyAt45WrR}R, ở WR 55% là ${sizing.expectancyAt55WrR}R.`
-            : `Breakeven needs a ${sizing.breakevenWinRatePct}% win rate. Expectancy is ${sizing.expectancyAt45WrR}R at 45% WR and ${sizing.expectancyAt55WrR}R at 55% WR.`}
+        <p className="mt-2 text-[11px] text-muted-foreground flex flex-wrap items-baseline gap-1">
+          {isVi ? (
+            <>
+              <span>Hòa vốn cần thắng</span>
+              <RollingNumber value={sizing.breakevenWinRatePct} format={{ maximumFractionDigits: 1 }} duration={260} />
+              <span>%. Kỳ vọng ở WR 45% là</span>
+              <RollingNumber value={sizing.expectancyAt45WrR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
+              <span>R, ở WR 55% là</span>
+              <RollingNumber value={sizing.expectancyAt55WrR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
+              <span>R.</span>
+            </>
+          ) : (
+            <>
+              <span>Breakeven needs a</span>
+              <RollingNumber value={sizing.breakevenWinRatePct} format={{ maximumFractionDigits: 1 }} duration={260} />
+              <span>% win rate. Expectancy is</span>
+              <RollingNumber value={sizing.expectancyAt45WrR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
+              <span>R at 45% WR and</span>
+              <RollingNumber value={sizing.expectancyAt55WrR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
+              <span>R at 55% WR.</span>
+            </>
+          )}
         </p>
       </section>
 
@@ -159,11 +177,41 @@ export function PlaybookSizingView({
               {table.rows.map((row) => (
                 <tr key={row.entryCount} className="border-t border-border/50 font-mono">
                   <td className="py-1 pr-2">{isVi ? row.labelVi : row.labelEn}</td>
-                  <td className="py-1 pr-2">{row.totalLots.toFixed(3)}</td>
-                  <td className="py-1 pr-2">{formatPlaybookPrice(row.averageEntryPrice, report.decimals)}</td>
-                  <td className="py-1 pr-2">{formatPlaybookPrice(row.stopPrice, report.decimals)}</td>
-                  <td className="py-1 pr-2">{row.lossAtStopUsd.toFixed(0)}</td>
-                  <td className={cn("py-1", row.exceedsDailyGuard ? "text-red-300" : "text-foreground")}>{row.accountLossPct.toFixed(2)}%</td>
+                  <td className="py-1 pr-2">
+                    <RollingNumber
+                      value={row.totalLots}
+                      format={{ minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false }}
+                      duration={240}
+                    />
+                  </td>
+                  <td className="py-1 pr-2">
+                    <RollingNumber
+                      value={row.averageEntryPrice}
+                      format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+                      duration={240}
+                    />
+                  </td>
+                  <td className="py-1 pr-2">
+                    <RollingNumber
+                      value={row.stopPrice}
+                      format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+                      duration={240}
+                    />
+                  </td>
+                  <td className="py-1 pr-2">
+                    <RollingNumber
+                      value={row.lossAtStopUsd}
+                      format={{ maximumFractionDigits: 0, useGrouping: false }}
+                      duration={240}
+                    />
+                  </td>
+                  <td className={cn("py-1", row.exceedsDailyGuard ? "text-red-300" : "text-foreground")}>
+                    <RollingNumber
+                      value={row.accountLossPct / 100}
+                      format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                      duration={240}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -171,8 +219,26 @@ export function PlaybookSizingView({
         </div>
         <ul className="mt-2 space-y-1">
           {table.tailScenarios.map((scenario) => (
-            <li key={`${scenario.entryCount}-${scenario.adversePrice}`} className="text-[11px] text-bear/80">
-              {isVi ? scenario.scenarioVi : scenario.scenarioEn}: {formatPlaybookPrice(scenario.adversePrice, report.decimals)} → {scenario.lossUsd.toFixed(0)} USD ({scenario.accountLossPct.toFixed(2)}%)
+            <li key={`${scenario.entryCount}-${scenario.adversePrice}`} className="text-[11px] text-bear/80 flex flex-wrap items-baseline gap-1">
+              <span>{isVi ? scenario.scenarioVi : scenario.scenarioEn}:</span>
+              <RollingNumber
+                value={scenario.adversePrice}
+                format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+                duration={240}
+              />
+              <span>→</span>
+              <RollingNumber
+                value={scenario.lossUsd}
+                format={{ maximumFractionDigits: 0, useGrouping: false }}
+                duration={240}
+              />
+              <span>USD (</span>
+              <RollingNumber
+                value={scenario.accountLossPct / 100}
+                format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                duration={240}
+              />
+              <span>)</span>
             </li>
           ))}
         </ul>

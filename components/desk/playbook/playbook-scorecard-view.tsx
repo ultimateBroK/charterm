@@ -3,7 +3,7 @@ import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 
 const GRADE_COPY = {
   A: { vi: "Hạng A: được vào lệnh với 0.25% đến 0.50%.", en: "Grade A: executable at 0.25% to 0.50%." },
@@ -57,7 +57,7 @@ export function PlaybookScorecardView({
           </Button>
         </div>
         <p className={cn("mt-3 font-sans tabular-nums tracking-tight text-2xl font-semibold", grade === "A" ? "text-bull" : grade === "B" ? "text-warn" : "text-red-300")}>
-          <NumberFlow value={total} />/9
+          <RollingNumber value={total} />/9
         </p>
         <p className="text-sm">{isVi ? verdict.vi : verdict.en}</p>
         <ul className="mt-3 space-y-2">

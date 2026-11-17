@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
@@ -194,7 +195,13 @@ function AdhdMtfHudImpl({
                 <span className="font-semibold text-foreground">
                   EMA 89{currentTimeframe ? ` (${currentTimeframe.toUpperCase()})` : ""}:
                 </span>
-                <span className="font-mono">{ema89.emaValue}</span>
+                <span className="font-mono">
+                  <RollingNumber
+                    value={ema89.emaValue}
+                    format={{ maximumFractionDigits: 4, useGrouping: false }}
+                    duration={300}
+                  />
+                </span>
               </div>
               <div className="flex items-center gap-1 font-mono font-bold">
                 <span
@@ -218,8 +225,9 @@ function AdhdMtfHudImpl({
                 <TrendingUpIcon className="size-3 text-cyan-700 dark:text-cyan-400" />
                 {isVi ? "10 Khung Thời Gian" : "10 Timeframes"}
               </span>
-              <span className="font-mono font-bold text-foreground">
-                {isVi ? `${mtf.bullCount}/10 Tăng` : `${mtf.bullCount}/10 Bullish`}
+              <span className="font-mono font-bold text-foreground inline-flex items-baseline">
+                <RollingNumber value={mtf.bullCount} format={{ maximumFractionDigits: 0 }} duration={260} />
+                <span>/10 {isVi ? "Tăng" : "Bullish"}</span>
               </span>
             </div>
 

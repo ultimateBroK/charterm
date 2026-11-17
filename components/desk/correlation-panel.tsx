@@ -19,7 +19,7 @@ import type { DeskCalendarEvent } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
 import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 export type CorrelationPanelProps = {
   symbols: string[];
   matrix: Array<Array<number | null>>;
@@ -791,7 +791,7 @@ export function CorrelationPanel({
           <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
             <span className="font-sans text-lg sm:text-2xl font-bold tracking-tight text-bull tabular-nums shrink-0">
               {topPos?.pearson != null ? (
-                <NumberFlow
+                <RollingNumber
                   value={topPos.pearson}
                   format={{ signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
                 />
@@ -825,7 +825,7 @@ export function CorrelationPanel({
           <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
             <span className="font-sans text-lg sm:text-2xl font-bold tracking-tight text-bear tabular-nums shrink-0">
               {topNeg?.pearson != null ? (
-                <NumberFlow
+                <RollingNumber
                   value={topNeg.pearson}
                   format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
                 />
@@ -869,7 +869,7 @@ export function CorrelationPanel({
           </div>
           <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
             <span className="font-sans text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums shrink-0">
-              <NumberFlow
+              <RollingNumber
                 value={avgAbsR}
                 format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
               />
@@ -901,7 +901,7 @@ export function CorrelationPanel({
           </div>
           <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
             <span className="font-sans text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums shrink-0">
-              <NumberFlow value={n} />×<NumberFlow value={n} />
+              <RollingNumber value={n} />×<RollingNumber value={n} />
             </span>
             <span className="text-[11px] sm:text-xs font-semibold text-muted-foreground truncate">
               {pairs.length} {isVi ? "Cặp" : "Pairs"}

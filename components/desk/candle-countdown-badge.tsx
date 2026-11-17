@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { ClockIcon } from "lucide-react";
 import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
+import { TimeFlow } from "@/components/desk/rolling-time";
 
 export interface CandleCountdownBadgeProps {
   timeframe: string;
@@ -35,7 +36,7 @@ export const CandleCountdownBadge = memo(function CandleCountdownBadge({
     >
       <ClockIcon className="size-3 text-primary shrink-0" />
       <span className="tabular-nums font-mono" suppressHydrationWarning>
-        {countdownStr}
+        <TimeFlow time={countdownStr} duration={280} className="font-mono" />
       </span>
     </div>
   );

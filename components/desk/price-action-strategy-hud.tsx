@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { UsePriceActionStrategyReturn } from "@/components/panels/terminal-canvas/use-price-action-strategy";
@@ -153,8 +154,9 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         >
           {signal.stance.toUpperCase()}
         </span>
-        <span className="font-mono text-[11px] text-muted-foreground">
-          {signal.scorecard.totalScore}/9 ({signal.scorecard.grade})
+        <span className="font-mono text-[11px] text-muted-foreground inline-flex items-baseline">
+          <RollingNumber value={signal.scorecard.totalScore} format={{ maximumFractionDigits: 0 }} duration={260} />
+          /9 ({signal.scorecard.grade})
         </span>
         <Button
           variant="ghost"
@@ -387,7 +389,15 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         <div className="flex flex-col">
           <span className="text-[9px] uppercase font-bold text-muted-foreground">ENTRY</span>
           <span className="text-[11px] font-extrabold text-blue-400 truncate">
-            {signal.entryPrice > 0 ? signal.entryPrice.toFixed(decimals) : "---"}
+            {signal.entryPrice > 0 ? (
+              <RollingNumber
+                value={signal.entryPrice}
+                format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }}
+                duration={280}
+              />
+            ) : (
+              "---"
+            )}
           </span>
           <span className="text-[8.5px] text-muted-foreground/80">Giá vào</span>
         </div>
@@ -395,7 +405,15 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         <div className="flex flex-col border-l border-border/40 pl-1">
           <span className="text-[9px] uppercase font-bold text-rose-400">STOP LOSS</span>
           <span className="text-[11px] font-extrabold text-rose-400 truncate">
-            {signal.stopLoss > 0 ? signal.stopLoss.toFixed(decimals) : "---"}
+            {signal.stopLoss > 0 ? (
+              <RollingNumber
+                value={signal.stopLoss}
+                format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }}
+                duration={280}
+              />
+            ) : (
+              "---"
+            )}
           </span>
           <span className="text-[8.5px] text-rose-400/80">-1.0R</span>
         </div>
@@ -403,15 +421,32 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         <div className="flex flex-col border-l border-border/40 pl-1">
           <span className="text-[9px] uppercase font-bold text-emerald-400">TP 1</span>
           <span className="text-[11px] font-extrabold text-emerald-400 truncate">
-            {signal.takeProfit1 > 0 ? signal.takeProfit1.toFixed(decimals) : "---"}
+            {signal.takeProfit1 > 0 ? (
+              <RollingNumber
+                value={signal.takeProfit1}
+                format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }}
+                duration={280}
+              />
+            ) : (
+              "---"
+            )}
           </span>
-          <span className="text-[8.5px] text-emerald-400/80">+{signal.rrRatio.toFixed(1)}R</span>
+          <span className="text-[8.5px] text-emerald-400/80 inline-flex items-baseline justify-center">
+            +
+            <RollingNumber value={signal.rrRatio} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
+            R
+          </span>
         </div>
 
         <div className="flex flex-col border-l border-border/40 pl-1">
           <span className="text-[9px] uppercase font-bold text-amber-400">TỶ LỆ R:R</span>
-          <span className="text-[11px] font-extrabold text-amber-400 truncate">
-            1:{signal.rrRatio > 0 ? signal.rrRatio.toFixed(1) : "0"}
+          <span className="text-[11px] font-extrabold text-amber-400 truncate inline-flex items-baseline justify-center">
+            1:
+            {signal.rrRatio > 0 ? (
+              <RollingNumber value={signal.rrRatio} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
+            ) : (
+              "0"
+            )}
           </span>
           <span className="text-[8.5px] text-amber-400/80">
             {signal.rrRatio >= 2.0 ? "≥ 1:2 Đạt" : "< 1:2"}
@@ -423,12 +458,32 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
       <div className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5 text-[10.5px] font-mono">
         <div className="flex items-center gap-1 text-muted-foreground">
           <DollarSignIcon className="size-3 text-emerald-400 shrink-0" />
-          <span>Vốn: ${signal.accountBalance.toLocaleString()}</span>
+          <span className="inline-flex items-baseline gap-0.5">
+            <span>Vốn:</span>
+            <RollingNumber
+              value={signal.accountBalance}
+              format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }}
+              duration={320}
+            />
+          </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
-          <span className="text-muted-foreground">Rủi ro: ${signal.riskUsd} ({signal.riskPercent}%)</span>
-          <span className="text-primary bg-primary/10 border border-primary/30 px-1.5 py-0.2 rounded font-extrabold">
-            {signal.lotSize > 0 ? `${signal.lotSize} Lot` : "0.00 Lot"}
+          <span className="text-muted-foreground inline-flex items-baseline gap-0.5">
+            <span>Rủi ro:</span>
+            <RollingNumber
+              value={signal.riskUsd}
+              format={{ style: "currency", currency: "USD", maximumFractionDigits: 2 }}
+              duration={300}
+            />
+            <span>({signal.riskPercent}%)</span>
+          </span>
+          <span className="text-primary bg-primary/10 border border-primary/30 px-1.5 py-0.2 rounded font-extrabold inline-flex items-baseline gap-0.5">
+            <RollingNumber
+              value={signal.lotSize > 0 ? signal.lotSize : 0}
+              format={{ minimumFractionDigits: 2, maximumFractionDigits: 3, useGrouping: false }}
+              duration={280}
+            />
+            <span>Lot</span>
           </span>
         </div>
       </div>

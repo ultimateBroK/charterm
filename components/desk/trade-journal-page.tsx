@@ -23,6 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   BookOpenIcon,
   RefreshCwIcon,
@@ -1089,10 +1090,19 @@ function DayGroupRows({
             </span>
             <div className="flex items-center gap-3 font-mono tabular-nums">
               <span className={cn("font-bold", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
-                {fmtUsd(group.dayPnl, true)}
+                <RollingNumber
+                  value={group.dayPnl}
+                  format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  duration={300}
+                />
               </span>
-              <span className="text-muted-foreground">
-                {isVi ? "luỹ kế" : "cum"} {fmtUsd(group.cumulativePnl, true)}
+              <span className="text-muted-foreground inline-flex items-baseline gap-1">
+                <span>{isVi ? "luỹ kế" : "cum"}</span>
+                <RollingNumber
+                  value={group.cumulativePnl}
+                  format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  duration={300}
+                />
               </span>
             </div>
           </div>

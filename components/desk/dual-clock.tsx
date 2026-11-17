@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { TimeFlow } from "@/components/ui/number-flow";
+import { TimeFlow } from "@/components/desk/rolling-time";
 import {
   formatDateTimePair,
   formatTimePair,

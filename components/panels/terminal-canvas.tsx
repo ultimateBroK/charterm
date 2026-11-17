@@ -97,6 +97,7 @@ import {
 } from "lucide-react";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { Button } from "@/components/panelui/button";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   Popover,
   PopoverContent,
@@ -849,7 +850,15 @@ export function TerminalCanvas({
                     <span className="font-bold text-foreground">{symbol}</span>
                     {liveCandle?.close ? (
                       <span className="text-[11px] font-sans font-semibold text-bull bg-bull/10 border border-bull/20 px-1.5 py-0.5 rounded tabular-nums">
-                        {liveCandle.close.toFixed(decimals)}
+                        <RollingNumber
+                          value={liveCandle.close}
+                          format={{
+                            minimumFractionDigits: decimals,
+                            maximumFractionDigits: decimals,
+                            useGrouping: false,
+                          }}
+                          duration={280}
+                        />
                       </span>
                     ) : null}
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
@@ -1189,9 +1198,7 @@ export function TerminalCanvas({
                   const ptsDiff = currentPrice > 0
                     ? (isBuy ? currentPrice - pos.openPrice : pos.openPrice - currentPrice)
                     : null;
-                  const ptsFormatted = ptsDiff !== null
-                    ? `${ptsDiff >= 0 ? "+" : ""}${ptsDiff.toFixed(decimals > 2 ? 1 : 2)} pts`
-                    : null;
+                  const ptsDecimals = decimals > 2 ? 1 : 2;
 
                   return (
                     <div
@@ -1214,13 +1221,36 @@ export function TerminalCanvas({
                       <span className="text-muted-foreground/40 text-[10px]">•</span>
                       <span
                         className={cn(
-                          "font-bold text-[11px] tabular-nums",
+                          "font-bold text-[11px] tabular-nums inline-flex items-baseline",
                           isProfit ? "text-bull" : "text-bear"
                         )}
                       >
-                        {isProfit ? "+" : ""}${pos.profit.toFixed(2)}
-                        {ptsFormatted && (
-                          <span className="hidden sm:inline ml-1 font-normal opacity-85">({ptsFormatted})</span>
+                        <RollingNumber
+                          value={pos.profit}
+                          format={{
+                            style: "currency",
+                            currency: "USD",
+                            signDisplay: "exceptZero",
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          }}
+                          duration={320}
+                        />
+                        {ptsDiff !== null && (
+                          <span className="hidden sm:inline-flex items-baseline ml-1 font-normal opacity-85">
+                            (
+                            <RollingNumber
+                              value={ptsDiff}
+                              format={{
+                                signDisplay: "exceptZero",
+                                minimumFractionDigits: ptsDecimals,
+                                maximumFractionDigits: ptsDecimals,
+                                useGrouping: false,
+                              }}
+                              duration={280}
+                            />
+                            &nbsp;pts)
+                          </span>
                         )}
                       </span>
                       <Button
@@ -1246,8 +1276,11 @@ export function TerminalCanvas({
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
                       <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/95 shadow-[var(--glass-shadow)] text-xs font-mono select-none">
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30">
-                          {currentSymbolPositions.length} {locale === "vi" ? "VỊ THẾ" : "POS"} • {totalVol.toFixed(2)}L
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30 inline-flex items-baseline gap-1">
+                          <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
+                          <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
+                          <RollingNumber value={totalVol} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
+                          <span>L</span>
                         </span>
                         <span className="text-muted-foreground text-[11px] tabular-nums">
                           @{avgPrice.toFixed(decimals)}
@@ -1255,11 +1288,22 @@ export function TerminalCanvas({
                         <span className="text-muted-foreground/40 text-[10px]">•</span>
                         <span
                           className={cn(
-                            "font-bold text-[11px] tabular-nums",
+                            "font-bold text-[11px] tabular-nums inline-flex items-baseline gap-1",
                             isProfit ? "text-bull" : "text-bear"
                           )}
                         >
-                          Net: {isProfit ? "+" : ""}${totalProfit.toFixed(2)}
+                          <span>Net:</span>
+                          <RollingNumber
+                            value={totalProfit}
+                            format={{
+                              style: "currency",
+                              currency: "USD",
+                              signDisplay: "exceptZero",
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            }}
+                            duration={320}
+                          />
                         </span>
                         <Button
                           variant="ghost"
@@ -1295,9 +1339,7 @@ export function TerminalCanvas({
                             const ptsDiff = currentPrice > 0
                               ? (isBuy ? currentPrice - pos.openPrice : pos.openPrice - currentPrice)
                               : null;
-                            const ptsFormatted = ptsDiff !== null
-                              ? `${ptsDiff >= 0 ? "+" : ""}${ptsDiff.toFixed(decimals > 2 ? 1 : 2)} pts`
-                              : null;
+                            const ptsDecimals = decimals > 2 ? 1 : 2;
 
                             return (
                               <div
@@ -1319,13 +1361,36 @@ export function TerminalCanvas({
                                 </span>
                                 <span
                                   className={cn(
-                                    "font-semibold text-[10.5px] tabular-nums ml-auto",
+                                    "font-semibold text-[10.5px] tabular-nums ml-auto inline-flex items-baseline",
                                     isPosProfit ? "text-bull" : "text-bear"
                                   )}
                                 >
-                                  {isPosProfit ? "+" : ""}${pos.profit.toFixed(2)}
-                                  {ptsFormatted && (
-                                    <span className="ml-1 font-normal opacity-80 text-[10px]">({ptsFormatted})</span>
+                                  <RollingNumber
+                                    value={pos.profit}
+                                    format={{
+                                      style: "currency",
+                                      currency: "USD",
+                                      signDisplay: "exceptZero",
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    }}
+                                    duration={320}
+                                  />
+                                  {ptsDiff !== null && (
+                                    <span className="ml-1 font-normal opacity-80 text-[10px] inline-flex items-baseline">
+                                      (
+                                      <RollingNumber
+                                        value={ptsDiff}
+                                        format={{
+                                          signDisplay: "exceptZero",
+                                          minimumFractionDigits: ptsDecimals,
+                                          maximumFractionDigits: ptsDecimals,
+                                          useGrouping: false,
+                                        }}
+                                        duration={280}
+                                      />
+                                      &nbsp;pts)
+                                    </span>
                                   )}
                                 </span>
                               </div>
@@ -1481,23 +1546,42 @@ export function TerminalCanvas({
                         : "bg-bear/15 text-bear border border-bear/20"
                     )}
                   >
-                    <span>{dockPositionsProfit >= 0 ? "+" : ""}${dockPositionsProfit.toFixed(2)}</span>
+                    <RollingNumber
+                      value={dockPositionsProfit}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        signDisplay: "exceptZero",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={320}
+                    />
                   </div>
                   <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
                     <span>
                       {filteredDockPositions.length !== positions.length ? (
-                        <span>
-                          <strong className="text-foreground">{filteredDockPositions.length}</strong>/{positions.length} pos
+                        <span className="inline-flex items-baseline gap-0.5">
+                          <strong className="text-foreground">
+                            <RollingNumber value={filteredDockPositions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                          </strong>
+                          /
+                          <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} /> pos
                         </span>
                       ) : (
-                        <span>
-                          <strong className="text-foreground">{positions.length}</strong> pos
+                        <span className="inline-flex items-baseline gap-1">
+                          <strong className="text-foreground">
+                            <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                          </strong> pos
                         </span>
                       )}
                     </span>
                     <span className="text-border/60">·</span>
-                    <span>
-                      Vol: <span className="font-semibold text-foreground font-mono">{dockPositionsVolume.toFixed(2)}L</span>
+                    <span className="inline-flex items-baseline gap-1">
+                      <span>Vol:</span>
+                      <span className="font-semibold text-foreground font-mono">
+                        <RollingNumber value={dockPositionsVolume} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />L
+                      </span>
                     </span>
                     <div
                       className={cn(
@@ -1507,7 +1591,17 @@ export function TerminalCanvas({
                           : "bg-bear/15 text-bear border border-bear/20"
                       )}
                     >
-                      <span>{dockPositionsProfit >= 0 ? "+" : ""}${dockPositionsProfit.toFixed(2)}</span>
+                      <RollingNumber
+                        value={dockPositionsProfit}
+                        format={{
+                          style: "currency",
+                          currency: "USD",
+                          signDisplay: "exceptZero",
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }}
+                        duration={320}
+                      />
                     </div>
                   </div>
                 </>
@@ -1521,23 +1615,46 @@ export function TerminalCanvas({
                         : "bg-bear/15 text-bear border border-bear/20"
                     )}
                   >
-                    <span>{dockHistoryNetPnl >= 0 ? "+" : ""}${dockHistoryNetPnl.toFixed(2)}</span>
+                    <RollingNumber
+                      value={dockHistoryNetPnl}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        signDisplay: "exceptZero",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={320}
+                    />
                   </div>
                   <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
                     <span>
                       {filteredDockHistory.length !== history.length ? (
-                        <span>
-                          <strong className="text-foreground">{filteredDockHistory.length}</strong>/{history.length} {locale === "vi" ? "đóng" : "closed"}
+                        <span className="inline-flex items-baseline gap-0.5">
+                          <strong className="text-foreground">
+                            <RollingNumber value={filteredDockHistory.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                          </strong>
+                          /
+                          <RollingNumber value={history.length} format={{ maximumFractionDigits: 0 }} duration={240} /> {locale === "vi" ? "đóng" : "closed"}
                         </span>
                       ) : (
-                        <span>
-                          <strong className="text-foreground">{history.length}</strong> {locale === "vi" ? "đóng" : "closed"}
+                        <span className="inline-flex items-baseline gap-1">
+                          <strong className="text-foreground">
+                            <RollingNumber value={history.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                          </strong> {locale === "vi" ? "đóng" : "closed"}
                         </span>
                       )}
                     </span>
                     <span className="text-border/60">·</span>
-                    <span>
-                      WR: <span className="font-semibold text-bull font-mono">{dockHistoryWinRate.toFixed(1)}%</span>
+                    <span className="inline-flex items-baseline gap-1">
+                      <span>WR:</span>
+                      <span className="font-semibold text-bull font-mono">
+                        <RollingNumber
+                          value={dockHistoryWinRate / 100}
+                          format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                          duration={280}
+                        />
+                      </span>
                     </span>
                     <div
                       className={cn(
@@ -1547,7 +1664,17 @@ export function TerminalCanvas({
                           : "bg-bear/15 text-bear border border-bear/20"
                       )}
                     >
-                      <span>{dockHistoryNetPnl >= 0 ? "+" : ""}${dockHistoryNetPnl.toFixed(2)}</span>
+                      <RollingNumber
+                        value={dockHistoryNetPnl}
+                        format={{
+                          style: "currency",
+                          currency: "USD",
+                          signDisplay: "exceptZero",
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }}
+                        duration={320}
+                      />
                     </div>
                   </div>
                 </>

@@ -5,6 +5,7 @@ import { Dialog } from "@/components/panelui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/panelui/button";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { ForexDataSource } from "@/lib/forex/data-source";
@@ -364,19 +365,43 @@ export function ChartSettingsDialog({
                 <div className="min-w-0 p-1.5 sm:p-2 rounded-lg bg-background/60 border border-border/40">
                   <div className="text-[9.5px] sm:text-[10px] text-muted-foreground truncate">{isVi ? "Gate TradFi" : "Gate TradFi"}</div>
                   <div className="text-[11px] sm:text-xs font-bold text-foreground mt-0.5 truncate tabular-nums">
-                    {chartLastPrice != null ? `$${chartLastPrice.toFixed(2)}` : "—"}
+                    {chartLastPrice != null ? (
+                      <RollingNumber
+                        value={chartLastPrice}
+                        format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                        duration={280}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </div>
                 </div>
                 <div className="min-w-0 p-1.5 sm:p-2 rounded-lg bg-background/60 border border-border/40">
                   <div className="text-[9.5px] sm:text-[10px] text-muted-foreground truncate">{isVi ? "MT5 Broker" : "MT5 Broker"}</div>
                   <div className="text-[11px] sm:text-xs font-bold text-foreground mt-0.5 truncate tabular-nums">
-                    {mt5LivePrice != null ? `$${mt5LivePrice.toFixed(2)}` : "—"}
+                    {mt5LivePrice != null ? (
+                      <RollingNumber
+                        value={mt5LivePrice}
+                        format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                        duration={280}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </div>
                 </div>
                 <div className="min-w-0 p-1.5 sm:p-2 rounded-lg bg-background/60 border border-border/40">
                   <div className="text-[9.5px] sm:text-[10px] text-muted-foreground truncate">{isVi ? "Độ lệch (ΔMT5)" : "Delta (ΔMT5)"}</div>
                   <div className={cn("text-[11px] sm:text-xs font-bold mt-0.5 truncate tabular-nums", brokerDeltaStr ? "text-emerald-400" : "text-muted-foreground")}>
-                    {brokerDeltaStr || "0.00"}
+                    {chartLastPrice != null && mt5LivePrice != null ? (
+                      <RollingNumber
+                        value={mt5LivePrice - chartLastPrice}
+                        format={{ signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                        duration={280}
+                      />
+                    ) : (
+                      brokerDeltaStr || "0.00"
+                    )}
                   </div>
                 </div>
               </div>

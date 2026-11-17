@@ -14,7 +14,7 @@ import { PlaybookAuditView } from "./playbook/playbook-audit-view";
 import { Kpi } from "@/components/panelui/kpi";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatPlaybookPrice } from "./playbook/format";
 
 const SYMBOLS = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"] as const;
@@ -198,7 +198,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
               </Kpi.Header>
               <Kpi.Content>
                 <Kpi.Value className="text-2xl">
-                  <NumberFlow value={verdict.totalScore} />
+                  <RollingNumber value={verdict.totalScore} />
                   <span className="text-sm font-medium text-muted-foreground">/9</span>
                 </Kpi.Value>
               </Kpi.Content>
@@ -216,12 +216,37 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             <li className="text-xs"><span className="text-muted-foreground">2. </span>{isVi ? verdict.question2ZoneVi : verdict.question2ZoneEn}</li>
             <li className="text-xs"><span className="text-muted-foreground">3. </span>{isVi ? verdict.question3ActionVi : verdict.question3ActionEn}</li>
           </ol>
-          <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-            Entry {formatPlaybookPrice(report.stage7Sizing.entryPrice, report.decimals)}
-            {" · "}SL {formatPlaybookPrice(report.stage7Sizing.stopLoss, report.decimals)}
-            {" · "}TP1 {formatPlaybookPrice(report.stage7Sizing.takeProfit1, report.decimals)}
-            {" · "}TP2 {formatPlaybookPrice(report.stage7Sizing.takeProfit2, report.decimals)}
-            {" · "}Lot {report.stage7Sizing.recommendedLotSize}
+          <p className="mt-2 font-mono text-[11px] text-muted-foreground flex flex-wrap items-baseline gap-1">
+            <span>Entry</span>
+            <RollingNumber
+              value={report.stage7Sizing.entryPrice}
+              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+              duration={280}
+            />
+            <span>· SL</span>
+            <RollingNumber
+              value={report.stage7Sizing.stopLoss}
+              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+              duration={280}
+            />
+            <span>· TP1</span>
+            <RollingNumber
+              value={report.stage7Sizing.takeProfit1}
+              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+              duration={280}
+            />
+            <span>· TP2</span>
+            <RollingNumber
+              value={report.stage7Sizing.takeProfit2}
+              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
+              duration={280}
+            />
+            <span>· Lot</span>
+            <RollingNumber
+              value={report.stage7Sizing.recommendedLotSize}
+              format={{ minimumFractionDigits: 2, maximumFractionDigits: 3, useGrouping: false }}
+              duration={280}
+            />
           </p>
         </section>
       ) : null}
