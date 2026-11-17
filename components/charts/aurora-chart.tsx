@@ -1379,6 +1379,7 @@ export function AuroraChart({
               ...viewportRef.current.dimensions,
               width: w,
               height: h,
+              dpr,
               priceScaleWidth: activePriceScaleW,
               plotWidth: Math.max(10, w - activePriceScaleW),
               plotHeight: Math.max(10, currentMainPlotH),

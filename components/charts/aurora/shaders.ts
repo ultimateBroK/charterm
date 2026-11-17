@@ -28,21 +28,22 @@ layout(location = 8) in float aIsUp;
 uniform vec2 uIndexRange;     // (fromIndex, toIndex)
 uniform vec2 uPriceRange;     // (minPrice, maxPrice)
 uniform vec2 uScreenSize;     // (plotWidth, plotHeight) in CSS px
+uniform vec2 uViewportSize;   // (widthPx, heightPx) in framebuffer physical px
 uniform float uCandleWidth;   // candle body width in CSS px
 uniform float uWickWidth;     // wick width in CSS px (e.g. 1.0 or 1.5)
-uniform float uCornerRadius;  // SDF corner radius
+uniform float uCornerRadius;  // SDF corner radius in CSS px
 uniform float uDpr;           // device pixel ratio
 uniform float uInstanceOffset; // starting instance offset for frustum culling
 uniform float uInvertScale;   // 1.0 = inverted Y axis, 0.0 = normal
 uniform float uIsLog;         // 1.0 = logarithmic price scale, 0.0 = linear
 
-// Varyings to Fragment Shader
-out vec2 vPosRelBody;         // Fragment pos in CSS px relative to body center
-out vec2 vBodyHalfSize;       // Body half width & height in CSS px
-out vec2 vPosRelWick;         // Fragment pos in CSS px relative to wick center
-out vec2 vWickHalfSize;       // Wick half width & height in CSS px
+// Varyings to Fragment Shader (in framebuffer physical px)
+out vec2 vPosRelBody;         // Fragment pos in physical px relative to body center
+out vec2 vBodyHalfSize;       // Body half width & height in physical px
+out vec2 vPosRelWick;         // Fragment pos in physical px relative to wick center
+out vec2 vWickHalfSize;       // Wick half width & height in physical px
 out float vIsUp;              // 1.0 for bull, 0.0 for bear
-out float vRadius;
+out float vRadius;            // Corner radius in physical px
 
 float mapPriceToY(float price, vec2 pRange, float screenH, float isLog, float invertScale) {
     float norm;
@@ -64,36 +65,94 @@ void main() {
     float indexSpan = uIndexRange.y - uIndexRange.x;
     if (indexSpan <= 0.0) indexSpan = 1.0;
 
-    // Screen pixel coordinates (0 = left, uScreenSize.x = right)
-    float centerX = ((aIndex - uIndexRange.x) / indexSpan) * uScreenSize.x;
+    // Exact framebuffer physical pixel dimensions
+    vec2 vpSize = uViewportSize.x > 0.0 ? uViewportSize : (uScreenSize * max(1.0, uDpr));
+    float effDprX = vpSize.x / max(1.0, uScreenSize.x);
 
-    // Y coordinates (0 = top, uScreenSize.y = bottom)
-    float yHigh = mapPriceToY(aHigh, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
-    float yLow = mapPriceToY(aLow, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
-    float yOpen = mapPriceToY(aOpen, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
-    float yClose = mapPriceToY(aClose, uPriceRange, uScreenSize.y, uIsLog, uInvertScale);
+    // Quantize wick width in physical px (min 1px)
+    float wickPx = max(1.0, floor(uWickWidth * effDprX + 0.5));
+    float wickParity = mod(wickPx, 2.0); // 1.0 = odd, 0.0 = even
 
-    float yBodyTop = min(yOpen, yClose);
-    float yBodyBottom = max(yOpen, yClose);
+    // Quantize body width in physical px and match wick parity so wick is always dead-center
+    float spacingPx = vpSize.x / indexSpan;
+    float rawBodyPx = uCandleWidth * effDprX;
+    float bodyPx;
+    if (rawBodyPx < 1.5 && wickPx <= 1.0) {
+        bodyPx = 1.0;
+    } else if (wickParity > 0.5) {
+        bodyPx = max(1.0, 2.0 * floor(rawBodyPx * 0.5) + 1.0);
+    } else {
+        bodyPx = max(2.0, 2.0 * floor(rawBodyPx * 0.5 + 0.5));
+    }
 
-    // Enforce minimum 1.5px visible body for doji candles
-    if (yBodyBottom - yBodyTop < 1.5) {
-        float mid = (yBodyTop + yBodyBottom) * 0.5;
-        yBodyTop = mid - 0.75;
-        yBodyBottom = mid + 0.75;
+    // Preserve at least a 0.5px gap between adjacent bodies when bar spacing >= 3px
+    if (spacingPx >= 3.0 && bodyPx >= spacingPx - 0.5) {
+        float reduced = bodyPx - 2.0;
+        if (reduced >= wickPx) {
+            bodyPx = reduced;
+        }
+    }
+
+    // Snap centerX in physical px to match wick/body parity:
+    // odd width -> pixel center (k + 0.5); even width -> pixel boundary (k)
+    float rawCenterX = ((aIndex - uIndexRange.x) / indexSpan) * vpSize.x;
+    float centerX = wickParity > 0.5
+        ? (floor(rawCenterX) + 0.5)
+        : floor(rawCenterX + 0.5);
+
+    // Y coordinates in physical px (0 = top, vpSize.y = bottom)
+    float rawYHigh = mapPriceToY(aHigh, uPriceRange, vpSize.y, uIsLog, uInvertScale);
+    float rawYLow = mapPriceToY(aLow, uPriceRange, vpSize.y, uIsLog, uInvertScale);
+    float rawYOpen = mapPriceToY(aOpen, uPriceRange, vpSize.y, uIsLog, uInvertScale);
+    float rawYClose = mapPriceToY(aClose, uPriceRange, vpSize.y, uIsLog, uInvertScale);
+
+    float rawBodyTop = min(rawYOpen, rawYClose);
+    float rawBodyBottom = max(rawYOpen, rawYClose);
+
+    float yBodyTop = floor(rawBodyTop + 0.5);
+    float yBodyBottom = floor(rawBodyBottom + 0.5);
+
+    // Enforce crisp minimum visible body height for doji candles
+    float effDprY = vpSize.y / max(1.0, uScreenSize.y);
+    float minBodyPx = max(1.0, floor(effDprY + 0.5));
+    if (yBodyBottom - yBodyTop < minBodyPx) {
+        float midPx = (rawBodyTop + rawBodyBottom) * 0.5;
+        if (mod(minBodyPx, 2.0) > 0.5) {
+            float topPx = floor(midPx);
+            yBodyTop = topPx;
+            yBodyBottom = topPx + minBodyPx;
+        } else {
+            float edgePx = floor(midPx + 0.5);
+            yBodyTop = edgePx - minBodyPx * 0.5;
+            yBodyBottom = edgePx + minBodyPx * 0.5;
+        }
+    }
+
+    float topWickRaw = min(rawYHigh, rawYLow);
+    float botWickRaw = max(rawYHigh, rawYLow);
+    float yHigh = floor(topWickRaw + 0.5);
+    float yLow = floor(botWickRaw + 0.5);
+    if (topWickRaw >= rawBodyTop - 1e-3) {
+        yHigh = yBodyTop;
+    }
+    if (botWickRaw <= rawBodyBottom + 1e-3) {
+        yLow = yBodyBottom;
+    }
+    if (yLow - yHigh < 1.0) {
+        yLow = yHigh + 1.0;
     }
 
     vec2 bodyCenter = vec2(centerX, (yBodyTop + yBodyBottom) * 0.5);
-    vec2 bodyHalf = vec2(max(1.0, uCandleWidth * 0.5), (yBodyBottom - yBodyTop) * 0.5);
+    vec2 bodyHalf = vec2(bodyPx * 0.5, (yBodyBottom - yBodyTop) * 0.5);
 
     vec2 wickCenter = vec2(centerX, (yHigh + yLow) * 0.5);
-    vec2 wickHalf = vec2(max(0.5, uWickWidth * 0.5), max(0.5, abs(yLow - yHigh) * 0.5));
+    vec2 wickHalf = vec2(wickPx * 0.5, max(0.5, (yLow - yHigh) * 0.5));
 
-    // Bounding box of instance in CSS px (covering both wick and body with 2px AA margin)
+    // Bounding box of instance in physical px (covering both wick and body with 2px AA margin)
     float minX = centerX - max(bodyHalf.x, wickHalf.x) - 2.0;
     float maxX = centerX + max(bodyHalf.x, wickHalf.x) + 2.0;
-    float minY = min(min(yHigh, yLow), yBodyTop) - 2.0;
-    float maxY = max(max(yHigh, yLow), yBodyBottom) + 2.0;
+    float minY = min(yHigh, yBodyTop) - 2.0;
+    float maxY = max(yLow, yBodyBottom) + 2.0;
 
     // Map aQuad [-1, 1] to bounding box
     float pxX = mix(minX, maxX, (aQuad.x + 1.0) * 0.5);
@@ -106,11 +165,12 @@ void main() {
     vWickHalfSize = wickHalf;
 
     vIsUp = aIsUp;
-    vRadius = min(uCornerRadius, min(bodyHalf.x, bodyHalf.y));
+    float maxCornerPx = min(bodyHalf.x * 0.35, bodyHalf.y * 0.35);
+    vRadius = bodyPx >= 5.0 ? min(uCornerRadius * effDprX, maxCornerPx) : 0.0;
 
-    // Convert pixel coordinate to WebGL NDC [-1, 1]
-    float ndcX = (pxX / uScreenSize.x) * 2.0 - 1.0;
-    float ndcY = 1.0 - (pxY / uScreenSize.y) * 2.0;
+    // Convert physical pixel coordinate to WebGL NDC [-1, 1]
+    float ndcX = (pxX / vpSize.x) * 2.0 - 1.0;
+    float ndcY = 1.0 - (pxY / vpSize.y) * 2.0;
 
     gl_Position = vec4(ndcX, ndcY, 0.0, 1.0);
 }
@@ -132,6 +192,7 @@ uniform vec4 uBullWickColor;
 uniform vec4 uBearWickColor;
 uniform vec4 uBorderColor;
 uniform float uBorderWidth;
+uniform float uDpr;
 
 out vec4 fragColor;
 
@@ -151,8 +212,8 @@ void main() {
     float dBody = sdRoundedBox(vPosRelBody, vBodyHalfSize, vRadius);
     float dWick = sdBox(vPosRelWick, vWickHalfSize);
 
-    // Sub-pixel smooth antialiasing with smoothstep (0.75px transition)
-    float aa = 0.75;
+    // Physical-pixel antialiasing (0.5px transition: exact 1.0 inside / 0.0 outside snapped edges)
+    float aa = 0.5;
     float alphaBody = 1.0 - smoothstep(-aa, aa, dBody);
     float alphaWick = 1.0 - smoothstep(-aa, aa, dWick);
 
@@ -164,8 +225,9 @@ void main() {
     vec4 wickColor = vIsUp > 0.5 ? uBullWickColor : uBearWickColor;
 
     // Optional border shading inside body
-    if (uBorderWidth > 0.1) {
-        float dBorder = abs(dBody + uBorderWidth * 0.5) - uBorderWidth * 0.5;
+    float borderPx = uBorderWidth * max(1.0, uDpr);
+    if (borderPx > 0.1) {
+        float dBorder = abs(dBody + borderPx * 0.5) - borderPx * 0.5;
         float borderAlpha = 1.0 - smoothstep(-aa, aa, dBorder);
         bodyColor = mix(bodyColor, uBorderColor, borderAlpha * 0.6);
     }

@@ -180,6 +180,7 @@ export class AuroraGLPipeline {
       "uIndexRange",
       "uPriceRange",
       "uScreenSize",
+      "uViewportSize",
       "uCandleWidth",
       "uWickWidth",
       "uCornerRadius",
@@ -335,8 +336,8 @@ export class AuroraGLPipeline {
     } = params;
 
     // Viewport configuration in physical pixels
-    const widthPx = Math.round(plotWidth * dpr);
-    const heightPx = Math.round(plotHeight * dpr);
+    const widthPx = Math.max(1, Math.round(plotWidth * dpr));
+    const heightPx = Math.max(1, Math.round(plotHeight * dpr));
 
     if (this.canvas) {
       if (this.canvas.width !== widthPx || this.canvas.height !== heightPx) {
@@ -361,6 +362,9 @@ export class AuroraGLPipeline {
     }
     if (this.uniforms.uScreenSize) {
       gl.uniform2f(this.uniforms.uScreenSize, plotWidth, plotHeight);
+    }
+    if (this.uniforms.uViewportSize) {
+      gl.uniform2f(this.uniforms.uViewportSize, widthPx, heightPx);
     }
     if (this.uniforms.uCandleWidth) {
       gl.uniform1f(this.uniforms.uCandleWidth, candleWidth);

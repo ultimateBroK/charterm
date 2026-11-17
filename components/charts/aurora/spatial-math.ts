@@ -312,6 +312,51 @@ export function snap(val: number): number {
   return Math.floor(val) + 0.5;
 }
 
+export interface CandleHorizontalPixelGeometry {
+  centerPx: number;
+  bodyPx: number;
+  wickPx: number;
+}
+
+/**
+ * Computes physical-pixel-aligned candle center, body width, and wick width
+ * with matched odd/even parity so the wick is always dead-center inside the body.
+ */
+export function snapCandleHorizontalGeometry(
+  rawCenterXCss: number,
+  candleWidthCss: number,
+  wickWidthCss: number,
+  barSpacingCss: number,
+  dpr = 1,
+): CandleHorizontalPixelGeometry {
+  const effDpr = Math.max(1, dpr);
+  const wickPx = Math.max(1, Math.floor(wickWidthCss * effDpr + 0.5));
+  const wickOdd = wickPx % 2 === 1;
+
+  const spacingPx = barSpacingCss * effDpr;
+  const rawBodyPx = candleWidthCss * effDpr;
+  let bodyPx: number;
+  if (rawBodyPx < 1.5 && wickPx <= 1) {
+    bodyPx = 1;
+  } else if (wickOdd) {
+    bodyPx = Math.max(1, 2 * Math.floor(rawBodyPx * 0.5) + 1);
+  } else {
+    bodyPx = Math.max(2, 2 * Math.floor(rawBodyPx * 0.5 + 0.5));
+  }
+
+  if (spacingPx >= 3 && bodyPx >= spacingPx - 0.5) {
+    const reduced = bodyPx - 2;
+    if (reduced >= wickPx) {
+      bodyPx = reduced;
+    }
+  }
+
+  const rawCenterPx = rawCenterXCss * effDpr;
+  const centerPx = wickOdd ? Math.floor(rawCenterPx) + 0.5 : Math.floor(rawCenterPx + 0.5);
+
+  return { centerPx, bodyPx, wickPx };
+}
+
 /**
  * Safely draws a rounded rectangle with fallback to standard rect for older browsers.
  */

@@ -1,9 +1,11 @@
 import {
+  calculateBarSpacing,
   logicalToScreenX,
   logicalToTime,
   priceToScreenY,
   safeRoundRect,
   snap,
+  snapCandleHorizontalGeometry,
   timeToLogical,
 } from "./spatial-math";
 import { toUnixSeconds } from "@/lib/forex/candle";
@@ -1486,7 +1488,9 @@ export function renderFallbackCandles(
 
   const startIdx = Math.max(0, Math.floor(logicalRange.from) - 2);
   const endIdx = Math.min(candleCount - 1, Math.ceil(logicalRange.to) + 2);
-  const halfW = Math.max(1, candleWidth * 0.5);
+  const effDpr = Math.max(1, viewport.dimensions.dpr || 1);
+  const barSpacing = calculateBarSpacing(logicalRange, plotWidth);
+  const minBodyPx = Math.max(1, Math.round(effDpr));
 
   for (let i = startIdx; i <= endIdx; i++) {
     const offset = i * 8;
@@ -1509,35 +1513,63 @@ export function renderFallbackCandles(
     const isUp = close >= open;
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
-    const yHigh = priceToScreenY(high, priceRange, mainPlotHeight);
-    const yLow = priceToScreenY(low, priceRange, mainPlotHeight);
-    const yOpen = priceToScreenY(open, priceRange, mainPlotHeight);
-    const yClose = priceToScreenY(close, priceRange, mainPlotHeight);
+    const { centerPx, bodyPx, wickPx } = snapCandleHorizontalGeometry(
+      x,
+      candleWidth,
+      1.0,
+      barSpacing,
+      effDpr,
+    );
+
+    const rawYHigh = priceToScreenY(high, priceRange, mainPlotHeight) * effDpr;
+    const rawYLow = priceToScreenY(low, priceRange, mainPlotHeight) * effDpr;
+    const rawYOpen = priceToScreenY(open, priceRange, mainPlotHeight) * effDpr;
+    const rawYClose = priceToScreenY(close, priceRange, mainPlotHeight) * effDpr;
+
+    const rawBodyTop = Math.min(rawYOpen, rawYClose);
+    const rawBodyBottom = Math.max(rawYOpen, rawYClose);
+    let bodyTopPx = Math.floor(rawBodyTop + 0.5);
+    let bodyBottomPx = Math.floor(rawBodyBottom + 0.5);
+
+    if (bodyBottomPx - bodyTopPx < minBodyPx) {
+      const midPx = (rawBodyTop + rawBodyBottom) * 0.5;
+      if (minBodyPx % 2 === 1) {
+        bodyTopPx = Math.floor(midPx);
+        bodyBottomPx = bodyTopPx + minBodyPx;
+      } else {
+        const edgePx = Math.floor(midPx + 0.5);
+        bodyTopPx = edgePx - minBodyPx * 0.5;
+        bodyBottomPx = edgePx + minBodyPx * 0.5;
+      }
+    }
+
+    const topWickRaw = Math.min(rawYHigh, rawYLow);
+    const botWickRaw = Math.max(rawYHigh, rawYLow);
+    let yHighPx = topWickRaw >= rawBodyTop - 1e-3 ? bodyTopPx : Math.floor(topWickRaw + 0.5);
+    let yLowPx = botWickRaw <= rawBodyBottom + 1e-3 ? bodyBottomPx : Math.floor(botWickRaw + 0.5);
+    if (yLowPx - yHighPx < 1) {
+      yLowPx = yHighPx + 1;
+    }
 
     const color = isUp ? theme.bull : theme.bear;
     const wickColor = isUp ? theme.bullWick : theme.bearWick;
 
-    // Wick
-    ctx.strokeStyle = wickColor;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(snap(x), Math.round(yHigh));
-    ctx.lineTo(snap(x), Math.round(yLow));
-    ctx.stroke();
+    // Wick (fillRect at exact snapped physical pixels so it is always dead-center inside body)
+    ctx.fillStyle = wickColor;
+    ctx.fillRect(
+      (centerPx - wickPx * 0.5) / effDpr,
+      yHighPx / effDpr,
+      wickPx / effDpr,
+      (yLowPx - yHighPx) / effDpr,
+    );
 
     // Body
-    let bodyTop = Math.min(yOpen, yClose);
-    let bodyBottom = Math.max(yOpen, yClose);
-    if (bodyBottom - bodyTop < 1) {
-      bodyBottom = bodyTop + 1;
-    }
-
     ctx.fillStyle = color;
     ctx.fillRect(
-      Math.round(x - halfW),
-      Math.round(bodyTop),
-      Math.max(1, Math.round(halfW * 2)),
-      Math.max(1, Math.round(bodyBottom - bodyTop)),
+      (centerPx - bodyPx * 0.5) / effDpr,
+      bodyTopPx / effDpr,
+      bodyPx / effDpr,
+      (bodyBottomPx - bodyTopPx) / effDpr,
     );
   }
 

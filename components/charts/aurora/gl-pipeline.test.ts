@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import { AuroraGLPipeline, parseColorToVec4 } from "./gl-pipeline";
-import { CANDLE_VERTEX_SHADER } from "./shaders";
+import { CANDLE_FRAGMENT_SHADER, CANDLE_VERTEX_SHADER } from "./shaders";
 
 describe("parseColorToVec4", () => {
   it("parses 6-digit hex color", () => {

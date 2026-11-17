@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { crosshairBus } from "@/lib/terminal/crosshair-bus";
 import { HUDController } from "./hud-controller";
 import { GestureKinematicsController } from "./kinematics";
-import { colorToRgba, renderBoxes, renderLines } from "./primitives-renderer";
+import { colorToRgba, renderBoxes, renderFallbackCandles, renderLines } from "./primitives-renderer";
 import { CandleDataBuffer } from "./data-buffer";
 import { AuroraGLPipeline } from "./gl-pipeline";
 import {
@@ -10,6 +10,7 @@ import {
   getEstimatedBarStep,
   logicalToTime,
   safeRoundRect,
+  snapCandleHorizontalGeometry,
   timeToLogical,
 } from "./spatial-math";
 import { formatTime } from "./scale-renderer";
@@ -360,6 +361,8 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(drawCalls[0]?.instanceCount).toBe(59);
       // uInstanceOffset must be synchronized to startIdx (96)
       expect(uniformsSet["uInstanceOffset"]).toBe(96);
+      // uViewportSize must match physical pixel viewport (800 * 1, 500 * 1)
+      expect(uniformsSet["uViewportSize"]).toEqual([800, 500]);
 
       // Attributes should be bound with offset = 96 * 32 = 3072 bytes
       const lastAttrib1 = attribPointers.filter((p) => p.location === 1).pop();
