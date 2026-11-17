@@ -385,6 +385,8 @@ export async function GET(req: Request) {
       symbol,
       timeframe: "M30",
       ticket,
+      bars: bars.slice(-110),
+      levels: posLevels,
       svg,
       barSource: barSourceType,
       resolvedOpenTimeUtc,

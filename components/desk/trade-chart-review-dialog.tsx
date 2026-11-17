@@ -40,6 +40,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatTradeDuration } from "@/lib/telegram/formatters";
 import { cn } from "@/lib/utils";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
+import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
 import {
   DirectionBadge,
@@ -107,6 +108,8 @@ export function TradeChartReviewDialog({
 
   const [loading, setLoading] = useState(false);
   const [svgContent, setSvgContent] = useState<string | null>(null);
+  const [bars, setBars] = useState<OhlcBar[] | null>(null);
+  const [levels, setLevels] = useState<PositionChartLevels | null>(null);
   const [stats, setStats] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -190,10 +193,12 @@ export function TradeChartReviewDialog({
         throw new Error(`HTTP ${res.status}: Failed to generate chart`);
       }
       const data = await res.json();
-      if (!data.success || !data.svg) {
-        throw new Error(data.error || "Failed to generate SVG chart");
+      if (!data.success || (!data.svg && !Array.isArray(data.bars))) {
+        throw new Error(data.error || "Failed to generate chart");
       }
-      setSvgContent(data.svg);
+      setSvgContent(data.svg ?? null);
+      setBars(Array.isArray(data.bars) ? data.bars : null);
+      setLevels(data.levels ?? null);
       setStats(data.stats);
     } catch (err: any) {
       setError(err?.message || "Lỗi tải biểu đồ M30");
@@ -207,6 +212,8 @@ export function TradeChartReviewDialog({
       fetchChart();
     } else {
       setSvgContent(null);
+      setBars(null);
+      setLevels(null);
       setStats(null);
       setError(null);
     }
@@ -427,6 +434,8 @@ export function TradeChartReviewDialog({
             /* Full Frame Chart View */
             <SvgReplayViewer
               svgContent={svgContent}
+              bars={bars}
+              levels={levels}
               loading={loading}
               error={error}
               onReload={fetchChart}
@@ -450,6 +459,8 @@ export function TradeChartReviewDialog({
                 <div className="flex-1 min-h-[260px] flex flex-col">
                   <SvgReplayViewer
                     svgContent={svgContent}
+                    bars={bars}
+                    levels={levels}
                     loading={loading}
                     error={error}
                     onReload={fetchChart}

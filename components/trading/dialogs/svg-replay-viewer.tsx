@@ -11,12 +11,23 @@ import {
   AlertTriangle,
   BarChart3,
 } from "lucide-react";
+import {
+  CandlestickChart as PanelCandlestickChart,
+  type CandlestickChartDatum,
+} from "@/components/panelui/candlestick-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { cn } from "@/lib/utils";
 
 export interface SvgReplayViewerProps {
   svgContent: string | null;
+  bars?: OhlcBar[] | null;
+  levels?: PositionChartLevels | null;
+  shadowTargetPrice?: number | null;
+  shadowTargetLabel?: string;
+  decimals?: number;
   loading: boolean;
   error?: string | null;
   onReload?: () => void;
@@ -30,8 +41,48 @@ export interface SvgReplayViewerProps {
   className?: string;
 }
 
+function getPriceDecimals(symbol?: string, samplePrice?: number, explicit?: number): number {
+  if (typeof explicit === "number" && Number.isFinite(explicit)) return explicit;
+  const s = (symbol ?? "").toUpperCase();
+  if (s.includes("JPY")) return 3;
+  if (s.includes("XAU") || s.includes("GOLD") || s.includes("BTC") || s.includes("ETH")) return 2;
+  if (typeof samplePrice === "number" && Math.abs(samplePrice) >= 100) return 2;
+  return 5;
+}
+
+function formatBarTimestamp(ts: number): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${day}/${mo} ${hh}:${mm}`;
+}
+
+function findNearestBarIndex(bars: readonly OhlcBar[], isoTime?: string): number {
+  if (!isoTime || bars.length === 0) return -1;
+  const target = new Date(isoTime).getTime();
+  if (!Number.isFinite(target)) return -1;
+  let bestIdx = 0;
+  let bestDiff = Infinity;
+  for (let i = 0; i < bars.length; i++) {
+    const diff = Math.abs(bars[i]!.timestamp - target);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
 export function SvgReplayViewer({
   svgContent,
+  bars,
+  levels,
+  shadowTargetPrice,
+  shadowTargetLabel = "SHADOW",
+  decimals: explicitDecimals,
   loading,
   error,
   onReload,
@@ -46,6 +97,68 @@ export function SvgReplayViewer({
 }: SvgReplayViewerProps) {
   const [copied, setCopied] = React.useState(false);
   const [downloading, setDownloading] = React.useState(false);
+  const [activeIndex, setActiveIndex] = React.useState(-1);
+  const viewportRef = React.useRef<HTMLDivElement>(null);
+  const [viewportHeight, setViewportHeight] = React.useState(260);
+
+  React.useEffect(() => {
+    const node = viewportRef.current;
+    if (!node) return;
+    const update = () => {
+      // Reserve space for the CandlestickChart.Header strip (~46px) and vertical padding (~16px).
+      const h = Math.max(180, node.clientHeight - 68);
+      setViewportHeight((prev) => (Math.abs(prev - h) < 2 ? prev : h));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [isFullscreen, bars?.length]);
+
+  const hasBars = Boolean(bars && bars.length > 0);
+  const samplePrice = bars?.[0]?.close ?? levels?.openPrice;
+  const decimals = React.useMemo(
+    () => getPriceDecimals(symbol, samplePrice, explicitDecimals),
+    [symbol, samplePrice, explicitDecimals],
+  );
+
+  const chartData = React.useMemo<CandlestickChartDatum[]>(() => {
+    if (!bars || bars.length === 0) return [];
+    return bars.map((b) => ({
+      t: formatBarTimestamp(b.timestamp),
+      timestamp: b.timestamp,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+    }));
+  }, [bars]);
+
+  const entryBarIdx = React.useMemo(
+    () => (bars ? findNearestBarIndex(bars, levels?.openTime) : -1),
+    [bars, levels?.openTime],
+  );
+  const exitBarIdx = React.useMemo(
+    () => (bars && levels?.isClosed ? findNearestBarIndex(bars, levels?.closeTime) : -1),
+    [bars, levels?.isClosed, levels?.closeTime],
+  );
+
+  const handleActiveIndexChange = React.useCallback((idx: number) => {
+    setActiveIndex(idx);
+  }, []);
+
+  const formatPrice = React.useCallback((v: number) => v.toFixed(decimals), [decimals]);
+  const formatX = React.useCallback((d: CandlestickChartDatum) => String(d.t ?? ""), []);
+
+  const lastBar = chartData.length > 0 ? chartData[chartData.length - 1] : null;
+  const activeBar =
+    activeIndex >= 0 && activeIndex < chartData.length ? chartData[activeIndex]! : lastBar;
+  const activeOpen = typeof activeBar?.open === "number" ? activeBar.open : null;
+  const activeHigh = typeof activeBar?.high === "number" ? activeBar.high : null;
+  const activeLow = typeof activeBar?.low === "number" ? activeBar.low : null;
+  const activeClose = typeof activeBar?.close === "number" ? activeBar.close : null;
+  const activeChange = activeClose !== null && activeOpen !== null ? activeClose - activeOpen : 0;
+  const activePct = activeOpen !== null && activeOpen !== 0 ? (activeChange / activeOpen) * 100 : 0;
 
   const handleCopySvg = async () => {
     if (!svgContent) return;
@@ -119,110 +232,220 @@ export function SvgReplayViewer({
         <ButtonGroup aria-label="Chart actions">
           {onToggleFullscreen && (
             <Button
+              type="button"
+              variant="outline"
               size="xs"
-              variant="ghost"
               onClick={onToggleFullscreen}
-              title={isFullscreen ? "Minimize View (Esc)" : "Full Frame View"}
+              className="gap-1 px-2 text-[11px] font-sans"
+              title={isFullscreen ? "Thu gọn" : "Phóng to biểu đồ"}
             >
               {isFullscreen ? (
-                <>
-                  <Minimize2 className="size-3.5" />
-                  <span className="hidden sm:inline">Thu nhỏ</span>
-                </>
+                <Minimize2 className="size-3.5" />
               ) : (
-                <>
-                  <Maximize2 className="size-3.5" />
-                  <span className="hidden sm:inline">Phóng to</span>
-                </>
+                <Maximize2 className="size-3.5" />
               )}
+              <span className="hidden sm:inline">
+                {isFullscreen ? "Thu gọn" : "Phóng to"}
+              </span>
             </Button>
           )}
-
           {onReload && (
             <Button
-              size="icon-xs"
-              variant="ghost"
+              type="button"
+              variant="outline"
+              size="xs"
               onClick={onReload}
               disabled={loading}
-              title="Tải lại biểu đồ M30"
-              aria-label="Tải lại biểu đồ M30"
+              className="gap-1 px-2 text-[11px] font-sans"
+              title="Tải lại biểu đồ"
             >
               <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
             </Button>
           )}
-
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={handleCopySvg}
-            disabled={!svgContent || loading}
-            title="Sao chép mã vector SVG"
-          >
-            {copied ? (
-              <>
+          {svgContent && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={handleCopySvg}
+              className="gap-1 px-2 text-[11px] font-mono"
+              title="Sao chép mã SVG"
+            >
+              {copied ? (
                 <Check className="size-3.5 text-bull" />
-                <span className="text-bull">Đã chép</span>
-              </>
-            ) : (
-              <>
+              ) : (
                 <Copy className="size-3.5" />
-                <span>Sao chép SVG</span>
-              </>
-            )}
-          </Button>
-
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={defaultDownloadPng}
-            disabled={!svgContent || loading || downloading}
-            title="Tải ảnh PNG độ phân giải cao"
-          >
-            <Download className={cn("size-3.5", downloading && "animate-bounce")} />
-            <span>{downloading ? "Đang tải..." : "Tải PNG"}</span>
-          </Button>
+              )}
+              <span className="hidden sm:inline">{copied ? "Copied" : "SVG"}</span>
+            </Button>
+          )}
+          {(ticket || onDownloadPng) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={defaultDownloadPng}
+              disabled={downloading}
+              className="gap-1 px-2 text-[11px] font-mono text-primary hover:not-disabled:text-primary"
+              title="Tải ảnh PNG"
+            >
+              <Download className="size-3.5" />
+              <span>{downloading ? "..." : "PNG"}</span>
+            </Button>
+          )}
         </ButtonGroup>
       </div>
 
-      {/* Canvas Area */}
-      <div className="flex-1 min-h-0 bg-black/95 relative flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+      {/* Viewer Canvas Area */}
+      <div
+        ref={viewportRef}
+        className="flex-1 min-h-0 relative flex items-center justify-center bg-background/80 p-2 sm:p-3 overflow-hidden"
+      >
         {loading ? (
-          <div className="flex flex-col items-center gap-3 text-muted-foreground select-none">
-            <RefreshCw className="size-8 animate-spin text-primary" />
-            <div className="text-xs font-mono tracking-wide">
-              Đang tổng hợp dữ liệu nến M30 & replay lệnh...
-            </div>
+          <div className="flex flex-col items-center gap-2 text-muted-foreground p-8">
+            <RefreshCw className="size-6 animate-spin text-primary" />
+            <span className="text-xs font-sans">Đang dựng biểu đồ nến M30...</span>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 p-6 text-center max-w-md select-none">
-            <div className="size-12 rounded-xl bg-destructive/15 text-destructive flex items-center justify-center border border-destructive/30">
-              <AlertTriangle className="size-6" />
-            </div>
-            <div className="text-sm font-semibold text-foreground">
-              Không thể dựng biểu đồ M30
-            </div>
-            <div className="text-xs font-mono text-muted-foreground">{error}</div>
+          <div className="flex flex-col items-center gap-3 text-center max-w-sm p-6">
+            <AlertTriangle className="size-8 text-warn" />
+            <p className="text-xs text-muted-foreground font-sans">{error}</p>
             {onReload && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onReload}
-                className="mt-2"
-              >
-                <RefreshCw className="size-3.5" />
+              <Button type="button" variant="outline" size="xs" onClick={onReload} className="font-sans">
                 Thử lại
               </Button>
             )}
           </div>
+        ) : hasBars ? (
+          <div className="w-full h-full flex flex-col justify-center">
+            <PanelCandlestickChart
+              data={chartData}
+              xDataKey="t"
+              height={viewportHeight}
+              fitOverlays
+              onActiveIndexChange={handleActiveIndexChange}
+              label={`${symbol ?? "Trade"} M30 candlestick chart`}
+            >
+              <PanelCandlestickChart.Header
+                className="pb-1.5"
+                title={activeBar ? String(activeBar.t ?? "") : undefined}
+                value={
+                  activeClose !== null ? (
+                    <span className="inline-flex items-baseline gap-2 font-mono text-sm sm:text-base font-bold tabular-nums">
+                      <RollingNumber
+                        value={activeClose}
+                        format={{
+                          minimumFractionDigits: decimals,
+                          maximumFractionDigits: decimals,
+                          useGrouping: false,
+                        }}
+                        duration={180}
+                      />
+                      <span
+                        className={cn(
+                          "text-[11px] font-medium",
+                          activeChange >= 0 ? "text-bull" : "text-bear",
+                        )}
+                      >
+                        {activeChange >= 0 ? "+" : ""}
+                        {activePct.toFixed(2)}%
+                      </span>
+                    </span>
+                  ) : undefined
+                }
+                caption={
+                  activeOpen !== null && activeHigh !== null && activeLow !== null && activeClose !== null ? (
+                    <span className="inline-flex flex-wrap items-baseline gap-x-2 font-mono text-[10px] tabular-nums">
+                      <span>O {activeOpen.toFixed(decimals)}</span>
+                      <span>H {activeHigh.toFixed(decimals)}</span>
+                      <span>L {activeLow.toFixed(decimals)}</span>
+                      <span>C {activeClose.toFixed(decimals)}</span>
+                    </span>
+                  ) : undefined
+                }
+                legend
+              />
+
+              <PanelCandlestickChart.Grid rows={4} opacity={0.5} />
+              <PanelCandlestickChart.Candles />
+
+              {levels && levels.openPrice > 0 ? (
+                <PanelCandlestickChart.ReferenceLine
+                  y={levels.openPrice}
+                  color="info"
+                  dashArray="4 3"
+                  label={`ENTRY ${levels.openPrice.toFixed(decimals)}`}
+                />
+              ) : null}
+
+              {levels && levels.sl > 0 ? (
+                <PanelCandlestickChart.ReferenceLine
+                  y={levels.sl}
+                  color="destructive"
+                  dashArray="4 3"
+                  label={`SL ${levels.sl.toFixed(decimals)}`}
+                />
+              ) : null}
+
+              {levels && levels.tp > 0 ? (
+                <PanelCandlestickChart.ReferenceLine
+                  y={levels.tp}
+                  color="success"
+                  dashArray="4 3"
+                  label={`TP ${levels.tp.toFixed(decimals)}`}
+                />
+              ) : null}
+
+              {levels && levels.currentPrice && levels.currentPrice > 0 ? (
+                <PanelCandlestickChart.ReferenceLine
+                  y={levels.currentPrice}
+                  color="warning"
+                  dashArray="2 2"
+                  label={`${levels.isClosed ? "EXIT" : "NOW"} ${levels.currentPrice.toFixed(decimals)}`}
+                />
+              ) : null}
+
+              {shadowTargetPrice && shadowTargetPrice > 0 ? (
+                <PanelCandlestickChart.ReferenceLine
+                  y={shadowTargetPrice}
+                  color="primary"
+                  dashArray="6 3"
+                  label={`${shadowTargetLabel} ${shadowTargetPrice.toFixed(decimals)}`}
+                />
+              ) : null}
+
+              {entryBarIdx >= 0 ? (
+                <PanelCandlestickChart.Marker
+                  index={entryBarIdx}
+                  color="info"
+                  label={levels?.type ?? "ENTRY"}
+                />
+              ) : null}
+
+              {exitBarIdx >= 0 && exitBarIdx !== entryBarIdx ? (
+                <PanelCandlestickChart.Marker
+                  index={exitBarIdx}
+                  color="warning"
+                  label="EXIT"
+                />
+              ) : null}
+
+              <PanelCandlestickChart.XAxis />
+              <PanelCandlestickChart.YAxis ticks={4} format={formatPrice} />
+              <PanelCandlestickChart.Tooltip
+                formatValue={formatPrice}
+                formatX={formatX}
+                showChange
+              />
+            </PanelCandlestickChart>
+          </div>
         ) : svgContent ? (
           <div
-            className="w-full h-full [&>svg]:w-full [&>svg]:h-full select-none flex items-center justify-center drop-shadow-md"
+            className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:max-h-full [&>svg]:object-contain [&>svg]:rounded-lg"
             dangerouslySetInnerHTML={{ __html: svgContent }}
           />
         ) : (
-          <div className="text-xs font-mono text-muted-foreground">
-            Chưa có dữ liệu biểu đồ.
-          </div>
+          <span className="text-xs font-mono text-muted-foreground">Không có dữ liệu biểu đồ</span>
         )}
       </div>
     </div>

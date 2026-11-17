@@ -18,6 +18,7 @@ import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import { AreaChart } from "@/components/panelui/area-chart";
+import { CandlestickChart } from "@/components/charts/candlestick-chart";
 
 describe("Trading UI Smoke Test", () => {
   it("renders all trading atoms cleanly", () => {
@@ -174,5 +175,53 @@ describe("Trading UI Smoke Test", () => {
       </I18nProvider>,
     );
     expect(posHtml).toContain("sticky top-0");
+  });
+
+  it("renders PanelUI CandlestickChart wrapper and SvgReplayViewer with interactive bars", () => {
+    const candleHtml = renderToString(
+      <I18nProvider locale="en">
+        <CandlestickChart
+          id="test-xau"
+          title="XAUUSD M15"
+          data={[
+            { t: "10:00", open: 2640, high: 2645, low: 2638, close: 2643, isUp: true },
+            { t: "10:15", open: 2643, high: 2648, low: 2641, close: 2647, isUp: true },
+          ]}
+          levels={[{ price: 2642, label: "Pivot" }]}
+          bands={[{ top: 2644, bottom: 2641, label: "FVG" }]}
+          height={260}
+        />
+      </I18nProvider>,
+    );
+
+    expect(candleHtml).toContain('data-slot="candlestick-chart"');
+    expect(candleHtml).toContain('data-slot="candlestick-chart-plot"');
+    expect(candleHtml).toContain("height:260px");
+    expect(candleHtml).toContain("XAUUSD M15");
+
+    const replayHtml = renderToString(
+      <SvgReplayViewer
+        title="XAUUSD M30 Review"
+        svgContent={null}
+        bars={[
+          { timestamp: 1700000000000, open: 2640, high: 2645, low: 2638, close: 2643 },
+          { timestamp: 1700001800000, open: 2643, high: 2648, low: 2641, close: 2647 },
+        ]}
+        levels={{
+          type: "BUY",
+          openPrice: 2641,
+          sl: 2636,
+          tp: 2652,
+          currentPrice: 2647,
+          isClosed: true,
+        }}
+        loading={false}
+        ticket={12345}
+        symbol="XAUUSD"
+      />,
+    );
+
+    expect(replayHtml).toContain('data-slot="candlestick-chart"');
+    expect(replayHtml).toContain("XAUUSD M30 Review");
   });
 });
