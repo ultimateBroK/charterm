@@ -899,6 +899,10 @@ export function AuroraChart({
         if (glPipelineRef.current) {
           glPipelineRef.current.updateLastCandle(buffer.data, buffer.count - 1);
         }
+        if (hudControllerRef.current && hudControllerRef.current.getHoverData() !== null) {
+          const layout = buffer.getLayout();
+          hudControllerRef.current.refreshHoverData(layout.buffer, layout.count, layout.times);
+        }
         drawFrame();
         return;
       }
@@ -1312,6 +1316,14 @@ export function AuroraChart({
           const lastIdx = buffer.count - 1;
           if (glPipelineRef.current) {
             glPipelineRef.current.updateLastCandle(buffer.data, lastIdx);
+          }
+          if (hudControllerRef.current && hudControllerRef.current.getHoverData() !== null && viewportRef.current) {
+            const layout = buffer.getLayout();
+            hudControllerRef.current.refreshHoverData(
+              layout.buffer,
+              layout.count,
+              layout.times,
+            );
           }
           return true;
         },

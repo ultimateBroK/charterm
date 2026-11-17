@@ -765,5 +765,51 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(vp.dimensions.dpr).toBe(1.5);
       expect(vp.basePrice).toBe(100);
     });
+
+    it("HUDController.refreshHoverData updates live OHLC legend while cursor hovers over active candle", () => {
+      let lastHover: any = null;
+      const hud = new HUDController("main", false, 2, (h) => {
+        lastHover = h;
+      });
+      const viewport: ViewportState = {
+        logicalRange: { from: 0, to: 10 },
+        priceRange: { min: 3800, max: 3900 },
+        targetPriceRange: { min: 3800, max: 3900 },
+        dimensions: {
+          width: 800,
+          height: 500,
+          dpr: 1,
+          priceScaleWidth: 65,
+          timeScaleHeight: 26,
+          plotWidth: 735,
+          plotHeight: 474,
+        },
+        subPanes: [],
+      };
+      const buffer = new CandleDataBuffer(4);
+      buffer.setCandles([
+        { time: 1700000000, open: 3859.55, high: 3863.38, low: 3856.43, close: 3857.93 },
+        { time: 1700000300, open: 3857.93, high: 3858.50, low: 3857.90, close: 3858.18 },
+      ]);
+      const layout1 = buffer.getLayout();
+
+      // Hover over candle index 1 (x = 1/10 * 735 = 73.5)
+      hud.setPointerPosition(73.5, 200, viewport, layout1.buffer, layout1.count, layout1.times);
+      expect(lastHover?.close).toBe("3858.18");
+
+      // Live tick updates candle 1 without pointer moving
+      buffer.updateLastCandle({
+        time: 1700000300,
+        open: 3857.93,
+        high: 3860.45,
+        low: 3856.42,
+        close: 3858.95,
+      });
+      const layout2 = buffer.getLayout();
+      hud.refreshHoverData(layout2.buffer, layout2.count, layout2.times);
+      expect(lastHover?.close).toBe("3858.95");
+      expect(lastHover?.high).toBe("3860.45");
+      hud.destroy();
+    });
   });
 });

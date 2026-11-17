@@ -293,6 +293,18 @@ export class HUDController {
     ctx.restore();
   }
 
+  public refreshHoverData(
+    candleData: Float32Array,
+    candleCount: number,
+    times: Float64Array,
+  ): void {
+    if (this.hoverLogical == null || candleCount <= 0) return;
+    const nearestIdx = Math.round(this.hoverLogical);
+    if (nearestIdx < 0) return;
+    this.hoverData = this.buildHoverData(nearestIdx, candleData, candleCount, times);
+    this.onHoverChange?.(this.hoverData);
+  }
+
   public getHoverPrice(): number | null {
     return this.hoverPrice;
   }
