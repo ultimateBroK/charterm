@@ -22,7 +22,6 @@ import {
   ThreadListRoot,
 } from "@/components/assistant-ui/thread-list";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import {

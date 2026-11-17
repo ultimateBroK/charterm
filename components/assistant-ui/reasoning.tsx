@@ -163,7 +163,7 @@ function ReasoningFade({
 }
 
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 
 function ReasoningTrigger({
   active,
@@ -201,7 +201,7 @@ function ReasoningTrigger({
           {active ? "Thinking..." : "Thought Process"}
         </span>
         {active ? (
-          <Badge variant="running" className="text-[9px] px-1.5 py-0 h-4">
+          <Badge variant="info" size="sm" dot="pulse">
             Reasoning
           </Badge>
         ) : (

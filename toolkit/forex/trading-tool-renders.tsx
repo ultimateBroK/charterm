@@ -12,7 +12,7 @@ import {
   ClockIcon,
   ActivityIcon,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 import { cn } from "@/lib/utils";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 
@@ -102,8 +102,9 @@ export const RiskExposureRender = createToolRenderer<
             </div>
           </div>
           <Badge
-            variant={riskLevel === "HEALTHY" ? "success" : riskLevel === "WARNING" ? "warn" : "destructive"}
-            className="text-xs font-bold"
+            variant={riskLevel === "HEALTHY" ? "success" : riskLevel === "WARNING" ? "warning" : "destructive"}
+            dot
+            className="font-bold"
           >
             {riskLevel}
           </Badge>
@@ -742,7 +743,7 @@ export const EvaluatePlanRender = createToolRenderer<
                 <ActivityIcon className="size-3.5 text-primary" />
                 Cấu trúc Price Action ({res.timeframe?.toUpperCase() ?? "M15"})
               </div>
-              <Badge variant="outline" className="text-[10px] font-semibold capitalize">
+              <Badge variant="outline" size="sm" className="font-semibold capitalize">
                 {pa.structureBias}
               </Badge>
             </div>

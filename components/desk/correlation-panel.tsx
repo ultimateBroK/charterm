@@ -14,7 +14,7 @@ import {
 import { RangeMeter } from "@/components/panelui/range-meter";
 import { Progress } from "@/components/panelui/progress";
 import { Button } from "@/components/panelui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
 import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";

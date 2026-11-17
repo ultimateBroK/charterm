@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 
 export type InterpretPanelProps = {
   symbol: string;
@@ -193,7 +193,8 @@ export const InterpretPanel = memo(function InterpretPanel({
             <Badge
               key={idx}
               variant="outline"
-              className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-300"
+              size="sm"
+              className="border-amber-500/30 bg-amber-500/10 text-amber-300"
             >
               {poi}
             </Badge>

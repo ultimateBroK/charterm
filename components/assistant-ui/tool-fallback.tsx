@@ -130,7 +130,7 @@ function ToolFallbackDuration({
 }
 
 import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/ui/dot-matrix-loader";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 
 function getToolPattern(toolName: string): DotMatrixPatternId {
   const lower = toolName.toLowerCase();
@@ -215,18 +215,23 @@ function ToolFallbackTrigger({
           {toolName}
         </span>
         <Badge
+          size="sm"
           variant={
             isRunning
-              ? "running"
+              ? "info"
               : statusType === "complete"
               ? "success"
               : statusType === "requires-action"
-              ? "warn"
+              ? "warning"
               : isCancelled
-              ? "subtle"
+              ? "secondary"
               : "destructive"
           }
-          className="text-[10px] px-2 py-0"
+          dot={
+            isRunning
+              ? "pulse"
+              : statusType === "complete" || statusType === "requires-action"
+          }
         >
           {label}
         </Badge>

@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import {
   Tooltip,
@@ -80,9 +81,9 @@ function CopilotDrawerHeader({
           <span className="font-semibold text-xs sm:text-sm tracking-tight text-foreground truncate">
             AI Copilot
           </span>
-          <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+          <Badge variant="info" size="sm">
             {modelName}
-          </span>
+          </Badge>
         </div>
       </div>
 

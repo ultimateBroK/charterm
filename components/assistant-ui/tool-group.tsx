@@ -91,7 +91,7 @@ function ToolGroupRoot({
 }
 
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 
 function ToolGroupTrigger({
   count,
@@ -129,11 +129,11 @@ function ToolGroupTrigger({
           {label}
         </span>
         {active ? (
-          <Badge variant="running" className="text-[10px] px-2 py-0">
+          <Badge variant="info" size="sm" dot="pulse">
             Running
           </Badge>
         ) : (
-          <Badge variant="subtle" className="text-[10px] px-2 py-0">
+          <Badge variant="secondary" size="sm">
             Completed
           </Badge>
         )}

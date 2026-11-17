@@ -14,7 +14,7 @@ import {
   EyeOffIcon,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Label } from "@/components/ui/label";
@@ -240,7 +240,7 @@ export function SettingsSheet({
               <div className="glass-inset rounded-xl px-3.5 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{t.settings.dataSourceGate}</span>
-                  <Badge variant="secondary" className="text-[10px] py-0 px-1.5">active</Badge>
+                  <Badge variant="success" size="sm" dot>active</Badge>
                 </div>
                 <p className="mt-0.5 text-[11px] text-muted-foreground leading-tight">
                   {t.settings.dataSourceGateHint}
@@ -585,10 +585,10 @@ function ProviderSection({
           <span className="font-medium">{provider?.name ?? settings.provider}</span>
           <div className="flex items-center gap-1.5">
             {selectedModel?.reasoning && (
-              <Badge variant="subtle" className="text-[10px]">thinking</Badge>
+              <Badge variant="outline" size="sm">thinking</Badge>
             )}
             {selectedModel?.tools && (
-              <Badge variant="secondary" className="text-[10px]">tools</Badge>
+              <Badge variant="secondary" size="sm">tools</Badge>
             )}
           </div>
         </div>
@@ -672,7 +672,7 @@ function ApiKeySection({
           API Key
         </p>
         {storedKey && (
-          <Badge variant="outline" className="text-[10px] font-mono text-bull border-bull/30 bg-bull/10">
+          <Badge variant="success" size="sm" dot className="font-mono">
             {showKey ? storedKey.slice(0, 10) + "..." : "✓ Key Configured"}
           </Badge>
         )}

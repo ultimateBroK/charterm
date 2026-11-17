@@ -13,6 +13,7 @@ import {
   Wrench,
   Sparkles,
 } from "lucide-react";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Progress } from "@/components/panelui/progress";
 import { useI18n } from "@/lib/i18n";
@@ -152,27 +153,27 @@ function CollapsiblePlanStepItem({
     switch (step.status) {
       case "completed":
         return (
-          <span className="shrink-0 whitespace-nowrap rounded bg-bull/10 px-2 py-0.5 text-[10px] font-medium text-bull border border-bull/20">
+          <Badge variant="success" size="sm" dot>
             {locale === "vi" ? "Hoàn thành" : "Completed"}
-          </span>
+          </Badge>
         );
       case "in_progress":
         return (
-          <span className="shrink-0 whitespace-nowrap rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20 animate-pulse">
+          <Badge variant="info" size="sm" dot="pulse">
             {locale === "vi" ? "Đang xử lý..." : "Processing..."}
-          </span>
+          </Badge>
         );
       case "failed":
         return (
-          <span className="shrink-0 whitespace-nowrap rounded bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20">
+          <Badge variant="destructive" size="sm" dot>
             {locale === "vi" ? "Thất bại" : "Failed"}
-          </span>
+          </Badge>
         );
       default:
         return (
-          <span className="shrink-0 whitespace-nowrap rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <Badge variant="secondary" size="sm">
             {locale === "vi" ? "Chờ thực hiện" : "Pending"}
-          </span>
+          </Badge>
         );
     }
   };

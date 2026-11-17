@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckIcon, DownloadIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 
@@ -107,7 +107,8 @@ export function InstallAppSection() {
       {standalone ? (
         <Badge
           variant="secondary"
-          className="inline-flex items-center gap-1 text-[11px] shrink-0"
+          size="sm"
+          className="gap-1 shrink-0"
         >
           <CheckIcon className="size-3 text-bull" />
           {isVi ? "Đã cài" : "Installed"}

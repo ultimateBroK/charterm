@@ -17,6 +17,7 @@ import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { useI18n } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
 import { NumberFlow } from "@/components/ui/number-flow";
@@ -51,18 +52,21 @@ export function RiskGuardSummaryBar({
     switch (status) {
       case "safe":
         return {
-          pill: "bg-bull/15 text-bull border-bull/30",
+          variant: "success" as const,
+          pill: "",
           color: "success" as ProgressColor,
           label: isVi ? "An Toàn" : "Safe",
         };
       case "warning":
         return {
-          pill: "bg-warn/15 text-warn border-warn/30",
+          variant: "warning" as const,
+          pill: "",
           color: "warning" as ProgressColor,
           label: isVi ? "Cảnh Báo" : "Warning",
         };
       case "danger":
         return {
+          variant: "warning" as const,
           pill: "bg-orange-500/15 text-orange-500 border-orange-500/30",
           color: "warning" as ProgressColor,
           barClass: "bg-orange-500",
@@ -70,7 +74,8 @@ export function RiskGuardSummaryBar({
         };
       case "breached":
         return {
-          pill: "bg-bear/15 text-bear border-bear/30",
+          variant: "destructive" as const,
+          pill: "",
           color: "destructive" as ProgressColor,
           label: isVi ? "Vi Phạm" : "Breached",
         };
@@ -119,14 +124,14 @@ export function RiskGuardSummaryBar({
                 <span className="font-semibold text-xs sm:text-[13px] text-foreground tracking-tight">
                   {risk.config.presetName || `${risk.brandTheme.firmName} · Rules`}
                 </span>
-                <span
-                  className={cn(
-                    "px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border font-mono",
-                    overallStatus.pill
-                  )}
+                <Badge
+                  variant={overallStatus.variant}
+                  size="sm"
+                  dot={risk.overallStatus === "breached" ? "pulse" : true}
+                  className={cn("font-mono font-bold uppercase tracking-wider", overallStatus.pill)}
                 >
                   {overallStatus.label}
-                </span>
+                </Badge>
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 font-sans">
                 <span>{isVi ? "Điểm an toàn:" : "Safety score:"}</span>

@@ -55,6 +55,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
@@ -307,29 +308,30 @@ export function RiskGuardCard({
     switch (status) {
       case "safe":
         return {
-          bg: "bg-bull/15 text-bull border-bull/30",
-          dot: "bg-bull",
+          variant: "success" as const,
+          dot: true as const,
           label: isVi ? "AN TOÀN" : "SAFE",
           icon: ShieldCheckIcon,
         };
       case "warning":
         return {
-          bg: "bg-warn/15 text-warn border-warn/30",
-          dot: "bg-warn",
+          variant: "warning" as const,
+          dot: true as const,
           label: isVi ? "CẢNH BÁO" : "WARNING",
           icon: AlertTriangleIcon,
         };
       case "danger":
         return {
-          bg: "bg-bear/15 text-bear border-bear/30",
-          dot: "bg-bear",
+          variant: "destructive" as const,
+          dot: true as const,
           label: isVi ? "NGUY HIỂM" : "DANGER",
           icon: ShieldAlertIcon,
         };
       case "breached":
         return {
-          bg: "bg-bear/25 text-bear border-bear/50 font-black animate-pulse",
-          dot: "bg-bear",
+          variant: "destructive" as const,
+          dot: "pulse" as const,
+          className: "font-black",
           label: isVi ? "VI PHẠM" : "BREACHED",
           icon: XCircleIcon,
         };
@@ -408,42 +410,44 @@ export function RiskGuardCard({
               </h3>
 
               {/* Status Badge */}
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wider font-mono border",
-                  statusBadge.bg
-                )}
+              <Badge
+                variant={statusBadge.variant}
+                size="sm"
+                dot={statusBadge.dot}
+                className={cn("font-mono font-bold tracking-wider", statusBadge.className)}
               >
-                <span className={cn("size-1.5 rounded-full", statusBadge.dot)} />
-                <span>{statusBadge.label}</span>
-              </span>
+                {statusBadge.label}
+              </Badge>
 
               {/* Drawdown Type Badge */}
-              <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border border-border/40 bg-muted/40 text-foreground/90"
+              <Badge
+                variant="outline"
+                size="sm"
+                className="font-mono font-bold border-border/40 bg-muted/40 text-foreground/90"
                 title={isVi ? `Cơ chế drawdown: ${getModelDrawdownTypeName(risk.selectedModel, "vi")}` : `Drawdown rule: ${getModelDrawdownTypeName(risk.selectedModel, "en")}`}
               >
                 <span className="size-1.5 rounded-full" style={{ backgroundColor: effectiveAccentColor }} />
                 <span>{getModelDrawdownTypeName(risk.selectedModel, isVi ? "vi" : "en")}</span>
-              </span>
+              </Badge>
 
               {/* Auto-detected Pill Badge */}
               {risk.autoDetection.isAutoDetected && (
-                <div
-                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border border-border/40 bg-muted/40 text-muted-foreground"
+                <Badge
+                  variant="outline"
+                  size="sm"
+                  className="hidden sm:inline-flex font-mono font-semibold border-border/40 bg-muted/40 text-muted-foreground"
                   title={isVi ? `Khớp tự động từ thông tin tài khoản MT5 (${risk.autoDetection.detectedFrom})` : `Auto-detected from MT5 account (${risk.autoDetection.detectedFrom})`}
                 >
                   <ZapIcon className="size-2.5 text-warn animate-pulse" />
                   <span>Auto-detect</span>
-                </div>
+                </Badge>
               )}
 
               {/* SQLite DB Status Indicator */}
               {dbStatus === "saving" && (
-                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border border-border/40 bg-muted/40 text-muted-foreground">
-                  <span className="size-1.5 rounded-full bg-warn animate-ping" />
-                  <span>{isVi ? "Đang lưu DB..." : "Saving DB..."}</span>
-                </div>
+                <Badge variant="warning" size="sm" dot="pulse" className="font-mono">
+                  {isVi ? "Đang lưu DB..." : "Saving DB..."}
+                </Badge>
               )}
               {dbStatus === "saved" && (
                 <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border border-bull/30 bg-bull/10 text-bull">
