@@ -1,0 +1,484 @@
+"use client";
+
+import { useEffect, useState, useCallback, useMemo } from "react";
+import {
+  CompassIcon,
+  RefreshCwIcon,
+  CheckCircle2Icon,
+  AlertTriangleIcon,
+  LayersIcon,
+  ClockIcon,
+  CrosshairIcon,
+} from "lucide-react";
+import type {
+  StrategyFingerprintReport,
+  StrategyArchetypeId,
+  DimensionBucket,
+} from "@/lib/desk/strategy-fingerprint";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
+
+type StrategyFingerprintCardProps = {
+  historyCount?: number;
+  className?: string;
+};
+
+function formatMoney(v: number): string {
+  const sign = v > 0 ? "+" : v < 0 ? "-" : "";
+  return `${sign}$${Math.abs(v).toFixed(2)}`;
+}
+
+function formatUtcShort(ms: number): string {
+  if (!ms) return "-";
+  const d = new Date(ms);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  return `${mm}-${dd} ${hh}:${mi}`;
+}
+
+function DimensionList({
+  title,
+  buckets,
+  isVi,
+}: {
+  title: string;
+  buckets: DimensionBucket[];
+  isVi: boolean;
+}) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-card/30 p-3 flex flex-col gap-2">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {buckets.map((b) => (
+          <div
+            key={b.key}
+            className="flex items-center justify-between gap-2 text-xs py-1 border-b border-border/30 last:border-b-0"
+          >
+            <div className="min-w-0 truncate text-foreground/90">
+              {isVi ? b.labelVi : b.labelEn}
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0 font-mono text-[11px] tabular-nums">
+              <span className="text-muted-foreground">{b.trades}T</span>
+              <span className="text-muted-foreground">{b.winRate}%</span>
+              <span
+                className={cn(
+                  "font-semibold min-w-[68px] text-right",
+                  b.netPnl > 0 ? "text-bull" : b.netPnl < 0 ? "text-bear" : "text-muted-foreground",
+                )}
+              >
+                {formatMoney(b.netPnl)}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function StrategyFingerprintCard({
+  historyCount = 0,
+  className,
+}: StrategyFingerprintCardProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+
+  const [report, setReport] = useState<StrategyFingerprintReport | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [archFilter, setArchFilter] = useState<StrategyArchetypeId | "all">("all");
+
+  const loadFingerprint = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/mt5/strategy-fingerprint");
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.report) {
+        throw new Error(json.error || "Failed to analyze strategy fingerprint");
+      }
+      setReport(json.report as StrategyFingerprintReport);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFingerprint();
+  }, [loadFingerprint, historyCount]);
+
+  const filteredTrades = useMemo(() => {
+    if (!report) return [];
+    const list =
+      archFilter === "all"
+        ? report.trades
+        : report.trades.filter((t) => t.archetype === archFilter);
+    return [...list].sort((a, b) => b.openTimeUtcMs - a.openTimeUtcMs);
+  }, [report, archFilter]);
+
+  if (loading && !report) {
+    return (
+      <div className={cn("rounded-xl border border-border/60 bg-card/30 p-6 text-xs text-muted-foreground animate-pulse", className)}>
+        {isVi
+          ? "Đang giải mã chiến thuật từ lịch sử lệnh MT5 & nến đa khung..."
+          : "Reverse-engineering strategy fingerprint from MT5 history & multi-TF candles..."}
+      </div>
+    );
+  }
+
+  if (error && !report) {
+    return (
+      <div className={cn("rounded-xl border border-bear/40 bg-bear/10 p-4 text-xs text-bear flex items-center justify-between gap-3", className)}>
+        <span>{error}</span>
+        <Button variant="outline" size="sm" onClick={() => void loadFingerprint()} className="h-7 text-xs">
+          {isVi ? "Thử lại" : "Retry"}
+        </Button>
+      </div>
+    );
+  }
+
+  if (!report || report.totalTrades === 0) {
+    return (
+      <div className={cn("rounded-xl border border-border/60 bg-card/30 p-6 text-xs text-muted-foreground", className)}>
+        {isVi
+          ? "Chưa có lịch sử lệnh MT5 để nhận diện chiến thuật."
+          : "No MT5 trade history available to fingerprint."}
+      </div>
+    );
+  }
+
+  const { dominantStrategy, sizingDna, clusters, dimensions, openPositions } = report;
+  const strengths = isVi ? report.strengthsVi : report.strengthsEn;
+  const leaks = isVi ? report.leaksVi : report.leaksEn;
+
+  return (
+    <div className={cn("flex flex-col gap-3 min-w-0", className)}>
+      {/* 1. Primary Strategy Identity Banner */}
+      <div className="rounded-xl border border-primary/35 bg-primary/[0.04] p-3.5 flex flex-col gap-2">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="mt-0.5 size-7 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
+              <CompassIcon className="size-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center flex-wrap gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold">
+                  {isVi ? "Chiến thuật nhận diện" : "Detected Strategy"}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[10px] font-semibold">
+                  {dominantStrategy.styleCode}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono text-[10px]">
+                  {isVi ? "Độ khớp" : "Confidence"} {dominantStrategy.confidence}% · UTC+{report.brokerOffsetHours}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono text-[10px]">
+                  {report.candlesMatchedCount}/{report.totalTrades} {isVi ? "khớp nến" : "bars matched"}
+                </span>
+              </div>
+              <h3 className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+                {isVi ? dominantStrategy.titleVi : dominantStrategy.titleEn}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                {isVi ? dominantStrategy.subtitleVi : dominantStrategy.subtitleEn}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void loadFingerprint()}
+            disabled={loading}
+            className="h-7 w-7 p-0 shrink-0"
+            title={isVi ? "Phân tích lại" : "Re-analyze"}
+          >
+            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+          </Button>
+        </div>
+
+        {/* Sizing & Risk DNA Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-border/40">
+          <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
+            <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Cặp chính" : "Focus"}</div>
+            <div className="text-xs font-mono font-bold text-foreground">
+              {sizingDna.dominantSymbol} ({sizingDna.singleSymbolPct}%)
+            </div>
+          </div>
+          <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
+            <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Lot chuẩn" : "Base Lot"}</div>
+            <div className="text-xs font-mono font-bold text-foreground">
+              {sizingDna.dominantLot}L ({sizingDna.fixedLotPct}%)
+            </div>
+          </div>
+          <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
+            <div className="text-[10px] text-muted-foreground uppercase">SL / TP / R:R</div>
+            <div className="text-xs font-mono font-bold text-foreground">
+              ${sizingDna.medianSlDistance} / ${sizingDna.medianTpDistance} (1:{sizingDna.medianPlannedRR})
+            </div>
+          </div>
+          <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
+            <div className="text-[10px] text-muted-foreground uppercase">Win Rate / PF</div>
+            <div className="text-xs font-mono font-bold text-foreground">
+              {report.winRate}% · PF {report.profitFactor}
+            </div>
+          </div>
+          <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
+            <div className="text-[10px] text-muted-foreground uppercase">Net PnL</div>
+            <div className={cn("text-xs font-mono font-bold", report.netPnl >= 0 ? "text-bull" : "text-bear")}>
+              {formatMoney(report.netPnl)}
+            </div>
+          </div>
+          <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
+            <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Lỗ từng +1R" : "Hit +1R -> Loss"}</div>
+            <div className="text-xs font-mono font-bold text-amber-400">
+              {sizingDna.losersReachedOneRCount} {isVi ? "lệnh" : "trades"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Setup Archetype Clusters */}
+      <div className="rounded-xl border border-border/60 bg-card/30 p-3">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <LayersIcon className="size-3.5 text-primary" />
+            <span>{isVi ? "Phân bố Mẫu hình Chiến thuật trên Biểu đồ" : "Chart Setup Archetype Breakdown"}</span>
+          </div>
+          <span className="text-[11px] font-mono text-muted-foreground">
+            {report.totalTrades} {isVi ? "lệnh đã phân tích" : "trades analyzed"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+          {clusters.map((c) => (
+            <button
+              key={c.archetype}
+              type="button"
+              onClick={() => setArchFilter((prev) => (prev === c.archetype ? "all" : c.archetype))}
+              className={cn(
+                "text-left rounded-lg border p-2.5 transition-colors cursor-pointer",
+                archFilter === c.archetype
+                  ? "border-primary/60 bg-primary/10"
+                  : "border-border/50 bg-background/40 hover:bg-muted/30",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground truncate">
+                  {isVi ? c.labelVi : c.labelEn}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-muted/70 font-mono text-[10px] text-foreground shrink-0">
+                  {c.count} ({c.sharePct}%)
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-1.5 font-mono text-[11px] tabular-nums">
+                <span className="text-muted-foreground">
+                  WR {c.winRate}% · PF {c.profitFactor}
+                </span>
+                <span className={cn("font-bold", c.netPnl >= 0 ? "text-bull" : "text-bear")}>
+                  {formatMoney(c.netPnl)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-1 font-mono text-[10px] text-muted-foreground">
+                <span>MAE ${c.avgMae} · MFE ${c.avgMfe}</span>
+                <span>{c.avgDurationMin}m avg</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Multi-Dimensional Edge Matrix */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <DimensionList
+          title={isVi ? "Theo Cấu trúc H1" : "H1 Structure Alignment"}
+          buckets={dimensions.byH1Alignment}
+          isVi={isVi}
+        />
+        <DimensionList
+          title={isVi ? "Theo Phiên / Killzone" : "By ICT Killzone"}
+          buckets={dimensions.byKillzone}
+          isVi={isVi}
+        />
+        <DimensionList
+          title={isVi ? "Theo Cách Thoát Lệnh" : "By Exit Geometry"}
+          buckets={dimensions.byExitReason}
+          isVi={isVi}
+        />
+        <DimensionList
+          title={isVi ? "Chiều & Re-entry" : "Direction & Re-entry"}
+          buckets={[...dimensions.byDirection, ...dimensions.byEntryType]}
+          isVi={isVi}
+        />
+      </div>
+
+      {/* 4. Strengths & Leaks */}
+      {(strengths.length > 0 || leaks.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+          <div className="rounded-lg border border-bull/30 bg-bull/[0.04] p-3 flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-bull">
+              <CheckCircle2Icon className="size-3.5" />
+              <span>{isVi ? "Lợi thế cốt lõi (Edge)" : "Core Strategy Edges"}</span>
+            </div>
+            {strengths.map((s, i) => (
+              <p key={i} className="text-xs text-foreground/85 leading-relaxed">
+                • {s}
+              </p>
+            ))}
+          </div>
+
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+              <AlertTriangleIcon className="size-3.5" />
+              <span>{isVi ? "Điểm rò rỉ lợi nhuận (Leaks)" : "Detected Profit Leaks"}</span>
+            </div>
+            {leaks.length > 0 ? (
+              leaks.map((l, i) => (
+                <p key={i} className="text-xs text-foreground/85 leading-relaxed">
+                  • {l}
+                </p>
+              ))
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {isVi ? "Chưa phát hiện rò rỉ nghiêm trọng." : "No major leaks detected."}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 5. Open Position Context (if any) */}
+      {openPositions.length > 0 && (
+        <div className="rounded-xl border border-border/60 bg-card/30 p-3 flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <CrosshairIcon className="size-3.5 text-primary" />
+            <span>{isVi ? "Vị thế đang mở trên biểu đồ" : "Live Open Position Context"}</span>
+          </div>
+          {openPositions.map((p) => (
+            <div
+              key={p.ticket}
+              className="rounded-lg border border-border/50 bg-background/40 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+            >
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2 font-mono">
+                  <span className={cn("font-bold", p.type === "BUY" ? "text-bull" : "text-bear")}>
+                    {p.type} {p.symbol} {p.volume}L
+                  </span>
+                  <span className="text-muted-foreground">#{p.ticket}</span>
+                  <span className="text-foreground">@{p.openPrice}</span>
+                  <span className="text-muted-foreground">
+                    SL {p.sl} (-${p.slDistance}) · TP {p.tp} (+${p.tpDistance}) · 1:{p.plannedRR}
+                  </span>
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  {isVi ? p.archetypeLabelVi : p.archetypeLabelEn} · Bias[H4:{p.h4Bias}, H1:{p.h1Bias}, M15:{p.m15Bias}] ·{" "}
+                  <span className={p.alignedH1 ? "text-bull" : "text-amber-400"}>
+                    {p.alignedH1 ? (isVi ? "Thuận H1" : "H1 Aligned") : (isVi ? "Ngược H1" : "Counter H1")}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {p.matchedZones.slice(0, 4).map((z) => (
+                  <span key={z} className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] text-muted-foreground">
+                    {z}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 6. Classified Trades Ledger */}
+      <div className="rounded-xl border border-border/60 bg-card/30 p-3 flex flex-col gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <ClockIcon className="size-3.5 text-primary" />
+            <span>
+              {isVi ? "Chi tiết phân loại từng lệnh trên biểu đồ" : "Per-Trade Chart Classification"} ({filteredTrades.length})
+            </span>
+          </div>
+          {archFilter !== "all" && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setArchFilter("all")}
+              className="h-6 px-2 text-[11px]"
+            >
+              {isVi ? "Xem tất cả" : "Show all"}
+            </Button>
+          )}
+        </div>
+
+        <div className="overflow-x-auto max-h-[380px] overflow-y-auto scrollbar-thin">
+          <table className="w-full text-left border-collapse text-[11px] font-mono">
+            <thead className="sticky top-0 bg-card z-10 border-b border-border/60 text-muted-foreground">
+              <tr>
+                <th className="py-1.5 pr-2">Ticket</th>
+                <th className="py-1.5 pr-2">{isVi ? "Giờ vào" : "Open"}</th>
+                <th className="py-1.5 pr-2">{isVi ? "Lệnh" : "Side"}</th>
+                <th className="py-1.5 pr-2">{isVi ? "Giá vào → ra" : "Entry → Exit"}</th>
+                <th className="py-1.5 pr-2">H1</th>
+                <th className="py-1.5 pr-2">MAE / MFE</th>
+                <th className="py-1.5 pr-2">{isVi ? "Chiến thuật" : "Setup"}</th>
+                <th className="py-1.5 pr-2">{isVi ? "Vùng Chart" : "Chart Zones"}</th>
+                <th className="py-1.5 text-right">Net</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/30">
+              {filteredTrades.map((t) => (
+                <tr key={t.ticket} className="hover:bg-muted/20">
+                  <td className="py-1.5 pr-2 text-muted-foreground">#{t.ticket}</td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground">
+                    {formatUtcShort(t.openTimeUtcMs)}
+                  </td>
+                  <td className={cn("py-1.5 pr-2 font-bold", t.type === "BUY" ? "text-bull" : "text-bear")}>
+                    {t.type}
+                  </td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap">
+                    {t.openPrice.toFixed(2)} → {t.closePrice.toFixed(2)}
+                  </td>
+                  <td className="py-1.5 pr-2">
+                    <span
+                      className={cn(
+                        "px-1 py-0.5 rounded text-[10px]",
+                        t.alignedH1 ? "bg-bull/15 text-bull" : "bg-amber-500/15 text-amber-400",
+                      )}
+                    >
+                      {t.alignedH1 ? "OK" : "CT"}
+                    </span>
+                  </td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground">
+                    -${t.mae.toFixed(1)} / +${t.mfe.toFixed(1)}
+                  </td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap">
+                    <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                      {t.archetypeShortTag}
+                    </span>
+                  </td>
+                  <td className="py-1.5 pr-2 max-w-[220px] truncate text-muted-foreground" title={t.matchedZones.join(", ")}>
+                    {t.matchedZones.slice(0, 3).join(", ") || "-"}
+                  </td>
+                  <td
+                    className={cn(
+                      "py-1.5 text-right font-bold whitespace-nowrap",
+                      t.netPnl > 0 ? "text-bull" : t.netPnl < 0 ? "text-bear" : "text-muted-foreground",
+                    )}
+                  >
+                    {formatMoney(t.netPnl)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

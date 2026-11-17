@@ -11,6 +11,7 @@ import {
   WifiOffIcon,
   ChevronDownIcon,
   CheckIcon,
+  CompassIcon,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
@@ -21,6 +22,7 @@ import { RiskGuardCard } from "@/components/mt5/risk-guard-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
+import { StrategyFingerprintCard } from "@/components/mt5/strategy-fingerprint-card";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
@@ -43,12 +45,13 @@ const LEGACY_MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
 const TG_STORAGE_KEY = "charterm:telegram-config";
 const LEGACY_TG_STORAGE_KEY = "chat-lab:telegram-config";
 
-type DashboardTab = "overview" | "positions" | "history" | "rules" | "calendar" | "integrations";
+type DashboardTab = "overview" | "positions" | "history" | "strategy" | "rules" | "calendar" | "integrations";
 
 function parseSubtab(searchParams: URLSearchParams): DashboardTab {
   const sub = searchParams.get("subtab") || searchParams.get("tab");
   if (sub === "positions") return "positions";
   if (sub === "history") return "history";
+  if (sub === "strategy") return "strategy";
   if (sub === "rules") return "rules";
   if (sub === "calendar") return "calendar";
   if (sub === "integrations") return "integrations";
@@ -217,6 +220,7 @@ export function Mt5Dashboard() {
       count: history.length,
       icon: HistoryIcon,
     },
+    { id: "strategy" as const, label: locale === "vi" ? "Chiến thuật" : "Strategy", icon: CompassIcon },
     { id: "rules" as const, label: locale === "vi" ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
   ];
 
@@ -360,6 +364,12 @@ export function Mt5Dashboard() {
       )}
 
       {activeTab === "history" && <HistoryTradesTable history={history} account={account} />}
+
+      {activeTab === "strategy" && (
+        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
+          <StrategyFingerprintCard historyCount={history.length} />
+        </div>
+      )}
 
       {/* Legacy ?subtab=calendar and ?subtab=integrations alias support */}
       {activeTab === "calendar" && (
