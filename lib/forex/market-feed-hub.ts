@@ -263,11 +263,19 @@ export class MarketFeedHub {
     this.startGateTradFiWsSource(symbol);
   }
 
-  private stopSource(symbol: string): void {
+  private stopSource(symbol: string, nextSourceType?: ActiveSourceType): void {
     const active = this.activeSources.get(symbol);
     if (active) {
       active.cleanup();
       this.activeSources.delete(symbol);
+      // Clear forming candle state when switching broker feeds (MT5 <-> Gate) so quotes never mix
+      if (nextSourceType) {
+        const prevFamily = active.type === "mt5" ? "mt5" : "gate";
+        const nextFamily = nextSourceType === "mt5" ? "mt5" : "gate";
+        if (prevFamily !== nextFamily) {
+          this.aggregator.clear(symbol);
+        }
+      }
     }
   }
 
@@ -275,7 +283,7 @@ export class MarketFeedHub {
    * MT5 Primary Poller: Adaptive 50ms-120ms micro-tick loop, 0 external calls, 0 rate limit.
    */
   private startMt5Source(symbol: string): void {
-    this.stopSource(symbol);
+    this.stopSource(symbol, "mt5");
 
     let isRunning = true;
     let timer: NodeJS.Timeout | null = null;
@@ -375,7 +383,7 @@ export class MarketFeedHub {
    * Gate TradFi WebSocket Source for FX, Metals, and Indices (~250ms push updates).
    */
   private startGateTradFiWsSource(symbol: string, isExplicit = false): void {
-    this.stopSource(symbol);
+    this.stopSource(symbol, "gate-tradfi-ws");
 
     const wsClient = getGateTradFiWsClient();
     let watchdogTimer: NodeJS.Timeout | null = null;
@@ -422,7 +430,7 @@ export class MarketFeedHub {
    * Paced by Token Bucket to ensure <= 2 req/s total across the server.
    */
   private startGateFallbackSource(symbol: string, isExplicit = false): void {
-    this.stopSource(symbol);
+    this.stopSource(symbol, "gate");
 
     let isRunning = true;
     let timer: NodeJS.Timeout | null = null;

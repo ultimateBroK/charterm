@@ -1,6 +1,6 @@
 import { getMarketFeedHub } from "@/lib/forex/market-feed-hub";
-import { normalizeTimeframe, type LiveCandle } from "@/lib/forex/candle-aggregator";
-import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+import { normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
+import { isCandleIntervalMarketClosed } from "@/lib/forex/market-schedule";
 import { toUnixMillis } from "@/lib/forex/candle";
 
 export const runtime = "nodejs";
@@ -55,12 +55,13 @@ export async function GET(req: Request) {
 
       // Subscribe to central MarketFeedHub fan-out
       // Subscribe to central MarketFeedHub fan-out with optional source preference
+      const stepMs = TIMEFRAME_MS[timeframe] ?? 60_000;
       unsub = hub.subscribe(
         symbol,
         timeframe,
         (candle: LiveCandle) => {
           const candleTimeMs = toUnixMillis(candle.time);
-          if (!isSymbolMarketClosed(symbol, candleTimeMs).isClosed) {
+          if (!isCandleIntervalMarketClosed(symbol, candleTimeMs, stepMs)) {
             safeEnqueue(`data: ${JSON.stringify(candle)}\n\n`);
           }
         },
