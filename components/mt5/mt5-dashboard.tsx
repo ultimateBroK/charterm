@@ -27,6 +27,7 @@ import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -228,22 +229,21 @@ export function Mt5Dashboard() {
     <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
       {/* Quiet hairline toolbar with unified Live/Interval pill */}
       <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border min-w-0 shrink-0">
-        <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ButtonGroup
+          aria-label={locale === "vi" ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
+          className="max-w-full flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {toolbarItems.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <Button
                 key={tab.id}
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={isActive}
                 onClick={() => handleSelectTab(tab.id)}
-                className={cn(
-                  "h-7 gap-1.5 px-2.5 rounded-lg text-xs font-medium select-none shrink-0",
-                  isActive
-                    ? "bg-primary/12 text-primary border-primary/35 font-semibold hover:not-disabled:bg-primary/18 hover:not-disabled:text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/35 shadow-none"
-                )}
+                className="h-7 gap-1.5 px-2.5 text-xs font-medium select-none shrink-0"
               >
                 <Icon className="size-3.5 shrink-0" />
                 <span>{tab.label}</span>
@@ -255,7 +255,7 @@ export function Mt5Dashboard() {
                         ? "bg-primary/20 text-primary font-semibold"
                         : tab.isLive
                         ? "bg-bull/20 text-bull font-semibold"
-                        : "bg-muted/60 text-muted-foreground"
+                        : "bg-background/60 text-muted-foreground"
                     )}
                   >
                     {tab.count}
@@ -264,21 +264,21 @@ export function Mt5Dashboard() {
               </Button>
             );
           })}
-        </div>
+        </ButtonGroup>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                size="sm"
+                size="xs"
                 className={cn(
-                  "h-7 px-2.5 text-[11px] font-mono gap-1.5 rounded-lg cursor-pointer",
+                  "text-[11px] font-mono gap-1.5",
                   isLiveConnected
-                    ? "border-bull/30 bg-bull/10 text-bull hover:bg-bull/15"
+                    ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
                     : source === "disconnected"
-                    ? "border-bear/30 bg-bear/10 text-bear hover:bg-bear/15"
-                    : "border-border bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                    ? "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:text-bear"
+                    : "text-muted-foreground"
                 )}
                 title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
               >
@@ -325,10 +325,10 @@ export function Mt5Dashboard() {
 
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-xs"
             onClick={handleRefresh}
             disabled={loading}
-            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/40 rounded-lg cursor-pointer"
+            className="text-muted-foreground"
             title={t.common.refresh}
           >
             <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />

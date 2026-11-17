@@ -19,6 +19,7 @@ import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { formatCurrency } from "@/lib/mt5/format";
 import { TradingRadarCards } from "../trading-radar-cards";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 
 const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
@@ -268,24 +269,20 @@ export function DetailedAnalyticsSection({
               <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                 Long / Short Trades
               </h4>
-              <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/80">
+              <ButtonGroup aria-label="Direction filter">
                 {(["All", "Long", "Short"] as const).map((dir) => (
                   <Button
                     key={dir}
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={directionFilter === dir}
                     onClick={() => setDirectionFilter(dir)}
-                    className={cn(
-                      "h-auto px-2.5 py-0.5 rounded-md text-[11px] font-semibold",
-                      directionFilter === dir
-                        ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                        : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-                    )}
+                    className="h-6 px-2.5 text-[11px] font-semibold"
                   >
                     {dir}
                   </Button>
                 ))}
-              </div>
+              </ButtonGroup>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">

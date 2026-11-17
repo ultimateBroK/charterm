@@ -56,6 +56,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
 
 function riskStatusToProgressColor(status: RiskStatusLevel): ProgressColor {
@@ -466,7 +467,7 @@ export function RiskGuardCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 px-2.5 text-xs font-semibold gap-1.5 border border-border/40 hover:border-border/70 bg-card/60 text-foreground rounded-lg cursor-pointer transition-all shadow-2xs backdrop-blur-md"
+                className="px-2.5 text-xs font-semibold gap-1.5"
               >
                 <SparklesIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
                 <span className="font-bold">{theme.shortName}</span>
@@ -564,32 +565,18 @@ export function RiskGuardCard({
           </DropdownMenu>
 
           {/* Phase Quick Toggle (P1 | P2 | P3? | Funded) */}
-          <div className="flex items-center p-0.5 rounded-lg bg-muted/40 border border-border/40 shadow-inner">
+          <ButtonGroup aria-label={isVi ? "Giai đoạn tài khoản" : "Account phase"}>
             {(["phase1", "phase2", ...(risk.selectedModel?.totalSteps === 3 ? (["phase3"] as RiskPhaseId[]) : []), "funded"] as RiskPhaseId[]).map((phaseId) => {
               const isActive = config.phase === phaseId;
               const label = phaseId === "phase1" ? "P1" : phaseId === "phase2" ? "P2" : phaseId === "phase3" ? "P3" : "Funded";
               return (
                 <Button
                   key={phaseId}
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isActive}
                   onClick={() => handleSelectPhase(phaseId)}
-                  className={cn(
-                    "h-auto px-2.5 py-1 rounded-md text-[11px] font-mono font-bold",
-                    isActive
-                      ? "shadow-2xs font-black"
-                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
-                  )}
-                  style={
-                    isActive
-                      ? {
-                          backgroundColor: isDark ? `${theme.accentColor}25` : `${effectiveAccentColor}18`,
-                          borderColor: isDark ? `${theme.accentColor}60` : `${effectiveAccentColor}45`,
-                          color: isDark ? "#ffffff" : effectiveAccentColor,
-                          boxShadow: isDark ? `0 0 10px -2px ${theme.glowColor}` : undefined,
-                        }
-                      : undefined
-                  }
+                  className="h-6 px-2.5 text-[11px] font-mono font-bold"
                   title={
                     phaseId === "phase1"
                       ? (isVi ? "Phase 1 (Đánh giá)" : "Phase 1 (Evaluation)")
@@ -604,7 +591,7 @@ export function RiskGuardCard({
                 </Button>
               );
             })}
-          </div>
+          </ButtonGroup>
 
           {/* Settings Popover */}
           <Popover open={isConfigOpen} onOpenChange={setIsConfigOpen}>
@@ -612,7 +599,7 @@ export function RiskGuardCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 px-2.5 text-xs font-semibold gap-1.5 border border-border/40 hover:border-border/70 bg-card/60 text-foreground rounded-lg cursor-pointer transition-all shadow-2xs backdrop-blur-md"
+                className="px-2.5 text-xs font-semibold gap-1.5"
                 title={isVi ? "Cấu hình chi tiết thông số quỹ" : "Custom parameters"}
               >
                 <SlidersHorizontalIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
@@ -626,11 +613,11 @@ export function RiskGuardCard({
                 </span>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="xs"
                   onClick={() => setTempConfig(DEFAULT_RISK_GUARD_CONFIG)}
-                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
+                  className="h-6 px-2 text-[11px] text-muted-foreground"
                 >
-                  <RotateCcwIcon className="size-3 mr-1" />
+                  <RotateCcwIcon className="size-3" />
                   Reset
                 </Button>
               </div>
@@ -797,16 +784,16 @@ export function RiskGuardCard({
               <div className="pt-2 flex justify-end gap-2 border-t border-border/80 dark:border-white/10">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="xs"
                   onClick={() => setIsConfigOpen(false)}
-                  className="h-7 text-xs text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
+                  className="text-muted-foreground"
                 >
                   {isVi ? "Hủy" : "Cancel"}
                 </Button>
                 <Button
-                  size="sm"
+                  size="xs"
                   onClick={() => handleSaveConfig(tempConfig)}
-                  className="h-7 text-xs font-semibold bg-primary text-primary-foreground dark:bg-white dark:text-black hover:opacity-90"
+                  className="font-semibold"
                 >
                   {isVi ? "Lưu cài đặt" : "Save"}
                 </Button>
@@ -904,39 +891,28 @@ export function RiskGuardCard({
       {/* 2. Product-specific config bar */}
       <div className="relative z-10 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2.5">
         {/* Product selector buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-muted/40 border border-border/80 shadow-inner">
+        <ButtonGroup
+          aria-label={isVi ? "Nhóm sản phẩm giao dịch" : "Asset class"}
+          className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {assetsList.map((asset) => {
             const Icon = asset.icon;
             const isSelected = (config.activeAssetClass || "forex") === asset.id;
             return (
               <Button
                 key={asset.id}
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={isSelected}
                 onClick={() => handleSelectAssetClass(asset.id)}
-                className={cn(
-                  "h-auto gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold select-none",
-                  isSelected
-                    ? "shadow-2xs font-bold"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
-                )}
-                style={
-                  isSelected
-                    ? {
-                        backgroundColor: isDark ? `${theme.accentColor}22` : `${effectiveAccentColor}18`,
-                        borderColor: isDark ? `${theme.accentColor}60` : `${effectiveAccentColor}45`,
-                        boxShadow: isDark ? `0 0 10px -2px ${theme.glowColor}` : undefined,
-                        color: isDark ? "#ffffff" : effectiveAccentColor,
-                      }
-                    : undefined
-                }
+                className="h-7 gap-1.5 px-2.5 text-xs font-semibold select-none shrink-0"
               >
                 <Icon className="size-3.5" style={{ color: isSelected ? (isDark ? theme.accentColor : effectiveAccentColor) : "currentColor" }} />
                 <span>{isVi ? asset.labelVi.split("(")[0].trim() : asset.labelEn}</span>
               </Button>
             );
           })}
-        </div>
+        </ButtonGroup>
 
         {/* Product-specific rule snippet */}
         <div
@@ -1212,8 +1188,8 @@ export function RiskGuardCard({
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      size="icon-sm"
-                      className="size-auto p-1 rounded-md text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 border-border/40 bg-card/60"
+                      size="icon-xs"
+                      className="size-6 text-muted-foreground"
                       title={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
                     >
                       <PencilIcon className="size-3" />
@@ -1294,12 +1270,12 @@ export function RiskGuardCard({
                     <div className="pt-2 flex items-center justify-between gap-2 border-t border-border/40">
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="xs"
                         onClick={handleResetCustomTarget}
-                        className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                        className="px-2 text-[11px] text-muted-foreground"
                         title={isVi ? "Xóa tùy chỉnh, quay về chuẩn quỹ" : "Reset to firm preset"}
                       >
-                        <RotateCcwIcon className="size-3 mr-1" />
+                        <RotateCcwIcon className="size-3" />
                         {isVi ? "Mặc định quỹ" : "Reset"}
                       </Button>
 

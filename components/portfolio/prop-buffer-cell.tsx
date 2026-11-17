@@ -205,11 +205,10 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
           </span>
           {onOpenRules && (
             <Button
-              type="button"
               variant="ghost"
-              size="sm"
+              size="xs"
               onClick={onOpenRules}
-              className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground hover:text-primary gap-1 shrink-0"
+              className="h-6 px-1.5 text-[11px] text-muted-foreground hover:not-disabled:text-primary gap-1"
               title={isVi ? "Xem chi tiết luật quỹ" : "View prop firm rules"}
             >
               <ShieldCheckIcon className="size-3" />

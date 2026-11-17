@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { NumberFlow } from "@/components/ui/number-flow";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
@@ -296,34 +297,26 @@ export function AccountGrowthChart({
             </span>
           </div>
 
-          <div className="flex items-center bg-muted/40 p-0.5 rounded-lg border border-border/70 text-[11px] font-medium shrink-0">
+          <ButtonGroup aria-label={isVi ? "Chế độ biểu đồ" : "Chart mode"} className="shrink-0">
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={mode === "pnl"}
               onClick={() => setMode("pnl")}
-              className={cn(
-                "h-6 px-2.5 py-0 rounded-md text-[11px]",
-                mode === "pnl"
-                  ? "bg-card text-foreground shadow-2xs font-semibold border-border/70 hover:not-disabled:bg-card"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none",
-              )}
+              className="h-6 px-2.5 text-[11px] font-medium"
             >
               PnL
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={mode === "equity"}
               onClick={() => setMode("equity")}
-              className={cn(
-                "h-6 px-2.5 py-0 rounded-md text-[11px]",
-                mode === "equity"
-                  ? "bg-card text-foreground shadow-2xs font-semibold border-border/70 hover:not-disabled:bg-card"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none",
-              )}
+              className="h-6 px-2.5 text-[11px] font-medium"
             >
               Equity
             </Button>
-          </div>
+          </ButtonGroup>
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col gap-2.5 p-2.5">
@@ -465,34 +458,26 @@ export function AccountGrowthChart({
         {/* Controls */}
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           {/* Mode Switcher */}
-          <div className="flex items-center bg-muted/30 p-1 rounded-xl border border-border/80 text-xs font-medium">
+          <ButtonGroup aria-label={isVi ? "Chế độ biểu đồ" : "Chart mode"}>
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={mode === "pnl"}
               onClick={() => setMode("pnl")}
-              className={cn(
-                "h-auto px-3 py-1 rounded-lg",
-                mode === "pnl"
-                  ? "bg-card text-foreground shadow-xs font-bold border-border/50 hover:not-disabled:bg-card"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-              )}
+              className="h-7 px-3 text-xs font-medium"
             >
               {isVi ? "Lợi Nhuận ($)" : "PnL ($)"}
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={mode === "equity"}
               onClick={() => setMode("equity")}
-              className={cn(
-                "h-auto px-3 py-1 rounded-lg",
-                mode === "equity"
-                  ? "bg-card text-foreground shadow-xs font-bold border-border/50 hover:not-disabled:bg-card"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-              )}
+              className="h-7 px-3 text-xs font-medium"
             >
               {isVi ? "Tài Sản (Equity)" : "Equity ($)"}
             </Button>
-          </div>
+          </ButtonGroup>
 
           <Button
             variant="outline"

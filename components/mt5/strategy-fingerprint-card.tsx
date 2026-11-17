@@ -257,19 +257,20 @@ export function StrategyFingerprintCard({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
-          {clusters.map((c) => (
-            <button
+          {clusters.map((c) => {
+            const isSelected = archFilter === c.archetype;
+            return (
+            <Button
               key={c.archetype}
-              type="button"
+              variant={isSelected ? "secondary" : "outline"}
+              fullWidth
               onClick={() => setArchFilter((prev) => (prev === c.archetype ? "all" : c.archetype))}
               className={cn(
-                "text-left rounded-lg border p-2.5 transition-colors cursor-pointer",
-                archFilter === c.archetype
-                  ? "border-primary/60 bg-primary/10"
-                  : "border-border/50 bg-background/40 hover:bg-muted/30",
+                "h-auto flex-col items-stretch justify-start gap-1 p-2.5 text-left whitespace-normal",
+                isSelected && "border border-primary/60 bg-primary/10 hover:not-disabled:bg-primary/15"
               )}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 w-full">
                 <span className="text-xs font-semibold text-foreground truncate">
                   {isVi ? c.labelVi : c.labelEn}
                 </span>
@@ -277,7 +278,7 @@ export function StrategyFingerprintCard({
                   {c.count} ({c.sharePct}%)
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 mt-1.5 font-mono text-[11px] tabular-nums">
+              <div className="flex items-center justify-between gap-2 w-full mt-0.5 font-mono text-[11px] tabular-nums">
                 <span className="text-muted-foreground">
                   WR {c.winRate}% · PF {c.profitFactor}
                 </span>
@@ -285,12 +286,13 @@ export function StrategyFingerprintCard({
                   {formatMoney(c.netPnl)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 mt-1 font-mono text-[10px] text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 w-full font-mono text-[10px] text-muted-foreground">
                 <span>MAE ${c.avgMae} · MFE ${c.avgMfe}</span>
                 <span>{c.avgDurationMin}m avg</span>
               </div>
-            </button>
-          ))}
+            </Button>
+            );
+          })}
         </div>
       </div>
 

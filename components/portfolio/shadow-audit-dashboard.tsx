@@ -20,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   Scale,
   RefreshCw,
@@ -542,92 +543,76 @@ export function ShadowAuditDashboard({
       {/* ── Compact Quiet Toolbar ── */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/45">
         <div className="flex flex-wrap items-center gap-1.5">
+          <ButtonGroup aria-label={isVi ? "Bộ lọc nguồn và vi phạm" : "Source and violation filters"} className="flex-wrap max-w-full">
           {/* Source toggle */}
-          <div className="inline-flex items-center rounded-lg border border-border/50 bg-muted/30 p-0.5 text-[11px] font-medium">
+          <ButtonGroup aria-label={isVi ? "Nguồn dữ liệu" : "Data source"}>
             <Button
               type="button"
-              variant={!isDemo ? "outline" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={!isDemo}
               onClick={() => {
                 setHasExplicitSourceChoice(true);
                 setSourceMode("live");
               }}
-              className={cn(
-                "h-auto px-2.5 py-1 rounded-md",
-                !isDemo
-                  ? "bg-primary/15 text-primary border-primary/30 font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-7 px-2.5 text-[11px] font-medium"
             >
               {isVi ? "MT5 thực tế" : "Live MT5"}
             </Button>
             <Button
               type="button"
-              variant={isDemo ? "outline" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={isDemo}
               onClick={() => {
                 setHasExplicitSourceChoice(true);
                 setSourceMode("demo");
               }}
-              className={cn(
-                "h-auto px-2.5 py-1 rounded-md gap-1",
-                isDemo
-                  ? "bg-warn/15 text-warn border-warn/30 font-semibold hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                  : "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-7 px-2.5 text-[11px] font-medium gap-1"
             >
-              <FlaskConical className="h-3 w-3" />
+              <FlaskConical className={cn("h-3 w-3", isDemo && "text-warn")} />
               <span>{isVi ? "Mẫu đối soát" : "Sample"}</span>
             </Button>
-          </div>
+          </ButtonGroup>
 
           {/* Violation filters */}
-          <div className="inline-flex items-center rounded-lg border border-border/50 bg-muted/30 p-0.5 text-[11px] font-medium">
+          <ButtonGroup aria-label={isVi ? "Lọc kỷ luật" : "Discipline filter"}>
             <Button
               type="button"
-              variant={violationFilter === "all" ? "secondary" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={violationFilter === "all"}
               onClick={() => setViolationFilter("all")}
-              className={cn(
-                "h-auto px-2.5 py-1 rounded-md",
-                violationFilter === "all"
-                  ? "bg-background text-foreground shadow-xs font-semibold hover:not-disabled:bg-background"
-                  : "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-7 px-2.5 text-[11px] font-medium"
             >
               {isVi ? `Tất cả (${report.summary.totalTrades})` : `All (${report.summary.totalTrades})`}
             </Button>
             <Button
               type="button"
-              variant={violationFilter === "violations-only" ? "secondary" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={violationFilter === "violations-only"}
               onClick={() => setViolationFilter("violations-only")}
-              className={cn(
-                "h-auto px-2.5 py-1 rounded-md",
-                violationFilter === "violations-only"
-                  ? "bg-bear/15 text-bear font-semibold hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
-                  : "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-7 px-2.5 text-[11px] font-medium"
             >
+              <span className="size-1.5 rounded-full bg-bear shrink-0" />
               {isVi
                 ? `Lệch kỷ luật (${report.summary.violationCount})`
                 : `Violations (${report.summary.violationCount})`}
             </Button>
             <Button
               type="button"
-              variant={violationFilter === "disciplined-only" ? "secondary" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={violationFilter === "disciplined-only"}
               onClick={() => setViolationFilter("disciplined-only")}
-              className={cn(
-                "h-auto px-2.5 py-1 rounded-md",
-                violationFilter === "disciplined-only"
-                  ? "bg-bull/15 text-bull font-semibold hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
-                  : "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-7 px-2.5 text-[11px] font-medium"
             >
+              <span className="size-1.5 rounded-full bg-bull shrink-0" />
               {isVi ? "Đúng chuẩn" : "Clean"}
             </Button>
-          </div>
+          </ButtonGroup>
+        </ButtonGroup>
 
           {activeFilterMeta && (
             <Button
@@ -645,12 +630,11 @@ export function ShadowAuditDashboard({
         <div className="flex items-center gap-1.5 flex-wrap">
           {unverifiedEarlyExitTrades.length > 0 && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleVerifyEarlyExits}
               disabled={verifyingCandles}
-              className="h-7 gap-1 px-2.5 rounded-lg border-bull/35 bg-bull/10 text-bull text-[11px] font-medium hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+              className="gap-1 border-bull/35 bg-bull/10 text-bull text-[11px] hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
               title={
                 isVi
                   ? "Tải dữ liệu nến thực tế để xác thực các lệnh chốt non thay cho ước tính +1.05x"
@@ -675,46 +659,43 @@ export function ShadowAuditDashboard({
             </span>
           )}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowMethodology((v) => !v)}
-            className={cn(
-              "h-auto gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium",
-              showMethodology
-                ? "border-info/40 bg-info/10 text-info hover:not-disabled:bg-info/15 hover:not-disabled:text-info"
-                : "border-border/50 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground"
-            )}
-          >
-            <Info className="h-3 w-3" />
-            <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
-          </Button>
+          <ButtonGroup aria-label={isVi ? "Thao tác báo cáo" : "Report actions"}>
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-pressed={showMethodology}
+              onClick={() => setShowMethodology((v) => !v)}
+              className="gap-1 text-[11px]"
+            >
+              <Info className={cn("h-3 w-3", showMethodology && "text-info")} />
+              <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
+            </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleCopyReport}
-            className="h-7 px-2.5 text-[11px] border-border/50 bg-background/50"
-          >
-            {copiedReport ? (
-              <Check className="h-3 w-3 mr-1 text-bull" />
-            ) : (
-              <Copy className="h-3 w-3 mr-1" />
-            )}
-            <span>{copiedReport ? (isVi ? "Đã chép" : "Copied") : "MD"}</span>
-          </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={handleCopyReport}
+              className="text-[11px]"
+            >
+              {copiedReport ? (
+                <Check className="h-3 w-3 text-bull" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              <span>{copiedReport ? (isVi ? "Đã chép" : "Copied") : "MD"}</span>
+            </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="h-7 w-7 p-0 border-border/50 bg-background/50"
-            title={isVi ? "Làm mới dữ liệu" : "Refresh audit data"}
-          >
-            <RefreshCw className={cn("h-3 w-3", loading && "animate-spin")} />
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={handleRefresh}
+              disabled={loading}
+              title={isVi ? "Làm mới dữ liệu" : "Refresh audit data"}
+              aria-label={isVi ? "Làm mới dữ liệu" : "Refresh audit data"}
+            >
+              <RefreshCw className={cn("h-3 w-3", loading && "animate-spin")} />
+            </Button>
+          </ButtonGroup>
         </div>
       </div>
 
@@ -772,19 +753,20 @@ export function ShadowAuditDashboard({
                   className="h-7 w-28 sm:w-32 rounded-md border border-border/60 bg-background/70 pl-6 pr-5 text-[11px] font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
                 />
                 {searchQuery && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setSearchQuery("")}
                     aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                    className="absolute right-1.5 text-muted-foreground hover:text-foreground"
+                    className="absolute right-0.5 size-6 text-muted-foreground"
                   >
-                    <X className="h-3 w-3" />
-                  </button>
+                    <X className="size-3" />
+                  </Button>
                 )}
               </div>
 
               {/* Interactive sort mode */}
-              <div className="inline-flex items-center rounded-md border border-border/60 bg-background/70 p-0.5">
+              <ButtonGroup aria-label={isVi ? "Sắp xếp" : "Sort order"}>
                 {(
                   [
                     { id: "recent", label: isVi ? "Mới nhất" : "Newest" },
@@ -793,21 +775,18 @@ export function ShadowAuditDashboard({
                     { id: "actual", label: isVi ? "PnL" : "Actual" },
                   ] as const
                 ).map((item) => (
-                  <button
+                  <Button
                     key={item.id}
-                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={sortMode === item.id}
                     onClick={() => setSortMode(item.id)}
-                    className={cn(
-                      "px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer",
-                      sortMode === item.id
-                        ? "bg-muted text-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
+                    className="h-6 px-2 text-[11px] font-medium"
                   >
                     {item.label}
-                  </button>
+                  </Button>
                 ))}
-              </div>
+              </ButtonGroup>
 
               {sortedComparisons.length > 10 && (
                 <Button
@@ -1117,17 +1096,18 @@ export function ShadowAuditDashboard({
                   const hasMixedSigns = bias.savedUsd > 0.01 && bias.missedUsd < -0.01;
 
                   return (
-                    <button
+                    <Button
                       key={bias.key}
-                      type="button"
+                      variant={isActiveFilter ? "secondary" : "outline"}
+                      fullWidth
                       onClick={() =>
                         setViolationFilter((prev) => (prev === bias.key ? "all" : bias.key))
                       }
                       className={cn(
-                        "w-full text-left rounded-lg border px-2.5 py-2 transition-colors flex items-center justify-between gap-2 cursor-pointer",
+                        "h-auto justify-between px-2.5 py-2 text-left whitespace-normal",
                         isActiveFilter
-                          ? "border-primary/50 bg-primary/10"
-                          : "border-border/45 bg-muted/20 hover:bg-muted/35"
+                          ? "border border-primary/50 bg-primary/10 hover:not-disabled:bg-primary/15"
+                          : "border-border/45 bg-muted/20"
                       )}
                     >
                       <div className="min-w-0">
@@ -1160,7 +1140,7 @@ export function ShadowAuditDashboard({
                       >
                         {formatSignedUsd(bias.signedDeltaUsd)}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

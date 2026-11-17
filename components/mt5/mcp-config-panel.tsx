@@ -284,7 +284,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           size="md"
           onClick={handleTestConnection}
           disabled={testing || !config.endpoint}
-          className="h-9 px-4 rounded-xl text-white text-xs font-semibold gap-2 shadow-sm shrink-0"
+          className="text-xs font-semibold"
         >
           <ZapIcon className="size-3.5" />
           {testing

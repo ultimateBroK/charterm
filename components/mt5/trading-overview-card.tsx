@@ -28,6 +28,7 @@ import {
   CoinsIcon,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { formatCurrency } from "@/lib/mt5/format";
 import { motion } from "motion/react";
 import {
@@ -664,11 +665,10 @@ export function TradingOverviewCard({
         <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono">
           {positions.length > 0 && onNavigateTab && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={() => onNavigateTab("positions")}
-              className="h-7 px-2.5 rounded-lg text-[11px] font-semibold gap-1.5 border-bull/35 bg-bull/10 text-bull hover:bg-bull/15 cursor-pointer"
+              className="text-[11px] font-semibold gap-1.5 border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
             >
               <LayersIcon className="size-3" />
               <span>{positions.length} {isVi ? "vị thế mở" : "open"}</span>
@@ -703,24 +703,20 @@ export function TradingOverviewCard({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 glass-inset p-1 rounded-xl">
+            <ButtonGroup aria-label="Timeframe">
               {(["All", "1Y", "1M", "1W", "1D"] as const).map((tf) => (
                 <Button
                   key={tf}
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={timeframe === tf}
                   onClick={() => setTimeframe(tf)}
-                  className={cn(
-                    "h-auto px-2.5 py-1 rounded-lg text-xs font-semibold",
-                    timeframe === tf
-                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-                  )}
+                  className="h-7 px-2.5 text-xs font-semibold"
                 >
                   {tf}
                 </Button>
               ))}
-            </div>
+            </ButtonGroup>
 
             {/* Insights Dropdown Popover */}
             <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
@@ -729,7 +725,7 @@ export function TradingOverviewCard({
                   variant="outline"
                   size="sm"
                   className={cn(
-                    "h-8 px-3 rounded-xl border-border bg-card/60 text-xs font-semibold gap-1.5 hover:not-disabled:bg-muted/40 select-none",
+                    "px-3 text-xs font-semibold gap-1.5",
                     cumInsightsOpen && "border-warn/50 bg-warn/10 text-warn hover:not-disabled:bg-warn/15 hover:not-disabled:text-warn"
                   )}
                 >
@@ -895,43 +891,35 @@ export function TradingOverviewCard({
                         <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1">
                           View Mode
                         </div>
-                        <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
+                        <ButtonGroup aria-label="View Mode" className="w-full *:flex-1">
                           {(["equity", "drawdown", "both"] as const).map((mode) => (
                             <Button
                               key={mode}
-                              variant="outline"
-                              size="sm"
+                              variant="ghost"
+                              size="xs"
+                              aria-pressed={cumViewMode === mode}
                               onClick={() => setCumViewMode(mode)}
-                              className={cn(
-                                "h-auto py-1 rounded-lg text-[11px] capitalize font-semibold",
-                                cumViewMode === mode
-                                  ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                                  : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
-                              )}
+                              className="h-7 text-[11px] capitalize font-semibold"
                             >
                               {mode === "equity" ? "Equity" : mode === "drawdown" ? "Drawdown" : "Both"}
                             </Button>
                           ))}
-                        </div>
+                        </ButtonGroup>
                       </div>
 
                       <div>
                         <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1">
                           X-Axis Days
                         </div>
-                        <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/80 text-center">
+                        <ButtonGroup aria-label="X-Axis Days" className="w-full *:flex-1">
                           {(["trading", "weekdays", "calendar"] as const).map((days) => (
                             <Button
                               key={days}
-                              variant="outline"
-                              size="sm"
+                              variant="ghost"
+                              size="xs"
+                              aria-pressed={cumXAxisDays === days}
                               onClick={() => setCumXAxisDays(days)}
-                              className={cn(
-                                "h-auto py-1 rounded-lg text-[11px] capitalize font-semibold",
-                                cumXAxisDays === days
-                                  ? "bg-warn/20 text-warn border-warn/30 shadow-xs hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                                  : "text-muted-foreground hover:not-disabled:text-foreground border-transparent bg-transparent shadow-none"
-                              )}
+                              className="h-7 text-[11px] capitalize font-semibold"
                             >
                               {days === "trading"
                                 ? "Trading"
@@ -940,7 +928,7 @@ export function TradingOverviewCard({
                                 : "Calendar"}
                             </Button>
                           ))}
-                        </div>
+                        </ButtonGroup>
                       </div>
                     </div>
                   </div>
@@ -1516,10 +1504,8 @@ export function TradingOverviewCard({
                 variant="outline"
                 size="sm"
                 className={cn(
-                  "h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 duration-200 ease-out active:scale-95 relative select-none glass-chip",
-                  isOverlayOpen
-                    ? "border-warn/50 bg-warn/15 text-warn shadow-sm hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                    : "hover:not-disabled:bg-muted/40 text-foreground"
+                  "px-3 text-xs font-semibold gap-1.5",
+                  isOverlayOpen && "border-warn/50 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                 )}
               >
                 <span>Overlay</span>
@@ -1611,15 +1597,14 @@ export function TradingOverviewCard({
                     ).map((mode) => {
                       const active = xAxisMode === mode.id;
                       return (
-                        <button
+                        <Button
                           key={mode.id}
-                          type="button"
+                          variant={active ? "secondary" : "outline"}
+                          fullWidth
                           onClick={() => setXAxisMode(mode.id)}
                           className={cn(
-                            "w-full text-left flex items-start gap-2 p-2 rounded-xl cursor-pointer transition-all border select-none",
-                            active
-                              ? "bg-warn/15 border-warn/40 text-warn"
-                              : "border-border/50 bg-card/40 hover:bg-muted/40 text-foreground"
+                            "h-auto items-start justify-start gap-2 p-2 text-left whitespace-normal",
+                            active && "bg-warn/15 border border-warn/40 text-warn hover:not-disabled:bg-warn/20"
                           )}
                         >
                           <span
@@ -1634,7 +1619,7 @@ export function TradingOverviewCard({
                             </div>
                             <div className="text-[10px] text-muted-foreground leading-tight">{mode.desc}</div>
                           </div>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -2001,24 +1986,20 @@ export function TradingOverviewCard({
               <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
             </div>
 
-            <div className="flex items-center gap-1 glass-inset p-0.5 rounded-lg">
+            <ButtonGroup aria-label="Direction filter">
               {(["All", "Long", "Short"] as const).map((dir) => (
                 <Button
                   key={dir}
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={directionFilter === dir}
                   onClick={() => setDirectionFilter(dir)}
-                  className={cn(
-                    "h-auto px-2.5 py-0.5 rounded-md text-xs font-semibold",
-                    directionFilter === dir
-                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-                  )}
+                  className="h-6 px-2.5 text-xs font-semibold"
                 >
                   {dir}
                 </Button>
               ))}
-            </div>
+            </ButtonGroup>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center relative z-10 flex-1 my-auto">
@@ -2185,9 +2166,9 @@ export function TradingOverviewCard({
             {positions.length > 0 && onNavigateTab && (
               <Button
                 variant="outline"
-                size="sm"
+                size="xs"
                 onClick={() => onNavigateTab("positions")}
-                className="h-6 px-2 text-[11px] font-semibold gap-1 bg-bull/10 hover:bg-bull/20 text-bull border-bull/30 cursor-pointer rounded-lg shrink-0"
+                className="h-6 px-2 text-[11px] font-semibold gap-1 bg-bull/10 hover:not-disabled:bg-bull/20 text-bull hover:not-disabled:text-bull border-bull/30"
               >
                 <span>{isVi ? "Quản lý" : "Manage"}</span>
                 <ArrowRightIcon className="size-3" />
@@ -2240,9 +2221,10 @@ export function TradingOverviewCard({
           {onNavigateTab && (
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
+              fullWidth
               onClick={() => onNavigateTab("history")}
-              className="relative z-10 shrink-0 w-full h-7 text-xs font-semibold gap-1.5 text-primary hover:text-primary bg-primary/8 hover:bg-primary/15 border-primary/25 cursor-pointer rounded-lg"
+              className="relative z-10 text-xs font-semibold gap-1.5 text-primary hover:not-disabled:text-primary bg-primary/8 hover:not-disabled:bg-primary/15 border-primary/25"
             >
               <span>{isVi ? "Xem toàn bộ lịch sử lệnh & Biểu đồ tăng trưởng" : "View full history & growth chart"}</span>
               <ArrowRightIcon className="size-3" />

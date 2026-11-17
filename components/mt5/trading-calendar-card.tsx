@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 
 interface TradingCalendarCardProps {
@@ -414,7 +415,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
               variant="outline"
               size="icon-sm"
               onClick={handlePrevMonth}
-              className="size-8 rounded-lg bg-white/[0.03] hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary hover:not-disabled:border-primary/40 text-muted-foreground border-white/10 shadow-xs"
+              className="text-muted-foreground"
               title="Previous Month"
               aria-label="Previous Month"
             >
@@ -427,7 +428,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
               variant="outline"
               size="icon-sm"
               onClick={handleNextMonth}
-              className="size-8 rounded-lg bg-white/[0.03] hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary hover:not-disabled:border-primary/40 text-muted-foreground border-white/10 shadow-xs"
+              className="text-muted-foreground"
               title="Next Month"
               aria-label="Next Month"
             >
@@ -436,10 +437,10 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
 
             {!isCurrentMonthView && (
               <Button
-                variant="outline"
-                size="sm"
+                variant="secondary"
+                size="xs"
                 onClick={handleJumpToToday}
-                className="h-7 text-xs px-2.5 rounded-lg border-primary/30 bg-primary/10 hover:not-disabled:bg-primary/20 text-primary hover:not-disabled:text-primary font-bold font-mono"
+                className="text-primary font-bold font-mono"
               >
                 Today
               </Button>
@@ -447,36 +448,28 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
           </div>
 
           {/* Currency vs Percent Toggle Pill */}
-          <div className="flex items-center p-1 rounded-xl bg-white/[0.03] border border-white/10 shadow-inner gap-1">
+          <ButtonGroup aria-label="Display unit">
             <Button
-              variant={displayMode === "currency" ? "default" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={displayMode === "currency"}
               onClick={() => setDisplayMode("currency")}
-              className={cn(
-                "h-auto px-3 py-1 rounded-lg text-xs font-black select-none",
-                displayMode === "currency"
-                  ? "shadow-md"
-                  : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-white/5"
-              )}
+              className="h-6 px-2 font-black"
               title="Display values in Currency ($)"
             >
               $
             </Button>
             <Button
-              variant={displayMode === "percent" ? "default" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={displayMode === "percent"}
               onClick={() => setDisplayMode("percent")}
-              className={cn(
-                "h-auto px-3 py-1 rounded-lg text-xs font-black select-none",
-                displayMode === "percent"
-                  ? "shadow-md"
-                  : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-white/5"
-              )}
+              className="h-6 px-2 font-black"
               title="Display values in Percentage (%)"
             >
               %
             </Button>
-          </div>
+          </ButtonGroup>
         </div>
 
         {/* Weekly Summary Cards Strip (5 Bento Columns) */}

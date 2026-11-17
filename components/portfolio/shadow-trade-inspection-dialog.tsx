@@ -396,19 +396,19 @@ export function ShadowTradeInspectionDialog({
 
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleCopyAnalysis}
-              className="h-7 px-2.5 border-border/60 bg-muted/30 text-[11px] text-foreground/90 hover:text-bull hover:border-bull/40 hover:bg-muted/60 whitespace-nowrap"
+              className="text-[11px] hover:not-disabled:text-bull hover:not-disabled:border-bull/40"
             >
-              {copied ? <Check className="h-3 w-3 mr-1 text-bull" /> : <Copy className="h-3 w-3 mr-1" />}
+              {copied ? <Check className="size-3 text-bull" /> : <Copy className="size-3" />}
               {copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}
             </Button>
 
             <SheetClose asChild>
               <Button
                 variant="outline"
-                size="icon-sm"
-                className="h-7 w-7 rounded-lg border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
+                size="icon-xs"
+                className="text-muted-foreground"
               >
                 <X className="h-3.5 w-3.5" />
                 <span className="sr-only">Close</span>

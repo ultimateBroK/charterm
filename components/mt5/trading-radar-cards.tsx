@@ -242,13 +242,13 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                 {/* Independent Stats Button */}
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   onClick={() => setShowWeekdayStats((prev) => !prev)}
                   className={cn(
-                    "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                    "text-[11px] font-semibold gap-1.5",
                     showWeekdayStats
-                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "text-muted-foreground hover:not-disabled:text-foreground"
+                      ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "text-muted-foreground"
                   )}
                 >
                   <LayoutGrid className="size-3.5" />
@@ -260,12 +260,12 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="xs"
                       className={cn(
-                        "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                        "text-[11px] font-semibold gap-1.5",
                         weekdayHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                          : "text-muted-foreground hover:not-disabled:text-foreground"
+                          ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                          : "text-muted-foreground"
                       )}
                     >
                       {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
@@ -410,13 +410,13 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                 {/* Independent Stats Button */}
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   onClick={() => setShowSessionStats((prev) => !prev)}
                   className={cn(
-                    "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                    "text-[11px] font-semibold gap-1.5",
                     showSessionStats
-                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "text-muted-foreground hover:not-disabled:text-foreground"
+                      ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "text-muted-foreground"
                   )}
                 >
                   <LayoutGrid className="size-3.5" />
@@ -428,12 +428,12 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="xs"
                       className={cn(
-                        "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                        "text-[11px] font-semibold gap-1.5",
                         sessionHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                          : "text-muted-foreground hover:not-disabled:text-foreground"
+                          ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                          : "text-muted-foreground"
                       )}
                     >
                       {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
@@ -581,13 +581,13 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                 {/* Independent Stats Button */}
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   onClick={() => setShowPairsStats((prev) => !prev)}
                   className={cn(
-                    "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                    "text-[11px] font-semibold gap-1.5",
                     showPairsStats
-                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "text-muted-foreground hover:not-disabled:text-foreground"
+                      ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : "text-muted-foreground"
                   )}
                 >
                   <LayoutGrid className="size-3.5" />
@@ -599,12 +599,12 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="xs"
                       className={cn(
-                        "glass-chip h-auto px-2.5 py-1 rounded-xl text-[11px] font-semibold gap-1.5 duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                        "text-[11px] font-semibold gap-1.5",
                         pairsHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                          : "text-muted-foreground hover:not-disabled:text-foreground"
+                          ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                          : "text-muted-foreground"
                       )}
                     >
                       {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}

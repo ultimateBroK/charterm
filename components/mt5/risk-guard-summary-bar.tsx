@@ -231,9 +231,9 @@ export function RiskGuardSummaryBar({
             {/* Inline expand/collapse accordion toggle */}
             <Button
               variant="ghost"
-              size="sm"
+              size="xs"
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="h-7 px-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 gap-1 cursor-pointer"
+              className="px-2 text-muted-foreground gap-1"
               title={isVi ? (isExpanded ? "Thu gọn bảng luật" : "Mở rộng nhanh luật quỹ") : (isExpanded ? "Collapse rules" : "Expand rules")}
             >
               <span className="hidden sm:inline">{isExpanded ? (isVi ? "Thu gọn" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}</span>
@@ -244,9 +244,9 @@ export function RiskGuardSummaryBar({
             {onNavigateToRules && (
               <Button
                 variant="outline"
-                size="sm"
+                size="xs"
                 onClick={onNavigateToRules}
-                className="h-7 px-2.5 rounded-lg text-xs font-semibold gap-1.5 bg-background/60 hover:bg-accent/60 border-border/80 hover:glass-accent-ring text-foreground cursor-pointer shadow-2xs group"
+                className="font-semibold gap-1.5 group"
               >
                 <span>{isVi ? "Chi tiết luật quỹ & Drawdown" : "Rules & Risk Details"}</span>
                 <ArrowRightIcon className="size-3 text-primary transition-transform group-hover:translate-x-0.5" />

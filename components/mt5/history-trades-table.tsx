@@ -14,6 +14,7 @@ import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -475,7 +476,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </span>
 
             {/* Outcome Quick Filter */}
-            <div className="flex items-center bg-muted/40 p-0.5 rounded-lg border border-border/70 text-[11px]">
+            <ButtonGroup aria-label={isVi ? "Lọc kết quả" : "Outcome filter"}>
               {(
                 [
                   { id: "all", label: isVi ? "Tất cả" : "All" },
@@ -483,21 +484,18 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                   { id: "loss", label: isVi ? "Thua" : "Losses" },
                 ] as const
               ).map((opt) => (
-                <button
+                <Button
                   key={opt.id}
-                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={outcomeFilter === opt.id}
                   onClick={() => setOutcomeFilter(opt.id)}
-                  className={cn(
-                    "px-2 py-0.5 rounded-md font-medium border transition-colors cursor-pointer",
-                    outcomeFilter === opt.id
-                      ? "bg-card text-foreground font-semibold border-border/70 shadow-2xs"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
+                  className="h-6 px-2 text-[11px] font-medium"
                 >
                   {opt.label}
-                </button>
+                </Button>
               ))}
-            </div>
+            </ButtonGroup>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -512,38 +510,30 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               />
             </div>
 
-            <div className="flex items-center bg-muted/40 p-0.5 rounded-lg border border-border/70 text-[11px]">
+            <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"}>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={viewMode === "table"}
                 onClick={() => setViewMode("table")}
-                className={cn(
-                  "h-6 gap-1 px-2 py-0 rounded-md text-[11px]",
-                  viewMode === "table"
-                    ? "bg-card text-foreground font-semibold border-border/70 shadow-2xs hover:not-disabled:bg-card"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none",
-                )}
+                className="h-6 gap-1 px-2 text-[11px] font-medium"
               >
                 <TableIcon className="size-3" />
                 <span className="hidden sm:inline">{isVi ? "Bảng" : "Table"}</span>
               </Button>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={viewMode === "cards"}
                 onClick={() => setViewMode("cards")}
-                className={cn(
-                  "h-6 gap-1 px-2 py-0 rounded-md text-[11px]",
-                  viewMode === "cards"
-                    ? "bg-card text-foreground font-semibold border-border/70 shadow-2xs hover:not-disabled:bg-card"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none",
-                )}
+                className="h-6 gap-1 px-2 text-[11px] font-medium"
               >
                 <LayoutGridIcon className="size-3" />
                 <span className="hidden sm:inline">{isVi ? "Thẻ" : "Cards"}</span>
               </Button>
-            </div>
+            </ButtonGroup>
           </div>
         </div>
 

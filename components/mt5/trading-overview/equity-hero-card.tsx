@@ -15,6 +15,7 @@ import {
 import { formatShortUtcDate, parseCalendarDateMs } from "@/lib/mt5/daily-analytics";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 
@@ -218,34 +219,29 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-lg border border-border/80">
+          <ButtonGroup aria-label="Timeframe">
             {(["1D", "1W", "1M", "1Y", "All"] as const).map((tf) => (
               <Button
                 key={tf}
                 type="button"
-                variant={timeframe === tf ? "outline" : "ghost"}
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={timeframe === tf}
                 onClick={() => setTimeframe(tf)}
-                className={cn(
-                  "h-auto px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold",
-                  timeframe === tf
-                    ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border border-transparent text-muted-foreground hover:not-disabled:text-foreground"
-                )}
+                className="h-6 px-2 text-[11px] font-mono font-semibold"
               >
                 {tf}
               </Button>
             ))}
-          </div>
+          </ButtonGroup>
 
           <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
             <PopoverTrigger asChild>
               <Button
-                type="button"
                 variant="outline"
-                size="sm"
+                size="xs"
                 className={cn(
-                  "h-6.5 px-2.5 rounded-lg border-border/80 bg-background/60 text-[11px] font-semibold gap-1 hover:not-disabled:bg-muted/50",
+                  "text-[11px] font-semibold gap-1",
                   (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary hover:not-disabled:text-primary"
                 )}
               >
@@ -301,50 +297,42 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
                   View Mode
                 </div>
-                <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
+                <ButtonGroup aria-label="View Mode" className="w-full *:flex-1">
                   {(["equity", "drawdown", "both"] as const).map((mode) => (
                     <Button
                       key={mode}
                       type="button"
-                      variant={cumViewMode === mode ? "outline" : "ghost"}
-                      size="sm"
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={cumViewMode === mode}
                       onClick={() => setCumViewMode(mode)}
-                      className={cn(
-                        "h-auto py-1 rounded text-[11px] capitalize font-semibold",
-                        cumViewMode === mode
-                          ? "bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "text-muted-foreground hover:not-disabled:text-foreground"
-                      )}
+                      className="h-7 text-[11px] capitalize font-semibold"
                     >
                       {mode}
                     </Button>
                   ))}
-                </div>
+                </ButtonGroup>
               </div>
 
               <div className="pt-2 border-t border-border/40">
                 <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
                   X-Axis Days
                 </div>
-                <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
+                <ButtonGroup aria-label="X-Axis Days" className="w-full *:flex-1">
                   {(["trading", "weekdays", "calendar"] as const).map((days) => (
                     <Button
                       key={days}
                       type="button"
-                      variant={cumXAxisDays === days ? "outline" : "ghost"}
-                      size="sm"
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={cumXAxisDays === days}
                       onClick={() => setCumXAxisDays(days)}
-                      className={cn(
-                        "h-auto py-1 rounded text-[11px] capitalize font-semibold",
-                        cumXAxisDays === days
-                          ? "bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "text-muted-foreground hover:not-disabled:text-foreground"
-                      )}
+                      className="h-7 text-[11px] capitalize font-semibold"
                     >
                       {days}
                     </Button>
                   ))}
-                </div>
+                </ButtonGroup>
               </div>
             </PopoverContent>
           </Popover>
