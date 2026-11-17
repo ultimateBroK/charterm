@@ -894,6 +894,8 @@ export function AuroraChart({
         (prevOpen !== undefined && !approxEqualF32(prevOpen, cleanLastBar.open))
       ) {
         buffer.updateLastCandle(cleanLastBar);
+        kinematicsRef.current.setCandleData(buffer.data, buffer.count, 8);
+        viewportRef.current = kinematicsRef.current.getViewportState(effectiveDprRef.current);
         if (glPipelineRef.current) {
           glPipelineRef.current.updateLastCandle(buffer.data, buffer.count - 1);
         }
@@ -982,6 +984,7 @@ export function AuroraChart({
               true,
             );
           }
+          viewportRef.current = kinematicsRef.current.getViewportState(effectiveDprRef.current);
         }
         prevCountRef.current = layout.count;
         prevRawCountRef.current = candles.length;
@@ -1125,6 +1128,7 @@ export function AuroraChart({
           );
         }
       }
+      viewportRef.current = kinematicsRef.current.getViewportState(effectiveDprRef.current);
     }
     prevCountRef.current = layout.count;
     prevRawCountRef.current = candles.length;

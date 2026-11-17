@@ -661,5 +661,109 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       const monEstRolloverMs = Date.UTC(2026, 10, 16, 22, 0, 0);
       expect(isCandleIntervalMarketClosed("XAUUSD", monEstRolloverMs, 4 * 3600_000)).toBe(false);
     });
+
+    it("snapCandleHorizontalGeometry keeps wick dead-center inside body across fractional X and DPRs", () => {
+      const dprs = [1, 1.25, 1.5, 2];
+      const spacings = [3.1, 4.0, 5.5, 6.2, 9.85, 14.3];
+      const fracXs = [100.0, 100.15, 100.37, 100.5, 100.72, 100.91];
+
+      for (const dpr of dprs) {
+        for (const spacing of spacings) {
+          const candleW = spacing * 0.72;
+          for (const rawX of fracXs) {
+            const { centerPx, bodyPx, wickPx } = snapCandleHorizontalGeometry(
+              rawX,
+              candleW,
+              1.0,
+              spacing,
+              dpr,
+            );
+            const bodyLeft = centerPx - bodyPx / 2;
+            const bodyRight = centerPx + bodyPx / 2;
+            const wickLeft = centerPx - wickPx / 2;
+            const wickRight = centerPx + wickPx / 2;
+
+            // Every edge must fall on an exact physical pixel boundary (integer)
+            expect(Number.isInteger(bodyLeft)).toBe(true);
+            expect(Number.isInteger(bodyRight)).toBe(true);
+            expect(Number.isInteger(wickLeft)).toBe(true);
+            expect(Number.isInteger(wickRight)).toBe(true);
+
+            // Body and wick must share exact parity so left and right margins are identical
+            expect(bodyPx % 2).toBe(wickPx % 2);
+            expect(wickLeft - bodyLeft).toBe(bodyRight - wickRight);
+            expect(wickLeft - bodyLeft).toBeGreaterThanOrEqual(0);
+          }
+        }
+      }
+    });
+
+    it("renderFallbackCandles draws symmetric pixel-aligned wick and body rects", () => {
+      const fillRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+      const mockCtx = {
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        rect: () => {},
+        clip: () => {},
+        fillStyle: "",
+        fillRect: (x: number, y: number, w: number, h: number) => {
+          fillRects.push({ x, y, w, h });
+        },
+      } as any;
+
+      const candleData = new Float32Array([
+        0, 1000, 100, 110, 95, 105, 0, 1,
+        1, 1060, 105, 112, 98, 101, 0, 0,
+      ]);
+
+      const viewport: ViewportState = {
+        logicalRange: { from: -0.37, to: 12.13 },
+        priceRange: { min: 90, max: 120 },
+        targetPriceRange: { min: 90, max: 120 },
+        dimensions: {
+          width: 800,
+          height: 400,
+          dpr: 1,
+          priceScaleWidth: 65,
+          timeScaleHeight: 26,
+          plotWidth: 735,
+          plotHeight: 374,
+        },
+        subPanes: [],
+      };
+
+      renderFallbackCandles(mockCtx, candleData, 2, viewport, getAuroraTheme(true), 6.2, 374);
+      // 2 candles * (1 wick + 1 body) = 4 fillRect calls
+      expect(fillRects.length).toBe(4);
+      for (let i = 0; i < 2; i++) {
+        const wick = fillRects[i * 2]!;
+        const body = fillRects[i * 2 + 1]!;
+        const leftMargin = wick.x - body.x;
+        const rightMargin = body.x + body.w - (wick.x + wick.w);
+        expect(leftMargin).toBe(rightMargin);
+        expect(Number.isInteger(body.x)).toBe(true);
+        expect(Number.isInteger(wick.x)).toBe(true);
+      }
+    });
+
+    it("GestureKinematicsController.getViewportState reflects setRange immediately for synchronous new-candle draws", () => {
+      const controller = new GestureKinematicsController({
+        onViewportChange: () => {},
+      });
+      controller.setDimensions(800, 500, 1.5);
+      const candles = new Float32Array([
+        0, 1000, 100, 105, 95, 102, 0, 1,
+        1, 1060, 102, 108, 100, 106, 0, 1,
+        2, 1120, 106, 114, 104, 112, 0, 1,
+      ]);
+      controller.setCandleData(candles, 3, 8);
+      controller.setRange({ from: -10, to: 15 }, true);
+
+      const vp = controller.getViewportState(1.5);
+      expect(vp.logicalRange).toEqual({ from: -10, to: 15 });
+      expect(vp.dimensions.dpr).toBe(1.5);
+      expect(vp.basePrice).toBe(100);
+    });
   });
 });

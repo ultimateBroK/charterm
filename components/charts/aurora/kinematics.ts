@@ -190,6 +190,33 @@ export class GestureKinematicsController {
     return { ...this.priceRange };
   }
 
+  public getViewportState(effectiveDpr = this.dpr): ViewportState {
+    const plotWidth = this.getPlotWidth();
+    const plotHeight = this.getPlotHeight();
+    let basePrice: number | undefined;
+    if (this.candleCount > 0) {
+      const firstVis = Math.max(0, Math.min(this.candleCount - 1, Math.floor(this.logicalRange.from)));
+      basePrice = this.candleData[firstVis * this.candleStride + 2];
+    }
+    return {
+      logicalRange: { ...this.logicalRange },
+      priceRange: { ...this.priceRange },
+      targetPriceRange: { ...this.targetPriceRange },
+      dimensions: {
+        width: this.width,
+        height: this.height,
+        dpr: effectiveDpr,
+        priceScaleWidth: this.priceScaleWidth,
+        timeScaleHeight: this.timeScaleHeight,
+        plotWidth,
+        plotHeight,
+      },
+      subPanes: [],
+      priceScale: this.priceScaleConfig,
+      basePrice,
+    };
+  }
+
   public isManualScaled(): boolean {
     return this.manualPriceZoom !== 1 || this.priceScaleConfig.autoScale === false;
   }
@@ -709,30 +736,7 @@ export class GestureKinematicsController {
     }
 
     // Emit viewport update
-    const plotWidth = this.getPlotWidth();
-    const plotHeight = this.getPlotHeight();
-    let basePrice: number | undefined;
-    if (this.candleCount > 0) {
-      const firstVis = Math.max(0, Math.min(this.candleCount - 1, Math.floor(this.logicalRange.from)));
-      basePrice = this.candleData[firstVis * this.candleStride + 2]; // open of first visible bar
-    }
-    const viewport: ViewportState = {
-      logicalRange: { ...this.logicalRange },
-      priceRange: { ...this.priceRange },
-      targetPriceRange: { ...this.targetPriceRange },
-      dimensions: {
-        width: this.width,
-        height: this.height,
-        dpr: effectiveDpr,
-        priceScaleWidth: this.priceScaleWidth,
-        timeScaleHeight: this.timeScaleHeight,
-        plotWidth,
-        plotHeight,
-      },
-      subPanes: [],
-      priceScale: this.priceScaleConfig,
-      basePrice,
-    };
+    const viewport = this.getViewportState(effectiveDpr);
     if (needsRender || this.isFlinging || this.isDragging) {
       this.callbacks.onViewportChange(viewport, effectiveDpr);
     }
