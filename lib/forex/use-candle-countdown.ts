@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
+import { getBucketTimes, normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
 import { isSymbolMarketClosed, type MarketStatusKind } from "./market-schedule";
 
 export interface UseCandleCountdownResult {
@@ -26,7 +26,8 @@ export function getCandleRemainingSeconds(
   const canonTf = normalizeTimeframe(timeframe);
   const tfMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const now = at !== undefined ? (typeof at === "number" ? at : at.getTime()) : Date.now();
-  const bucketEndMs = Math.floor(now / tfMs) * tfMs + tfMs;
+  const bucketStartMs = getBucketTimes(now, canonTf, symbol).bucketMs;
+  const bucketEndMs = bucketStartMs + tfMs;
   return Math.max(0, Math.floor((bucketEndMs - now) / 1000));
 }
 

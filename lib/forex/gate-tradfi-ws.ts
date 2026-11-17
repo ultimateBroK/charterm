@@ -5,6 +5,7 @@
  */
 
 import type { M1Bar } from "./candle-aggregator";
+import { sanitizeOhlcValues } from "./candle";
 import { BaseReconnectingWebSocket, type BaseWsOptions } from "@/lib/streaming/base-reconnecting-ws";
 
 export const GATE_TRADFI_WS_PRIMARY_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
@@ -190,7 +191,7 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
 
         const time = typeof item.t === "number" ? item.t : Number(item.t);
         const close = typeof item.c === "number" ? item.c : Number(item.c);
-        if (!Number.isFinite(close) || !Number.isFinite(time)) continue;
+        if (!Number.isFinite(close) || close <= 0 || !Number.isFinite(time) || time <= 0) continue;
 
         const rawOpen = typeof item.o === "number" ? item.o : Number(item.o);
         const rawHigh = typeof item.h === "number" ? item.h : Number(item.h);
@@ -198,16 +199,18 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
         const volume = typeof item.v === "number" ? item.v : Number(item.v ?? 0);
         const isClosed = Boolean(item.w);
 
-        const open = Number.isFinite(rawOpen) ? rawOpen : close;
-        const high = Number.isFinite(rawHigh) ? Math.max(rawHigh, close) : close;
-        const low = Number.isFinite(rawLow) ? Math.min(rawLow, close) : close;
+        const open = Number.isFinite(rawOpen) && rawOpen > 0 ? rawOpen : close;
+        const high = Number.isFinite(rawHigh) && rawHigh > 0 ? rawHigh : close;
+        const low = Number.isFinite(rawLow) && rawLow > 0 ? rawLow : close;
+        const clean = sanitizeOhlcValues(open, high, low, close);
+        if (!clean) continue;
 
         const bar: M1Bar = {
           time,
-          open,
-          high,
-          low,
-          close,
+          open: clean.open,
+          high: clean.high,
+          low: clean.low,
+          close: clean.close,
           volume: Number.isFinite(volume) ? volume : 0,
           source: "gate-tradfi-ws",
           isClosed,

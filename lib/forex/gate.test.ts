@@ -273,6 +273,60 @@ describe("fetchGateKlines", () => {
       assert.ok(bars[i]!.timestamp > bars[i - 1]!.timestamp);
     }
   });
+
+  it("chunks large Gate TradFi range queries into <= 400-bar windows and skips closed weekends", async () => {
+    const urls: string[] = [];
+    stubFetch((url) => {
+      urls.push(url);
+      const m = url.match(/begin_time=(\d+)&end_time=(\d+)/);
+      const begin = Number(m?.[1] ?? 0);
+      const end = Number(m?.[2] ?? 0);
+      return jsonResponse(
+        tradfiKlines([
+          { t: begin, o: "1.08", h: "1.085", l: "1.078", c: "1.082" },
+          { t: end, o: "1.082", h: "1.086", l: "1.080", c: "1.084" },
+        ]),
+      );
+    });
+
+    // Span Fri 2026-11-06 10:00 UTC -> Mon 2026-11-09 10:00 UTC (72h across weekend) on m5 (864 slots)
+    const beginSec = Math.floor(Date.UTC(2026, 10, 6, 10, 0, 0) / 1000);
+    const endSec = Math.floor(Date.UTC(2026, 10, 9, 10, 0, 0) / 1000);
+    const bars = await fetchGateKlines("EURUSD", "m5", {
+      beginTimeSec: beginSec,
+      endTimeSec: endSec,
+    });
+
+    // Should execute >= 2 chunks (skipping closed Saturday chunk) and return sorted bars from both sides of the weekend
+    assert.ok(urls.length >= 2);
+    assert.ok(bars.length >= 4);
+    assert.ok(bars[0]!.timestamp <= beginSec * 1000 + 400 * 300_000);
+    assert.equal(bars[bars.length - 1]!.timestamp, endSec * 1000);
+    for (let i = 1; i < bars.length; i++) {
+      assert.ok(bars[i]!.timestamp > bars[i - 1]!.timestamp);
+    }
+  });
+
+  it("filters out invalid OHLC bars and aligns aggregated H8 TradFi bars to NY rollover", async () => {
+    stubFetch(() =>
+      jsonResponse(
+        tradfiKlines([
+          // Sunday 22:00 UTC EST (2026-11-15) + Mon 02:00 + 06:00 + 10:00 UTC
+          { t: Math.floor(Date.UTC(2026, 10, 15, 22, 0, 0) / 1000), o: "3860", h: "3870", l: "3855", c: "3868" },
+          { t: Math.floor(Date.UTC(2026, 10, 16, 2, 0, 0) / 1000), o: "3868", h: "3875", l: "3862", c: "3872" },
+          { t: Math.floor(Date.UTC(2026, 10, 16, 6, 0, 0) / 1000), o: "3872", h: "3880", l: "3870", c: "3878" },
+          { t: Math.floor(Date.UTC(2026, 10, 16, 10, 0, 0) / 1000), o: "0", h: "3880", l: "3870", c: "3878" }, // invalid open=0
+        ]),
+      ),
+    );
+    const bars = await fetchGateKlines("XAUUSD", "h8");
+    assert.equal(bars.length, 2);
+    // Bucket 1 starts at 2026-11-15T22:00:00Z (not Sun 16:00 UTC closed hours!)
+    assert.equal(bars[0]!.timestamp, Date.UTC(2026, 10, 15, 22, 0, 0));
+    // Bucket 2 starts at 2026-11-16T06:00:00Z and invalid 10:00 bar (open=0) was excluded
+    assert.equal(bars[1]!.timestamp, Date.UTC(2026, 10, 16, 6, 0, 0));
+    assert.equal(bars[1]!.close, 3878);
+  });
 });
 
 describe("fetchGateTicker", () => {

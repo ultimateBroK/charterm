@@ -24,7 +24,7 @@ import { fetchGateKlines, fetchGateTicker } from "./gate";
 import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
-import { TIMEFRAME_CONFIG } from "./candle-aggregator";
+import { getBucketTimes, TIMEFRAME_CONFIG } from "./candle-aggregator";
 import { isCandleIntervalMarketClosed } from "./market-schedule";
 import {
   saveCandlesBatch,
@@ -128,20 +128,34 @@ async function backfillGapWindows(
   let savedAny = false;
 
   for (const w of windows) {
-    const attemptKey = `gap_backfill_v1:${symbol}:${tf}:${w.fromTs}:${w.toTs}`;
+    const attemptKey = `gap_backfill_v2:${symbol}:${tf}:${w.fromTs}:${w.toTs}`;
     if (cacheGet<boolean>(attemptKey)) continue;
-    cacheSet(attemptKey, true, 15 * 60_000);
 
     const beginTimeSec = Math.max(0, Math.floor((w.fromTs - stepMs) / 1000));
     const endTimeSec = Math.ceil((w.toTs + stepMs) / 1000);
-    const fetched = await fetchGateKlines(symbol, tf, {
-      beginTimeSec,
-      endTimeSec,
-    }).catch(() => [] as OhlcBar[]);
+    let fetched: OhlcBar[] = [];
+    let failed = false;
+    try {
+      fetched = await fetchGateKlines(symbol, tf, {
+        beginTimeSec,
+        endTimeSec,
+      });
+    } catch {
+      failed = true;
+    }
 
     if (fetched.length > 0) {
       saveCandlesBatch(symbol, tf, fetched);
       savedAny = true;
+      // Only apply long cooldown when fetched data reaches near the start of the gap;
+      // partial fills get a brief cooldown so remaining sub-gaps heal on follow-up passes.
+      if (fetched[0]!.timestamp <= w.fromTs + stepMs * 2) {
+        cacheSet(attemptKey, true, 15 * 60_000);
+      } else {
+        cacheSet(attemptKey, true, 30_000);
+      }
+    } else {
+      cacheSet(attemptKey, true, failed ? 30_000 : 120_000);
     }
   }
 
@@ -192,12 +206,37 @@ export async function fetchForexSeries(
       if (bars.length > 0) {
         // Overlay real-time Market Watch live tick onto the forming candle (only on latest series, not pagination)
         if (!opts.beforeTs) {
-          const liveCandle = await fetchMt5LiveCandle(symbol).catch(() => null);
+          const liveCandle = await fetchMt5LiveCandle(symbol, tf).catch(() => null);
           if (liveCandle && liveCandle.price > 0 && bars.length > 0) {
             const lastBar = bars[bars.length - 1]!;
-            lastBar.close = liveCandle.price;
-            lastBar.high = Math.max(lastBar.high, liveCandle.price);
-            lastBar.low = Math.min(lastBar.low, liveCandle.price);
+            const liveMs = liveCandle.candle.time * 1000;
+            const liveBucketMs = getBucketTimes(liveMs, tf, symbol).bucketMs;
+            const lastBucketMs = getBucketTimes(lastBar.timestamp, tf, symbol).bucketMs;
+            const stepMs = TIMEFRAME_CONFIG[tf]?.ms ?? 3_600_000;
+            if (liveBucketMs === lastBucketMs) {
+              lastBar.close = liveCandle.price;
+              lastBar.high = Math.max(lastBar.high, liveCandle.price);
+              lastBar.low = Math.min(lastBar.low, liveCandle.price);
+            } else if (liveBucketMs > lastBucketMs) {
+              // Avoid creating an unbridged open-market gap if MT5 history lags >1 open bar behind live quote
+              let hasOpenGap = false;
+              for (let t = lastBucketMs + stepMs; t < liveBucketMs - stepMs * 0.25; t += stepMs) {
+                if (!isCandleIntervalMarketClosed(symbol, t, stepMs)) {
+                  hasOpenGap = true;
+                  break;
+                }
+              }
+              if (!hasOpenGap) {
+                bars.push({
+                  timestamp: liveBucketMs,
+                  open: liveCandle.candle.open,
+                  high: Math.max(liveCandle.candle.high, liveCandle.price),
+                  low: Math.min(liveCandle.candle.low, liveCandle.price),
+                  close: liveCandle.price,
+                  volume: liveCandle.candle.volume,
+                });
+              }
+            }
           }
         }
 
@@ -249,7 +288,7 @@ export async function fetchForexSeries(
       });
 
       const spanMultiplier =
-        tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
+        tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 2.0 : 1.75;
       const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
 
       // If local DB doesn't have enough history before beforeTs, backfill from Gate
@@ -305,7 +344,7 @@ export async function fetchForexSeries(
       });
 
       const spanMultiplier =
-        tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
+        tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 2.0 : 1.75;
       const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
 
       // 3. If SQLite has fewer bars than requested mcb (unseeded deep history) or is stale at head, fetch deep range
@@ -319,12 +358,28 @@ export async function fetchForexSeries(
 
       if (bars.length < mcb || isHeadStale) {
         const nowSec = Math.floor(nowMs / 1000);
+        const hasInternalGap =
+          bars.length > 1 &&
+          findOpenMarketGapWindows(symbol, tf, bars, spanSec * 1000).length > 0;
+        const endTimeSec =
+          !isHeadStale && !hasInternalGap && latestGateTs !== undefined && bars.length > 0
+            ? Math.floor(bars[0]!.timestamp / 1000)
+            : nowSec;
+        const remainingNeeded =
+          !isHeadStale && !hasInternalGap && latestGateTs !== undefined
+            ? Math.max(1, mcb - bars.length)
+            : mcb;
         const beginTimeSec = Math.max(0, nowSec - Math.ceil(spanSec));
 
-        const deepBars = await fetchGateKlines(symbol, tf, {
-          beginTimeSec,
-          endTimeSec: nowSec,
-        });
+        const deepBars =
+          endTimeSec > beginTimeSec
+            ? await fetchGateKlines(symbol, tf, {
+                beginTimeSec,
+                endTimeSec,
+                targetBars: remainingNeeded,
+                maxChunks: 4,
+              })
+            : [];
 
         if (deepBars.length > 0) {
           saveCandlesBatch(symbol, tf, deepBars);

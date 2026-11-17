@@ -5,6 +5,7 @@
  */
 
 import type { M1Bar } from "./candle-aggregator";
+import { sanitizeOhlcValues } from "./candle";
 import { BaseReconnectingWebSocket, type BaseWsOptions } from "@/lib/streaming/base-reconnecting-ws";
 
 export const GATE_WS_URL = "wss://api.gateio.ws/ws/v4/";
@@ -161,20 +162,28 @@ export class GateSpotWsClient extends BaseReconnectingWebSocket<GateWsCandleCall
         if (!listeners || listeners.size === 0) continue;
 
         const time = typeof item.t === "number" ? item.t : parseInt(String(item.t), 10);
-        const open = Number(item.o);
-        const high = Number(item.h);
-        const low = Number(item.l);
+        const rawOpen = Number(item.o);
+        const rawHigh = Number(item.h);
+        const rawLow = Number(item.l);
         const close = Number(item.c);
         const volume = Number(item.v ?? 0);
 
-        if (!Number.isFinite(close) || !Number.isFinite(time)) continue;
+        if (!Number.isFinite(close) || close <= 0 || !Number.isFinite(time) || time <= 0) continue;
+
+        const clean = sanitizeOhlcValues(
+          Number.isFinite(rawOpen) && rawOpen > 0 ? rawOpen : close,
+          Number.isFinite(rawHigh) && rawHigh > 0 ? rawHigh : close,
+          Number.isFinite(rawLow) && rawLow > 0 ? rawLow : close,
+          close,
+        );
+        if (!clean) continue;
 
         const bar: M1Bar = {
           time,
-          open: Number.isFinite(open) ? open : close,
-          high: Number.isFinite(high) ? high : close,
-          low: Number.isFinite(low) ? low : close,
-          close,
+          open: clean.open,
+          high: clean.high,
+          low: clean.low,
+          close: clean.close,
           volume: Number.isFinite(volume) ? volume : 0,
           source: "gate-ws",
         };

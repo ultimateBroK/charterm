@@ -17,9 +17,11 @@
 
 import type { OhlcBar } from "./analyze";
 import { aggregateOhlcBars } from "./build-series-result";
+import { sanitizeOhlcValues } from "./candle";
 import { TIMEFRAME_SECONDS } from "./candle-aggregator";
 import type { ForexTimeframe } from "./series-types";
-import { resolveForexSymbol, canonicalizeGateSymbol, toGateTradFiSymbol } from "./instruments";
+import { canonicalizeGateSymbol, toGateTradFiSymbol } from "./instruments";
+import { isCandleIntervalMarketClosed } from "./market-schedule";
 
 const GATE_BASE = "https://api.gateio.ws/api/v4";
 
@@ -138,13 +140,170 @@ export type FetchGateKlineOptions = {
   limit?: number;
   beginTimeSec?: number;
   endTimeSec?: number;
+  targetBars?: number;
+  maxChunks?: number;
 };
+
+const AGGREGATED_TF_SPECS: Partial<
+  Record<
+    ForexTimeframe,
+    { baseTf: ForexTimeframe; mult: number; periodMs: number; baseStepMs: number }
+  >
+> = {
+  m2: { baseTf: "m1", mult: 2, periodMs: 2 * 60_000, baseStepMs: 60_000 },
+  m10: { baseTf: "m5", mult: 2, periodMs: 10 * 60_000, baseStepMs: 5 * 60_000 },
+  m45: { baseTf: "m15", mult: 3, periodMs: 45 * 60_000, baseStepMs: 15 * 60_000 },
+  h2: { baseTf: "h1", mult: 2, periodMs: 2 * 3_600_000, baseStepMs: 3_600_000 },
+  h3: { baseTf: "h1", mult: 3, periodMs: 3 * 3_600_000, baseStepMs: 3_600_000 },
+  h8: { baseTf: "h4", mult: 2, periodMs: 8 * 3_600_000, baseStepMs: 4 * 3_600_000 },
+  h12: { baseTf: "h4", mult: 3, periodMs: 12 * 3_600_000, baseStepMs: 4 * 3_600_000 },
+};
+
+function parseGateTradFiBars(list: GateKlineItem[]): OhlcBar[] {
+  const out: OhlcBar[] = [];
+  for (const row of list) {
+    const ts = Number(row.t) * 1000;
+    if (!Number.isFinite(ts) || ts < 0) continue;
+    const clean = sanitizeOhlcValues(
+      Number(row.o),
+      Number(row.h),
+      Number(row.l),
+      Number(row.c),
+    );
+    if (!clean) continue;
+    out.push({ timestamp: ts, ...clean });
+  }
+  return out.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+async function fetchGateTradFiJson(
+  url: string,
+  timeoutMs: number,
+): Promise<GateKlineResponse | null> {
+  return withTradFiSlot(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(timeoutMs),
+      }).catch(() => null);
+
+      if (!res || !res.ok) {
+        if (attempt >= 1 && res?.status !== 429) return null;
+        if (attempt >= 2) return null;
+        const delayMs = res?.status === 429 ? 450 + attempt * 400 : 120;
+        const { promise, resolve } = Promise.withResolvers<void>();
+        setTimeout(resolve, delayMs);
+        await promise;
+        continue;
+      }
+
+      const parsed = (await res.json().catch(() => null)) as GateKlineResponse | null;
+      if (parsed && !parsed.label && parsed.data?.list && parsed.data.list.length > 0) {
+        return parsed;
+      }
+
+      if (attempt >= 1 && parsed?.label !== "TOO_MANY_REQUESTS") {
+        return parsed;
+      }
+      if (attempt >= 2) return parsed;
+      const delayMs = parsed?.label === "TOO_MANY_REQUESTS" ? 450 + attempt * 400 : 120;
+      const { promise, resolve } = Promise.withResolvers<void>();
+      setTimeout(resolve, delayMs);
+      await promise;
+    }
+    return null;
+  });
+}
+
+function isRangeEntirelyClosedMarket(
+  symbol: string,
+  beginSec: number,
+  endSec: number,
+  stepMs: number,
+): boolean {
+  if (stepMs > 14_400_000) return false;
+  const probeStepMs = Math.min(1_800_000, Math.max(60_000, stepMs));
+  const beginMs = beginSec * 1000;
+  const endMs = endSec * 1000;
+  for (let t = beginMs; t <= endMs; t += probeStepMs) {
+    if (!isCandleIntervalMarketClosed(symbol, t, stepMs)) {
+      return false;
+    }
+  }
+  return isCandleIntervalMarketClosed(symbol, endMs, stepMs);
+}
+
+async function fetchGateTradFiRangeChunk(
+  gateSymbol: string,
+  interval: string,
+  beginSec: number,
+  endSec: number,
+  timeoutMs: number,
+): Promise<OhlcBar[]> {
+  // Omit limit when begin_time and end_time are passed to avoid 400 INVALID_ARGUMENT
+  const url = `${GATE_BASE}/tradfi/symbols/${gateSymbol}/klines?kline_type=${interval}&begin_time=${Math.floor(beginSec)}&end_time=${Math.floor(endSec)}`;
+  const json = await fetchGateTradFiJson(url, timeoutMs);
+  if (!json || json.label || !json.data?.list) return [];
+  return parseGateTradFiBars(json.data.list);
+}
+
+async function fetchGateTradFiChunkedRange(
+  symbol: string,
+  gateSymbol: string,
+  interval: string,
+  stepSec: number,
+  beginSec: number,
+  endSec: number,
+  targetBars?: number,
+  maxChunks = 8,
+): Promise<OhlcBar[]> {
+  // Gate TradFi caps a single range response at 500 bars; chunk into <= 450-slot windows
+  // and fetch in bounded batches of 3 (matching withTradFiSlot) for fast cold-start backfill.
+  const MAX_TRADFI_CHUNK_BARS = 450;
+  const MAX_TRADFI_CHUNKS = Math.max(1, maxChunks);
+  const CHUNK_CONCURRENCY = 3;
+  const safeStepSec = Math.max(1, stepSec);
+  const stepMs = safeStepSec * 1000;
+  const chunkSpanSec = MAX_TRADFI_CHUNK_BARS * safeStepSec;
+
+  const windows: Array<{ start: number; end: number }> = [];
+  let cursorEnd = Math.floor(endSec);
+  const targetBegin = Math.floor(beginSec);
+
+  while (cursorEnd > targetBegin && windows.length < MAX_TRADFI_CHUNKS) {
+    const cursorStart = Math.max(targetBegin, cursorEnd - chunkSpanSec);
+    if (!isRangeEntirelyClosedMarket(symbol, cursorStart, cursorEnd, stepMs)) {
+      windows.push({ start: cursorStart, end: cursorEnd });
+    }
+    cursorEnd = cursorStart - safeStepSec;
+  }
+
+  const byTs = new Map<number, OhlcBar>();
+  for (let i = 0; i < windows.length; i += CHUNK_CONCURRENCY) {
+    const batch = windows.slice(i, i + CHUNK_CONCURRENCY);
+    const results = await Promise.all(
+      batch.map((w) =>
+        fetchGateTradFiRangeChunk(gateSymbol, interval, w.start, w.end, 15000),
+      ),
+    );
+    for (const chunkBars of results) {
+      for (const b of chunkBars) {
+        byTs.set(b.timestamp, b);
+      }
+    }
+    if (targetBars !== undefined && byTs.size >= targetBars) {
+      break;
+    }
+  }
+
+  return Array.from(byTs.values()).sort((a, b) => a.timestamp - b.timestamp);
+}
 
 /**
  * Fetch klines from Gate TradFi API.
  * For crypto pairs (BTCUSD, ETHUSD), use the spot API automatically.
  * Includes single-flight deduplication to prevent concurrent API rate-limiting.
- * Supports range queries via beginTimeSec and endTimeSec.
+ * Supports range queries via beginTimeSec and endTimeSec (with automatic chunking > 450 bars).
  */
 export async function fetchGateKlines(
   symbol: string,
@@ -159,7 +318,7 @@ export async function fetchGateKlines(
   const route = canonicalizeGateSymbol(symbol);
   if (!route) return [];
 
-  const flightKey = `${route.gateSymbol}:${timeframe}:${route.type}:${opts.limit ?? ""}:${opts.beginTimeSec ?? ""}:${opts.endTimeSec ?? ""}`;
+  const flightKey = `${route.gateSymbol}:${timeframe}:${route.type}:${opts.limit ?? ""}:${opts.beginTimeSec ?? ""}:${opts.endTimeSec ?? ""}:${opts.targetBars ?? ""}`;
   const existing = inFlightRequests.get(flightKey);
   if (existing) return existing;
 
@@ -170,61 +329,24 @@ export async function fetchGateKlines(
         opts.endTimeSec !== undefined &&
         Number.isFinite(opts.beginTimeSec) &&
         Number.isFinite(opts.endTimeSec);
-      if (timeframe === "m2") {
-        const m1Bars = await fetchGateKlines(
+      const aggSpec = AGGREGATED_TF_SPECS[timeframe];
+      if (aggSpec) {
+        const baseBars = await fetchGateKlines(
           symbol,
-          "m1",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
+          aggSpec.baseTf,
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * aggSpec.mult },
         );
-        return aggregateOhlcBars(m1Bars, 2 * 60 * 1000);
-      }
-      if (timeframe === "m10") {
-        const m5Bars = await fetchGateKlines(
-          symbol,
-          "m5",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
-        );
-        return aggregateOhlcBars(m5Bars, 10 * 60 * 1000);
-      }
-      if (timeframe === "m45") {
-        const m15Bars = await fetchGateKlines(
-          symbol,
-          "m15",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
-        );
-        return aggregateOhlcBars(m15Bars, 45 * 60 * 1000);
-      }
-      if (timeframe === "h2") {
-        const h1Bars = await fetchGateKlines(
-          symbol,
-          "h1",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
-        );
-        return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
-      }
-      if (timeframe === "h3") {
-        const h1Bars = await fetchGateKlines(
-          symbol,
-          "h1",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
-        );
-        return aggregateOhlcBars(h1Bars, 3 * 60 * 60 * 1000);
-      }
-      if (timeframe === "h8") {
-        const h4Bars = await fetchGateKlines(
-          symbol,
-          "h4",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
-        );
-        return aggregateOhlcBars(h4Bars, 8 * 60 * 60 * 1000);
-      }
-      if (timeframe === "h12") {
-        const h4Bars = await fetchGateKlines(
-          symbol,
-          "h4",
-          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
-        );
-        return aggregateOhlcBars(h4Bars, 12 * 60 * 60 * 1000);
+        const aggregated = aggregateOhlcBars(baseBars, aggSpec.periodMs, symbol);
+        // Drop leading partial bucket if baseBars started mid-bucket during an open market
+        if (
+          aggregated.length > 1 &&
+          baseBars.length > 0 &&
+          baseBars[0]!.timestamp > aggregated[0]!.timestamp &&
+          !isCandleIntervalMarketClosed(symbol, aggregated[0]!.timestamp, aggSpec.baseStepMs)
+        ) {
+          return aggregated.slice(1);
+        }
+        return aggregated;
       }
 
       if (route.type === "spot") {
@@ -232,76 +354,49 @@ export async function fetchGateKlines(
       }
 
       const interval = gateInterval(timeframe);
-      // Gate TradFi caps ?limit= at 500. When an aggregated TF asks for >500 base bars,
-      // automatically switch to a begin_time/end_time range request so full depth is returned.
+      const stepSec = TIMEFRAME_SECONDS[timeframe] ?? 3600;
+      // Gate TradFi caps ?limit= and single range calls at 500 bars. When an aggregated TF or range
+      // asks for > 450 bars, automatically switch to begin_time/end_time (chunked when needed).
       let effectiveRange = hasRange
         ? { beginTimeSec: Math.floor(opts.beginTimeSec!), endTimeSec: Math.floor(opts.endTimeSec!) }
         : null;
       if (!effectiveRange && opts.limit !== undefined && opts.limit > 500) {
-        const tfSec = TIMEFRAME_SECONDS[timeframe] ?? 3600;
-        const spanMult = tfSec <= 900 ? 3.5 : 2.0;
+        const spanMult = stepSec <= 900 ? 3.5 : 2.0;
         const endSec = Math.floor(Date.now() / 1000);
-        const beginSec = Math.max(0, endSec - Math.ceil(tfSec * opts.limit * spanMult));
+        const beginSec = Math.max(0, endSec - Math.ceil(stepSec * opts.limit * spanMult));
         effectiveRange = { beginTimeSec: beginSec, endTimeSec: endSec };
       }
 
-      let url: string;
       if (effectiveRange) {
-        // Omit limit when begin_time and end_time are passed to avoid 400 INVALID_ARGUMENT
-        // and to receive all bars in the time window
-        url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&begin_time=${effectiveRange.beginTimeSec}&end_time=${effectiveRange.endTimeSec}`;
-      } else {
-        const fetchLimit = Math.min(Math.max(opts.limit ?? 200, 100), 500);
-        url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${fetchLimit}`;
+        const estimatedSlots = (effectiveRange.endTimeSec - effectiveRange.beginTimeSec) / Math.max(1, stepSec);
+        if (estimatedSlots > 450) {
+          return await fetchGateTradFiChunkedRange(
+            symbol,
+            route.gateSymbol,
+            interval,
+            stepSec,
+            effectiveRange.beginTimeSec,
+            effectiveRange.endTimeSec,
+            opts.targetBars ?? opts.limit,
+            opts.maxChunks,
+          );
+        }
+        return await fetchGateTradFiRangeChunk(
+          route.gateSymbol,
+          interval,
+          effectiveRange.beginTimeSec,
+          effectiveRange.endTimeSec,
+          15000,
+        );
       }
 
-      const timeoutMs = effectiveRange ? 15000 : 2500;
-      const json = await withTradFiSlot(async () => {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const res = await fetch(url, {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(timeoutMs),
-          }).catch(() => null);
-
-          if (!res || !res.ok) {
-            if (attempt >= 1 && res?.status !== 429) return null;
-            if (attempt >= 2) return null;
-            const delayMs = res?.status === 429 ? 450 + attempt * 400 : 120;
-            const { promise, resolve } = Promise.withResolvers<void>();
-            setTimeout(resolve, delayMs);
-            await promise;
-            continue;
-          }
-
-          const parsed = (await res.json().catch(() => null)) as GateKlineResponse | null;
-          if (parsed && !parsed.label && parsed.data?.list && parsed.data.list.length > 0) {
-            return parsed;
-          }
-
-          if (attempt >= 1 && parsed?.label !== "TOO_MANY_REQUESTS") {
-            return parsed;
-          }
-          if (attempt >= 2) return parsed;
-          const delayMs = parsed?.label === "TOO_MANY_REQUESTS" ? 450 + attempt * 400 : 120;
-          const { promise, resolve } = Promise.withResolvers<void>();
-          setTimeout(resolve, delayMs);
-          await promise;
-        }
-        return null;
-      });
+      const fetchLimit = Math.min(Math.max(opts.limit ?? 200, 100), 500);
+      const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${fetchLimit}`;
+      const json = await fetchGateTradFiJson(url, 2500);
 
       if (!json || json.label || !json.data?.list) return [];
 
-      return json.data.list
-        .map((row) => ({
-          timestamp: row.t * 1000, // seconds → ms
-          open: Number(row.o),
-          high: Number(row.h),
-          low: Number(row.l),
-          close: Number(row.c),
-        }))
-        .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close))
-        .sort((a, b) => a.timestamp - b.timestamp);
+      return parseGateTradFiBars(json.data.list);
     } finally {
       inFlightRequests.delete(flightKey);
     }
@@ -328,6 +423,23 @@ type GateSpotCandle = [
   string, // 7: is_negative ("true"/"false")
 ];
 
+function parseGateSpotBars(data: GateSpotCandle[]): OhlcBar[] {
+  const out: OhlcBar[] = [];
+  for (const row of data) {
+    const ts = Number(row[0]) * 1000;
+    if (!Number.isFinite(ts) || ts < 0) continue;
+    const clean = sanitizeOhlcValues(
+      Number(row[5]),
+      Number(row[3]),
+      Number(row[4]),
+      Number(row[2]),
+    );
+    if (!clean) continue;
+    out.push({ timestamp: ts, ...clean });
+  }
+  return out;
+}
+
 async function fetchGateSpotRangeChunk(
   pair: string,
   interval: string,
@@ -345,15 +457,7 @@ async function fetchGateSpotRangeChunk(
   const data = (await res.json().catch(() => null)) as GateSpotCandle[] | null;
   if (!Array.isArray(data)) return [];
 
-  return data
-    .map((row) => ({
-      timestamp: Number(row[0]) * 1000, // seconds → ms
-      open: Number(row[5]),
-      high: Number(row[3]),
-      low: Number(row[4]),
-      close: Number(row[2]),
-    }))
-    .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close));
+  return parseGateSpotBars(data);
 }
 
 async function fetchGateSpotChunkedRange(
@@ -440,16 +544,7 @@ async function fetchGateSpotKlines(
 
   if (!Array.isArray(data)) return [];
 
-  return data
-    .map((row) => ({
-      timestamp: Number(row[0]) * 1000, // seconds → ms
-      open: Number(row[5]),
-      high: Number(row[3]),
-      low: Number(row[4]),
-      close: Number(row[2]),
-    }))
-    .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close))
-    .sort((a, b) => a.timestamp - b.timestamp);
+  return parseGateSpotBars(data).sort((a, b) => a.timestamp - b.timestamp);
 }
 
 // ── Ticker ───────────────────────────────────────────────────────

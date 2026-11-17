@@ -160,6 +160,68 @@ describe("fetchForexSeries", () => {
       assert.equal(res.bars[i]!.timestamp - res.bars[i - 1]!.timestamp, stepMs);
     }
   });
+
+  it("heals large (>500 bars) TradFi open-market gaps via chunked range backfill", async () => {
+    closeCandleDb();
+    const stepMs = 300_000; // m5
+    // Anchor at the latest Friday 20:00 UTC <= now so the preceding 118h (Sun 22:00..Fri 20:00 UTC)
+    // is 100% continuous open-market weekday trading (~1,416 bars) with zero weekend closure.
+    const d = new Date(Date.now());
+    d.setUTCHours(20, 0, 0, 0);
+    while (d.getUTCDay() !== 5 || d.getTime() > Date.now()) {
+      d.setUTCDate(d.getUTCDate() - 1);
+    }
+    const headMs = d.getTime();
+    // 650 old bars ending 650 bars before headMs -> all open-market bars, total >= maxChartBars (600)
+    const oldEndMs = headMs - 650 * stepMs;
+    const oldBars = Array.from({ length: 650 }, (_, i) => ({
+      timestamp: oldEndMs - (649 - i) * stepMs,
+      open: 1.08,
+      high: 1.081,
+      low: 1.079,
+      close: 1.0805,
+    }));
+    saveCandlesBatch("EURUSD", "m5", oldBars);
+
+    let rangeCalls = 0;
+    stubFetch((url) => {
+      if (url.includes("begin_time=") && url.includes("end_time=")) {
+        rangeCalls++;
+        const m = url.match(/begin_time=(\d+)&end_time=(\d+)/);
+        const beginSec = Number(m?.[1] ?? 0);
+        const endSec = Number(m?.[2] ?? 0);
+        const list: Array<{ t: number; o: string; h: string; l: string; c: string }> = [];
+        for (let t = beginSec - (beginSec % 300); t <= endSec; t += 300) {
+          list.push({ t, o: "1.08", h: "1.081", l: "1.079", c: "1.0805" });
+        }
+        return tradfiKlines(list);
+      }
+      // Recent live call returns last 50 bars
+      const recent = Array.from({ length: 50 }, (_, i) => ({
+        t: Math.floor((headMs - (49 - i) * stepMs) / 1000),
+        o: "1.08",
+        h: "1.081",
+        l: "1.079",
+        c: "1.0805",
+      }));
+      return tradfiKlines(recent);
+    });
+
+    const res = await fetchForexSeries({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      source: "gate",
+      maxChartBars: 600,
+      bypassCache: true,
+    });
+    assert.ok(!("error" in res));
+    if ("error" in res) return;
+    assert.ok(rangeCalls >= 2, `Expected >= 2 chunked TradFi range calls, got ${rangeCalls}`);
+    assert.equal(res.bars.length, 600);
+    for (let i = 1; i < res.bars.length; i++) {
+      assert.equal(res.bars[i]!.timestamp - res.bars[i - 1]!.timestamp, stepMs);
+    }
+  });
 });
 
 describe("formatBarLabel", () => {
