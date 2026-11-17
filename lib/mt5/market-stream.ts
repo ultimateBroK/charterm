@@ -9,6 +9,7 @@ import { loadRuntimeMcpConfig } from "./runtime-config";
 import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
 import { TIMEFRAME_MS, normalizeTimeframe, type M1Bar } from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { sanitizeOhlcValues, toUnixMillis } from "@/lib/forex/candle";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import { mcpSessionCache, callMcpTool } from "./mcp-transport";
 
@@ -229,9 +230,17 @@ export function resetMt5TradeServerOffset(): void {
   lastOffsetCheckTime = 0;
 }
 
+function parseNaiveOrIsoUtcMs(raw: string): number {
+  const trimmed = raw.trim().replace(/^(\d{4})\.(\d{2})\.(\d{2})/, "$1-$2-$3");
+  const hasExplicitTz = /Z$/i.test(trimmed) || /[+-]\d{2}:?\d{2}$/.test(trimmed);
+  const normalized = trimmed.replace(" ", "T");
+  return Date.parse(hasExplicitTz ? normalized : `${normalized}Z`);
+}
+
 /**
  * Determines the offset in seconds between MT5 broker trade server time and UTC.
  * Cached for 5 minutes to avoid redundant RPC roundtrips.
+ * Guards against weekend/idle stale `trade_server_last_known_time` (> 14h skew or > 15m off whole hour).
  */
 export async function getMt5TradeServerOffsetSec(options?: {
   endpoint?: string;
@@ -245,15 +254,19 @@ export async function getMt5TradeServerOffsetSec(options?: {
 
   try {
     const t = await callMt5Tool<any>("get_time_information", {}, options);
-    if (t?.trade_server_last_known_time && t?.utc_time) {
-      const serverMs = Date.parse(t.trade_server_last_known_time.replace(" ", "T").replace(/Z$/, "") + "Z");
-      const utcMs = Date.parse(t.utc_time);
+    const rawServerTime = t?.server_time || t?.trade_server_time || t?.trade_server_last_known_time;
+    if (rawServerTime && t?.utc_time) {
+      const serverMs = parseNaiveOrIsoUtcMs(String(rawServerTime));
+      const utcMs = parseNaiveOrIsoUtcMs(String(t.utc_time));
       if (Number.isFinite(serverMs) && Number.isFinite(utcMs)) {
-        // Broker trade server timezone offsets are strictly whole hours
-        const offsetHours = Math.round((serverMs - utcMs) / 3600000);
-        cachedOffsetSec = offsetHours * 3600;
-        lastOffsetCheckTime = now;
-        return cachedOffsetSec;
+        const diffHours = (serverMs - utcMs) / 3600000;
+        const roundedHours = Math.round(diffHours);
+        // Valid broker server timezones lie within [-12, +14] and track UTC within 15 minutes
+        if (Math.abs(roundedHours) <= 14 && Math.abs(diffHours - roundedHours) <= 0.25) {
+          cachedOffsetSec = roundedHours * 3600;
+          lastOffsetCheckTime = now;
+          return cachedOffsetSec;
+        }
       }
     }
   } catch {}
@@ -270,10 +283,12 @@ export function parseMt5BarTime(timeVal: string | number, serverOffsetSec = 0): 
     return sec - serverOffsetSec;
   }
   if (typeof timeVal === "string") {
-    const isoLike = timeVal.replace(" ", "T").replace(/Z$/, "") + "Z";
-    const parsedIso = Date.parse(isoLike);
-    if (Number.isFinite(parsedIso)) {
-      return Math.floor(parsedIso / 1000) - serverOffsetSec;
+    const trimmed = timeVal.trim();
+    const hasExplicitTz = /Z$/i.test(trimmed) || /[+-]\d{2}:?\d{2}$/.test(trimmed);
+    const parsedMs = parseNaiveOrIsoUtcMs(trimmed);
+    if (Number.isFinite(parsedMs)) {
+      const sec = Math.floor(parsedMs / 1000);
+      return hasExplicitTz ? sec : sec - serverOffsetSec;
     }
   }
   return Math.floor(Date.now() / 1000);
@@ -421,27 +436,30 @@ export async function fetchMt5Klines(
       : raw?.bars || raw?.history || [];
     if (!bars.length) return [];
 
-    return bars
-      .map((b) => {
-        const utcSec = parseMt5BarTime(b.time, offsetSec);
-        return {
-          timestamp: utcSec * 1000,
-          open: Number(b.open),
-          high: Number(b.high),
-          low: Number(b.low),
-          close: Number(b.close),
-          volume: Number(b.tick_volume ?? b.volume ?? 0),
-        };
-      })
-      .filter(
-        (b) =>
-          Number.isFinite(b.timestamp) &&
-          b.timestamp > 0 &&
-          (!options?.beforeTs || b.timestamp < options.beforeTs) &&
-          Number.isFinite(b.close) &&
-          b.close > 0
-      )
-      .sort((a, b) => a.timestamp - b.timestamp);
+    const out: OhlcBar[] = [];
+    for (const b of bars) {
+      const utcSec = parseMt5BarTime(b.time, offsetSec);
+      const timestamp = toUnixMillis(utcSec);
+      if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
+      if (options?.beforeTs && timestamp >= options.beforeTs) continue;
+      const clean = sanitizeOhlcValues(
+        Number(b.open),
+        Number(b.high),
+        Number(b.low),
+        Number(b.close),
+      );
+      if (!clean) continue;
+      const vol = Number(b.tick_volume ?? b.volume ?? 0);
+      out.push({
+        timestamp,
+        open: clean.open,
+        high: clean.high,
+        low: clean.low,
+        close: clean.close,
+        volume: Number.isFinite(vol) ? vol : 0,
+      });
+    }
+    return out.sort((a, b) => a.timestamp - b.timestamp);
   } catch {
     return [];
   }

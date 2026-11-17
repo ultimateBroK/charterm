@@ -1,6 +1,8 @@
 import { describe, expect, it, beforeEach, mock } from "bun:test";
 import {
   parseMt5BarTime,
+  getMt5TradeServerOffsetSec,
+  resetMt5TradeServerOffset,
   resolveMt5BrokerSymbol,
   fetchMt5LiveCandle,
   clearMt5SymbolCache,
@@ -40,6 +42,16 @@ describe("mt5 market-stream", () => {
       const dt = "2026-04-20 12:00:00";
       const expected = Math.floor(new Date("2026-04-20T12:00:00Z").getTime() / 1000);
       expect(parseMt5BarTime(dt)).toBe(expected);
+    });
+
+    it("handles MT5 dot-separated datetime strings and explicit timezone offsets", () => {
+      const dotDt = "2026.11.16 14:30:00";
+      const expectedDot = Math.floor(new Date("2026-11-16T14:30:00Z").getTime() / 1000);
+      expect(parseMt5BarTime(dotDt, 7200)).toBe(expectedDot - 7200);
+
+      const offsetDt = "2026-11-16T14:30:00+02:00";
+      const expectedOffset = Math.floor(new Date(offsetDt).getTime() / 1000);
+      expect(parseMt5BarTime(offsetDt, 7200)).toBe(expectedOffset);
     });
   });
   describe("toMt5Period & MT5_PERIOD_MAP", () => {
@@ -306,6 +318,45 @@ describe("mt5 market-stream", () => {
         at: saturday,
       });
       expect(res).toBeNull();
+    });
+
+    it("does not corrupt cached server offset when weekend trade_server_last_known_time is stale", async () => {
+      resetMt5TradeServerOffset();
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-offset-weekend" },
+          });
+        }
+        if (body.params?.name === "get_time_information") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify({
+                      trade_server_last_known_time: "2026-11-13 23:59:00",
+                      utc_time: "2026-11-15T12:00:00Z",
+                    }),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const offset = await getMt5TradeServerOffsetSec({ endpoint: "http://127.0.0.1:22346/mcp" });
+        expect(offset).toBe(0);
+      } finally {
+        globalThis.fetch = originalFetch;
+        resetMt5TradeServerOffset();
+      }
     });
   });
 });

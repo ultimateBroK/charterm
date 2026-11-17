@@ -17,6 +17,7 @@
  * Server-only module (fetch-based, no node:fs — safe for API routes).
  */
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { sanitizeOhlcValues } from "@/lib/forex/candle";
 
 export const MT_MARKETDATA_MCP_URL = "https://www.metatrader.com/mcp";
 
@@ -195,16 +196,21 @@ export function parseMtTime(s: string): number {
 
 /** Map MarketData bars to the desk's OhlcBar shape. */
 export function toOhlcBars(bars: MtMarketDataBar[]): OhlcBar[] {
-  return bars
-    .map((b) => ({
-      timestamp: parseMtTime(b.time),
-      open: b.open,
-      high: b.high,
-      low: b.low,
-      close: b.close,
-    }))
-    .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close))
-    .sort((a, b) => a.timestamp - b.timestamp);
+  const out: OhlcBar[] = [];
+  for (const b of bars) {
+    const timestamp = parseMtTime(b.time);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
+    const clean = sanitizeOhlcValues(b.open, b.high, b.low, b.close);
+    if (!clean) continue;
+    out.push({
+      timestamp,
+      open: clean.open,
+      high: clean.high,
+      low: clean.low,
+      close: clean.close,
+    });
+  }
+  return out.sort((a, b) => a.timestamp - b.timestamp);
 }
 
 /** Fetch the latest quote/profile for a symbol (marketdata_symbol_get). */
