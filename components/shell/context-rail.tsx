@@ -166,7 +166,7 @@ export function ContextRail({
     >
       {/* 1. Fixed Pinned Cockpit Header with Collapse Button */}
       <div className="flex items-center justify-between h-9 px-3 border-b border-border/40 shrink-0 bg-card/40 backdrop-blur-md">
-        <div className="flex items-center gap-1.5 text-foreground font-mono font-bold text-[12px] uppercase tracking-wider">
+        <div className="flex items-center gap-1.5 text-foreground font-sans font-semibold text-xs uppercase tracking-wider">
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span>{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
         </div>

@@ -81,7 +81,7 @@ export function TimeFlow({
   if (!segments) {
     return (
       <span
-        className={cn('inline-flex items-baseline tabular-nums tracking-tight', className)}
+        className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
         {...props}
       >
         {prefix}
@@ -97,7 +97,7 @@ export function TimeFlow({
 
   return (
     <span
-      className={cn('inline-flex items-baseline tabular-nums tracking-tight', className)}
+      className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
       {...props}
     >
       <span className="sr-only">{`${prefixStr}${srText}${suffixStr}`}</span>
@@ -174,7 +174,7 @@ export function DurationFlow({
   if (!isValid) {
     return (
       <span
-        className={cn('inline-flex items-baseline tabular-nums tracking-tight', className)}
+        className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
         {...props}
       >
         {prefix}
@@ -195,7 +195,7 @@ export function DurationFlow({
 
   return (
     <span
-      className={cn('inline-flex items-baseline tabular-nums tracking-tight', className)}
+      className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
       {...props}
     >
       <span className="sr-only">{`${prefixStr}${labelBody}${suffixStr}`}</span>

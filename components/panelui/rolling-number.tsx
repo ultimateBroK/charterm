@@ -35,10 +35,10 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 
 const rollingNumberVariants = tv({
   slots: {
-    // `tabular-nums` so a 1 is as wide as an 8 and the number does not change
-    // width, and shove whatever is beside it, while it rolls.
-    root: 'inline-flex items-baseline leading-[1.25] tabular-nums',
-    column: 'relative inline-block',
+    // `font-mono` + `tabular-nums` + `leading-none` keeps all rolling digits
+    // in one monospace typeface at exact 1em integer box metrics across the app.
+    root: 'inline-flex items-baseline font-mono leading-none tabular-nums',
+    column: 'relative inline-block leading-none',
     window: 'absolute inset-0 overflow-hidden',
     strip:
       'absolute inset-x-0 top-0 block h-[1000%] transition-transform ease-[cubic-bezier(0.2,0,0,1)] will-change-transform motion-reduce:transition-none',
@@ -149,7 +149,7 @@ export function RollingNumber({
                 </span>
               ) : (
                 <span key={piece.key} aria-hidden="true" className={slots.column()}>
-                  <span className="invisible">0</span>
+                  <span className="invisible leading-none">0</span>
                   <span className={slots.window()}>
                     <span
                       className={slots.strip()}

@@ -141,7 +141,7 @@ export function PnlDisplay({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-sans tabular-nums tracking-tight select-none",
+        "inline-flex items-center gap-1 font-mono tabular-nums tracking-tight select-none",
         colorClass,
         sizeClass,
         className,
@@ -216,7 +216,7 @@ export function VolumeDisplay({
   return (
     <span
       className={cn(
-        "inline-flex items-baseline font-sans tabular-nums tracking-tight text-foreground/90 select-none",
+        "inline-flex items-baseline font-mono tabular-nums tracking-tight text-foreground/90 select-none",
         sizeClass,
         className,
       )}
@@ -298,7 +298,7 @@ export function PipDisplay({
   return (
     <span
       className={cn(
-        "inline-flex items-baseline font-sans tabular-nums tracking-tight select-none",
+        "inline-flex items-baseline font-mono tabular-nums tracking-tight select-none",
         colorClass,
         sizeClass,
         className,
@@ -362,14 +362,14 @@ export function MetricCell({
 
   return (
     <div className={cn("flex flex-col gap-0.5 select-none", alignClass, className)} {...props}>
-      <span className="text-[10px] uppercase font-medium tracking-wider text-muted-foreground truncate max-w-full">
+      <span className="font-sans text-[10px] uppercase font-medium tracking-wider text-muted-foreground truncate max-w-full">
         {label}
       </span>
-      <div className={cn("font-sans text-sm font-semibold tabular-nums tracking-tight truncate max-w-full", toneClass)}>
+      <div className={cn("font-mono text-sm font-semibold tabular-nums tracking-tight truncate max-w-full", toneClass)}>
         {value}
       </div>
       {subValue && (
-        <div className="text-[11px] font-sans text-muted-foreground/80 tabular-nums truncate max-w-full">
+        <div className="text-[11px] font-mono text-muted-foreground/80 tabular-nums truncate max-w-full">
           {subValue}
         </div>
       )}

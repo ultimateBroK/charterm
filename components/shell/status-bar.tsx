@@ -19,7 +19,6 @@ export function StatusBar({
   riskPerTrade,
   maxDailyRisk,
   spreadPip,
-  sessionName,
   className,
 }: StatusBarProps) {
   const { locale } = useI18n();
@@ -61,27 +60,27 @@ export function StatusBar({
     <footer
       data-shell-chrome="status"
       className={cn(
-        "flex items-center gap-1.5 sm:gap-3 h-6 px-2.5 border-t border-border/60 bg-background shrink-0 select-none text-[11px] text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
-        className
+        "flex items-center gap-2 sm:gap-3 h-7 px-3 border-t border-border/60 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
+        className,
       )}
     >
       {/* MT5 Status */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <div
+        <span
           className={cn(
-            "w-1.5 h-1.5 rounded-full",
-            isConnected ? "bg-bull" : "bg-bear"
+            "size-1.5 rounded-full shrink-0",
+            isConnected ? "bg-bull ring-2 ring-bull/25" : "bg-bear ring-2 ring-bear/25",
           )}
         />
-        <span className="font-medium text-foreground">
+        <span className="font-sans font-medium text-foreground">
           {isVi
             ? (isConnected ? "MT5 Đã Kết Nối" : "MT5 Chưa Kết Nối")
             : (isConnected ? "MT5 Connected" : "MT5 Disconnected")}
         </span>
         {isConnected && pingMs !== undefined && (
-          <span className="font-sans tabular-nums text-muted-foreground hidden sm:inline-flex items-baseline">
-            <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={350} />
-            ms
+          <span className="font-mono tabular-nums text-[11px] text-muted-foreground hidden sm:inline-flex items-baseline">
+            <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
+            <span>ms</span>
           </span>
         )}
       </div>
@@ -89,39 +88,46 @@ export function StatusBar({
       <span className="w-px h-3 bg-border/50 shrink-0" />
 
       {/* Account Risk */}
-      <div className="flex items-center gap-1 shrink-0">
-        <span>{isVi ? "Rủi ro:" : "Risk:"}</span>
-        <span className="font-sans tabular-nums font-semibold text-bull">{displayRiskPerTrade}</span>
-        <span className="text-muted-foreground hidden sm:inline">({displayMaxDailyRisk})</span>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <span className="font-sans text-muted-foreground">{isVi ? "Rủi ro:" : "Risk:"}</span>
+        <span className="font-mono tabular-nums font-medium text-bull">{displayRiskPerTrade}</span>
+        <span className="font-mono tabular-nums text-muted-foreground hidden sm:inline">({displayMaxDailyRisk})</span>
       </div>
 
       <span className="w-px h-3 bg-border/50 hidden md:inline shrink-0" />
 
-      {/* Market execution details */}
-      <div className="hidden md:flex items-center gap-2">
-        <span>Spread:</span>
-        <span className="font-sans tabular-nums font-semibold text-foreground">
+      {/* Spread */}
+      <div className="hidden md:flex items-center gap-1.5 shrink-0">
+        <span className="font-sans text-muted-foreground">Spread:</span>
+        <span className="font-mono tabular-nums font-medium text-foreground">
           {spreadPip !== undefined ? `${spreadPip} pip` : "--"}
         </span>
       </div>
 
-
-      {/* Right side stats: Server clock & Version */}
-      <div className="ml-auto flex items-center gap-3">
+      {/* Right side: Clocks & Terminal version */}
+      <div className="ml-auto flex items-center gap-2.5 shrink-0">
         {clocks && (
-          <span
-            className="font-sans tabular-nums text-foreground hidden sm:inline-flex items-baseline gap-1"
+          <div
+            className="hidden sm:inline-flex items-baseline gap-2 text-[11px]"
             aria-live="off"
           >
-            <span>UTC</span>
-            <TimeFlow time={clocks.utc} duration={280} className="font-mono" />
-            <span className="text-muted-foreground">·</span>
-            <span>VN</span>
-            <TimeFlow time={clocks.h7} duration={280} className="font-mono" />
-          </span>
+            <span className="inline-flex items-baseline gap-1">
+              <span className="font-sans text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                UTC
+              </span>
+              <TimeFlow time={clocks.utc} duration={260} className="font-mono font-medium text-foreground" />
+            </span>
+            <span className="text-muted-foreground/50">·</span>
+            <span className="inline-flex items-baseline gap-1">
+              <span className="font-sans text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                VN
+              </span>
+              <TimeFlow time={clocks.h7} duration={260} className="font-mono font-medium text-foreground" />
+            </span>
+          </div>
         )}
-        <span className="w-px h-3 bg-border/50 hidden sm:inline" />
-        <span className="font-sans text-muted-foreground">Terminal v2.4</span>
+        <span className="w-px h-3 bg-border/50 hidden sm:inline shrink-0" />
+        <span className="font-mono text-[10.5px] text-muted-foreground/85">Terminal v2.4</span>
       </div>
     </footer>
   );

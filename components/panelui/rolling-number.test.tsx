@@ -10,6 +10,8 @@ describe("RollingNumber", () => {
     );
 
     expect(html).toContain("$1,250.75");
+    expect(html).toContain("font-mono");
+    expect(html).toContain("leading-none");
     expect(html).toContain("tabular-nums");
     expect(html).toContain("transition-transform");
     expect(html).toContain("motion-reduce:transition-none");
