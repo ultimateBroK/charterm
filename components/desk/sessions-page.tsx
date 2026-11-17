@@ -10,12 +10,7 @@ import { DurationFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/panelui/dialog";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk";
 import { buildTimelineNewsPins } from "@/lib/desk/macro-timeline";
@@ -447,15 +442,17 @@ export function SessionsPage({
                 </Button>
 
                 <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
-                  <DialogContent className="w-[95vw] max-w-5xl sm:max-w-5xl max-h-[90dvh] overflow-y-auto overflow-x-hidden pt-10">
-                    <DialogHeader className="sr-only">
-                      <DialogTitle>{t.marketSchedule.cardTitle}</DialogTitle>
-                    </DialogHeader>
-                    <MarketScheduleChart
-                      initialSymbol={focusSymbol}
-                      onSymbolChange={setFocusSymbol}
-                    />
-                  </DialogContent>
+                  <Dialog.Content variant="plain" className="max-w-5xl">
+                    <Dialog.Title className="sr-only">
+                      {t.marketSchedule.cardTitle}
+                    </Dialog.Title>
+                    <Dialog.Body className="pt-12">
+                      <MarketScheduleChart
+                        initialSymbol={focusSymbol}
+                        onSymbolChange={setFocusSymbol}
+                      />
+                    </Dialog.Body>
+                  </Dialog.Content>
                 </Dialog>
               </div>
             }

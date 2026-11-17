@@ -1,6 +1,6 @@
 "use client";
 
-import { type PropsWithChildren, useEffect, useRef, useState, type FC } from "react";
+import { isValidElement, type PropsWithChildren, useEffect, useRef, useState, type FC } from "react";
 import {
   XIcon,
   PlusIcon,
@@ -38,12 +38,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/panelui/dialog";
 import {
   Avatar,
   AvatarImage,
@@ -115,20 +110,22 @@ const AttachmentPreviewDialog: FC<PropsWithChildren> = ({ children }) => {
 
   return (
     <Dialog>
-      <DialogTrigger
+      <Dialog.Trigger
         className="aui-attachment-preview-trigger hover:bg-accent/50 cursor-pointer transition-colors"
-        asChild
+        render={isValidElement(children) ? children : undefined}
       >
-        {children}
-      </DialogTrigger>
-      <DialogContent className="aui-attachment-preview-dialog-content [&>button]:bg-foreground/60 [&_svg]:text-background [&>button]:hover:[&_svg]:text-destructive p-2 sm:max-w-3xl [&>button]:rounded-full [&>button]:p-1 [&>button]:opacity-100 [&>button]:ring-0!">
-        <DialogTitle className="aui-sr-only sr-only">
+        {isValidElement(children) ? undefined : children}
+      </Dialog.Trigger>
+      <Dialog.Content variant="plain" className="sm:max-w-3xl">
+        <Dialog.Title className="aui-sr-only sr-only">
           Image Attachment Preview
-        </DialogTitle>
-        <div className="aui-attachment-preview bg-background relative mx-auto flex max-h-[80dvh] w-full items-center justify-center overflow-hidden">
-          <AttachmentPreview src={src} />
-        </div>
-      </DialogContent>
+        </Dialog.Title>
+        <Dialog.Body className="p-2">
+          <div className="aui-attachment-preview bg-background relative mx-auto flex max-h-[80dvh] w-full items-center justify-center overflow-hidden rounded-[20px]">
+            <AttachmentPreview src={src} />
+          </div>
+        </Dialog.Body>
+      </Dialog.Content>
     </Dialog>
   );
 };

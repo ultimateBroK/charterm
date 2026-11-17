@@ -1,14 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import {
-  modalBackdropVariants,
-  modalWindowVariants,
-  staggerListVariants,
-  staggerItemVariants,
-  useMotionSafe,
-} from "@/lib/motion";
 import {
   SearchIcon,
   ClockIcon,
@@ -16,6 +8,7 @@ import {
   BookOpenCheckIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { Dialog } from "@/components/panelui/dialog";
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
@@ -46,7 +39,6 @@ export function CommandPalette({
   onSelectSymbol,
   onSelectTimeframe,
 }: CommandPaletteProps) {
-  const { getSafeVariants } = useMotionSafe();
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const [search, setSearch] = useState("");
@@ -54,6 +46,7 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const navigate = useNavigate();
+
   // Auto-focus input on open
   useEffect(() => {
     if (isOpen) {
@@ -63,16 +56,13 @@ export function CommandPalette({
     }
   }, [isOpen]);
 
-  // Global keyboard shortcut (Ctrl+K / Cmd+K / Escape)
+  // Global keyboard shortcut (Ctrl+K / Cmd+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (isOpen) onClose();
         else onOpen?.();
-      } else if (e.key === "Escape" && isOpen) {
-        e.preventDefault();
-        onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -208,114 +198,106 @@ export function CommandPalette({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4">
-          <motion.div
-            key="command-palette-backdrop"
-            variants={getSafeVariants(modalBackdropVariants)}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="fixed inset-0 bg-background/80 backdrop-blur-md"
-            onClick={onClose}
-          />
-          <motion.div
-            key="command-palette-window"
-            variants={getSafeVariants(modalWindowVariants)}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="relative z-10 w-full max-w-xl rounded-2xl border border-border/60 bg-popover shadow-[var(--glass-shadow-elevated)] overflow-hidden flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Search Input Bar */}
-            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/40 bg-muted/20">
-              <SearchIcon className="size-4 text-muted-foreground shrink-0" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setSelectedIndex(0);
-                }}
-                onKeyDown={handleKeyDownList}
-                placeholder={isVi ? "Gõ để tìm cặp tiền hoặc khung giờ (/15m)..." : "Type to search symbols or timeframes (/15m)..."}
-                className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground outline-none text-foreground"
-              />
-              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">
-                ESC
-              </kbd>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <Dialog.Content
+        variant="plain"
+        blur
+        showClose={false}
+        className="sm:max-w-xl max-h-[min(32rem,calc(100dvh-2rem))] self-start mt-16 max-sm:self-end max-sm:mt-0"
+      >
+        <Dialog.Title className="sr-only">
+          {isVi ? "Bảng lệnh nhanh" : "Command Palette"}
+        </Dialog.Title>
+
+        {/* Search Input Bar */}
+        <Dialog.Header className="p-0">
+          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/40 bg-muted/20">
+            <SearchIcon className="size-4 text-muted-foreground shrink-0" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSelectedIndex(0);
+              }}
+              onKeyDown={handleKeyDownList}
+              placeholder={isVi ? "Gõ để tìm cặp tiền hoặc khung giờ (/15m)..." : "Type to search symbols or timeframes (/15m)..."}
+              className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground outline-none text-foreground"
+            />
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">
+              ESC
+            </kbd>
+          </div>
+        </Dialog.Header>
+
+        {/* Results List */}
+        <Dialog.Body className="p-1.5">
+          {filteredCommands.length === 0 ? (
+            <div className="py-8 text-center text-xs font-mono text-muted-foreground">
+              {isVi ? "Không tìm thấy lệnh hoặc cặp tiền phù hợp." : "No matching command or symbol found."}
             </div>
-
-            {/* Results List */}
-            <motion.div
-              variants={staggerListVariants}
-              initial="hidden"
-              animate="visible"
-              className="max-h-[360px] overflow-y-auto p-1.5 flex flex-col gap-0.5"
-            >
-              {filteredCommands.length === 0 ? (
-                <div className="py-8 text-center text-xs font-mono text-muted-foreground">
-                  {isVi ? "Không tìm thấy lệnh hoặc cặp tiền phù hợp." : "No matching command or symbol found."}
-                </div>
-              ) : (
-                filteredCommands.map((cmd, idx) => {
-                  const Icon = cmd.icon;
-                  const isSelected = idx === selectedIndex;
-                  return (
-                    <motion.button
-                      key={cmd.id}
-                      variants={staggerItemVariants}
-                      type="button"
-                      onClick={cmd.action}
-                      onMouseEnter={() => setSelectedIndex(idx)}
-                      className={cn(
-                        "flex items-center justify-between px-3 py-2 rounded-xl text-left transition-colors font-mono cursor-pointer",
-                        isSelected ? "bg-primary/15 text-primary" : "text-foreground hover:bg-muted/40"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={cn(
-                            "size-7 rounded-lg flex items-center justify-center shrink-0 border",
-                            isSelected
-                              ? "bg-primary/20 border-primary/40 text-primary"
-                              : "bg-muted/40 border-border/40 text-muted-foreground"
-                          )}
-                        >
-                          <Icon className="size-3.5" />
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-semibold truncate">{cmd.title}</span>
-                          {cmd.subtitle && (
-                            <span className="text-[10.5px] text-muted-foreground truncate">{cmd.subtitle}</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <span className="text-[10px] text-muted-foreground shrink-0 ml-2 uppercase font-semibold">
+          ) : (
+            <Dialog.List className="mx-0 gap-0.5">
+              {filteredCommands.map((cmd, idx) => {
+                const Icon = cmd.icon;
+                const isSelected = idx === selectedIndex;
+                return (
+                  <Dialog.ListItem
+                    key={cmd.id}
+                    selected={isSelected}
+                    onSelect={cmd.action}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    meta={
+                      <span className="text-[10px] uppercase font-semibold font-mono">
                         {cmd.category}
                       </span>
-                    </motion.button>
-                  );
-                })
-              )}
-            </motion.div>
+                    }
+                    className={cn(
+                      "h-auto py-2 px-3 font-mono",
+                      isSelected ? "text-primary" : "text-foreground"
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={cn(
+                          "size-7 rounded-lg flex items-center justify-center shrink-0 border",
+                          isSelected
+                            ? "bg-primary/20 border-primary/40 text-primary"
+                            : "bg-muted/40 border-border/40 text-muted-foreground"
+                        )}
+                      >
+                        <Icon className="size-3.5" />
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-semibold truncate">{cmd.title}</span>
+                        {cmd.subtitle && (
+                          <span className="text-[10.5px] text-muted-foreground truncate">{cmd.subtitle}</span>
+                        )}
+                      </div>
+                    </div>
+                  </Dialog.ListItem>
+                );
+              })}
+            </Dialog.List>
+          )}
+        </Dialog.Body>
 
-            {/* Footer Hint */}
-            <div className="flex items-center justify-between px-4 py-2 border-t border-border/30 bg-muted/10 text-[10.5px] font-mono text-muted-foreground">
-              <div className="flex items-center gap-3">
-                <span>{isVi ? "↑↓ di chuyển" : "↑↓ navigate"}</span>
-                <span>{isVi ? "↵ chọn" : "↵ select"}</span>
-                <span>{isVi ? "ESC thoát" : "ESC close"}</span>
-              </div>
-              <span>{`${getBrand().name} Terminal v2`}</span>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+        {/* Footer Hint */}
+        <Dialog.Footer className="justify-between px-4 py-2 bg-muted/10 text-[10.5px] font-mono text-muted-foreground">
+          <div className="flex items-center gap-3">
+            <span>{isVi ? "↑↓ di chuyển" : "↑↓ navigate"}</span>
+            <span>{isVi ? "↵ chọn" : "↵ select"}</span>
+            <span>{isVi ? "ESC thoát" : "ESC close"}</span>
+          </div>
+          <span>{`${getBrand().name} Terminal v2`}</span>
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog>
   );
 }

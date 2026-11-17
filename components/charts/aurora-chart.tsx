@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Loader2Icon,
   RotateCcwIcon,
-  XIcon,
   CalendarIcon,
   ArrowUpRightIcon,
   ArrowDownRightIcon,
@@ -15,6 +14,7 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { Dialog } from "@/components/panelui/dialog";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
 import type {
   TradingBox,
@@ -1885,64 +1885,59 @@ export function AuroraChart({
         </div>
       )}
 
-      {/* Floating Timeline Mark Modal Detail (z-25) */}
-      {selectedMarkModal && (
-        <div
-          className="absolute inset-0 z-[25] flex items-center justify-center bg-black/55 p-3 sm:p-4"
-          onClick={() => setSelectedMarkModal(null)}
-        >
-          <div
-            className="relative w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setSelectedMarkModal(null)}
-              aria-label="Đóng chi tiết"
-              className="absolute right-2 top-2 size-11 pointer-fine:size-7 rounded-md text-muted-foreground touch-manipulation"
-            >
-              <XIcon className="size-4" />
-            </Button>
-            <div className="flex items-center gap-2 mb-2">
-              <div
-                className="size-3 rounded-full"
-                style={{ background: selectedMarkModal.glyph?.color || "#38bdf8" }}
-              />
-              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-                {selectedMarkModal.group || "Event"}
-              </span>
-            </div>
-            <h3 className="text-sm font-bold text-foreground mb-1">{selectedMarkModal.title}</h3>
-            {selectedMarkModal.tooltip && (
-              <p className="text-xs text-muted-foreground mb-3">{selectedMarkModal.tooltip}</p>
-            )}
-            {selectedMarkModal.detail && (
-              <div className="rounded-lg bg-muted/30 p-2.5 text-xs text-foreground/90 font-mono mb-3 whitespace-pre-wrap">
-                {selectedMarkModal.detail}
-              </div>
-            )}
-            {selectedMarkModal.data && (
-              <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono bg-muted/20 rounded p-2 mb-3">
-                {Object.entries(selectedMarkModal.data).map(([k, v]) => (
-                  <div key={k} className="flex flex-col">
-                    <span className="text-muted-foreground capitalize text-[10px]">{k}</span>
-                    <span className="font-semibold">{String(v)}</span>
+      {/* Timeline Mark Detail Dialog */}
+      <Dialog
+        open={Boolean(selectedMarkModal)}
+        onOpenChange={(next) => {
+          if (!next) setSelectedMarkModal(null);
+        }}
+      >
+        {selectedMarkModal ? (
+          <Dialog.Content variant="inset" size="sm">
+            <Dialog.Header
+              title={
+                <span className="flex flex-col gap-1">
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="size-2.5 rounded-full shrink-0"
+                      style={{ background: selectedMarkModal.glyph?.color || "#38bdf8" }}
+                    />
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+                      {selectedMarkModal.group || "Event"}
+                    </span>
+                  </span>
+                  <span>{selectedMarkModal.title}</span>
+                </span>
+              }
+              description={selectedMarkModal.tooltip || undefined}
+            />
+            {(selectedMarkModal.detail || selectedMarkModal.data) ? (
+              <Dialog.Body className="gap-3">
+                {selectedMarkModal.detail && (
+                  <div className="rounded-xl bg-muted/40 p-2.5 text-xs text-foreground/90 font-mono whitespace-pre-wrap">
+                    {selectedMarkModal.detail}
                   </div>
-                ))}
-              </div>
-            )}
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setSelectedMarkModal(null)}
-              className="w-full h-8 text-xs font-semibold"
-            >
-              Đóng
-            </Button>
-          </div>
-        </div>
-      )}
+                )}
+                {selectedMarkModal.data && (
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono bg-muted/30 rounded-xl p-2.5">
+                    {Object.entries(selectedMarkModal.data).map(([k, v]) => (
+                      <div key={k} className="flex flex-col">
+                        <span className="text-muted-foreground capitalize text-[10px]">{k}</span>
+                        <span className="font-semibold">{String(v)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Dialog.Body>
+            ) : null}
+            <Dialog.Footer>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                Đóng
+              </Dialog.Close>
+            </Dialog.Footer>
+          </Dialog.Content>
+        ) : null}
+      </Dialog>
 
       {/* Right-Click Context Menu (z-30) */}
       {contextMenu && (

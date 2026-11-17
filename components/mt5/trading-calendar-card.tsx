@@ -25,12 +25,7 @@ import {
   type DayTradeData,
 } from "@/lib/mt5/calendar-calc";
 import { formatCurrency } from "@/lib/mt5/format";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/panelui/dialog";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
@@ -47,6 +42,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
   const [selectedMonth, setSelectedMonth] = useState<number>(() => now.getMonth()); // 0-indexed
   const [displayMode, setDisplayMode] = useState<"currency" | "percent">("currency");
   const [inspectedDay, setInspectedDay] = useState<DayTradeData | null>(null);
+  const [dayDialogOpen, setDayDialogOpen] = useState(false);
 
   // Currency symbol (default $)
   const currencySymbol = account.currency === "USD" ? "$" : account.currency ? `${account.currency} ` : "$";
@@ -534,7 +530,10 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                   <div
                     key={day.dateKey}
                     onClick={() => {
-                      if (hasTrades) setInspectedDay(day);
+                      if (hasTrades) {
+                        setInspectedDay(day);
+                        setDayDialogOpen(true);
+                      }
                     }}
                     className={cn(
                       "min-h-[58px] sm:min-h-[72px] p-2 rounded-xl border transition-all duration-200 flex flex-col justify-between relative select-none",
@@ -717,15 +716,20 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       </div>
 
       {/* Day trade details inspection dialog */}
-      {inspectedDay && (
-        <Dialog open={Boolean(inspectedDay)} onOpenChange={() => setInspectedDay(null)}>
-          <DialogContent className="max-w-md sm:max-w-lg p-5 sm:p-6">
-            {/* Header with pr-12 clearance for top-right close 'X' button */}
-            <DialogHeader className="pr-12 space-y-3 text-left">
-              <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-black tracking-tight text-foreground">
+      <Dialog
+        open={dayDialogOpen}
+        onOpenChange={setDayDialogOpen}
+        onOpenChangeComplete={(nextOpen) => {
+          if (!nextOpen) setInspectedDay(null);
+        }}
+      >
+        {inspectedDay ? (
+          <Dialog.Content variant="plain" className="sm:max-w-lg">
+            <Dialog.Header className="gap-3 border-b border-border/40 pb-4 text-left">
+              <Dialog.Title className="flex items-center gap-2 text-base sm:text-lg font-black tracking-tight text-foreground">
                 <CalendarIcon className="size-5 text-primary shrink-0" />
                 <span>Trade Details · {inspectedDay.dateKey}</span>
-              </DialogTitle>
+              </Dialog.Title>
 
               {/* Institutional 3-metric KPI Banner */}
               <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-muted/30 border border-border/40">
@@ -760,9 +764,9 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                   </span>
                 </div>
               </div>
-            </DialogHeader>
+            </Dialog.Header>
 
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 pt-1">
+            <Dialog.Body className="gap-3 pt-4">
               {inspectedDay.trades.map((trade) => {
                 const pnl = getTradePnl(trade);
                 const isProfit = pnl > 0.01;
@@ -856,10 +860,10 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                   </div>
                 );
               })}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+            </Dialog.Body>
+          </Dialog.Content>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

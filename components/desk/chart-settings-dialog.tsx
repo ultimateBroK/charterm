@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/panelui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/panelui/button";
@@ -220,31 +214,33 @@ export function ChartSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-1rem)] sm:w-full max-w-[calc(100dvw-1rem)] sm:max-w-2xl max-h-[90dvh] overflow-y-auto overflow-x-hidden p-0 gap-0 rounded-2xl border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl">
+      <Dialog.Content variant="plain" className="sm:max-w-2xl">
         {/* Header */}
-        <div className="flex items-start sm:items-center gap-3 p-4 pr-11 sm:p-5 sm:pr-12 border-b border-border/50 bg-muted/20 min-w-0">
-          <div className="flex items-center justify-center size-9 shrink-0 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-            <SlidersHorizontalIcon className="size-4.5" />
+        <Dialog.Header className="border-b border-border/50 bg-muted/20 p-4 pb-4 sm:p-5">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="flex items-center justify-center size-9 shrink-0 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+              <SlidersHorizontalIcon className="size-4.5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-base font-bold text-foreground">
+                {isVi ? "Cấu hình biểu đồ" : "Chart Configuration"}
+              </Dialog.Title>
+              <Dialog.Description className="text-xs text-muted-foreground mt-0.5 break-words">
+                {isVi
+                  ? "Thống nhất nguồn dữ liệu, chu kỳ làm mới, chỉ báo kỹ thuật SMC và vị thế MT5"
+                  : "Unified controls for data feeds, refresh intervals, SMC indicators, and MT5 overlays"}
+              </Dialog.Description>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="text-base font-bold text-foreground">
-              {isVi ? "Cấu hình biểu đồ" : "Chart Configuration"}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground mt-0.5 break-words">
-              {isVi
-                ? "Thống nhất nguồn dữ liệu, chu kỳ làm mới, chỉ báo kỹ thuật SMC và vị thế MT5"
-                : "Unified controls for data feeds, refresh intervals, SMC indicators, and MT5 overlays"}
-            </DialogDescription>
-          </div>
-        </div>
+        </Dialog.Header>
 
         {/* Tabs */}
         <Tabs
           value={activeTab}
           onValueChange={(val) => setActiveTab(val as "feed" | "indicators" | "overlays")}
-          className="w-full min-w-0"
+          className="flex min-h-0 flex-1 flex-col w-full min-w-0 gap-0"
         >
-          <div className="px-3 sm:px-5 pt-2.5 sm:pt-3 border-b border-border/40 bg-muted/10 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="shrink-0 px-3 sm:px-5 pt-2.5 sm:pt-3 border-b border-border/40 bg-muted/10 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabsList variant="line" className="w-full justify-start gap-0.5 sm:gap-4 h-10 p-0 whitespace-nowrap">
               <TabsTrigger
                 value="feed"
@@ -272,6 +268,8 @@ export function ChartSettingsDialog({
               </TabsTrigger>
             </TabsList>
           </div>
+
+          <Dialog.Body className="p-0">
 
           {/* TAB 1: DATA FEED & STREAM */}
           <TabsContent value="feed" className="p-3.5 sm:p-5 space-y-4 sm:space-y-5 min-w-0 focus-visible:outline-none">
@@ -711,24 +709,28 @@ export function ChartSettingsDialog({
               </div>
             </div>
           </TabsContent>
+          </Dialog.Body>
         </Tabs>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-5 py-3.5 border-t border-border/50 bg-muted/30">
+        <Dialog.Footer className="flex-wrap justify-between gap-2 bg-muted/30 px-3.5 sm:px-5 py-3.5">
           <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5 min-w-0">
             <CheckCircle2Icon className="size-3.5 text-emerald-500 shrink-0" />
             <span className="truncate">{isVi ? "Cài đặt được tự động lưu" : "Settings auto-saved"}</span>
           </span>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            className="h-auto px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs shrink-0"
+          <Dialog.Close
+            render={
+              <Button
+                variant="default"
+                size="sm"
+                className="h-auto px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs shrink-0"
+              />
+            }
           >
             {isVi ? "Hoàn tất" : "Done"}
-          </Button>
-        </div>
-      </DialogContent>
+          </Dialog.Close>
+        </Dialog.Footer>
+      </Dialog.Content>
     </Dialog>
   );
 }

@@ -16,12 +16,7 @@ import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/panelui/dialog";
 import {
   Popover,
   PopoverContent,
@@ -702,54 +697,54 @@ export function CalendarPage({
             </div>
 
             <Dialog open={weekDialogOpen} onOpenChange={setWeekDialogOpen}>
-              <DialogContent className="w-[95vw] max-w-2xl sm:max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle className="text-[13px] font-semibold">
-                    {isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
-                  </DialogTitle>
-                </DialogHeader>
-                {impactHeatmap.length >= 2 ? (
-                  <HeatmapChart
-                    data={impactHeatmap}
-                    rows={1}
-                    layout="fill"
-                    gap={6}
-                    cornerRadius={6}
-                    color="var(--warn)"
-                    label={isVi ? "Mật độ tin tức theo ngày" : "News density by day"}
-                    formatCellLabel={(cell) =>
-                      cell.date
-                        ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
-                        : null
-                    }
-                  >
-                    <HeatmapChart.Cells />
-                    <HeatmapChart.XAxis
-                      labels={impactHeatmap.map((column) => {
-                        const date = column.bins[0]?.date;
-                        if (!date) return "";
-                        const names = isVi
-                          ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
-                          : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                        return names[date.getDay()] ?? "";
-                      })}
-                    />
-                    <HeatmapChart.Tooltip
-                      formatLabel={(cell) =>
+              <Dialog.Content variant="inset" className="sm:max-w-2xl">
+                <Dialog.Header
+                  title={isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
+                />
+                <Dialog.Body>
+                  {impactHeatmap.length >= 2 ? (
+                    <HeatmapChart
+                      data={impactHeatmap}
+                      rows={1}
+                      layout="fill"
+                      gap={6}
+                      cornerRadius={6}
+                      color="var(--warn)"
+                      label={isVi ? "Mật độ tin tức theo ngày" : "News density by day"}
+                      formatCellLabel={(cell) =>
                         cell.date
                           ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
-                          : ""
+                          : null
                       }
-                    />
-                  </HeatmapChart>
-                ) : (
-                  <p className="text-[13px] text-muted-foreground py-4">
-                    {isVi
-                      ? "Chọn phạm vi Tuần để xem biểu đồ mật độ 7 ngày."
-                      : "Switch scope to Week to view the 7-day density heatmap."}
-                  </p>
-                )}
-              </DialogContent>
+                    >
+                      <HeatmapChart.Cells />
+                      <HeatmapChart.XAxis
+                        labels={impactHeatmap.map((column) => {
+                          const date = column.bins[0]?.date;
+                          if (!date) return "";
+                          const names = isVi
+                            ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
+                            : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                          return names[date.getDay()] ?? "";
+                        })}
+                      />
+                      <HeatmapChart.Tooltip
+                        formatLabel={(cell) =>
+                          cell.date
+                            ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
+                            : ""
+                        }
+                      />
+                    </HeatmapChart>
+                  ) : (
+                    <p className="text-[13px] text-muted-foreground py-2">
+                      {isVi
+                        ? "Chọn phạm vi Tuần để xem biểu đồ mật độ 7 ngày."
+                        : "Switch scope to Week to view the 7-day density heatmap."}
+                    </p>
+                  )}
+                </Dialog.Body>
+              </Dialog.Content>
             </Dialog>
           </div>
 
