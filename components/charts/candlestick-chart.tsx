@@ -15,6 +15,7 @@ import {
 } from "@/lib/forex/candle";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 
 export type { CandleDatum };
 
@@ -62,10 +63,14 @@ export type CandlestickChartProps = {
   maxDisplayBars?: number;
 };
 
+function tickDecimals(v: number) {
+  if (Math.abs(v) >= 1000) return 0;
+  if (Math.abs(v) >= 100) return 2;
+  return 4;
+}
+
 function formatTick(v: number) {
-  if (Math.abs(v) >= 1000) return v.toFixed(0);
-  if (Math.abs(v) >= 100) return v.toFixed(2);
-  return v.toFixed(4);
+  return v.toFixed(tickDecimals(v));
 }
 
 function domainWithExtras(
@@ -445,10 +450,48 @@ export const CandlestickChart = memo(function CandlestickChart({
             {t.chart.down}
           </span>
           {activeBar ? (
-            <span className="tabular-nums opacity-75">
-              {hoveredIdx !== null ? `${activeBar.t} · ` : ""}
-              O {formatTick(activeBar.open)} · H {formatTick(activeBar.high)} · L{" "}
-              {formatTick(activeBar.low)} · C {formatTick(activeBar.close)}
+            <span className="tabular-nums opacity-75 inline-flex flex-wrap items-baseline gap-x-1">
+              {hoveredIdx !== null ? <span>{activeBar.t} ·</span> : null}
+              <span>O</span>
+              <RollingNumber
+                value={activeBar.open}
+                format={{
+                  minimumFractionDigits: tickDecimals(activeBar.open),
+                  maximumFractionDigits: tickDecimals(activeBar.open),
+                  useGrouping: false,
+                }}
+                duration={200}
+              />
+              <span>· H</span>
+              <RollingNumber
+                value={activeBar.high}
+                format={{
+                  minimumFractionDigits: tickDecimals(activeBar.high),
+                  maximumFractionDigits: tickDecimals(activeBar.high),
+                  useGrouping: false,
+                }}
+                duration={200}
+              />
+              <span>· L</span>
+              <RollingNumber
+                value={activeBar.low}
+                format={{
+                  minimumFractionDigits: tickDecimals(activeBar.low),
+                  maximumFractionDigits: tickDecimals(activeBar.low),
+                  useGrouping: false,
+                }}
+                duration={200}
+              />
+              <span>· C</span>
+              <RollingNumber
+                value={activeBar.close}
+                format={{
+                  minimumFractionDigits: tickDecimals(activeBar.close),
+                  maximumFractionDigits: tickDecimals(activeBar.close),
+                  useGrouping: false,
+                }}
+                duration={200}
+              />
             </span>
           ) : (
             <span className="tabular-nums opacity-60">

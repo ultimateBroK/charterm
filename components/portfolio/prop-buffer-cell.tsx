@@ -6,6 +6,7 @@ import type { RiskGuardCalculation, RiskMetricDetail, RiskStatusLevel } from "@/
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export type PropBufferBindingSource = "daily" | "max";
@@ -168,9 +169,13 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
         ? "bg-warn ring-card"
         : "bg-foreground ring-card";
 
-  const remainingRText = `${Math.max(0, vm.bindingMetric.remainingInR).toFixed(1)}R`;
+  const remainingR = Math.max(0, vm.bindingMetric.remainingInR);
+  const remainingRText = `${remainingR.toFixed(1)}R`;
   const ddTypeLabel = formatDrawdownLabel(risk, isVi);
   const resetText = risk.resetInfo.countdownFormatted;
+  const resetParts = resetText.match(/(\d+)h\s*(\d+)m/i);
+  const resetHours = resetParts ? Number(resetParts[1]) : null;
+  const resetMins = resetParts ? Number(resetParts[2]) : null;
 
   const ariaSummary = isVi
     ? `Buffer khả dụng ${fmtUsd(vm.bindingMetric.bufferRemaining)} (${bindingTag}, ${remainingRText}), sàn ${fmtUsd(vm.bindingMetric.breachThresholdLevel)}; ${vm.secondaryMetric ? `${vm.secondarySource === "daily" ? "Daily" : "Max"} ${fmtUsd(vm.secondaryMetric.bufferRemaining)}; ` : ""}${vm.hasTarget ? `Target ${vm.targetProgressPct.toFixed(0)}% mục tiêu ${fmtUsd(vm.targetEquityFloor)}` : "Funded"}; reset ${resetText}`
@@ -201,7 +206,19 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
             }
           >
             <ClockIcon className="size-2.5 shrink-0 opacity-75" />
-            <span>{resetText}</span>
+            {resetHours !== null && resetMins !== null ? (
+              <span className="inline-flex items-baseline">
+                <span className="sr-only">{resetText}</span>
+                <span aria-hidden="true" className="inline-flex items-baseline">
+                  <RollingNumber value={resetHours} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
+                  <span>h&nbsp;</span>
+                  <RollingNumber value={resetMins} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
+                  <span>m</span>
+                </span>
+              </span>
+            ) : (
+              <span>{resetText}</span>
+            )}
           </span>
           {onOpenRules && (
             <Button
@@ -227,7 +244,11 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
               heroColorClass
             )}
           >
-            {fmtUsd(vm.bindingMetric.bufferRemaining)}
+            <RollingNumber
+              value={vm.bindingMetric.bufferRemaining}
+              format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              duration={420}
+            />
           </span>
           <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
             {bindingTag}
@@ -235,11 +256,18 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
         </div>
 
         <div className="hidden sm:flex items-baseline gap-1.5 text-[11px] font-mono text-muted-foreground shrink-0 tabular-nums">
-          <span className="text-foreground/80 font-medium">{remainingRText}</span>
+          <span className="text-foreground/80 font-medium inline-flex items-baseline">
+            <RollingNumber value={remainingR} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={320} />
+            R
+          </span>
           {vm.secondaryMetric && (
-            <span className="hidden xl:inline text-muted-foreground/85">
-              · {vm.secondarySource === "max" ? "Max" : "Daily"}{" "}
-              {fmtUsd(vm.secondaryMetric.bufferRemaining)}
+            <span className="hidden xl:inline-flex items-baseline gap-1 text-muted-foreground/85">
+              <span>· {vm.secondarySource === "max" ? "Max" : "Daily"}</span>
+              <RollingNumber
+                value={vm.secondaryMetric.bufferRemaining}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                duration={420}
+              />
             </span>
           )}
         </div>

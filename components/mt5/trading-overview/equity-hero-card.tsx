@@ -16,6 +16,7 @@ import { formatShortUtcDate, parseCalendarDateMs } from "@/lib/mt5/daily-analyti
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 
@@ -530,7 +531,11 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             <div className="flex items-center justify-between mb-1 text-[11px] text-muted-foreground">
               <span>Rolling Sharpe (30d)</span>
               <span className="font-mono font-semibold text-foreground">
-                {computedCumulativeData.avgSharpe.toFixed(2)}
+                <RollingNumber
+                  value={computedCumulativeData.avgSharpe}
+                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  duration={320}
+                />
               </span>
             </div>
             <div className="h-20 w-full">
@@ -551,28 +556,45 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
 
       {/* Compact Inline Hero Footer */}
       <footer className="flex items-center gap-4 flex-wrap px-3 py-2 border-t border-border/75 text-[11px] text-muted-foreground">
-        <span>
-          Peak{" "}
+        <span className="inline-flex items-baseline gap-1">
+          <span>Peak</span>
           <strong className="font-mono text-foreground font-semibold">
-            {fmtSigned(filteredCumulative.peak)}
+            <RollingNumber
+              value={filteredCumulative.peak}
+              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              duration={380}
+            />
           </strong>
         </span>
-        <span>
-          Trough{" "}
+        <span className="inline-flex items-baseline gap-1">
+          <span>Trough</span>
           <strong className="font-mono text-bear font-semibold">
-            {fmtSigned(filteredCumulative.trough)}
+            <RollingNumber
+              value={filteredCumulative.trough}
+              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              duration={380}
+            />
           </strong>
         </span>
-        <span>
-          Expectancy{" "}
-          <strong className={cn("font-mono font-semibold", expectancy >= 0 ? "text-bull" : "text-bear")}>
-            {fmtSigned(expectancy)}/{isVi ? "lệnh" : "trade"}
+        <span className="inline-flex items-baseline gap-1">
+          <span>Expectancy</span>
+          <strong className={cn("font-mono font-semibold inline-flex items-baseline", expectancy >= 0 ? "text-bull" : "text-bear")}>
+            <RollingNumber
+              value={expectancy}
+              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              duration={380}
+            />
+            /{isVi ? "lệnh" : "trade"}
           </strong>
         </span>
-        <span>
-          Max DD{" "}
+        <span className="inline-flex items-baseline gap-1">
+          <span>Max DD</span>
           <strong className="font-mono text-bear font-semibold">
-            {formatCurrency(maxDrawdownDollars)}
+            <RollingNumber
+              value={maxDrawdownDollars}
+              format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              duration={380}
+            />
           </strong>
         </span>
       </footer>

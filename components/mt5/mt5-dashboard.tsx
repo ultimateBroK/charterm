@@ -28,6 +28,7 @@ import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -258,7 +259,7 @@ export function Mt5Dashboard() {
                         : "bg-background/60 text-muted-foreground"
                     )}
                   >
-                    {tab.count}
+                    <RollingNumber value={tab.count} format={{ maximumFractionDigits: 0 }} duration={260} />
                   </span>
                 )}
               </Button>

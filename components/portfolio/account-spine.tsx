@@ -9,6 +9,7 @@ import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { PropBufferCell, derivePropBufferViewModel } from "./prop-buffer-cell";
 
 export interface AccountSpineProps {
@@ -141,13 +142,31 @@ export function AccountSpine({
 
           <div className="flex items-baseline justify-between gap-2 min-w-0">
             <span className="font-mono text-[22px] sm:text-[26px] font-bold tracking-tight leading-none tabular-nums text-foreground truncate">
-              {fmtUsd(equity)}
+              <RollingNumber
+                value={equity}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                duration={420}
+              />
             </span>
           </div>
 
           <div className="hidden md:flex items-center justify-between gap-2 text-[11px] text-muted-foreground min-w-0">
-            <span className="truncate font-mono">
-              {isBalanceSameAsEquity ? "Bal = Equity" : `Bal ${fmtUsd(balance)}`}
+            <span className="truncate font-mono inline-flex items-baseline gap-1">
+              {isBalanceSameAsEquity ? (
+                "Bal = Equity"
+              ) : (
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="sr-only">{`Bal ${fmtUsd(balance)}`}</span>
+                  <span aria-hidden="true">Bal</span>
+                  <span aria-hidden="true">
+                    <RollingNumber
+                      value={balance}
+                      format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                      duration={420}
+                    />
+                  </span>
+                </span>
+              )}
               {margin === 0 && isFreeSameAsEquity ? " · free = eq" : ""}
             </span>
             {sparklinePath && (
@@ -185,7 +204,17 @@ export function AccountSpine({
                   floatingProfit >= 0 ? "text-bull" : "text-bear"
                 )}
               >
-                {fmtUsd(floatingProfit, true)}
+                <RollingNumber
+                  value={floatingProfit}
+                  format={{
+                    style: "currency",
+                    currency: "USD",
+                    signDisplay: "exceptZero",
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  }}
+                  duration={350}
+                />
               </span>
             ) : (
               <span className="font-mono text-lg font-medium tracking-tight leading-none text-muted-foreground/85">
@@ -194,15 +223,28 @@ export function AccountSpine({
             )}
           </div>
 
-          <div className="text-[11px] text-muted-foreground font-mono truncate">
-            {positions.length} {isVi ? "vị thế" : "pos"} ·{" "}
-            {isTodayRealized
-              ? isVi
-                ? "realized hôm nay "
-                : "today "
-              : "realized "}
+          <div className="text-[11px] text-muted-foreground font-mono truncate inline-flex items-baseline gap-1">
+            <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={250} />
+            <span>{isVi ? "vị thế" : "pos"} ·</span>
+            <span>
+              {isTodayRealized
+                ? isVi
+                  ? "realized hôm nay"
+                  : "today"
+                : "realized"}
+            </span>
             <span className={cn(displayRealized > 0 ? "text-bull" : displayRealized < 0 ? "text-bear" : "text-muted-foreground")}>
-              {fmtUsd(displayRealized, true)}
+              <RollingNumber
+                value={displayRealized}
+                format={{
+                  style: "currency",
+                  currency: "USD",
+                  signDisplay: "exceptZero",
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }}
+                duration={380}
+              />
             </span>
           </div>
         </div>
@@ -220,7 +262,11 @@ export function AccountSpine({
 
           <div className="flex items-baseline gap-1 min-w-0">
             <span className="font-mono text-[26px] font-bold tracking-tight leading-none tabular-nums text-foreground">
-              {totalBiasTrades > 0 ? disciplineScore : "—"}
+              {totalBiasTrades > 0 ? (
+                <RollingNumber value={disciplineScore} format={{ maximumFractionDigits: 0 }} duration={350} />
+              ) : (
+                "—"
+              )}
             </span>
             {totalBiasTrades > 0 && (
               <span className="text-[11px] font-mono text-muted-foreground">/100</span>
@@ -228,13 +274,18 @@ export function AccountSpine({
           </div>
 
           <div className="text-[11px] text-muted-foreground font-mono truncate">
-            {totalBiasTrades > 0
-              ? isVi
-                ? `${disciplineRate}% chuẩn · ${violationCount}/${totalBiasTrades} vi phạm`
-                : `${disciplineRate}% clean · ${violationCount}/${totalBiasTrades} violations`
-              : isVi
-                ? "chưa đủ dữ liệu (0 lệnh)"
-                : "insufficient data (0 trades)"}
+            {totalBiasTrades > 0 ? (
+              <span className="inline-flex items-baseline gap-1">
+                <RollingNumber value={disciplineRate / 100} format={{ style: "percent", maximumFractionDigits: 0 }} duration={320} />
+                <span>{isVi ? "chuẩn ·" : "clean ·"}</span>
+                <RollingNumber value={violationCount} format={{ maximumFractionDigits: 0 }} duration={280} />
+                <span>/{totalBiasTrades} {isVi ? "vi phạm" : "violations"}</span>
+              </span>
+            ) : isVi ? (
+              "chưa đủ dữ liệu (0 lệnh)"
+            ) : (
+              "insufficient data (0 trades)"
+            )}
           </div>
         </div>
       </div>

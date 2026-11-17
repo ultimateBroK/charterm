@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import { calculatePipDifference } from "@/lib/forex/instruments";
@@ -39,12 +39,13 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
             {data.lossesCount === 0 && data.winsCount > 0 ? (
               "Max"
             ) : (
-              <NumberFlow
-                value={data.avgRealizedRR ?? 0}
-                format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                suffix="R"
-                className="font-mono"
-              />
+              <span className="inline-flex items-baseline font-mono">
+                <RollingNumber
+                  value={data.avgRealizedRR ?? 0}
+                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                />
+                R
+              </span>
             )}
           </strong>
           <span className="text-[11px] text-muted-foreground font-mono">
@@ -59,15 +60,15 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
         </span>
         <div className="flex items-baseline gap-1.5 shrink-0">
           <strong className="font-mono text-[13px] font-bold tabular-nums text-foreground">
-            <NumberFlow
-              value={data.winRatePercent ?? 0}
-              format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-              suffix="%"
+            <RollingNumber
+              value={(data.winRatePercent ?? 0) / 100}
+              format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
               className="font-mono"
             />
           </strong>
-          <span className="text-[11px] text-muted-foreground font-mono">
-            {data.winsCount}W / {data.lossesCount}L
+          <span className="text-[11px] text-muted-foreground font-mono inline-flex items-baseline gap-0.5">
+            <RollingNumber value={data.winsCount} format={{ maximumFractionDigits: 0 }} duration={280} />W /{" "}
+            <RollingNumber value={data.lossesCount} format={{ maximumFractionDigits: 0 }} duration={280} />L
           </span>
         </div>
       </div>
@@ -83,14 +84,19 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
               (data.profitFactor ?? 0) >= 1 ? "text-bull" : "text-bear"
             )}
           >
-            <NumberFlow
+            <RollingNumber
               value={data.profitFactor ?? 0}
               format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
               className="font-mono"
             />
           </strong>
-          <span className="text-[11px] text-muted-foreground font-mono">
-            avg win ${avgWin.toFixed(1)}
+          <span className="text-[11px] text-muted-foreground font-mono inline-flex items-baseline gap-1">
+            <span>avg win</span>
+            <RollingNumber
+              value={avgWin}
+              format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+              duration={350}
+            />
           </span>
         </div>
       </div>
@@ -106,10 +112,9 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
               totalPips >= 0 ? "text-bull" : "text-bear"
             )}
           >
-            <NumberFlow
+            <RollingNumber
               value={totalPips}
-              prefix={totalPips > 0 ? "+" : ""}
-              format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+              format={{ signDisplay: "exceptZero", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
               className="font-mono"
             />
           </strong>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   ShieldCheckIcon,
   ShieldAlertIcon,
@@ -980,7 +980,7 @@ export function RiskGuardCard({
                     "text-bear"
                 )}
               >
-                <NumberFlow value={risk.daily.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
+                <RollingNumber value={risk.daily.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
               </div>
               <span className="text-[11px] text-muted-foreground font-mono font-semibold">
                 max -{risk.daily.limitPercent}%
@@ -991,9 +991,23 @@ export function RiskGuardCard({
           <div className="mt-2 flex items-center justify-between px-2 py-1 rounded bg-muted/40 dark:bg-white/[0.04] border border-border/40 text-[11px] font-mono">
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <ClockIcon className="size-3 shrink-0 text-warn" />
-              <span>
-                {isVi ? "Reset sau" : "Reset in"}{" "}
-                <strong className="text-foreground font-bold">{liveCountdown || risk.resetInfo?.countdownFormatted}</strong>
+              <span className="inline-flex items-baseline gap-1">
+                <span>{isVi ? "Reset sau" : "Reset in"}</span>
+                {(() => {
+                  const cd = liveCountdown || risk.resetInfo?.countdownFormatted || "";
+                  const m = cd.match(/(\d+)h\s*(\d+)m/i);
+                  if (m) {
+                    return (
+                      <strong className="text-foreground font-bold inline-flex items-baseline">
+                        <RollingNumber value={Number(m[1])} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={300} />
+                        <span>h&nbsp;</span>
+                        <RollingNumber value={Number(m[2])} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={300} />
+                        <span>m</span>
+                      </strong>
+                    );
+                  }
+                  return <strong className="text-foreground font-bold">{cd}</strong>;
+                })()}
               </span>
             </span>
             <span className="text-muted-foreground text-[11px]">
@@ -1123,7 +1137,7 @@ export function RiskGuardCard({
                     "text-bear"
                 )}
               >
-                <NumberFlow value={risk.maxDrawdown.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
+                <RollingNumber value={risk.maxDrawdown.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
               </div>
               <span className="text-[11px] text-muted-foreground font-mono font-semibold">
                 max -{risk.maxDrawdown.limitPercent}%
@@ -1311,7 +1325,7 @@ export function RiskGuardCard({
                   risk.profitTarget.currentProfit >= 0 ? "text-bull" : "text-bear"
                 )}
               >
-                <NumberFlow
+                <RollingNumber
                   value={risk.profitTarget.currentProfit}
                   format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
                 />
@@ -1408,7 +1422,7 @@ export function RiskGuardCard({
 
             <div className="mt-2.5 flex items-baseline justify-between">
               <div className="text-xl sm:text-2xl font-bold font-sans tracking-tight tabular-nums text-foreground">
-                <NumberFlow value={risk.tradingDays.currentDays} />{" "}
+                <RollingNumber value={risk.tradingDays.currentDays} />{" "}
                 <span className="text-xs text-muted-foreground font-sans font-medium">
                   / {risk.tradingDays.minRequiredDays} {isVi ? "ngày" : "days"}
                 </span>

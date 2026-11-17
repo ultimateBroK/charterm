@@ -111,6 +111,6 @@ describe("ContextRail Visual & Collapse Verification", () => {
 
     expect(html).toContain("-$24.84");
     expect(html).not.toContain("--$24.84");
-    expect(html).toContain("(-0.2%)");
+    expect(html).toContain("-0.2%");
   });
 });

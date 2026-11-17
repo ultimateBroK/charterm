@@ -3,15 +3,28 @@
 import React from "react";
 import { useMessageTiming } from "@assistant-ui/react";
 import { Button } from "@/components/panelui/button";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Clock, Zap, Gauge, Cpu, Wrench, Activity } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-function formatDuration(ms?: number): string | null {
+function renderRollingDuration(ms?: number) {
   if (ms === undefined || ms === null || Number.isNaN(ms)) return null;
-  if (ms < 1000) return `${Math.round(ms)}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
+  if (ms < 1000) {
+    return (
+      <span className="inline-flex items-baseline">
+        <RollingNumber value={Math.round(ms)} format={{ maximumFractionDigits: 0, useGrouping: false }} duration={240} />
+        ms
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-baseline">
+      <RollingNumber value={ms / 1000} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }} duration={240} />
+      s
+    </span>
+  );
 }
 
 export function MessageTiming() {
@@ -28,8 +41,8 @@ export function MessageTiming() {
     toolCallCount,
   } = timing;
 
-  const durationStr = formatDuration(totalStreamTime) || formatDuration(firstTokenTime);
-  if (!durationStr) return null;
+  const durationNode = renderRollingDuration(totalStreamTime) || renderRollingDuration(firstTokenTime);
+  if (!durationNode) return null;
 
   return (
     <Popover>
@@ -44,7 +57,7 @@ export function MessageTiming() {
           title={locale === "vi" ? "Chi tiết thời gian phản hồi" : "Message timing details"}
         >
           <Clock className="size-3 text-muted-foreground/70 group-hover:text-primary transition-colors shrink-0" />
-          <span>{durationStr}</span>
+          {durationNode}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -58,7 +71,7 @@ export function MessageTiming() {
             {locale === "vi" ? "Chỉ số phản hồi" : "Performance Stats"}
           </span>
           <span className="text-[10px] font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
-            {durationStr}
+            {durationNode}
           </span>
         </div>
 
@@ -69,8 +82,9 @@ export function MessageTiming() {
                 <Zap className="size-3 text-warn/80" />
                 <span>TTFT (First Token):</span>
               </span>
-              <span className="font-mono font-semibold text-foreground">
-                {firstTokenTime}ms
+              <span className="font-mono font-semibold text-foreground inline-flex items-baseline">
+                <RollingNumber value={firstTokenTime} format={{ maximumFractionDigits: 0, useGrouping: false }} duration={240} />
+                ms
               </span>
             </div>
           )}
@@ -82,7 +96,7 @@ export function MessageTiming() {
                 <span>{locale === "vi" ? "Tổng thời gian:" : "Total Time:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
-                {formatDuration(totalStreamTime)}
+                {renderRollingDuration(totalStreamTime)}
               </span>
             </div>
           )}
@@ -93,8 +107,9 @@ export function MessageTiming() {
                 <Gauge className="size-3 text-info/80" />
                 <span>{locale === "vi" ? "Tốc độ:" : "Speed:"}</span>
               </span>
-              <span className="font-mono font-semibold text-foreground">
-                {tokensPerSecond.toFixed(1)} tok/s
+              <span className="font-mono font-semibold text-foreground inline-flex items-baseline gap-0.5">
+                <RollingNumber value={tokensPerSecond} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={240} />
+                <span>tok/s</span>
               </span>
             </div>
           )}
@@ -106,7 +121,7 @@ export function MessageTiming() {
                 <span>{locale === "vi" ? "Công cụ gọi:" : "Tool Calls:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
-                {toolCallCount}
+                <RollingNumber value={toolCallCount} format={{ maximumFractionDigits: 0 }} duration={240} />
               </span>
             </div>
           )}
@@ -118,7 +133,7 @@ export function MessageTiming() {
                 <span>Chunks:</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
-                {totalChunks}
+                <RollingNumber value={totalChunks} format={{ maximumFractionDigits: 0 }} duration={240} />
               </span>
             </div>
           )}

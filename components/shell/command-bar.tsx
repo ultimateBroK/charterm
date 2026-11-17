@@ -22,7 +22,7 @@ import { SettingsSheet } from "@/components/layout/settings-sheet";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
@@ -248,12 +248,9 @@ export function CommandBar({
             </span>
             <span className="tabular-nums font-bold text-amber-900 dark:text-amber-200">
               {upcomingHighImpact.diffMin > 0 ? (
-                <NumberFlow
-                  value={upcomingHighImpact.diffMin}
-                  prefix="-"
-                  suffix="m"
-                  className="font-mono"
-                />
+                <span className="inline-flex items-baseline font-mono">
+                  -<RollingNumber value={upcomingHighImpact.diffMin} />m
+                </span>
               ) : (
                 "LIVE"
               )}

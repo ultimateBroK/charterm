@@ -21,7 +21,8 @@ import {
   GaugeValue,
 } from "@/components/gauge";
 import { Button } from "@/components/panelui/button";
-import { DurationFlow, NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { DurationFlow } from "@/components/desk/rolling-time";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -358,10 +359,14 @@ export function ChallengeMeters({
                     risk.profitTarget.currentProfit < 0 ? "text-bear" : "text-bull"
                   )}
                 >
-                  <NumberFlow
-                    value={Math.abs(risk.profitTarget.currentProfit)}
-                    prefix={risk.profitTarget.currentProfit < 0 ? "-$" : "+$"}
-                    format={moneyFormat(risk.profitTarget.currentProfit)}
+                  <RollingNumber
+                    value={risk.profitTarget.currentProfit}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      signDisplay: "exceptZero",
+                      ...moneyFormat(risk.profitTarget.currentProfit),
+                    }}
                     className="font-mono"
                   />
                 </span>
@@ -379,10 +384,13 @@ export function ChallengeMeters({
                   {isFunded ? (
                     isVi ? "Tài khoản thật" : "Live Account"
                   ) : (
-                    <NumberFlow
+                    <RollingNumber
                       value={Math.abs(risk.profitTarget.remainingAmount)}
-                      prefix="$"
-                      format={moneyFormat(risk.profitTarget.remainingAmount)}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        ...moneyFormat(risk.profitTarget.remainingAmount),
+                      }}
                       className="font-mono"
                     />
                   )}
@@ -426,10 +434,13 @@ export function ChallengeMeters({
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
                 <span className="text-muted-foreground text-[10px]">{isVi ? "Đệm:" : "Buffer:"}</span>
                 <span className="font-bold text-foreground tabular-nums text-xs">
-                  <NumberFlow
+                  <RollingNumber
                     value={Math.abs(risk.daily.bufferRemaining)}
-                    prefix="$"
-                    format={moneyFormat(risk.daily.bufferRemaining)}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      ...moneyFormat(risk.daily.bufferRemaining),
+                    }}
                     className="font-mono"
                   />
                 </span>
@@ -532,10 +543,13 @@ export function ChallengeMeters({
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
                 <span className="text-muted-foreground text-[10px]">{isVi ? "Đệm:" : "Buffer:"}</span>
                 <span className="font-bold text-foreground tabular-nums text-xs">
-                  <NumberFlow
+                  <RollingNumber
                     value={Math.abs(risk.maxDrawdown.bufferRemaining)}
-                    prefix="$"
-                    format={moneyFormat(risk.maxDrawdown.bufferRemaining)}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      ...moneyFormat(risk.maxDrawdown.bufferRemaining),
+                    }}
                     className="font-mono"
                   />
                 </span>
@@ -565,11 +579,10 @@ export function ChallengeMeters({
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-foreground font-bold tabular-nums whitespace-nowrap">
                 {risk.accountAgeDays > 0 ? (
-                  <NumberFlow
-                    value={risk.accountAgeDays}
-                    suffix={isVi ? " ngày" : risk.accountAgeDays === 1 ? " day" : " days"}
-                    className="font-mono"
-                  />
+                  <span className="inline-flex items-baseline font-mono">
+                    <RollingNumber value={risk.accountAgeDays} />
+                    <span>{isVi ? "\u00a0ngày" : risk.accountAgeDays === 1 ? "\u00a0day" : "\u00a0days"}</span>
+                  </span>
                 ) : (
                   isVi ? "Chưa vào lệnh" : "No trades"
                 )}

@@ -7,7 +7,7 @@ import { Kpi } from "@/components/panelui/kpi";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { BentoStatCard } from "@/components/ui/bento-stat-card";
 import { ProgressMeter } from "@/components/ui/progress-meter";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 
 export interface OverviewKpiBentoProps {
   data: TradingOverviewData;
@@ -35,7 +35,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
         }}
         value={
           <span className={isNetProfit ? "text-bull" : "text-bear"}>
-            <NumberFlow
+            <RollingNumber
               value={data.netPnL}
               format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
             />
@@ -53,20 +53,24 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
         }
         footer={
           <>
-            <span>
-              Peak:{" "}
+            <span className="inline-flex items-baseline gap-1">
+              <span>Peak:</span>
               <strong className="text-bull font-bold">
-                {data.cumulativePnl?.peak < 0
-                  ? `-$${Math.abs(data.cumulativePnl.peak).toFixed(2)}`
-                  : `$${(data.cumulativePnl?.peak ?? 0).toFixed(2)}`}
+                <RollingNumber
+                  value={data.cumulativePnl?.peak ?? 0}
+                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  duration={380}
+                />
               </strong>
             </span>
-            <span>
-              Trough:{" "}
+            <span className="inline-flex items-baseline gap-1">
+              <span>Trough:</span>
               <strong className="text-bear font-bold">
-                {data.cumulativePnl?.trough < 0
-                  ? `-$${Math.abs(data.cumulativePnl.trough).toFixed(2)}`
-                  : `$${(data.cumulativePnl?.trough ?? 0).toFixed(2)}`}
+                <RollingNumber
+                  value={data.cumulativePnl?.trough ?? 0}
+                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  duration={380}
+                />
               </strong>
             </span>
           </>
@@ -89,21 +93,29 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
             {data.lossesCount === 0 && data.winsCount > 0 ? (
               "Max"
             ) : (
-              <NumberFlow
-                value={data.avgRealizedRR ?? 0}
-                format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                suffix="R"
-              />
+              <span className="inline-flex items-baseline">
+                <RollingNumber
+                  value={data.avgRealizedRR ?? 0}
+                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                />
+                R
+              </span>
             )}
           </span>
         }
         subValue={
-          <span className="text-xs text-muted-foreground font-mono">
-            Ratio:{" "}
+          <span className="text-xs text-muted-foreground font-mono inline-flex items-baseline gap-1">
+            <span>Ratio:</span>
             <strong className="text-info font-bold">
-              {data.lossesCount === 0 && data.winsCount > 0
-                ? "100%"
-                : `${(((data.avgRealizedRR || 0) / (data.targetRR || 2)) * 100).toFixed(0)}%`}
+              {data.lossesCount === 0 && data.winsCount > 0 ? (
+                "100%"
+              ) : (
+                <RollingNumber
+                  value={(data.avgRealizedRR || 0) / (data.targetRR || 2)}
+                  format={{ style: "percent", maximumFractionDigits: 0 }}
+                  duration={320}
+                />
+              )}
             </strong>
           </span>
         }
@@ -129,24 +141,23 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
         }}
         value={
           <span className="text-foreground">
-            <NumberFlow
-              value={data.winRatePercent ?? 0}
-              format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-              suffix="%"
+            <RollingNumber
+              value={(data.winRatePercent ?? 0) / 100}
+              format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
             />
           </span>
         }
         subValue={
           <div className="flex items-center gap-1 font-mono text-xs">
-            <span className="px-2 py-0.5 rounded bg-bull/15 text-bull font-bold">
-              {data.winsCount ?? 0}W
+            <span className="px-2 py-0.5 rounded bg-bull/15 text-bull font-bold inline-flex items-baseline">
+              <RollingNumber value={data.winsCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />W
             </span>
-            <span className="px-2 py-0.5 rounded bg-bear/15 text-bear font-bold">
-              {data.lossesCount ?? 0}L
+            <span className="px-2 py-0.5 rounded bg-bear/15 text-bear font-bold inline-flex items-baseline">
+              <RollingNumber value={data.lossesCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />L
             </span>
             {(data.beCount ?? 0) > 0 && (
-              <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-bold">
-                {data.beCount}BE
+              <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-bold inline-flex items-baseline">
+                <RollingNumber value={data.beCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />BE
               </span>
             )}
           </div>
@@ -220,7 +231,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               (data.profitFactor ?? 0) >= 1.0 ? "text-bull" : "text-bear"
             }
           >
-            <NumberFlow
+            <RollingNumber
               value={data.profitFactor ?? 0}
               format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
             />
@@ -230,23 +241,31 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           <div className="text-right text-xs text-muted-foreground font-sans tabular-nums">
             Total:{" "}
             <strong className="text-foreground font-semibold">
-              <NumberFlow value={totalTrades} />
+              <RollingNumber value={totalTrades} />
             </strong>{" "}
             trades
           </div>
         }
         footer={
           <>
-            <span>
-              Avg Win:{" "}
+            <span className="inline-flex items-baseline gap-1">
+              <span>Avg Win:</span>
               <strong className="text-bull font-bold">
-                ${(data.pnlStats?.avgWinningTrade ?? 0).toFixed(1)}
+                <RollingNumber
+                  value={data.pnlStats?.avgWinningTrade ?? 0}
+                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                  duration={350}
+                />
               </strong>
             </span>
-            <span>
-              Avg Loss:{" "}
+            <span className="inline-flex items-baseline gap-1">
+              <span>Avg Loss:</span>
               <strong className="text-bear font-bold">
-                ${(data.pnlStats?.avgLosingTrade ?? 0).toFixed(1)}
+                <RollingNumber
+                  value={data.pnlStats?.avgLosingTrade ?? 0}
+                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                  duration={350}
+                />
               </strong>
             </span>
           </>

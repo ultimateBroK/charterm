@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { TimeFlow } from "@/components/desk/rolling-time";
 
 type StatusBarProps = {
   riskPerTrade?: string;
@@ -77,8 +79,9 @@ export function StatusBar({
             : (isConnected ? "MT5 Connected" : "MT5 Disconnected")}
         </span>
         {isConnected && pingMs !== undefined && (
-          <span className="font-sans tabular-nums text-muted-foreground hidden sm:inline">
-            {pingMs}ms
+          <span className="font-sans tabular-nums text-muted-foreground hidden sm:inline-flex items-baseline">
+            <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={350} />
+            ms
           </span>
         )}
       </div>
@@ -111,10 +114,10 @@ export function StatusBar({
             aria-live="off"
           >
             <span>UTC</span>
-            <span>{clocks.utc}</span>
+            <TimeFlow time={clocks.utc} duration={280} className="font-mono" />
             <span className="text-muted-foreground">·</span>
             <span>VN</span>
-            <span>{clocks.h7}</span>
+            <TimeFlow time={clocks.h7} duration={280} className="font-mono" />
           </span>
         )}
         <span className="w-px h-3 bg-border/50 hidden sm:inline" />

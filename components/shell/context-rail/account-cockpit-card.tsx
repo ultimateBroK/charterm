@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 import { Progress } from "@/components/panelui/progress";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
@@ -285,7 +285,7 @@ export function AccountCockpitCard({
 
         <div className="flex items-center justify-between gap-1">
           <span className="text-xl font-semibold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
-            <NumberFlow value={equity} format={{ style: "currency", currency: "USD" }} />
+            <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
           </span>
 
           <div
@@ -303,7 +303,7 @@ export function AccountCockpitCard({
                 : "Floating PnL of open positions"
             }
           >
-            <NumberFlow
+            <RollingNumber
               value={floating}
               format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
             />
@@ -311,12 +311,19 @@ export function AccountCockpitCard({
               {Math.abs(floatingPct) < 0.05 ? (
                 "(0.0%)"
               ) : (
-                <NumberFlow
-                  value={floatingPct}
-                  format={{ signDisplay: "exceptZero", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                  prefix="("
-                  suffix="%)"
-                />
+                <span className="inline-flex items-baseline">
+                  <span>(</span>
+                  <RollingNumber
+                    value={floatingPct / 100}
+                    format={{
+                      style: "percent",
+                      signDisplay: "exceptZero",
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }}
+                  />
+                  <span>)</span>
+                </span>
               )}
             </span>
           </div>
@@ -398,7 +405,7 @@ export function AccountCockpitCard({
                 {isVi ? "Số dư (Balance)" : "Balance"}
               </span>
               <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
-                <NumberFlow value={balance} format={{ style: "currency", currency: "USD" }} />
+                <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
 
@@ -407,7 +414,7 @@ export function AccountCockpitCard({
                 {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
               </span>
               <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
-                <NumberFlow value={margin} format={{ style: "currency", currency: "USD" }} />
+                <RollingNumber value={margin} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
 
@@ -416,7 +423,7 @@ export function AccountCockpitCard({
                 {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
               </span>
               <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
-                <NumberFlow value={freeMargin} format={{ style: "currency", currency: "USD" }} />
+                <RollingNumber value={freeMargin} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
@@ -442,10 +449,9 @@ export function AccountCockpitCard({
                     "100% Safe"
                   )
                 ) : (
-                  <NumberFlow
-                    value={marginLevel}
-                    format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                    suffix="%"
+                  <RollingNumber
+                    value={marginLevel / 100}
+                    format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
                   />
                 )}
               </span>
@@ -460,10 +466,9 @@ export function AccountCockpitCard({
               </span>
               <div className="flex items-center gap-1.5 font-sans tabular-nums shrink-0 whitespace-nowrap">
                 <span className="font-semibold text-foreground">
-                  <NumberFlow
-                    value={marginUtilPct}
-                    format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                    suffix="%"
+                  <RollingNumber
+                    value={marginUtilPct / 100}
+                    format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
                   />
                 </span>
                 <span

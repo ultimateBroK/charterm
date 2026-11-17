@@ -15,7 +15,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
-import { DurationFlow } from "@/components/ui/number-flow";
+import { DurationFlow } from "@/components/desk/rolling-time";
 import { Switch } from "@/components/ui/switch";
 import {
   Popover,

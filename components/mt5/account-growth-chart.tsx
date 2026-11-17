@@ -11,7 +11,7 @@ import {
 import { AreaChart } from "@/components/panelui/area-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -336,10 +336,9 @@ export function AccountGrowthChart({
                 {isVi ? "Tỷ lệ thắng" : "Win Rate"}
               </div>
               <div className="text-xs font-bold font-mono tabular-nums text-bull truncate mt-0.5 flex items-baseline gap-1">
-                <NumberFlow
-                  value={winRate}
-                  format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                  suffix="%"
+                <RollingNumber
+                  value={winRate / 100}
+                  format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
                   className="font-mono"
                 />
                 <span className="text-[10px] font-normal text-muted-foreground">
@@ -353,7 +352,7 @@ export function AccountGrowthChart({
                 {isVi ? "Tổng lệnh" : "Trades"}
               </div>
               <div className="text-xs font-bold font-mono tabular-nums text-foreground truncate mt-0.5">
-                <NumberFlow value={totalTrades} format={{ maximumFractionDigits: 0 }} className="font-mono" />
+                <RollingNumber value={totalTrades} format={{ maximumFractionDigits: 0 }} className="font-mono" />
               </div>
             </div>
 

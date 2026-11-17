@@ -6,6 +6,8 @@ import type { Mt5Position } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { FOREX_PAIRS, resolveForexSymbol } from "@/lib/forex/instruments";
 import { cn } from "@/lib/utils";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
 import {
@@ -22,6 +24,13 @@ type OpenPositionsTableProps = {
   searchTerm?: string;
   hideToolbar?: boolean;
 };
+
+function getPositionDecimals(symbol: string, fallbackPrice: number): number {
+  const resolved = resolveForexSymbol(symbol);
+  if (resolved) return FOREX_PAIRS[resolved].decimals;
+  if (Math.abs(fallbackPrice) >= 100) return 2;
+  return 5;
+}
 
 export const OpenPositionsTable = memo(function OpenPositionsTable({
   positions,
@@ -168,11 +177,22 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         id: "currentPrice",
         header: m.currentPrice,
         accessorKey: "currentPrice",
-        cell: (pos) => (
-          <span className="font-mono font-semibold text-foreground text-[11px]">
-            {pos.currentPrice}
-          </span>
-        ),
+        cell: (pos) => {
+          const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
+          return (
+            <span className="font-mono font-semibold text-foreground text-[11px]">
+              <RollingNumber
+                value={pos.currentPrice}
+                format={{
+                  minimumFractionDigits: dec,
+                  maximumFractionDigits: dec,
+                  useGrouping: false,
+                }}
+                duration={280}
+              />
+            </span>
+          );
+        },
       },
       {
         id: "sl",
@@ -240,7 +260,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         accessorKey: "profit",
         sortable: true,
         align: "right",
-        cell: (pos) => <PnlDisplay value={pos.profit} size="sm" />,
+        cell: (pos) => <PnlDisplay value={pos.profit} size="sm" animated />,
       },
     ];
   }, [m, onSelectSymbol, variant, nowMs, locale]);
@@ -251,8 +271,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         {!hideToolbar && (
           <div className="h-8.5 shrink-0 px-3 border-b border-border/40 bg-card/25 flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 sm:gap-3 text-[11px] text-muted-foreground">
-              <span className="font-semibold text-foreground">
-                {filteredPositions.length}{" "}
+              <span className="font-semibold text-foreground inline-flex items-baseline gap-1">
+                <RollingNumber value={filteredPositions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
                 <span className="font-normal text-muted-foreground">
                   {locale === "vi" ? "vị thế" : "pos"}
                 </span>
@@ -260,11 +280,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               <span className="text-border/80">|</span>
               <span>
                 {m.totalLots}:{" "}
-                <VolumeDisplay volume={totalVolume} unit="L" size="sm" className="font-semibold text-foreground" />
+                <VolumeDisplay volume={totalVolume} unit="L" size="sm" animated className="font-semibold text-foreground" />
               </span>
               <span className="text-border/80">|</span>
               <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
-                <PnlDisplay value={totalProfit} size="sm" showIcon={false} />
+                <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
               </div>
             </div>
 
@@ -310,12 +330,22 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       <DirectionBadge type={pos.type} size="sm" />
                       <VolumeDisplay volume={pos.volume} unit="L" size="sm" className="font-semibold text-muted-foreground" />
                     </div>
-                    <PnlDisplay value={pos.profit} size="sm" />
+                    <PnlDisplay value={pos.profit} size="sm" animated />
                   </div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
                     <span className="truncate">
                       {pos.openPrice} <span className="opacity-60">→</span>{" "}
-                      <span className="font-semibold text-foreground">{pos.currentPrice}</span>
+                      <span className="font-semibold text-foreground">
+                        <RollingNumber
+                          value={pos.currentPrice}
+                          format={{
+                            minimumFractionDigits: getPositionDecimals(pos.symbol, pos.currentPrice),
+                            maximumFractionDigits: getPositionDecimals(pos.symbol, pos.currentPrice),
+                            useGrouping: false,
+                          }}
+                          duration={280}
+                        />
+                      </span>
                     </span>
                     <span className="shrink-0">
                       SL <span className="text-bear/90">{pos.sl > 0 ? pos.sl : "—"}</span> · TP{" "}
@@ -356,8 +386,9 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               {m.openPositionsTitle}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {positions.length} {locale === "vi" ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
-              <VolumeDisplay volume={totalVolume} unit="Lot" size="sm" className="font-semibold text-foreground" />
+              <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} />{" "}
+              {locale === "vi" ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
+              <VolumeDisplay volume={totalVolume} unit="Lot" size="sm" animated className="font-semibold text-foreground" />
             </p>
           </div>
         </div>
@@ -376,7 +407,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
           <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/80 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
-            <PnlDisplay value={totalProfit} size="sm" showIcon={false} />
+            <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
           </div>
         </div>
       </div>

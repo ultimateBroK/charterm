@@ -15,7 +15,7 @@ import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/forma
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
@@ -347,15 +347,19 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 </span>
               </span>
               <span className="text-border/80">|</span>
-              <span>
-                {m.winRate}:{" "}
+              <span className="inline-flex items-baseline gap-1">
+                <span>{m.winRate}:</span>
                 <span className="font-semibold text-bull font-mono">
-                  {winRate.toFixed(1)}%
+                  <RollingNumber
+                    value={winRate / 100}
+                    format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                    duration={300}
+                  />
                 </span>
               </span>
               <span className="text-border/80">|</span>
               <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
-                <PnlDisplay value={totalProfit} size="sm" showIcon={false} />
+                <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
               </div>
             </div>
 
@@ -469,7 +473,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               {m.tabHistory}
             </h3>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted/60 text-[11px] font-mono text-foreground tabular-nums">
-              <NumberFlow value={filteredHistory.length} format={{ maximumFractionDigits: 0 }} className="font-mono" />
+              <RollingNumber value={filteredHistory.length} format={{ maximumFractionDigits: 0 }} className="font-mono" />
               {filteredHistory.length !== totalTrades ? (
                 <span className="text-muted-foreground">/ {totalTrades}</span>
               ) : null}
@@ -626,13 +630,16 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         {!compact && (
           <div className="shrink-0 px-3 py-1.5 border-t border-border/60 bg-muted/20 flex items-center justify-between gap-2 text-[11px] font-mono">
             <div className="flex items-center gap-2 text-muted-foreground">
-              <span>
-                {filteredWins} {isVi ? "thắng" : "W"} · {filteredLosses} {isVi ? "thua" : "L"}
+              <span className="inline-flex items-baseline gap-1">
+                <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
+                <span>{isVi ? "thắng" : "W"} ·</span>
+                <RollingNumber value={filteredLosses} format={{ maximumFractionDigits: 0 }} duration={240} />
+                <span>{isVi ? "thua" : "L"}</span>
               </span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-muted-foreground">{isVi ? "Tổng lọc:" : "Filtered Net:"}</span>
-              <PnlDisplay value={filteredProfit} percent={filteredProfitPct} size="sm" />
+              <PnlDisplay value={filteredProfit} percent={filteredProfitPct} size="sm" animated />
             </div>
           </div>
         )}

@@ -21,6 +21,7 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   Scale,
   RefreshCw,
@@ -976,43 +977,50 @@ export function ShadowAuditDashboard({
           {/* Inline Hero Footer */}
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2 border-t border-border/50 bg-muted/20 text-xs font-mono tabular-nums">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span>
-                <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Δ:"}</span>{" "}
+              <span className="inline-flex items-baseline gap-1">
+                <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Δ:"}</span>
                 <span
                   className={cn(
                     "font-semibold",
                     heroTotals.delta > 0 ? "text-warn" : heroTotals.delta < 0 ? "text-bull" : "text-foreground"
                   )}
                 >
-                  {heroTotals.delta >= 0 ? "+" : ""}
-                  {formatCurrency(heroTotals.delta)}
+                  <RollingNumber
+                    value={heroTotals.delta}
+                    format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                    duration={340}
+                  />
                 </span>
               </span>
-              <span>
-                <span className="text-muted-foreground">{isVi ? "Thực tế:" : "Actual:"}</span>{" "}
-                <PnlDisplay value={heroTotals.actual} size="sm" />
+              <span className="inline-flex items-baseline gap-1">
+                <span className="text-muted-foreground">{isVi ? "Thực tế:" : "Actual:"}</span>
+                <PnlDisplay value={heroTotals.actual} size="sm" animated />
               </span>
-              <span>
-                <span className="text-muted-foreground">Shadow:</span>{" "}
-                <PnlDisplay value={heroTotals.shadow} size="sm" />
+              <span className="inline-flex items-baseline gap-1">
+                <span className="text-muted-foreground">Shadow:</span>
+                <PnlDisplay value={heroTotals.shadow} size="sm" animated />
               </span>
             </div>
 
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[11px] text-muted-foreground inline-flex flex-wrap items-baseline gap-1">
               {sortedComparisons.length !== report.summary.totalTrades && (
-                <span className="mr-2 text-foreground/80">
-                  {isVi
-                    ? `Đang lọc ${sortedComparisons.length}/${report.summary.totalTrades}`
-                    : `Showing ${sortedComparisons.length}/${report.summary.totalTrades}`}
-                  {" · "}
+                <span className="mr-1 text-foreground/80 inline-flex items-baseline gap-1">
+                  <span>{isVi ? "Đang lọc" : "Showing"}</span>
+                  <RollingNumber value={sortedComparisons.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                  <span>/{report.summary.totalTrades} ·</span>
                 </span>
               )}
-              {isVi ? "Lệnh chuẩn:" : "Clean Rate:"}{" "}
+              <span>{isVi ? "Lệnh chuẩn:" : "Clean Rate:"}</span>
               <span className="font-semibold text-foreground">
-                {report.summary.disciplineRate}%
-              </span>{" "}
-              · {report.summary.violationCount}/{report.summary.totalTrades}{" "}
-              {isVi ? "vi phạm" : "violations"}
+                <RollingNumber
+                  value={report.summary.disciplineRate / 100}
+                  format={{ style: "percent", maximumFractionDigits: 0 }}
+                  duration={320}
+                />
+              </span>
+              <span>·</span>
+              <RollingNumber value={report.summary.violationCount} format={{ maximumFractionDigits: 0 }} duration={260} />
+              <span>/{report.summary.totalTrades} {isVi ? "vi phạm" : "violations"}</span>
             </div>
           </div>
         </section>
@@ -1032,12 +1040,20 @@ export function ShadowAuditDashboard({
                 <span className="inline-flex items-center gap-1 text-info">
                   <span className="h-2 w-2 rounded-full bg-info" />
                   <span className="text-muted-foreground">{isVi ? "Thực" : "Actual"}</span>
-                  {formatCurrency(report.summary.actualTotalPnl)}
+                  <RollingNumber
+                    value={report.summary.actualTotalPnl}
+                    format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                    duration={360}
+                  />
                 </span>
                 <span className="inline-flex items-center gap-1 text-bull">
                   <span className="h-2 w-2 rounded-full bg-bull" />
                   <span className="text-muted-foreground">Shadow</span>
-                  {formatCurrency(report.summary.shadowTotalPnl)}
+                  <RollingNumber
+                    value={report.summary.shadowTotalPnl}
+                    format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                    duration={360}
+                  />
                 </span>
               </div>
             </div>
@@ -1084,8 +1100,9 @@ export function ShadowAuditDashboard({
               <h3 className="text-xs font-semibold text-foreground">
                 {isVi ? "Xếp hạng bias theo $" : "Biases Ranked by $"}
               </h3>
-              <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
-                {report.biasMetrics.overallDisciplineScore}/100
+              <span className="text-[11px] font-mono text-muted-foreground tabular-nums inline-flex items-baseline">
+                <RollingNumber value={report.biasMetrics.overallDisciplineScore} format={{ maximumFractionDigits: 0 }} duration={340} />
+                /100
               </span>
             </div>
 

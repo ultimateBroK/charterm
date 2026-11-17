@@ -199,9 +199,8 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           <Kpi.Actions>
             <span className="font-sans tabular-nums text-[11px] font-semibold text-info">
               <RollingNumber
-                value={freeMarginPercent}
-                format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                suffix="%"
+                value={freeMarginPercent / 100}
+                format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
               />
             </span>
           </Kpi.Actions>

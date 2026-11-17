@@ -13,7 +13,7 @@ import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
-import { DurationFlow, TimeFlow } from "@/components/ui/number-flow";
+import { DurationFlow, TimeFlow } from "@/components/desk/rolling-time";
 import type { DeskSessionResponse } from "@/lib/desk";
 import {
   FOREX_SESSIONS,

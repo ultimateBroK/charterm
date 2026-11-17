@@ -10,7 +10,8 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
-import { DurationFlow, NumberFlow, TimeFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { DurationFlow, TimeFlow } from "@/components/desk/rolling-time";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk/types";
@@ -280,7 +281,7 @@ export function MacroPulseBar({
 
           <span className="md:hidden shrink-0 inline-flex items-baseline gap-1 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
             <span>Tier-1:</span>
-            <NumberFlow value={highTodayCount} className="font-mono" />
+            <RollingNumber value={highTodayCount} className="font-mono" />
             <span>{isVi ? "hôm nay" : "today"}</span>
           </span>
 

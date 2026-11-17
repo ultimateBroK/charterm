@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
-import { NumberFlow } from "@/components/ui/number-flow";
+import { RollingNumber } from "@/components/panelui/rolling-number";
 import { RiskGuardCard } from "./risk-guard-card";
 
 interface RiskGuardSummaryBarProps {
@@ -136,7 +136,10 @@ export function RiskGuardSummaryBar({
               <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 font-sans">
                 <span>{isVi ? "Điểm an toàn:" : "Safety score:"}</span>
                 <span className="font-semibold text-foreground tabular-nums">
-                  <NumberFlow value={Math.round(risk.safetyScore)} suffix="%" />
+                  <RollingNumber
+                    value={Math.round(risk.safetyScore) / 100}
+                    format={{ style: "percent", maximumFractionDigits: 0 }}
+                  />
                 </span>
                 <span className="text-muted-foreground/60">·</span>
                 <span>{risk.selectedModel?.drawdownTypeNameVi || risk.config.drawdownType || "Trailing"}</span>
@@ -218,10 +221,9 @@ export function RiskGuardSummaryBar({
                 </span>
                 <span className="font-bold text-foreground font-sans tabular-nums">
                   {hasTarget ? (
-                    <NumberFlow
-                      value={targetProgress}
-                      format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                      suffix="%"
+                    <RollingNumber
+                      value={targetProgress / 100}
+                      format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
                     />
                   ) : (
                     "100%"
