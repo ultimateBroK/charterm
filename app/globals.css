@@ -599,25 +599,9 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
-  .number-flow-mask {
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 var(--number-flow-mask-height, 0.12em),
-      #000 calc(100% - var(--number-flow-mask-height, 0.12em)),
-      transparent 100%
-    );
-  }
   .editorial-title {
     font-family: var(--font-serif);
     letter-spacing: -0.02em;
-  }
-}
-
-/* Snap digit-strip line-height to whole CSS px so translateY(-N * 10%) stays baseline-aligned across DPIs */
-@supports (line-height: round(nearest, 1.3em, 1px)) {
-  .number-flow-column {
-    line-height: round(nearest, 1.3em, 1px);
   }
 }
 

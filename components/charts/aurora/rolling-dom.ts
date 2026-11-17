@@ -1,0 +1,269 @@
+/**
+ * Imperative zero-React-re-render rolling digit controller for AuroraChart overlays.
+ * Mirrors the column/window/strip geometry of `RollingNumber` (`components/panelui/rolling-number.tsx`)
+ * so price pills, countdowns, and OHLC hover legends roll smoothly without triggering React reconciliations.
+ */
+
+const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+const STRIP_EASING = "cubic-bezier(0.2, 0, 0, 1)";
+
+export type RollingDomMode = "number" | "time";
+
+export interface RollingPiece {
+  key: string;
+  digit: number | null;
+  text: string;
+}
+
+/**
+ * Splits any formatted numeric or time string into keyed rolling digit pieces and static separators.
+ * Numeric segments are keyed from their decimal point outward so adding/removing leading digits
+ * preserves column identity for lower-order digits.
+ */
+export function splitRollingPieces(
+  rawText: string,
+  mode: RollingDomMode = "number",
+): RollingPiece[] {
+  if (!rawText) return [];
+
+  if (mode === "time") {
+    const pieces: RollingPiece[] = [];
+    const parts = rawText.split(":");
+    parts.forEach((part, segIdx) => {
+      if (segIdx > 0) {
+        pieces.push({ key: `tc${segIdx}`, digit: null, text: ":" });
+      }
+      const len = part.length;
+      for (let i = 0; i < len; i++) {
+        const ch = part[i]!;
+        const digit = ch >= "0" && ch <= "9" ? Number(ch) : null;
+        pieces.push({
+          key: `t${segIdx}_${len - 1 - i}`,
+          digit,
+          text: ch,
+        });
+      }
+    });
+    return pieces;
+  }
+
+  const pieces: RollingPiece[] = [];
+  let segmentIdx = 0;
+  let i = 0;
+  const n = rawText.length;
+
+  while (i < n) {
+    const ch = rawText[i]!;
+    if (ch >= "0" && ch <= "9") {
+      // Scan contiguous numeric token [digits]+(.[digits]+)?
+      let j = i;
+      while (j < n && rawText[j]! >= "0" && rawText[j]! <= "9") j++;
+      const intEnd = j;
+      let hasDot = false;
+      if (j < n && rawText[j] === "." && j + 1 < n && rawText[j + 1]! >= "0" && rawText[j + 1]! <= "9") {
+        hasDot = true;
+        j++;
+        while (j < n && rawText[j]! >= "0" && rawText[j]! <= "9") j++;
+      }
+
+      const intLen = intEnd - i;
+      for (let k = 0; k < intLen; k++) {
+        const d = rawText[i + k]!;
+        pieces.push({
+          key: `s${segmentIdx}_i${intLen - 1 - k}`,
+          digit: Number(d),
+          text: d,
+        });
+      }
+      if (hasDot) {
+        pieces.push({ key: `s${segmentIdx}_dot`, digit: null, text: "." });
+        const fracStart = intEnd + 1;
+        for (let k = fracStart; k < j; k++) {
+          const d = rawText[k]!;
+          pieces.push({
+            key: `s${segmentIdx}_f${k - fracStart + 1}`,
+            digit: Number(d),
+            text: d,
+          });
+        }
+      }
+
+      segmentIdx++;
+      i = j;
+      continue;
+    }
+
+    // Group non-digit static character keyed by position relative to upcoming/current segment
+    let j = i;
+    while (j < n && !(rawText[j]! >= "0" && rawText[j]! <= "9")) j++;
+    const chunk = rawText.slice(i, j);
+    pieces.push({
+      key: `sep_${segmentIdx}_${i}`,
+      digit: null,
+      text: chunk,
+    });
+    i = j;
+  }
+
+  return pieces;
+}
+
+function createDigitColumn(durationMs: number): {
+  root: HTMLSpanElement;
+  strip: HTMLSpanElement;
+  currentDigit: number;
+} {
+  const column = document.createElement("span");
+  column.setAttribute("aria-hidden", "true");
+  column.className = "relative inline-block";
+
+  const spacer = document.createElement("span");
+  spacer.className = "invisible";
+  spacer.textContent = "0";
+
+  const win = document.createElement("span");
+  win.className = "absolute inset-0 overflow-hidden";
+
+  const strip = document.createElement("span");
+  strip.className =
+    "absolute inset-x-0 top-0 block h-[1000%] transition-transform will-change-transform motion-reduce:transition-none";
+  strip.style.transitionTimingFunction = STRIP_EASING;
+  strip.style.transitionDuration = `${durationMs}ms`;
+  strip.style.transform = "translateY(0%)";
+
+  for (const d of DIGITS) {
+    const cell = document.createElement("span");
+    cell.className = "flex h-[10%] items-center justify-center leading-none";
+    cell.textContent = d;
+    strip.appendChild(cell);
+  }
+
+  win.appendChild(strip);
+  column.appendChild(spacer);
+  column.appendChild(win);
+
+  return { root: column, strip, currentDigit: 0 };
+}
+
+export class RollingTextController {
+  private root: HTMLElement;
+  private durationMs: number;
+  private columns = new Map<
+    string,
+    { root: HTMLSpanElement; strip: HTMLSpanElement; currentDigit: number }
+  >();
+  private staticNodes = new Map<string, HTMLSpanElement>();
+  private srNode: HTMLSpanElement | null = null;
+  private lastKeys: string[] = [];
+  private lastText = "";
+
+  constructor(root: HTMLElement, durationMs = 260) {
+    this.root = root;
+    this.durationMs = durationMs;
+    this.root.classList.add("inline-flex", "items-baseline", "leading-[1.25]", "tabular-nums");
+  }
+
+  public setDuration(durationMs: number): void {
+    if (this.durationMs === durationMs) return;
+    this.durationMs = durationMs;
+    const dur = `${durationMs}ms`;
+    for (const col of this.columns.values()) {
+      col.strip.style.transitionDuration = dur;
+    }
+  }
+
+  public setValue(text: string, mode: RollingDomMode = "number"): void {
+    if (text === this.lastText) return;
+    this.lastText = text;
+
+    if (!text) {
+      this.clear();
+      return;
+    }
+
+    const pieces = splitRollingPieces(text, mode);
+    const nextKeys = pieces.map((p) => p.key);
+    const sameStructure =
+      nextKeys.length === this.lastKeys.length &&
+      nextKeys.every((k, idx) => k === this.lastKeys[idx]);
+
+    if (!this.srNode) {
+      this.srNode = document.createElement("span");
+      this.srNode.className = "sr-only";
+    }
+    this.srNode.textContent = text;
+
+    if (sameStructure) {
+      for (const piece of pieces) {
+        if (piece.digit !== null) {
+          const col = this.columns.get(piece.key);
+          if (col && col.currentDigit !== piece.digit) {
+            col.currentDigit = piece.digit;
+            col.strip.style.transform = `translateY(${-piece.digit * 10}%)`;
+          }
+        } else {
+          const st = this.staticNodes.get(piece.key);
+          if (st && st.textContent !== piece.text) {
+            st.textContent = piece.text;
+          }
+        }
+      }
+      return;
+    }
+
+    // Reconcile structure while reusing matching keyed nodes
+    const fragment = document.createDocumentFragment();
+    fragment.appendChild(this.srNode);
+
+    const usedCols = new Set<string>();
+    const usedStatic = new Set<string>();
+
+    for (const piece of pieces) {
+      if (piece.digit !== null) {
+        usedCols.add(piece.key);
+        let col = this.columns.get(piece.key);
+        if (!col) {
+          col = createDigitColumn(this.durationMs);
+          col.currentDigit = piece.digit;
+          col.strip.style.transform = `translateY(${-piece.digit * 10}%)`;
+          this.columns.set(piece.key, col);
+        } else if (col.currentDigit !== piece.digit) {
+          col.currentDigit = piece.digit;
+          col.strip.style.transform = `translateY(${-piece.digit * 10}%)`;
+        }
+        fragment.appendChild(col.root);
+      } else {
+        usedStatic.add(piece.key);
+        let st = this.staticNodes.get(piece.key);
+        if (!st) {
+          st = document.createElement("span");
+          st.setAttribute("aria-hidden", "true");
+          this.staticNodes.set(piece.key, st);
+        }
+        if (st.textContent !== piece.text) {
+          st.textContent = piece.text;
+        }
+        fragment.appendChild(st);
+      }
+    }
+
+    for (const key of this.columns.keys()) {
+      if (!usedCols.has(key)) this.columns.delete(key);
+    }
+    for (const key of this.staticNodes.keys()) {
+      if (!usedStatic.has(key)) this.staticNodes.delete(key);
+    }
+
+    this.lastKeys = nextKeys;
+    this.root.replaceChildren(fragment);
+  }
+
+  public clear(): void {
+    this.lastText = "";
+    this.lastKeys = [];
+    this.columns.clear();
+    this.staticNodes.clear();
+    this.srNode = null;
+    this.root.replaceChildren();
+  }
+}

@@ -1,0 +1,171 @@
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { RollingTextController, splitRollingPieces } from "./rolling-dom";
+
+interface MockNode {
+  tagName: string;
+  className: string;
+  textContent: string | null;
+  style: Record<string, string>;
+  attrs: Record<string, string>;
+  children: MockNode[];
+  classList: {
+    add: (...cls: string[]) => void;
+  };
+  setAttribute: (k: string, v: string) => void;
+  appendChild: (child: MockNode) => MockNode;
+  replaceChildren: (...nodes: MockNode[]) => void;
+  querySelector: (selector: string) => MockNode | null;
+  get innerHTML(): string;
+}
+
+function createMockNode(tagName: string): MockNode {
+  const node: MockNode = {
+    tagName,
+    className: "",
+    textContent: null,
+    style: {},
+    attrs: {},
+    children: [],
+    classList: {
+      add(...cls: string[]) {
+        const cur = new Set(node.className ? node.className.split(/\s+/) : []);
+        for (const c of cls) cur.add(c);
+        node.className = Array.from(cur).join(" ");
+      },
+    },
+    setAttribute(k, v) {
+      node.attrs[k] = v;
+    },
+    appendChild(child) {
+      if (child.tagName === "#fragment") {
+        node.children.push(...child.children);
+        child.children = [];
+      } else {
+        node.children.push(child);
+      }
+      return child;
+    },
+    replaceChildren(...nodes) {
+      node.children = [];
+      for (const n of nodes) node.appendChild(n);
+    },
+    querySelector(selector) {
+      if (selector.startsWith(".")) {
+        const cls = selector.slice(1);
+        for (const ch of node.children) {
+          if (ch.className.split(/\s+/).includes(cls)) return ch;
+          const nested = ch.querySelector(selector);
+          if (nested) return nested;
+        }
+      }
+      return null;
+    },
+    get innerHTML(): string {
+      return node.children
+        .map((c) => {
+          const styleStr = Object.entries(c.style)
+            .map(([k, v]) => `${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}:${v}`)
+            .join(";");
+          const inner = c.children.length > 0 ? c.innerHTML : (c.textContent ?? "");
+          return `<${c.tagName} class="${c.className}" style="${styleStr}">${inner}</${c.tagName}>`;
+        })
+        .join("");
+    },
+  };
+  return node;
+}
+
+let prevDoc: unknown;
+
+beforeAll(() => {
+  prevDoc = (globalThis as Record<string, unknown>).document;
+  (globalThis as Record<string, unknown>).document = {
+    createElement: (tag: string) => createMockNode(tag),
+    createDocumentFragment: () => createMockNode("#fragment"),
+  };
+});
+
+afterAll(() => {
+  if (prevDoc === undefined) {
+    delete (globalThis as Record<string, unknown>).document;
+  } else {
+    (globalThis as Record<string, unknown>).document = prevDoc;
+  }
+});
+
+describe("splitRollingPieces", () => {
+  it("keys numeric digits outward from decimal point", () => {
+    const pieces = splitRollingPieces("2645.50", "number");
+    expect(pieces.map((p) => `${p.key}:${p.text}`)).toEqual([
+      "s0_i3:2",
+      "s0_i2:6",
+      "s0_i1:4",
+      "s0_i0:5",
+      "s0_dot:.",
+      "s0_f1:5",
+      "s0_f2:0",
+    ]);
+  });
+
+  it("handles signed change + percentage pairs cleanly", () => {
+    const pieces = splitRollingPieces("+2.00 (+0.08%)", "number");
+    const keys = pieces.map((p) => p.key);
+    expect(keys).toContain("s0_i0");
+    expect(keys).toContain("s0_f2");
+    expect(keys).toContain("s1_i0");
+    expect(keys).toContain("s1_f2");
+  });
+
+  it("keys time segments by segment index and position", () => {
+    const pieces = splitRollingPieces("01:05:42", "time");
+    expect(pieces.map((p) => `${p.key}:${p.text}`)).toEqual([
+      "t0_1:0",
+      "t0_0:1",
+      "tc1::",
+      "t1_1:0",
+      "t1_0:5",
+      "tc2::",
+      "t2_1:4",
+      "t2_0:2",
+    ]);
+  });
+});
+
+describe("RollingTextController", () => {
+  it("renders accessible sr-only text and updates digit strip transforms in place", () => {
+    const root = document.createElement("span");
+    const ctrl = new RollingTextController(root, 240);
+
+    ctrl.setValue("2645.50", "number");
+    expect(root.querySelector(".sr-only")?.textContent).toBe("2645.50");
+    const firstHtml = root.innerHTML;
+    expect(firstHtml).toContain("translateY(-60%)");
+    expect(firstHtml).toContain("transition-duration:240ms");
+
+    // Same digit count reuses column nodes without recreating DOM
+    const colBefore = root.children[1];
+    ctrl.setValue("2648.90", "number");
+    const colAfter = root.children[1];
+    expect(colAfter).toBe(colBefore);
+    expect(root.querySelector(".sr-only")?.textContent).toBe("2648.90");
+    expect(root.innerHTML).toContain("translateY(-80%)");
+    expect(root.innerHTML).toContain("translateY(-90%)");
+
+    ctrl.clear();
+    expect(root.children.length).toBe(0);
+  });
+
+  it("supports time countdown updates cleanly", () => {
+    const root = document.createElement("span");
+    const ctrl = new RollingTextController(root, 280);
+
+    ctrl.setValue("00:42", "time");
+    expect(root.querySelector(".sr-only")?.textContent).toBe("00:42");
+    expect(root.innerHTML).toContain("translateY(-40%)");
+    expect(root.innerHTML).toContain("translateY(-20%)");
+
+    ctrl.setValue("00:41", "time");
+    expect(root.querySelector(".sr-only")?.textContent).toBe("00:41");
+    expect(root.innerHTML).toContain("translateY(-10%)");
+  });
+});

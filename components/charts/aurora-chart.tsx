@@ -30,9 +30,10 @@ import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
-import { getEstimatedBarStep, screenYToPrice } from "./aurora/spatial-math";
+import { getEstimatedBarStep, priceToScreenY, screenYToPrice } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
 import { beginLabelFrame, flushLabels } from "./aurora/label-layer";
+import { RollingTextController } from "./aurora/rolling-dom";
 import {
   renderBands,
   renderBoxes,
@@ -49,6 +50,7 @@ import {
   type RenderedTimelineMarkHit,
 } from "./aurora/primitives-renderer";
 import {
+  formatScaledPrice,
   generatePriceTicks,
   generateTimeTicks,
   ScaleRenderer,
@@ -249,6 +251,23 @@ export function AuroraChart({
   const legendCloseRef = useRef<HTMLSpanElement>(null);
   const legendChangeRef = useRef<HTMLSpanElement>(null);
 
+  // Imperative DOM rolling controllers for Y-axis badges & OHLC legend
+  const scaleOverlayRef = useRef<HTMLDivElement>(null);
+  const livePriceBadgeRef = useRef<HTMLDivElement>(null);
+  const livePriceTextRef = useRef<HTMLSpanElement>(null);
+  const countdownBadgeRef = useRef<HTMLDivElement>(null);
+  const countdownTextRef = useRef<HTMLSpanElement>(null);
+  const crosshairBadgeRef = useRef<HTMLDivElement>(null);
+  const crosshairTextRef = useRef<HTMLSpanElement>(null);
+  const livePriceCtrlRef = useRef<RollingTextController | null>(null);
+  const countdownCtrlRef = useRef<RollingTextController | null>(null);
+  const crosshairCtrlRef = useRef<RollingTextController | null>(null);
+  const legendOpenCtrlRef = useRef<RollingTextController | null>(null);
+  const legendHighCtrlRef = useRef<RollingTextController | null>(null);
+  const legendLowCtrlRef = useRef<RollingTextController | null>(null);
+  const legendCloseCtrlRef = useRef<RollingTextController | null>(null);
+  const legendChangeCtrlRef = useRef<RollingTextController | null>(null);
+
   // Engine instances refs
   const bufferRef = useRef<CandleDataBuffer>(new CandleDataBuffer());
   const glPipelineRef = useRef<AuroraGLPipeline | null>(null);
@@ -365,8 +384,137 @@ export function AuroraChart({
   const lastBgKeyRef = useRef<string>("");
   const lastBgRefsRef = useRef<{ bands: typeof bands; boxes: typeof boxes; theme: typeof theme } | null>(null);
 
+  const syncScaleOverlay = useCallback(
+    (vp: ViewportState, totalPlotH: number) => {
+      const overlay = scaleOverlayRef.current;
+      if (!overlay) return;
+
+      const { priceScaleWidth } = vp.dimensions;
+      overlay.style.width = `${priceScaleWidth}px`;
+      overlay.style.height = `${totalPlotH}px`;
+
+      const {
+        theme: currentTheme,
+        decimals: currentDecimals,
+        countdown: currentCountdown,
+      } = renderStateRef.current;
+      const isDarkTheme = currentTheme.isDark !== false;
+      const scaleMode = vp.priceScale?.mode;
+      const basePrice = vp.basePrice;
+
+      const layout = bufferRef.current.getLayout();
+      const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+      const lastPrice = lastCandle ? lastCandle.close : null;
+      const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+
+      const targetState = candleAnimatorRef.current.getTarget();
+      const rollingLastPrice =
+        lastCandle && targetState.time > 0 && targetState.time === lastCandle.time
+          ? targetState.close
+          : lastPrice;
+
+      const liveBadge = livePriceBadgeRef.current;
+      const liveTextEl = livePriceTextRef.current;
+      const cdBadge = countdownBadgeRef.current;
+      const cdTextEl = countdownTextRef.current;
+
+      if (liveBadge && liveTextEl) {
+        if (lastPrice != null && Number.isFinite(lastPrice)) {
+          const y = priceToScreenY(lastPrice, vp.priceRange, totalPlotH);
+          if (y >= 0 && y <= totalPlotH) {
+            const badgeColor = isLastBull ? currentTheme.bull : currentTheme.bear;
+            const pulse = candleAnimatorRef.current.getPulse();
+
+            liveBadge.style.display = "flex";
+            liveBadge.style.transform = `translate3d(0, ${y - 9}px, 0)`;
+            liveBadge.style.backgroundColor = badgeColor;
+            if (pulse && pulse.intensity > 0) {
+              const haloColor =
+                pulse.direction === "up"
+                  ? currentTheme.bull
+                  : pulse.direction === "down"
+                    ? currentTheme.bear
+                    : badgeColor;
+              liveBadge.style.boxShadow = `0 0 ${Math.round(8 * pulse.intensity)}px ${haloColor}`;
+            } else {
+              liveBadge.style.boxShadow = "none";
+            }
+
+            if (!livePriceCtrlRef.current) {
+              livePriceCtrlRef.current = new RollingTextController(liveTextEl, 260);
+            }
+            const priceText = formatScaledPrice(
+              rollingLastPrice ?? lastPrice,
+              currentDecimals,
+              scaleMode,
+              basePrice,
+            );
+            livePriceCtrlRef.current.setValue(priceText, "number");
+
+            if (cdBadge && cdTextEl) {
+              if (currentCountdown && y + 26 <= totalPlotH) {
+                cdBadge.style.display = "flex";
+                cdBadge.style.transform = `translate3d(0, ${y + 10}px, 0)`;
+                cdBadge.style.backgroundColor = isDarkTheme
+                  ? "rgba(15, 23, 42, 0.92)"
+                  : currentTheme.badgeBg;
+                cdBadge.style.borderColor = badgeColor;
+                cdBadge.style.color = isDarkTheme ? "#e2e8f0" : currentTheme.badgeText;
+
+                if (!countdownCtrlRef.current) {
+                  countdownCtrlRef.current = new RollingTextController(cdTextEl, 280);
+                }
+                countdownCtrlRef.current.setValue(currentCountdown, "time");
+              } else {
+                cdBadge.style.display = "none";
+              }
+            }
+          } else {
+            liveBadge.style.display = "none";
+            if (cdBadge) cdBadge.style.display = "none";
+          }
+        } else {
+          liveBadge.style.display = "none";
+          if (cdBadge) cdBadge.style.display = "none";
+        }
+      }
+
+      const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
+      const crossBadge = crosshairBadgeRef.current;
+      const crossTextEl = crosshairTextRef.current;
+      if (crossBadge && crossTextEl) {
+        if (crosshairPrice != null && Number.isFinite(crosshairPrice)) {
+          const crossY = priceToScreenY(crosshairPrice, vp.priceRange, totalPlotH);
+          if (crossY >= 0 && crossY <= totalPlotH) {
+            crossBadge.style.display = "flex";
+            crossBadge.style.transform = `translate3d(0, ${crossY - 9}px, 0)`;
+            crossBadge.style.backgroundColor = currentTheme.badgeBg;
+            crossBadge.style.borderColor = currentTheme.border;
+            crossBadge.style.color = currentTheme.badgeText;
+
+            if (!crosshairCtrlRef.current) {
+              crosshairCtrlRef.current = new RollingTextController(crossTextEl, 90);
+            }
+            const crossText = formatScaledPrice(
+              crosshairPrice,
+              currentDecimals,
+              scaleMode,
+              basePrice,
+            );
+            crosshairCtrlRef.current.setValue(crossText, "number");
+          } else {
+            crossBadge.style.display = "none";
+          }
+        } else {
+          crossBadge.style.display = "none";
+        }
+      }
+    },
+    [],
+  );
+
   // Redraw full frame
-  const drawFrame = useCallback(() => {
+  const drawFrame = useCallback((includeCanvasBadges = false) => {
     const vp = viewportRef.current;
     if (!vp) return;
 
@@ -550,6 +698,7 @@ export function AuroraChart({
         const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
         const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
         const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
+        const useDomOverlay = !includeCanvasBadges && Boolean(scaleOverlayRef.current);
         scaleRendererRef.current.renderPriceScale(
           ctx,
           vp,
@@ -561,7 +710,11 @@ export function AuroraChart({
           levels,
           countdown,
           candleAnimatorRef.current.getPulse(),
+          useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
         );
+        if (useDomOverlay) {
+          syncScaleOverlay(vp, totalPlotH);
+        }
 
         scaleRendererRef.current.renderSubPanePriceScales(
           ctx,
@@ -598,7 +751,7 @@ export function AuroraChart({
         ctx.restore();
       }
     }
-  }, [getMainPlotHeight, getPaneLayouts]);
+  }, [getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
@@ -618,6 +771,7 @@ export function AuroraChart({
     const dpr = backingDprRef.current;
     const layout = bufferRef.current.getLayout();
     const currentH = dimensionsRef.current.height;
+    const totalPlotH = getMainPlotHeight(currentH);
     const paneLayouts = getPaneLayouts(currentH);
     const {
       theme: currentTheme,
@@ -652,6 +806,7 @@ export function AuroraChart({
         const crosshairPrice = hudControllerRef.current.getHoverPrice();
         const crosshairLogical = hudControllerRef.current.getHoverLogical();
         const crosshairX = hudControllerRef.current.getCrosshairX();
+        const useDomOverlay = Boolean(scaleOverlayRef.current);
         scaleRendererRef.current.renderPriceScale(
           sCtx,
           vp,
@@ -663,7 +818,11 @@ export function AuroraChart({
           currentLevels,
           currentCountdown,
           candleAnimatorRef.current.getPulse(),
+          useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
         );
+        if (useDomOverlay) {
+          syncScaleOverlay(vp, totalPlotH);
+        }
 
         scaleRendererRef.current.renderSubPanePriceScales(
           sCtx,
@@ -685,7 +844,7 @@ export function AuroraChart({
         sCtx.restore();
       }
     }
-  }, [getPaneLayouts]);
+  }, [getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
@@ -701,6 +860,7 @@ export function AuroraChart({
     const dpr = backingDprRef.current;
     const layout = bufferRef.current.getLayout();
     const currentH = dimensionsRef.current.height;
+    const totalPlotH = getMainPlotHeight(currentH);
     const paneLayouts = getPaneLayouts(currentH);
     const {
       theme: currentTheme,
@@ -720,6 +880,7 @@ export function AuroraChart({
     const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
     const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
     const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
+    const useDomOverlay = Boolean(scaleOverlayRef.current);
     scaleRendererRef.current.renderPriceScale(
       sCtx,
       vp,
@@ -731,7 +892,11 @@ export function AuroraChart({
       currentLevels,
       currentCountdown,
       candleAnimatorRef.current.getPulse(),
+      useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
     );
+    if (useDomOverlay) {
+      syncScaleOverlay(vp, totalPlotH);
+    }
 
     scaleRendererRef.current.renderSubPanePriceScales(
       sCtx,
@@ -751,7 +916,7 @@ export function AuroraChart({
     );
 
     sCtx.restore();
-  }, [getPaneLayouts]);
+  }, [getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   // Redraw countdown timer without recalculating primitives or WebGL
   useEffect(() => {
@@ -817,16 +982,41 @@ export function AuroraChart({
       if (legendTitleRef.current) legendTitleRef.current.style.display = "none";
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "flex";
       if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
-      if (legendOpenRef.current) legendOpenRef.current.textContent = hover.open;
-      if (legendHighRef.current) legendHighRef.current.textContent = hover.high;
-      if (legendLowRef.current) legendLowRef.current.textContent = hover.low;
+      if (legendOpenRef.current) {
+        if (!legendOpenCtrlRef.current) {
+          legendOpenCtrlRef.current = new RollingTextController(legendOpenRef.current, 160);
+        }
+        legendOpenCtrlRef.current.setValue(hover.open, "number");
+      }
+      if (legendHighRef.current) {
+        if (!legendHighCtrlRef.current) {
+          legendHighCtrlRef.current = new RollingTextController(legendHighRef.current, 160);
+        }
+        legendHighCtrlRef.current.setValue(hover.high, "number");
+      }
+      if (legendLowRef.current) {
+        if (!legendLowCtrlRef.current) {
+          legendLowCtrlRef.current = new RollingTextController(legendLowRef.current, 160);
+        }
+        legendLowCtrlRef.current.setValue(hover.low, "number");
+      }
       if (legendCloseRef.current) {
-        legendCloseRef.current.textContent = hover.close;
-        legendCloseRef.current.className = hover.isUp ? "font-semibold text-emerald-500" : "font-semibold text-rose-500";
+        if (!legendCloseCtrlRef.current) {
+          legendCloseCtrlRef.current = new RollingTextController(legendCloseRef.current, 160);
+        }
+        legendCloseCtrlRef.current.setValue(hover.close, "number");
+        legendCloseRef.current.className = hover.isUp
+          ? "inline-flex items-baseline font-semibold text-emerald-500 tabular-nums"
+          : "inline-flex items-baseline font-semibold text-rose-500 tabular-nums";
       }
       if (legendChangeRef.current) {
-        legendChangeRef.current.textContent = hover.changeStr;
-        legendChangeRef.current.className = hover.isUp ? "font-semibold text-emerald-500" : "font-semibold text-rose-500";
+        if (!legendChangeCtrlRef.current) {
+          legendChangeCtrlRef.current = new RollingTextController(legendChangeRef.current, 160);
+        }
+        legendChangeCtrlRef.current.setValue(hover.changeStr, "number");
+        legendChangeRef.current.className = hover.isUp
+          ? "inline-flex items-baseline font-semibold shrink-0 text-emerald-500 tabular-nums"
+          : "inline-flex items-baseline font-semibold shrink-0 text-rose-500 tabular-nums";
       }
     } else {
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
@@ -1556,13 +1746,17 @@ export function AuroraChart({
     const dpr = backingDprRef.current;
     if (w <= 0 || h <= 0) return;
     // Re-draw synchronously so WebGL2 canvas holds its freshly rendered backbuffer
-    drawFrameRef.current();
+    // and scalesCanvas includes the live price & countdown pills for PNG export
+    drawFrameRef.current(true);
 
     const exportCanvas = document.createElement("canvas");
     exportCanvas.width = Math.round(w * dpr);
     exportCanvas.height = Math.round(h * dpr);
     const eCtx = exportCanvas.getContext("2d");
-    if (!eCtx) return;
+    if (!eCtx) {
+      drawFrameRef.current(false);
+      return;
+    }
 
     eCtx.fillStyle = theme.background;
     eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
@@ -1579,6 +1773,8 @@ export function AuroraChart({
         eCtx.drawImage(layer, 0, 0);
       }
     }
+
+    drawFrameRef.current(false);
 
     const link = document.createElement("a");
     link.download = `aurora-chart-${Date.now()}.png`;
@@ -1736,6 +1932,35 @@ export function AuroraChart({
         id="aurora-hud-canvas"
         className="pointer-events-none absolute left-0 top-0 z-[4]"
       />
+
+      {/* Layer 4.5: Right Price Scale Rolling Badges (Zero React re-renders) (z-5) */}
+      <div
+        ref={scaleOverlayRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 top-0 z-[5] overflow-hidden"
+      >
+        <div
+          ref={livePriceBadgeRef}
+          style={{ display: "none" }}
+          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[3px] px-[4px] font-sans text-[10px] font-bold leading-[1.35] text-white select-none will-change-transform"
+        >
+          <span ref={livePriceTextRef} className="truncate" />
+        </div>
+        <div
+          ref={countdownBadgeRef}
+          style={{ display: "none" }}
+          className="absolute left-[3px] right-[3px] top-0 h-[15px] items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold leading-[1.3] select-none will-change-transform"
+        >
+          <span ref={countdownTextRef} />
+        </div>
+        <div
+          ref={crosshairBadgeRef}
+          style={{ display: "none" }}
+          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[2px] border px-[4px] font-sans text-[10px] leading-[1.35] select-none will-change-transform"
+        >
+          <span ref={crosshairTextRef} className="truncate" />
+        </div>
+      </div>
 
       {/* Layer 5: DOM HUD Legend (z-5) */}
       <div className="pointer-events-none absolute left-1.5 top-1 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">

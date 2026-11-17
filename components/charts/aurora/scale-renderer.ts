@@ -139,6 +139,11 @@ export function generateTimeTicks(
   return ticks;
 }
 
+export interface PriceScaleRenderOptions {
+  skipLivePriceBadge?: boolean;
+  skipCrosshairBadge?: boolean;
+}
+
 export class ScaleRenderer {
   public renderPriceScale(
     ctx: CanvasRenderingContext2D,
@@ -151,6 +156,7 @@ export class ScaleRenderer {
     levels?: TradingLevel[],
     countdown?: string,
     pulse?: CandlePulseState,
+    options?: PriceScaleRenderOptions,
   ): void {
     const { width, height, priceScaleWidth, plotWidth, plotHeight } =
       viewport.dimensions;
@@ -314,7 +320,7 @@ export class ScaleRenderer {
       }
     }
     // Last Price Badge Pill
-    if (lastPrice != null && Number.isFinite(lastPrice)) {
+    if (!options?.skipLivePriceBadge && lastPrice != null && Number.isFinite(lastPrice)) {
       const y = priceToScreenY(lastPrice, viewport.priceRange, plotHeight);
       if (y >= 0 && y <= plotHeight) {
         const badgeColor = isLastBull ? theme.bull : theme.bear;
@@ -368,7 +374,7 @@ export class ScaleRenderer {
     }
 
     // Crosshair Price Badge
-    if (crosshairPrice != null && Number.isFinite(crosshairPrice)) {
+    if (!options?.skipCrosshairBadge && crosshairPrice != null && Number.isFinite(crosshairPrice)) {
       const y = priceToScreenY(crosshairPrice, viewport.priceRange, plotHeight);
       if (y >= 0 && y <= plotHeight) {
         const text = formatScaledPrice(crosshairPrice, decimals, scaleMode, basePrice);
