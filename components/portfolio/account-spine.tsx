@@ -89,6 +89,7 @@ export function AccountSpine({
   const hasPositions = positions.length > 0;
   const totalBiasTrades = biasReport.summary.totalTrades;
   const disciplineScore = biasReport.biasMetrics.overallDisciplineScore;
+  const disciplineRate = biasReport.summary.disciplineRate;
   const violationCount = biasReport.summary.violationCount;
 
   const fmtUsd = (v: number, showSign = false) =>
@@ -229,8 +230,8 @@ export function AccountSpine({
           <div className="text-[11px] text-muted-foreground font-mono truncate">
             {totalBiasTrades > 0
               ? isVi
-                ? `${violationCount} vi phạm · ${totalBiasTrades} lệnh`
-                : `${violationCount} violations · ${totalBiasTrades} trades`
+                ? `${disciplineRate}% chuẩn · ${violationCount}/${totalBiasTrades} vi phạm`
+                : `${disciplineRate}% clean · ${violationCount}/${totalBiasTrades} violations`
               : isVi
                 ? "chưa đủ dữ liệu (0 lệnh)"
                 : "insufficient data (0 trades)"}

@@ -14,6 +14,7 @@ import {
   type BehavioralAuditReport,
   type ShadowTradeComparison,
 } from "@/lib/desk/behavioral-bias-engine";
+import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactual";
 import { ShadowTradeInspectionDialog } from "./shadow-trade-inspection-dialog";
 import { useI18n } from "@/lib/i18n";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
@@ -24,13 +25,15 @@ import {
   RefreshCw,
   Copy,
   Check,
-  Clock,
   FlaskConical,
   Lightbulb,
   Info,
   ChevronRight,
   ChevronDown,
   BarChart3,
+  Search,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AreaChart } from "@/components/panelui/area-chart";
@@ -38,6 +41,7 @@ import { formatCurrency } from "@/lib/common/formatting";
 import { DirectionBadge, PnlDisplay } from "@/components/trading/trading-atoms";
 
 type DataSourceMode = "live" | "demo";
+type SortMode = "recent" | "oldest" | "delta" | "actual";
 type ViolationFilter =
   | "all"
   | "violations-only"
@@ -58,6 +62,8 @@ interface RankedBiasRow {
   count: number;
   absImpactUsd: number;
   signedDeltaUsd: number;
+  savedUsd: number;
+  missedUsd: number;
   metricTag: string | null;
   isViolationTone: boolean;
 }
@@ -87,13 +93,50 @@ function formatShortTime(ts: string): string {
   return `${dd}/${mm} ${hh}:${mi}`;
 }
 
-export function ShadowAuditDashboard() {
+function formatTradeTimeWindow(openTs: string, closeTs: string): string {
+  const openMs = parseDateMs(openTs);
+  const closeMs = parseDateMs(closeTs);
+  if (!Number.isFinite(openMs) || openMs <= 0 || !Number.isFinite(closeMs) || closeMs <= 0) {
+    return formatShortTime(closeTs || openTs);
+  }
+  const o = new Date(openMs);
+  const c = new Date(closeMs);
+  const sameDay =
+    o.getFullYear() === c.getFullYear() &&
+    o.getMonth() === c.getMonth() &&
+    o.getDate() === c.getDate();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const openHm = `${pad(o.getHours())}:${pad(o.getMinutes())}`;
+  const closeHm = `${pad(c.getHours())}:${pad(c.getMinutes())}`;
+  const closeDate = `${pad(c.getDate())}/${pad(c.getMonth() + 1)}`;
+  if (sameDay) {
+    return `${closeDate} · ${openHm} → ${closeHm}`;
+  }
+  const openDate = `${pad(o.getDate())}/${pad(o.getMonth() + 1)}`;
+  return `${openDate} ${openHm} → ${closeDate} ${closeHm}`;
+}
+
+function formatSignedUsd(value: number): string {
+  if (Math.abs(value) < 0.005) return "$0.00";
+  return `${value > 0 ? "+" : ""}${formatCurrency(value)}`;
+}
+
+export function ShadowAuditDashboard({
+  initialSourceMode = "live",
+}: {
+  initialSourceMode?: DataSourceMode;
+} = {}) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const shared = useOptionalPortfolioMt5Data();
   const { autoRefreshSec } = useMt5AutoRefresh();
 
-  const [sourceMode, setSourceMode] = useState<DataSourceMode>("live");
+  const [sourceMode, setSourceMode] = useState<DataSourceMode>(initialSourceMode);
+  const [hasExplicitSourceChoice, setHasExplicitSourceChoice] = useState(
+    initialSourceMode === "demo"
+  );
+  const [sortMode, setSortMode] = useState<SortMode>("recent");
+  const [searchQuery, setSearchQuery] = useState("");
   const [copiedReport, setCopiedReport] = useState(false);
   const [violationFilter, setViolationFilter] = useState<ViolationFilter>("all");
   const [selectedTicket, setSelectedTicket] = useState<number | null>(null);
@@ -101,6 +144,11 @@ export function ShadowAuditDashboard() {
   const [showMethodology, setShowMethodology] = useState(false);
   const [showAllRows, setShowAllRows] = useState(false);
   const [showCoachDetail, setShowCoachDetail] = useState(false);
+  const [verifyingCandles, setVerifyingCandles] = useState(false);
+  const [verifyProgress, setVerifyProgress] = useState<{ done: number; total: number } | null>(null);
+  const [unverifiableTickets, setUnverifiableTickets] = useState<Set<number>>(() => new Set());
+  const [standaloneCounterfactuals, setStandaloneCounterfactuals] = useState<Record<number, MarketCounterfactualOutcome>>({});
+  const [demoCounterfactuals, setDemoCounterfactuals] = useState<Record<number, MarketCounterfactualOutcome>>({});
 
   // Standalone fallback state if mounted outside PortfolioMt5Provider
   const [standaloneHistory, setStandaloneHistory] = useState<Mt5HistoryTrade[]>([]);
@@ -160,7 +208,49 @@ export function ShadowAuditDashboard() {
     }
   }, [shared, fetchStandaloneData]);
 
-  const isDemo = sourceMode === "demo" || (liveHistory.length === 0 && !loading);
+  const isDemo =
+    sourceMode === "demo" || (!hasExplicitSourceChoice && liveHistory.length === 0 && !loading);
+
+  const liveCounterfactuals = shared ? shared.counterfactualMap : standaloneCounterfactuals;
+  const activeCounterfactuals = isDemo ? demoCounterfactuals : liveCounterfactuals;
+  const mergeSharedCounterfactuals = shared?.mergeCounterfactuals;
+
+  const handleCounterfactualLoaded = useCallback(
+    (ticket: number, cf: MarketCounterfactualOutcome) => {
+      if (isDemo) {
+        setDemoCounterfactuals((prev) => {
+          const existing = prev[ticket];
+          if (
+            existing &&
+            existing.outcome === cf.outcome &&
+            existing.verdict === cf.verdict &&
+            existing.shadowPnl === cf.shadowPnl &&
+            existing.shadowExitPrice === cf.shadowExitPrice
+          ) {
+            return prev;
+          }
+          return { ...prev, [ticket]: cf };
+        });
+      } else if (mergeSharedCounterfactuals) {
+        mergeSharedCounterfactuals({ [ticket]: cf });
+      } else {
+        setStandaloneCounterfactuals((prev) => {
+          const existing = prev[ticket];
+          if (
+            existing &&
+            existing.outcome === cf.outcome &&
+            existing.verdict === cf.verdict &&
+            existing.shadowPnl === cf.shadowPnl &&
+            existing.shadowExitPrice === cf.shadowExitPrice
+          ) {
+            return prev;
+          }
+          return { ...prev, [ticket]: cf };
+        });
+      }
+    },
+    [isDemo, mergeSharedCounterfactuals]
+  );
 
   const { trades, entries } = useMemo(() => {
     if (isDemo) {
@@ -176,8 +266,96 @@ export function ShadowAuditDashboard() {
   }, [isDemo, liveHistory, journalEntries]);
 
   const report: BehavioralAuditReport = useMemo(() => {
-    return analyzeBehavioralBiases(trades, entries);
-  }, [trades, entries]);
+    return analyzeBehavioralBiases(trades, entries, activeCounterfactuals);
+  }, [trades, entries, activeCounterfactuals]);
+
+  const unverifiedEarlyExitTrades = useMemo(() => {
+    const candidateTickets = new Set(
+      report.comparisons
+        .filter(
+          (c) =>
+            c.ruleViolated === "EarlyExit" &&
+            !c.isReplayVerified &&
+            !unverifiableTickets.has(c.ticket)
+        )
+        .map((c) => c.ticket)
+    );
+    return trades.filter((t) => candidateTickets.has(t.ticket));
+  }, [report.comparisons, trades, unverifiableTickets]);
+
+  const handleVerifyEarlyExits = useCallback(async () => {
+    if (verifyingCandles || unverifiedEarlyExitTrades.length === 0) return;
+    const targets = unverifiedEarlyExitTrades.slice(0, 15);
+    setVerifyingCandles(true);
+    setVerifyProgress({ done: 0, total: targets.length });
+    const updates: Record<number, MarketCounterfactualOutcome> = {};
+    const syntheticTickets: number[] = [];
+
+    try {
+      let completed = 0;
+      const concurrency = 3;
+      for (let i = 0; i < targets.length; i += concurrency) {
+        const batch = targets.slice(i, i + concurrency);
+        await Promise.all(
+          batch.map(async (t) => {
+            try {
+              const params = new URLSearchParams({
+                ticket: String(t.ticket),
+                symbol: t.symbol,
+                type: t.type,
+                openPrice: String(t.openPrice),
+                closePrice: String(t.closePrice || t.openPrice),
+                sl: String(t.sl || 0),
+                tp: String(t.tp || 0),
+                volume: String(t.volume),
+                profit: String(t.profit),
+                swap: String(t.swap || 0),
+                commission: String(t.commission || 0),
+                openTime: t.openTime || "",
+                closeTime: t.closeTime || "",
+                format: "json",
+              });
+              const res = await fetch(`/api/mt5/trade-chart?${params.toString()}`);
+              if (res.ok) {
+                const data = await res.json();
+                if (data.success && data.counterfactual && data.barSource !== "synthetic") {
+                  updates[t.ticket] = data.counterfactual;
+                } else if (data.success && data.barSource === "synthetic") {
+                  syntheticTickets.push(t.ticket);
+                }
+              }
+            } catch {
+              // skip failed candle fetch without aborting batch
+            } finally {
+              completed += 1;
+              setVerifyProgress({ done: completed, total: targets.length });
+            }
+          })
+        );
+      }
+
+      if (syntheticTickets.length > 0) {
+        setUnverifiableTickets((prev) => {
+          const next = new Set(prev);
+          for (const ticket of syntheticTickets) next.add(ticket);
+          return next;
+        });
+      }
+
+      if (Object.keys(updates).length > 0) {
+        if (isDemo) {
+          setDemoCounterfactuals((prev) => ({ ...prev, ...updates }));
+        } else if (shared) {
+          shared.mergeCounterfactuals(updates);
+        } else {
+          setStandaloneCounterfactuals((prev) => ({ ...prev, ...updates }));
+        }
+      }
+    } finally {
+      setVerifyingCandles(false);
+      setVerifyProgress(null);
+    }
+  }, [verifyingCandles, unverifiedEarlyExitTrades, isDemo, shared]);
 
   const selectedTrade = useMemo(() => {
     if (!selectedTicket) return null;
@@ -217,23 +395,48 @@ export function ShadowAuditDashboard() {
     });
   }, [report.comparisons]);
 
-  // Hero Table comparisons: filtered + sorted by |deltaPnl| descending
+  // Hero Table comparisons: filtered + searched + sorted
   const sortedComparisons = useMemo(() => {
-    const base =
+    const q = searchQuery.trim().toLowerCase();
+    const byFilter =
       violationFilter === "all"
         ? report.comparisons
         : violationFilter === "violations-only"
-        ? report.comparisons.filter((c) => c.ruleViolated !== null)
+        ? report.comparisons.filter((c) => c.ruleViolated !== null && c.ruleViolated !== "ProtectiveExit")
         : violationFilter === "disciplined-only"
-        ? report.comparisons.filter((c) => c.ruleViolated === null)
+        ? report.comparisons.filter((c) => c.ruleViolated === null || c.ruleViolated === "ProtectiveExit")
         : report.comparisons.filter((c) => c.ruleViolated === violationFilter);
 
+    const base = q
+      ? byFilter.filter(
+          (c) =>
+            c.symbol.toLowerCase().includes(q) ||
+            String(c.ticket).includes(q)
+        )
+      : byFilter;
+
     return [...base].sort((a, b) => {
+      const aTime = parseDateMs(a.closeTime || a.openTime);
+      const bTime = parseDateMs(b.closeTime || b.openTime);
+
+      if (sortMode === "recent") {
+        if (bTime !== aTime) return bTime - aTime;
+        return b.ticket - a.ticket;
+      }
+      if (sortMode === "oldest") {
+        if (aTime !== bTime) return aTime - bTime;
+        return a.ticket - b.ticket;
+      }
+      if (sortMode === "actual") {
+        const pnlDiff = a.actualPnl - b.actualPnl;
+        if (Math.abs(pnlDiff) > 0.005) return pnlDiff;
+        return bTime - aTime;
+      }
       const diff = Math.abs(b.deltaPnl) - Math.abs(a.deltaPnl);
       if (Math.abs(diff) > 0.005) return diff;
-      return parseDateMs(b.closeTime) - parseDateMs(a.closeTime);
+      return bTime - aTime;
     });
-  }, [report.comparisons, violationFilter]);
+  }, [report.comparisons, violationFilter, searchQuery, sortMode]);
 
   const visibleComparisons = useMemo(() => {
     if (showAllRows) return sortedComparisons;
@@ -251,16 +454,18 @@ export function ShadowAuditDashboard() {
     return { actual, shadow, delta, violations, count: sortedComparisons.length };
   }, [sortedComparisons]);
 
-  // Rank all biases by $ impact desc; 0-sample biases pushed to bottom dimmed ("chưa đủ dữ liệu · 0/5")
+  // Rank all biases by net/abs $ impact desc
   const rankedBiases: RankedBiasRow[] = useMemo(() => {
     const rows = BIAS_CATALOG.map((meta) => {
       const matched = report.comparisons.filter((c) => c.ruleViolated === meta.key);
       const count = matched.length;
       const absImpactUsd = matched.reduce((acc, c) => acc + Math.abs(c.deltaPnl), 0);
       const signedDeltaUsd = matched.reduce((acc, c) => acc + c.deltaPnl, 0);
+      const savedUsd = matched.reduce((acc, c) => (c.deltaPnl > 0 ? acc + c.deltaPnl : acc), 0);
+      const missedUsd = matched.reduce((acc, c) => (c.deltaPnl < 0 ? acc + c.deltaPnl : acc), 0);
 
       let metricTag: string | null = null;
-      if (meta.key === "Disposition" && report.biasMetrics.disposition.ratio > 0) {
+      if (meta.key === "Disposition" && count > 0 && report.biasMetrics.disposition.ratio > 0) {
         metricTag = `${report.biasMetrics.disposition.ratio.toFixed(1)}x`;
       } else if (meta.key === "Revenge" && report.biasMetrics.revenge.lotEscalationCount > 0) {
         metricTag = `+${report.biasMetrics.revenge.lotEscalationCount} lot^`;
@@ -275,6 +480,8 @@ export function ShadowAuditDashboard() {
         count,
         absImpactUsd,
         signedDeltaUsd,
+        savedUsd,
+        missedUsd,
         metricTag,
       };
     });
@@ -290,23 +497,24 @@ export function ShadowAuditDashboard() {
   }, [report.comparisons, report.biasMetrics]);
 
   const primaryRecommendation = report.recommendations[0] ?? null;
+  const activeFilterMeta = BIAS_CATALOG.find((b) => b.key === violationFilter) ?? null;
 
-  const handleCopyReport = () => {
+  const handleCopyReport = async () => {
     const lines: string[] = [
       `# Behavioral Bias & Shadow Audit Report`,
       `Date: ${new Date().toISOString()}`,
       `Dataset: ${isDemo ? "HKUDS Vibe-Trading Demo Fixture" : "MT5 Live & Journal"}`,
       ``,
       `## Summary`,
-      `- Delta-PnL: $${report.summary.deltaTotalPnl.toFixed(2)}`,
-      `- Actual PnL: $${report.summary.actualTotalPnl.toFixed(2)} | Shadow: $${report.summary.shadowTotalPnl.toFixed(2)}`,
-      `- Discipline Score: ${report.biasMetrics.overallDisciplineScore}/100 (${report.summary.disciplineRate}%)`,
+      `- Delta-PnL: ${formatSignedUsd(report.summary.deltaTotalPnl)}`,
+      `- Actual PnL: ${formatCurrency(report.summary.actualTotalPnl)} | Shadow: ${formatCurrency(report.summary.shadowTotalPnl)}`,
+      `- Discipline Score: ${report.biasMetrics.overallDisciplineScore}/100 (${report.summary.disciplineRate}% clean)`,
       `- Trades: ${report.summary.totalTrades} (${report.summary.violationCount} violations)`,
       ``,
       `## Top Biases by $ Impact`,
       ...rankedBiases.map(
         (b) =>
-          `- ${isVi ? b.labelVi : b.labelEn}: ${b.count} trades | $${b.absImpactUsd.toFixed(2)} impact`
+          `- ${isVi ? b.labelVi : b.labelEn}: ${b.count} trades | Net ${formatSignedUsd(b.signedDeltaUsd)} (Gross $${b.absImpactUsd.toFixed(2)})`
       ),
       ``,
       `## Prescriptions`,
@@ -315,10 +523,19 @@ export function ShadowAuditDashboard() {
       ),
     ];
 
-    navigator.clipboard.writeText(lines.join("\n"));
-    setCopiedReport(true);
-    setTimeout(() => setCopiedReport(false), 2500);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        setCopiedReport(true);
+        setTimeout(() => setCopiedReport(false), 2500);
+      }
+    } catch {
+      // ignore clipboard permission error in restricted contexts
+    }
   };
+
+  const activeBiases = rankedBiases.filter((b) => b.count > 0);
+  const zeroBiases = rankedBiases.filter((b) => b.count === 0);
 
   return (
     <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
@@ -331,7 +548,10 @@ export function ShadowAuditDashboard() {
               type="button"
               variant={!isDemo ? "outline" : "ghost"}
               size="sm"
-              onClick={() => setSourceMode("live")}
+              onClick={() => {
+                setHasExplicitSourceChoice(true);
+                setSourceMode("live");
+              }}
               className={cn(
                 "h-auto px-2.5 py-1 rounded-md",
                 !isDemo
@@ -345,7 +565,10 @@ export function ShadowAuditDashboard() {
               type="button"
               variant={isDemo ? "outline" : "ghost"}
               size="sm"
-              onClick={() => setSourceMode("demo")}
+              onClick={() => {
+                setHasExplicitSourceChoice(true);
+                setSourceMode("demo");
+              }}
               className={cn(
                 "h-auto px-2.5 py-1 rounded-md gap-1",
                 isDemo
@@ -406,25 +629,48 @@ export function ShadowAuditDashboard() {
             </Button>
           </div>
 
-          {violationFilter !== "all" &&
-            violationFilter !== "violations-only" &&
-            violationFilter !== "disciplined-only" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setViolationFilter("all")}
-                className="h-auto px-2 py-1 rounded-md border-primary/35 bg-primary/10 text-primary text-[11px] font-medium hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-              >
-                {violationFilter} ×
-              </Button>
-            )}
+          {activeFilterMeta && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setViolationFilter("all")}
+              className="h-auto px-2 py-1 rounded-md border-primary/35 bg-primary/10 text-primary text-[11px] font-medium hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+            >
+              {isVi ? activeFilterMeta.labelVi : activeFilterMeta.labelEn} ×
+            </Button>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {unverifiedEarlyExitTrades.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleVerifyEarlyExits}
+              disabled={verifyingCandles}
+              className="h-7 gap-1 px-2.5 rounded-lg border-bull/35 bg-bull/10 text-bull text-[11px] font-medium hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+              title={
+                isVi
+                  ? "Tải dữ liệu nến thực tế để xác thực các lệnh chốt non thay cho ước tính +1.05x"
+                  : "Verify Early Exit trades against real market candles instead of +1.05x heuristic"
+              }
+            >
+              <Sparkles className={cn("h-3 w-3", verifyingCandles && "animate-pulse")} />
+              <span>
+                {verifyingCandles && verifyProgress
+                  ? `${verifyProgress.done}/${verifyProgress.total}`
+                  : isVi
+                  ? `Kiểm chứng nến (${Math.min(15, unverifiedEarlyExitTrades.length)})`
+                  : `Verify Candles (${Math.min(15, unverifiedEarlyExitTrades.length)})`}
+              </span>
+            </Button>
+          )}
+
           {report.summary.replayVerifiedCount > 0 && (
             <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-bull/30 bg-bull/10 text-bull text-[11px] font-mono tabular-nums">
-              {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
+              ✓ {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
               {isVi ? "nến xác thực" : "replay verified"}
             </span>
           )}
@@ -496,13 +742,13 @@ export function ShadowAuditDashboard() {
       )}
 
       {/* ── Main Layout: Hero Table FIRST in DOM (Left), Analytics Rail SECOND (Right) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_340px] gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_350px] gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-hidden">
         {/* ═══ 1. HERO SECTION: Per-Trade Shadow Divergence Table ═══ */}
         <section
           data-shadow-hero-table
           className="rounded-xl border border-border/45 bg-card/75 overflow-hidden flex flex-col lg:min-h-0"
         >
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border/35 bg-muted/10">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-border/35 bg-muted/10">
             <div className="flex items-center gap-2 min-w-0">
               <Scale className="h-4 w-4 text-primary shrink-0" />
               <h2 className="text-sm font-semibold text-foreground truncate">
@@ -513,45 +759,118 @@ export function ShadowAuditDashboard() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <span>{isVi ? "Sắp theo |Δ$|" : "Sorted by |Δ$|"}</span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+              {/* Quick symbol / ticket search */}
+              <div className="relative flex items-center">
+                <Search className="h-3 w-3 absolute left-2 text-muted-foreground/70 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isVi ? "Mã / #ticket" : "Symbol / #ticket"}
+                  aria-label={isVi ? "Tìm theo mã hoặc ticket" : "Filter by symbol or ticket"}
+                  className="h-7 w-28 sm:w-32 rounded-md border border-border/60 bg-background/70 pl-6 pr-5 text-[11px] font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
+                    className="absolute right-1.5 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              {/* Interactive sort mode */}
+              <div className="inline-flex items-center rounded-md border border-border/60 bg-background/70 p-0.5">
+                {(
+                  [
+                    { id: "recent", label: isVi ? "Mới nhất" : "Newest" },
+                    { id: "oldest", label: isVi ? "Cũ nhất" : "Oldest" },
+                    { id: "delta", label: "|Δ$|" },
+                    { id: "actual", label: isVi ? "PnL" : "Actual" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSortMode(item.id)}
+                    className={cn(
+                      "px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer",
+                      sortMode === item.id
+                        ? "bg-muted text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
               {sortedComparisons.length > 10 && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setShowAllRows((v) => !v)}
-                  className="h-auto px-2.5 py-1 rounded-md border-border/60 bg-background/70 text-foreground hover:not-disabled:bg-muted/50 text-[11px] font-medium"
+                  className="h-7 px-2.5 rounded-md border-border/60 bg-background/70 text-foreground hover:not-disabled:bg-muted/50 text-[11px] font-medium"
                 >
                   {showAllRows
                     ? isVi
-                      ? "Thu gọn top 10"
-                      : "Show top 10"
+                      ? "Top 10"
+                      : "Top 10"
                     : isVi
-                    ? `Xem tất cả (${sortedComparisons.length})`
-                    : `Show all (${sortedComparisons.length})`}
+                    ? `Tất cả (${sortedComparisons.length})`
+                    : `All (${sortedComparisons.length})`}
                 </Button>
               )}
             </div>
           </div>
 
           {visibleComparisons.length === 0 ? (
-            <div className="p-8 text-center text-xs text-muted-foreground">
-              {isVi
-                ? "Không có lệnh nào khớp bộ lọc hiện tại."
-                : "No trades match the selected filter."}
+            <div className="flex-1 flex flex-col items-center justify-center gap-2.5 p-8 text-center text-xs text-muted-foreground">
+              {!isDemo && trades.length === 0 ? (
+                <>
+                  <p>
+                    {isVi
+                      ? "Tài khoản MT5 hiện chưa có lịch sử lệnh đóng để đối soát."
+                      : "Live MT5 account currently has no closed trade history to audit."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setHasExplicitSourceChoice(true);
+                      setSourceMode("demo");
+                    }}
+                    className="h-7 px-3 text-[11px] gap-1.5 border-warn/35 bg-warn/10 text-warn hover:not-disabled:bg-warn/15"
+                  >
+                    <FlaskConical className="h-3 w-3" />
+                    <span>{isVi ? "Xem dữ liệu mẫu đối soát" : "View Sample Audit"}</span>
+                  </Button>
+                </>
+              ) : (
+                <p>
+                  {isVi
+                    ? "Không có lệnh nào khớp bộ lọc hiện tại."
+                    : "No trades match the selected filter."}
+                </p>
+              )}
             </div>
           ) : (
             <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
               <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-card">
+                <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
                   <tr className="border-b border-border/50 bg-muted/15 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
                     <th className="py-2 pl-4 pr-2 font-medium">
-                      {isVi ? "Lệnh · Giờ" : "Trade · Time"}
+                      {isVi ? "Lệnh · Giờ (Mở → Đóng)" : "Trade · Window"}
                     </th>
                     <th className="py-2 px-2 font-medium hidden md:table-cell">Lot</th>
                     <th className="py-2 px-2 font-medium hidden md:table-cell">
-                      {isVi ? "Giữ thực / chuẩn" : "Hold / Rule"}
+                      {isVi ? "Giữ / Chuẩn" : "Hold / Rule"}
                     </th>
                     <th className="py-2 px-2 font-medium text-right hidden md:table-cell">
                       {isVi ? "Thực tế" : "Actual"}
@@ -570,6 +889,10 @@ export function ShadowAuditDashboard() {
                     const isDisciplined = !row.ruleViolated;
                     const reasonText = isVi ? row.reasonVi : row.reasonEn;
                     const deltaSign = row.deltaPnl >= 0 ? "+" : "";
+                    const isSkippedLuckyWin = row.ruleViolated === "Revenge" && row.actualPnl > 0 && row.deltaPnl < 0;
+                    const isBeatShadow =
+                      row.ruleViolated === "ProtectiveExit" ||
+                      (!row.ruleViolated && row.deltaPnl < 0);
 
                     return (
                       <tr
@@ -578,7 +901,7 @@ export function ShadowAuditDashboard() {
                         className="group hover:bg-muted/30 transition-colors cursor-pointer"
                       >
                         {/* Col 1: Symbol/Ticket/Dir/Time (Visible everywhere) */}
-                        <td className="py-2.5 pl-4 pr-2 whitespace-nowrap">
+                        <td className="py-2 pl-4 pr-2 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <DirectionBadge type={row.type} size="sm" />
                             <span className="font-mono font-semibold text-foreground">
@@ -589,11 +912,11 @@ export function ShadowAuditDashboard() {
                             </span>
                           </div>
                           <div className="text-[11px] font-mono text-muted-foreground mt-0.5 tabular-nums">
-                            {formatShortTime(row.closeTime)}
+                            {formatTradeTimeWindow(row.openTime, row.closeTime)}
                           </div>
                         </td>
 
-                    {/* Col 2: Lot (Desktop only) */}
+                        {/* Col 2: Lot (Desktop only) */}
                         <td className="py-2 px-2 hidden md:table-cell font-mono text-muted-foreground tabular-nums whitespace-nowrap">
                           {row.volume.toFixed(2)}
                         </td>
@@ -603,8 +926,7 @@ export function ShadowAuditDashboard() {
                           <span>{row.actualDurationMin}m</span>
                           {row.shadowDurationMin !== row.actualDurationMin && (
                             <span className="text-muted-foreground/75">
-                              {" "}
-                              / {row.shadowDurationMin}m
+                              {row.shadowDurationMin === 0 ? " / Skip" : ` / ${row.shadowDurationMin}m`}
                             </span>
                           )}
                         </td>
@@ -623,11 +945,13 @@ export function ShadowAuditDashboard() {
                         <td className="py-2 px-2 text-right whitespace-nowrap font-mono font-semibold tabular-nums">
                           <span
                             className={cn(
-                              Math.abs(row.deltaPnl) < 0.05
+                              Math.abs(row.deltaPnl) < 0.05 || isSkippedLuckyWin
                                 ? "text-muted-foreground"
+                                : isBeatShadow
+                                ? "text-bull"
                                 : row.deltaPnl > 0
                                 ? "text-warn"
-                                : "text-bull"
+                                : "text-muted-foreground"
                             )}
                           >
                             {deltaSign}
@@ -670,8 +994,8 @@ export function ShadowAuditDashboard() {
             </div>
           )}
 
-          {/* Inline Hero Footer (Replaces the 4 removed top KPI cards) */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border/50 bg-muted/20 text-xs font-mono tabular-nums">
+          {/* Inline Hero Footer */}
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2 border-t border-border/50 bg-muted/20 text-xs font-mono tabular-nums">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>
                 <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Δ:"}</span>{" "}
@@ -696,7 +1020,15 @@ export function ShadowAuditDashboard() {
             </div>
 
             <div className="text-[11px] text-muted-foreground">
-              {isVi ? "Kỷ luật:" : "Discipline:"}{" "}
+              {sortedComparisons.length !== report.summary.totalTrades && (
+                <span className="mr-2 text-foreground/80">
+                  {isVi
+                    ? `Đang lọc ${sortedComparisons.length}/${report.summary.totalTrades}`
+                    : `Showing ${sortedComparisons.length}/${report.summary.totalTrades}`}
+                  {" · "}
+                </span>
+              )}
+              {isVi ? "Lệnh chuẩn:" : "Clean Rate:"}{" "}
               <span className="font-semibold text-foreground">
                 {report.summary.disciplineRate}%
               </span>{" "}
@@ -707,10 +1039,10 @@ export function ShadowAuditDashboard() {
         </section>
 
         {/* ═══ 2. RIGHT RAIL: Curve + $ Bias Ranking + Priority Prescription ═══ */}
-        <aside className="min-w-0 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 space-y-3">
+        <aside className="min-w-0 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 space-y-2.5">
           {/* Card 2A: Compact Counterfactual Equity Curve */}
-          <div className="rounded-xl border border-border/45 bg-card/75 p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+          <div className="rounded-xl border border-border/45 bg-card/75 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 min-w-0">
                 <BarChart3 className="h-3.5 w-3.5 text-primary shrink-0" />
                 <h3 className="text-xs font-semibold text-foreground truncate">
@@ -720,17 +1052,19 @@ export function ShadowAuditDashboard() {
               <div className="flex items-center gap-2.5 text-[11px] font-mono">
                 <span className="inline-flex items-center gap-1 text-info">
                   <span className="h-2 w-2 rounded-full bg-info" />
+                  <span className="text-muted-foreground">{isVi ? "Thực" : "Actual"}</span>
                   {formatCurrency(report.summary.actualTotalPnl)}
                 </span>
                 <span className="inline-flex items-center gap-1 text-bull">
                   <span className="h-2 w-2 rounded-full bg-bull" />
+                  <span className="text-muted-foreground">Shadow</span>
                   {formatCurrency(report.summary.shadowTotalPnl)}
                 </span>
               </div>
             </div>
 
             {counterfactualCurve.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-xs text-muted-foreground">
+              <div className="h-36 flex items-center justify-center text-xs text-muted-foreground">
                 {isVi ? "Chưa có dữ liệu đường cong." : "No equity curve data."}
               </div>
             ) : (
@@ -738,16 +1072,20 @@ export function ShadowAuditDashboard() {
                 <AreaChart
                   data={counterfactualCurve}
                   xDataKey="label"
-                  aspectRatio={2}
+                  aspectRatio={2.2}
                   curve="monotone"
                 >
                   <AreaChart.Grid />
+                  <AreaChart.ReferenceLine y={0} color="muted-foreground" dashArray="3 4" />
                   <AreaChart.Area dataKey="actual" color="info" />
-                  <AreaChart.Area dataKey="shadow" color="bull" />
+                  <AreaChart.Area dataKey="shadow" color="success" fillOpacity={0.14} />
                   <AreaChart.XAxis ticks={3} />
                   <AreaChart.YAxis
                     ticks={4}
-                    format={(value) => `$${Math.round(value)}`}
+                    format={(value) => {
+                      const rounded = Math.round(value);
+                      return rounded < 0 ? `-$${Math.abs(rounded)}` : `$${rounded}`;
+                    }}
                   />
                   <AreaChart.Tooltip
                     labels={{
@@ -762,7 +1100,7 @@ export function ShadowAuditDashboard() {
           </div>
 
           {/* Card 2B: Biases Ranked by $ Impact */}
-          <div className="rounded-xl border border-border/45 bg-card/75 p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-border/45 bg-card/75 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-foreground">
                 {isVi ? "Xếp hạng bias theo $" : "Biases Ranked by $"}
@@ -772,74 +1110,94 @@ export function ShadowAuditDashboard() {
               </span>
             </div>
 
-            <div className="space-y-1.5">
-              {rankedBiases.map((bias) => {
-                const isZero = bias.count === 0;
-                const isActiveFilter = violationFilter === bias.key;
+            {activeBiases.length > 0 && (
+              <div className="space-y-1.5">
+                {activeBiases.map((bias) => {
+                  const isActiveFilter = violationFilter === bias.key;
+                  const hasMixedSigns = bias.savedUsd > 0.01 && bias.missedUsd < -0.01;
 
-                return (
-                  <button
-                    key={bias.key}
-                    type="button"
-                    disabled={isZero}
-                    onClick={() =>
-                      setViolationFilter((prev) => (prev === bias.key ? "all" : bias.key))
-                    }
-                    className={cn(
-                      "w-full text-left rounded-lg border px-2.5 py-2 transition-colors flex items-center justify-between gap-2",
-                      isZero
-                        ? "border-border/30 bg-muted/10 opacity-55 cursor-default"
-                        : isActiveFilter
-                        ? "border-primary/50 bg-primary/10 cursor-pointer"
-                        : "border-border/45 bg-muted/20 hover:bg-muted/35 cursor-pointer"
-                    )}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={cn(
-                            "text-xs font-medium truncate",
-                            isZero ? "text-muted-foreground" : "text-foreground"
-                          )}
-                        >
-                          {isVi ? bias.labelVi : bias.labelEn}
-                        </span>
-                        {!isZero && bias.metricTag && (
-                          <span className="text-[11px] font-mono text-muted-foreground">
-                            ({bias.metricTag})
+                  return (
+                    <button
+                      key={bias.key}
+                      type="button"
+                      onClick={() =>
+                        setViolationFilter((prev) => (prev === bias.key ? "all" : bias.key))
+                      }
+                      className={cn(
+                        "w-full text-left rounded-lg border px-2.5 py-2 transition-colors flex items-center justify-between gap-2 cursor-pointer",
+                        isActiveFilter
+                          ? "border-primary/50 bg-primary/10"
+                          : "border-border/45 bg-muted/20 hover:bg-muted/35"
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-medium text-foreground truncate">
+                            {isVi ? bias.labelVi : bias.labelEn}
                           </span>
-                        )}
+                          {bias.metricTag && (
+                            <span className="text-[11px] font-mono text-muted-foreground">
+                              ({bias.metricTag})
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] font-mono text-muted-foreground mt-0.5 tabular-nums truncate">
+                          {hasMixedSigns
+                            ? isVi
+                              ? `${bias.count} lệnh · cứu +$${bias.savedUsd.toFixed(0)} / bỏ -$${Math.abs(bias.missedUsd).toFixed(0)}`
+                              : `${bias.count} trades · saved +$${bias.savedUsd.toFixed(0)} / skipped -$${Math.abs(bias.missedUsd).toFixed(0)}`
+                            : isVi
+                            ? `${bias.count} lệnh${bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · gồm ước tính" : ""}`
+                            : `${bias.count} trades${bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · incl. heuristic" : ""}`}
+                        </div>
                       </div>
-                      <div className="text-[11px] font-mono text-muted-foreground mt-0.5 tabular-nums">
-                        {isZero
-                          ? isVi
-                            ? "chưa đủ dữ liệu · 0/5"
-                            : "insufficient data · 0/5"
-                          : isVi
-                          ? `${bias.count} lệnh · ${bias.signedDeltaUsd >= 0 ? "+" : ""}${formatCurrency(bias.signedDeltaUsd)}`
-                          : `${bias.count} trades · ${bias.signedDeltaUsd >= 0 ? "+" : ""}${formatCurrency(bias.signedDeltaUsd)}`}
-                      </div>
-                    </div>
 
-                    {!isZero && (
                       <span
                         className={cn(
                           "shrink-0 font-mono text-xs font-semibold tabular-nums",
                           bias.isViolationTone ? "text-warn" : "text-info"
                         )}
                       >
-                        {formatCurrency(bias.absImpactUsd)}
+                        {formatSignedUsd(bias.signedDeltaUsd)}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {zeroBiases.length > 0 && (
+              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                {zeroBiases.map((bias) => (
+                  <div
+                    key={bias.key}
+                    className="rounded-lg border border-border/30 bg-muted/10 px-2 py-1.5 opacity-65"
+                  >
+                    <div className="text-[11px] font-medium text-muted-foreground truncate">
+                      {isVi ? bias.labelVi : bias.labelEn}
+                    </div>
+                    <div className="text-[10px] font-mono text-muted-foreground/80 truncate">
+                      {report.summary.totalTrades === 0
+                        ? isVi
+                          ? "0 lệnh"
+                          : "0 trades"
+                        : bias.key === "ProtectiveExit" && report.summary.replayVerifiedCount === 0
+                        ? isVi
+                          ? "cần kiểm chứng nến"
+                          : "needs candle replay"
+                        : isVi
+                        ? "0 phát hiện"
+                        : "0 detected"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Card 2C: Priority Behavioral Prescription (1-line + Expand) */}
           {primaryRecommendation && (
-            <div className="rounded-xl border border-border/45 bg-card/75 p-3.5 space-y-2">
+            <div className="rounded-xl border border-border/45 bg-card/75 p-3 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Lightbulb className="h-3.5 w-3.5 text-warn shrink-0" />
@@ -904,6 +1262,7 @@ export function ShadowAuditDashboard() {
         journalEntry={selectedJournal}
         open={inspectionOpen}
         onOpenChange={setInspectionOpen}
+        onCounterfactualLoaded={handleCounterfactualLoaded}
       />
     </div>
   );
