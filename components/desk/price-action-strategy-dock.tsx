@@ -172,9 +172,9 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             variant="default"
             size="md"
             onClick={toggleIsEnabled}
-            className="gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 font-bold font-mono text-xs shadow-lg shadow-emerald-950/40"
+            className="font-mono text-xs font-bold"
           >
-            <TargetIcon className="size-4 fill-slate-950" />
+            <TargetIcon className="size-4" />
             Kích hoạt Chiến Lược PA 2026
           </Button>
         </div>
@@ -239,9 +239,9 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleEvaluateTrade}
-              className="h-auto gap-1 px-2 py-0.5 border-cyan-500/40 bg-cyan-500/10 hover:not-disabled:bg-cyan-500/20 text-cyan-300 hover:not-disabled:text-cyan-300 font-mono text-[10px] font-bold active:scale-95"
+              className="h-6 gap-1 px-2 border-cyan-500/40 bg-cyan-500/10 hover:not-disabled:bg-cyan-500/20 text-cyan-300 hover:not-disabled:text-cyan-300 font-mono text-[10px] font-bold"
               title="Kiểm tra tức thì setup đối chiếu với chuỗi nến xem đã chạm TP1 hoặc SL chưa"
             >
               <TargetIcon className="size-3 text-cyan-400" />
@@ -466,15 +466,16 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <Button
             variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
             size="md"
+            fullWidth
             disabled={!signal.executable}
             onClick={handleOrderDispatch}
             className={cn(
-              "w-full h-auto gap-2 py-2 px-3 rounded-lg font-mono text-xs font-black shadow-md active:scale-98",
+              "font-mono text-xs font-black",
               signal.executable
                 ? signal.stance === "buy"
-                  ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950 shadow-emerald-950/40"
-                  : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white shadow-rose-950/40"
-                : "bg-muted/40 border-border/60 text-muted-foreground opacity-60"
+                  ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950"
+                  : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white"
+                : "text-muted-foreground"
             )}
           >
             <SendIcon className="size-3.5 shrink-0" />

@@ -501,9 +501,10 @@ export function CorrelationPanel({
                       (effectiveSelected.a === p.b &&
                         effectiveSelected.b === p.a));
                   return (
-                    <button
+                    <Button
                       key={`${p.a}-${p.b}`}
-                      type="button"
+                      variant={active ? "secondary" : "ghost"}
+                      fullWidth
                       onClick={() =>
                         setSelectedPair({
                           a: p.a,
@@ -514,8 +515,8 @@ export function CorrelationPanel({
                         })
                       }
                       className={cn(
-                        "flex items-center gap-2.5 px-2.5 py-2 font-mono tabular-nums transition-colors cursor-pointer",
-                        active && "bg-muted/30 ring-1 ring-inset ring-foreground/60",
+                        "h-auto justify-start gap-2.5 px-2.5 py-2 rounded-none font-mono tabular-nums",
+                        active && "ring-1 ring-inset ring-foreground/60",
                       )}
                     >
                       <span className="w-32 truncate text-left text-[13px] font-semibold text-foreground">
@@ -536,7 +537,7 @@ export function CorrelationPanel({
                         {pos ? "+" : ""}
                         {r.toFixed(2)}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -715,9 +716,10 @@ export function CorrelationPanel({
                       (effectiveSelected.a === p.b &&
                         effectiveSelected.b === p.a));
                   return (
-                    <button
+                    <Button
                       key={`${p.a}-${p.b}`}
-                      type="button"
+                      variant={active ? "secondary" : "ghost"}
+                      fullWidth
                       onClick={() =>
                         setSelectedPair({
                           a: p.a,
@@ -728,10 +730,8 @@ export function CorrelationPanel({
                         })
                       }
                       className={cn(
-                        "flex flex-col gap-1 rounded-md border px-2 py-1.5 font-mono tabular-nums transition-colors cursor-pointer text-left",
-                        active
-                          ? "border-foreground/60 bg-muted/35 text-foreground"
-                          : "border-transparent hover:bg-muted/25 text-foreground/90",
+                        "h-auto flex-col items-stretch justify-start gap-1 px-2 py-1.5 font-mono tabular-nums text-left",
+                        active && "border border-foreground/60",
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 w-full">
@@ -753,7 +753,7 @@ export function CorrelationPanel({
                         size="xs"
                         color={pos ? "success" : "destructive"}
                       />
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

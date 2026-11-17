@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import type { UseBarReplayReturn } from "./use-bar-replay";
 import { toUnixMillis } from "@/lib/forex/candle";
 
@@ -70,74 +71,74 @@ export const ReplayToolbar = memo(function ReplayToolbar({
         <span>BAR REPLAY</span>
       </div>
 
-      {/* Play Controls */}
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={stepBackward}
-          disabled={cursorIndex <= 1}
-          title="Tua lùi 1 nến (Step Back)"
-          aria-label="Step Back"
-          className="size-9 pointer-fine:size-7 rounded border-border/60 bg-muted/30 touch-manipulation"
-        >
-          <SkipBackIcon className="size-3.5" />
-        </Button>
-
-        <Button
-          variant="default"
-          size="sm"
-          onClick={togglePlay}
-          title={isPlaying ? "Tạm dừng (Pause)" : "Bắt đầu chạy nến (Play)"}
-          className={cn(
-            "h-9 pointer-fine:h-7 gap-1.5 rounded px-2.5 text-xs touch-manipulation",
-            isPlaying &&
-              "bg-amber-500 text-black hover:not-disabled:bg-amber-400 font-semibold",
-          )}
-        >
-          {isPlaying ? (
-            <>
-              <PauseIcon className="size-3.5 fill-current" />
-              <span>Dừng</span>
-            </>
-          ) : (
-            <>
-              <PlayIcon className="size-3.5 fill-current" />
-              <span>Chạy</span>
-            </>
-          )}
-        </Button>
-
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={stepForward}
-          disabled={cursorIndex >= totalBars - 1}
-          title="Tua tới 1 nến (Step Forward)"
-          aria-label="Step Forward"
-          className="size-9 pointer-fine:size-7 rounded border-border/60 bg-muted/30 touch-manipulation"
-        >
-          <SkipForwardIcon className="size-3.5" />
-        </Button>
-      </div>
-
-      {/* Speed Selector */}
-      <div className="flex items-center rounded border border-border/60 bg-muted/20 p-0.5">
-        {speeds.map((s) => (
+      <ButtonGroup aria-label="Bar replay controls">
+        {/* Play Controls */}
+        <ButtonGroup aria-label="Playback transport">
           <Button
-            key={s.ms}
-            variant={speedMs === s.ms ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setSpeedMs(s.ms)}
+            variant="ghost"
+            size="icon-xs"
+            onClick={stepBackward}
+            disabled={cursorIndex <= 1}
+            title="Tua lùi 1 nến (Step Back)"
+            aria-label="Step Back"
+            className="size-9 pointer-fine:size-7 touch-manipulation"
+          >
+            <SkipBackIcon className="size-3.5" />
+          </Button>
+
+          <Button
+            variant="default"
+            size="xs"
+            onClick={togglePlay}
+            title={isPlaying ? "Tạm dừng (Pause)" : "Bắt đầu chạy nến (Play)"}
             className={cn(
-              "h-auto min-h-8 pointer-fine:min-h-0 rounded px-2 pointer-fine:px-1.5 py-0.5 font-mono text-[10px] font-medium touch-manipulation",
-              speedMs !== s.ms && "text-muted-foreground",
+              "h-9 pointer-fine:h-7 gap-1.5 touch-manipulation",
+              isPlaying &&
+                "bg-amber-500 text-black hover:not-disabled:bg-amber-400 font-semibold",
             )}
           >
-            {s.label}
+            {isPlaying ? (
+              <>
+                <PauseIcon className="size-3.5 fill-current" />
+                <span>Dừng</span>
+              </>
+            ) : (
+              <>
+                <PlayIcon className="size-3.5 fill-current" />
+                <span>Chạy</span>
+              </>
+            )}
           </Button>
-        ))}
-      </div>
+
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={stepForward}
+            disabled={cursorIndex >= totalBars - 1}
+            title="Tua tới 1 nến (Step Forward)"
+            aria-label="Step Forward"
+            className="size-9 pointer-fine:size-7 touch-manipulation"
+          >
+            <SkipForwardIcon className="size-3.5" />
+          </Button>
+        </ButtonGroup>
+
+        {/* Speed Selector */}
+        <ButtonGroup aria-label="Replay speed">
+          {speeds.map((s) => (
+            <Button
+              key={s.ms}
+              variant="ghost"
+              size="xs"
+              aria-pressed={speedMs === s.ms}
+              onClick={() => setSpeedMs(s.ms)}
+              className="h-8 pointer-fine:h-6 px-2 pointer-fine:px-1.5 font-mono text-[10px] touch-manipulation"
+            >
+              {s.label}
+            </Button>
+          ))}
+        </ButtonGroup>
+      </ButtonGroup>
 
       {/* Progress slider & Current Time info */}
       <div className="flex items-center gap-2 pl-1 border-l border-border/50">
@@ -160,11 +161,11 @@ export const ReplayToolbar = memo(function ReplayToolbar({
       {/* Close Replay */}
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-xs"
         onClick={stopReplay}
         title="Thoát chế độ Replay"
         aria-label="Thoát chế độ Replay"
-        className="ml-auto size-9 pointer-fine:size-6 rounded hover:not-disabled:bg-destructive/20 hover:not-disabled:text-destructive text-muted-foreground touch-manipulation"
+        className="ml-auto size-9 pointer-fine:size-6 hover:not-disabled:bg-destructive/20 hover:not-disabled:text-destructive text-muted-foreground touch-manipulation"
       >
         <XIcon className="size-3.5" />
       </Button>

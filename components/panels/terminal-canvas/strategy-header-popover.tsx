@@ -202,11 +202,10 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           className={cn(
-            "relative gap-1.5 h-7 px-2 text-[11px] font-mono font-semibold shrink-0 active:scale-95 select-none",
-            !isEnabled &&
-              "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-foreground",
+            "relative gap-1.5 px-2 text-[11px] font-mono font-semibold",
+            !isEnabled && "text-muted-foreground",
             isEnabled &&
               signal?.executionStatus === "in_profit" &&
               "border-emerald-500/60 bg-emerald-500/20 text-emerald-300 shadow-xs ring-1 ring-emerald-500/40 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-300",
@@ -318,13 +317,13 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
 
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={toggleIsEnabled}
             className={cn(
-              "h-auto px-2.5 py-1 text-[10.5px] font-mono font-bold active:scale-95",
+              "text-[10.5px] font-mono font-bold",
               isEnabled
-                ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-400"
-                : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-foreground"
+                ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-400"
+                : "text-muted-foreground"
             )}
           >
             {isEnabled ? "ĐANG BẬT" : "BẬT NGAY"}
@@ -339,9 +338,9 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   disabled={!isEnabled}
-                  className="justify-between gap-1 px-2 py-1 h-7 border-border/60 bg-muted/30 text-[10.5px] font-mono hover:not-disabled:bg-muted/60"
+                  className="justify-between gap-1 px-2 text-[10.5px] font-mono"
                   title="Mô hình vào lệnh (Section 7)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -361,17 +360,17 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   {EXECUTION_MODELS.map((m) => (
                     <Button
                       key={m.id}
-                      variant="ghost"
+                      variant={executionModel === m.id ? "secondary" : "ghost"}
                       size="sm"
+                      fullWidth
                       onClick={() => {
                         setExecutionModel(m.id);
                         setModelSelectOpen(false);
                       }}
                       className={cn(
-                        "h-auto items-start justify-between px-2 py-1.5 rounded-lg text-left text-xs font-normal whitespace-normal",
-                        executionModel === m.id
-                          ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "text-foreground hover:not-disabled:bg-muted/60"
+                        "h-auto items-start justify-between px-2 py-1.5 text-left text-xs font-normal whitespace-normal",
+                        executionModel === m.id &&
+                          "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                       )}
                     >
                       <div>
@@ -394,9 +393,9 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   disabled={!isEnabled}
-                  className="justify-between gap-1 px-2 py-1 h-7 border-border/60 bg-muted/30 text-[10.5px] font-mono hover:not-disabled:bg-muted/60"
+                  className="justify-between gap-1 px-2 text-[10.5px] font-mono"
                   title="Lọc Setup Price Action (Mục 6.1 – 6.6)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -416,17 +415,17 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   {SETUP_OPTIONS.map((opt) => (
                     <Button
                       key={opt.id}
-                      variant="ghost"
+                      variant={selectedSetupFilter === opt.id ? "secondary" : "ghost"}
                       size="sm"
+                      fullWidth
                       onClick={() => {
                         setSelectedSetupFilter(opt.id);
                         setFilterSelectOpen(false);
                       }}
                       className={cn(
-                        "h-auto justify-between px-2 py-1.5 rounded-lg text-left text-xs font-normal whitespace-normal",
-                        selectedSetupFilter === opt.id
-                          ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "text-foreground hover:not-disabled:bg-muted/60"
+                        "h-auto justify-between px-2 py-1.5 text-left text-xs font-normal whitespace-normal",
+                        selectedSetupFilter === opt.id &&
+                          "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                       )}
                     >
                       <span className="text-[11px] font-mono">{opt.labelVi}</span>
@@ -448,14 +447,14 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             </span>
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               disabled={!isEnabled}
               onClick={toggleHistoricalSignals}
               className={cn(
-                "h-auto px-1.5 py-0.5 rounded text-[10px] font-bold",
+                "h-6 px-1.5 text-[10px] font-bold",
                 showHistoricalSignals
                   ? "border-primary/50 bg-primary/20 text-primary hover:not-disabled:bg-primary/30 hover:not-disabled:text-primary"
-                  : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground"
+                  : "text-muted-foreground"
               )}
             >
               {showHistoricalSignals ? "HIỆN" : "ẨN"}
@@ -469,9 +468,9 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             </span>
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleEvaluateTrade}
-              className="h-auto px-2 py-0.5 rounded border-cyan-500/40 bg-cyan-500/20 hover:not-disabled:bg-cyan-500/30 hover:not-disabled:text-cyan-200 text-cyan-200 font-bold active:scale-95 text-[10px]"
+              className="h-6 px-2 border-cyan-500/40 bg-cyan-500/20 hover:not-disabled:bg-cyan-500/30 hover:not-disabled:text-cyan-200 text-cyan-200 font-bold text-[10px]"
             >
               Kiểm tra ngay
             </Button>
@@ -608,15 +607,16 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <Button
                 variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
                 size="sm"
+                fullWidth
                 disabled={!signal.executable}
                 onClick={handleOrderDispatch}
                 className={cn(
-                  "w-full h-auto gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-bold shadow-md active:scale-98",
+                  "font-mono text-[11px] font-bold",
                   signal.executable
                     ? signal.stance === "buy"
-                      ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950 shadow-emerald-950/40"
-                      : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white shadow-rose-950/40"
-                    : "bg-muted/40 border-border/60 text-muted-foreground opacity-60"
+                      ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950"
+                      : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white"
+                    : "text-muted-foreground"
                 )}
               >
                 <SendIcon className="size-3 shrink-0" />
@@ -631,8 +631,9 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <Button
                 variant="outline"
                 size="sm"
+                fullWidth
                 onClick={handleOpenDock}
-                className="w-full h-auto gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-medium border-border/60 bg-muted/30 hover:not-disabled:bg-muted/60 text-foreground"
+                className="font-mono text-[11px]"
               >
                 <ExternalLinkIcon className="size-3 text-primary shrink-0" />
                 <span>Mở chi tiết ở Dock dưới</span>
@@ -645,8 +646,9 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             <Button
               variant="outline"
               size="sm"
+              fullWidth
               onClick={handleOpenDock}
-              className="w-full h-auto gap-1.5 py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-medium border-border/60 bg-muted/30 hover:not-disabled:bg-muted/60 text-foreground"
+              className="font-mono text-[11px]"
             >
               <ExternalLinkIcon className="size-3 text-primary shrink-0" />
               <span>Mở bảng điều khiển Dock dưới</span>

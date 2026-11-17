@@ -12,6 +12,7 @@ import {
   ZapIcon,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
@@ -138,41 +139,43 @@ function AdhdMtfHudImpl({
             <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: mtf.ratingColor }} />
             <span>{mtf.ratingText}</span>
           </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setDockLeft((v) => !v)}
-            className="size-11 md:pointer-fine:size-7 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
-            title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
-            aria-label="Switch side"
-          >
-            <ArrowLeftRightIcon className="size-2.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => {
-              setForcedOpen((current) => {
-                const wide = window.matchMedia("(min-width: 768px)").matches;
-                const isOpen = current === true || (current === null && wide);
-                return !isOpen;
-              });
-            }}
-            className="size-11 md:pointer-fine:size-7 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
-            title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
-            aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
-          >
-            {forcedOpen === null ? (
-              <>
-                <ChevronUpIcon className="hidden size-3.5 md:block" />
-                <ChevronDownIcon className="size-3.5 md:hidden" />
-              </>
-            ) : forcedOpen ? (
-              <ChevronUpIcon className="size-3.5" />
-            ) : (
-              <ChevronDownIcon className="size-3.5" />
-            )}
-          </Button>
+          <ButtonGroup aria-label={isVi ? "Điều khiển bảng đồng thuận" : "Confluence panel controls"}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setDockLeft((v) => !v)}
+              className="size-11 md:pointer-fine:size-7 touch-manipulation"
+              title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
+              aria-label="Switch side"
+            >
+              <ArrowLeftRightIcon className="size-2.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => {
+                setForcedOpen((current) => {
+                  const wide = window.matchMedia("(min-width: 768px)").matches;
+                  const isOpen = current === true || (current === null && wide);
+                  return !isOpen;
+                });
+              }}
+              className="size-11 md:pointer-fine:size-7 touch-manipulation"
+              title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+              aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+            >
+              {forcedOpen === null ? (
+                <>
+                  <ChevronUpIcon className="hidden size-3.5 md:block" />
+                  <ChevronDownIcon className="size-3.5 md:hidden" />
+                </>
+              ) : forcedOpen ? (
+                <ChevronUpIcon className="size-3.5" />
+              ) : (
+                <ChevronDownIcon className="size-3.5" />
+              )}
+            </Button>
+          </ButtonGroup>
         </div>
       </div>
 
@@ -233,10 +236,8 @@ function AdhdMtfHudImpl({
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "h-auto flex-col items-center justify-center rounded py-1 px-0.5 min-h-10 pointer-fine:min-h-0 gap-0 text-[9px] font-mono font-bold leading-tight select-none touch-manipulation",
-                      onSelectTimeframe
-                        ? "hover:scale-105 hover:brightness-110 active:scale-95"
-                        : "cursor-default",
+                      "h-auto flex-col items-center justify-center py-1 px-0.5 min-h-10 pointer-fine:min-h-0 gap-0 text-[9px] font-mono font-bold leading-tight touch-manipulation",
+                      !onSelectTimeframe && "cursor-default",
                       t.isBull
                         ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40 hover:not-disabled:bg-emerald-100 dark:hover:not-disabled:bg-emerald-950/50 hover:not-disabled:text-emerald-900 dark:hover:not-disabled:text-emerald-400"
                         : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/40 hover:not-disabled:bg-rose-100 dark:hover:not-disabled:bg-rose-950/50 hover:not-disabled:text-rose-900 dark:hover:not-disabled:text-rose-400",
@@ -285,9 +286,9 @@ function AdhdMtfHudImpl({
                     <div className="flex justify-end pt-0.5">
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="xs"
                         onClick={() => onSelectTimeframe(suggestedTf)}
-                        className="h-auto rounded bg-amber-500/20 hover:not-disabled:bg-amber-500/30 text-amber-950 dark:text-amber-100 hover:not-disabled:text-amber-950 dark:hover:not-disabled:text-amber-100 px-2 py-0.5 text-[9px] font-bold border-amber-500/40 hover:scale-105 active:scale-95 gap-1"
+                        className="h-6 bg-amber-500/20 hover:not-disabled:bg-amber-500/30 text-amber-950 dark:text-amber-100 hover:not-disabled:text-amber-950 dark:hover:not-disabled:text-amber-100 px-2 text-[9px] font-bold border-amber-500/40 gap-1"
                         title={isVi ? `Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF` : `Switch to ${suggestedTf.toUpperCase()} to align with HTF`}
                       >
                         <ZapIcon className="size-2.5 text-amber-500 shrink-0" />

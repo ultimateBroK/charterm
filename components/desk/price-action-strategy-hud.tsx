@@ -14,6 +14,7 @@ import {
   TargetIcon,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { UsePriceActionStrategyReturn } from "@/components/panels/terminal-canvas/use-price-action-strategy";
@@ -204,37 +205,40 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <ButtonGroup aria-label="HUD controls" className="shrink-0">
           <Button
-            variant="outline"
-            size="icon-sm"
+            variant="ghost"
+            size="icon-xs"
             onClick={handleEvaluateTrade}
-            className="size-6 rounded-md text-cyan-400 border-cyan-500/30 bg-cyan-500/10 hover:not-disabled:bg-cyan-500/20 hover:not-disabled:text-cyan-400"
+            className="size-6 text-cyan-400"
             title="Kiểm tra TP / SL tức thì"
+            aria-label="Kiểm tra TP / SL tức thì"
           >
             <TargetIcon className="size-3.5" />
           </Button>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
             onClick={() => setCollapsed(true)}
-            className="size-6 rounded-md text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
+            className="size-6"
             title="Thu gọn HUD"
+            aria-label="Thu gọn HUD"
           >
             <ChevronUpIcon className="size-3.5" />
           </Button>
           {onClose && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-xs"
               onClick={onClose}
-              className="size-6 rounded-md text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
+              className="size-6"
               title="Đóng HUD"
+              aria-label="Đóng HUD"
             >
               <XIcon className="size-3.5" />
             </Button>
           )}
-        </div>
+        </ButtonGroup>
       </div>
 
       {/* B. Stance / Outcome & Grade Banner */}
@@ -510,15 +514,16 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
       <Button
         variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
         size="md"
+        fullWidth
         disabled={!signal.executable}
         onClick={handleOrderDispatch}
         className={cn(
-          "w-full h-auto gap-1.5 py-2 px-3 rounded-lg font-mono text-xs font-black shadow-md active:scale-98",
+          "font-mono text-xs font-black",
           signal.executable
             ? signal.stance === "buy"
-              ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950 shadow-emerald-950/40"
-              : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white shadow-rose-950/40"
-            : "bg-muted/50 border-border/60 text-muted-foreground opacity-60"
+              ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950"
+              : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white"
+            : "text-muted-foreground"
         )}
       >
         <SendIcon className="size-3.5 shrink-0" />

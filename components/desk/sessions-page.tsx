@@ -8,6 +8,7 @@ import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { DurationFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";
 import {
   Dialog,
@@ -357,11 +358,10 @@ export function SessionsPage({
           title={t.sessions.title}
           description={t.sessions.description}
           actions={
-            <>
+            <ButtonGroup aria-label={t.common.refresh}>
               <Button
                 variant="outline"
-                size="sm"
-                className="h-8"
+                size="xs"
                 onClick={refetch}
                 disabled={loading}
               >
@@ -371,9 +371,8 @@ export function SessionsPage({
                 {t.common.refresh}
               </Button>
               <Button
-                size="sm"
-                variant="secondary"
-                className="h-8"
+                size="xs"
+                variant="outline"
                 render={
                   <Link
                     to="/chat"
@@ -386,7 +385,7 @@ export function SessionsPage({
                 <MessageSquareIcon className="size-3.5" />
                 <span className="hidden sm:inline">{t.common.chat} OHLC</span>
               </Button>
-            </>
+            </ButtonGroup>
           }
         />
       ) : null}

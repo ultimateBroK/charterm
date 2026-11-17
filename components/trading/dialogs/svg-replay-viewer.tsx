@@ -12,6 +12,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 
 export interface SvgReplayViewerProps {
@@ -115,23 +116,22 @@ export function SvgReplayViewer({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <ButtonGroup aria-label="Chart actions">
           {onToggleFullscreen && (
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="ghost"
               onClick={onToggleFullscreen}
-              className="h-7 px-2 text-xs bg-muted/40 hover:bg-muted/70 border-border/60 text-foreground shadow-xs cursor-pointer"
               title={isFullscreen ? "Minimize View (Esc)" : "Full Frame View"}
             >
               {isFullscreen ? (
                 <>
-                  <Minimize2 className="size-3.5 mr-1" />
+                  <Minimize2 className="size-3.5" />
                   <span className="hidden sm:inline">Thu nhỏ</span>
                 </>
               ) : (
                 <>
-                  <Maximize2 className="size-3.5 mr-1" />
+                  <Maximize2 className="size-3.5" />
                   <span className="hidden sm:inline">Phóng to</span>
                 </>
               )}
@@ -140,50 +140,48 @@ export function SvgReplayViewer({
 
           {onReload && (
             <Button
-              size="sm"
-              variant="outline"
+              size="icon-xs"
+              variant="ghost"
               onClick={onReload}
               disabled={loading}
-              className="h-7 px-2 text-xs bg-muted/40 hover:bg-muted/70 border-border/60 text-foreground shadow-xs cursor-pointer"
               title="Tải lại biểu đồ M30"
+              aria-label="Tải lại biểu đồ M30"
             >
               <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
             </Button>
           )}
 
           <Button
-            size="sm"
-            variant="outline"
+            size="xs"
+            variant="ghost"
             onClick={handleCopySvg}
             disabled={!svgContent || loading}
-            className="h-7 px-2.5 text-xs bg-muted/40 hover:bg-muted/70 border-border/60 text-foreground shadow-xs cursor-pointer"
             title="Sao chép mã vector SVG"
           >
             {copied ? (
               <>
-                <Check className="size-3.5 mr-1 text-bull" />
+                <Check className="size-3.5 text-bull" />
                 <span className="text-bull">Đã chép</span>
               </>
             ) : (
               <>
-                <Copy className="size-3.5 mr-1" />
+                <Copy className="size-3.5" />
                 <span>Sao chép SVG</span>
               </>
             )}
           </Button>
 
           <Button
-            size="sm"
-            variant="outline"
+            size="xs"
+            variant="ghost"
             onClick={defaultDownloadPng}
             disabled={!svgContent || loading || downloading}
-            className="h-7 px-2.5 text-xs bg-muted/40 hover:bg-muted/70 border-border/60 text-foreground shadow-xs cursor-pointer"
             title="Tải ảnh PNG độ phân giải cao"
           >
-            <Download className={cn("size-3.5 mr-1", downloading && "animate-bounce")} />
+            <Download className={cn("size-3.5", downloading && "animate-bounce")} />
             <span>{downloading ? "Đang tải..." : "Tải PNG"}</span>
           </Button>
-        </div>
+        </ButtonGroup>
       </div>
 
       {/* Canvas Area */}
@@ -209,9 +207,9 @@ export function SvgReplayViewer({
                 size="sm"
                 variant="outline"
                 onClick={onReload}
-                className="mt-2 text-xs cursor-pointer"
+                className="mt-2"
               >
-                <RefreshCw className="size-3.5 mr-1.5" />
+                <RefreshCw className="size-3.5" />
                 Thử lại
               </Button>
             )}

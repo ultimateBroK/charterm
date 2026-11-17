@@ -13,6 +13,7 @@ import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
 import { PlaybookAuditView } from "./playbook/playbook-audit-view";
 import { Kpi } from "@/components/panelui/kpi";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./playbook/format";
 
@@ -240,23 +241,26 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
 function ControlGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-lg border border-border bg-muted/40 p-0.5">
-      <span className="shrink-0 px-1.5 text-[10px] text-muted-foreground">{label}</span>
+    <ButtonGroup
+      aria-label={label}
+      className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      <ButtonGroup.Text size="xs" className="h-auto px-1.5 text-[10px]">
+        {label}
+      </ButtonGroup.Text>
       {children}
-    </div>
+    </ButtonGroup>
   );
 }
 
 function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <Button
-      variant={active ? "default" : "ghost"}
-      size="sm"
+      variant="ghost"
+      size="xs"
+      aria-pressed={active}
       onClick={onClick}
-      className={cn(
-        "h-auto shrink-0 rounded px-2 pointer-fine:px-1.5 min-h-9 pointer-fine:min-h-6 py-1 text-[11px] font-medium touch-manipulation",
-        !active && "text-muted-foreground hover:not-disabled:text-foreground",
-      )}
+      className="min-h-9 pointer-fine:min-h-0 pointer-fine:h-6 px-2 pointer-fine:px-1.5 text-[11px] touch-manipulation"
     >
       {children}
     </Button>

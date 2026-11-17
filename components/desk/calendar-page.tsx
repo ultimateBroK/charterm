@@ -15,6 +15,7 @@ import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   Dialog,
   DialogContent,
@@ -359,10 +360,9 @@ export function CalendarPage({
         description={t.calendar.description}
         actions={
           <>
-            <div
-              className="flex max-w-full flex-wrap rounded-lg border border-border bg-card p-0.5"
-              role="group"
+            <ButtonGroup
               aria-label={t.calendar.title}
+              className="max-w-full flex-wrap"
             >
               {scopes.map((s) => {
                 const active = scope === s.id;
@@ -370,50 +370,44 @@ export function CalendarPage({
                   <Button
                     key={s.id}
                     variant="ghost"
-                    size="sm"
+                    size="xs"
+                    aria-pressed={active}
                     onClick={() => setScope(s.id)}
-                    className={cn(
-                      "h-auto rounded-md px-2 py-1.5 text-[11px] font-semibold touch-manipulation sm:px-2.5",
-                      active
-                        ? s.id === "upcoming_high"
-                          ? "bg-bear/15 text-bear shadow-sm hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
-                          : "bg-primary-soft text-primary shadow-sm hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
-                        : "text-muted-foreground hover:not-disabled:text-foreground/80",
-                    )}
+                    className="h-7 px-2 text-[11px] font-semibold touch-manipulation sm:px-2.5"
                   >
                     {s.label}
                   </Button>
                 );
               })}
-            </div>
+            </ButtonGroup>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={refetch}
-              disabled={loading}
-              className="h-8 border-border/60"
-            >
-              <RefreshCwIcon
-                className={cn("size-3.5", loading && "animate-spin")}
-                aria-hidden
-              />
-              <span className="hidden sm:inline">{t.common.refresh}</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
-              render={
-                <Link
-                  to="/chat"
-                  search={{ q: `economic_calendar scope=${scope}` }}
+            <ButtonGroup aria-label={t.common.refresh}>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={refetch}
+                disabled={loading}
+              >
+                <RefreshCwIcon
+                  className={cn("size-3.5", loading && "animate-spin")}
+                  aria-hidden
                 />
-              }
-            >
-              <MessageSquareIcon className="size-3.5" />
-              <span className="hidden sm:inline">{t.common.chat}</span>
-            </Button>
+                <span className="hidden sm:inline">{t.common.refresh}</span>
+              </Button>
+              <Button
+                size="xs"
+                variant="outline"
+                render={
+                  <Link
+                    to="/chat"
+                    search={{ q: `economic_calendar scope=${scope}` }}
+                  />
+                }
+              >
+                <MessageSquareIcon className="size-3.5" />
+                <span className="hidden sm:inline">{t.common.chat}</span>
+              </Button>
+            </ButtonGroup>
           </>
         }
         />
@@ -437,11 +431,7 @@ export function CalendarPage({
           {/* SINGLE FILTER ROW */}
           <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2 shrink-0">
             {/* Scope */}
-            <div
-              className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 shrink-0"
-              role="group"
-              aria-label={t.calendar.window}
-            >
+            <ButtonGroup aria-label={t.calendar.window} className="shrink-0">
               {scopes.map((s) => {
                 const active = effectiveScope === s.id;
                 const disabledForOtherWeek = weekOffset !== 0 && s.id !== "week";
@@ -449,45 +439,38 @@ export function CalendarPage({
                   <Button
                     key={s.id}
                     variant="ghost"
-                    size="sm"
+                    size="xs"
+                    aria-pressed={active}
                     disabled={disabledForOtherWeek}
                     onClick={() => {
                       setScope(s.id);
                       setSelectedDay("all");
                     }}
-                    className={cn(
-                      "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                      active
-                        ? "bg-card text-primary border border-primary/40 hover:not-disabled:bg-card hover:not-disabled:text-primary"
-                        : "border border-transparent text-muted-foreground hover:not-disabled:text-foreground",
-                    )}
+                    className="h-6 px-2 text-[11px] font-semibold"
                   >
                     {s.label}
                   </Button>
                 );
               })}
-            </div>
+            </ButtonGroup>
 
             {/* Week Stepper (Past / Current / Future Weeks) */}
-            <div
-              className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-0.5 shrink-0"
-              role="group"
-              aria-label={t.calendar.week}
-            >
+            <ButtonGroup aria-label={t.calendar.week} className="shrink-0">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={() => goWeekOffset(weekOffset - 1)}
                 disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
                 title={t.calendar.prevWeek}
                 aria-label={t.calendar.prevWeek}
-                className="size-6 rounded-md text-muted-foreground hover:not-disabled:text-foreground"
+                className="size-6"
               >
                 <ChevronLeftIcon className="size-3.5" />
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="xs"
+                aria-pressed={weekOffset !== 0}
                 onClick={() => goWeekOffset(0)}
                 disabled={loading}
                 title={
@@ -495,12 +478,7 @@ export function CalendarPage({
                     ? t.calendar.thisWeek
                     : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
                 }
-                className={cn(
-                  "h-6 rounded-md px-2 font-mono text-[11px] font-semibold tabular-nums",
-                  weekOffset === 0
-                    ? "text-foreground"
-                    : "bg-primary/15 text-primary hover:not-disabled:bg-primary/20",
-                )}
+                className="h-6 px-2 font-mono text-[11px] font-semibold tabular-nums"
               >
                 {weekOffset === 0
                   ? `${t.calendar.thisWeek}${weekRangeLabel ? ` · ${weekRangeLabel}` : ""}`
@@ -508,73 +486,55 @@ export function CalendarPage({
               </Button>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={() => goWeekOffset(weekOffset + 1)}
                 disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
                 title={t.calendar.nextWeek}
                 aria-label={t.calendar.nextWeek}
-                className="size-6 rounded-md text-muted-foreground hover:not-disabled:text-foreground"
+                className="size-6"
               >
                 <ChevronRightIcon className="size-3.5" />
               </Button>
-            </div>
-
-            <span className="hidden sm:inline-block h-4 w-px bg-border/70" />
+            </ButtonGroup>
 
             {/* Impact */}
-            <div
-              className="inline-flex items-center gap-1 shrink-0"
-              role="group"
-              aria-label={t.calendar.impactFilter}
-            >
+            <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0">
               {(
                 [
-                  { id: "low", label: t.calendar.impactLow, dot: "bg-info", activeCls: "border-info/50 bg-info/10 text-info" },
-                  { id: "medium", label: t.calendar.impactMed, dot: "bg-warn", activeCls: "border-warn/50 bg-warn/10 text-warn" },
-                  { id: "high", label: t.calendar.impactHigh, dot: "bg-bear", activeCls: "border-bear/50 bg-bear/10 text-bear" },
+                  { id: "low", label: t.calendar.impactLow, dot: "bg-info" },
+                  { id: "medium", label: t.calendar.impactMed, dot: "bg-warn" },
+                  { id: "high", label: t.calendar.impactHigh, dot: "bg-bear" },
                 ] as const
               ).map((opt) => {
                 const active = impacts.has(opt.id);
                 return (
                   <Button
                     key={opt.id}
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="xs"
                     aria-pressed={active}
                     onClick={() => toggleImpact(opt.id)}
-                    className={cn(
-                      "h-auto gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                      active
-                        ? opt.activeCls
-                        : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
-                    )}
+                    className="h-6 gap-1 px-2 text-[11px] font-semibold"
                   >
                     <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
                     <span>{opt.label}</span>
                   </Button>
                 );
               })}
-            </div>
-
-            <span className="hidden sm:inline-block h-4 w-px bg-border/70" />
+            </ButtonGroup>
 
             {/* Currencies (4 core inline + popover for remaining + feed source) */}
-            <div className="inline-flex items-center gap-1 shrink-0">
+            <ButtonGroup aria-label={t.calendar.currencyFilter} className="shrink-0">
               {CORE_CURRENCIES.map((c) => {
                 const active = ccySelected.has(c);
                 return (
                   <Button
                     key={c}
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="xs"
                     aria-pressed={active}
                     onClick={() => toggleCcy(c)}
-                    className={cn(
-                      "h-auto rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold",
-                      active
-                        ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                        : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
-                    )}
+                    className="h-6 px-1.5 font-mono text-[11px] font-semibold"
                   >
                     {c}
                   </Button>
@@ -584,10 +544,10 @@ export function CalendarPage({
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="xs"
                     aria-label={t.calendar.currencyFilter}
-                    className="h-auto gap-0.5 rounded-md border-border/60 bg-background px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground hover:not-disabled:text-foreground"
+                    className="h-6 gap-0.5 px-1.5 font-mono text-[11px] font-semibold"
                   >
                     <PlusIcon className="size-3" />
                     <span>
@@ -626,37 +586,27 @@ export function CalendarPage({
                     <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       {t.calendar.sourceLabel}
                     </span>
-                    <div className="grid grid-cols-2 gap-1">
+                    <ButtonGroup aria-label={t.calendar.sourceLabel} className="w-full *:flex-1">
                       {(["forexfactory", "fxempire"] as const).map((src) => (
                         <Button
                           key={src}
-                          variant="outline"
-                          size="sm"
+                          variant="ghost"
+                          size="xs"
+                          aria-pressed={source === src}
                           onClick={() => handleSelectSource(src)}
-                          className={cn(
-                            "h-auto rounded-md px-2 py-1 text-[11px] font-semibold",
-                            source === src
-                              ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                              : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
-                          )}
+                          className="h-7 px-2 text-[11px] font-semibold"
                         >
                           {src === "forexfactory" ? "Forex Factory" : "FXEmpire"}
                         </Button>
                       ))}
-                    </div>
+                    </ButtonGroup>
                   </div>
                 </PopoverContent>
               </Popover>
-            </div>
-
-            <span className="hidden lg:inline-block h-4 w-px bg-border/70" />
+            </ButtonGroup>
 
             {/* Session Filter */}
-            <div
-              className="inline-flex items-center gap-1 shrink-0"
-              role="group"
-              aria-label={t.calendar.sessionFilter}
-            >
+            <ButtonGroup aria-label={t.calendar.sessionFilter} className="shrink-0">
               {(
                 [
                   { id: "all", label: t.calendar.sessionAll },
@@ -669,22 +619,17 @@ export function CalendarPage({
                 return (
                   <Button
                     key={opt.id}
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="xs"
                     aria-pressed={active}
                     onClick={() => setSessionFilter(opt.id)}
-                    className={cn(
-                      "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                      active
-                        ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                        : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
-                    )}
+                    className="h-6 px-2 text-[11px] font-semibold"
                   >
                     {opt.label}
                   </Button>
                 );
               })}
-            </div>
+            </ButtonGroup>
 
             <div className="ml-auto flex items-center gap-2 shrink-0">
               <span className="hidden xl:inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">

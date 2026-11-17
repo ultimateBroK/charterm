@@ -73,11 +73,11 @@ export function ChartTemplateButton({
       <HoverCardTrigger asChild>
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            "gap-1.5 px-2 h-9 sm:h-7 bg-muted/40 font-mono text-xs text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:border-primary/40",
-            open && "border-primary/50 bg-muted/70 text-primary",
+            "gap-1.5 px-2 h-9 sm:h-7 font-mono",
+            open && "border-primary/50 bg-accent text-primary",
             className
           )}
           title={
@@ -116,9 +116,9 @@ export function ChartTemplateButton({
           {activePreset !== "clean" && (
             <Button
               variant="ghost"
-              size="sm"
+              size="xs"
               onClick={() => handleSelectPreset("clean")}
-              className="h-6 px-1.5 text-[11px] font-mono text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
+              className="px-1.5 text-[11px] font-mono text-muted-foreground"
             >
               {isVi ? "Nến trơn" : "Clean"}
             </Button>
@@ -133,14 +133,13 @@ export function ChartTemplateButton({
             return (
               <Button
                 key={id}
-                variant="outline"
+                variant={isSelected ? "secondary" : "outline"}
                 size="sm"
+                fullWidth
                 onClick={() => handleSelectPreset(id)}
                 className={cn(
-                  "w-full min-w-0 h-auto flex-col items-start justify-start gap-1 whitespace-normal text-left p-2.5 rounded-lg group",
-                  isSelected
-                    ? "border-primary/50 bg-primary/15 text-primary ring-1 ring-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-border/60 bg-muted/20 hover:not-disabled:bg-muted/50 hover:not-disabled:border-border/80 text-foreground"
+                  "min-w-0 h-auto flex-col items-start justify-start gap-1 whitespace-normal text-left p-2.5 group",
+                  isSelected && "border border-primary/50 bg-primary/15 text-primary ring-1 ring-primary/30 hover:not-disabled:bg-primary/20"
                 )}
               >
                 <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
@@ -167,11 +166,12 @@ export function ChartTemplateButton({
           <Button
             variant="ghost"
             size="sm"
+            fullWidth
             onClick={() => {
               setOpen(false);
               onOpenAdvancedSettings?.();
             }}
-            className="w-full h-8 justify-between px-2.5 rounded-lg text-xs font-medium text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
+            className="justify-between px-2.5 text-xs text-muted-foreground"
           >
             <span className="flex items-center gap-1.5">
               <SlidersHorizontalIcon className="size-3.5 text-primary" />

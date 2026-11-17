@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 import { NumberFlow } from "@/components/ui/number-flow";
 
@@ -70,24 +71,20 @@ export function PlaybookScorecardView({
                 </div>
                 <p className="text-[11px] text-muted-foreground">{isVi ? item.reasonVi : item.reason}</p>
                 {manual ? (
-                  <div className="mt-1 flex gap-1">
+                  <ButtonGroup aria-label={isVi ? item.nameVi : item.name} className="mt-1">
                     {Array.from({ length: item.maxScore + 1 }, (_, value) => (
                       <Button
                         key={value}
-                        variant="outline"
-                        size="sm"
+                        variant="ghost"
+                        size="xs"
+                        aria-pressed={score === value}
                         onClick={() => setScores((prev) => ({ ...prev, [item.id]: value }))}
-                        className={cn(
-                          "h-auto min-w-7 rounded px-1.5 py-0.5 text-[11px]",
-                          score === value
-                            ? "border-primary bg-primary/20 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
-                            : "border-border text-muted-foreground hover:not-disabled:text-foreground",
-                        )}
+                        className="h-6 min-w-7 px-1.5 text-[11px]"
                       >
                         {value}
                       </Button>
                     ))}
-                  </div>
+                  </ButtonGroup>
                 ) : null}
               </li>
             );

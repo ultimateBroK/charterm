@@ -22,6 +22,7 @@ import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   BookOpenIcon,
   RefreshCwIcon,
@@ -432,7 +433,10 @@ export function TradeJournalPage() {
       <div className="shrink-0 border border-border/70 bg-card rounded-xl p-1.5 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Control 1: Category Segmented Pills */}
-          <div className="flex items-center gap-0.5 bg-muted/40 border border-border/40 rounded-lg p-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ButtonGroup
+            aria-label={isVi ? "Danh mục lệnh" : "Trade category"}
+            className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {[
               { id: "all", label: isVi ? `Tất cả ${history.length + positions.length}` : `All ${history.length + positions.length}` },
               { id: "history", label: isVi ? `Đã đóng ${history.length}` : `Closed ${history.length}` },
@@ -440,20 +444,16 @@ export function TradeJournalPage() {
             ].map((tab) => (
               <Button
                 key={tab.id}
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={categoryTab === tab.id}
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
-                className={cn(
-                  "h-auto px-2.5 py-1 rounded-md text-xs font-semibold shrink-0",
-                  categoryTab === tab.id
-                    ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-transparent shadow-none"
-                )}
+                className="h-7 px-2.5 text-xs font-semibold shrink-0"
               >
                 {tab.label}
               </Button>
             ))}
-          </div>
+          </ButtonGroup>
 
           <div className="flex-1 min-w-[12px]" />
 
@@ -498,12 +498,11 @@ export function TradeJournalPage() {
           <Popover open={moreFiltersOpen} onOpenChange={setMoreFiltersOpen}>
             <PopoverTrigger asChild>
               <Button
-                type="button"
                 variant="outline"
                 size="sm"
                 className={cn(
-                  "h-8 px-2.5 text-xs gap-1.5 rounded-lg border-border/50 bg-background/60 cursor-pointer",
-                  secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10"
+                  "px-2.5 text-xs gap-1.5",
+                  secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10 hover:not-disabled:bg-primary/15"
                 )}
               >
                 <SlidersHorizontalIcon className="size-3.5" />
@@ -520,24 +519,20 @@ export function TradeJournalPage() {
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {isVi ? "Chiều lệnh" : "Direction"}
                 </span>
-                <div className="grid grid-cols-3 gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/40">
+                <ButtonGroup aria-label={isVi ? "Chiều lệnh" : "Direction"} className="w-full *:flex-1">
                   {(["all", "BUY", "SELL"] as const).map((dir) => (
                     <Button
                       key={dir}
-                      variant="outline"
-                      size="sm"
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={directionFilter === dir}
                       onClick={() => setDirectionFilter(dir)}
-                      className={cn(
-                        "h-auto py-1 rounded text-xs font-semibold",
-                        directionFilter === dir
-                          ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-                      )}
+                      className="h-7 text-xs font-semibold"
                     >
                       {dir === "all" ? (isVi ? "Tất cả" : "All") : dir}
                     </Button>
                   ))}
-                </div>
+                </ButtonGroup>
               </div>
 
               {availableSymbols.length > 1 && (
@@ -590,7 +585,7 @@ export function TradeJournalPage() {
                     placeholder={isVi ? "Tên khung nhìn…" : "View name…"}
                     className="flex-1 h-7 px-2 text-xs rounded border border-border/50 bg-background/60 focus:outline-none focus:border-primary/50"
                   />
-                  <Button type="button" size="sm" variant="outline" onClick={handleSaveView} className="h-7 px-2 text-xs">
+                  <Button size="xs" variant="outline" onClick={handleSaveView}>
                     {isVi ? "Lưu" : "Save"}
                   </Button>
                 </div>
@@ -600,17 +595,17 @@ export function TradeJournalPage() {
                       <div key={v.id} className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-muted/40">
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="xs"
                           onClick={() => handleApplyView(v)}
-                          className="h-auto p-0 justify-start text-left text-xs font-medium text-foreground hover:not-disabled:text-primary hover:not-disabled:bg-transparent truncate flex-1"
+                          className="h-auto p-0 justify-start text-left text-xs hover:not-disabled:text-primary hover:not-disabled:bg-transparent truncate flex-1"
                         >
                           {v.name}
                         </Button>
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon-xs"
                           onClick={() => handleDeleteView(v.id)}
-                          className="size-auto p-0.5 text-muted-foreground hover:not-disabled:text-bear hover:not-disabled:bg-transparent"
+                          className="size-6 text-muted-foreground hover:not-disabled:text-bear hover:not-disabled:bg-transparent"
                           aria-label="Delete view"
                         >
                           <Trash2Icon className="size-3" />
@@ -624,60 +619,47 @@ export function TradeJournalPage() {
           </Popover>
 
           {/* View Switcher: Table | Cards | Calendar (Theo ngày) */}
-          <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 shrink-0">
+          <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"} className="shrink-0">
             <Button
-              variant="outline"
-              size="icon-sm"
+              variant="ghost"
+              size="icon-xs"
+              aria-pressed={viewMode === "table"}
               onClick={() => setViewMode("table")}
-              className={cn(
-                "size-auto p-1.5 rounded-md",
-                viewMode === "table"
-                  ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-              )}
+              aria-label={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
               title={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
             >
               <TableIcon className="size-3.5" />
             </Button>
             <Button
-              variant="outline"
-              size="icon-sm"
+              variant="ghost"
+              size="icon-xs"
+              aria-pressed={viewMode === "cards"}
               onClick={() => setViewMode("cards")}
-              className={cn(
-                "size-auto p-1.5 rounded-md",
-                viewMode === "cards"
-                  ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-              )}
+              aria-label={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
               title={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
             >
               <LayoutGridIcon className="size-3.5" />
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={viewMode === "calendar"}
               onClick={() => setViewMode("calendar")}
-              className={cn(
-                "h-auto gap-1 px-2 py-1 rounded-md text-xs font-semibold",
-                viewMode === "calendar"
-                  ? "bg-primary/15 text-primary border-primary/40 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground shadow-none"
-              )}
+              className="gap-1 px-2 font-semibold"
               title={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
             >
               <CalendarIcon className="size-3.5" />
               <span className="hidden sm:inline">{isVi ? "Theo ngày" : "By day"}</span>
             </Button>
-          </div>
+          </ButtonGroup>
 
           {/* Export + Refresh */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 px-2 text-xs gap-1 border-border/50 bg-background/60 rounded-lg cursor-pointer"
+                className="px-2 text-xs gap-1"
                 title={isVi ? "Xuất nhật ký" : "Export journal"}
               >
                 <DownloadIcon className="size-3.5 text-muted-foreground" />
@@ -697,12 +679,11 @@ export function TradeJournalPage() {
           </DropdownMenu>
 
           <Button
-            type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             onClick={handleRefresh}
             disabled={loading}
-            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+            className="text-muted-foreground"
             title={isVi ? "Làm mới" : "Refresh"}
           >
             <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />

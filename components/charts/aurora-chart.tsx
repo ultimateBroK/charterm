@@ -2024,11 +2024,11 @@ export function AuroraChart({
           {isManualYScale && (
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleResetAutoYOnly}
               title="Khôi phục Auto-Scale trục giá"
               aria-label="Khôi phục Auto-Scale trục giá"
-              className="h-7 px-2 font-mono text-[10px] font-semibold rounded-md border-primary/40 bg-background/95 text-primary shadow-sm touch-manipulation"
+              className="px-2 font-mono text-[10px] font-semibold border-primary/40 bg-background/95 text-primary shadow-sm touch-manipulation"
             >
               Auto
             </Button>
@@ -2036,22 +2036,22 @@ export function AuroraChart({
           {isAwayFromLive && (
             <Button
               variant="outline"
-              size="icon-sm"
+              size="icon-xs"
               onClick={handleJumpToLive}
               title="Về nến mới nhất (G)"
               aria-label="Về nến mới nhất"
-              className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/95 text-foreground shadow-sm touch-manipulation"
+              className="size-11 pointer-fine:size-7 bg-background/95 shadow-sm touch-manipulation"
             >
               <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
             </Button>
           )}
           <Button
             variant="outline"
-            size="icon-sm"
+            size="icon-xs"
             onClick={handleResetScale}
             title="Đặt lại góc nhìn biểu đồ (R)"
             aria-label="Đặt lại góc nhìn biểu đồ"
-            className="size-11 pointer-fine:size-7 rounded-md border-border/40 bg-background/95 text-muted-foreground shadow-sm touch-manipulation"
+            className="size-11 pointer-fine:size-7 bg-background/95 text-muted-foreground shadow-sm touch-manipulation"
           >
             <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
           </Button>

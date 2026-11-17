@@ -106,13 +106,13 @@ export const StrategyToolbar = memo(function StrategyToolbar({
       {/* 1. Main Strategy Toggle & Brand Badge */}
       <Button
         variant="outline"
-        size="sm"
+        size="xs"
         onClick={toggleIsEnabled}
         className={cn(
-          "h-6 gap-1.5 px-2 py-0.5 font-mono text-[11px] font-bold transition-all",
+          "h-6 gap-1.5 px-2 font-mono text-[11px] font-bold",
           isEnabled
-            ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
-            : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-foreground"
+            ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
+            : "text-muted-foreground"
         )}
         title={isEnabled ? "Tắt Chiến lược Price Action 2026" : "Bật Chiến lược Price Action 2026"}
       >
@@ -131,10 +131,10 @@ export const StrategyToolbar = memo(function StrategyToolbar({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             disabled={!isEnabled}
             className={cn(
-              "h-6 gap-1 px-1.5 py-0.5 border-border/60 bg-muted/30 text-[11px] font-mono hover:not-disabled:bg-muted/60 hover:not-disabled:border-primary/40",
+              "h-6 gap-1 px-1.5 text-[11px] font-mono",
               execOpen && "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
             )}
             title="Mô hình thực thi lệnh (Section 7)"
@@ -154,17 +154,17 @@ export const StrategyToolbar = memo(function StrategyToolbar({
             {EXECUTION_MODELS.map((m) => (
               <Button
                 key={m.id}
-                variant="ghost"
+                variant={executionModel === m.id ? "secondary" : "ghost"}
                 size="sm"
+                fullWidth
                 onClick={() => {
                   setExecutionModel(m.id);
                   setExecOpen(false);
                 }}
                 className={cn(
-                  "h-auto items-start justify-between px-2 py-1.5 rounded-lg text-left text-xs font-normal whitespace-normal",
-                  executionModel === m.id
-                    ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "text-foreground hover:not-disabled:bg-muted/60"
+                  "h-auto items-start justify-between px-2 py-1.5 text-left text-xs font-normal whitespace-normal",
+                  executionModel === m.id &&
+                    "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                 )}
               >
                 <div>
@@ -185,10 +185,10 @@ export const StrategyToolbar = memo(function StrategyToolbar({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             disabled={!isEnabled}
             className={cn(
-              "h-6 gap-1 px-1.5 py-0.5 border-border/60 bg-muted/30 text-[11px] font-mono hover:not-disabled:bg-muted/60 hover:not-disabled:border-primary/40",
+              "h-6 gap-1 px-1.5 text-[11px] font-mono",
               selectedSetupFilter !== "all" && "border-amber-500/50 text-amber-400 bg-amber-500/10 hover:not-disabled:bg-amber-500/15 hover:not-disabled:text-amber-400"
             )}
             title="Lọc Setup Price Action (Mục 6.1 – 6.6)"
@@ -207,17 +207,17 @@ export const StrategyToolbar = memo(function StrategyToolbar({
             {SETUP_OPTIONS.map((opt) => (
               <Button
                 key={opt.id}
-                variant="ghost"
+                variant={selectedSetupFilter === opt.id ? "secondary" : "ghost"}
                 size="sm"
+                fullWidth
                 onClick={() => {
                   setSelectedSetupFilter(opt.id);
                   setFilterOpen(false);
                 }}
                 className={cn(
-                  "h-auto justify-between px-2 py-1.5 rounded-lg text-left text-xs font-normal whitespace-normal",
-                  selectedSetupFilter === opt.id
-                    ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "text-foreground hover:not-disabled:bg-muted/60"
+                  "h-auto justify-between px-2 py-1.5 text-left text-xs font-normal whitespace-normal",
+                  selectedSetupFilter === opt.id &&
+                    "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                 )}
               >
                 <span className="text-[11px] font-mono">{opt.labelVi}</span>
@@ -231,14 +231,14 @@ export const StrategyToolbar = memo(function StrategyToolbar({
       {/* 4. Historical Signals Toggle */}
       <Button
         variant="outline"
-        size="sm"
+        size="xs"
         disabled={!isEnabled}
         onClick={toggleHistoricalSignals}
         className={cn(
-          "h-6 gap-1 px-1.5 py-0.5 text-[11px] font-mono",
+          "h-6 gap-1 px-1.5 text-[11px] font-mono",
           showHistoricalSignals
             ? "border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-            : "border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
+            : "text-muted-foreground"
         )}
         title="Bật/Tắt hiển thị tín hiệu lịch sử (150 nến gần nhất)"
       >
@@ -250,14 +250,14 @@ export const StrategyToolbar = memo(function StrategyToolbar({
       {onToggleHud && (
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           disabled={!isEnabled}
           onClick={onToggleHud}
           className={cn(
-            "h-6 gap-1 px-1.5 py-0.5 text-[11px] font-mono",
+            "h-6 gap-1 px-1.5 text-[11px] font-mono",
             isHudOpen
               ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-400 hover:not-disabled:bg-cyan-500/25 hover:not-disabled:text-cyan-400"
-              : "border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
+              : "text-muted-foreground"
           )}
           title="Bật/Tắt Strategy Cockpit HUD trên biểu đồ"
         >

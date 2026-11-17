@@ -12,6 +12,7 @@ import {
 import { CorrelationPanel } from "@/components/desk/correlation-panel";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   Popover,
   PopoverContent,
@@ -142,54 +143,46 @@ export function CorrelationPage({
           description={t.correlation.description}
           actions={
             <>
-              <div
-                className="flex rounded-lg border border-border bg-card p-0.5"
-                role="group"
-                aria-label={t.common.timeframe}
-              >
+              <ButtonGroup aria-label={t.common.timeframe}>
                 {TIMEFRAMES.map((tf) => {
                   const active = timeframe === tf;
                   return (
                     <Button
                       key={tf}
                       variant="ghost"
-                      size="sm"
+                      size="xs"
+                      aria-pressed={active}
                       onClick={() => setTimeframe(tf)}
-                      className={cn(
-                        "h-auto rounded-md px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase touch-manipulation",
-                        active
-                          ? "bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "text-muted-foreground hover:not-disabled:text-foreground/80",
-                      )}
+                      className="h-7 px-2.5 font-mono text-[11px] font-semibold uppercase touch-manipulation"
                     >
                       {tf}
                     </Button>
                   );
                 })}
-              </div>
+              </ButtonGroup>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={refetch}
-                disabled={loading || picked.length < 2}
-                className="h-8 border-border/60"
-              >
-                <RefreshCwIcon
-                  className={cn("size-3.5", loading && "animate-spin")}
-                  aria-hidden
-                />
-                <span className="hidden sm:inline">{t.common.refresh}</span>
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="h-8 bg-primary/15 text-primary hover:bg-primary/25"
-                render={<Link to="/chat" search={{ q: chatQ }} />}
-              >
-                <MessageSquareIcon className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">{t.common.chat}</span>
-              </Button>
+              <ButtonGroup aria-label={t.common.refresh}>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={refetch}
+                  disabled={loading || picked.length < 2}
+                >
+                  <RefreshCwIcon
+                    className={cn("size-3.5", loading && "animate-spin")}
+                    aria-hidden
+                  />
+                  <span className="hidden sm:inline">{t.common.refresh}</span>
+                </Button>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  render={<Link to="/chat" search={{ q: chatQ }} />}
+                >
+                  <MessageSquareIcon className="size-3.5" aria-hidden />
+                  <span className="hidden sm:inline">{t.common.chat}</span>
+                </Button>
+              </ButtonGroup>
             </>
           }
         />
@@ -204,10 +197,13 @@ export function CorrelationPage({
         {/* Single Control Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2 mb-2.5 shrink-0">
           {/* Left: Basket Presets */}
-          <div className="flex flex-wrap items-center gap-1 min-w-0">
-            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase shrink-0 mr-1">
-              {isVi ? "Rổ" : "Basket"}:
-            </span>
+          <ButtonGroup
+            aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
+            className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <ButtonGroup.Text size="xs" className="h-6 px-2 text-[11px] font-semibold uppercase tracking-wider">
+              {isVi ? "Rổ" : "Basket"}
+            </ButtonGroup.Text>
             {BASKET_PRESETS.map((preset) => {
               const validPreset = preset.symbols.filter((sym) =>
                 allSymbols.includes(sym),
@@ -218,49 +214,37 @@ export function CorrelationPage({
               return (
                 <Button
                   key={preset.id}
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isMatch}
                   onClick={() => setPicked(validPreset)}
-                  className={cn(
-                    "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold touch-manipulation",
-                    isMatch
-                      ? "border-primary/60 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                      : "border-border/60 bg-background text-muted-foreground hover:not-disabled:border-border hover:not-disabled:text-foreground",
-                  )}
+                  className="h-6 px-2 text-[11px] font-semibold touch-manipulation"
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
                 </Button>
               );
             })}
-          </div>
+          </ButtonGroup>
 
           {/* Right: Timeframe + Lookback + Search + Pair Picker Popover (4/6) */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <div
-              className="flex items-center rounded-lg border border-border bg-background p-0.5"
-              role="group"
-              aria-label={t.common.timeframe}
-            >
+            <ButtonGroup aria-label={t.common.timeframe}>
               {TIMEFRAMES.map((tf) => {
                 const active = timeframe === tf;
                 return (
                   <Button
                     key={tf}
                     variant="ghost"
-                    size="sm"
+                    size="xs"
+                    aria-pressed={active}
                     onClick={() => setTimeframe(tf)}
-                    className={cn(
-                      "h-auto rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase touch-manipulation",
-                      active
-                        ? "bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                        : "text-muted-foreground hover:not-disabled:text-foreground",
-                    )}
+                    className="h-6 px-1.5 font-mono text-[11px] font-semibold uppercase touch-manipulation"
                   >
                     {tf}
                   </Button>
                 );
               })}
-            </div>
+            </ButtonGroup>
 
             <select
               aria-label={t.correlation.lookbackLabel}
@@ -283,9 +267,9 @@ export function CorrelationPage({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                  className="h-7 gap-1.5 border-primary/50 bg-background px-2.5 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+                  className="gap-1.5 border-primary/50 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
                 >
                   <SlidersHorizontalIcon className="size-3" />
                   <span>{isVi ? "Chọn cặp" : "Pairs"} · {picked.length}/6</span>
@@ -301,10 +285,9 @@ export function CorrelationPage({
                   </span>
                 </div>
 
-                <div
-                  className="flex flex-wrap items-center gap-1"
-                  role="group"
+                <ButtonGroup
                   aria-label={t.correlation.assetClassLabel}
+                  className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {(
                     [
@@ -320,21 +303,17 @@ export function CorrelationPage({
                     return (
                       <Button
                         key={cat.id}
-                        variant="outline"
-                        size="sm"
+                        variant="ghost"
+                        size="xs"
+                        aria-pressed={active}
                         onClick={() => setAssetCategory(cat.id)}
-                        className={cn(
-                          "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                          active
-                            ? "border-primary/60 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                            : "border-border/60 bg-background text-muted-foreground hover:not-disabled:text-foreground",
-                        )}
+                        className="h-6 px-2 text-[11px] font-semibold"
                       >
                         {cat.label}
                       </Button>
                     );
                   })}
-                </div>
+                </ButtonGroup>
 
                 <div className="relative">
                   <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />

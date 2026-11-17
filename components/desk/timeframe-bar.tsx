@@ -1,19 +1,15 @@
 "use client";
 
 import { useState, useEffect, useMemo, memo } from "react";
-import { motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
   PinIcon,
-  PinOffIcon,
   ClockIcon,
-  SlidersHorizontalIcon,
-  CheckIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -248,7 +244,7 @@ function TimeframeBarImpl({
         closeDelay={180}
       >
         {/* Pinned pill row + Dropdown trigger */}
-        <div className="flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 shrink-0">
+        <ButtonGroup aria-label={isVi ? "Khung thời gian" : "Timeframes"} className="shrink-0">
           {/* Pinned and unpinned visible buttons sorted chronologically */}
           {visibleBarItems.map((tf) => {
             const isActive = curCanonicalTf === tf.id;
@@ -261,24 +257,16 @@ function TimeframeBarImpl({
               <Button
                 key={tf.id}
                 variant="ghost"
-                size="sm"
+                size="xs"
+                aria-pressed={isActive}
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  "h-auto min-h-11 min-w-11 px-2 rounded text-[10px] font-mono font-bold uppercase touch-manipulation pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:px-1.5 pointer-fine:py-0.5",
-                  isActive
-                    ? "text-primary-foreground font-black hover:not-disabled:bg-transparent hover:not-disabled:text-primary-foreground"
-                    : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
+                  "min-h-11 min-w-11 px-2 text-[10px] font-mono font-bold uppercase touch-manipulation pointer-fine:h-6 pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:px-1.5",
+                  isActive && "font-black"
                 )}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="timeframe-pill-active"
-                    className="absolute inset-0 bg-primary rounded shadow-xs -z-0"
-                    transition={SPRING_SNAPPY}
-                  />
-                )}
-                <span className="relative z-10">{tf.label}</span>
+                {tf.label}
               </Button>
             );
           })}
@@ -286,23 +274,21 @@ function TimeframeBarImpl({
           <HoverCardTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-xs"
+              data-active={open || undefined}
               onClick={() => setOpen((prev) => !prev)}
-              className={cn(
-                "size-11 rounded text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 ml-0.5 touch-manipulation pointer-fine:size-5",
-                open && "bg-muted text-foreground"
-              )}
+              className="size-11 touch-manipulation pointer-fine:size-6"
               title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
               aria-label="Timeframe menu"
             >
               {open ? (
-                <ChevronUpIcon className="size-3 text-foreground" />
+                <ChevronUpIcon className="size-3" />
               ) : (
-                <ChevronDownIcon className="size-3 text-muted-foreground" />
+                <ChevronDownIcon className="size-3" />
               )}
             </Button>
           </HoverCardTrigger>
-        </div>
+        </ButtonGroup>
 
         {/* Dropdown Menu HoverCard Content */}
         <HoverCardContent
@@ -318,13 +304,11 @@ function TimeframeBarImpl({
             </div>
             <Button
               variant={isEditing ? "default" : "outline"}
-              size="sm"
+              size="xs"
               onClick={() => setIsEditing((v) => !v)}
               className={cn(
-                "h-auto px-2 py-0.5 rounded text-[10px] font-medium",
-                isEditing
-                  ? "border border-primary font-bold"
-                  : "bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground border-border/40 hover:not-disabled:bg-muted/70"
+                "h-6 px-2 text-[10px]",
+                !isEditing && "text-muted-foreground"
               )}
             >
               {isEditing ? (isVi ? "Xong" : "Done") : (isVi ? "Sửa" : "Edit")}
@@ -339,7 +323,8 @@ function TimeframeBarImpl({
                 <div key={tf.id} className="relative group">
                   <Button
                     variant={isActive ? "default" : "outline"}
-                    size="sm"
+                    size="xs"
+                    fullWidth
                     onClick={() => {
                       if (!isEditing) {
                         onTimeframeChange(tf.id);
@@ -350,16 +335,13 @@ function TimeframeBarImpl({
                     }}
                     title={tf.title}
                     className={cn(
-                      "w-full h-auto min-h-11 py-1.5 px-2 rounded-lg text-xs font-mono font-bold uppercase touch-manipulation pointer-fine:min-h-0",
-                      isActive
-                        ? "border border-primary"
-                        : "bg-muted/20 hover:not-disabled:bg-muted/60 text-foreground border-border/40",
-                      isEditing && "hover:not-disabled:border-rose-400 hover:not-disabled:bg-rose-500/10"
+                      "min-h-11 px-2 font-mono font-bold uppercase touch-manipulation pointer-fine:min-h-0",
+                      isEditing && "hover:not-disabled:border-destructive hover:not-disabled:bg-destructive/10 hover:not-disabled:text-destructive"
                     )}
                   >
                     <span>{tf.label}</span>
                     {isEditing && (
-                      <span className="ml-1 text-rose-500 font-bold" title={isVi ? "Bỏ ghim" : "Unpin"}>
+                      <span className="ml-1 text-destructive font-bold" title={isVi ? "Bỏ ghim" : "Unpin"}>
                         ✕
                       </span>
                     )}
@@ -383,48 +365,47 @@ function TimeframeBarImpl({
                       const isActive = curCanonicalTf === tf.id;
                       const isPinned = pinned.includes(tf.id);
                       return (
-                        <div key={tf.id} className="relative group flex items-center">
+                        <div key={tf.id} className="relative group flex items-center gap-0.5">
                           <Button
                             variant={isActive ? "default" : "outline"}
-                            size="sm"
+                            size="xs"
+                            fullWidth
                             onClick={() => {
                               onTimeframeChange(tf.id);
                               setOpen(false);
                             }}
                             title={tf.title}
                             className={cn(
-                              "w-full h-auto justify-between min-h-11 py-1 px-2 rounded-lg text-xs font-mono font-semibold touch-manipulation pointer-fine:min-h-0",
-                              isActive
-                                ? "font-black border border-primary"
-                                : "bg-muted/20 hover:not-disabled:bg-muted/60 text-foreground border-border/40"
+                              "justify-start min-h-11 px-2 pr-7 font-mono font-semibold touch-manipulation pointer-fine:min-h-0",
+                              isActive && "font-black"
                             )}
                           >
                             <span>{tf.label}</span>
-                            {/* Pin / Unpin button */}
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              onClick={(e) => togglePin(tf.id, e)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  togglePin(tf.id);
-                                }
-                              }}
-                              title={isPinned ? (isVi ? "Bỏ ghim khỏi thanh trên" : "Unpin from bar") : (isVi ? "Ghim lên thanh trên" : "Pin to bar")}
-                              className={cn(
-                                "flex items-center justify-center size-8 rounded hover:bg-background/80 transition-opacity cursor-pointer pointer-fine:size-4",
-                                isPinned
-                                  ? "text-primary opacity-100"
-                                  : "text-muted-foreground/50 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:text-foreground"
-                              )}
-                            >
-                              <IconMorph
-                                active={isPinned}
-                                iconOn={<PinIcon className="size-2.5 fill-current" />}
-                                iconOff={<PinIcon className="size-2.5" />}
-                                className="size-4"
-                              />
-                            </span>
+                          </Button>
+                          {/* Pin / Unpin sibling button (avoids nested interactive elements) */}
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={(e) => togglePin(tf.id, e)}
+                            title={isPinned ? (isVi ? "Bỏ ghim khỏi thanh trên" : "Unpin from bar") : (isVi ? "Ghim lên thanh trên" : "Pin to bar")}
+                            aria-label={isPinned ? (isVi ? `Bỏ ghim ${tf.label}` : `Unpin ${tf.label}`) : (isVi ? `Ghim ${tf.label}` : `Pin ${tf.label}`)}
+                            className={cn(
+                              "absolute right-1 size-7 touch-manipulation pointer-fine:size-5",
+                              isPinned
+                                ? isActive
+                                  ? "text-primary-foreground opacity-100 hover:not-disabled:bg-primary-foreground/15 hover:not-disabled:text-primary-foreground"
+                                  : "text-primary opacity-100"
+                                : isActive
+                                  ? "text-primary-foreground/70 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:not-disabled:bg-primary-foreground/15 hover:not-disabled:text-primary-foreground"
+                                  : "text-muted-foreground/60 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                            )}
+                          >
+                            <IconMorph
+                              active={isPinned}
+                              iconOn={<PinIcon className="size-2.5 fill-current" />}
+                              iconOff={<PinIcon className="size-2.5" />}
+                              className="size-3"
+                            />
                           </Button>
                         </div>
                       );

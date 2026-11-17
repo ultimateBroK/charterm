@@ -47,7 +47,6 @@ export function EmptyState({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 text-xs font-medium"
           render={<Link to="/chat" search={search} />}
         >
           {t.empty.askInChat}

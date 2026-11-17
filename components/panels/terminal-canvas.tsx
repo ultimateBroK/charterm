@@ -841,8 +841,8 @@ export function TerminalCanvas({
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    size="sm"
-                    className="gap-1.5 py-0.5 px-2 h-11 pointer-fine:h-7 border-border/50 bg-muted/30 text-xs font-mono hover:not-disabled:bg-muted/60 hover:not-disabled:border-primary/40 shrink-0 touch-manipulation"
+                    size="xs"
+                    className="gap-1.5 h-11 pointer-fine:h-7 font-mono touch-manipulation"
                     title="Đổi cặp giao dịch"
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -978,7 +978,7 @@ export function TerminalCanvas({
                   <Button
                     variant="outline"
                     size="icon"
-                    className="sm:hidden size-11 border-border/60 bg-muted/40 text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-primary shrink-0 touch-manipulation"
+                    className="sm:hidden size-11 touch-manipulation"
                     aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
                     title={isVi ? "Mẫu, đếm nến, tua nến" : "Template, countdown, replay"}
                   >
@@ -1006,15 +1006,15 @@ export function TerminalCanvas({
                   <Button
                     variant="outline"
                     size="lg"
+                    fullWidth
                     onClick={() => {
                       if (barReplay.isReplayActive) barReplay.stopReplay();
                       else barReplay.startReplay();
                     }}
                     className={cn(
-                      "h-11 w-full justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
-                      barReplay.isReplayActive
-                        ? "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
-                        : "border-border/60 bg-muted/40 text-foreground"
+                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
+                      barReplay.isReplayActive &&
+                        "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
                     )}
                   >
                     <HistoryIcon className="size-3.5" />
@@ -1025,12 +1025,12 @@ export function TerminalCanvas({
 
               <Button
                 variant="outline"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={() => {
                   setChartSettingsTab("feed");
                   setChartSettingsOpen(true);
                 }}
-                className="relative size-11 pointer-fine:size-7 border-border/60 bg-muted/40 text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:border-primary/40 hover:not-disabled:text-primary shrink-0 active:scale-95 touch-manipulation"
+                className="relative size-11 pointer-fine:size-7 touch-manipulation"
                 title={
                   isVi
                     ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
@@ -1051,16 +1051,15 @@ export function TerminalCanvas({
               {/* Vela Bar Replay Button */}
               <Button
                 variant="outline"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={() => {
                   if (barReplay.isReplayActive) barReplay.stopReplay();
                   else barReplay.startReplay();
                 }}
                 className={cn(
-                  "relative hidden sm:inline-flex size-11 pointer-fine:size-7 shrink-0 active:scale-95 touch-manipulation",
-                  barReplay.isReplayActive
-                    ? "border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-xs hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
-                    : "border-border/60 bg-muted/40 text-foreground hover:not-disabled:bg-muted/70 hover:not-disabled:text-amber-400"
+                  "relative hidden sm:inline-flex size-11 pointer-fine:size-7 touch-manipulation",
+                  barReplay.isReplayActive &&
+                    "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
                 )}
                 title="Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias (Backtest SMC & Tape Reading)"
                 aria-label="Bar Replay Mode"
@@ -1072,13 +1071,13 @@ export function TerminalCanvas({
               {/* Maximize / Restore Chart Button with Spring Motion */}
               <Button
                 variant="outline"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={toggleMaximizeChart}
                 className={cn(
-                  "size-11 pointer-fine:size-7 duration-150 shrink-0 active:scale-95 touch-manipulation",
+                  "size-11 pointer-fine:size-7 touch-manipulation",
                   isChartMaximized
-                    ? "border-primary/40 text-primary bg-primary/10 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary shadow-xs"
-                    : "border-border/60 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60"
+                    ? "border-primary/40 text-primary bg-primary/10 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "text-muted-foreground"
                 )}
                 title={isChartMaximized ? (isVi ? "Phục hồi bảng dưới (Ctrl+M)" : "Restore dock (Ctrl+M)") : (isVi ? "Tối đa hóa biểu đồ (Ctrl+M)" : "Maximize chart (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
@@ -1136,7 +1135,7 @@ export function TerminalCanvas({
                     variant="outline"
                     size="icon"
                     aria-label={isVi ? "Tất cả khung thời gian" : "All timeframes"}
-                    className="size-10 shrink-0 border-border/50 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
+                    className="size-10 text-muted-foreground touch-manipulation"
                   >
                     <ChevronDownIcon className="size-4" />
                   </Button>
@@ -1152,10 +1151,7 @@ export function TerminalCanvas({
                           size="sm"
                           onClick={() => handleTimeframeChange(tf.id)}
                           aria-pressed={active}
-                          className={cn(
-                            "h-10 font-mono text-xs font-bold touch-manipulation",
-                            !active && "border-border/50 bg-muted/30 text-foreground hover:not-disabled:bg-muted/60"
-                          )}
+                          className="h-10 font-mono text-xs font-bold touch-manipulation"
                         >
                           {tf.label}
                         </Button>
@@ -1229,9 +1225,9 @@ export function TerminalCanvas({
                       </span>
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon-xs"
                         onClick={handleOpenPositionsTab}
-                        className="ml-0.5 size-auto min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 p-1.5 -m-1 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
+                        className="ml-0.5 size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
                         title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                       >
                         <ExternalLinkIcon className="size-3" />
@@ -1267,9 +1263,9 @@ export function TerminalCanvas({
                         </span>
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon-xs"
                           onClick={() => setIsPositionHudExpanded((v) => !v)}
-                          className="size-auto min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 p-1 pointer-fine:p-0.5 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
+                          className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
                           title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
                         >
                           <ChevronDownIcon
@@ -1281,9 +1277,9 @@ export function TerminalCanvas({
                         </Button>
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon-xs"
                           onClick={handleOpenPositionsTab}
-                          className="size-auto min-h-9 min-w-9 pointer-fine:min-h-0 pointer-fine:min-w-0 p-1 pointer-fine:p-0.5 rounded text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground touch-manipulation"
+                          className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
                           title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                         >
                           <ExternalLinkIcon className="size-3" />
@@ -1573,9 +1569,9 @@ export function TerminalCanvas({
                 {dockSearchTerm && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon-xs"
                     onClick={() => setDockSearchTerm("")}
-                    className="absolute right-1.5 size-auto p-0.5 text-muted-foreground hover:not-disabled:text-foreground"
+                    className="absolute right-0.5 size-6 text-muted-foreground"
                     title={locale === "vi" ? "Xóa tìm kiếm" : "Clear search"}
                   >
                     <XIcon className="size-2.5" />
@@ -1586,9 +1582,9 @@ export function TerminalCanvas({
               {/* Collapse / Expand Toggle */}
               <Button
                 variant="outline"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={toggleMaximizeChart}
-                className="size-11 pointer-fine:size-7 border-border/50 bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground hover:not-disabled:text-foreground active:scale-95 touch-manipulation"
+                className="size-11 pointer-fine:size-7 text-muted-foreground touch-manipulation"
                 title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >

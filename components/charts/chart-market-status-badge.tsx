@@ -77,9 +77,9 @@ export function ChartMarketStatusBadge({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           className={cn(
-            "gap-1.5 px-2.5 py-0.5 h-11 pointer-fine:h-7 text-[11px] font-mono font-bold touch-manipulation",
+            "gap-1.5 h-11 pointer-fine:h-7 text-[11px] font-mono font-bold touch-manipulation",
             status.status === "open"
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
               : status.status === "weekend_closed"
@@ -88,7 +88,7 @@ export function ChartMarketStatusBadge({
                   ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.25)]"
                   : status.status === "holiday_closed"
                     ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:not-disabled:bg-purple-500/25 hover:not-disabled:text-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.25)]"
-                    : "border-border/60 bg-muted/40 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-muted-foreground",
+                    : "text-muted-foreground",
             className,
           )}
           title={

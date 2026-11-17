@@ -620,13 +620,14 @@ export function TradeChartReviewDialog({
                           className="h-6 px-2 text-[10.5px] bg-background border border-border/50 rounded flex-1 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/60 font-mono"
                         />
                         <Button
-                          size="sm"
+                          size="icon-xs"
                           variant="outline"
                           onClick={addCustomTag}
                           disabled={!customTagInput.trim()}
-                          className="h-6 px-2 text-[11px] border-border/50 hover:bg-muted text-foreground cursor-pointer shrink-0"
+                          className="h-6 w-6"
+                          aria-label={isVi ? "Thêm tag" : "Add tag"}
                         >
-                          <PlusIcon className="w-3 h-3" />
+                          <PlusIcon className="size-3" />
                         </Button>
                       </div>
                     </div>

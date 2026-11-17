@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -182,96 +183,88 @@ export function MarketScheduleChart({
           </div>
 
           {/* Timezone Switcher */}
-          <div className="flex items-center gap-0.5 rounded-lg border border-border/40 bg-muted/20 p-0.5 shrink-0">
+          <ButtonGroup aria-label={isVi ? "Múi giờ" : "Timezone"} className="shrink-0">
             <Button
-              variant={timezoneMode === "utc7" ? "default" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={timezoneMode === "utc7"}
               onClick={() => setTimezoneMode("utc7")}
-              className={cn(
-                "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                timezoneMode !== "utc7" && "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-6 px-2 text-[11px] font-semibold"
             >
               {t.marketSchedule.tzUtc7}
             </Button>
             <Button
-              variant={timezoneMode === "utc" ? "default" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={timezoneMode === "utc"}
               onClick={() => setTimezoneMode("utc")}
-              className={cn(
-                "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                timezoneMode !== "utc" && "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-6 px-2 text-[11px] font-semibold"
             >
               {t.marketSchedule.tzUtc}
             </Button>
             <Button
-              variant={timezoneMode === "exchange" ? "default" : "ghost"}
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={timezoneMode === "exchange"}
               onClick={() => setTimezoneMode("exchange")}
-              className={cn(
-                "h-auto rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                timezoneMode !== "exchange" && "text-muted-foreground hover:not-disabled:text-foreground"
-              )}
+              className="h-6 px-2 text-[11px] font-semibold"
               title={`Múi giờ sàn: ${profile.timezone}`}
             >
               {t.marketSchedule.tzExchange}
             </Button>
-          </div>
+          </ButtonGroup>
         </div>
 
         {/* Category Pills & Popular Symbols */}
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5">
           {/* Categories */}
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0 sm:flex-wrap">
+          <ButtonGroup
+            aria-label={isVi ? "Nhóm tài sản" : "Asset categories"}
+            className="max-w-full overflow-x-auto scrollbar-none"
+          >
             {CATEGORY_LIST.map((cat) => {
               const Icon = cat.icon;
               const isActive = activeCategory === cat.id;
               return (
                 <Button
                   key={cat.id}
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isActive}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={cn(
-                    "h-auto gap-1 rounded-md px-2 py-1 sm:py-0.5 text-[10.5px] font-medium whitespace-nowrap shrink-0 touch-manipulation",
-                    isActive
-                      ? "border-primary/40 bg-primary/15 text-primary font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                      : "border-border/50 bg-muted/20 text-muted-foreground hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
-                  )}
+                  className="h-7 sm:h-6 gap-1 px-2 text-[10.5px] font-medium whitespace-nowrap shrink-0 touch-manipulation"
                 >
                   <Icon className="size-3 shrink-0" />
                   {isVi ? cat.labelVi : cat.labelEn}
                 </Button>
               );
             })}
-          </div>
+          </ButtonGroup>
 
           {/* Quick Symbol Chips */}
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0 sm:flex-wrap">
-            <span className="text-[10.5px] font-medium text-muted-foreground mr-0.5 hidden sm:inline shrink-0">
-              {t.marketSchedule.selectSymbol}:
-            </span>
+          <ButtonGroup
+            aria-label={t.marketSchedule.selectSymbol}
+            className="max-w-full overflow-x-auto scrollbar-none"
+          >
+            <ButtonGroup.Text size="xs" className="hidden sm:flex h-6 px-2 text-[10.5px]">
+              {t.marketSchedule.selectSymbol}
+            </ButtonGroup.Text>
             {filteredSymbols.slice(0, 8).map((s) => {
               const isSelected = s === symbol;
               return (
                 <Button
                   key={s}
-                  variant={isSelected ? "default" : "outline"}
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isSelected}
                   onClick={() => handleSelectSymbol(s)}
-                  className={cn(
-                    "h-auto rounded px-2 py-1 sm:px-1.5 sm:py-0.5 font-mono text-[11px] font-bold whitespace-nowrap shrink-0 touch-manipulation",
-                    isSelected
-                      ? "border border-primary"
-                      : "border-border/50 bg-muted/20 text-muted-foreground hover:not-disabled:border-border hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
-                  )}
+                  className="h-7 sm:h-6 px-2 sm:px-1.5 font-mono text-[11px] font-bold whitespace-nowrap shrink-0 touch-manipulation"
                 >
                   {s}
                 </Button>
               );
             })}
-          </div>
+          </ButtonGroup>
         </div>
       </div>
 

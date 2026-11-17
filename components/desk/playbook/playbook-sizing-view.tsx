@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { buildDcaHazardTable, type PlaybookTelemetryReport } from "@/lib/playbook";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { cn } from "@/lib/utils";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { formatPlaybookPrice } from "./format";
@@ -40,24 +41,23 @@ export function PlaybookSizingView({
         <p className="text-xs text-muted-foreground">
           {isVi ? "Mục 8.1. Tiền suy ra từ stop, không ngược lại." : "Section 8.1. Money follows the stop, not the other way around."}
         </p>
-        <div className="mt-2 flex flex-wrap gap-1">
+        <ButtonGroup
+          aria-label={isVi ? "Bốn cách đặt stop" : "Four stop placements"}
+          className="mt-2 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {sizing.stopPlacementOptions.map((option) => (
             <Button
               key={option.id}
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
+              aria-pressed={stopId === option.id}
               onClick={() => setStopId(option.id)}
-              className={cn(
-                "h-auto px-2 py-1 text-[11px] font-normal",
-                stopId === option.id
-                  ? "border-primary bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "border-border text-muted-foreground hover:not-disabled:text-foreground",
-              )}
+              className="h-7 px-2 text-[11px] font-medium"
             >
               {isVi ? option.nameVi : option.nameEn}
             </Button>
           ))}
-        </div>
+        </ButtonGroup>
         {selected ? (
           <dl className="mt-3 grid gap-2 sm:grid-cols-4">
             <Stat
