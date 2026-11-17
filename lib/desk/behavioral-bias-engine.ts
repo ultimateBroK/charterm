@@ -48,6 +48,8 @@ export type ShadowTradeComparison = {
   reasonEn: string;
   isHypothetical?: boolean;
   isReplayVerified?: boolean;
+  cooldownMinutes?: number;
+  triggerTicket?: number;
 };
 export type CoachRecommendation = {
   id: string;
@@ -173,6 +175,7 @@ export function analyzeBehavioralBiases(
   let revengeIncidentCount = 0;
   let lotEscalationCount = 0;
   const revengeTickets = new Set<number>();
+  const revengeMeta = new Map<number, { cooldownMinutes: number; triggerTicket: number }>();
 
   for (let i = 0; i < sortedTrades.length; i++) {
     const current = sortedTrades[i];
@@ -206,6 +209,10 @@ export function analyzeBehavioralBiases(
       const diffMinutes = (currOpenMs - mostRecentLossCloseMs) / 60000;
       if (diffMinutes <= 15) {
         timeRevenge = true;
+        revengeMeta.set(current.ticket, {
+          cooldownMinutes: Math.max(0, Math.round(diffMinutes)),
+          triggerTicket: mostRecentLossTrade.ticket,
+        });
         if (current.volume >= Number((mostRecentLossTrade.volume * 1.25).toFixed(2))) {
           lotScaled = true;
           lotEscalationCount++;
@@ -268,9 +275,8 @@ export function analyzeBehavioralBiases(
   const anchoringScore = Math.min(100, Math.round(anchoringRate * 160));
   const anchoringSeverity: BiasSeverity = anchoringScore > 50 ? "severe" : anchoringScore > 20 ? "moderate" : "low";
 
-  // Overall Discipline Score (100 is best)
+  // Base behavioral penalty (EarlyExit rate penalty applied after comparisons loop)
   const penalty = (dispositionScore * 0.3) + (revengeScore * 0.3) + (fomoScore * 0.2) + (anchoringScore * 0.2);
-  const overallDisciplineScore = Math.max(0, Math.min(100, Math.round(100 - penalty)));
 
   // 5. Shadow Account Simulation & Trade Comparisons
   const comparisons: ShadowTradeComparison[] = [];
@@ -283,6 +289,7 @@ export function analyzeBehavioralBiases(
     const dur = getTradeDurationMinutes(t);
     const journal = journalEntries[t.ticket];
     const isRevenge = revengeTickets.has(t.ticket);
+    const revInfo = revengeMeta.get(t.ticket);
     const isFomo = fomoTickets.has(t.ticket);
     const isAnchored = anchoringTickets.has(t.ticket);
     const isEarlyExit = journal?.emotion === "EarlyExit" || (actualPnl > 0 && t.tp && t.tp > 0 && isSignificantlyBeforeTp(t));
@@ -306,12 +313,18 @@ export function analyzeBehavioralBiases(
       shadowDurationMin = 0;
       isHypothetical = !cf;
       isReplayVerified = !!cf;
+      const cooldownContextVi = revInfo
+        ? ` (mở sau lệnh lỗ #${revInfo.triggerTicket} đúng ${revInfo.cooldownMinutes}m < 15m)`
+        : " (ngưng giao dịch 15 phút sau lệnh dính SL)";
+      const cooldownContextEn = revInfo
+        ? ` (opened ${revInfo.cooldownMinutes}m after loss #${revInfo.triggerTicket}, < 15m cooldown)`
+        : " via strict 15-minute cooldown";
       reasonVi = actualPnl < 0
-        ? `Tránh được khoản lỗ ${formatMoney(Math.abs(actualPnl))} theo nguyên tắc kỷ luật (ngưng giao dịch 15 phút sau lệnh dính SL).`
-        : "Quy tắc kỷ luật yêu cầu ngưng giao dịch 15 phút sau lệnh thua để tránh thói quen đánh bạc.";
+        ? `Tránh được khoản lỗ ${formatMoney(Math.abs(actualPnl))}${cooldownContextVi}.`
+        : `Quy tắc kỷ luật yêu cầu bỏ lệnh vào vội${cooldownContextVi}.`;
       reasonEn = actualPnl < 0
-        ? `Disciplined avoidance: Saved loss of ${formatMoney(Math.abs(actualPnl))} via strict 15-minute cooldown.`
-        : "Disciplined trading skips emotional re-entries following a loss.";
+        ? `Disciplined avoidance: Saved loss of ${formatMoney(Math.abs(actualPnl))}${cooldownContextEn}.`
+        : `Disciplined trading skips emotional re-entries${cooldownContextEn}.`;
     } else if (isFomo) {
       ruleViolated = "FOMO";
       totalViolations++;
@@ -354,10 +367,10 @@ export function analyzeBehavioralBiases(
       // Conservative 1.05x buffer instead of naive fantasy 1.5x - 2.0x
       const estimatedFullPnl = calculateTargetPnl(t, actualPnl);
       shadowPnl = Number(Math.max(actualPnl, estimatedFullPnl).toFixed(2));
-      shadowDurationMin = Math.round(dur * 1.05);
+      shadowDurationMin = dur;
       const diff = shadowPnl - actualPnl;
-      reasonVi = `Chốt non sớm (Ước tính kỷ luật lý thuyết: +1.05x). Cần nạp nến M5/M15 để kiểm chứng xem giá có chạm TP thật hay không (+${formatMoney(diff)}).`;
-      reasonEn = `Early exit (Theoretical heuristic estimate: +1.05x). Load M5/M15 replay candles to verify if price genuinely hit TP (+${formatMoney(diff)}).`;
+      reasonVi = `Chốt non trước TP (ước tính +1.05x = +${formatMoney(diff)}). Bấm "Kiểm chứng nến" hoặc xem chi tiết để xác thực theo giá thực tế.`;
+      reasonEn = `Early exit before TP (heuristic +1.05x = +${formatMoney(diff)}). Run candle verification or inspect trade to confirm actual TP hit.`;
     } else if (isAnchored && actualPnl < 0) {
       ruleViolated = "Anchoring";
       totalViolations++;
@@ -401,6 +414,12 @@ export function analyzeBehavioralBiases(
       reasonEn,
       isHypothetical,
       isReplayVerified,
+      ...(revInfo
+        ? {
+            cooldownMinutes: revInfo.cooldownMinutes,
+            triggerTicket: revInfo.triggerTicket,
+          }
+        : {}),
     });
   }
 
@@ -408,6 +427,10 @@ export function analyzeBehavioralBiases(
   const disciplineRate = sortedTrades.length > 0
     ? Math.round(((sortedTrades.length - totalViolations) / sortedTrades.length) * 100)
     : 100;
+  const earlyExitViolationCount = comparisons.filter((c) => c.ruleViolated === "EarlyExit").length;
+  const earlyExitRate = sortedTrades.length > 0 ? earlyExitViolationCount / sortedTrades.length : 0;
+  const earlyExitPenalty = Math.min(25, Math.round(earlyExitRate * 65));
+  const overallDisciplineScore = Math.max(0, Math.min(100, Math.round(100 - penalty - earlyExitPenalty)));
 
   // Generate actionable AI behavioral coach recommendations
   const recommendations = generateCoachRecommendations({

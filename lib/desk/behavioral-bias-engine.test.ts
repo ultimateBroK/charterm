@@ -476,5 +476,61 @@ describe("behavioral-bias-engine", () => {
       expect(compCf.deltaPnl).toBe(679.5); // 875.0 - 195.5
       expect(compCf.ruleViolated).toBe("EarlyExit");
     });
+
+    it("records Revenge cooldownMinutes/triggerTicket, avoids fake 1.05x duration, and penalizes EarlyExit in overallDisciplineScore", () => {
+      const trades: Mt5HistoryTrade[] = [
+        {
+          ticket: 9001,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2650,
+          closePrice: 2640,
+          sl: 2640,
+          tp: 2670,
+          profit: -100,
+          openTime: "2026-10-15T10:00:00.000Z",
+          closeTime: "2026-10-15T10:20:00.000Z",
+        },
+        {
+          ticket: 9002,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2641,
+          closePrice: 2648,
+          profit: 70,
+          openTime: "2026-10-15T10:23:00.000Z", // 3 mins after 9001 closed
+          closeTime: "2026-10-15T12:23:00.000Z", // 120m hold
+        },
+        {
+          ticket: 9003,
+          symbol: "EURUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 1.08,
+          closePrice: 1.082,
+          tp: 1.09,
+          profit: 20,
+          openTime: "2026-10-15T13:00:00.000Z",
+          closeTime: "2026-10-15T14:00:00.000Z", // 60m hold, closed at 20% of TP
+        },
+      ];
+
+      const report = analyzeBehavioralBiases(trades, {});
+      const revComp = report.comparisons.find((c) => c.ticket === 9002)!;
+      expect(revComp.ruleViolated).toBe("Revenge");
+      expect(revComp.cooldownMinutes).toBe(3);
+      expect(revComp.triggerTicket).toBe(9001);
+      expect(revComp.reasonEn).toContain("3m after loss #9001");
+
+      const earlyComp = report.comparisons.find((c) => c.ticket === 9003)!;
+      expect(earlyComp.ruleViolated).toBe("EarlyExit");
+      expect(earlyComp.actualDurationMin).toBe(60);
+      expect(earlyComp.shadowDurationMin).toBe(60);
+
+      // Score should reflect both Revenge and EarlyExit (not stay ~90+)
+      expect(report.biasMetrics.overallDisciplineScore).toBeLessThan(80);
+    });
   });
 });

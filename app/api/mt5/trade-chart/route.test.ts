@@ -59,6 +59,7 @@ describe("GET /api/mt5/trade-chart historical candlestick pipeline", () => {
     const json = await res.json();
     assert.equal(json.success, true);
     assert.equal(json.barSource, "synthetic");
+    assert.equal(json.counterfactual, null, "Synthetic bars must not emit a replay-verified counterfactual");
     assert.ok(json.svg.includes("Tái hiện Lịch sử Lệnh"), "SVG should indicate synthetic reconstruction for unknown symbol");
     assert.ok(json.svg.includes("ENTRY 100.5"));
     assert.ok(json.svg.includes("105.2"));

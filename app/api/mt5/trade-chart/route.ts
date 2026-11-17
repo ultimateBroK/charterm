@@ -148,6 +148,8 @@ export async function GET(req: Request) {
     let tp = getVal("tp") ? Number(getVal("tp")) : 0;
     let volume = getVal("volume") ? Number(getVal("volume")) : 0.1;
     let profit = getVal("profit") ? Number(getVal("profit")) : undefined;
+    let swap = getVal("swap") ? Number(getVal("swap")) : 0;
+    let commission = getVal("commission") ? Number(getVal("commission")) : 0;
     let openTime = getVal("openTime");
     let closeTime = getVal("closeTime");
     const format = (getVal("format") || "json").toLowerCase();
@@ -167,6 +169,8 @@ export async function GET(req: Request) {
         tp = matchedHistory.tp ?? 0;
         volume = matchedHistory.volume;
         profit = matchedHistory.profit;
+        swap = matchedHistory.swap ?? 0;
+        commission = matchedHistory.commission ?? 0;
         openTime = matchedHistory.openTime || openTime;
         closeTime = matchedHistory.closeTime || closeTime;
       } else {
@@ -180,6 +184,8 @@ export async function GET(req: Request) {
           tp = matchedPos.tp;
           volume = matchedPos.volume;
           profit = matchedPos.profit;
+          swap = matchedPos.swap ?? 0;
+          commission = matchedPos.commission ?? 0;
           openTime = matchedPos.openTime || openTime;
           closeTime = undefined; // still open
         }
@@ -350,26 +356,29 @@ export async function GET(req: Request) {
     const resolvedOpenTimeUtc = new Date(openTs).toISOString();
     const resolvedCloseTimeUtc = closeTs ? new Date(closeTs).toISOString() : undefined;
 
-    // Evaluate real-market counterfactual: did price hit SL or TP first after exit?
-    const counterfactual = evaluateMarketCounterfactual(
-      {
-        ticket: ticket || 0,
-        symbol,
-        type,
-        volume,
-        openPrice,
-        closePrice: effectiveClosePrice,
-        sl,
-        tp,
-        profit: profit ?? 0,
-        swap: 0,
-        commission: 0,
-        openTime: resolvedOpenTimeUtc,
-        closeTime: resolvedCloseTimeUtc || resolvedOpenTimeUtc,
-      },
-      bars,
-      closeTs || undefined
-    );
+    // Evaluate real-market counterfactual ONLY on real Gate/MT bars (never on synthetic random walks)
+    const counterfactual =
+      barSourceType !== "synthetic"
+        ? evaluateMarketCounterfactual(
+            {
+              ticket: ticket || 0,
+              symbol,
+              type,
+              volume,
+              openPrice,
+              closePrice: effectiveClosePrice,
+              sl,
+              tp,
+              profit: profit ?? 0,
+              swap,
+              commission,
+              openTime: resolvedOpenTimeUtc,
+              closeTime: resolvedCloseTimeUtc || resolvedOpenTimeUtc,
+            },
+            bars,
+            closeTs || undefined
+          )
+        : null;
 
     return Response.json({
       success: true,

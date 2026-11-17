@@ -1049,4 +1049,38 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
     const match = findMatchingCandle(futureAfterM15, m15Candles, 2916, 0, "XAUUSD");
     expect(match?.isAfterChart).toBe(true);
   });
+
+  it("appends optional strategyTags to detailed segment and marker labels", () => {
+    const baseTime = 1710000000;
+    const mockCandles: TradingCandle[] = [
+      { time: baseTime, open: 2900, high: 2920, low: 2895, close: 2910 },
+      { time: baseTime + 60, open: 2910, high: 2925, low: 2905, close: 2918 },
+    ];
+    const history: Mt5HistoryTrade[] = [
+      {
+        ticket: 901,
+        symbol: "XAUUSD",
+        type: "SELL",
+        volume: 0.04,
+        openPrice: 2915,
+        closePrice: 2900,
+        openTime: baseTime,
+        closeTime: baseTime + 60,
+        profit: 60,
+      },
+    ];
+
+    const res = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { density: "detailed" },
+      strategyTags: { 901: { shortTag: "Sweep" } },
+    });
+
+    const seg = res.segments.find((s) => s.id === "hist-seg-901");
+    expect(seg?.label).toContain("[Sweep]");
+    const entryMarker = res.markers.find((m) => m.time === baseTime && m.shape === "arrowDown");
+    expect(entryMarker?.text).toContain("[Sweep]");
+  });
 });

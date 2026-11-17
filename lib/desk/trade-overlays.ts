@@ -63,6 +63,8 @@ export type BuildTradeOverlaysParams = {
   isVi?: boolean;
   isDark?: boolean;
   brokerOffsetHours?: number;
+  /** Optional per-ticket strategy classification tags overlaid in detailed mode */
+  strategyTags?: Record<number, { shortTag: string; label?: string }>;
 };
 
 function getStorage(): Storage | null {
@@ -587,6 +589,7 @@ export function buildTradeOverlays(
     decimals = 2,
     isVi = true,
     isDark = true,
+    strategyTags,
   } = params;
 
   const config: TradeOverlayConfig = {
@@ -820,6 +823,9 @@ export function buildTradeOverlays(
       if (entryMatch && !entryMatch.isBeforeChart && exitCandleTime < entryMatch.candle.time) {
         continue;
       }
+      const tagInfo = strategyTags?.[h.ticket];
+      const tagSuffix = tagInfo?.shortTag ? ` [${tagInfo.shortTag}]` : "";
+
       // 2.1 Entry Marker (if within chart boundaries)
       if (entryMatch && !entryMatch.isBeforeChart) {
         markers.push({
@@ -827,7 +833,7 @@ export function buildTradeOverlays(
           position: isBuy ? "belowBar" : "aboveBar",
           color: isBuy ? histBuyMarkerColor : histSellMarkerColor,
           shape: isBuy ? "arrowUp" : "arrowDown",
-          text: config.density === "detailed" ? `${h.type} ${h.volume}L` : undefined,
+          text: config.density === "detailed" ? `${h.type} ${h.volume}L${tagSuffix}` : undefined,
           price: h.openPrice,
         });
       }
@@ -855,7 +861,7 @@ export function buildTradeOverlays(
         let segmentLabel: string | undefined = undefined;
         if (config.showHistoryPnlLabel) {
           if (config.density === "detailed") {
-            segmentLabel = `${h.type} #${h.ticket} ${pnlText}`;
+            segmentLabel = `${h.type} #${h.ticket}${tagSuffix} ${pnlText}`;
           } else if (config.density === "sleek") {
             segmentLabel = pnlText;
           } else {
