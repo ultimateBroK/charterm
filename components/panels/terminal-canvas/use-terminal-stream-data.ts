@@ -314,6 +314,9 @@ export function useTerminalStreamData({
 
     const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
     const lastHistoricalTime = toUnixSeconds(lastHistoricalBar.time);
+    const canonTf = normalizeTimeframe(timeframe);
+    const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+    const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
     const buffer = liveStreamBufferRef.current;
 
@@ -368,12 +371,26 @@ export function useTerminalStreamData({
             ...(isClosed ? { isClosed: true } : {}),
           });
         } else {
+          // Anchor new forming bar's open to the previous bar's close when consecutive (within 1.5 steps)
+          let prevClose: number | null = null;
+          let latestPriorTime = lastHistoricalTime;
+          let latestPriorClose = sameBarOverlay ? sameBarOverlay.close : lastHistoricalBar.close;
+          for (const [t, b] of buffer.entries()) {
+            if (t < liveTime && t > latestPriorTime) {
+              latestPriorTime = t;
+              latestPriorClose = b.close;
+            }
+          }
+          if (liveTime - latestPriorTime <= stepSec * 1.5 && latestPriorClose > 0) {
+            prevClose = latestPriorClose;
+          }
+          const initialOpen = prevClose ?? clean.open;
           buffer.set(liveTime, {
             symbol,
             time: liveTime,
-            open: clean.open,
-            high: clean.high,
-            low: clean.low,
+            open: initialOpen,
+            high: Math.max(initialOpen, clean.high, clean.close),
+            low: Math.min(initialOpen, clean.low, clean.close),
             close: clean.close,
             volume: candle.volume,
             ...(isClosed ? { isClosed: true } : {}),

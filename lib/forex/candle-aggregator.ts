@@ -388,13 +388,17 @@ export function aggregateM1Bar(
       isClosed: true,
     };
 
+    const tfSec = TIMEFRAME_SECONDS[canonTf] ?? 60;
+    const isConsecutive = bucketSec - currentCandle.time <= tfSec * 1.5;
+    const openPrice = isConsecutive && currentCandle.close > 0 ? currentCandle.close : clean.open;
+
     const newCandle: LiveCandle = {
       symbol,
       timeframe: canonTf,
       time: bucketSec,
-      open: clean.open,
-      high: clean.high,
-      low: clean.low,
+      open: openPrice,
+      high: Math.max(openPrice, clean.high),
+      low: Math.min(openPrice, clean.low),
       close: clean.close,
       volume: barVol,
       isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,

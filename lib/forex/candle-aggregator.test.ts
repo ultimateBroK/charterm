@@ -630,5 +630,45 @@ describe("candle-aggregator", () => {
       expect(bad.current.close).toBe(3864);
       expect(bad.current.time).toBe(tsSec);
     });
+
+    it("aggregateM1Bar anchors new consecutive higher-timeframe bar open to prior bar close (preventing flat doji detachment)", () => {
+      const startSec = Math.floor(Date.UTC(2026, 10, 17, 15, 0, 0) / 1000);
+      // 15:00 M5 candle closes at 3857.93
+      const m5Prev = aggregateM1Bar(
+        null,
+        "XAUUSD",
+        {
+          time: startSec + 240,
+          open: 3859.55,
+          high: 3863.38,
+          low: 3856.43,
+          close: 3857.93,
+          source: "gate-tradfi-ws",
+        },
+        "m5",
+      ).current;
+
+      // First M1 update for 15:05 bucket arrives with o=h=l=c=3858.18
+      const m5Next = aggregateM1Bar(
+        m5Prev,
+        "XAUUSD",
+        {
+          time: startSec + 300,
+          open: 3858.18,
+          high: 3858.18,
+          low: 3858.18,
+          close: 3858.18,
+          source: "gate-tradfi-ws",
+        },
+        "m5",
+      );
+
+      expect(m5Next.closed?.close).toBe(3857.93);
+      // New M5 bar open must anchor to prior close (3857.93), NOT 3858.18!
+      expect(m5Next.current.open).toBe(3857.93);
+      expect(m5Next.current.low).toBe(3857.93);
+      expect(m5Next.current.high).toBe(3858.18);
+      expect(m5Next.current.close).toBe(3858.18);
+    });
   });
 });
