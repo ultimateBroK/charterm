@@ -1,60 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { useLocation, useLinkProps } from "@tanstack/react-router";
-import { motion } from "motion/react";
-import { useMotionSafe } from "@/lib/motion";
+import { useMemo } from "react";
+import { useLocation } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
   Settings2Icon,
   ShieldCheckIcon,
 } from "lucide-react";
-import { SHELL_HUBS } from "@/lib/shell/nav";
+import {
+  HUB_SUBTABS,
+  SHELL_HUBS,
+  isSubtabActive,
+  type SubtabItem,
+} from "@/lib/shell/nav";
 import { useI18n } from "@/lib/i18n";
 import { getBrand } from "@/lib/brand";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SettingsSheet } from "@/components/layout/settings-sheet";
+import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
+import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { NumberFlow } from "@/components/ui/number-flow";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
-export type SubtabItem = {
-  id: string;
-  href: string;
-  labelVi: string;
-  labelEn: string;
-  shortLabelVi?: string;
-  shortLabelEn?: string;
-};
+import { NavAnchor } from "./nav-anchor";
 
-export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
-  "/": [
-    { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
-  ],
-  "/model-lab": [
-    { id: "funnel", href: "/model-lab", labelVi: "8 Bước Thực Chiến", labelEn: "8-Step PA Funnel", shortLabelVi: "8 Bước", shortLabelEn: "Funnel" },
-    { id: "scorecard", href: "/model-lab?tab=scorecard", labelVi: "Chấm Điểm A+ (9đ)", labelEn: "9-Point A+ Grader", shortLabelVi: "Chấm A+", shortLabelEn: "A+ Grade" },
-    { id: "sizing", href: "/model-lab?tab=sizing", labelVi: "Tính Lot & Bẫy DCA", labelEn: "Sizing & Anti-DCA", shortLabelVi: "Tính Lot", shortLabelEn: "Sizing" },
-    { id: "audit", href: "/model-lab?tab=audit", labelVi: "Kiểm Chứng 100 Lệnh", labelEn: "100-Trade Audit", shortLabelVi: "100 Lệnh", shortLabelEn: "Audit" },
-  ],
-  "/macro": [
-    { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
-    { id: "calendar", href: "/macro?tab=calendar", labelVi: "Lịch Tin Đỏ", labelEn: "Economic Calendar", shortLabelVi: "Tin Đỏ", shortLabelEn: "Calendar" },
-    { id: "correlation", href: "/macro?tab=correlation", labelVi: "Tương Quan", labelEn: "Correlation", shortLabelVi: "Tương Quan", shortLabelEn: "Corr" },
-  ],
-  "/portfolio": [
-    { id: "mt5", href: "/portfolio", labelVi: "MT5 Live", labelEn: "MT5 Live", shortLabelVi: "MT5", shortLabelEn: "MT5" },
-    { id: "backtest", href: "/portfolio?tab=backtest", labelVi: "Nhật Ký Giao Dịch", labelEn: "Trade Journal", shortLabelVi: "Nhật Ký", shortLabelEn: "Journal" },
-    { id: "shadow", href: "/portfolio?tab=shadow", labelVi: "Shadow & Tâm Lý", labelEn: "Shadow & Biases", shortLabelVi: "Shadow", shortLabelEn: "Shadow" },
-  ],
-  "/chat": [
-    { id: "chat", href: "/chat", labelVi: "AI Copilot", labelEn: "AI Copilot" },
-  ],
-};
+export { HUB_SUBTABS, type SubtabItem };
 
 type CommandBarProps = {
   onOpenCommandPalette?: () => void;
@@ -66,37 +41,6 @@ type CommandBarProps = {
   onSettingsOpenChange?: (open: boolean) => void;
   className?: string;
 };
-
-function NavAnchor({
-  to,
-  current = false,
-  className,
-  title,
-  children,
-}: {
-  to: string;
-  current?: boolean;
-  className?: string;
-  title?: string;
-  children: ReactNode;
-}) {
-  const linkProps = useLinkProps({
-    to: to as any,
-    className,
-    title,
-    activeProps: () => ({}),
-    inactiveProps: () => ({}),
-  });
-  const { "data-status": _status, "aria-current": _autoCurrent, ...rest } = linkProps as Record<
-    string,
-    any
-  >;
-  return (
-    <a {...rest} aria-current={current ? "page" : undefined}>
-      {children}
-    </a>
-  );
-}
 
 export function CommandBar({
   onOpenCommandPalette,
@@ -111,7 +55,6 @@ export function CommandBar({
   const brand = getBrand();
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const { arcSnappy, shouldReduceMotion } = useMotionSafe();
   const location = useLocation();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
@@ -157,79 +100,6 @@ export function CommandBar({
   const activeSubtabs = HUB_SUBTABS[currentHubInfo.rootHref] || [];
   const hasSubtabs = activeSubtabs.length > 1;
   const isChatHub = currentHubInfo.key === "ai";
-  const subnavRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const nav = subnavRef.current;
-    if (!nav) return;
-
-    const updateOverflow = () => {
-      const start = nav.scrollLeft > 1;
-      const end = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
-      nav.setAttribute("data-overflow-start", start ? "true" : "false");
-      nav.setAttribute("data-overflow-end", end ? "true" : "false");
-    };
-
-    const centerActiveTab = (behavior: ScrollBehavior) => {
-      const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!activeEl) return;
-      const maxScroll = Math.max(0, nav.scrollWidth - nav.clientWidth);
-      const rawTarget = activeEl.offsetLeft - (nav.clientWidth - activeEl.offsetWidth) / 2;
-      const target = Math.max(0, Math.min(maxScroll, rawTarget));
-      if (Math.abs(nav.scrollLeft - target) > 1) {
-        if (typeof nav.scrollTo === "function") {
-          nav.scrollTo({ left: target, behavior });
-        } else {
-          nav.scrollLeft = target;
-        }
-      }
-      updateOverflow();
-    };
-
-    const preferredBehavior: ScrollBehavior = shouldReduceMotion ? "auto" : "smooth";
-    centerActiveTab(preferredBehavior);
-    const rafId =
-      typeof requestAnimationFrame === "function"
-        ? requestAnimationFrame(() => centerActiveTab("auto"))
-        : null;
-
-    nav.addEventListener("scroll", updateOverflow, { passive: true });
-    const observer =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => centerActiveTab("auto"))
-        : null;
-    observer?.observe(nav);
-
-    return () => {
-      if (rafId !== null && typeof cancelAnimationFrame === "function") {
-        cancelAnimationFrame(rafId);
-      }
-      nav.removeEventListener("scroll", updateOverflow);
-      observer?.disconnect();
-    };
-  }, [currentHubInfo.rootHref, currentTab, locale, hasSubtabs, shouldReduceMotion]);
-
-  const isSubtabActive = (tabItem: { id: string; href: string }) => {
-    if (pathname === "/") return true;
-    if (pathname === "/macro") {
-      if (tabItem.id === "sessions") return !currentTab || currentTab === "sessions";
-      if (tabItem.id === "calendar") return currentTab === "calendar" || currentTab === "events";
-      if (tabItem.id === "correlation") return currentTab === "correlation" || currentTab === "matrix";
-      return currentTab === tabItem.id;
-    }
-    if (pathname === "/portfolio") {
-      if (tabItem.id === "mt5") return !currentTab || currentTab === "mt5";
-      if (tabItem.id === "backtest") {
-        return currentTab === "backtest" || currentTab === "quant" || currentTab === "journal";
-      }
-      return currentTab === tabItem.id;
-    }
-    if (pathname === "/model-lab") {
-      if (tabItem.id === "funnel") return !currentTab || currentTab === "funnel";
-      return currentTab === tabItem.id;
-    }
-    return pathname.startsWith(tabItem.href);
-  };
 
   return (
     <header
@@ -240,111 +110,105 @@ export function CommandBar({
     >
       {/* Left Navigation Cluster: Breadcrumb + Segmented Section Tabs */}
       <div className="flex items-center gap-1.5 min-w-0 flex-1 h-full">
-        <nav
+        <Breadcrumb
+          size="sm"
+          separator="/"
           aria-label={isVi ? "Đường dẫn phân hệ" : "Breadcrumb"}
-          className={cn("flex items-center gap-1.5 min-w-0", hasSubtabs ? "shrink-0" : "shrink")}
+          className={cn("w-auto", hasSubtabs ? "shrink-0" : "shrink")}
         >
-          <NavAnchor
-            to="/"
-            className="shrink-0 inline-flex items-center justify-center gap-2 min-h-11 pointer-fine:min-h-7 min-w-11 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground transition-colors touch-manipulation focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
-            title={`${brand.name} · Terminal`}
-          >
-            <ProductLogo markClassName="size-[18px]" showName={false} />
-            <span className="font-semibold text-xs tracking-tight hidden sm:inline">
-              {brand.name}
-            </span>
-          </NavAnchor>
-
-          <span
-            aria-hidden="true"
+          <Breadcrumb.List
             className={cn(
-              "text-muted-foreground/45 font-mono text-xs shrink-0",
-              hasSubtabs ? "hidden lg:inline" : isChatHub && "hidden sm:inline"
+              "gap-1.5",
+              hasSubtabs &&
+                "[&>[data-slot=breadcrumb-separator]]:hidden lg:[&>[data-slot=breadcrumb-separator]]:flex",
+              isChatHub &&
+                "[&>[data-slot=breadcrumb-separator]]:hidden sm:[&>[data-slot=breadcrumb-separator]]:flex"
             )}
           >
-            /
-          </span>
+            <Breadcrumb.Item className="shrink-0">
+              <Breadcrumb.Link
+                render={<NavAnchor to="/" />}
+                title={`${brand.name} · Terminal`}
+                className="inline-flex items-center justify-center gap-2 min-h-11 pointer-fine:min-h-7 min-w-11 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
+              >
+                <ProductLogo markClassName="size-[18px]" showName={false} />
+                <span className="font-semibold text-xs tracking-tight hidden sm:inline">
+                  {brand.name}
+                </span>
+              </Breadcrumb.Link>
+            </Breadcrumb.Item>
 
-          {hasSubtabs ? (
-            <NavAnchor
-              to={currentHubInfo.rootHref}
-              className="hidden lg:inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
-            >
-              {currentHubInfo.label}
-            </NavAnchor>
-          ) : isChatHub ? (
-            <NavAnchor
-              to="/chat"
-              className="hidden sm:inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
-            >
-              {currentHubInfo.label}
-            </NavAnchor>
-          ) : (
-            <NavAnchor
-              to={currentHubInfo.rootHref}
-              current
-              className="inline-flex items-center min-h-7 min-w-0 max-w-full truncate px-1 rounded-md text-xs font-semibold tracking-tight text-foreground whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
-            >
-              {currentHubInfo.label}
-            </NavAnchor>
-          )}
-        </nav>
+            {hasSubtabs ? (
+              <Breadcrumb.Item className="hidden lg:flex">
+                <Breadcrumb.Link
+                  render={<NavAnchor to={currentHubInfo.rootHref} />}
+                  className="inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight"
+                >
+                  {currentHubInfo.label}
+                </Breadcrumb.Link>
+              </Breadcrumb.Item>
+            ) : isChatHub ? (
+              <Breadcrumb.Item className="hidden sm:flex">
+                <Breadcrumb.Link
+                  render={<NavAnchor to="/chat" />}
+                  className="inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight"
+                >
+                  {currentHubInfo.label}
+                </Breadcrumb.Link>
+              </Breadcrumb.Item>
+            ) : (
+              <Breadcrumb.Item>
+                <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-xs font-semibold tracking-tight">
+                  {currentHubInfo.label}
+                </Breadcrumb.Page>
+              </Breadcrumb.Item>
+            )}
+          </Breadcrumb.List>
+        </Breadcrumb>
 
-        {/* Subtabs rendered only for multi-view hubs (/macro, /portfolio, /model-lab) — PanelUI Segmented Track */}
+        {/* Subtabs rendered only for multi-view hubs (/macro, /portfolio, /model-lab) — PanelUI NavigationMenu bar */}
         {hasSubtabs && (
           <>
             <span
               aria-hidden="true"
               className="hidden lg:block w-px h-4 bg-border/80 mx-1 shrink-0"
             />
-            <nav
-              ref={subnavRef}
+            <NavigationMenu
+              variant="bar"
               aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
-              className={cn(
-                "segmented-subnav-scroll relative z-0 flex items-center gap-0.5 min-w-0 max-w-full w-fit",
-                "h-10 pointer-fine:h-7 p-0.5 rounded-[10px] pointer-fine:rounded-lg",
-                "bg-muted/65 dark:bg-white/[0.045] border border-border/50",
-                "overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-proximity scroll-px-4"
-              )}
+              className="w-fit min-w-0 max-w-full"
+              barClassName="h-10 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/65 dark:bg-white/[0.045] px-0.5 ring-1 ring-border/50"
             >
-              {activeSubtabs.map((tab) => {
-                const active = isSubtabActive(tab);
-                const fullLabel = isVi ? tab.labelVi : tab.labelEn;
-                const shortLabel = isVi ? tab.shortLabelVi : tab.shortLabelEn;
-                return (
-                  <NavAnchor
-                    key={tab.id}
-                    to={tab.href}
-                    current={active}
-                    className={cn(
-                      "group relative z-10 inline-flex items-center justify-center gap-1.5 h-full px-2 sm:px-3",
-                      "rounded-[7px] pointer-fine:rounded-[6px] text-xs font-medium whitespace-nowrap shrink-0 snap-center select-none touch-manipulation",
-                      "transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                      active
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]"
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={`command-bar-subtab-pill-${currentHubInfo.key}`}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 -z-10 rounded-[7px] pointer-fine:rounded-[6px] bg-background dark:bg-zinc-900/95 border border-border/80 dark:border-white/[0.12] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] forced-colors:border-2 forced-colors:border-[Highlight]"
-                        transition={shouldReduceMotion ? { duration: 0 } : arcSnappy}
-                      />
-                    )}
-                    {shortLabel && shortLabel !== fullLabel ? (
-                      <>
-                        <span className="sm:hidden">{shortLabel}</span>
-                        <span className="hidden sm:inline">{fullLabel}</span>
-                      </>
-                    ) : (
-                      <span>{fullLabel}</span>
-                    )}
-                  </NavAnchor>
-                );
-              })}
-            </nav>
+              <NavigationMenu.List className="m-0 p-0 gap-0.5">
+                {activeSubtabs.map((tab) => {
+                  const active = isSubtabActive(pathname, currentTab, tab);
+                  const fullLabel = isVi ? tab.labelVi : tab.labelEn;
+                  const shortLabel = isVi ? tab.shortLabelVi : tab.shortLabelEn;
+                  return (
+                    <NavigationMenu.Item key={tab.id} className="shrink-0">
+                      <NavigationMenu.Link
+                        active={active}
+                        render={<NavAnchor to={tab.href} />}
+                        className={cn(
+                          "h-9 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-3 text-xs font-medium touch-manipulation",
+                          "data-active:bg-background dark:data-active:bg-zinc-900/95 data-active:ring-1 data-active:ring-border/80 dark:data-active:ring-white/[0.12] data-active:shadow-xs data-active:text-foreground forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
+                          !active && "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {shortLabel && shortLabel !== fullLabel ? (
+                          <>
+                            <span className="sm:hidden">{shortLabel}</span>
+                            <span className="hidden sm:inline">{fullLabel}</span>
+                          </>
+                        ) : (
+                          <span>{fullLabel}</span>
+                        )}
+                      </NavigationMenu.Link>
+                    </NavigationMenu.Item>
+                  );
+                })}
+              </NavigationMenu.List>
+            </NavigationMenu>
           </>
         )}
 

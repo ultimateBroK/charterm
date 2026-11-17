@@ -8,6 +8,7 @@ import { CommandBar } from "./command-bar";
 import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
+import { NavRail } from "@/components/panelui/nav-rail";
 import { CommandPalette } from "@/components/terminal/command-palette";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
@@ -170,14 +171,20 @@ export function DeskShell({
       />
 
       {/* 2. Middle Row: Rail Nav + Canvas Viewport + Terminal Sidebar */}
-      <div className="flex flex-1 min-h-0 w-full gap-0 overflow-hidden">
-        {/* Left Rail (40px) - Desktop only */}
+      <NavRail.Provider
+        defaultCollapsed={true}
+        storageKey="charterm:nav-rail-collapsed"
+        shortcutKey={false}
+        mobileBreakpoint="0px"
+        className="flex flex-1 min-h-0 w-full gap-0 overflow-hidden"
+      >
+        {/* Left Rail (44px collapsed / 216px expanded) - Desktop only */}
         <RailNav className="hidden md:flex" />
 
         {/* Center Canvas Viewport */}
-        <main
+        <NavRail.Inset
           className={cn(
-            "flex-1 min-w-0 h-full flex flex-col",
+            "flex-1 min-w-0 h-full flex flex-col rounded-none ring-0 bg-background",
             isTerminal
               ? "overflow-hidden p-0"
               : isChat
@@ -188,7 +195,7 @@ export function DeskShell({
           )}
         >
           {children}
-        </main>
+        </NavRail.Inset>
 
         {/* Right Terminal Sidebar — exclusively on Terminal page with smooth width transition */}
         {isTerminal && (
@@ -291,7 +298,7 @@ export function DeskShell({
             )}
           </motion.aside>
         )}
-      </div>
+      </NavRail.Provider>
 
       {/* 3. Status Bar (24px — hidden on extra-small phones where MobileBottomNav shows connection status) */}
       <StatusBar sessionName={activeSessionName} className="hidden sm:flex" />

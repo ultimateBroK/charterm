@@ -1,14 +1,16 @@
 "use client";
 
-import { Link, useLocation } from "@tanstack/react-router";
-import { motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { useMemo } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { Settings2Icon } from "lucide-react";
-import { SHELL_HUBS } from "@/lib/shell/nav";
+import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive } from "@/lib/shell/nav";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { NavRail } from "@/components/panelui/nav-rail";
+import { NavigationMenu } from "@/components/panelui/navigation-menu";
+import { NavAnchor } from "./nav-anchor";
 
 type RailNavProps = {
   onOpenSettings?: () => void;
@@ -18,49 +20,93 @@ type RailNavProps = {
 export function RailNav({ className }: RailNavProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const { pathname = "/" } = useLocation();
+  const { pathname = "/", searchStr = "" } = useLocation();
+  const currentTab = useMemo(
+    () => new URLSearchParams(searchStr).get("tab"),
+    [searchStr],
+  );
+
   return (
-    <nav
-      aria-label={isVi ? "Điều hướng chính" : "Primary navigation"}
+    <NavRail
+      aria-label={isVi ? "Chính" : "Primary"}
+      collapsible="icon"
+      variant="tonal"
+      collapsedWidth="2.75rem"
+      expandedWidth="13.5rem"
       className={cn(
-        "flex flex-col items-center w-11 pointer-fine:w-10 py-0.5 border-r border-border/60 bg-background shrink-0 select-none z-20",
-        className
+        "rounded-none border-r border-border/60 bg-background bg-none ring-0 p-1 z-20",
+        className,
       )}
     >
+      <NavRail.Content className="gap-1">
+        <NavRail.Group label={isVi ? "Phân hệ" : "Workspace"}>
+          {SHELL_HUBS.map((hub) => {
+            const Icon = hub.icon;
+            const label = isVi ? hub.labelVi : hub.labelEn;
+            const isHubMatch =
+              hub.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(hub.href);
+            const subtabs = HUB_SUBTABS[hub.href] ?? [];
+            const hasSub = subtabs.length > 1;
 
-      {/* 4 Main Hubs */}
-      {SHELL_HUBS.map((hub) => {
-        const Icon = hub.icon;
-        const isActive =
-          hub.href === "/"
-            ? pathname === "/"
-            : pathname.startsWith(hub.href);
+            if (hasSub) {
+              return (
+                <NavRail.Item
+                  key={hub.key}
+                  href={hub.href}
+                  active={false}
+                  icon={<Icon aria-hidden="true" />}
+                  label={label}
+                  render={<NavAnchor to={hub.href} />}
+                  className="h-9 group-data-[collapsed]/nav-rail:px-0"
+                >
+                  {label}
+                  <NavRail.Sub defaultOpen={isHubMatch}>
+                    {subtabs.map((tab) => (
+                      <NavRail.Item
+                        key={tab.id}
+                        href={tab.href}
+                        active={isHubMatch && isSubtabActive(pathname, currentTab, tab)}
+                        render={<NavAnchor to={tab.href} />}
+                      >
+                        {isVi ? tab.labelVi : tab.labelEn}
+                      </NavRail.Item>
+                    ))}
+                  </NavRail.Sub>
+                </NavRail.Item>
+              );
+            }
 
-        return (
-          <Link
-            key={hub.key}
-            to={hub.href as any}
-            aria-current={isActive ? "page" : undefined}
-            title={isVi ? hub.labelVi : hub.labelEn}
-            className={cn(
-              "relative flex items-center justify-center w-full h-11 pointer-fine:h-9 text-muted-foreground transition-colors hover:text-foreground touch-manipulation focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-              isActive ? "text-primary" : "hover:bg-accent/30"
-            )}
-          >
-            {isActive && (
-              <motion.span
-                layoutId="rail-nav-active-pill"
-                aria-hidden="true"
-                className="absolute left-0 inset-y-1.5 w-0.5 bg-primary"
-                transition={SPRING_SNAPPY}
-              />
-            )}
-            <Icon className="size-[18px] relative z-10" aria-hidden="true" />
+            return (
+              <NavRail.Item
+                key={hub.key}
+                href={hub.href}
+                active={isHubMatch}
+                icon={<Icon aria-hidden="true" />}
+                label={label}
+                render={<NavAnchor to={hub.href} />}
+                className="h-9 group-data-[collapsed]/nav-rail:px-0"
+              >
+                {label}
+              </NavRail.Item>
+            );
+          })}
+        </NavRail.Group>
+      </NavRail.Content>
 
-          </Link>
-        );
-      })}
-    </nav>
+      <NavRail.Footer className="bg-background bg-none pt-1 flex-row justify-end group-data-[collapsed]/nav-rail:justify-center">
+        <NavRail.Trigger
+          expandLabel={isVi ? "Mở rộng thanh điều hướng" : "Expand navigation"}
+          collapseLabel={isVi ? "Thu gọn thanh điều hướng" : "Collapse navigation"}
+          className="size-8 rounded-lg"
+        />
+      </NavRail.Footer>
+
+      <NavRail.Rail
+        label={isVi ? "Đóng/mở thanh điều hướng" : "Toggle navigation"}
+      />
+    </NavRail>
   );
 }
 
@@ -71,71 +117,73 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
   const { isConnected } = useMt5Connection();
 
   return (
-    <nav
-      aria-label={isVi ? "Điều hướng di động" : "Mobile navigation"}
+    <NavigationMenu
+      variant="dock"
+      side="top"
+      aria-label={isVi ? "Di động" : "Mobile"}
       data-shell-chrome="mobile-nav"
       className={cn(
-        "md:hidden flex items-center justify-around w-full px-1 pb-[env(safe-area-inset-bottom,0px)] border-t border-border/60 bg-background shrink-0 select-none z-20",
-        className
+        "md:hidden w-full shrink-0 border-t border-border/60 bg-background pb-[env(safe-area-inset-bottom,0px)] select-none z-20",
+        className,
       )}
+      barClassName="h-12 w-full justify-around gap-0.5 rounded-none bg-background px-1 py-0.5 shadow-none ring-0"
     >
-      {SHELL_HUBS.map((hub) => {
-        const Icon = hub.icon;
-        const isActive =
-          hub.href === "/"
-            ? pathname === "/"
-            : pathname.startsWith(hub.href);
+      <NavigationMenu.List className="m-0 p-0 w-full justify-around gap-0.5">
+        {SHELL_HUBS.map((hub) => {
+          const Icon = hub.icon;
+          const isActive =
+            hub.href === "/"
+              ? pathname === "/"
+              : pathname.startsWith(hub.href);
 
-        return (
-          <Link
-            key={hub.key}
-            to={hub.href as any}
-            aria-current={isActive ? "page" : undefined}
-            title={isVi ? hub.labelVi : hub.labelEn}
-            className={cn(
-              "relative flex flex-col items-center justify-center flex-1 min-w-11 h-11 touch-manipulation text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring rounded-sm",
-              isActive ? "text-primary font-bold" : ""
-            )}
-          >
-            {isActive && (
-              <motion.span
-                layoutId="mobile-nav-active-pill"
-                aria-hidden="true"
-                className="absolute top-0 inset-x-3 h-0.5 bg-primary"
-                transition={SPRING_SNAPPY}
-              />
-            )}
-            <Icon className="w-4 h-4 relative z-10" aria-hidden="true" />
-            <span data-mobile-nav-label="true" className="max-w-full truncate px-0.5 text-[10px] tracking-tight mt-0.5 leading-none relative z-10">
-              {isVi ? hub.labelVi : hub.labelEn}
-            </span>
-          </Link>
-        );
-      })}
+          return (
+            <NavigationMenu.Item key={hub.key} className="flex-1 min-w-11">
+              <NavigationMenu.Link
+                active={isActive}
+                render={<NavAnchor to={hub.href} />}
+                icon={<Icon className="size-4 relative z-10" aria-hidden="true" />}
+                className={cn(
+                  "flex-col w-full min-w-11 h-11 gap-0.5 rounded-sm px-1 text-muted-foreground touch-manipulation",
+                  "hover:text-foreground data-active:text-primary data-active:font-bold",
+                  "data-active:after:top-0 data-active:after:bottom-auto data-active:after:h-0.5 data-active:after:w-6 data-active:after:rounded-none data-active:after:bg-primary",
+                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:max-w-full [&_[data-slot=navigation-menu-label]]:truncate",
+                )}
+              >
+                {isVi ? hub.labelVi : hub.labelEn}
+              </NavigationMenu.Link>
+            </NavigationMenu.Item>
+          );
+        })}
+      </NavigationMenu.List>
 
       {/* Settings Action Button */}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onOpenSettings}
-        title={isVi ? "Cài đặt hệ thống" : "System Settings"}
-        aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
-        className="flex-col flex-1 min-w-11 h-11 gap-0.5 px-0 touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent"
-      >
-        <div className="relative">
-          <Settings2Icon className="w-4 h-4" aria-hidden="true" />
+      <NavigationMenu.Actions className="flex-1 min-w-11 justify-center">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onOpenSettings}
+          title={isVi ? "Cài đặt hệ thống" : "System Settings"}
+          aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
+          className="flex-col w-full min-w-11 h-11 gap-0.5 px-0 touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent"
+        >
+          <div className="relative">
+            <Settings2Icon className="w-4 h-4" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className={cn(
+                "absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full",
+                isConnected ? "bg-bull" : "bg-bear",
+              )}
+            />
+          </div>
           <span
-            aria-hidden="true"
-            className={cn(
-              "absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full",
-              isConnected ? "bg-bull" : "bg-bear"
-            )}
-          />
-        </div>
-        <span data-mobile-nav-label="true" className="text-[10px] font-normal tracking-tight leading-none">
-          {isVi ? "Cài đặt" : "Settings"}
-        </span>
-      </Button>
-    </nav>
+            data-mobile-nav-label="true"
+            className="text-[10px] font-normal tracking-tight leading-none"
+          >
+            {isVi ? "Cài đặt" : "Settings"}
+          </span>
+        </Button>
+      </NavigationMenu.Actions>
+    </NavigationMenu>
   );
 }

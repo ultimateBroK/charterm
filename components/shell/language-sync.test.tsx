@@ -3,6 +3,8 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { CommandBar, HUB_SUBTABS } from "@/components/shell/command-bar";
+import { RailNav, MobileBottomNav } from "@/components/shell/rail-nav";
+import { NavRail } from "@/components/panelui/nav-rail";
 import { ADHD_PRESETS_META } from "@/lib/desk/indicator-profiles";
 import {
   DEFAULT_LAB_SETTINGS,
@@ -26,7 +28,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DeskProviders } from "@/components/layout/desk-providers";
 
-async function renderCommandBarAt(entry: string, locale: "en" | "vi" = "en") {
+async function renderShellAt(
+  entry: string,
+  node: React.ReactElement,
+  locale: "en" | "vi" = "en",
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -35,9 +41,7 @@ async function renderCommandBarAt(entry: string, locale: "en" | "vi" = "en") {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="dark">
           <TooltipProvider>
-            <I18nProvider locale={locale}>
-              <CommandBar />
-            </I18nProvider>
+            <I18nProvider locale={locale}>{node}</I18nProvider>
           </TooltipProvider>
         </ThemeProvider>
       </QueryClientProvider>
@@ -49,6 +53,10 @@ async function renderCommandBarAt(entry: string, locale: "en" | "vi" = "en") {
   });
   await router.load();
   return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+}
+
+async function renderCommandBarAt(entry: string, locale: "en" | "vi" = "en") {
+  return renderShellAt(entry, <CommandBar />, locale);
 }
 
 const mockSafeAccount: Mt5AccountSummary = {
@@ -337,11 +345,13 @@ describe("UI Language & Settings Synchronization", () => {
   it("CommandBar omits redundant subtab nav on / and marks Terminal as aria-current=page", async () => {
     const html = await renderCommandBarAt("/", "en");
     const anchors = html.match(/<a\b[^>]*>.*?<\/a>/g) ?? [];
-    const currentAnchors = anchors.filter((a) => a.includes('aria-current="page"'));
+    const currentPages = html.match(/<span\b[^>]*data-slot="breadcrumb-page"[^>]*>.*?<\/span>/g) ?? [];
     expect(html).toContain('aria-label="Breadcrumb"');
     expect(html).not.toContain('aria-label="Section views"');
-    expect(currentAnchors).toHaveLength(1);
-    expect(currentAnchors[0]).toContain(">Terminal</a>");
+    expect(anchors.filter((a) => a.includes('aria-current="page"'))).toHaveLength(0);
+    expect(currentPages).toHaveLength(1);
+    expect(currentPages[0]).toContain('aria-current="page"');
+    expect(currentPages[0]).toContain(">Terminal</span>");
     expect(html).toContain("lucide-bot");
   });
 
@@ -394,5 +404,54 @@ describe("UI Language & Settings Synchronization", () => {
     );
     expect(labCurrent).toHaveLength(1);
     expect(labCurrent[0]).toContain('href="/model-lab?tab=scorecard"');
+  });
+
+  it("RailNav uses PanelUI NavRail with active hub & NavRail.Sub subtab aria-current=page", async () => {
+    const rootHtml = await renderShellAt(
+      "/",
+      <NavRail.Provider defaultCollapsed={true} shortcutKey={false} mobileBreakpoint="0px">
+        <RailNav />
+      </NavRail.Provider>,
+      "en",
+    );
+    expect(rootHtml).toContain('data-slot="nav-rail"');
+    expect(rootHtml).toContain('aria-label="Primary"');
+    expect(rootHtml).toContain('data-slot="nav-rail-footer"');
+    expect(rootHtml).toContain('data-slot="nav-rail-trigger"');
+    expect(rootHtml).not.toContain('data-slot="nav-rail-header"');
+    expect(rootHtml).not.toContain("Settings");
+    const rootCurrent = (rootHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(rootCurrent).toHaveLength(1);
+    expect(rootCurrent[0]).toContain('href="/"');
+
+    const macroHtml = await renderShellAt(
+      "/macro?tab=calendar",
+      <NavRail.Provider defaultCollapsed={true} shortcutKey={false} mobileBreakpoint="0px">
+        <RailNav />
+      </NavRail.Provider>,
+      "vi",
+    );
+    expect(macroHtml).toContain('aria-label="Chính"');
+    expect(macroHtml).toContain('data-slot="nav-rail-sub"');
+    const macroCurrent = (macroHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(macroCurrent).toHaveLength(1);
+    expect(macroCurrent[0]).toContain('href="/macro?tab=calendar"');
+  });
+
+  it("MobileBottomNav uses PanelUI NavigationMenu dock variant with aria-current=page", async () => {
+    const html = await renderShellAt("/portfolio?tab=shadow", <MobileBottomNav onOpenSettings={() => {}} />, "en");
+    expect(html).toContain('data-slot="navigation-menu"');
+    expect(html).toContain('data-variant="dock"');
+    expect(html).toContain('aria-label="Mobile"');
+    const currentLinks = (html.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(currentLinks).toHaveLength(1);
+    expect(currentLinks[0]).toContain('href="/portfolio"');
+    expect(html).toContain("Settings");
   });
 });

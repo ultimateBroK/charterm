@@ -889,40 +889,6 @@
   }
 }
 
-/* Segmented navigation horizontal overflow edge-fade (PanelUI pattern) */
-@property --nav-fade-start {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --nav-fade-end {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-.segmented-subnav-scroll {
-  --nav-fade-start: 0px;
-  --nav-fade-end: 0px;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--nav-fade-start),
-    #000 calc(100% - var(--nav-fade-end)),
-    transparent
-  );
-  transition: --nav-fade-start 180ms ease, --nav-fade-end 180ms ease;
-}
-
-.segmented-subnav-scroll[data-overflow-start="true"] {
-  --nav-fade-start: 1rem;
-}
-
-.segmented-subnav-scroll[data-overflow-end="true"] {
-  --nav-fade-end: 1rem;
-}
-
 @keyframes panelui-progress-sweep {
   0% {
     transform: translateX(-100%);
