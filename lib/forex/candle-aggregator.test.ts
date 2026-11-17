@@ -588,5 +588,47 @@ describe("candle-aggregator", () => {
       expect(new Date(d1BucketNext.bucketMs).getUTCHours()).toBe(21);
       expect(new Date(d1BucketNext.bucketMs).getUTCDate()).toBe(10);
     });
+
+    it("aligns TradFi DST rollover (22:00 EST / 21:00 EDT) and Crypto UTC (00:00) when symbol is provided", () => {
+      // Winter EST: 2026-11-16 14:30 UTC -> 17:00 NY = 22:00 UTC
+      const estTs = Date.UTC(2026, 10, 16, 14, 30, 0);
+      expect(new Date(getBucketTimes(estTs, "h4", "XAUUSD").bucketMs).getUTCHours()).toBe(14);
+      expect(new Date(getBucketTimes(estTs, "d1", "XAUUSD").bucketMs).getUTCHours()).toBe(22);
+      expect(new Date(getBucketTimes(estTs, "d1", "XAUUSD").bucketMs).getUTCDate()).toBe(15);
+      expect(new Date(getBucketTimes(estTs, "h8", "XAUUSD").bucketMs).getUTCHours()).toBe(14);
+      expect(new Date(getBucketTimes(Date.UTC(2026, 10, 16, 13, 30, 0), "h8", "XAUUSD").bucketMs).getUTCHours()).toBe(6);
+
+      // Summer EDT: 2026-07-15 14:30 UTC -> 17:00 NY = 21:00 UTC
+      const edtTs = Date.UTC(2026, 6, 15, 14, 30, 0);
+      expect(new Date(getBucketTimes(edtTs, "h4", "XAUUSD").bucketMs).getUTCHours()).toBe(13);
+      expect(new Date(getBucketTimes(edtTs, "d1", "XAUUSD").bucketMs).getUTCHours()).toBe(21);
+      expect(new Date(getBucketTimes(edtTs, "d1", "XAUUSD").bucketMs).getUTCDate()).toBe(14);
+
+      // Crypto 24/7: always aligned to 00:00 UTC
+      expect(new Date(getBucketTimes(estTs, "h4", "BTCUSD").bucketMs).getUTCHours()).toBe(12);
+      expect(new Date(getBucketTimes(estTs, "d1", "BTCUSD").bucketMs).getUTCHours()).toBe(0);
+      expect(new Date(getBucketTimes(estTs, "d1", "BTCUSD").bucketMs).getUTCDate()).toBe(16);
+    });
+
+    it("handles millisecond bar.time in aggregateM1Bar and ignores invalid OHLC", () => {
+      const tsSec = Math.floor(Date.UTC(2026, 10, 16, 14, 30, 0) / 1000);
+      const res = aggregateM1Bar(
+        null,
+        "XAUUSD",
+        { time: tsSec * 1000, open: 3860, high: 3865, low: 3859, close: 3864, source: "mt5" },
+        "m1",
+      );
+      expect(res.current.time).toBe(tsSec);
+      expect(res.current.close).toBe(3864);
+
+      const bad = aggregateM1Bar(
+        res.current,
+        "XAUUSD",
+        { time: tsSec + 60, open: 0, high: 3870, low: 3850, close: NaN, source: "mt5" },
+        "m1",
+      );
+      expect(bad.current.close).toBe(3864);
+      expect(bad.current.time).toBe(tsSec);
+    });
   });
 });

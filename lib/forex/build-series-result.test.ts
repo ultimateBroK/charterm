@@ -78,9 +78,10 @@ describe("buildSeriesResultFromBars", () => {
     assert.equal(r.cached, true);
   });
   it("sanitizes overlapping twin bars spaced less than 0.70 * periodMs", () => {
-    const t13 = Date.UTC(2024, 0, 10, 13, 0, 0);
-    const t14 = Date.UTC(2024, 0, 10, 14, 0, 0); // 1h later, conflicts with H4 (14.4Ms)
-    const t17 = Date.UTC(2024, 0, 10, 17, 0, 0);
+    // Summer EDT (July 2024): canonical TradFi H4 bars align to 17:00 EDT = 21:00 UTC (13:00, 17:00, 21:00)
+    const t13 = Date.UTC(2024, 6, 10, 13, 0, 0);
+    const t14 = Date.UTC(2024, 6, 10, 14, 0, 0); // 1h later, conflicts with H4 (14.4Ms)
+    const t17 = Date.UTC(2024, 6, 10, 17, 0, 0);
 
     const bars: OhlcBar[] = [
       { timestamp: t13, open: 1.08, high: 1.085, low: 1.079, close: 1.082, volume: 100 },
@@ -100,6 +101,29 @@ describe("buildSeriesResultFromBars", () => {
     assert.equal(r.bars[0]!.timestamp, t13);
     assert.equal(r.bars[1]!.timestamp, t17);
     assert.equal(r.fullBars!.length, 2);
+  });
+
+  it("retains EST canonical H4 bars (22:00 UTC / 02:00 / 14:00) during winter", () => {
+    const t13 = Date.UTC(2026, 10, 10, 13, 0, 0);
+    const t14 = Date.UTC(2026, 10, 10, 14, 0, 0); // Canonical EST H4 (22:00 + 4*4h = 14:00)
+    const t18 = Date.UTC(2026, 10, 10, 18, 0, 0);
+
+    const bars: OhlcBar[] = [
+      { timestamp: t13, open: 1.08, high: 1.085, low: 1.079, close: 1.082, volume: 200 },
+      { timestamp: t14, open: 1.082, high: 1.086, low: 1.080, close: 1.084, volume: 50 },
+      { timestamp: t18, open: 1.084, high: 1.088, low: 1.081, close: 1.086, volume: 50 },
+    ];
+
+    const r = buildSeriesResultFromBars({
+      ...baseOpts,
+      timeframe: "h4",
+      bars,
+    });
+    assert.ok(!("error" in r));
+    if ("error" in r) return;
+    assert.equal(r.bars.length, 2);
+    assert.equal(r.bars[0]!.timestamp, t14);
+    assert.equal(r.bars[1]!.timestamp, t18);
   });
 });
 

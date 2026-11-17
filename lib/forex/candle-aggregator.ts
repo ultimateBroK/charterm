@@ -5,7 +5,8 @@
  */
 
 import { isCandleIntervalMarketClosed } from "./market-schedule";
-import { toUnixSeconds } from "./candle";
+import { sanitizeOhlcValues, toUnixMillis, toUnixSeconds } from "./candle";
+import { isCryptoSymbol } from "./instruments";
 import type { TradingCandle } from "@/lib/charts/types";
 
 export type { TradingCandle };
@@ -99,20 +100,113 @@ export function normalizeTimeframe(tf: string): string {
   return clean;
 }
 
+const nyRolloverFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  timeZoneName: "shortOffset",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const rolloverHourByDayCache = new Map<number, number>();
+
+/**
+ * Returns the UTC hour for 17:00 America/New_York on the UTC calendar day of `timestampMs`
+ * (21 during EDT summer, 22 during EST winter). Cached per UTC day for O(1) hot-path lookups.
+ */
+export function getNyRolloverUtcHour(timestampMs: number): number {
+  const dayKey = Math.floor(timestampMs / 86_400_000);
+  const cached = rolloverHourByDayCache.get(dayKey);
+  if (cached !== undefined) return cached;
+
+  const probeMs = dayKey * 86_400_000 + 18 * 3_600_000;
+  const parts = nyRolloverFmt.formatToParts(new Date(probeMs));
+  const tzName = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT-5";
+  const match = tzName.match(/GMT([+-]\d+)/);
+  const offsetHours = match ? parseInt(match[1]!, 10) : -5;
+  const rolloverUtcHour = 17 - offsetHours;
+
+  if (rolloverHourByDayCache.size > 4096) {
+    rolloverHourByDayCache.clear();
+  }
+  rolloverHourByDayCache.set(dayKey, rolloverUtcHour);
+  return rolloverUtcHour;
+}
+
+/**
+ * Returns the UTC ms of the 17:00 New York trading-day start containing `timestampMs`.
+ */
+export function getTradFiSessionStartMs(timestampMs: number): number {
+  const dayStartUtcMs = Math.floor(timestampMs / 86_400_000) * 86_400_000;
+  const todayRolloverMs = dayStartUtcMs + getNyRolloverUtcHour(dayStartUtcMs) * 3_600_000;
+  if (timestampMs >= todayRolloverMs) {
+    return todayRolloverMs;
+  }
+  const prevDayStartMs = dayStartUtcMs - 86_400_000;
+  return prevDayStartMs + getNyRolloverUtcHour(prevDayStartMs) * 3_600_000;
+}
+
+/**
+ * Checks whether a bar timestamp aligns with the canonical session boundary for H4 or D1.
+ * - Crypto: UTC 00:00 anchor (H4: hour % 4 === 0, D1: hour === 0)
+ * - TradFi: NY 17:00 rollover (21:00 UTC in EDT, 22:00 UTC in EST)
+ */
+export function isCanonicalSessionBar(
+  timestampMs: number,
+  timeframe: string,
+  symbol?: string,
+): boolean {
+  const canonTf = normalizeTimeframe(timeframe);
+  const utcHour = new Date(timestampMs).getUTCHours();
+  const isCrypto = symbol ? isCryptoSymbol(symbol) : false;
+
+  if (canonTf === "h4") {
+    if (isCrypto) return utcHour % 4 === 0;
+    const rolloverHour = getNyRolloverUtcHour(timestampMs);
+    return (utcHour - rolloverHour + 24) % 4 === 0;
+  }
+  if (canonTf === "d1") {
+    if (isCrypto) return utcHour === 0;
+    return utcHour === getNyRolloverUtcHour(timestampMs);
+  }
+  return true;
+}
+
+const SESSION_ALIGNED_TFS = new Set(["h2", "h3", "h4", "h8", "h12", "d1"]);
+
 /**
  * Returns bucket time in unix milliseconds and unix seconds for a given timestamp and timeframe.
+ * When `symbol` is provided:
+ * - Crypto aligns to 00:00 UTC.
+ * - TradFi aligns multi-hour/daily bars (h2..d1) to 17:00 America/New_York (DST-aware).
  */
-export function getBucketTimes(timestampMs: number, timeframe: string): { bucketMs: number; bucketSec: number } {
+export function getBucketTimes(
+  timestampMs: number,
+  timeframe: string,
+  symbol?: string,
+): { bucketMs: number; bucketSec: number } {
   const canonTf = normalizeTimeframe(timeframe);
   const tfMs = TIMEFRAME_MS[canonTf] ?? 60_000;
 
   let bucketMs: number;
-  if (canonTf === "h4") {
-    const sessionOffsetMs = 21 * 3600_000;
-    bucketMs = Math.floor((timestampMs - sessionOffsetMs) / 14_400_000) * 14_400_000 + sessionOffsetMs;
-  } else if (canonTf === "d1") {
-    const sessionOffsetMs = 21 * 3600_000;
-    bucketMs = Math.floor((timestampMs - sessionOffsetMs) / 86_400_000) * 86_400_000 + sessionOffsetMs;
+  if (SESSION_ALIGNED_TFS.has(canonTf)) {
+    if (symbol) {
+      if (isCryptoSymbol(symbol)) {
+        bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
+      } else {
+        const sessionStartMs = getTradFiSessionStartMs(timestampMs);
+        bucketMs =
+          canonTf === "d1"
+            ? sessionStartMs
+            : sessionStartMs + Math.floor((timestampMs - sessionStartMs) / tfMs) * tfMs;
+      }
+    } else if (canonTf === "h4" || canonTf === "d1") {
+      // Legacy fallback when symbol is omitted (preserves 21:00 UTC test expectations)
+      const sessionOffsetMs = 21 * 3600_000;
+      bucketMs = Math.floor((timestampMs - sessionOffsetMs) / tfMs) * tfMs + sessionOffsetMs;
+    } else {
+      bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
+    }
   } else {
     bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
   }
@@ -131,9 +225,28 @@ export function aggregateTick(
 ): AggregateResult {
   const canonTf = normalizeTimeframe(timeframe);
   const tickTimeMs = tick.timestamp && Number.isFinite(tick.timestamp) ? tick.timestamp : Date.now();
-  const { bucketSec } = getBucketTimes(tickTimeMs, canonTf);
+  const { bucketSec } = getBucketTimes(tickTimeMs, canonTf, tick.symbol);
   const tickVol = tick.volume ?? 1;
   const source: CandleSource = tick.source ?? "gate";
+
+  if (!Number.isFinite(tick.price) || tick.price <= 0) {
+    if (currentCandle) return { current: currentCandle };
+    return {
+      current: {
+        symbol: tick.symbol,
+        timeframe: canonTf,
+        time: bucketSec,
+        open: 0,
+        high: 0,
+        low: 0,
+        close: 0,
+        volume: 0,
+        isClosed: false,
+        timestamp: tickTimeMs,
+        source,
+      },
+    };
+  }
 
   if (!currentCandle) {
     const newCandle: LiveCandle = {
@@ -213,20 +326,40 @@ export function aggregateM1Bar(
   timeframe: string
 ): AggregateResult {
   const canonTf = normalizeTimeframe(timeframe);
-  const barTimeMs = bar.time * 1000;
-  const { bucketSec } = getBucketTimes(barTimeMs, canonTf);
+  const barTimeMs = toUnixMillis(bar.time);
+  const { bucketSec } = getBucketTimes(barTimeMs, canonTf, symbol);
   const source: CandleSource = bar.source ?? "mt5";
-  const barVol = bar.volume ?? 0;
+  const barVol = Number.isFinite(bar.volume) ? (bar.volume ?? 0) : 0;
+  const clean = sanitizeOhlcValues(bar.open, bar.high, bar.low, bar.close);
+
+  if (!clean) {
+    if (currentCandle) return { current: currentCandle };
+    return {
+      current: {
+        symbol,
+        timeframe: canonTf,
+        time: bucketSec,
+        open: 0,
+        high: 0,
+        low: 0,
+        close: 0,
+        volume: 0,
+        isClosed: false,
+        timestamp: Date.now(),
+        source,
+      },
+    };
+  }
 
   if (!currentCandle) {
     const newCandle: LiveCandle = {
       symbol,
       timeframe: canonTf,
       time: bucketSec,
-      open: bar.open,
-      high: bar.high,
-      low: bar.low,
-      close: bar.close,
+      open: clean.open,
+      high: clean.high,
+      low: clean.low,
+      close: clean.close,
       volume: barVol,
       isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
@@ -238,9 +371,9 @@ export function aggregateM1Bar(
   if (bucketSec === currentCandle.time) {
     const updated: LiveCandle = {
       ...currentCandle,
-      high: Math.max(currentCandle.high, bar.high),
-      low: Math.min(currentCandle.low, bar.low),
-      close: bar.close,
+      high: Math.max(currentCandle.high, clean.high),
+      low: Math.min(currentCandle.low, clean.low),
+      close: clean.close,
       volume: Math.max(currentCandle.volume, barVol),
       isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
@@ -259,10 +392,10 @@ export function aggregateM1Bar(
       symbol,
       timeframe: canonTf,
       time: bucketSec,
-      open: bar.open,
-      high: bar.high,
-      low: bar.low,
-      close: bar.close,
+      open: clean.open,
+      high: clean.high,
+      low: clean.low,
+      close: clean.close,
       volume: barVol,
       isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
@@ -345,7 +478,9 @@ export class LiveCandleAggregator {
       },
       timeframe
     );
-    this.candles.set(key, result.current);
+    if (result.current.close > 0) {
+      this.candles.set(key, result.current);
+    }
     return result;
   }
 
@@ -357,7 +492,9 @@ export class LiveCandleAggregator {
     const key = this.makeKey(symbol, timeframe);
     const current = this.candles.get(key) ?? null;
     const result = aggregateM1Bar(current, symbol.trim().toUpperCase(), bar, timeframe);
-    this.candles.set(key, result.current);
+    if (result.current.close > 0) {
+      this.candles.set(key, result.current);
+    }
     return result;
   }
 
@@ -384,8 +521,12 @@ export function fillCandleGaps(
   liveCandle: LiveCandle | null,
   timeframe: string,
 ): TradingCandle[] {
+  const cleanLive = liveCandle
+    ? sanitizeOhlcValues(liveCandle.open, liveCandle.high, liveCandle.low, liveCandle.close)
+    : null;
+
   if (!baseCandles || baseCandles.length === 0) {
-    if (!liveCandle) return [];
+    if (!liveCandle || !cleanLive) return [];
     const liveTimeSec = toUnixSeconds(liveCandle.time);
     const canonTf = normalizeTimeframe(timeframe);
     const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
@@ -395,16 +536,16 @@ export function fillCandleGaps(
     return [
       {
         time: liveTimeSec,
-        open: liveCandle.open,
-        high: liveCandle.high,
-        low: liveCandle.low,
-        close: liveCandle.close,
+        open: cleanLive.open,
+        high: cleanLive.high,
+        low: cleanLive.low,
+        close: cleanLive.close,
         volume: liveCandle.volume,
       },
     ];
   }
 
-  if (!liveCandle) {
+  if (!liveCandle || !cleanLive) {
     return baseCandles;
   }
 
@@ -433,9 +574,9 @@ export function fillCandleGaps(
       ...lastBar,
       time: lastBar.time,
       open: lastBar.open,
-      high: Math.max(lastBar.high, liveCandle.high, liveCandle.close),
-      low: Math.min(lastBar.low, liveCandle.low, liveCandle.close),
-      close: liveCandle.close,
+      high: Math.max(lastBar.high, cleanLive.high, cleanLive.close),
+      low: Math.min(lastBar.low, cleanLive.low, cleanLive.close),
+      close: cleanLive.close,
       volume: (lastBar.volume ?? 0) + (liveCandle.volume ?? 0),
     };
     const copy = baseCandles.slice();
@@ -470,10 +611,10 @@ export function fillCandleGaps(
 
     copy.push({
       time: liveTimeSec,
-      open: liveCandle.open,
-      high: liveCandle.high,
-      low: liveCandle.low,
-      close: liveCandle.close,
+      open: cleanLive.open,
+      high: cleanLive.high,
+      low: cleanLive.low,
+      close: cleanLive.close,
       volume: liveCandle.volume,
     });
     return copy;

@@ -3,7 +3,13 @@ import {
   formatPrice,
   type OhlcBar,
 } from "./analyze";
-import { normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
+import { sanitizeOhlcValues } from "./candle";
+import {
+  getBucketTimes,
+  isCanonicalSessionBar,
+  normalizeTimeframe,
+  TIMEFRAME_MS,
+} from "./candle-aggregator";
 import type { ForexDataSource } from "./data-source";
 import { FOREX_PAIRS, type ForexSymbol } from "./instruments";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
@@ -52,15 +58,9 @@ export function buildSeriesResultFromBars(options: {
       sanitizedBars.push(b);
     } else {
       let keepCurrent = false;
-      if (canonTf === "h4") {
-        const prevCanonical = new Date(prev.timestamp).getUTCHours() % 4 === 1;
-        const currCanonical = new Date(b.timestamp).getUTCHours() % 4 === 1;
-        if (!prevCanonical && currCanonical) keepCurrent = true;
-        else if (prevCanonical && !currCanonical) keepCurrent = false;
-        else keepCurrent = (b.volume ?? 0) > (prev.volume ?? 0);
-      } else if (canonTf === "d1") {
-        const prevCanonical = new Date(prev.timestamp).getUTCHours() === 21;
-        const currCanonical = new Date(b.timestamp).getUTCHours() === 21;
+      if (canonTf === "h4" || canonTf === "d1") {
+        const prevCanonical = isCanonicalSessionBar(prev.timestamp, canonTf, symbol);
+        const currCanonical = isCanonicalSessionBar(b.timestamp, canonTf, symbol);
         if (!prevCanonical && currCanonical) keepCurrent = true;
         else if (prevCanonical && !currCanonical) keepCurrent = false;
         else keepCurrent = (b.volume ?? 0) > (prev.volume ?? 0);
@@ -123,20 +123,42 @@ export function buildSeriesResultFromBars(options: {
   };
 }
 
-/** Aggregate lower-TF bars into higher TF (e.g. 1m → 5m, 15m → 30m). */
+const PERIOD_MS_TO_TF: Record<number, string> = {
+  7_200_000: "h2",
+  10_800_000: "h3",
+  14_400_000: "h4",
+  28_800_000: "h8",
+  43_200_000: "h12",
+  86_400_000: "d1",
+};
+
+/** Aggregate lower-TF bars into higher TF (e.g. 1m → 5m, 1h → 2h, 4h → 8h). */
 export function aggregateOhlcBars(
   bars: OhlcBar[],
   periodMs: number,
+  symbol?: string,
 ): OhlcBar[] {
   if (bars.length === 0 || periodMs <= 0) return [];
   const sorted = [...bars].sort((a, b) => a.timestamp - b.timestamp);
   const groups = new Map<number, OhlcBar[]>();
+  const sessionTf = symbol ? PERIOD_MS_TO_TF[periodMs] : undefined;
 
   for (const bar of sorted) {
-    const bucket = Math.floor(bar.timestamp / periodMs) * periodMs;
+    const clean = sanitizeOhlcValues(bar.open, bar.high, bar.low, bar.close);
+    if (!clean) continue;
+    const bucket = sessionTf
+      ? getBucketTimes(bar.timestamp, sessionTf, symbol).bucketMs
+      : Math.floor(bar.timestamp / periodMs) * periodMs;
+    const normalizedBar: OhlcBar = {
+      ...bar,
+      open: clean.open,
+      high: clean.high,
+      low: clean.low,
+      close: clean.close,
+    };
     const list = groups.get(bucket);
-    if (list) list.push(bar);
-    else groups.set(bucket, [bar]);
+    if (list) list.push(normalizedBar);
+    else groups.set(bucket, [normalizedBar]);
   }
 
   const out: OhlcBar[] = [];

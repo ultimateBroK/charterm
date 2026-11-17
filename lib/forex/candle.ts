@@ -38,6 +38,48 @@ export function toUnixMillis(timestamp: number): number {
   return Math.floor(timestamp * 1000);
 }
 
+/**
+ * Validates that OHLC values are finite and positive (`low` allows 0 for synthetic fixtures).
+ */
+export function isValidOhlc(
+  open: number,
+  high: number,
+  low: number,
+  close: number,
+): boolean {
+  return (
+    Number.isFinite(open) &&
+    Number.isFinite(high) &&
+    Number.isFinite(low) &&
+    Number.isFinite(close) &&
+    open > 0 &&
+    high > 0 &&
+    low >= 0 &&
+    close > 0
+  );
+}
+
+/**
+ * Normalizes OHLC bounds so high >= max(open, close) and low <= min(open, close),
+ * returning null if any required field is non-finite or non-positive.
+ */
+export function sanitizeOhlcValues(
+  open: number,
+  high: number,
+  low: number,
+  close: number,
+): { open: number; high: number; low: number; close: number } | null {
+  if (!isValidOhlc(open, high, low, close)) return null;
+  const maxBody = open > close ? open : close;
+  const minBody = open < close ? open : close;
+  return {
+    open,
+    high: high >= maxBody ? high : maxBody,
+    low: low <= minBody ? low : minBody,
+    close,
+  };
+}
+
 export function barsToCandleData(
   bars: Array<{
     timestamp: number;
@@ -49,30 +91,24 @@ export function barsToCandleData(
   labelFn: (ts: number) => string,
 ): CandleDatum[] {
   if (!Array.isArray(bars)) return [];
-  return bars
-    .filter(
-      (b) =>
-        b != null &&
-        typeof b.timestamp === "number" &&
-        Number.isFinite(b.timestamp) &&
-        typeof b.open === "number" &&
-        Number.isFinite(b.open) &&
-        typeof b.high === "number" &&
-        Number.isFinite(b.high) &&
-        typeof b.low === "number" &&
-        Number.isFinite(b.low) &&
-        typeof b.close === "number" &&
-        Number.isFinite(b.close),
-    )
-    .map((b) => ({
+  const out: CandleDatum[] = [];
+  for (const b of bars) {
+    if (!b || typeof b.timestamp !== "number" || !Number.isFinite(b.timestamp) || b.timestamp < 0) {
+      continue;
+    }
+    const clean = sanitizeOhlcValues(b.open, b.high, b.low, b.close);
+    if (!clean) continue;
+    out.push({
       t: labelFn(b.timestamp),
       time: toUnixSeconds(b.timestamp),
-      open: b.open,
-      high: b.high,
-      low: b.low,
-      close: b.close,
-      isUp: b.close >= b.open,
-    }));
+      open: clean.open,
+      high: clean.high,
+      low: clean.low,
+      close: clean.close,
+      isUp: clean.close >= clean.open,
+    });
+  }
+  return out;
 }
 
 export function candleYDomain(

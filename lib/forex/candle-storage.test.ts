@@ -242,15 +242,15 @@ describe("Candle Storage (SQLite)", () => {
   });
 
   it("multi-feed H4 overlap deduplication purges misaligned twin bars and retains canonical session bars", () => {
-    // Gate canonical H4 bars at 13:00, 17:00, 21:00 UTC (hour % 4 === 1)
-    const t13 = Date.UTC(2024, 0, 10, 13, 0, 0);
-    const t17 = Date.UTC(2024, 0, 10, 17, 0, 0);
-    const t21 = Date.UTC(2024, 0, 10, 21, 0, 0);
+    // Summer EDT (July 2024): Gate canonical H4 bars at 13:00, 17:00, 21:00 UTC (17:00 EDT rollover)
+    const t13 = Date.UTC(2024, 6, 10, 13, 0, 0);
+    const t17 = Date.UTC(2024, 6, 10, 17, 0, 0);
+    const t21 = Date.UTC(2024, 6, 10, 21, 0, 0);
 
-    // Conflicting MT5 bars at 14:00, 18:00, 22:00 UTC (hour % 4 === 2)
-    const t14 = Date.UTC(2024, 0, 10, 14, 0, 0);
-    const t18 = Date.UTC(2024, 0, 10, 18, 0, 0);
-    const t22 = Date.UTC(2024, 0, 10, 22, 0, 0);
+    // Conflicting bars at 14:00, 18:00, 22:00 UTC
+    const t14 = Date.UTC(2024, 6, 10, 14, 0, 0);
+    const t18 = Date.UTC(2024, 6, 10, 18, 0, 0);
+    const t22 = Date.UTC(2024, 6, 10, 22, 0, 0);
 
     // Save Gate bars first
     saveCandlesBatch(
@@ -302,8 +302,8 @@ describe("Candle Storage (SQLite)", () => {
     }
   });
   it("saveCandlesBatch batch ingestion guard deletes conflicting pre-existing intervals", () => {
-    const t13 = Date.UTC(2024, 0, 10, 13, 0, 0);
-    const t14 = Date.UTC(2024, 0, 10, 14, 0, 0);
+    const t13 = Date.UTC(2024, 6, 10, 13, 0, 0);
+    const t14 = Date.UTC(2024, 6, 10, 14, 0, 0);
 
     // Pre-existing MT5 bar at 14:00
     db.exec(`
@@ -400,5 +400,38 @@ describe("Candle Storage (SQLite)", () => {
     const rows = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h4" }, db);
     assert.equal(rows.length, 1);
     assert.equal(rows[0]!.timestamp, mon2200);
+  });
+
+  it("saveCandlesBatch preserves pre-existing valid candles inside a sparse batch gap", () => {
+    // 3 consecutive open-market m5 bars on Monday 2026-11-09: 10:00, 10:05, 10:10 UTC
+    const t0 = Date.UTC(2026, 10, 9, 10, 0, 0);
+    const t1 = Date.UTC(2026, 10, 9, 10, 5, 0);
+    const t2 = Date.UTC(2026, 10, 9, 10, 10, 0);
+    saveCandlesBatch(
+      "EURUSD",
+      "m5",
+      [
+        { timestamp: t0, open: 1.08, high: 1.081, low: 1.079, close: 1.0805, volume: 10 },
+        { timestamp: t1, open: 1.0805, high: 1.082, low: 1.08, close: 1.0815, volume: 12 },
+        { timestamp: t2, open: 1.0815, high: 1.083, low: 1.081, close: 1.082, volume: 15 },
+      ],
+      db,
+    );
+
+    // Sparse batch containing only t0 and t2 (t1 missing) must NOT delete t1 from SQLite
+    saveCandlesBatch(
+      "EURUSD",
+      "m5",
+      [
+        { timestamp: t0, open: 1.08, high: 1.081, low: 1.079, close: 1.0806, volume: 11 },
+        { timestamp: t2, open: 1.0815, high: 1.083, low: 1.081, close: 1.0825, volume: 16 },
+      ],
+      db,
+    );
+
+    const rows = queryHistoricalCandles({ symbol: "EURUSD", timeframe: "m5" }, db);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[1]!.timestamp, t1);
+    assert.equal(rows[2]!.close, 1.0825);
   });
 });

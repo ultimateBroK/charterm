@@ -3,8 +3,34 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import type { OhlcBar } from "./analyze";
-import { normalizeTimeframe, TIMEFRAME_MS, TIMEFRAME_SECONDS } from "./candle-aggregator";
+import {
+  isCanonicalSessionBar,
+  normalizeTimeframe,
+  TIMEFRAME_MS,
+  TIMEFRAME_SECONDS,
+} from "./candle-aggregator";
 import { isCandleIntervalMarketClosed } from "./market-schedule";
+
+/**
+ * Resolves overlap between two bars within `0.7 * stepMs`.
+ * Returns true if `curr` should replace `prev`.
+ */
+function shouldReplaceOverlappingBar(
+  prevTs: number,
+  prevVol: number | undefined,
+  currTs: number,
+  currVol: number | undefined,
+  canonTf: string,
+  symbol: string,
+): boolean {
+  if (canonTf === "h4" || canonTf === "d1") {
+    const prevCanonical = isCanonicalSessionBar(prevTs, canonTf, symbol);
+    const currCanonical = isCanonicalSessionBar(currTs, canonTf, symbol);
+    if (!prevCanonical && currCanonical) return true;
+    if (prevCanonical && !currCanonical) return false;
+  }
+  return (currVol ?? 0) > (prevVol ?? 0);
+}
 
 export { TIMEFRAME_SECONDS };
 
@@ -69,47 +95,11 @@ export function sanitizeOverlappingCandles(db: DatabaseSync): number {
       const curr = rows[i]!;
       if (curr.timestamp - prev.timestamp < minStepMs) {
         let deleteTs: number;
-        if (canonTf === "h4") {
-          const prevCanonical = new Date(prev.timestamp).getUTCHours() % 4 === 1;
-          const currCanonical = new Date(curr.timestamp).getUTCHours() % 4 === 1;
-
-          if (prevCanonical && !currCanonical) {
-            deleteTs = curr.timestamp;
-          } else if (!prevCanonical && currCanonical) {
-            deleteTs = prev.timestamp;
-            prev = curr;
-          } else {
-            if ((curr.volume ?? 0) > (prev.volume ?? 0)) {
-              deleteTs = prev.timestamp;
-              prev = curr;
-            } else {
-              deleteTs = curr.timestamp;
-            }
-          }
-        } else if (canonTf === "d1") {
-          const prevCanonical = new Date(prev.timestamp).getUTCHours() === 21;
-          const currCanonical = new Date(curr.timestamp).getUTCHours() === 21;
-
-          if (prevCanonical && !currCanonical) {
-            deleteTs = curr.timestamp;
-          } else if (!prevCanonical && currCanonical) {
-            deleteTs = prev.timestamp;
-            prev = curr;
-          } else {
-            if ((curr.volume ?? 0) > (prev.volume ?? 0)) {
-              deleteTs = prev.timestamp;
-              prev = curr;
-            } else {
-              deleteTs = curr.timestamp;
-            }
-          }
+        if (shouldReplaceOverlappingBar(prev.timestamp, prev.volume, curr.timestamp, curr.volume, canonTf, sym)) {
+          deleteTs = prev.timestamp;
+          prev = curr;
         } else {
-          if ((curr.volume ?? 0) > (prev.volume ?? 0)) {
-            deleteTs = prev.timestamp;
-            prev = curr;
-          } else {
-            deleteTs = curr.timestamp;
-          }
+          deleteTs = curr.timestamp;
         }
         timestampsToDelete.add(deleteTs);
       } else {
@@ -408,26 +398,8 @@ export function saveCandlesBatch(
       const prev = cleaned[cleaned.length - 1]!;
       if (b.ts - prev.ts >= minStepMs) {
         cleaned.push(b);
-      } else {
-        let keepCurrent = false;
-        if (canonTf === "h4") {
-          const prevCanonical = new Date(prev.ts).getUTCHours() % 4 === 1;
-          const currCanonical = new Date(b.ts).getUTCHours() % 4 === 1;
-          if (!prevCanonical && currCanonical) keepCurrent = true;
-          else if (prevCanonical && !currCanonical) keepCurrent = false;
-          else keepCurrent = (b.vol ?? 0) > (prev.vol ?? 0);
-        } else if (canonTf === "d1") {
-          const prevCanonical = new Date(prev.ts).getUTCHours() === 21;
-          const currCanonical = new Date(b.ts).getUTCHours() === 21;
-          if (!prevCanonical && currCanonical) keepCurrent = true;
-          else if (prevCanonical && !currCanonical) keepCurrent = false;
-          else keepCurrent = (b.vol ?? 0) > (prev.vol ?? 0);
-        } else {
-          keepCurrent = (b.vol ?? 0) > (prev.vol ?? 0);
-        }
-        if (keepCurrent) {
-          cleaned[cleaned.length - 1] = b;
-        }
+      } else if (shouldReplaceOverlappingBar(prev.ts, prev.vol, b.ts, b.vol, canonTf, sym)) {
+        cleaned[cleaned.length - 1] = b;
       }
     }
     barsToInsert = cleaned;
@@ -436,9 +408,22 @@ export function saveCandlesBatch(
   db.exec("BEGIN TRANSACTION;");
   try {
     if (deleteRangeStmt && barsToInsert.length > 0) {
-      const minTs = barsToInsert[0]!.ts - minStepMs;
-      const maxTs = barsToInsert[barsToInsert.length - 1]!.ts + minStepMs;
-      deleteRangeStmt.run(sym, tf, minTs, maxTs);
+      // Delete conflicting twin bars only across contiguous segments of `barsToInsert`
+      // so a sparse/gapped batch never wipes valid historical candles inside the gap.
+      const maxContiguousDelta = Math.max(stepMs * 1.5, minStepMs * 2);
+      let segStart = barsToInsert[0]!.ts - minStepMs;
+      let segEnd = barsToInsert[0]!.ts + minStepMs;
+      for (let i = 1; i < barsToInsert.length; i++) {
+        const ts = barsToInsert[i]!.ts;
+        if (ts - barsToInsert[i - 1]!.ts <= maxContiguousDelta) {
+          segEnd = ts + minStepMs;
+        } else {
+          deleteRangeStmt.run(sym, tf, segStart, segEnd);
+          segStart = ts - minStepMs;
+          segEnd = ts + minStepMs;
+        }
+      }
+      deleteRangeStmt.run(sym, tf, segStart, segEnd);
     }
 
     for (const bar of barsToInsert) {
@@ -558,26 +543,8 @@ export function queryHistoricalCandles(
     const prev = filteredRows[filteredRows.length - 1]!;
     if (r.timestamp - prev.timestamp >= minStepMs) {
       filteredRows.push(r);
-    } else {
-      let keepCurrent = false;
-      if (canonTf === "h4") {
-        const prevCanonical = new Date(prev.timestamp).getUTCHours() % 4 === 1;
-        const currCanonical = new Date(r.timestamp).getUTCHours() % 4 === 1;
-        if (!prevCanonical && currCanonical) keepCurrent = true;
-        else if (prevCanonical && !currCanonical) keepCurrent = false;
-        else keepCurrent = (r.volume ?? 0) > (prev.volume ?? 0);
-      } else if (canonTf === "d1") {
-        const prevCanonical = new Date(prev.timestamp).getUTCHours() === 21;
-        const currCanonical = new Date(r.timestamp).getUTCHours() === 21;
-        if (!prevCanonical && currCanonical) keepCurrent = true;
-        else if (prevCanonical && !currCanonical) keepCurrent = false;
-        else keepCurrent = (r.volume ?? 0) > (prev.volume ?? 0);
-      } else {
-        keepCurrent = (r.volume ?? 0) > (prev.volume ?? 0);
-      }
-      if (keepCurrent) {
-        filteredRows[filteredRows.length - 1] = r;
-      }
+    } else if (shouldReplaceOverlappingBar(prev.timestamp, prev.volume, r.timestamp, r.volume, canonTf, sym)) {
+      filteredRows[filteredRows.length - 1] = r;
     }
   }
 
