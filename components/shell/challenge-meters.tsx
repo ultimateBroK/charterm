@@ -221,9 +221,9 @@ export function ChallengeMeters({
           </span>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
             onClick={toggleCollapse}
-            className="size-5 p-0.5 rounded text-muted-foreground hover:not-disabled:bg-muted/50 hover:not-disabled:text-foreground"
+            className="text-muted-foreground"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối thách thức quỹ" : "Expand challenge meters") : (isVi ? "Thu gọn khối thách thức quỹ" : "Collapse challenge meters")}
           >

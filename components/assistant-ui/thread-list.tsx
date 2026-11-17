@@ -89,11 +89,10 @@ export const ThreadListSearch = forwardRef<
       />
       {value ? (
         <Button
-          type="button"
           variant="ghost"
-          size="icon"
+          size="icon-xs"
           onClick={() => onValueChange("")}
-          className="absolute end-1.5 top-1/2 size-5 -translate-y-1/2 p-0 text-muted-foreground hover:text-foreground rounded-md"
+          className="absolute end-1.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
         >
           <XIcon className="size-3" />
           <span className="sr-only">Clear</span>
@@ -297,10 +296,12 @@ export const ThreadListNew = forwardRef<
     <ThreadListPrimitive.New asChild>
       <Button
         ref={ref}
-        variant="ghost"
+        variant="outline"
+        size="sm"
+        fullWidth
         data-slot="aui_thread-list-new"
         className={cn(
-          "group relative flex h-8.5 w-full items-center justify-start gap-2 rounded-lg px-2.5 text-xs font-semibold text-foreground bg-muted/30 hover:bg-muted/50 border border-border/30 hover:border-primary/40 transition-all duration-150 shadow-2xs active:scale-[0.99] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          "group relative justify-start gap-2 px-2.5 text-xs font-semibold hover:not-disabled:border-primary/40",
           className,
         )}
         {...props}
@@ -431,9 +432,9 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
       <ThreadListItemMorePrimitive.Trigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-xs"
           data-slot="aui_thread-list-item-more"
-          className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 size-6.5 -translate-y-1/2 p-0 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100 transition-opacity rounded-md text-muted-foreground hover:text-foreground"
+          className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100 transition-opacity text-muted-foreground"
         >
           <MoreHorizontalIcon className="size-3.5" />
           <span className="sr-only">More options</span>

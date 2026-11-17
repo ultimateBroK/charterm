@@ -93,10 +93,9 @@ function TerminalHeader({
         </span>
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-xs"
           onClick={onCopy}
           disabled={!hasOutput}
-          className="h-7 w-7 p-0"
           aria-label={
             !hasOutput
               ? "No output to copy"
@@ -160,8 +159,9 @@ function TerminalOutput({
         <CollapsibleTrigger asChild>
           <Button
             variant="ghost"
+            fullWidth
             onClick={onToggleCollapse}
-            className="text-muted-foreground w-full rounded-none border-t font-normal"
+            className="text-muted-foreground rounded-none border-t font-normal"
           >
             {isCollapsed ? (
               <>

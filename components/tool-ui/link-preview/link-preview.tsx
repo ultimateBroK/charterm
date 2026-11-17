@@ -142,9 +142,9 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
         </span>
         <Button
           variant="ghost"
-          size="sm"
+          size="xs"
           onClick={handleCopy}
-          className="h-auto gap-1 rounded px-1.5 py-0.5 text-[11px]"
+          className="h-6 gap-1 px-1.5 text-[11px]"
           title={locale === "vi" ? "Sao chép liên kết" : "Copy link"}
         >
           {copied ? (

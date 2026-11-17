@@ -16,6 +16,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -90,8 +91,7 @@ export function SettingsSheet({
           {trigger || (
             <Button
               variant="ghost"
-              size="icon"
-              className="size-8"
+              size="icon-sm"
               aria-label={t.settings.ariaLabel}
             >
               <Settings2Icon className="size-4" />
@@ -111,34 +111,29 @@ export function SettingsSheet({
         </SheetHeader>
 
         {/* Tabs: General vs Integrations (MT5 MCP + Telegram Bot) */}
-        <div className="mt-2 grid grid-cols-2 rounded-lg border border-border/50 bg-muted/30 p-0.5 text-xs font-medium">
+        <ButtonGroup
+          aria-label={t.settings.title}
+          className="mt-2 w-full *:flex-1"
+        >
           <Button
             variant="ghost"
             size="sm"
+            aria-pressed={activeTab === "general"}
             onClick={() => setActiveTab("general")}
-            className={cn(
-              "h-auto rounded-md px-2.5 py-1.5 text-xs",
-              activeTab === "general"
-                ? "bg-background text-foreground shadow-xs font-semibold hover:not-disabled:bg-background"
-                : "text-muted-foreground hover:not-disabled:text-foreground"
-            )}
+            className="text-xs font-medium"
           >
             {locale === "vi" ? "Chung & AI" : "General & AI"}
           </Button>
           <Button
             variant="ghost"
             size="sm"
+            aria-pressed={activeTab === "integrations"}
             onClick={() => setActiveTab("integrations")}
-            className={cn(
-              "h-auto rounded-md px-2.5 py-1.5 text-xs",
-              activeTab === "integrations"
-                ? "bg-background text-foreground shadow-xs font-semibold hover:not-disabled:bg-background"
-                : "text-muted-foreground hover:not-disabled:text-foreground"
-            )}
+            className="text-xs font-medium"
           >
             {locale === "vi" ? "Tích hợp MT5 & Bot" : "Integrations"}
           </Button>
-        </div>
+        </ButtonGroup>
 
         {activeTab === "integrations" ? (
           <div className="mt-2 space-y-4 px-0.5 pb-4">
@@ -206,11 +201,11 @@ export function SettingsSheet({
               <div className="space-y-0.5">
                 <Label htmlFor="locale" className="text-xs font-semibold">{t.settings.language}</Label>
               </div>
-              <div
+              <ButtonGroup
                 id="locale"
                 role="radiogroup"
                 aria-label={t.settings.language}
-                className="glass-chip flex rounded-xl p-0.5"
+                className="w-full *:flex-1"
               >
                 {LOCALES.map((loc) => {
                   const active = settings.locale === loc;
@@ -221,18 +216,14 @@ export function SettingsSheet({
                       size="sm"
                       role="radio"
                       aria-checked={active}
+                      data-active={active || undefined}
                       onClick={() =>
                         onChange({
                           ...settings,
                           locale: loc as Locale,
                         })
                       }
-                      className={cn(
-                        "h-auto flex-1 rounded-lg px-2.5 py-1 text-xs font-medium touch-manipulation",
-                        active
-                          ? "bg-primary-soft text-primary shadow-2xs font-semibold hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
-                          : "text-muted-foreground hover:not-disabled:text-foreground/80",
-                      )}
+                      className="text-xs font-medium touch-manipulation"
                     >
                       <span className="font-mono text-[10px] uppercase opacity-70">
                         {loc}
@@ -241,7 +232,7 @@ export function SettingsSheet({
                     </Button>
                   );
                 })}
-              </div>
+              </ButtonGroup>
             </div>
 
             <div className="space-y-1">
@@ -427,7 +418,7 @@ function ProviderSection({
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-xs"
                 className="size-6"
                 disabled={fetching || (!apiKey && settings.provider !== "lmstudio")}
                 onClick={handleRefreshModels}
@@ -439,7 +430,7 @@ function ProviderSection({
               </Button>
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-xs"
                 className="size-6"
                 onClick={() => {
                   setCustomMode(!customMode);
@@ -466,7 +457,6 @@ function ProviderSection({
             />
             <Button
               size="sm"
-              className="h-auto rounded-xl px-3 py-2 text-xs"
               onClick={applyCustomModel}
               disabled={!customId.trim()}
             >
@@ -478,8 +468,9 @@ function ProviderSection({
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
-                size="sm"
-                className="glass-inset h-auto w-full justify-between rounded-xl px-3 py-2 text-sm font-normal border-transparent hover:not-disabled:bg-muted/30"
+                size="md"
+                fullWidth
+                className="glass-inset justify-between px-3 text-sm font-normal border-transparent hover:not-disabled:bg-muted/30"
               >
                 <span className="truncate">
                   {(selectedModel?.name ?? settings.modelId) ||
@@ -753,16 +744,12 @@ function ApiKeySection({
 
       <div className="flex items-center justify-between gap-2 pt-0.5">
         <Button
-          type="button"
+          variant={isDirty ? "default" : "secondary"}
           size="sm"
           onClick={handleSave}
           className={cn(
-            "h-8 rounded-xl px-3.5 text-xs font-semibold transition-all flex items-center gap-1.5",
-            savedSuccess
-              ? "bg-bull hover:bg-bull text-white"
-              : isDirty
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+            "text-xs font-semibold",
+            savedSuccess && "bg-bull hover:not-disabled:bg-bull text-white",
           )}
         >
           {savedSuccess ? (
@@ -780,10 +767,9 @@ function ApiKeySection({
 
         {storedKey && (
           <Button
-            type="button"
             variant="ghost"
             size="sm"
-            className="h-8 text-[11px] text-muted-foreground hover:text-destructive"
+            className="text-[11px] text-muted-foreground hover:not-disabled:text-destructive"
             onClick={handleClear}
           >
             {locale === "vi" ? "Xóa Key" : "Clear Key"}

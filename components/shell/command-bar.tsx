@@ -358,9 +358,9 @@ export function CommandBar({
         {showMobileCockpitTrigger && onOpenMobileCockpit && (
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 px-2.5 border-primary/35 bg-primary/10 text-[10.5px] h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary touch-manipulation"
+            className="xl:hidden gap-1 border-primary/35 bg-primary/10 h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
@@ -400,9 +400,9 @@ export function CommandBar({
         {/* 2. Nút kích hoạt Command Palette ⌘K */}
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex gap-1.5 px-2.5 pointer-fine:px-2 border-border/60 bg-muted/30 text-[10.5px] h-11 min-w-11 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 touch-manipulation"
+          className="hidden sm:inline-flex gap-1.5 h-11 min-w-11 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground touch-manipulation"
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
           <span>⌘K</span>
@@ -410,12 +410,12 @@ export function CommandBar({
 
         {/* 3. AI Copilot Drawer */}
         {!isChatHub && (
-          <ChatDrawer className="size-11 pointer-fine:size-7 rounded-md touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+          <ChatDrawer className="size-11 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
         )}
 
 
         {/* 5. Theme Toggle */}
-        <ThemeToggle className="size-11 pointer-fine:size-7 rounded-md touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+        <ThemeToggle className="size-11 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
 
         {/* 6. Settings Sheet */}
         <SettingsSheet
@@ -427,8 +427,8 @@ export function CommandBar({
           trigger={
             <Button
               variant="ghost"
-              size="icon"
-              className="size-11 pointer-fine:size-7 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
+              size="icon-xs"
+              className="size-11 pointer-fine:size-7 text-muted-foreground touch-manipulation"
               title={isVi ? "Cài đặt hệ thống" : "System Settings"}
               aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
             >

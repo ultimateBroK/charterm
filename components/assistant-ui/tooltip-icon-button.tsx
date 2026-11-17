@@ -23,9 +23,9 @@ export const TooltipIconButton = forwardRef<
   const btn = (
     <Button
       variant="ghost"
-      size="icon-sm"
+      size="icon-xs"
       {...rest}
-      className={cn("aui-button-icon size-6 p-1 active:scale-90", className)}
+      className={cn("aui-button-icon", className)}
       ref={ref}
     >
       {children}

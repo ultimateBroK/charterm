@@ -238,9 +238,9 @@ export function AccountCockpitCard({
           </div>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
             onClick={toggleCollapse}
-            className="size-5 rounded text-muted-foreground"
+            className="text-muted-foreground"
             title={
               isCollapsed
                 ? isVi

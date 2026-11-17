@@ -120,7 +120,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
         onClick={onOpenSettings}
         title={isVi ? "Cài đặt hệ thống" : "System Settings"}
         aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
-        className="flex-col flex-1 min-w-11 h-11 gap-0.5 px-0 rounded-sm touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent hover:not-disabled:text-foreground"
+        className="flex-col flex-1 min-w-11 h-11 gap-0.5 px-0 touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent"
       >
         <div className="relative">
           <Settings2Icon className="w-4 h-4" aria-hidden="true" />

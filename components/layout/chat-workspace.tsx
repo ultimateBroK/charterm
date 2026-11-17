@@ -24,6 +24,7 @@ import {
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   Popover,
   PopoverContent,
@@ -200,8 +201,8 @@ const DrawerThreadPopover: FC = () => {
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          size="sm"
-          className="h-7 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+          size="xs"
+          className="gap-1 px-2 text-muted-foreground"
         >
           <HistoryIcon className="size-3.5 text-muted-foreground" />
           <span>{t.chat.threads}</span>
@@ -251,11 +252,11 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
       <SheetTrigger asChild>
         <Button
           variant="ghost"
-          size="sm"
+          size="xs"
           aria-label={t.chat.threads}
           title={t.chat.threads}
           className={cn(
-            "h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0",
+            "gap-1.5 px-2 text-muted-foreground",
             !forceVisible && "md:hidden",
           )}
         >
@@ -519,8 +520,8 @@ function ChatInner({
             </div>
             <Button
               variant="ghost"
-              size="icon-sm"
-              className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
+              size="icon-xs"
+              className="size-6 text-muted-foreground"
               onClick={() => setDynamicPrompt(undefined)}
             >
               <XIcon className="size-3" />
@@ -570,43 +571,32 @@ function ChatInner({
           <span className="sr-only">{t.chat.newChat}</span>
         </TooltipIconButton>
         <ThreadTitle />
-        <div
-          role="group"
+        <ButtonGroup
           aria-label={locale === "vi" ? "Chế độ AI Copilot" : "AI Copilot mode"}
-          className="inline-flex items-center bg-muted/50 border border-border/60 rounded-lg p-0.5 ml-1 shrink-0"
+          className="ml-1 shrink-0"
         >
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="xs"
             aria-pressed={deskMode === "solo"}
             onClick={() => handleDeskModeChange("solo")}
-            className={cn(
-              "h-auto px-2 py-0.5 text-[11px] font-medium rounded-md",
-              deskMode === "solo"
-                ? "bg-background dark:bg-card text-foreground border-border/70 shadow-xs hover:not-disabled:bg-background dark:hover:not-disabled:bg-card"
-                : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
-            )}
+            className="h-6 px-2 text-[11px] font-medium"
             title={locale === "vi" ? "Chế độ Solo 1-1" : "Solo Mode"}
           >
             Solo
           </Button>
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="xs"
             aria-pressed={deskMode === "swarm"}
             onClick={() => handleDeskModeChange("swarm")}
-            className={cn(
-              "h-auto px-2 py-0.5 text-[11px] font-medium rounded-md gap-1",
-              deskMode === "swarm"
-                ? "bg-background dark:bg-card text-foreground border-border/70 shadow-xs hover:not-disabled:bg-background dark:hover:not-disabled:bg-card"
-                : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 shadow-none"
-            )}
+            className="h-6 px-2 text-[11px] font-medium gap-1"
             title={locale === "vi" ? "Hội đồng giao dịch đa tác nhân (HKUDS Swarm)" : "Trading Desk Swarm"}
           >
             <Users className={cn("h-3 w-3", deskMode === "swarm" && "text-primary")} aria-hidden="true" />
             <span>Swarm</span>
           </Button>
-        </div>
+        </ButtonGroup>
       </div>
     </>
   );

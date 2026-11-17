@@ -378,10 +378,10 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
                   <Button
                     ref={closeRef}
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon-xs"
                     aria-label="Close"
                     onClick={handleClose}
-                    className="size-7 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-accent rounded-md p-1.5"
+                    className="text-muted-foreground"
                   >
                     <X className="size-4" />
                   </Button>

@@ -114,9 +114,8 @@ export function InstallAppSection() {
         </Badge>
       ) : deferred ? (
         <Button
-          type="button"
-          size="sm"
-          className="h-7 px-2.5 text-[11px] font-semibold shrink-0"
+          size="xs"
+          className="text-[11px] font-semibold"
           onClick={async () => {
             await deferred.prompt();
             await deferred.userChoice;

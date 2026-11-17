@@ -12,6 +12,7 @@ import {
 
 import { DurationFlow, NumberFlow, TimeFlow } from "@/components/ui/number-flow";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk/types";
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
 import {
@@ -215,8 +216,8 @@ export function MacroPulseBar({
           {/* Mobile Row 1 Refresh button */}
           <Button
             variant="outline"
-            size="sm"
-            className="md:hidden h-7 w-7 p-0 shrink-0"
+            size="icon-xs"
+            className="md:hidden"
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label={t.common.refresh}
@@ -283,11 +284,10 @@ export function MacroPulseBar({
             <span>{isVi ? "hôm nay" : "today"}</span>
           </span>
 
-          <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          <ButtonGroup aria-label={t.common.refresh} className="hidden md:flex shrink-0">
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 px-2.5 text-[11px]"
+              size="xs"
               onClick={onRefresh}
               disabled={isRefreshing}
             >
@@ -297,15 +297,14 @@ export function MacroPulseBar({
               <span>{t.common.refresh}</span>
             </Button>
             <Button
-              size="sm"
-              variant="secondary"
-              className="h-7 px-2.5 text-[11px]"
+              size="xs"
+              variant="outline"
               render={<Link to="/chat" search={{ q: chatQuery }} />}
             >
               <MessageSquareIcon className="size-3.5" />
               <span>{t.common.chat}</span>
             </Button>
-          </div>
+          </ButtonGroup>
         </div>
       </div>
     </header>

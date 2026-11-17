@@ -185,7 +185,9 @@ const ThreadScrollToBottom: FC = () => {
       <TooltipIconButton
         tooltip={isVi ? "Cuộn xuống cuối" : "Scroll to bottom"}
         variant="outline"
-        className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center rounded-full p-3 transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:bg-accent/40"
+        size="icon"
+        shape="pill"
+        className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40"
       >
         <ArrowDownIcon className="size-4" />
       </TooltipIconButton>
@@ -306,8 +308,9 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
                 side="bottom"
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="aui-composer-dictate size-8 rounded-full"
+                size="icon-sm"
+                shape="pill"
+                className="aui-composer-dictate"
                 aria-label="Start voice input"
               >
                 <MicIcon className="aui-composer-dictate-icon size-4.5" />
@@ -321,8 +324,9 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
                 side="bottom"
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="aui-composer-stop-dictation text-destructive size-8 rounded-full"
+                size="icon-sm"
+                shape="pill"
+                className="aui-composer-stop-dictation text-destructive"
                 aria-label="Stop voice input"
               >
                 <SquareIcon className="aui-composer-stop-dictation-icon size-4 animate-pulse fill-current" />
@@ -338,7 +342,8 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-send size-8.5 rounded-full shadow-sm"
+              shape="pill"
+              className="aui-composer-send"
               aria-label="Send message"
             >
               <ArrowUpIcon className="aui-composer-send-icon size-5" />
@@ -353,8 +358,9 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
               type="button"
               variant="outline"
               size="icon"
+              shape="pill"
               onClick={onPark}
-              className="aui-composer-park size-8.5 rounded-full shadow-sm"
+              className="aui-composer-park"
               aria-label={t.chat.queueSend}
             >
               <ListPlusIcon className="size-4.5" />
@@ -362,11 +368,11 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
           )}
           <ComposerPrimitive.Cancel asChild>
             <Button
-              type="button"
               variant="default"
               size="icon"
+              shape="pill"
               onClick={() => onCancel?.()}
-              className="aui-composer-cancel size-8.5 rounded-full shadow-sm"
+              className="aui-composer-cancel"
               aria-label="Stop generating"
             >
               <SquareIcon className="aui-composer-cancel-icon size-4 fill-current" />

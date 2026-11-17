@@ -173,9 +173,9 @@ export function ContextRail({
         {onCollapse && (
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
             onClick={onCollapse}
-            className="size-6 rounded-md text-muted-foreground"
+            className="text-muted-foreground"
             title={
               isVi
                 ? "Thu gọn thanh bên (Ctrl+B)"

@@ -39,11 +39,11 @@ export const ComposerQueue: FC<ComposerQueueProps> = ({
         </span>
         {paused && (
           <Button
-            type="button"
             variant="ghost"
-            size="sm"
+            size="xs"
+            shape="pill"
             onClick={onResume}
-            className="h-6 gap-1 rounded-full px-2 text-[11px] text-primary hover:bg-primary-soft"
+            className="h-6 gap-1 px-2 text-[11px] text-primary hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
           >
             <PlayIcon className="size-3" />
             {t.chat.queueResume}

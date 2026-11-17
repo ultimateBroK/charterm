@@ -92,8 +92,8 @@ function CopilotDrawerHeader({
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-sm"
-              className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              size="icon-xs"
+              className="text-muted-foreground"
               onClick={() => {
                 window.dispatchEvent(new CustomEvent("charterm:new-thread"));
               }}
@@ -109,14 +109,15 @@ function CopilotDrawerHeader({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Link
-              to="/chat"
-              onClick={onClose}
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="text-muted-foreground"
+              render={<Link to="/chat" onClick={onClose} />}
             >
               <Maximize2Icon className="size-3.5" />
               <span className="sr-only">Mở rộng toàn màn hình</span>
-            </Link>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="text-xs">
             Mở rộng toàn trang (/chat)
@@ -127,8 +128,8 @@ function CopilotDrawerHeader({
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-sm"
-              className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              size="icon-xs"
+              className="text-muted-foreground"
               onClick={onClose}
             >
               <XIcon className="size-3.5" />
@@ -215,12 +216,12 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
           <SheetTrigger asChild>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className={cn(
-                "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
+                "relative",
                 open
-                  ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
+                  ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "text-muted-foreground",
                 className
               )}
             >

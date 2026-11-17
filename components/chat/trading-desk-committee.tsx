@@ -6,6 +6,7 @@ import type { TeamTaskSnapshot } from "@/lib/ai/swarm/task-dag";
 import { generatePineScriptV6, generateMql5Ea } from "@/lib/desk/export-strategy-code";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";
 import {
   Users,
@@ -276,7 +277,10 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
 
       {/* ── 4 Specialist Dossier Tabs ── */}
       <div className="p-4 space-y-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-xl bg-muted/30 border border-border/40">
+        <ButtonGroup
+          aria-label={isVi ? "Chuyên viên phân tích" : "Specialists"}
+          className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {[
             { role: "smc", icon: Target, labelVi: "1. SMC Structure", labelEn: "1. SMC Structure" },
             { role: "macro", icon: Globe, labelVi: "2. Macro Sentinel", labelEn: "2. Macro Sentinel" },
@@ -288,22 +292,18 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
             return (
               <Button
                 key={item.role}
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
+                aria-pressed={isActive}
                 onClick={() => setActiveSpecialist(item.role as SpecialistRole)}
-                className={cn(
-                  "h-auto gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold font-mono select-none",
-                  isActive
-                    ? "border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
-                )}
+                className="h-7 gap-1.5 px-3 text-xs font-semibold font-mono select-none shrink-0"
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{isVi ? item.labelVi : item.labelEn}</span>
               </Button>
             );
           })}
-        </div>
+        </ButtonGroup>
 
         {/* Active Specialist Dossier Body */}
         {selectedSpecialistData && (
@@ -361,33 +361,33 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
           {/* Pine Script v6 Button */}
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={handleCopyPine}
-            className="h-7.5 px-3 text-[11px] font-mono border-border/40 bg-muted/40 hover:bg-muted/70 text-foreground shadow-[var(--glass-hairline-specular)] hover:text-emerald-400 hover:border-emerald-500/30"
+            className="text-[11px] font-mono hover:not-disabled:text-emerald-400 hover:not-disabled:border-emerald-500/30"
           >
-            {copiedPine ? <Check className="h-3 w-3 mr-1 text-emerald-400" /> : <FileCode className="h-3 w-3 mr-1" />}
+            {copiedPine ? <Check className="size-3 text-emerald-400" /> : <FileCode className="size-3" />}
             {copiedPine ? "Đã chép Pine v6!" : "Pine Script v6"}
           </Button>
 
           {/* MT5 MQL5 EA Button */}
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={handleCopyMql5}
-            className="h-7.5 px-3 text-[11px] font-mono border-border/40 bg-muted/40 hover:bg-muted/70 text-foreground shadow-[var(--glass-hairline-specular)] hover:text-cyan-400 hover:border-cyan-500/30"
+            className="text-[11px] font-mono hover:not-disabled:text-cyan-400 hover:not-disabled:border-cyan-500/30"
           >
-            {copiedMql5 ? <Check className="h-3 w-3 mr-1 text-cyan-400" /> : <FileCode className="h-3 w-3 mr-1" />}
+            {copiedMql5 ? <Check className="size-3 text-cyan-400" /> : <FileCode className="size-3" />}
             {copiedMql5 ? "Đã chép MQL5 EA!" : "MetaTrader 5 EA"}
           </Button>
 
           {/* Copy Plan Summary Button */}
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={handleCopyPlan}
-            className="h-7.5 px-3 text-[11px] font-mono border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 shadow-[var(--glass-hairline-specular)]"
+            className="text-[11px] font-mono border-emerald-500/30 text-emerald-400 hover:not-disabled:bg-emerald-500/10 hover:not-disabled:text-emerald-400"
           >
-            {copiedPlan ? <Check className="h-3 w-3 mr-1" /> : <Copy className="h-3 w-3 mr-1" />}
+            {copiedPlan ? <Check className="size-3" /> : <Copy className="size-3" />}
             {copiedPlan ? "Đã chép kế hoạch!" : "Sao chép Plan"}
           </Button>
         </div>
