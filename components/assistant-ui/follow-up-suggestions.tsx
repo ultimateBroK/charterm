@@ -2,6 +2,8 @@
 
 import { AuiIf, useAuiState, ThreadPrimitive } from "@assistant-ui/react";
 import type { FC } from "react";
+import { buttonVariants } from "@/components/panelui/button";
+import { cn } from "@/lib/utils";
 
 export const ThreadFollowupSuggestions: FC = () => {
   const suggestions = useAuiState((s) => s.thread.suggestions);
@@ -17,7 +19,10 @@ export const ThreadFollowupSuggestions: FC = () => {
         {suggestions.map((suggestion, idx) => (
           <ThreadPrimitive.Suggestion
             key={idx}
-            className="aui-thread-followup-suggestion glass-chip hover:glass-accent-ring rounded-full px-3 py-1 text-xs sm:text-sm font-medium transition-all dark:hover:bg-primary-soft cursor-pointer text-foreground shadow-xs"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "aui-thread-followup-suggestion h-auto py-1.5 text-xs sm:text-sm whitespace-normal",
+            )}
             prompt={suggestion.prompt}
             method="replace"
             autoSend

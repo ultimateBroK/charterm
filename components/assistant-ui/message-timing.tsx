@@ -50,7 +50,6 @@ export function MessageTiming() {
         <Button
           variant="ghost"
           size="sm"
-          shape="pill"
           className={cn(
             "group h-auto gap-1.5 px-2 py-0.5 text-[11px] font-medium font-mono text-muted-foreground/80 hover:not-disabled:text-foreground hover:not-disabled:bg-accent/60 border border-transparent hover:not-disabled:border-border/40 select-none",
           )}

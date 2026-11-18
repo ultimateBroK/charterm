@@ -186,7 +186,6 @@ const ThreadScrollToBottom: FC = () => {
         tooltip={isVi ? "Cuộn xuống cuối" : "Scroll to bottom"}
         variant="outline"
         size="icon"
-        shape="pill"
         className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40"
       >
         <ArrowDownIcon className="size-4" />
@@ -309,7 +308,6 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                shape="pill"
                 className="aui-composer-dictate"
                 aria-label="Start voice input"
               >
@@ -325,7 +323,6 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                shape="pill"
                 className="aui-composer-stop-dictation text-destructive"
                 aria-label="Stop voice input"
               >
@@ -342,7 +339,6 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
               type="button"
               variant="default"
               size="icon"
-              shape="pill"
               className="aui-composer-send"
               aria-label="Send message"
             >
@@ -358,7 +354,6 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
               type="button"
               variant="outline"
               size="icon"
-              shape="pill"
               onClick={onPark}
               className="aui-composer-park"
               aria-label={t.chat.queueSend}
@@ -370,7 +365,6 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
             <Button
               variant="default"
               size="icon"
-              shape="pill"
               onClick={() => onCancel?.()}
               className="aui-composer-cancel"
               aria-label="Stop generating"
@@ -643,14 +637,13 @@ const EditComposer: FC = () => {
             <Button
               variant="ghost"
               size="sm"
-              shape="pill"
               className="px-3.5"
             >
               Cancel
             </Button>
           </ComposerPrimitive.Cancel>
           <ComposerPrimitive.Send asChild>
-            <Button size="sm" shape="pill" className="px-3.5">
+            <Button size="sm" className="px-3.5">
               Update
             </Button>
           </ComposerPrimitive.Send>

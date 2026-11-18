@@ -21,6 +21,7 @@ import {
   slashMenuQuery,
 } from "@/lib/chat/slash-menu-state";
 import type { DeskSlashCommand } from "@/lib/desk/slash-commands";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -146,22 +147,23 @@ export function SlashCommandMenu({
             {filtered.map((cmd, idx) => {
               const isSelected = idx === selectedIndex;
               return (
-                <button
+                <Button
                   key={cmd.id}
                   ref={(el) => {
                     itemRefs.current[idx] = el;
                   }}
-                  type="button"
+                  variant="ghost"
+                  fullWidth
                   onMouseDown={(e) => {
                     e.preventDefault(); // Prevents textarea from losing focus
                   }}
                   onClick={(e) => handleItemClick(e, cmd)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={cn(
-                    "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation cursor-pointer select-none",
+                    "h-auto items-start justify-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-normal whitespace-normal touch-manipulation select-none",
                     isSelected
-                      ? "bg-primary-soft text-primary font-medium shadow-xs ring-1 ring-primary/20"
-                      : "text-foreground hover:bg-muted/60",
+                      ? "bg-primary-soft text-primary font-medium shadow-xs ring-1 ring-primary/20 hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
+                      : "text-foreground hover:not-disabled:bg-muted/60",
                   )}
                 >
                   <div className="mt-0.5 shrink-0">{getCategoryIcon(cmd)}</div>
@@ -183,7 +185,7 @@ export function SlashCommandMenu({
                       {cmd.label} · {cmd.description}
                     </span>
                   </div>
-                </button>
+                </Button>
               );
             })}
           </div>

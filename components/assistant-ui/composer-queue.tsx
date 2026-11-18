@@ -41,7 +41,6 @@ export const ComposerQueue: FC<ComposerQueueProps> = ({
           <Button
             variant="ghost"
             size="xs"
-            shape="pill"
             onClick={onResume}
             className="h-6 gap-1 px-2 text-[11px] text-primary hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
           >
