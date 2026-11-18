@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { buttonVariants } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -182,7 +183,8 @@ export function TradingTable<T>({
                       type="button"
                       onClick={() => handleHeaderClick(col)}
                       className={cn(
-                        "inline-flex w-full min-h-6 items-center gap-1.5 cursor-pointer hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                        buttonVariants({ variant: "ghost", size: "xs" }),
+                        "h-auto w-full min-h-6 gap-1.5 rounded-none font-sans font-medium text-muted-foreground hover:not-disabled:bg-transparent hover:not-disabled:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
                         isTerminal ? "px-2 py-0.5" : "px-2.5 py-1",
                         col.align === "right"
                           ? "justify-end"

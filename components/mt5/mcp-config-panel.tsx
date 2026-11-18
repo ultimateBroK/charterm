@@ -163,28 +163,25 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
               return (
                 <Button
                   key={ep.endpoint}
-                  variant="outline"
+                  variant={isSelected ? "default" : "outline"}
                   size="sm"
                   onClick={() => ep.online && updateConfig("endpoint", ep.endpoint)}
                   disabled={!ep.online}
-                  className={cn(
-                    "h-auto gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium",
-                    ep.online
-                      ? isSelected
-                        ? "bg-primary/25 border-primary/60 text-primary font-bold shadow-xs hover:not-disabled:bg-primary/30 hover:not-disabled:text-primary"
-                        : "bg-bull/10 border-bull/30 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
-                      : "bg-muted/40 border-border/40 text-muted-foreground opacity-60"
-                  )}
+                  className="gap-1.5 font-mono text-xs"
                 >
                   <span
                     className={cn(
                       "size-1.5 rounded-full",
-                      ep.online ? "bg-bull" : "bg-muted-foreground/40"
+                      ep.online
+                        ? isSelected
+                          ? "bg-primary-foreground"
+                          : "bg-bull"
+                        : "bg-muted-foreground/40"
                     )}
                   />
                   <span>Port {ep.port || ep.endpoint}</span>
                   {ep.online && isSelected && (
-                    <span className="text-[11px] px-1 bg-primary/40 rounded text-primary font-sans">
+                    <span className="text-[11px] px-1 bg-primary-foreground/20 rounded text-primary-foreground font-sans">
                       Active
                     </span>
                   )}
@@ -260,12 +257,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
               variant={autoRefreshSec === sec ? "default" : "outline"}
               size="sm"
               onClick={() => updateRefreshSec(sec)}
-              className={cn(
-                "h-auto py-1.5 px-2 rounded-lg text-xs font-mono text-center",
-                autoRefreshSec === sec
-                  ? "border border-primary text-white font-bold shadow-xs"
-                  : "bg-muted/40 border-border/40 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted"
-              )}
+              className="px-2 font-mono text-xs"
             >
               {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
             </Button>

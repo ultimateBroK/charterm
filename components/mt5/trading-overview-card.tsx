@@ -637,29 +637,27 @@ export function TradingOverviewCard({
     <div className={cn("flex flex-col gap-1.5 min-w-0 lg:min-h-0 lg:overflow-hidden text-foreground font-sans selection:bg-bull/20", className)}>
       {/* Viewport-locked Overview Lens Bar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/85 px-2 py-1">
-        <div className="flex items-center gap-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {overviewLenses.map((lens) => {
-            const LensIcon = lens.icon;
-            const active = overviewLens === lens.id;
-            return (
-              <Button
-                key={lens.id}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setOverviewLens(lens.id)}
-                className={cn(
-                  "h-7 gap-1.5 px-2.5 rounded-lg text-[11px] font-semibold shrink-0",
-                  active
-                    ? "bg-primary/14 text-primary border-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
-                )}
-              >
-                <LensIcon className="size-3 shrink-0" />
-                <span>{lens.label}</span>
-              </Button>
-            );
-          })}
+        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ButtonGroup aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}>
+            {overviewLenses.map((lens) => {
+              const LensIcon = lens.icon;
+              const active = overviewLens === lens.id;
+              return (
+                <Button
+                  key={lens.id}
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={active}
+                  onClick={() => setOverviewLens(lens.id)}
+                  className="gap-1.5 text-[11px] font-semibold shrink-0"
+                >
+                  <LensIcon className="size-3 shrink-0" />
+                  <span>{lens.label}</span>
+                </Button>
+              );
+            })}
+          </ButtonGroup>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono">
@@ -668,11 +666,11 @@ export function TradingOverviewCard({
               variant="outline"
               size="xs"
               onClick={() => onNavigateTab("positions")}
-              className="text-[11px] font-semibold gap-1.5 border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+              className="text-[11px] font-semibold gap-1.5"
             >
-              <LayersIcon className="size-3" />
+              <LayersIcon className="size-3 text-bull" />
               <span>{positions.length} {isVi ? "vị thế mở" : "open"}</span>
-              <ArrowRightIcon className="size-3" />
+              <ArrowRightIcon className="size-3 text-muted-foreground" />
             </Button>
           )}
           <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-muted/40 border border-border/60 text-muted-foreground">
@@ -2168,10 +2166,10 @@ export function TradingOverviewCard({
                 variant="outline"
                 size="xs"
                 onClick={() => onNavigateTab("positions")}
-                className="h-6 px-2 text-[11px] font-semibold gap-1 bg-bull/10 hover:not-disabled:bg-bull/20 text-bull hover:not-disabled:text-bull border-bull/30"
+                className="h-6 px-2 text-[11px] font-semibold gap-1"
               >
                 <span>{isVi ? "Quản lý" : "Manage"}</span>
-                <ArrowRightIcon className="size-3" />
+                <ArrowRightIcon className="size-3 text-bull" />
               </Button>
             )}
           </div>
@@ -2224,10 +2222,10 @@ export function TradingOverviewCard({
               size="xs"
               fullWidth
               onClick={() => onNavigateTab("history")}
-              className="relative z-10 text-xs font-semibold gap-1.5 text-primary hover:not-disabled:text-primary bg-primary/8 hover:not-disabled:bg-primary/15 border-primary/25"
+              className="relative z-10 text-xs font-semibold gap-1.5"
             >
               <span>{isVi ? "Xem toàn bộ lịch sử lệnh & Biểu đồ tăng trưởng" : "View full history & growth chart"}</span>
-              <ArrowRightIcon className="size-3" />
+              <ArrowRightIcon className="size-3 text-primary" />
             </Button>
           )}
 

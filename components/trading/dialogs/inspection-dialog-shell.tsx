@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { cn } from "@/lib/utils";
 import { DirectionBadge, VolumeDisplay, PnlDisplay } from "@/components/trading/trading-atoms";
@@ -129,32 +130,30 @@ export function InspectionDialogShell({
 
         {/* Mobile Tab Switcher */}
         {!isFullscreen && mobileTabs && mobileTabs.length > 0 && (
-          <div className="lg:hidden flex items-center border-b border-border/40 bg-muted/20 px-3 py-1.5 gap-2 shrink-0">
-            {mobileTabs.map((tab) => {
-              const isActive = activeMobileTab === tab.id;
-              const TabIcon = tab.icon;
+          <div className="lg:hidden border-b border-border/40 bg-muted/20 px-3 py-1.5 shrink-0">
+            <ButtonGroup aria-label="Dialog view tabs" className="w-full *:flex-1">
+              {mobileTabs.map((tab) => {
+                const isActive = activeMobileTab === tab.id;
+                const TabIcon = tab.icon;
 
-              return (
-                <Button
-                  key={tab.id}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onMobileTabChange?.(tab.id)}
-                  className={cn(
-                    "h-auto flex-1 gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold",
-                    isActive
-                      ? "bg-primary/15 text-primary border-primary/40 shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                      : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none",
-                  )}
-                >
-                  {TabIcon && <TabIcon className="size-3.5" />}
-                  <span>{tab.label}</span>
-                  {tab.hasIndicator && (
-                    <span className="size-1.5 rounded-full bg-primary" />
-                  )}
-                </Button>
-              );
-            })}
+                return (
+                  <Button
+                    key={tab.id}
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={isActive}
+                    onClick={() => onMobileTabChange?.(tab.id)}
+                    className="gap-1.5 text-xs font-semibold"
+                  >
+                    {TabIcon && <TabIcon className="size-3.5" />}
+                    <span>{tab.label}</span>
+                    {tab.hasIndicator && (
+                      <span className="size-1.5 rounded-full bg-primary" />
+                    )}
+                  </Button>
+                );
+              })}
+            </ButtonGroup>
           </div>
         )}
 

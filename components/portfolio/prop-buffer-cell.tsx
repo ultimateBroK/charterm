@@ -276,10 +276,11 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
       {/* Row 3: Unified Equity Runway (Floor -> Equity -> Target) + Tap/Click Popover */}
       <Popover>
         <PopoverTrigger asChild>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            fullWidth
             aria-label={ariaSummary}
-            className="group w-full text-left flex flex-col gap-1.5 rounded-md -mx-1 px-1 py-0.5 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+            className="group h-auto flex-col items-stretch justify-start gap-1.5 rounded-md -mx-1 px-1 py-0.5 text-left font-normal hover:not-disabled:bg-muted/35"
           >
             {/* Runway track */}
             <div className="relative h-1.5 w-full rounded-full bg-foreground/[0.09]">
@@ -328,7 +329,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 <InfoIcon className="size-2.5 opacity-60 group-hover:opacity-100" />
               </span>
             </div>
-          </button>
+          </Button>
         </PopoverTrigger>
 
         <PopoverContent

@@ -533,7 +533,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             size="md"
             onClick={() => handleRunTestAlert("ping")}
             disabled={testLoading || !config.botToken || !hasValidChatId}
-            className="border-primary/30 bg-primary/10 hover:not-disabled:bg-primary/20 text-primary hover:not-disabled:text-primary text-xs font-semibold"
+            className="text-xs font-semibold"
           >
             <ZapIcon className={cn("size-4 text-primary", testLoading && "animate-spin")} />
             <span>{testLoading ? (isVi ? "Đang ping..." : "Pinging...") : (isVi ? "Ping Bot Test" : "Basic Ping Test")}</span>
@@ -544,7 +544,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             size="md"
             onClick={handleTestChart}
             disabled={chartLoading || !config.botToken || !hasValidChatId}
-            className="border-primary/30 bg-primary/10 hover:not-disabled:bg-primary/20 text-primary hover:not-disabled:text-primary text-xs font-semibold"
+            className="text-xs font-semibold"
           >
             <ImageIcon className={cn("size-4 text-primary", chartLoading && "animate-pulse")} />
             <span>{chartLoading ? m.tgTestChartLoading : (isVi ? "Test Ảnh Chart (Demo)" : "Single Chart Demo")}</span>
@@ -555,7 +555,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             size="md"
             onClick={() => handleSendPositionCharts(true)}
             disabled={demoPosLoading || !config.botToken || !hasValidChatId}
-            className="border-primary/30 bg-primary/10 hover:not-disabled:bg-primary/20 text-primary hover:not-disabled:text-primary text-xs font-semibold"
+            className="text-xs font-semibold"
           >
             <FlaskConicalIcon className={cn("size-4 text-primary", demoPosLoading && "animate-pulse")} />
             <span>{demoPosLoading ? (isVi ? "Đang vẽ demo..." : "Rendering...") : (isVi ? "Demo Vị Thế (Chart)" : "Demo Position (Chart)")}</span>
@@ -583,7 +583,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         {/* Direct Action Buttons Grid for Real MT5 Data (Symmetrical 3-column layout) */}
         <div className="pt-1 grid grid-cols-3 gap-2">
           <Button
-            variant="outline"
+            variant="default"
             size="md"
             onClick={() =>
               config.showPositionChart
@@ -591,9 +591,9 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                 : handleRunRealDispatch("direct")
             }
             disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="h-9.5 px-2 rounded-xl border-transparent bg-info hover:not-disabled:bg-info/90 text-white hover:not-disabled:text-white text-xs font-semibold gap-1.5 shadow-md shadow-info/20 min-w-0"
+            className="px-2.5 text-xs font-semibold gap-1.5 min-w-0"
           >
-            <SendHorizonalIcon className={cn("size-4 text-white shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
+            <SendHorizonalIcon className={cn("size-4 shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
             <span className="truncate">
               {realPosLoading || realDispatchLoading
                 ? (isVi ? "Đang gửi..." : "Sending...")
@@ -608,7 +608,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             size="md"
             onClick={() => handleRunRealDispatch("positions")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="h-9.5 px-2 rounded-xl border-info/30 bg-info/10 hover:not-disabled:bg-info/20 text-info hover:not-disabled:text-info text-xs font-semibold gap-1.5 shadow-xs min-w-0"
+            className="px-2.5 text-xs font-semibold gap-1.5 min-w-0"
           >
             <SendIcon className="size-4 text-info shrink-0" />
             <span className="truncate">{isVi ? "Tóm Tắt Vị Thế" : "Positions Summary"}</span>
@@ -619,7 +619,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             size="md"
             onClick={() => handleRunRealDispatch("growth")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="h-9.5 px-2 rounded-xl border-bull/30 bg-bull/10 hover:not-disabled:bg-bull/20 text-bull hover:not-disabled:text-bull text-xs font-semibold gap-1.5 shadow-xs min-w-0"
+            className="px-2.5 text-xs font-semibold gap-1.5 min-w-0"
           >
             <TrendingUpIcon className="size-4 text-bull shrink-0" />
             <span className="truncate">{isVi ? "Snapshot & Tăng Trưởng" : "Snapshot & Growth"}</span>
@@ -678,17 +678,17 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               return (
                 <Button
                   key={pair.symbol}
-                  variant="outline"
+                  variant={isSelected ? "default" : "outline"}
                   size="sm"
                   onClick={() => handleToggleAutoSignalPair(pair.symbol)}
-                  className={cn(
-                    "h-auto px-3 py-1.5 rounded-xl text-xs font-semibold gap-1.5",
-                    isSelected
-                      ? "bg-bull/15 border-bull/40 text-bull shadow-xs hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
-                      : "bg-muted/30 border-border/40 text-muted-foreground/60 hover:not-disabled:bg-muted/50 hover:not-disabled:text-foreground"
-                  )}
+                  className="gap-1.5 text-xs font-semibold"
                 >
-                  <span className={cn("size-2 rounded-full", isSelected ? "bg-bull" : "bg-muted-foreground/30")} />
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      isSelected ? "bg-primary-foreground" : "bg-muted-foreground/30",
+                    )}
+                  />
                   <span>{pair.symbol}</span>
                 </Button>
               );
@@ -706,7 +706,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               value={config.autoSignalTimeframe || "m15"}
               onValueChange={(val) => updateConfig("autoSignalTimeframe", val)}
             >
-              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-muted/40 px-3.5 hover:bg-card/80 w-full">
+              <SelectTrigger className="h-8.5 w-full rounded-lg text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start">
@@ -726,7 +726,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               value={String(config.autoSignalMinScore || 70)}
               onValueChange={(val) => updateConfig("autoSignalMinScore", Number(val))}
             >
-              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-muted/40 px-3.5 hover:bg-card/80 w-full">
+              <SelectTrigger className="h-8.5 w-full rounded-lg text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start">
@@ -747,15 +747,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               size="sm"
               fullWidth
               onClick={() => updateConfig("autoSignalSendChart", config.autoSignalSendChart === false ? true : false)}
-              className={cn(
-                "px-3 text-xs font-semibold justify-between",
-                config.autoSignalSendChart !== false
-                  ? "bg-bull/10 border-bull/30 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
-                  : "text-muted-foreground"
-              )}
+              className="px-3 text-xs font-semibold justify-between"
             >
               <span>{config.autoSignalSendChart !== false ? (isVi ? "Bật vẽ Chart" : "Chart Enabled") : (isVi ? "Chỉ gửi Text" : "Text Only")}</span>
-              <ImageIcon className="size-3.5" />
+              <ImageIcon className={cn("size-3.5", config.autoSignalSendChart !== false ? "text-bull" : "text-muted-foreground")} />
             </Button>
           </div>
         </div>
@@ -763,14 +758,14 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         {/* Action Button: Run Scan Now */}
         <div className="pt-2">
           <Button
-            variant="outline"
+            variant="default"
             size="md"
             fullWidth
             onClick={handleRunAutoSignalDispatch}
             disabled={autoSignalLoading || !config.botToken || !hasValidChatId}
-            className="border-bull/30 bg-bull/10 hover:not-disabled:bg-bull/20 text-bull hover:not-disabled:text-bull text-xs font-bold"
+            className="text-xs font-bold"
           >
-            <RadioIcon className={cn("size-4 text-bull", autoSignalLoading && "animate-spin")} />
+            <RadioIcon className={cn("size-4", autoSignalLoading && "animate-spin")} />
             <span>
               {autoSignalLoading
                 ? (isVi ? "Đang quét các cặp và bắn tín hiệu..." : "Scanning & Dispatching Signals...")
@@ -840,7 +835,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                   value={config.language}
                   onValueChange={(val: "vi" | "en") => updateConfig("language", val)}
                 >
-                  <SelectTrigger className="h-8 px-3.5 text-xs font-medium rounded-full border border-border/40 bg-muted/40 hover:bg-card/80 w-[110px]">
+                  <SelectTrigger size="sm" className="w-[110px] text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent align="end">
