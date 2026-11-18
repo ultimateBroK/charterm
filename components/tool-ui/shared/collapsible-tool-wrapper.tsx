@@ -2,6 +2,7 @@
 
 import React, { memo, useState } from "react";
 import { ChevronDown, ChevronUp, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -41,10 +42,11 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       )}
     >
       {/* Accordion Trigger Header */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        fullWidth
         onClick={toggleOpen}
-        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/40 active:scale-[0.995]"
+        className="h-auto justify-between gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40 active:not-disabled:scale-[0.995]"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {status === "running" ? (
@@ -83,7 +85,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
             />
           </div>
         </div>
-      </button>
+      </Button>
 
       {/* Accordion Content Body */}
       <div

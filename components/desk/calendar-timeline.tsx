@@ -458,11 +458,12 @@ function EventRow({
         </div>
 
         {/* Col 2: Event (impact dot + ccy + title) */}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => setExpanded((v) => !v)}
           title={rowTitle}
-          className="min-w-0 pl-1.5 sm:pl-0 flex items-center gap-2 text-left cursor-pointer"
+          className="h-auto min-w-0 justify-start gap-2 rounded-md pl-1.5 sm:pl-0 pr-1.5 py-0.5 text-left font-normal hover:not-disabled:bg-accent/40"
         >
           <span
             className={cn("size-2 rounded-full shrink-0", impactDotClass(e.impact))}
@@ -486,7 +487,7 @@ function EventRow({
               {statusLabel}
             </span>
           )}
-        </button>
+        </Button>
 
         {/* Col 3, 4 & 5: Previous, Forecast & Actual */}
         <div className="grid grid-cols-3 gap-2 border-t border-border/40 pt-1 pl-1.5 sm:contents sm:border-0 sm:pt-0 sm:pl-0">

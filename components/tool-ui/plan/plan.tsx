@@ -192,10 +192,11 @@ function CollapsiblePlanStepItem({
       )}
     >
       {/* Step Header */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        fullWidth
         onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between gap-2.5 p-2.5 text-left transition-colors hover:bg-accent/40 cursor-pointer"
+        className="h-auto justify-between gap-2.5 rounded-none p-2.5 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {renderStatusIcon()}
@@ -232,7 +233,7 @@ function CollapsiblePlanStepItem({
             />
           </div>
         </div>
-      </button>
+      </Button>
 
       {/* Step Body */}
       <AnimatePresence initial={false}>

@@ -470,7 +470,7 @@ function ProviderSection({
                 variant="outline"
                 size="md"
                 fullWidth
-                className="glass-inset justify-between px-3 text-sm font-normal border-transparent hover:not-disabled:bg-muted/30"
+                className="justify-between px-3 text-sm font-normal"
               >
                 <span className="truncate">
                   {(selectedModel?.name ?? settings.modelId) ||
@@ -531,7 +531,7 @@ function ProviderSection({
                         setModelOpen(false);
                       }}
                       className={cn(
-                        "h-auto w-full justify-start gap-2 rounded-xl px-2.5 py-2 text-xs font-normal",
+                        "h-auto w-full justify-start gap-2 rounded-md px-2.5 py-2 text-xs font-normal",
                         active
                           ? "bg-primary-soft text-primary font-medium hover:not-disabled:bg-primary-soft hover:not-disabled:text-primary"
                           : "text-muted-foreground hover:not-disabled:bg-muted/40 hover:not-disabled:text-foreground",
