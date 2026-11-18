@@ -97,7 +97,7 @@
  * brand accent. Hairline borders over shadows. Tabular numerals everywhere.
  */
 :root {
-  --radius: 1rem;
+  --radius: 0.625rem;
   --radius-card: 1rem;
 
   /* Arc interaction tokens — calm, quiet, keyboard-only focus */

@@ -224,7 +224,7 @@ export function CommandBar({
             variant="outline"
             size="xs"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 border-primary/35 bg-primary/10 h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary touch-manipulation"
+            className="xl:hidden gap-1 h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
