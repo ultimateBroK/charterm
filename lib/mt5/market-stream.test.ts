@@ -358,5 +358,68 @@ describe("mt5 market-stream", () => {
         resetMt5TradeServerOffset();
       }
     });
+
+    it("anchors new M1 candle open to prior candle close even when get_chart_history opens with slippage", async () => {
+      const originalFetch = globalThis.fetch;
+      const openWeekday = new Date("2026-03-25T14:01:10Z");
+      const bucketSec = Math.floor(openWeekday.getTime() / 60000) * 60;
+      const prevBucketSec = bucketSec - 60;
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-anchor-open" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: 3762.06, ask: 3762.10 }]),
+                  },
+                ],
+              },
+            })
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: prevBucketSec, open: 3761.2, high: 3761.4, low: 3760.7, close: 3761.1, tick_volume: 40 },
+                      { time: bucketSec, open: 3762.08, high: 3762.08, low: 3761.5, close: 3762.08, tick_volume: 5 },
+                    ]),
+                  },
+                ],
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const res = await fetchMt5LiveCandle("XAUUSD", "M1", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: openWeekday,
+        });
+        expect(res).not.toBeNull();
+        expect(res?.candle.time).toBe(bucketSec);
+        expect(res?.candle.open).toBe(3761.1);
+        expect(res?.candle.low).toBe(3761.1);
+        expect(res?.candle.high).toBe(3762.08);
+        expect(res?.candle.close).toBe(3762.08);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
   });
 });

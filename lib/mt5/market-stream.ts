@@ -7,7 +7,14 @@
 import { DEFAULT_MT5_MCP_CONFIG } from "./mcp-client";
 import { loadRuntimeMcpConfig } from "./runtime-config";
 import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
-import { TIMEFRAME_MS, normalizeTimeframe, type M1Bar } from "@/lib/forex/candle-aggregator";
+import {
+  TIMEFRAME_MS,
+  TIMEFRAME_SECONDS,
+  anchorConsecutiveOpen,
+  getBucketTimes,
+  normalizeTimeframe,
+  type M1Bar,
+} from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { sanitizeOhlcValues, toUnixMillis } from "@/lib/forex/candle";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
@@ -54,7 +61,10 @@ type ActiveCandleInfo = {
 };
 
 const activeCandleCache = new Map<string, ActiveCandleInfo>();
-const baseBarCache = new Map<string, { bucketSec: number; baseBar: BaseBarInfo | null; fetchedAt: number }>();
+const baseBarCache = new Map<
+  string,
+  { bucketSec: number; baseBar: BaseBarInfo | null; prevBaseBar: BaseBarInfo | null; fetchedAt: number }
+>();
 
 export function clearActiveCandleCache(symbol?: string): void {
   if (!symbol) {
@@ -476,6 +486,7 @@ export async function fetchMt5LiveCandle(
   options?: { endpoint?: string; apiKey?: string; timeoutMs?: number; at?: Date | number }
 ): Promise<Mt5LiveCandleResult | null> {
   const cleanSymbol = symbol.trim().toUpperCase();
+  const canonTf = normalizeTimeframe(period);
   const mt5Period = toMt5Period(period);
   const now = options?.at !== undefined
     ? (typeof options.at === "number" ? options.at : options.at.getTime())
@@ -486,7 +497,8 @@ export async function fetchMt5LiveCandle(
   const cleanBase = cleanSymbol.replace(/[^A-Z0-9]/g, "");
   const cachedBroker = brokerSymbolCache.get(cleanBase);
   const brokerSymbol = cachedBroker ?? (await resolveMt5BrokerSymbol(cleanSymbol, options));
-  const bucketSec = Math.floor(now / 60000) * 60;
+  const tfSec = TIMEFRAME_SECONDS[canonTf] ?? 60;
+  const { bucketSec } = getBucketTimes(now, canonTf, cleanSymbol);
   try {
     // 1. Fetch real-time live tick from Market Watch (< 1ms latency)
     let livePrice: number | null = null;
@@ -514,23 +526,25 @@ export async function fetchMt5LiveCandle(
       }
     } catch {}
 
-    // 2. Fetch history bars for OHLC bounds
-    // 2. Fetch history bars for OHLC bounds — cached per minute to eliminate redundant RPC roundtrips
+    // 2. Fetch history bars for OHLC bounds — cached per bucket to eliminate redundant RPC roundtrips
     const cacheKey = `${cleanSymbol}:${mt5Period}`;
     const cachedBase = baseBarCache.get(cacheKey);
     let baseBar: BaseBarInfo | null = null;
+    let prevBaseBar: BaseBarInfo | null = null;
 
     const needChartHistory =
       !cachedBase ||
       cachedBase.bucketSec !== bucketSec ||
       cachedBase.baseBar === null ||
-      now - cachedBase.fetchedAt >= 60_000;
+      now - cachedBase.fetchedAt >= tfSec * 1000;
 
     if (!needChartHistory && cachedBase) {
       baseBar = cachedBase.baseBar;
+      prevBaseBar = cachedBase.prevBaseBar;
     } else {
       try {
-        const fromIso = new Date(now - 24 * 3600 * 1000).toISOString();
+        const lookbackMs = Math.max(24 * 3600 * 1000, tfSec * 4 * 1000);
+        const fromIso = new Date(now - lookbackMs).toISOString();
         const toIso = new Date(now + 24 * 3600 * 1000).toISOString();
         const [histRaw, offsetSec] = await Promise.all([
           callMt5Tool<any>(
@@ -551,21 +565,25 @@ export async function fetchMt5LiveCandle(
           ? histRaw
           : histRaw?.bars || histRaw?.history || [];
         if (bars.length > 0) {
-          const latest = bars[bars.length - 1]!;
-          baseBar = {
-            time: parseMt5BarTime(latest.time, offsetSec),
-            open: Number(latest.open) || 0,
-            high: Number(latest.high) || 0,
-            low: Number(latest.low) || 0,
-            close: Number(latest.close) || 0,
-            volume: Number(latest.tick_volume ?? latest.volume ?? 0),
-          };
+          const toBaseInfo = (b: Mt5ChartHistoryBar): BaseBarInfo => ({
+            time: parseMt5BarTime(b.time, offsetSec),
+            open: Number(b.open) || 0,
+            high: Number(b.high) || 0,
+            low: Number(b.low) || 0,
+            close: Number(b.close) || 0,
+            volume: Number(b.tick_volume ?? b.volume ?? 0),
+          });
+          baseBar = toBaseInfo(bars[bars.length - 1]!);
+          if (bars.length >= 2) {
+            prevBaseBar = toBaseInfo(bars[bars.length - 2]!);
+          }
         }
       } catch {}
 
       baseBarCache.set(cacheKey, {
         bucketSec,
         baseBar,
+        prevBaseBar,
         fetchedAt: now,
       });
     }
@@ -577,7 +595,7 @@ export async function fetchMt5LiveCandle(
     // Determine whether baseBar is for the CURRENT bucket or the PREVIOUS closed bar
     const isCurrentBucket = baseBar !== null && baseBar.time === bucketSec;
 
-    const initialOpen =
+    const rawInitialOpen =
       isCurrentBucket && baseBar && baseBar.open > 0
         ? baseBar.open
         : baseBar && baseBar.close > 0
@@ -587,11 +605,11 @@ export async function fetchMt5LiveCandle(
     let initialHigh =
       isCurrentBucket && baseBar && baseBar.high > 0
         ? Math.max(baseBar.high, closePrice)
-        : Math.max(initialOpen, closePrice);
+        : Math.max(rawInitialOpen, closePrice);
     let initialLow =
       isCurrentBucket && baseBar && baseBar.low > 0
         ? Math.min(baseBar.low, closePrice)
-        : Math.min(initialOpen, closePrice);
+        : Math.min(rawInitialOpen, closePrice);
 
     if (livePrice != null) {
       initialHigh = Math.max(initialHigh, livePrice);
@@ -601,16 +619,33 @@ export async function fetchMt5LiveCandle(
 
     const active = activeCandleCache.get(cacheKey);
     if (!active || active.bucketSec !== bucketSec) {
+      const priorRef =
+        active && active.bucketSec < bucketSec && active.lastClose > 0
+          ? { time: active.bucketSec, close: active.lastClose }
+          : isCurrentBucket && prevBaseBar && prevBaseBar.close > 0
+            ? { time: prevBaseBar.time, close: prevBaseBar.close }
+            : null;
+      const anchored = priorRef
+        ? anchorConsecutiveOpen(
+            priorRef.time,
+            priorRef.close,
+            bucketSec,
+            tfSec,
+            { open: rawInitialOpen, high: initialHigh, low: initialLow, close: closePrice },
+            cleanSymbol,
+          )
+        : { open: rawInitialOpen, high: initialHigh, low: initialLow, close: closePrice };
+
       const result: Mt5LiveCandleResult = {
         symbol: cleanSymbol,
         brokerSymbol,
         price: closePrice,
         candle: {
           time: bucketSec,
-          open: initialOpen,
-          high: initialHigh,
-          low: initialLow,
-          close: closePrice,
+          open: anchored.open,
+          high: anchored.high,
+          low: anchored.low,
+          close: anchored.close,
           volume,
           source: "mt5",
         },
@@ -618,10 +653,10 @@ export async function fetchMt5LiveCandle(
       };
       activeCandleCache.set(cacheKey, {
         bucketSec,
-        open: initialOpen,
-        high: initialHigh,
-        low: initialLow,
-        lastClose: closePrice,
+        open: anchored.open,
+        high: anchored.high,
+        low: anchored.low,
+        lastClose: anchored.close,
         lastResult: result,
       });
       return result;

@@ -24,7 +24,7 @@ import { fetchGateKlines, fetchGateTicker } from "./gate";
 import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
-import { getBucketTimes, TIMEFRAME_CONFIG } from "./candle-aggregator";
+import { anchorConsecutiveOpen, getBucketTimes, TIMEFRAME_CONFIG } from "./candle-aggregator";
 import { isCandleIntervalMarketClosed } from "./market-schedule";
 import {
   saveCandlesBatch,
@@ -227,12 +227,25 @@ export async function fetchForexSeries(
                 }
               }
               if (!hasOpenGap) {
+                const anchored = anchorConsecutiveOpen(
+                  Math.floor(lastBucketMs / 1000),
+                  lastBar.close,
+                  Math.floor(liveBucketMs / 1000),
+                  Math.max(1, Math.floor(stepMs / 1000)),
+                  {
+                    open: liveCandle.candle.open,
+                    high: Math.max(liveCandle.candle.high, liveCandle.price),
+                    low: Math.min(liveCandle.candle.low, liveCandle.price),
+                    close: liveCandle.price,
+                  },
+                  symbol,
+                );
                 bars.push({
                   timestamp: liveBucketMs,
-                  open: liveCandle.candle.open,
-                  high: Math.max(liveCandle.candle.high, liveCandle.price),
-                  low: Math.min(liveCandle.candle.low, liveCandle.price),
-                  close: liveCandle.price,
+                  open: anchored.open,
+                  high: anchored.high,
+                  low: anchored.low,
+                  close: anchored.close,
                   volume: liveCandle.candle.volume,
                 });
               }

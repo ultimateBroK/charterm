@@ -4,7 +4,7 @@
  * (M1, M3, M5, M15, M30, H1, H4, D1, etc.) with exact time bucketing and O(1) lookups.
  */
 
-import { isCandleIntervalMarketClosed } from "./market-schedule";
+import { isCandleIntervalMarketClosed, isSymbolMarketClosed } from "./market-schedule";
 import { sanitizeOhlcValues, toUnixMillis, toUnixSeconds } from "./candle";
 import { isCryptoSymbol } from "./instruments";
 import type { TradingCandle } from "@/lib/charts/types";
@@ -216,6 +216,39 @@ export function getBucketTimes(
 }
 
 /**
+ * Anchors a consecutive open-market candle's open price to the prior bar's close
+ * (clamping high/low to include the anchored open) so opening slippage/spread jumps
+ * do not detach the new candle body. Preserves real gaps across market closures or >1.5 bars.
+ */
+export function anchorConsecutiveOpen(
+  prevTimeSec: number,
+  prevClose: number,
+  nextTimeSec: number,
+  stepSec: number,
+  ohlc: { open: number; high: number; low: number; close: number },
+  symbol?: string,
+): { open: number; high: number; low: number; close: number } {
+  if (
+    !Number.isFinite(prevClose) ||
+    prevClose <= 0 ||
+    nextTimeSec <= prevTimeSec ||
+    nextTimeSec - prevTimeSec > stepSec * 1.5 ||
+    ohlc.open === prevClose
+  ) {
+    return ohlc;
+  }
+  if (symbol && isSymbolMarketClosed(symbol, nextTimeSec * 1000).isClosed) {
+    return ohlc;
+  }
+  return {
+    open: prevClose,
+    high: Math.max(prevClose, ohlc.high, ohlc.close),
+    low: Math.min(prevClose, ohlc.low, ohlc.close),
+    close: ohlc.close,
+  };
+}
+
+/**
  * Pure calculation function: processes a tick against an existing candle.
  */
 export function aggregateTick(
@@ -287,14 +320,24 @@ export function aggregateTick(
       isClosed: true,
     };
 
+    const tfSec = TIMEFRAME_SECONDS[canonTf] ?? 60;
+    const anchored = anchorConsecutiveOpen(
+      currentCandle.time,
+      currentCandle.close,
+      bucketSec,
+      tfSec,
+      { open: tick.price, high: tick.price, low: tick.price, close: tick.price },
+      tick.symbol,
+    );
+
     const newCandle: LiveCandle = {
       symbol: tick.symbol,
       timeframe: canonTf,
       time: bucketSec,
-      open: tick.price,
-      high: tick.price,
-      low: tick.price,
-      close: tick.price,
+      open: anchored.open,
+      high: anchored.high,
+      low: anchored.low,
+      close: anchored.close,
       volume: tickVol,
       isClosed: false,
       timestamp: tickTimeMs,
@@ -389,17 +432,23 @@ export function aggregateM1Bar(
     };
 
     const tfSec = TIMEFRAME_SECONDS[canonTf] ?? 60;
-    const isConsecutive = bucketSec - currentCandle.time <= tfSec * 1.5;
-    const openPrice = isConsecutive && currentCandle.close > 0 ? currentCandle.close : clean.open;
+    const anchored = anchorConsecutiveOpen(
+      currentCandle.time,
+      currentCandle.close,
+      bucketSec,
+      tfSec,
+      clean,
+      symbol,
+    );
 
     const newCandle: LiveCandle = {
       symbol,
       timeframe: canonTf,
       time: bucketSec,
-      open: openPrice,
-      high: Math.max(openPrice, clean.high),
-      low: Math.min(openPrice, clean.low),
-      close: clean.close,
+      open: anchored.open,
+      high: anchored.high,
+      low: anchored.low,
+      close: anchored.close,
       volume: barVol,
       isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
@@ -613,12 +662,22 @@ export function fillCandleGaps(
       }
     }
 
+    const priorBar = copy[copy.length - 1]!;
+    const anchored = anchorConsecutiveOpen(
+      toUnixSeconds(priorBar.time),
+      priorBar.close,
+      liveTimeSec,
+      stepSec,
+      cleanLive,
+      liveCandle.symbol,
+    );
+
     copy.push({
       time: liveTimeSec,
-      open: cleanLive.open,
-      high: cleanLive.high,
-      low: cleanLive.low,
-      close: cleanLive.close,
+      open: anchored.open,
+      high: anchored.high,
+      low: anchored.low,
+      close: anchored.close,
       volume: liveCandle.volume,
     });
     return copy;

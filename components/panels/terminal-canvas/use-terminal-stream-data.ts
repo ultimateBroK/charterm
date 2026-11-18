@@ -7,6 +7,7 @@ import { sanitizeOhlcValues, toUnixSeconds, toUnixMillis } from "@/lib/forex/can
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
+  anchorConsecutiveOpen,
   fillCandleGaps,
   isCanonicalSessionBar,
   normalizeTimeframe,
@@ -51,6 +52,254 @@ function applyOverlayToLastBar(candles: TradingCandle[], overlay: LiveCandle): T
     volume: Math.max(cur.volume ?? 0, overlay.volume ?? 0),
   };
   return next;
+}
+
+export type BufferedLiveCandle = TradingCandle & { symbol?: string; isClosed?: boolean };
+export type SameBarOverlayState = { time: number; candle: LiveCandle } | null;
+
+export function normalizeBaseCandles(
+  rawList: ReadonlyArray<{ time?: number; open: number; high: number; low: number; close: number }>,
+  timeframe: string,
+  symbol: string,
+  nowSec = Math.floor(Date.now() / 1000) + 60,
+): TradingCandle[] {
+  const map = new Map<number, TradingCandle>();
+  for (const d of rawList) {
+    if (
+      d != null &&
+      typeof d.time === "number" &&
+      Number.isFinite(d.time) &&
+      d.time > 0
+    ) {
+      const clean = sanitizeOhlcValues(d.open, d.high, d.low, d.close);
+      if (!clean) continue;
+      const timeSec = toUnixSeconds(d.time);
+      if (timeSec > nowSec) {
+        continue;
+      }
+      map.set(timeSec, {
+        time: timeSec,
+        open: clean.open,
+        high: clean.high,
+        low: clean.low,
+        close: clean.close,
+      });
+    }
+  }
+  const sorted = Array.from(map.values()).sort((a, b) => a.time - b.time);
+  const canonTf = normalizeTimeframe(timeframe);
+  const stepSec = Math.max(1, Math.floor((TIMEFRAME_MS[canonTf] ?? 60_000) / 1000));
+  const minThresholdSec = Math.floor(stepSec * 0.70);
+  const dedupedByStep: TradingCandle[] = [];
+  for (const c of sorted) {
+    if (dedupedByStep.length === 0) {
+      dedupedByStep.push(c);
+      continue;
+    }
+    const prev = dedupedByStep[dedupedByStep.length - 1]!;
+    if (c.time - prev.time >= minThresholdSec) {
+      dedupedByStep.push(c);
+    } else if (canonTf === "h4" || canonTf === "d1") {
+      const prevCanonical = isCanonicalSessionBar(prev.time * 1000, canonTf, symbol);
+      const currCanonical = isCanonicalSessionBar(c.time * 1000, canonTf, symbol);
+      if (!prevCanonical && currCanonical) {
+        dedupedByStep[dedupedByStep.length - 1] = c;
+      }
+    }
+  }
+  for (let i = 1; i < dedupedByStep.length; i++) {
+    const prev = dedupedByStep[i - 1]!;
+    const curr = dedupedByStep[i]!;
+    const anchored = anchorConsecutiveOpen(
+      prev.time,
+      prev.close,
+      curr.time,
+      stepSec,
+      curr,
+      symbol,
+    );
+    if (anchored !== curr) {
+      dedupedByStep[i] = { ...curr, ...anchored };
+    }
+  }
+  return dedupedByStep;
+}
+
+export function reconcileLiveStreamCandles(params: {
+  baseCandles: TradingCandle[];
+  incoming: LiveCandle[];
+  buffer: Map<number, BufferedLiveCandle>;
+  prevSameBarOverlay: SameBarOverlayState;
+  timeframe: string;
+  symbol: string;
+  isMarketClosed: boolean;
+  chartLoading: boolean;
+  liveCandle: LiveCandle | null;
+  liveSource: string | null;
+  nowSec?: number;
+}): { candles: TradingCandle[]; nextSameBarOverlay: SameBarOverlayState } {
+  const {
+    baseCandles,
+    incoming,
+    buffer,
+    prevSameBarOverlay,
+    timeframe,
+    symbol,
+    isMarketClosed,
+    chartLoading,
+    liveCandle,
+    liveSource,
+    nowSec = Math.floor(Date.now() / 1000) + 60,
+  } = params;
+
+  if (!baseCandles.length) {
+    if (!chartLoading && liveCandle) {
+      return {
+        candles: [
+          {
+            time: liveCandle.time,
+            open: liveCandle.open,
+            high: liveCandle.high,
+            low: liveCandle.low,
+            close: liveCandle.close,
+          },
+        ],
+        nextSameBarOverlay: null,
+      };
+    }
+    return { candles: [], nextSameBarOverlay: null };
+  }
+
+  const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
+  const lastHistoricalTime = toUnixSeconds(lastHistoricalBar.time);
+  const canonTf = normalizeTimeframe(timeframe);
+  const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+  const stepSec = Math.max(1, Math.floor(stepMs / 1000));
+
+  if (isMarketClosed) {
+    buffer.clear();
+    return { candles: baseCandles, nextSameBarOverlay: null };
+  }
+
+  const activePrevOverlay =
+    prevSameBarOverlay && prevSameBarOverlay.time === lastHistoricalTime
+      ? prevSameBarOverlay.candle
+      : null;
+
+  const promotedFromBuffer = buffer.get(lastHistoricalTime);
+  for (const time of buffer.keys()) {
+    if (time <= lastHistoricalTime) {
+      buffer.delete(time);
+    }
+  }
+
+  let sameBarOverlay: LiveCandle | null =
+    activePrevOverlay ??
+    (promotedFromBuffer
+      ? {
+          symbol,
+          timeframe: canonTf,
+          time: lastHistoricalTime,
+          open: lastHistoricalBar.open,
+          high: Math.max(lastHistoricalBar.high, promotedFromBuffer.high),
+          low: Math.min(lastHistoricalBar.low, promotedFromBuffer.low),
+          close:
+            promotedFromBuffer.isClosed || buffer.size > 0
+              ? promotedFromBuffer.close
+              : lastHistoricalBar.close,
+          volume: Math.max(lastHistoricalBar.volume ?? 0, promotedFromBuffer.volume ?? 0),
+          isClosed: Boolean(promotedFromBuffer.isClosed),
+          timestamp: Date.now(),
+          source: (liveSource as LiveCandle["source"]) || "mt5",
+        }
+      : null);
+
+  for (const candle of incoming) {
+    const clean = sanitizeOhlcValues(candle.open, candle.high, candle.low, candle.close);
+    if (!clean) continue;
+    const liveTime = toUnixSeconds(candle.time);
+    if (liveTime > nowSec) continue;
+    if (liveTime === lastHistoricalTime) {
+      sameBarOverlay = mergeSameBarOverlay(sameBarOverlay, candle, liveTime, clean);
+    } else if (liveTime > lastHistoricalTime) {
+      for (const [t, b] of buffer.entries()) {
+        if (t < liveTime) {
+          b.isClosed = true;
+        }
+      }
+
+      const existing = buffer.get(liveTime);
+      const isClosed = Boolean(existing?.isClosed) || Boolean(candle.isClosed);
+      if (existing) {
+        buffer.set(liveTime, {
+          symbol,
+          time: liveTime,
+          open: existing.open,
+          high: existing.isClosed
+            ? existing.high
+            : Math.max(existing.high, clean.high, clean.close),
+          low: existing.isClosed
+            ? existing.low
+            : Math.min(existing.low, clean.low, clean.close),
+          close: existing.isClosed ? existing.close : clean.close,
+          volume: Math.max(existing.volume ?? 0, candle.volume ?? 0),
+          ...(isClosed ? { isClosed: true } : {}),
+        });
+      } else {
+        let latestPriorTime = lastHistoricalTime;
+        let latestPriorClose = sameBarOverlay ? sameBarOverlay.close : lastHistoricalBar.close;
+        for (const [t, b] of buffer.entries()) {
+          if (t < liveTime && t > latestPriorTime) {
+            latestPriorTime = t;
+            latestPriorClose = b.close;
+          }
+        }
+        const anchored = anchorConsecutiveOpen(
+          latestPriorTime,
+          latestPriorClose,
+          liveTime,
+          stepSec,
+          clean,
+          symbol,
+        );
+        buffer.set(liveTime, {
+          symbol,
+          time: liveTime,
+          open: anchored.open,
+          high: anchored.high,
+          low: anchored.low,
+          close: anchored.close,
+          volume: candle.volume,
+          ...(isClosed ? { isClosed: true } : {}),
+        });
+      }
+    }
+  }
+
+  const nextSameBarOverlay: SameBarOverlayState = sameBarOverlay
+    ? { time: lastHistoricalTime, candle: sameBarOverlay }
+    : null;
+
+  if (buffer.size === 0) {
+    return {
+      candles: sameBarOverlay ? applyOverlayToLastBar(baseCandles, sameBarOverlay) : baseCandles,
+      nextSameBarOverlay,
+    };
+  }
+
+  let combined = sameBarOverlay
+    ? applyOverlayToLastBar(baseCandles, sameBarOverlay)
+    : [...baseCandles];
+
+  const bufferedBars = Array.from(buffer.values()).sort((a, b) => a.time - b.time);
+  for (const bar of bufferedBars) {
+    combined = fillCandleGaps(
+      combined,
+      bar as unknown as LiveCandle,
+      timeframe,
+    );
+  }
+  return { candles: combined, nextSameBarOverlay };
 }
 
 export function useTerminalStreamData({
@@ -239,184 +488,40 @@ export function useTerminalStreamData({
   const baseCandles = useMemo((): TradingCandle[] => {
     const seriesCandles = seriesData?.candle?.data;
     if (!seriesCandles && prependedCandles.length === 0) return [];
-
-    const nowSec = Math.floor(Date.now() / 1000) + 60;
     const rawList = [...prependedCandles, ...(seriesCandles || [])];
-    const map = new Map<number, TradingCandle>();
-    for (const d of rawList) {
-      if (
-        d != null &&
-        typeof d.time === "number" &&
-        Number.isFinite(d.time) &&
-        d.time > 0
-      ) {
-        const clean = sanitizeOhlcValues(d.open, d.high, d.low, d.close);
-        if (!clean) continue;
-        const timeSec = toUnixSeconds(d.time);
-        if (timeSec > nowSec) {
-          continue;
-        }
-        map.set(timeSec, {
-          time: timeSec,
-          open: clean.open,
-          high: clean.high,
-          low: clean.low,
-          close: clean.close,
-        });
-      }
-    }
-    const sorted = Array.from(map.values()).sort((a, b) => a.time - b.time);
-    const canonTf = normalizeTimeframe(timeframe);
-    const stepSec = Math.floor((TIMEFRAME_MS[canonTf] ?? 60_000) / 1000);
-    const minThresholdSec = Math.floor(stepSec * 0.70);
-    const dedupedByStep: TradingCandle[] = [];
-    for (const c of sorted) {
-      if (dedupedByStep.length === 0) {
-        dedupedByStep.push(c);
-        continue;
-      }
-      const prev = dedupedByStep[dedupedByStep.length - 1]!;
-      if (c.time - prev.time >= minThresholdSec) {
-        dedupedByStep.push(c);
-      } else if (canonTf === "h4" || canonTf === "d1") {
-        const prevCanonical = isCanonicalSessionBar(prev.time * 1000, canonTf, symbol);
-        const currCanonical = isCanonicalSessionBar(c.time * 1000, canonTf, symbol);
-        if (!prevCanonical && currCanonical) {
-          dedupedByStep[dedupedByStep.length - 1] = c;
-        }
-      }
-    }
-    return dedupedByStep;
+    return normalizeBaseCandles(rawList, timeframe, symbol);
   }, [seriesData?.candle?.data, prependedCandles, timeframe, symbol]);
 
-  type BufferedLiveCandle = TradingCandle & { symbol?: string; isClosed?: boolean };
   const liveStreamBufferRef = useRef<Map<number, BufferedLiveCandle>>(new Map());
+  const sameBarOverlayRef = useRef<SameBarOverlayState>(null);
 
   useEffect(() => {
     liveStreamBufferRef.current.clear();
+    sameBarOverlayRef.current = null;
   }, [symbol, timeframe, dataSource]);
 
   const candles = useMemo((): TradingCandle[] => {
-    if (!baseCandles.length) {
-      if (!chartLoading && liveCandle) {
-        return [
-          {
-            time: liveCandle.time,
-            open: liveCandle.open,
-            high: liveCandle.high,
-            low: liveCandle.low,
-            close: liveCandle.close,
-          },
-        ];
-      }
-      return [];
-    }
-
-    const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
-    const lastHistoricalTime = toUnixSeconds(lastHistoricalBar.time);
-    const canonTf = normalizeTimeframe(timeframe);
-    const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
-    const stepSec = Math.max(1, Math.floor(stepMs / 1000));
-
-    const buffer = liveStreamBufferRef.current;
-
-    if (isMarketClosed) {
-      buffer.clear();
-      return baseCandles;
-    }
-
-    for (const time of buffer.keys()) {
-      if (time <= lastHistoricalTime) {
-        buffer.delete(time);
-      }
-    }
-
     const incoming =
       liveBatch && liveBatch.length > 0
         ? liveBatch
         : liveCandle
           ? [liveCandle]
           : [];
-    const nowSec = Math.floor(Date.now() / 1000) + 60;
-    let sameBarOverlay: LiveCandle | null = null;
-    for (const candle of incoming) {
-      const clean = sanitizeOhlcValues(candle.open, candle.high, candle.low, candle.close);
-      if (!clean) continue;
-      const liveTime = toUnixSeconds(candle.time);
-      if (liveTime > nowSec) continue;
-      if (liveTime === lastHistoricalTime) {
-        sameBarOverlay = mergeSameBarOverlay(sameBarOverlay, candle, liveTime, clean);
-      } else if (liveTime > lastHistoricalTime) {
-        for (const [t, b] of buffer.entries()) {
-          if (t < liveTime) {
-            b.isClosed = true;
-          }
-        }
-
-        const existing = buffer.get(liveTime);
-        const isClosed = Boolean(existing?.isClosed) || Boolean(candle.isClosed);
-        if (existing) {
-          buffer.set(liveTime, {
-            symbol,
-            time: liveTime,
-            open: existing.open,
-            high: existing.isClosed
-              ? existing.high
-              : Math.max(existing.high, clean.high, clean.close),
-            low: existing.isClosed
-              ? existing.low
-              : Math.min(existing.low, clean.low, clean.close),
-            close: existing.isClosed ? existing.close : clean.close,
-            volume: Math.max(existing.volume ?? 0, candle.volume ?? 0),
-            ...(isClosed ? { isClosed: true } : {}),
-          });
-        } else {
-          // Anchor new forming bar's open to the previous bar's close when consecutive (within 1.5 steps)
-          let prevClose: number | null = null;
-          let latestPriorTime = lastHistoricalTime;
-          let latestPriorClose = sameBarOverlay ? sameBarOverlay.close : lastHistoricalBar.close;
-          for (const [t, b] of buffer.entries()) {
-            if (t < liveTime && t > latestPriorTime) {
-              latestPriorTime = t;
-              latestPriorClose = b.close;
-            }
-          }
-          if (liveTime - latestPriorTime <= stepSec * 1.5 && latestPriorClose > 0) {
-            prevClose = latestPriorClose;
-          }
-          const initialOpen = prevClose ?? clean.open;
-          buffer.set(liveTime, {
-            symbol,
-            time: liveTime,
-            open: initialOpen,
-            high: Math.max(initialOpen, clean.high, clean.close),
-            low: Math.min(initialOpen, clean.low, clean.close),
-            close: clean.close,
-            volume: candle.volume,
-            ...(isClosed ? { isClosed: true } : {}),
-          });
-        }
-      }
-    }
-    // Fast-path: When there are no new forward bars in buffer, avoid multi-pass allocations
-    if (buffer.size === 0) {
-      return sameBarOverlay ? applyOverlayToLastBar(baseCandles, sameBarOverlay) : baseCandles;
-    }
-
-    let combined = sameBarOverlay
-      ? applyOverlayToLastBar(baseCandles, sameBarOverlay)
-      : [...baseCandles];
-
-    const bufferedBars = Array.from(buffer.values()).sort((a, b) => a.time - b.time);
-    for (const bar of bufferedBars) {
-      combined = fillCandleGaps(
-        combined,
-        bar as unknown as LiveCandle,
-        timeframe,
-      );
-    }
-    return combined;
-  }, [baseCandles, liveCandle, liveBatch, timeframe, symbol, isMarketClosed]);
+    const result = reconcileLiveStreamCandles({
+      baseCandles,
+      incoming,
+      buffer: liveStreamBufferRef.current,
+      prevSameBarOverlay: sameBarOverlayRef.current,
+      timeframe,
+      symbol,
+      isMarketClosed,
+      chartLoading,
+      liveCandle,
+      liveSource,
+    });
+    sameBarOverlayRef.current = result.nextSameBarOverlay;
+    return result.candles;
+  }, [baseCandles, liveCandle, liveBatch, timeframe, symbol, isMarketClosed, chartLoading, liveSource]);
 
   useEffect(() => {
     if (isMarketClosed || !liveCandle || !baseCandles.length) return;

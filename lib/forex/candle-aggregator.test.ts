@@ -134,9 +134,32 @@ describe("candle-aggregator", () => {
       expect(result.closed!.time).toBe(Math.floor(baseMs / 60000) * 60);
 
       expect(result.current.isClosed).toBe(false);
-      expect(result.current.open).toBe(1.088);
+      expect(result.current.open).toBe(1.085);
+      expect(result.current.high).toBe(1.088);
+      expect(result.current.low).toBe(1.085);
       expect(result.current.close).toBe(1.088);
       expect(result.current.time).toBe(Math.floor(nextTickTime / 60000) * 60);
+    });
+
+    it("preserves non-consecutive gap open when tick jumps > 1.5 steps", () => {
+      const baseMs = 1700000000000;
+      const first = aggregateTick(
+        null,
+        { symbol: "EURUSD", price: 1.085, timestamp: baseMs + 10000 },
+        "m1"
+      ).current;
+
+      // Next tick 3 minutes later -> non-consecutive gap
+      const nextTickTime = baseMs + 190000;
+      const result = aggregateTick(
+        first,
+        { symbol: "EURUSD", price: 1.092, timestamp: nextTickTime },
+        "m1"
+      );
+
+      expect(result.closed?.close).toBe(1.085);
+      expect(result.current.open).toBe(1.092);
+      expect(result.current.close).toBe(1.092);
     });
   });
 
@@ -669,6 +692,34 @@ describe("candle-aggregator", () => {
       expect(m5Next.current.low).toBe(3857.93);
       expect(m5Next.current.high).toBe(3858.18);
       expect(m5Next.current.close).toBe(3858.18);
+    });
+
+    it("fillCandleGaps anchors consecutive new bar open to prior close (preventing slippage detachment)", () => {
+      const t1518 = Math.floor(Date.UTC(2026, 10, 18, 8, 18, 0) / 1000);
+      const t1519 = t1518 + 60;
+      const base: TradingCandle[] = [
+        { time: t1518, open: 3761.2, high: 3761.4, low: 3760.7, close: 3761.1, volume: 10 },
+      ];
+      const live: LiveCandle = {
+        symbol: "XAUUSD",
+        timeframe: "m1",
+        time: t1519,
+        open: 3762.08,
+        high: 3762.08,
+        low: 3761.5,
+        close: 3762.08,
+        volume: 5,
+        isClosed: false,
+        timestamp: t1519 * 1000 + 10000,
+        source: "mt5",
+      };
+
+      const res = fillCandleGaps(base, live, "m1");
+      expect(res.length).toBe(2);
+      expect(res[1]!.open).toBe(3761.1);
+      expect(res[1]!.low).toBe(3761.1);
+      expect(res[1]!.high).toBe(3762.08);
+      expect(res[1]!.close).toBe(3762.08);
     });
   });
 });
