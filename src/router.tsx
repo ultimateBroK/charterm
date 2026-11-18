@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { NotFoundPage } from "@/components/shell/not-found-page";
 import { routeTree } from "./routeTree.gen";
 
 export function createRouter() {
@@ -20,6 +21,7 @@ export function createRouter() {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreload: "intent",
+    defaultNotFoundComponent: () => <NotFoundPage />,
   });
 
   setupRouterSsrQueryIntegration({
