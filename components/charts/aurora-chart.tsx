@@ -2001,7 +2001,7 @@ export function AuroraChart({
         </div>
       </div>
 
-      {/* Bottom Indicator & Pane Pills (z-5) — hidden on narrow phones so AdhdMtfHud & candles stay unobstructed */}
+      {/* Bottom Indicator & Pane Pills (z-5) — hidden on narrow phones so MtfHud & candles stay unobstructed */}
       {(() => {
         const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
         const pivotSegs =

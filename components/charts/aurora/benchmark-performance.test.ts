@@ -10,8 +10,8 @@ import {
   saveCandlesBatch,
   queryHistoricalCandles,
 } from "@/lib/forex/candle-storage";
-import { computeIctKillzones } from "@/lib/forex/indicators/adhd/sessions/ict-killzones";
-import { computeAnchoredVwap, computeEmaPack } from "@/lib/forex/indicators/adhd-engine";
+import { computeIctKillzones } from "@/lib/forex/indicators/suite/sessions/ict-killzones";
+import { computeAnchoredVwap, computeEmaPack } from "@/lib/forex/indicators/suite-engine";
 import { computePivotPoints } from "@/lib/forex/indicators";
 import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { buildDeskSeries } from "@/lib/desk/series";
@@ -23,7 +23,7 @@ import { renderLines } from "@/components/charts/aurora/primitives-renderer";
 import type { TradingCandle, TradingLine } from "@/lib/charts/types";
 import type { ViewportState } from "@/components/charts/aurora/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
-import type { AdhdBar } from "@/lib/forex/indicators/adhd/types";
+import type { SuiteBar } from "@/lib/forex/indicators/suite/types";
 
 // Helper to generate synthetic OhlcBar array
 function generateOhlcBars(count: number, startTs = 1700000000000, stepMs = 900_000): OhlcBar[] {
@@ -48,9 +48,9 @@ function generateOhlcBars(count: number, startTs = 1700000000000, stepMs = 900_0
   return bars;
 }
 
-// Helper to generate AdhdBar array (seconds timestamps)
-function generateAdhdBars(count: number, startSec = 1700000000, stepSec = 900): AdhdBar[] {
-  const bars: AdhdBar[] = new Array(count);
+// Helper to generate SuiteBar array (seconds timestamps)
+function generateSuiteBars(count: number, startSec = 1700000000, stepSec = 900): SuiteBar[] {
+  const bars: SuiteBar[] = new Array(count);
   let price = 2000.0;
   for (let i = 0; i < count; i++) {
     const open = price;
@@ -189,7 +189,7 @@ describe("Performance Benchmark Suite", () => {
 
   describe("2. Backend API & Indicator Pipeline Latency", () => {
     it("micro-benchmarks computeIctKillzones in < 5ms for 2,500 bars", () => {
-      const candles = generateAdhdBars(2500);
+      const candles = generateSuiteBars(2500);
 
       // Warmup JIT
       computeIctKillzones(candles.slice(0, 1000));
@@ -204,19 +204,19 @@ describe("Performance Benchmark Suite", () => {
     });
 
     it("micro-benchmarks core indicator modules (VWAP, EMA, Pivots, ATR)", () => {
-      const adhdCandles = generateAdhdBars(2500);
+      const suiteCandles = generateSuiteBars(2500);
       const ohlcCandles = generateOhlcBars(2500);
 
       // VWAP
       const tVwap = performance.now();
-      const vwap = computeAnchoredVwap(adhdCandles);
+      const vwap = computeAnchoredVwap(suiteCandles);
       const elapsedVwap = performance.now() - tVwap;
       expect(vwap.vwap.length).toBeGreaterThan(0);
       expect(elapsedVwap).toBeLessThan(10);
 
       // EMA
       const tEma = performance.now();
-      const ema = computeEmaPack(adhdCandles);
+      const ema = computeEmaPack(suiteCandles);
       const elapsedEma = performance.now() - tEma;
       expect(ema.ema89.length).toBeGreaterThan(0);
       expect(elapsedEma).toBeLessThan(10);

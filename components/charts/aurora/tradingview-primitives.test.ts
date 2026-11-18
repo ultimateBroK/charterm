@@ -584,4 +584,120 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.some((t) => t.text === "BUY 0.25L")).toBe(true);
     expect(texts.some((t) => t.text === "PDH 150.00")).toBe(false);
   });
+
+  it("renderBoxes bounds ICT Killzone vertically to highest high and lowest low of its time window", () => {
+    const { ctx, texts, fills, paths } = createMockCtx();
+    const kzBox: TradingBox = {
+      id: "kz-London-1",
+      top: 175,
+      bottom: 125,
+      startBarIndex: 2,
+      endBarIndex: 6,
+      color: "rgba(239, 68, 68, 0.12)",
+      borderColor: "rgba(248, 113, 113, 0.72)",
+      labelColor: "#FCA5A5",
+      kind: "session",
+      subKind: "killzone",
+      sessionTag: "London",
+    };
+
+    renderBoxes(ctx, [kzBox], baseViewport, times, 474);
+
+    // Price range 100..200 over 474px => 175..125 spans 50% height (237px), NOT full 474px
+    const kzFill = fills.find((f) => f.rect && f.color === "rgba(239, 68, 68, 0.12)");
+    expect(kzFill?.rect).toBeDefined();
+    expect(kzFill!.rect!.h).toBeCloseTo(237, 0);
+    expect(kzFill!.rect!.y).toBeCloseTo(118.5, 0);
+
+    // Top & bottom horizontal High/Low lines drawn across the window
+    const horizontalLines = paths.filter((p) => Math.abs(p.fromY - p.toY) < 1 && p.toX > p.fromX);
+    expect(horizontalLines.length).toBeGreaterThanOrEqual(2);
+
+    // Label anchored near the killzone high rather than pinned to top edge y=6
+    const labelText = texts.find((t) => t.text === "London");
+    expect(labelText).toBeDefined();
+    expect(labelText!.y).toBeGreaterThan(80);
+  });
+
+  it("renderBoxes highlights active OB and Breaker Blocks with left accent bar and crisp label", () => {
+    const { ctx, texts, fills } = createMockCtx();
+    const obAndBb: TradingBox[] = [
+      {
+        id: "smc-bull-ob-0",
+        top: 170,
+        bottom: 140,
+        startBarIndex: 1,
+        endBarIndex: 6,
+        color: "rgba(16, 185, 129, 0.24)",
+        borderColor: "rgba(52, 211, 153, 0.9)",
+        label: "+OB (Cầu)",
+        labelColor: "#6EE7B7",
+        kind: "ob",
+      },
+      {
+        id: "smc-bull-bb-0",
+        top: 190,
+        bottom: 175,
+        startBarIndex: 2,
+        endBarIndex: 7,
+        color: "rgba(56, 189, 248, 0.22)",
+        borderColor: "rgba(56, 189, 248, 0.9)",
+        borderStyle: "dashed",
+        dashed: true,
+        label: "+BB (Đỡ)",
+        labelColor: "#7DD3FC",
+        kind: "breaker",
+      },
+    ];
+
+    renderBoxes(ctx, obAndBb, baseViewport, times, 474);
+
+    // Left-edge 3px luminous anchor bars rendered for both active OB and active Breaker Block
+    const accentBars = fills.filter((f) => f.rect && f.rect.w === 3);
+    expect(accentBars.length).toBe(2);
+
+    // Breaker Block is NOT dimmed as mitigated: retains bright labelColor and dot/plate
+    const obText = texts.find((t) => t.text === "+OB (Cầu)");
+    const bbText = texts.find((t) => t.text === "+BB (Đỡ)");
+    expect(obText?.color).toBe("#6EE7B7");
+    expect(bbText?.color).toBe("#7DD3FC");
+  });
+
+  it("renderBoxes draws OB/BB box across candles up to endTime with right-aligned label and no 50% MT text clutter", () => {
+    const { ctx, texts, fills, strokes } = createMockCtx();
+    const obToCurrent: TradingBox = {
+      id: "smc-bear-ob-0",
+      top: 175,
+      bottom: 160,
+      startBarIndex: 1,
+      endBarIndex: 6,
+      extendRight: false,
+      color: "rgba(244, 63, 94, 0.18)",
+      borderColor: "rgba(251, 113, 133, 0.9)",
+      label: "-OB (Cung)",
+      labelColor: "#FDA4AF",
+      midline: true,
+      midlineLabel: "50% MT",
+      kind: "ob",
+      direction: "bear",
+    };
+
+    renderBoxes(ctx, [obToCurrent], baseViewport, times, 474);
+
+    // Box fills and outlines span from startBarIndex (1 -> 73.5px) to endBarIndex (6 -> 441px)
+    const boxFill = fills.find((f) => f.rect && f.color === "rgba(244, 63, 94, 0.18)");
+    expect(boxFill?.rect).toBeDefined();
+    expect(boxFill!.rect!.x).toBeCloseTo(73.5, 0);
+    expect(boxFill!.rect!.w).toBeCloseTo(367.5, 0);
+    expect(strokes.some((s) => s.rect != null)).toBe(true);
+
+    // No "50% MT" text clutter over candles
+    expect(texts.some((t) => t.text === "50% MT")).toBe(false);
+
+    // Label sits right-aligned near the end of the box (away from origin candle at 73.5px)
+    const label = texts.find((t) => t.text === "-OB (Cung)");
+    expect(label).toBeDefined();
+    expect(label!.x).toBeGreaterThan(250);
+    expect(label!.x).toBeLessThan(441);
+  });
 });

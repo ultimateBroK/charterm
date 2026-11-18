@@ -352,41 +352,109 @@ export function renderBoxes(
         }
       }
 
+      const isKillzone = b.subKind === "killzone";
+      if (isKillzone) {
+        const barSpacing =
+          plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
+        const halfBar = barSpacing * 0.45;
+        if (startLogical != null) xLeft -= halfBar;
+        if (!b.extendRight && endLogical != null) xRight += halfBar;
+      }
+
       const boxWidth = Math.max(2, xRight - xLeft);
       if (boxWidth <= 0 || xRight < 0 || xLeft > plotWidth) continue;
+
+      const hasPriceBounds =
+        Number.isFinite(b.top) &&
+        Number.isFinite(b.bottom) &&
+        (isKillzone ? b.top >= b.bottom : b.top > b.bottom);
+
+      let minY = 0;
+      let maxY = mainPlotHeight;
+      if (hasPriceBounds) {
+        const yTop = priceToScreenY(b.top, viewport.priceRange, mainPlotHeight);
+        const yBottom = priceToScreenY(b.bottom, viewport.priceRange, mainPlotHeight);
+        if (!Number.isFinite(yTop) || !Number.isFinite(yBottom)) continue;
+        minY = Math.min(yTop, yBottom);
+        maxY = Math.max(yTop, yBottom);
+        if (maxY - minY < 3) {
+          const mid = (minY + maxY) / 2;
+          minY = mid - 1.5;
+          maxY = mid + 1.5;
+        }
+        if (maxY < 0 || minY > mainPlotHeight) continue;
+      }
+      const boxHeight = maxY - minY;
 
       ctx.save();
       if (pass !== "overlay") {
         // Backdrop
         ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.04)";
-        ctx.fillRect(xLeft, 0, boxWidth, mainPlotHeight);
+        ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
       }
 
       if (pass !== "fill") {
-        // Boundaries
-        ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.14)";
-        ctx.lineWidth = 1;
-        const dash = b.borderStyle === "dashed" ? DASH_DASHED : DASH_DOTTED;
-        ctx.setLineDash(dash);
-        ctx.beginPath();
-        ctx.moveTo(snap(xLeft), 0);
-        ctx.lineTo(snap(xLeft), mainPlotHeight);
-        ctx.moveTo(snap(xRight), 0);
-        ctx.lineTo(snap(xRight), mainPlotHeight);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        const strokeColor = b.borderColor || "rgba(148, 163, 184, 0.14)";
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = b.borderWidth ?? (hasPriceBounds ? 1.25 : 1);
 
-        // Top session label: flat text with a dot in the session color
+        if (hasPriceBounds) {
+          // Top & bottom High/Low bounds mark the session's highest high & lowest low
+          const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
+          ctx.setLineDash(hDash);
+          ctx.beginPath();
+          ctx.moveTo(xLeft, snap(minY));
+          ctx.lineTo(xRight, snap(minY));
+          ctx.moveTo(xLeft, snap(maxY));
+          ctx.lineTo(xRight, snap(maxY));
+          ctx.stroke();
+
+          // Subtle vertical time window bounds between High and Low
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1;
+          ctx.setLineDash(DASH_DOTTED);
+          ctx.beginPath();
+          ctx.moveTo(snap(xLeft), minY);
+          ctx.lineTo(snap(xLeft), maxY);
+          ctx.moveTo(snap(xRight), minY);
+          ctx.lineTo(snap(xRight), maxY);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.setLineDash([]);
+        } else {
+          // Full-height vertical session boundaries
+          const dash = b.borderStyle === "dashed" ? DASH_DASHED : DASH_DOTTED;
+          ctx.setLineDash(dash);
+          ctx.beginPath();
+          ctx.moveTo(snap(xLeft), 0);
+          ctx.lineTo(snap(xLeft), mainPlotHeight);
+          ctx.moveTo(snap(xRight), 0);
+          ctx.lineTo(snap(xRight), mainPlotHeight);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Session/Killzone label: anchor to Killzone High when price-bounded
         const sessionLabel = b.sessionTag || b.label;
         if (sessionLabel) {
           const visibleLeft = Math.max(0, xLeft);
           const visibleRight = Math.min(plotWidth, xRight);
           if (visibleRight - visibleLeft > 36) {
-            submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
-              color: "rgba(226, 232, 240, 0.72)",
-              dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
-              background: b.labelBgColor ?? null,
-            });
+            if (isKillzone && hasPriceBounds) {
+              const rawY = minY >= LABEL_HEIGHT + 4 ? minY - LABEL_HEIGHT - 2 : minY + 3;
+              const labelY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, rawY));
+              submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, labelY, LABEL_PRIORITY.session, {
+                color: b.labelColor || "rgba(226, 232, 240, 0.92)",
+                dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
+                background: b.labelBgColor ?? undefined,
+              });
+            } else {
+              submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
+                color: "rgba(226, 232, 240, 0.72)",
+                dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
+                background: b.labelBgColor ?? null,
+              });
+            }
           }
         }
       }
@@ -509,11 +577,114 @@ export function renderBoxes(
     // Horizontal culling
     if (xRight < 0 || xLeft > plotWidth) continue;
 
+    const isMitigated =
+      (Boolean(b.dashed) && b.kind !== "breaker") ||
+      Boolean(b.label?.includes("Mitigated")) ||
+      Boolean(b.label?.includes("FILL"));
+    const isZoneBox = b.kind === "ob" || b.kind === "breaker" || b.kind === "fvg";
+    const isObOrBb = b.kind === "ob" || b.kind === "breaker";
+
+    if (isObOrBb) {
+      const borderColor = b.borderColor || b.color;
+      const isBullishZone =
+        b.direction === "bull" ||
+        (!b.direction &&
+          (Boolean(b.id?.includes("bull")) ||
+            Boolean(b.label?.startsWith("+")) ||
+            Boolean(b.label?.toLowerCase().includes("bull"))));
+      const proximalY = isBullishZone ? minY : maxY;
+      const zoneDash = b.borderStyle === "dashed" || b.kind === "breaker" ? DASH_DASHED : [];
+
+      ctx.save();
+
+      if (pass !== "overlay") {
+        ctx.globalAlpha = isMitigated ? 0.45 : 1;
+        if (b.glassStyle) {
+          const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
+          grad.addColorStop(0, b.color);
+          grad.addColorStop(1, colorToRgba(b.color, 0.04));
+          ctx.fillStyle = grad;
+        } else {
+          ctx.fillStyle = b.color;
+        }
+        ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+        ctx.globalAlpha = 1;
+      }
+
+      if (pass !== "fill") {
+        // Subtle 4-sided box outline so the zone reads cleanly from origin to current candle
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = isMitigated ? 0.25 : 0.38;
+        ctx.setLineDash(zoneDash);
+        ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
+        ctx.setLineDash([]);
+
+        // Bright proximal reaction edge + left origin anchor bar
+        if (!isMitigated && boxWidth >= 4) {
+          ctx.fillStyle = b.labelColor || borderColor;
+          ctx.globalAlpha = 0.92;
+          ctx.fillRect(xLeft, minY, Math.min(3, boxWidth), boxHeight);
+        }
+
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = b.borderWidth ?? 1.5;
+        ctx.globalAlpha = isMitigated ? 0.45 : 0.95;
+        ctx.setLineDash(zoneDash);
+        ctx.beginPath();
+        ctx.moveTo(xLeft, snap(proximalY));
+        ctx.lineTo(xRight, snap(proximalY));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Faint 50% MT hairline inside the box (no "50% MT" text over candles)
+        if (b.midline && boxHeight >= 14) {
+          const midY = snap((minY + maxY) / 2);
+          ctx.strokeStyle = b.midlineColor || borderColor;
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = isMitigated ? 0.2 : 0.35;
+          ctx.setLineDash(DASH_DOTTED);
+          ctx.beginPath();
+          ctx.moveTo(xLeft, midY);
+          ctx.lineTo(xRight, midY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = 1;
+
+        // Right-aligned label near the current-time end of the box (away from origin candles)
+        if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
+          const { w: labelW } = measureFlatLabel(ctx, b.label, {
+            dot: isMitigated ? undefined : borderColor,
+          });
+          const visibleRight = Math.min(xRight, plotWidth);
+          const badgeX =
+            boxWidth >= labelW + 16
+              ? Math.max(xLeft + 7, visibleRight - labelW - 6)
+              : Math.max(xLeft + (isMitigated ? 4 : 7), 4);
+          const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
+          const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
+          if (badgeX + labelW <= visibleRight) {
+            submitFlatLabel(ctx, b.label, badgeX, badgeY, LABEL_PRIORITY.box, {
+              color: isMitigated
+                ? "rgba(248, 250, 252, 0.4)"
+                : b.labelColor || "rgba(248, 250, 252, 0.94)",
+              dot: isMitigated ? undefined : borderColor,
+              background: isMitigated ? null : (b.labelBgColor ?? undefined),
+            });
+          }
+        }
+      }
+
+      ctx.restore();
+      continue;
+    }
+
     ctx.save();
 
     if (pass !== "overlay") {
-      // 1. Fill box: attenuated so stacked OB/FVG zones stay legible
-      ctx.globalAlpha = 0.6;
+      // 1. Fill box: preserve full vibrancy for active OB/BB/FVG zones, dim mitigated zones
+      ctx.globalAlpha = isMitigated ? 0.45 : isZoneBox ? 1 : 0.75;
       if (b.glassStyle) {
         const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
         grad.addColorStop(0, b.color);
@@ -527,15 +698,30 @@ export function renderBoxes(
     }
 
     if (pass !== "fill") {
-      // 2. Border: hairline, softened
+      // 2. Border: crisp for active OB/BB/FVG zones, softened for generic/mitigated boxes
       const borderColor = b.borderColor || b.color;
       ctx.strokeStyle = borderColor;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.55;
-      const dash = b.borderStyle === "dotted" || b.dashed ? DASH_DOTTED : b.borderStyle === "dashed" ? DASH_DASHED : [];
+      ctx.lineWidth = b.borderWidth ?? (isZoneBox && !isMitigated ? 1.25 : 1);
+      ctx.globalAlpha = isMitigated ? 0.45 : isZoneBox ? 0.92 : 0.65;
+      const dash =
+        b.borderStyle === "dotted"
+          ? DASH_DOTTED
+          : b.borderStyle === "dashed" || (b.dashed && b.kind === "breaker")
+            ? DASH_DASHED
+            : b.dashed
+              ? DASH_DOTTED
+              : [];
       ctx.setLineDash(dash);
       ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
       ctx.setLineDash([]);
+
+      // Left-edge luminous anchor bar so active OB & BB zones stand out cleanly on dark backgrounds
+      if (isObOrBb && !isMitigated && boxWidth >= 4) {
+        const accentW = Math.min(3, boxWidth);
+        ctx.fillStyle = b.labelColor || borderColor;
+        ctx.globalAlpha = 0.95;
+        ctx.fillRect(xLeft, minY, accentW, boxHeight);
+      }
       ctx.globalAlpha = 1;
 
       // Internal Fibonacci / OTE levels
@@ -566,14 +752,14 @@ export function renderBoxes(
         ctx.restore();
       }
 
-      // 3. Consequent Encroachment (CE 50% Midline)
+      // 3. Consequent Encroachment (CE 50% / 50% MT Midline)
       if (b.midline) {
         const midY = snap((minY + maxY) / 2);
         ctx.save();
         ctx.strokeStyle = b.midlineColor || borderColor;
         ctx.lineWidth = 1;
-        ctx.globalAlpha = 0.4;
-        ctx.setLineDash(DASH_DOTTED);
+        ctx.globalAlpha = isMitigated ? 0.35 : isZoneBox ? 0.78 : 0.45;
+        ctx.setLineDash(isZoneBox && !isMitigated ? DASH_DASHED : DASH_DOTTED);
         ctx.beginPath();
         ctx.moveTo(xLeft, midY);
         ctx.lineTo(xRight, midY);
@@ -581,7 +767,7 @@ export function renderBoxes(
         ctx.globalAlpha = 1;
 
         if (b.midlineLabel && boxWidth >= 65 && boxHeight >= 16) {
-          submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + 4, 4), midY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
+          submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
             color: b.midlineColor || borderColor,
             background: null,
             font: `400 9px ${LABEL_FONT_FAMILY}`,
@@ -592,14 +778,15 @@ export function renderBoxes(
 
       // 4. Box label (suppressed on narrow boxes; mitigated zones are dimmed)
       if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
-        const isMitigated = b.dashed || b.label.includes("Mitigated") || b.label.includes("FILL");
         const { w: labelW } = measureFlatLabel(ctx, b.label, {});
-        const badgeX = Math.max(xLeft + 4, 4);
+        const badgeX = Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4);
+        const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
+        const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
         if (badgeX + labelW <= xRight) {
-          submitFlatLabel(ctx, b.label, badgeX, minY + 2, LABEL_PRIORITY.box, {
-            color: isMitigated ? "rgba(248, 250, 252, 0.4)" : "rgba(248, 250, 252, 0.9)",
+          submitFlatLabel(ctx, b.label, badgeX, badgeY, LABEL_PRIORITY.box, {
+            color: isMitigated ? "rgba(248, 250, 252, 0.4)" : (b.labelColor || "rgba(248, 250, 252, 0.94)"),
             dot: isMitigated ? undefined : borderColor,
-            background: isMitigated ? null : undefined,
+            background: isMitigated ? null : (b.labelBgColor ?? undefined),
           });
         }
       }

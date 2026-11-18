@@ -105,8 +105,10 @@ export type TradingBox = {
   glassStyle?: boolean;
   /** Semantic kind for price action */
   kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "custom";
-  /** Specialized session sub-kind (weekend break separator, live halt projection, etc.) */
-  subKind?: "weekend_separator" | "live_halt" | "daily_break" | "holiday_separator";
+  /** Market bias direction for OB/Breaker proximal reaction edge */
+  direction?: "bull" | "bear";
+  /** Specialized session sub-kind (weekend break separator, live halt projection, killzone, etc.) */
+  subKind?: "weekend_separator" | "live_halt" | "daily_break" | "holiday_separator" | "killzone";
   /** True if this is a vertical period separator rather than a filled wide box */
   isSeparator?: boolean;
   /** True if this is a live weekend/holiday halt projection extending into future space */
