@@ -1,4 +1,4 @@
-# User Guide: Trading Discipline, `AdhdMtfHud` & Shadow Audit
+# User Guide: Trading Discipline, `MtfHud` & Shadow Audit
 
 Tools in Terminal (`/`) and Portfolio (`/portfolio`) to keep focus, enforce A+ criteria, and measure behavioral leaks.
 
@@ -12,9 +12,9 @@ Tools in Terminal (`/`) and Portfolio (`/portfolio`) to keep focus, enforce A+ c
 
 ---
 
-## 2. `AdhdMtfHud` (`components/desk/adhd-hud.tsx`)
+## 2. `MtfHud` (`components/desk/mtf-hud.tsx`)
 
-Floating HUD on Terminal (`/`, exported as `AdhdMtfHud` and `AdhdPerformanceHud`):
+Floating HUD on Terminal (`/`, exported as `MtfHud` and `PerformanceHud`):
 - **10-Timeframe Grid**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `1d`. Shows Bull/Bear state + count (`X/10 Bullish`). Click any tile to switch chart TF.
 - **EMA 89 Context**: Shows EMA 89 value and whether price is `Above EMA (+Bullish)` or `Below EMA (-Bearish)`.
 - **HTF Conflict Warning**: Amber banner when active TF contradicts HTF bias, with 1-click `Sync HTF` jump button.

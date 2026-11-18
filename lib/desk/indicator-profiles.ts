@@ -1,9 +1,9 @@
 /**
- * ADHD Pro Indicator Suite Presets for /analyze (localStorage visibility only).
- * Key Levels & Trend Pro [ADHD Pro Edition]
- * 
+ * Terminal Indicator Suite Presets for /analyze (localStorage visibility only).
+ * Key Levels & Trend Pro
+ *
  * Focus Templates (Presets):
- * 1. trend_mtf: EMA 89 + MTF Trend Dashboard (ADHD Primary - clean, uncluttered)
+ * 1. trend_mtf: EMA 89 + MTF Trend Dashboard (Clean primary - uncluttered)
  * 2. vwap: Anchored VWAP + StdDev Bands
  * 3. key_levels: HTF Levels (PDH/PDL, 2D H/L, PWH/PWL) + ICT Killzones
  * 4. smc_blocks: Order Blocks (+OB/-OB) + Breaker Blocks (+BB/-BB)
@@ -59,7 +59,7 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** 1. Xu Hướng & Đồng Thuận MTF (Mặc định khuyên dùng cho ADHD) */
+  /** 1. Xu Hướng & Đồng Thuận MTF (Mặc định sạch, không nhiễu) */
   trend_mtf: {
     mtf_dash: true,
     ema: true,
@@ -138,7 +138,7 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
 
 /** Bump to v23-pivot-points to cleanly migrate all browsers */
 export const IND_PREF_KEY = "desk:analyze:indicators:v23-pivot-points";
-export const ADHD_PRESETS_META: Record<
+export const INDICATOR_PRESETS_META: Record<
   IndicatorPresetId,
   {
     label: string;
@@ -157,13 +157,13 @@ export const ADHD_PRESETS_META: Record<
     label: "Xu Hướng & MTF",
     shortLabel: "Xu Hướng",
     icon: "TrendingUp",
-    desc: "Khuyên dùng cho ADHD: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Sạch sẽ, không nhiễu)",
+    desc: "Khuyên dùng cho góc nhìn sạch: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Không nhiễu)",
     labelVi: "Xu Hướng & MTF",
     labelEn: "Trend & MTF",
     shortLabelVi: "Xu Hướng",
     shortLabelEn: "Trend",
-    descVi: "Khuyên dùng cho ADHD: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Sạch sẽ, không nhiễu)",
-    descEn: "ADHD recommended: EMA 89 & Multi-Timeframe (MTF) Confluence Dashboard (Clean, no noise)",
+    descVi: "Khuyên dùng cho góc nhìn sạch: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Không nhiễu)",
+    descEn: "Clean view: EMA 89 & Multi-Timeframe (MTF) Confluence Dashboard (Uncluttered)",
   },
   vwap: {
     label: "VWAP & Dải Biên",

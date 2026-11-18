@@ -21,7 +21,7 @@ docs/
 ├── 1-user-guide/              # Trader docs
 │   ├── overview.md            # 5 Hubs, AuroraChart, Replay, Drawings, Shadow Audit, Playbooks
 │   ├── mt5-telegram.md        # MT5 Native MCP (22345–22350), Reset Guard, 7 Telegram APIs
-│   ├── zen-wellness.md        # AdhdMtfHud, 9-pt A+ rules, Shadow Audit 6 biases, Risk Guard
+│   ├── zen-wellness.md        # MtfHud, 9-pt A+ rules, Shadow Audit 6 biases, Risk Guard
 │   ├── prompts.md             # 4-part prompt formula & examples for 17 AI tools
 │   └── concepts.md            # ICT/SMC, Market Schedule, 6 setups, 3 execution models, biases
 │
@@ -58,7 +58,7 @@ docs/trading-guide/
 ### 1. User Guide
 - **[Overview](./1-user-guide/overview.md)** — 5 hubs (`/`, `/macro`, `/portfolio`, `/model-lab`, `/chat`), `AuroraChart`, Vela Bar Replay, Drawing tools, Strategy Dock, Watchlist, Shadow Audit.
 - **[MT5 & Telegram](./1-user-guide/mt5-telegram.md)** — MT5 Native MCP (ports 22345–22350), Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), 7 Telegram endpoints.
-- **[Discipline & HUD](./1-user-guide/zen-wellness.md)** — `AdhdMtfHud` (10-TF confluence + EMA 89), 9-pt A+ checklist, Shadow Audit 6 biases, Counterfactual Delta, Risk Guard.
+- **[Discipline & HUD](./1-user-guide/zen-wellness.md)** — `MtfHud` (10-TF confluence + EMA 89), 9-pt A+ checklist, Shadow Audit 6 biases, Counterfactual Delta, Risk Guard.
 - **[Prompt Library](./1-user-guide/prompts.md)** — 4-part prompt formula + copy-paste prompts for all 17 AI tools.
 - **[Concepts](./1-user-guide/concepts.md)** — Fib Pivots, Pattern S/R, ICT/SMC, Killzones, Market Schedule, 6 PA setups, 3 execution models, no-repaint anchor, 6 biases.
 

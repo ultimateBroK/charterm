@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import { getBarTime } from "../types";
 
 export type IctKillzone = {
@@ -53,7 +53,7 @@ function getNyTotalMinutes(tSec: number): number {
  * Port of ICT Killzone Sessions Engine (indicator.pine lines 806-866)
  * Asia (20:00 - 00:00 NY), London (02:00 - 05:00 NY), NY AM (08:30 - 11:00 NY), NY PM (13:30 - 16:00 NY)
  */
-export function computeIctKillzones(candles: AdhdBar[]): IctKillzone[] {
+export function computeIctKillzones(candles: SuiteBar[]): IctKillzone[] {
   const n = candles.length;
   if (n === 0) return [];
 

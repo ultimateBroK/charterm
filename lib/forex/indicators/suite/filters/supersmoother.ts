@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 
 /**
  * John Ehlers 2-Pole SuperSmoother Filter (indicator.pine lines 212-226)
@@ -32,7 +32,7 @@ export function f_supersmoother(src: number[], length: number): number[] {
 /**
  * Wilder's RMA-based Average True Range (matches Pine ta.atr)
  */
-export function computeAtr(candles: AdhdBar[], length: number): number[] {
+export function computeAtr(candles: SuiteBar[], length: number): number[] {
   const n = candles.length;
   if (n === 0) return [];
   const len = Math.max(1, length);

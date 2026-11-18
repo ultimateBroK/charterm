@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import { getBarTime, getVnDayKey, getVnWeekKey } from "../types";
 
 export type OrderFlowSession = {
@@ -30,7 +30,7 @@ export type OrderFlowResult = {
  * (indicator.pine lines 464-574)
  */
 export function computeOrderFlowSession(
-  candles: AdhdBar[],
+  candles: SuiteBar[],
   options?: { anchor?: "Daily" | "Weekly"; vaPct?: number; maxVpoc?: number },
 ): OrderFlowResult {
   const n = candles.length;

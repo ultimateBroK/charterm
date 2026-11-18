@@ -62,7 +62,7 @@ export function RailNav({ className }: RailNavProps) {
                   className="h-9 group-data-[collapsed]/nav-rail:px-0"
                 >
                   {label}
-                  <NavRail.Sub defaultOpen={isHubMatch}>
+                  <NavRail.Sub defaultOpen={false}>
                     {subtabs.map((tab) => (
                       <NavRail.Item
                         key={tab.id}

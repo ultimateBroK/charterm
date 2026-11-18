@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import { getBarTime, getVnDayKey, getVnWeekKey } from "../types";
 
 export type HtfLevels = {
@@ -14,7 +14,7 @@ export type HtfLevels = {
  * Port of Higher Timeframe Key Levels (indicator.pine lines 767-804)
  * PDH/PDL (Previous Day High/Low), 2D High/Low, PWH/PWL (Previous Week High/Low)
  */
-export function computeHtfLevels(candles: AdhdBar[]): HtfLevels {
+export function computeHtfLevels(candles: SuiteBar[]): HtfLevels {
   const n = candles.length;
   if (n === 0) return {};
 

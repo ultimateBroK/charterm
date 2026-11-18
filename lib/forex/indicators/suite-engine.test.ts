@@ -12,12 +12,12 @@ import {
   computeHtfLevels,
   computeIctKillzones,
   computeMtfDashboard,
-  type AdhdBar,
-} from "./adhd-engine";
+  type SuiteBar,
+} from "./suite-engine";
 
 // Generate 40 synthetic trending then reversing bars
-function generateSampleBars(basePrice = 2000): AdhdBar[] {
-  const bars: AdhdBar[] = [];
+function generateSampleBars(basePrice = 2000): SuiteBar[] {
+  const bars: SuiteBar[] = [];
   let price = basePrice;
   const baseTime = 1710000000; // ~ March 2024
 
@@ -58,7 +58,7 @@ function generateSampleBars(basePrice = 2000): AdhdBar[] {
   return bars;
 }
 
-describe("ADHD Pro Engine Unit Tests", () => {
+describe("Indicator Suite Engine Unit Tests", () => {
   const bars = generateSampleBars();
 
   it("f_supersmoother filters price series without NaN", () => {
@@ -170,7 +170,7 @@ describe("ADHD Pro Engine Unit Tests", () => {
 
   it("computes pure MTF consensus without overriding by chart EMA 89", () => {
     // Generate 40 bars in a strong downtrend
-    const downtrendBars: AdhdBar[] = [];
+    const downtrendBars: SuiteBar[] = [];
     let price = 3000;
     const baseTime = 1710000000;
     for (let i = 0; i < 40; i++) {
@@ -211,7 +211,7 @@ describe("ADHD Pro Engine Unit Tests", () => {
     ];
 
     // Lower timeframe bars with a minor short-term bounce
-    const m1Bars: AdhdBar[] = [];
+    const m1Bars: SuiteBar[] = [];
     for (let i = 0; i < 20; i++) {
       m1Bars.push({
         time: 1710072000 + i * 60,
@@ -248,7 +248,7 @@ describe("ADHD Pro Engine Unit Tests", () => {
     ];
 
     // Chart bars on M5 showing a local breakout (bullish)
-    const m5Bars: AdhdBar[] = [];
+    const m5Bars: SuiteBar[] = [];
     for (let i = 0; i < 30; i++) {
       m5Bars.push({
         time: 1710057600 + i * 300,

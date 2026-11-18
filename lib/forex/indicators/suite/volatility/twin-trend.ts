@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import {
   f_supersmoother,
   computeAtr,
@@ -30,7 +30,7 @@ export type TwinTrendResult = {
  * to suppress false reversals in large trends.
  */
 export function computeTwinTrendVolatility(
-  candles: AdhdBar[],
+  candles: SuiteBar[],
   options?: TwinTrendOptions,
 ): TwinTrendResult {
   const n = candles.length;

@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import { getBarTime, getVnDayKey, getVnWeekKey } from "../types";
 
 export type VwapResult = {
@@ -11,7 +11,7 @@ export type VwapResult = {
  * Port of Anchored VWAP & StdDev Bands (indicator.pine lines 420-450)
  */
 export function computeAnchoredVwap(
-  candles: AdhdBar[],
+  candles: SuiteBar[],
   options?: { anchor?: "Daily" | "Weekly" | "Session"; stdevMult?: number },
 ): VwapResult {
   const n = candles.length;
@@ -92,7 +92,7 @@ function computeEmaSeries(
 /**
  * Port of EMA 21 / 34 / 89 Engine (indicator.pine lines 452-462)
  */
-export function computeEmaPack(candles: AdhdBar[]): EmaPackResult {
+export function computeEmaPack(candles: SuiteBar[]): EmaPackResult {
   const n = candles.length;
   if (n === 0) {
     return { ema89: [] };

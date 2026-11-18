@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import {
   mapScaleToTimeframe,
   isTimeframeActive,
-} from "./adhd-hud";
+} from "./mtf-hud";
 
-describe("ADHD MTF HUD Helpers", () => {
+describe("MTF HUD Helpers", () => {
   it("mapScaleToTimeframe maps all 10 standard indicator scales to ForexTimeframe", () => {
     assert.equal(mapScaleToTimeframe("1", "1m"), "m1");
     assert.equal(mapScaleToTimeframe("3", "3m"), "m5");

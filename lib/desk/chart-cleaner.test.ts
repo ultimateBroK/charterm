@@ -10,7 +10,7 @@ import {
 } from "./chart-cleaner";
 import { PRESETS } from "./indicator-profiles";
 import type { TradingCandle } from "@/lib/charts/types";
-import type { DeskAdhdIndicators } from "./types";
+import type { DeskIndicatorSuite } from "./types";
 
 const sampleCandles: TradingCandle[] = [
   { time: 1710000000, open: 2150, high: 2160, low: 2145, close: 2155 },
@@ -20,7 +20,7 @@ const sampleCandles: TradingCandle[] = [
   { time: 1710000240, open: 2165, high: 2180, low: 2160, close: 2172 },
 ];
 
-const mockAdhdData: DeskAdhdIndicators = {
+const mockSuiteData: DeskIndicatorSuite = {
   vwap: {
     vwap: sampleCandles.map((c) => ({ time: c.time, value: 2162 })),
     upperBand: sampleCandles.map((c) => ({ time: c.time, value: 2175 })),
@@ -93,11 +93,11 @@ const mockAdhdData: DeskAdhdIndicators = {
   },
 };
 
-describe("ADHD Chart Cleaner Suite", () => {
+describe("Chart Cleaner Suite", () => {
   describe("buildCleanLevels", () => {
     it("returns empty levels (HTF key levels are now right rays in buildCleanSegments)", () => {
       const levels = buildCleanLevels({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.key_levels,
       });
       assert.equal(levels.length, 0);
@@ -107,7 +107,7 @@ describe("ADHD Chart Cleaner Suite", () => {
   describe("buildCleanBoxes", () => {
     it("returns empty boxes for clean preset", () => {
       const boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.clean,
         candles: sampleCandles,
       });
@@ -116,7 +116,7 @@ describe("ADHD Chart Cleaner Suite", () => {
 
     it("renders SMC OB and BB boxes with 50% Mean Threshold in smc_blocks preset", () => {
       const boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.smc_blocks,
         candles: sampleCandles,
       });
@@ -126,16 +126,78 @@ describe("ADHD Chart Cleaner Suite", () => {
       assert.ok(ob && bb);
       assert.equal(ob.midline, true);
       assert.equal(ob.midlineLabel, "50% MT");
+      assert.equal(ob.extendRight, false);
+      assert.equal(bb.extendRight, false);
+      assert.equal(bb.borderStyle, "dashed");
+      assert.notEqual(bb.dashed, true);
+    });
+
+    it("deduplicates overlapping same-side OB and BB zones to avoid visual clutter", () => {
+      const overlappingSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        smc: {
+          bullObs: [],
+          bullBbs: [],
+          bearObs: [
+            {
+              top: 3756.0,
+              bottom: 3754.2,
+              mid: 3755.1,
+              startTime: 1710000180,
+              endTime: 1710000240,
+              isBull: false,
+              isBreaker: false,
+              mitigated: false,
+            },
+          ],
+          bearBbs: [
+            {
+              top: 3755.1,
+              bottom: 3753.6,
+              mid: 3754.35,
+              startTime: 1710000060,
+              endTime: 1710000240,
+              isBull: false,
+              isBreaker: true,
+              mitigated: false,
+            },
+            {
+              top: 3775.0,
+              bottom: 3772.0,
+              mid: 3773.5,
+              startTime: 1710000000,
+              endTime: 1710000240,
+              isBull: false,
+              isBreaker: true,
+              mitigated: false,
+            },
+          ],
+        },
+      };
+
+      const boxes = buildCleanBoxes({
+        suite: overlappingSuite,
+        indicators: PRESETS.smc_blocks,
+        candles: sampleCandles,
+      });
+
+      // Overlapping older -BB (3753.6..3755.1) suppressed in favor of newer -OB (3754.2..3756.0); distant -BB kept
+      assert.equal(boxes.length, 2);
+      assert.ok(boxes.some((b) => b.kind === "ob" && b.top === 3756.0));
+      assert.ok(boxes.some((b) => b.kind === "breaker" && b.top === 3775.0));
     });
 
     it("renders ICT Killzone box in key_levels preset", () => {
       const boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.key_levels,
         candles: sampleCandles,
       });
       const kz = boxes.find((b) => b.kind === "session");
       assert.ok(kz);
+      assert.equal(kz.subKind, "killzone");
+      assert.equal(kz.top, 2175);
+      assert.equal(kz.bottom, 2150);
       assert.ok(kz.label?.includes("London"));
     });
 
@@ -148,7 +210,7 @@ describe("ADHD Chart Cleaner Suite", () => {
       ];
 
       const boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles: weekendCandles,
         symbol: "XAUUSD",
@@ -162,7 +224,7 @@ describe("ADHD Chart Cleaner Suite", () => {
       assert.equal(breakBox.endBarIndex, 1);
 
       const btcBoxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles: weekendCandles,
         symbol: "BTCUSD",
@@ -180,7 +242,7 @@ describe("ADHD Chart Cleaner Suite", () => {
         { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
       ];
       const goldBoxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles: goldCandles,
         symbol: "XAUUSD",
@@ -199,7 +261,7 @@ describe("ADHD Chart Cleaner Suite", () => {
         { time: monSec, open: 1.0825, high: 1.0850, low: 1.0820, close: 1.0840 },
       ];
       const eurusdBoxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles: eurusdCandles,
         symbol: "EURUSD",
@@ -227,7 +289,7 @@ describe("ADHD Chart Cleaner Suite", () => {
       }
 
       const boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles: consecutiveCandles,
         symbol: "XAUUSD",
@@ -251,7 +313,7 @@ describe("ADHD Chart Cleaner Suite", () => {
 
       // Macro timeframe W1: 0 break boxes
       const w1Boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles,
         symbol: "XAUUSD",
@@ -261,7 +323,7 @@ describe("ADHD Chart Cleaner Suite", () => {
 
       // Macro timeframe mn: 0 break boxes
       const mnBoxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles,
         symbol: "XAUUSD",
@@ -271,7 +333,7 @@ describe("ADHD Chart Cleaner Suite", () => {
 
       // Daily timeframe D1: produces separator but without detailed gap chip text
       const d1Boxes = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles,
         symbol: "XAUUSD",
@@ -291,7 +353,7 @@ describe("ADHD Chart Cleaner Suite", () => {
       ];
 
       const boxesVi = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles,
         symbol: "XAUUSD",
@@ -307,7 +369,7 @@ describe("ADHD Chart Cleaner Suite", () => {
       }
 
       const boxesEn = buildCleanBoxes({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: { ...PRESETS.clean, breaks: true },
         candles,
         symbol: "XAUUSD",
@@ -327,7 +389,7 @@ describe("ADHD Chart Cleaner Suite", () => {
   describe("buildCleanSegments", () => {
     it("returns empty segments for clean preset", () => {
       const segments = buildCleanSegments({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.clean,
         candles: sampleCandles,
       });
@@ -336,7 +398,7 @@ describe("ADHD Chart Cleaner Suite", () => {
 
     it("generates HTF Right Rays (not drawing across the whole chart) in key_levels preset", () => {
       const segments = buildCleanSegments({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.key_levels,
         candles: sampleCandles,
       });
@@ -449,7 +511,7 @@ describe("ADHD Chart Cleaner Suite", () => {
   describe("buildCleanMarkers", () => {
     it("returns empty markers when signals are removed", () => {
       const markers = buildCleanMarkers({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.trend_mtf,
       });
       assert.equal(markers.length, 0);
@@ -459,7 +521,7 @@ describe("ADHD Chart Cleaner Suite", () => {
   describe("buildCleanLines", () => {
     it("returns empty lines for clean preset", () => {
       const lines = buildCleanLines({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.clean,
         candles: sampleCandles,
       });
@@ -468,25 +530,25 @@ describe("ADHD Chart Cleaner Suite", () => {
 
     it("renders only EMA 89 in trend_mtf preset", () => {
       const lines = buildCleanLines({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.trend_mtf,
         candles: sampleCandles,
       });
       assert.equal(lines.length, 1);
-      assert.equal(lines[0]!.key, "adhd-ema-89");
+      assert.equal(lines[0]!.key, "ema-89");
       assert.equal(lines[0]!.color, "#FF0000");
     });
 
     it("renders VWAP and StdDev bands in vwap preset", () => {
       const lines = buildCleanLines({
-        adhd: mockAdhdData,
+        suite: mockSuiteData,
         indicators: PRESETS.vwap,
         candles: sampleCandles,
       });
       assert.equal(lines.length, 3);
-      assert.ok(lines.some((l) => l.key === "adhd-vwap"));
-      assert.ok(lines.some((l) => l.key === "adhd-vwap-upper"));
-      assert.ok(lines.some((l) => l.key === "adhd-vwap-lower"));
+      assert.ok(lines.some((l) => l.key === "vwap"));
+      assert.ok(lines.some((l) => l.key === "vwap-upper"));
+      assert.ok(lines.some((l) => l.key === "vwap-lower"));
     });
   });
 });

@@ -5,9 +5,9 @@ import type {
   HtfLevels,
   IctKillzone,
   MtfDashboardResult,
-} from "@/lib/forex/indicators/adhd-engine";
+} from "@/lib/forex/indicators/suite-engine";
 
-export type DeskAdhdIndicators = {
+export type DeskIndicatorSuite = {
   vwap: {
     vwap: Array<{ time: number; value: number }>;
     upperBand: Array<{ time: number; value: number }>;
@@ -192,8 +192,8 @@ export type DeskSeriesIndicators = {
       pattern?: "r1" | "r2" | "s1" | "s2";
     }>;
   };
-  /** ADHD Pro Indicator Suite results from indicator.pine */
-  adhd?: DeskAdhdIndicators;
+  /** Indicator Suite results from indicator.pine */
+  suite?: DeskIndicatorSuite;
 };
 
 export type DeskSeriesResponse = {

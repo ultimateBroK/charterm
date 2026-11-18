@@ -1,4 +1,4 @@
-export type AdhdBar = {
+export type SuiteBar = {
   timestamp?: number;
   time?: number;
   open: number;
@@ -8,7 +8,7 @@ export type AdhdBar = {
   volume?: number;
 };
 
-export function getBarTime(b: AdhdBar): number {
+export function getBarTime(b: SuiteBar): number {
   if (typeof b.time === "number" && Number.isFinite(b.time)) {
     return b.time > 1e11 ? Math.floor(b.time / 1000) : b.time;
   }

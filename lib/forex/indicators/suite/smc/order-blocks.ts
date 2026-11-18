@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import { getBarTime } from "../types";
 
 export type SmcBlock = {
@@ -23,7 +23,7 @@ export type SmcOrderBlocksResult = {
  * Port of SMC Order Blocks & Breaker Blocks Engine (indicator.pine lines 576-765)
  */
 export function computeSmcOrderBlocks(
-  candles: AdhdBar[],
+  candles: SuiteBar[],
   options?: { swingLen?: number; maxCount?: number },
 ): SmcOrderBlocksResult {
   const n = candles.length;

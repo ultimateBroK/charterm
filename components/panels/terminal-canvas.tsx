@@ -43,7 +43,7 @@ import {
   buildCleanPolylines,
   buildCleanSegments,
 } from "@/lib/desk/chart-cleaner";
-import { AdhdPerformanceHud } from "@/components/desk/adhd-hud";
+import { PerformanceHud } from "@/components/desk/mtf-hud";
 import {
   buildTradeOverlays,
   DEFAULT_TRADE_OVERLAY_CONFIG,
@@ -1426,8 +1426,8 @@ export function TerminalCanvas({
                   isLoadingOlder={isLoadingOlder}
                   isDark={isDark}
                 />
-                <AdhdPerformanceHud
-                  adhd={seriesData?.indicators?.adhd}
+                <PerformanceHud
+                  suite={seriesData?.indicators?.suite}
                   showMtfDash={indicators.mtf_dash}
                   currentTimeframe={timeframe}
                   onSelectTimeframe={handleTimeframeChange}

@@ -143,11 +143,11 @@ export function useTerminalAnnotations({
   ]);
   const chartLines = useMemo(() => {
     return buildCleanLines({
-      adhd: seriesData?.indicators?.adhd,
+      suite: seriesData?.indicators?.suite,
       indicators,
       candles: indicatorCandles,
     });
-  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles]);
+  }, [seriesData?.indicators?.suite, indicators, indicatorCandles]);
 
   const currentPrice = useMemo(() => {
     return (
@@ -162,7 +162,7 @@ export function useTerminalAnnotations({
 
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
-      adhd: seriesData?.indicators?.adhd,
+      suite: seriesData?.indicators?.suite,
       candles: indicatorCandles,
       indicators,
       symbol,
@@ -170,7 +170,7 @@ export function useTerminalAnnotations({
       timeframe,
     });
   }, [
-    seriesData?.indicators?.adhd,
+    seriesData?.indicators?.suite,
     indicators,
     indicatorCandles,
     symbol,
@@ -180,29 +180,29 @@ export function useTerminalAnnotations({
 
   const chartLevels: TradingLevel[] = useMemo(() => {
     return buildCleanLevels({
-      adhd: seriesData?.indicators?.adhd,
+      suite: seriesData?.indicators?.suite,
       pivot: seriesData?.indicators?.pivot,
       indicators,
     });
-  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators]);
+  }, [seriesData?.indicators?.suite, seriesData?.indicators?.pivot, indicators]);
 
   const chartMarkers: TradingMarker[] = useMemo(() => {
     return buildCleanMarkers({
-      adhd: seriesData?.indicators?.adhd,
+      suite: seriesData?.indicators?.suite,
       indicators,
       candleData: indicatorCandles,
     });
-  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles]);
+  }, [seriesData?.indicators?.suite, indicators, indicatorCandles]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
-      adhd: seriesData?.indicators?.adhd,
+      suite: seriesData?.indicators?.suite,
       pivot: seriesData?.indicators?.pivot,
       indicators,
       candles: indicatorCandles,
     });
   }, [
-    seriesData?.indicators?.adhd,
+    seriesData?.indicators?.suite,
     seriesData?.indicators?.pivot,
     indicators,
     indicatorCandles,

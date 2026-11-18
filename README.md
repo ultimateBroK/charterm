@@ -60,7 +60,7 @@ Terminal: [http://localhost:3000](http://localhost:3000) · Chat: [http://localh
 
 | Route | Hub | What inside |
 |:---|:---|:---|
-| `/` | **Trading Terminal** | SSR prefetch `XAUUSD` `m15`. WebGL2 `AuroraChart`, Vela Bar Replay (`0.5x`–`5x`, no lookahead), Drawing tools (`trendline`, `horizontal`, `fvg_box`, `position_long/short`, `measure`, magnet `off/weak/strong`), Strategy Dock (6 setups, 3 execution models), MT5 bottom tray, `AdhdMtfHud` (10-TF confluence + EMA 89 + killzone), Watchlist (`/?tab=watchlist`), Market Overview (`/?tab=overview`). |
+| `/` | **Trading Terminal** | SSR prefetch `XAUUSD` `m15`. WebGL2 `AuroraChart`, Vela Bar Replay (`0.5x`–`5x`, no lookahead), Drawing tools (`trendline`, `horizontal`, `fvg_box`, `position_long/short`, `measure`, magnet `off/weak/strong`), Strategy Dock (6 setups, 3 execution models), MT5 bottom tray, `MtfHud` (10-TF confluence + EMA 89 + killzone), Watchlist (`/?tab=watchlist`), Market Overview (`/?tab=overview`). |
 | `/macro` | **Macro & Intelligence** | FX Sessions + ICT Killzones (DST-aware `America/New_York`, Silver Bullet, UTC/UTC+7 dual clock), Economic Calendar (`/macro?tab=calendar`, Forex Factory / FXEmpire + stale cache fallback), Pearson Log-Returns Correlation (`/macro?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | MT5 Live + Risk Guard (`/portfolio`), Trade Journal & Backtest (`/portfolio?tab=backtest`), **Shadow Audit** (`/portfolio?tab=shadow`: 6 behavioral biases + counterfactual equity + `ShadowTradeInspectionDialog`). |
 | `/model-lab` | **Price Action Playbook** | Live 8-stage funnel (`/api/desk/playbook`) from `price-action-playbook-2026.md` on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. Tabs: Funnel (`/model-lab`), 9-pt Scorecard (`?tab=scorecard`), Lot & Anti-DCA (`?tab=sizing`), 100-trade MAE/MFE audit (`?tab=audit`). `/playbook` 308-redirects here. |
@@ -130,7 +130,7 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | Index | [docs/README.md](./docs/README.md) | Full docs tree & links |
 | User | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | 5 Hubs, AuroraChart, Replay, Drawings, Shadow Audit, Playbooks |
 | User | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | MT5 MCP (22345–22350), Prop Firm Reset Guard, 7 Telegram APIs |
-| User | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | `AdhdMtfHud`, 9-pt A+ discipline, Shadow Audit biases, Risk Guard |
+| User | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | `MtfHud`, 9-pt A+ discipline, Shadow Audit biases, Risk Guard |
 | User | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | 4-part prompt formula & copy-paste prompts for 17 tools |
 | User | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | ICT/SMC, Market Schedule, 6 setups, 3 execution models, 6 biases |
 | Arch | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | AuroraChart WebGL2, PanelUI, Replay, Drawings, Rust FFI, MarketFeedHub |

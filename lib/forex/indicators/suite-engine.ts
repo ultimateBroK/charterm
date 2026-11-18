@@ -1,63 +1,63 @@
 /**
- * Key Levels & Order Flow + Trend Signals Pro [ADHD Pro Engine]
+ * Key Levels & Order Flow + Trend Signals Pro [Indicator Suite Engine]
  * Pure TypeScript port of indicator.pine
- * 
- * Re-exports submodules from lib/forex/indicators/adhd/ for clean code separation.
+ *
+ * Re-exports submodules from lib/forex/indicators/suite/ for clean code separation.
  */
 
 export {
-  type AdhdBar,
+  type SuiteBar,
   getBarTime,
   getVnDayKey,
   getVnWeekKey,
-} from "./adhd/types";
+} from "./suite/types";
 
 export {
   f_supersmoother,
   computeAtr,
   computeHighest,
   computeLowest,
-} from "./adhd/filters/supersmoother";
+} from "./suite/filters/supersmoother";
 
 export {
   type TwinTrendOptions,
   type TwinTrendResult,
   computeTwinTrendVolatility,
-} from "./adhd/volatility/twin-trend";
+} from "./suite/volatility/twin-trend";
 
 export {
   type VwapResult,
   type EmaPackResult,
   computeAnchoredVwap,
   computeEmaPack,
-} from "./adhd/volume/anchored-vwap";
+} from "./suite/volume/anchored-vwap";
 
 export {
   type OrderFlowSession,
   type VirginPoc,
   type OrderFlowResult,
   computeOrderFlowSession,
-} from "./adhd/volume/order-flow-session";
+} from "./suite/volume/order-flow-session";
 
 export {
   type SmcBlock,
   type SmcOrderBlocksResult,
   computeSmcOrderBlocks,
-} from "./adhd/smc/order-blocks";
+} from "./suite/smc/order-blocks";
 
 export {
   type HtfLevels,
   computeHtfLevels,
-} from "./adhd/levels/htf-levels";
+} from "./suite/levels/htf-levels";
 
 export {
   type IctKillzone,
   computeIctKillzones,
-} from "./adhd/sessions/ict-killzones";
+} from "./suite/sessions/ict-killzones";
 
 export {
   type MtfTimeframeStatus,
   type MtfDashboardResult,
   type MtfDashboardOptions,
   computeMtfDashboard,
-} from "./adhd/dashboard/mtf-dashboard";
+} from "./suite/dashboard/mtf-dashboard";

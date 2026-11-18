@@ -5,7 +5,7 @@ import { SHELL_HUBS } from "@/lib/shell/nav";
 import { CommandBar, HUB_SUBTABS } from "@/components/shell/command-bar";
 import { RailNav, MobileBottomNav } from "@/components/shell/rail-nav";
 import { NavRail } from "@/components/panelui/nav-rail";
-import { ADHD_PRESETS_META } from "@/lib/desk/indicator-profiles";
+import { INDICATOR_PRESETS_META } from "@/lib/desk/indicator-profiles";
 import {
   DEFAULT_LAB_SETTINGS,
   loadLabSettings,
@@ -116,12 +116,12 @@ describe("UI Language & Settings Synchronization", () => {
     }
   });
 
-  it("ADHD_PRESETS_META has complete bilingual metadata", () => {
-    const presetKeys = Object.keys(ADHD_PRESETS_META) as (keyof typeof ADHD_PRESETS_META)[];
+  it("INDICATOR_PRESETS_META has complete bilingual metadata", () => {
+    const presetKeys = Object.keys(INDICATOR_PRESETS_META) as (keyof typeof INDICATOR_PRESETS_META)[];
     expect(presetKeys.length).toBeGreaterThan(0);
 
     for (const key of presetKeys) {
-      const meta = ADHD_PRESETS_META[key];
+      const meta = INDICATOR_PRESETS_META[key];
       expect(meta.labelVi).toBeTruthy();
       expect(meta.labelEn).toBeTruthy();
       expect(meta.shortLabelVi).toBeTruthy();

@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
 import {
   PRESETS,
-  ADHD_PRESETS_META,
+  INDICATOR_PRESETS_META,
   type IndicatorPresetId,
   type IndicatorVisibility,
   detectPreset,
@@ -60,8 +60,8 @@ export function ChartTemplateButton({
         ? "Tùy biến"
         : "Custom"
       : isVi
-        ? ADHD_PRESETS_META[activePreset].shortLabelVi
-        : ADHD_PRESETS_META[activePreset].shortLabelEn;
+        ? INDICATOR_PRESETS_META[activePreset].shortLabelVi
+        : INDICATOR_PRESETS_META[activePreset].shortLabelEn;
 
   const handleSelectPreset = (presetId: IndicatorPresetId) => {
     onIndicatorsChange({ ...PRESETS[presetId] });
@@ -128,7 +128,7 @@ export function ChartTemplateButton({
         {/* Presets Grid (2 cols x 4 rows) */}
         <div className="grid grid-cols-2 gap-2">
           {PRESET_ORDER.map((id) => {
-            const meta = ADHD_PRESETS_META[id];
+            const meta = INDICATOR_PRESETS_META[id];
             const isSelected = activePreset === id;
             return (
               <Button

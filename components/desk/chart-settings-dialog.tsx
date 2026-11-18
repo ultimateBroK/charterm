@@ -12,7 +12,7 @@ import type { ForexDataSource } from "@/lib/forex/data-source";
 import { AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import {
   PRESETS,
-  ADHD_PRESETS_META,
+  INDICATOR_PRESETS_META,
   type IndicatorKey,
   type IndicatorPresetId,
   type IndicatorVisibility,
@@ -483,7 +483,7 @@ export function ChartSettingsDialog({
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 min-w-0">
                 {presetList.map((id) => {
-                  const meta = ADHD_PRESETS_META[id];
+                  const meta = INDICATOR_PRESETS_META[id];
                   const isSelected = activePreset === id;
                   return (
                     <Button

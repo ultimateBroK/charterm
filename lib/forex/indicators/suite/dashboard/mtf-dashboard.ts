@@ -1,4 +1,4 @@
-import type { AdhdBar } from "../types";
+import type { SuiteBar } from "../types";
 import { getBarTime } from "../types";
 import { computeTwinTrendVolatility } from "../volatility/twin-trend";
 
@@ -93,9 +93,9 @@ function computeEmaSeries(
   return res;
 }
 
-function aggregateBars(bars: AdhdBar[], periodSec: number): AdhdBar[] {
+function aggregateBars(bars: SuiteBar[], periodSec: number): SuiteBar[] {
   if (bars.length === 0 || periodSec <= 0) return [];
-  const groups = new Map<number, AdhdBar[]>();
+  const groups = new Map<number, SuiteBar[]>();
 
   for (const bar of bars) {
     const t = getBarTime(bar);
@@ -105,7 +105,7 @@ function aggregateBars(bars: AdhdBar[], periodSec: number): AdhdBar[] {
     else groups.set(bucket, [bar]);
   }
 
-  const out: AdhdBar[] = [];
+  const out: SuiteBar[] = [];
   const sortedBuckets = [...groups.keys()].sort((a, b) => a - b);
   for (const bucket of sortedBuckets) {
     const group = groups.get(bucket);
@@ -137,7 +137,7 @@ function aggregateBars(bars: AdhdBar[], periodSec: number): AdhdBar[] {
  * Scans 10 timeframes: 1m, 3m, 5m, 15m, 30m, 1H, 2H, 4H, 8H, 1D
  */
 export function computeMtfDashboard(
-  candles: AdhdBar[],
+  candles: SuiteBar[],
   options?: MtfDashboardOptions,
 ): MtfDashboardResult {
   const n = candles.length;
@@ -237,7 +237,7 @@ export function computeMtfDashboard(
     { tf: "480", name: "8H", sec: 28800 },
     { tf: "D", name: "1D", sec: 86400 },
   ];
-  const mapToAdhdBars = (
+  const mapToSuiteBars = (
     raw?: Array<{
       timestamp?: number;
       time?: number;
@@ -247,7 +247,7 @@ export function computeMtfDashboard(
       close: number;
       volume?: number;
     }>,
-  ): AdhdBar[] => {
+  ): SuiteBar[] => {
     if (!raw || raw.length === 0) return [];
     return raw.map((b) => ({
       time: getBarTime(b),
@@ -260,27 +260,27 @@ export function computeMtfDashboard(
   };
 
   const m5B = options?.m5Bars?.length
-    ? mapToAdhdBars(options.m5Bars)
+    ? mapToSuiteBars(options.m5Bars)
     : barSec === 300
       ? candles
       : undefined;
   const h1B = options?.h1Bars?.length
-    ? mapToAdhdBars(options.h1Bars)
+    ? mapToSuiteBars(options.h1Bars)
     : barSec === 3600
       ? candles
       : undefined;
   const h4B = options?.h4Bars?.length
-    ? mapToAdhdBars(options.h4Bars)
+    ? mapToSuiteBars(options.h4Bars)
     : barSec === 14400
       ? candles
       : undefined;
   const d1B = options?.htfBars?.length
-    ? mapToAdhdBars(options.htfBars)
+    ? mapToSuiteBars(options.htfBars)
     : barSec >= 86400
       ? candles
       : undefined;
 
-  const getTwinTrendDir = (bars?: AdhdBar[]): number => {
+  const getTwinTrendDir = (bars?: SuiteBar[]): number => {
     if (!bars || bars.length < 5) return 0;
     if (bars.length < 15) {
       const last = bars[bars.length - 1]!;

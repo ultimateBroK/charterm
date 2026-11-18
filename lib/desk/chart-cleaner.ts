@@ -9,7 +9,7 @@ import type {
   TradingSegment,
 } from "@/lib/charts/types";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
-import type { DeskAdhdIndicators } from "@/lib/desk/types";
+import type { DeskIndicatorSuite } from "@/lib/desk/types";
 import {
   getSymbolMarketBreakBoxes,
   getSymbolMarketStatus,
@@ -22,7 +22,7 @@ import { toUnixSeconds } from "@/lib/forex/candle";
 // 1. Clean levels builder
 
 export type CleanLevelsOptions = {
-  adhd?: DeskAdhdIndicators;
+  suite?: DeskIndicatorSuite;
   pivot?: {
     history?: Array<{
       levels: Record<string, number>;
@@ -36,7 +36,7 @@ export type CleanLevelsOptions = {
 };
 
 /**
- * Builds ADHD Pro horizontal price levels according to indicator.pine:
+ * Builds indicator suite horizontal price levels according to indicator.pine:
  * - HTF Key Levels: PDH/PDL (#D97706), 2D H/L (#7E22CE), PWH/PWL (#2563EB)
  * - Order Flow: Session POC (#EF4444), VAH (#3B82F6), VAL (#10B981), vPOC (#F59E0B)
  * - Multi-Timeframe Pivots: P (#FB8C00), R1-R5 (#0077FF), S1-S5 (#FF1100)
@@ -50,7 +50,7 @@ export function buildCleanLevels(_options: CleanLevelsOptions): TradingLevel[] {
 // 2. Clean boxes builder
 
 export type CleanBoxesOptions = {
-  adhd?: DeskAdhdIndicators;
+  suite?: DeskIndicatorSuite;
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
   currentPrice?: number;
@@ -114,14 +114,71 @@ function isDailyTimeframe(timeframe?: string): boolean {
   return tf === "d1" || tf === "1d" || tf === "d" || tf === "day";
 }
 
+type SmcTaggedBlock = {
+  top: number;
+  bottom: number;
+  startTime: number;
+  endTime: number;
+  mitigated: boolean;
+  isBreaker: boolean;
+};
+
+function blocksOverlapVertically(a: SmcTaggedBlock, b: SmcTaggedBlock): boolean {
+  const overlap = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom);
+  if (overlap <= 0) return false;
+  const minSpan = Math.min(Math.max(1e-9, a.top - a.bottom), Math.max(1e-9, b.top - b.bottom));
+  return overlap / minSpan >= 0.4;
+}
+
 /**
- * Builds ADHD Pro boxes according to indicator.pine:
+ * Deduplicates same-side OB/BB zones whose price bands overlap heavily,
+ * keeping the most recent block (breaking ties in favor of active OBs).
+ */
+function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
+  obs: T[],
+  bbs: T[],
+): { obs: T[]; bbs: T[] } {
+  const entries = [
+    ...obs.map((block, index) => ({ block, isBreaker: false, index })),
+    ...bbs.map((block, index) => ({ block, isBreaker: true, index })),
+  ].sort((a, b) => {
+    if (b.block.startTime !== a.block.startTime) {
+      return b.block.startTime - a.block.startTime;
+    }
+    if (a.isBreaker !== b.isBreaker) {
+      return a.isBreaker ? 1 : -1;
+    }
+    return b.block.endTime - a.block.endTime;
+  });
+
+  const kept: typeof entries = [];
+  for (const candidate of entries) {
+    if (kept.some((existing) => blocksOverlapVertically(existing.block, candidate.block))) {
+      continue;
+    }
+    kept.push(candidate);
+  }
+
+  return {
+    obs: kept
+      .filter((item) => !item.isBreaker)
+      .sort((a, b) => a.index - b.index)
+      .map((item) => item.block),
+    bbs: kept
+      .filter((item) => item.isBreaker)
+      .sort((a, b) => a.index - b.index)
+      .map((item) => item.block),
+  };
+}
+
+/**
+ * Builds indicator suite boxes according to indicator.pine:
  * - ProTrade Risk/Reward box: Profit zone (green) & Risk zone (red)
  * - SMC Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) with 50% Mean Threshold
  * - ICT Killzone Sessions: Asia, London, NY AM, NY PM
  */
 export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
-  const { adhd, indicators, candles } = options;
+  const { suite, indicators, candles } = options;
   const boxes: TradingBox[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -134,8 +191,13 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
   // Order Flow Value Area boxes removed
 
   // 2. SMC Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB)
-  if (indicators.ob && adhd?.smc) {
-    const { bullObs, bearObs, bullBbs, bearBbs } = adhd.smc;
+  if (indicators.ob && suite?.smc) {
+    const bullDedup = deduplicateSameSideSmc(suite.smc.bullObs, suite.smc.bullBbs);
+    const bearDedup = deduplicateSameSideSmc(suite.smc.bearObs, suite.smc.bearBbs);
+    const bullObs = bullDedup.obs;
+    const bullBbs = bullDedup.bbs;
+    const bearObs = bearDedup.obs;
+    const bearBbs = bearDedup.bbs;
 
     // Bullish OB (+OB Cầu)
     bullObs.forEach((ob, idx) => {
@@ -145,17 +207,18 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: ob.endTime,
-        color: "rgba(5, 150, 105, 0.2)",
-        borderColor: "rgba(5, 150, 105, 0.6)",
-        borderWidth: 1,
+        color: "rgba(16, 185, 129, 0.18)",
+        borderColor: "rgba(52, 211, 153, 0.9)",
+        borderWidth: 1.25,
         label: "+OB (Cầu)",
-        labelColor: "#059669",
+        labelColor: "#6EE7B7",
         labelAlign: "bottom-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(5, 150, 105, 0.7)",
-        extendRight: !ob.mitigated,
+        midlineColor: "rgba(110, 231, 183, 0.65)",
+        extendRight: false,
         kind: "ob",
+        direction: "bull",
       });
     });
 
@@ -167,17 +230,18 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: ob.endTime,
-        color: "rgba(225, 29, 72, 0.2)",
-        borderColor: "rgba(225, 29, 72, 0.6)",
-        borderWidth: 1,
+        color: "rgba(244, 63, 94, 0.18)",
+        borderColor: "rgba(251, 113, 133, 0.9)",
+        borderWidth: 1.25,
         label: "-OB (Cung)",
-        labelColor: "#E11D48",
+        labelColor: "#FDA4AF",
         labelAlign: "top-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(225, 29, 72, 0.7)",
-        extendRight: !ob.mitigated,
+        midlineColor: "rgba(253, 164, 175, 0.65)",
+        extendRight: false,
         kind: "ob",
+        direction: "bear",
       });
     });
 
@@ -189,18 +253,19 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: bb.endTime,
-        color: "rgba(37, 99, 235, 0.2)",
-        borderColor: "rgba(37, 99, 235, 0.6)",
-        borderWidth: 1,
-        dashed: true,
+        color: "rgba(56, 189, 248, 0.17)",
+        borderColor: "rgba(56, 189, 248, 0.9)",
+        borderStyle: "dashed",
+        borderWidth: 1.25,
         label: "+BB (Đỡ)",
-        labelColor: "#2563EB",
+        labelColor: "#7DD3FC",
         labelAlign: "top-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(37, 99, 235, 0.7)",
-        extendRight: true,
+        midlineColor: "rgba(125, 211, 252, 0.65)",
+        extendRight: false,
         kind: "breaker",
+        direction: "bull",
       });
     });
 
@@ -212,41 +277,42 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: bb.endTime,
-        color: "rgba(217, 119, 6, 0.2)",
-        borderColor: "rgba(217, 119, 6, 0.6)",
-        borderWidth: 1,
-        dashed: true,
+        color: "rgba(245, 158, 11, 0.17)",
+        borderColor: "rgba(251, 191, 36, 0.9)",
+        borderStyle: "dashed",
+        borderWidth: 1.25,
         label: "-BB (Cản)",
-        labelColor: "#D97706",
+        labelColor: "#FCD34D",
         labelAlign: "bottom-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(217, 119, 6, 0.7)",
-        extendRight: true,
+        midlineColor: "rgba(252, 211, 77, 0.65)",
+        extendRight: false,
         kind: "breaker",
+        direction: "bear",
       });
     });
   }
 
-  // 3. ICT Killzones
-  if (indicators.kz && adhd?.killzones) {
-    for (const kz of adhd.killzones) {
-      let col = "rgba(37, 99, 235, 0.1)";
-      let borderCol = "rgba(37, 99, 235, 0.4)";
-      let txtCol = "#2563EB";
+  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window)
+  if (indicators.kz && suite?.killzones) {
+    for (const kz of suite.killzones) {
+      let col = "rgba(59, 130, 246, 0.12)";
+      let borderCol = "rgba(96, 165, 250, 0.72)";
+      let txtCol = "#93C5FD";
 
       if (kz.name === "London") {
-        col = "rgba(220, 38, 38, 0.1)";
-        borderCol = "rgba(220, 38, 38, 0.4)";
-        txtCol = "#DC2626";
+        col = "rgba(239, 68, 68, 0.12)";
+        borderCol = "rgba(248, 113, 113, 0.72)";
+        txtCol = "#FCA5A5";
       } else if (kz.name === "NY AM") {
-        col = "rgba(5, 150, 105, 0.1)";
-        borderCol = "rgba(5, 150, 105, 0.4)";
-        txtCol = "#059669";
+        col = "rgba(16, 185, 129, 0.12)";
+        borderCol = "rgba(52, 211, 153, 0.72)";
+        txtCol = "#6EE7B7";
       } else if (kz.name === "NY PM") {
-        col = "rgba(126, 34, 206, 0.1)";
-        borderCol = "rgba(126, 34, 206, 0.4)";
-        txtCol = "#7E22CE";
+        col = "rgba(168, 85, 247, 0.12)";
+        borderCol = "rgba(192, 132, 252, 0.72)";
+        txtCol = "#D8B4FE";
       }
 
       boxes.push({
@@ -257,11 +323,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         endTime: kz.endTime,
         color: col,
         borderColor: borderCol,
-        borderWidth: 1,
+        borderWidth: 1.25,
         label: `${kz.name} (${kz.range})`,
         labelColor: txtCol,
         labelAlign: "top-center",
         kind: "session",
+        subKind: "killzone",
         sessionTag: kz.name,
       });
     }
@@ -419,19 +486,19 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 // 3. Clean markers builder
 
 export type CleanMarkersOptions = {
-  adhd?: DeskAdhdIndicators;
+  suite?: DeskIndicatorSuite;
   indicators: IndicatorVisibility;
   candleData?: TradingCandle[];
 };
 
 /**
- * Builds ADHD Pro markers according to indicator.pine:
+ * Builds indicator suite markers according to indicator.pine:
  * - Buy labels (#00BCD4, arrowUp, belowBar)
  * - Sell labels (#E91E63, arrowDown, aboveBar)
  * - Target hit markers (TP1, TP2, TP3 in #00E676, BE in #00BCD4, SL in #EF4444, Rev Exit in #FFA726)
  */
 export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[] {
-  const { adhd, indicators } = options;
+  const { suite, indicators } = options;
   const markers: TradingMarker[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -445,19 +512,19 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
 // 4. Clean lines builder
 
 export type CleanLinesOptions = {
-  adhd?: DeskAdhdIndicators;
+  suite?: DeskIndicatorSuite;
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
 };
 
 /**
- * Builds ADHD Pro continuous and overlay lines:
+ * Builds indicator suite continuous and overlay lines:
  * - Trailing Stop Line (active ATR Trailing Stop colored by trend)
  * - Anchored VWAP line (#2962FF) & StdDev Bands
  * - EMA Pack (EMA 21: #ff1100, EMA 34: #00ffbb, EMA 89: #FF0000)
  */
 export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
-  const { adhd, indicators, candles } = options;
+  const { suite, indicators, candles } = options;
   const lines: TradingLine[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -467,34 +534,34 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
   // Trailing Stop line removed
 
   // 2. Anchored VWAP & StdDev Bands
-  if (indicators.vwap && adhd?.vwap) {
-    if (adhd.vwap.vwap.length > 0) {
+  if (indicators.vwap && suite?.vwap) {
+    if (suite.vwap.vwap.length > 0) {
       lines.push({
-        key: "adhd-vwap",
+        key: "vwap",
         color: "#2962FF",
-        data: adhd.vwap.vwap,
+        data: suite.vwap.vwap,
         lineWidth: 2,
         lineStyle: 0,
         priceLineVisible: false,
         lastValueVisible: true,
       });
     }
-    if (adhd.vwap.upperBand.length > 0) {
+    if (suite.vwap.upperBand.length > 0) {
       lines.push({
-        key: "adhd-vwap-upper",
+        key: "vwap-upper",
         color: "rgba(41, 98, 255, 0.65)",
-        data: adhd.vwap.upperBand,
+        data: suite.vwap.upperBand,
         lineWidth: 1,
         lineStyle: 2, // Dashed
         priceLineVisible: false,
         lastValueVisible: false,
       });
     }
-    if (adhd.vwap.lowerBand.length > 0) {
+    if (suite.vwap.lowerBand.length > 0) {
       lines.push({
-        key: "adhd-vwap-lower",
+        key: "vwap-lower",
         color: "rgba(41, 98, 255, 0.65)",
-        data: adhd.vwap.lowerBand,
+        data: suite.vwap.lowerBand,
         lineWidth: 1,
         lineStyle: 2, // Dashed
         priceLineVisible: false,
@@ -504,12 +571,12 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
   }
 
   // 2. EMA 89 (Xu Hướng Dài Hạn)
-  if (indicators.ema && adhd?.ema) {
-    if (adhd.ema.ema89 && adhd.ema.ema89.length > 0) {
+  if (indicators.ema && suite?.ema) {
+    if (suite.ema.ema89 && suite.ema.ema89.length > 0) {
       lines.push({
-        key: "adhd-ema-89",
+        key: "ema-89",
         color: "#FF0000",
-        data: adhd.ema.ema89,
+        data: suite.ema.ema89,
         lineWidth: 2,
         lineStyle: 0,
         priceLineVisible: false,
@@ -521,7 +588,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
 }
 
 export type CleanSegmentsOptions = {
-  adhd?: DeskAdhdIndicators;
+  suite?: DeskIndicatorSuite;
   pivot?: {
     history?: Array<{
       periodKey: string;
@@ -611,14 +678,14 @@ function formatPivotPrice(val: number, forcedDecimals?: number): string {
 
 export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegment[] {
   if (!options || !options.indicators) return [];
-  const { adhd, pivot, indicators, candles } = options;
+  const { suite, pivot, indicators, candles } = options;
   const segments: TradingSegment[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
     return [];
   }
 
-  // Pivot Points MTF Fibonacci Segments (Pine Script ADHD Pro Section 7)
+  // Pivot Points MTF Fibonacci Segments (Pine Script Pro Section 7)
   if (indicators.pp && pivot) {
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
     const firstCandle = candles && candles.length > 0 ? candles[0] : undefined;
@@ -698,8 +765,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     }
   }
   // HTF Key Levels (PDH/PDL, 2D H/L, PWH/PWL) as Right Rays
-  if (indicators.htf && adhd?.htf) {
-    const { pdh, pdl, d2High, d2Low, pwh, pwl } = adhd.htf;
+  if (indicators.htf && suite?.htf) {
+    const { pdh, pdl, d2High, d2Low, pwh, pwl } = suite.htf;
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
     const candleStep =
       candles && candles.length >= 2
@@ -771,7 +838,7 @@ export function buildCleanBands(options: CleanBandsOptions): TradingBand[] {
   if (upper?.data && lower?.data && upper.data.length >= 2 && lower.data.length >= 2) {
     return [
       {
-        id: "adhd-vwap-cloud",
+        id: "vwap-cloud",
         upperKey: upper.key,
         lowerKey: lower.key,
         upperData: upper.data,

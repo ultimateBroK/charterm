@@ -16,7 +16,7 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
-import type { DeskAdhdIndicators } from "@/lib/desk/types";
+import type { DeskIndicatorSuite } from "@/lib/desk/types";
 export function mapScaleToTimeframe(tf?: string, name?: string): string {
   const key = (name || tf || "").trim().toLowerCase();
   switch (key) {
@@ -79,8 +79,8 @@ export function isTimeframeActive(
   return cur === rawTf || cur === rawName;
 }
 
-export type AdhdMtfHudProps = {
-  adhd?: DeskAdhdIndicators;
+export type MtfHudProps = {
+  suite?: DeskIndicatorSuite;
   showMtfDash?: boolean;
   showPerfTable?: boolean; // kept for backwards compatibility
   currentTimeframe?: string;
@@ -88,13 +88,13 @@ export type AdhdMtfHudProps = {
   className?: string;
 };
 
-function AdhdMtfHudImpl({
-  adhd,
+function MtfHudImpl({
+  suite,
   showMtfDash = true,
   currentTimeframe,
   onSelectTimeframe,
   className,
-}: AdhdMtfHudProps) {
+}: MtfHudProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   // null follows the viewport: open on a desk, closed on a phone so the
@@ -102,13 +102,13 @@ function AdhdMtfHudImpl({
   const [forcedOpen, setForcedOpen] = useState<boolean | null>(null);
   const [dockLeft, setDockLeft] = useState(false);
 
-  if (!adhd || !showMtfDash || !adhd.mtfDashboard) {
+  if (!suite || !showMtfDash || !suite.mtfDashboard) {
     return null;
   }
 
-  const mtf = adhd.mtfDashboard;
-  const currentKz = adhd.killzones && adhd.killzones.length > 0
-    ? adhd.killzones[adhd.killzones.length - 1]
+  const mtf = suite.mtfDashboard;
+  const currentKz = suite.killzones && suite.killzones.length > 0
+    ? suite.killzones[suite.killzones.length - 1]
     : null;
 
   const ema89 = mtf.ema89Trend;
@@ -322,5 +322,5 @@ function AdhdMtfHudImpl({
   );
 }
 
-export const AdhdMtfHud = memo(AdhdMtfHudImpl);
-export const AdhdPerformanceHud = AdhdMtfHud;
+export const MtfHud = memo(MtfHudImpl);
+export const PerformanceHud = MtfHud;

@@ -42,8 +42,8 @@ afterEach(() => {
   delete g.window;
 });
 
-describe("ADHD Pro indicator presets & constants", () => {
-  it("defines ADHD indicators list and default preset with pp", () => {
+describe("Indicator presets & constants", () => {
+  it("defines indicators list and default preset with pp", () => {
     assert.ok(INDICATOR_KEYS.includes("mtf_dash"));
     assert.ok(INDICATOR_KEYS.includes("ema"));
     assert.ok(INDICATOR_KEYS.includes("vwap"));

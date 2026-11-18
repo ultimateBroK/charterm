@@ -9,7 +9,7 @@
 
 | Hub | Route | Subtabs | What inside |
 |:---|:---|:---|:---|
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | Default SSR `XAUUSD` `m15`. WebGL2 `AuroraChart`, 7 indicator presets, Vela Bar Replay, Drawing tools, Strategy Dock, MT5 bottom tray, `AdhdMtfHud`, Watchlist sidebar (`Ctrl+K`), Mobile Cockpit Drawer. |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | Default SSR `XAUUSD` `m15`. WebGL2 `AuroraChart`, 7 indicator presets, Vela Bar Replay, Drawing tools, Strategy Dock, MT5 bottom tray, `MtfHud`, Watchlist sidebar (`Ctrl+K`), Mobile Cockpit Drawer. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | FX Sessions + ICT Killzones (DST-aware `America/New_York`, Silver Bullet, UTC/UTC+7 dual clock), Economic Calendar (Forex Factory / FXEmpire + stale cache fallback), Pearson Log-Returns Correlation (2–6 symbols). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | MT5 Live + Prop Firm Reset Guard (Goat, FTMO, The5ers, E8) + Telegram/MCP config; Trade Journal & Backtest Lab (SMC tags, CSV/Markdown export, `TradeChartReviewDialog`); Shadow Audit (6 behavioral biases + counterfactual equity). |
 | **Price Action Playbook** | `/model-lab` | `/model-lab`<br>`/model-lab?tab=scorecard`<br>`/model-lab?tab=sizing`<br>`/model-lab?tab=audit` | Live 8-stage funnel (`/api/desk/playbook`) on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. 4 tabs: 8-step funnel, 9-pt A+ scorecard, Lot & Anti-DCA table, 100-trade MAE/MFE audit. `/playbook` 308-redirects here. |
@@ -58,7 +58,7 @@ Terminal SSR prefetches `XAUUSD` `m15` from `gate` (`src/routes/_desk.index.tsx`
 | Preset | What shows |
 |:---|:---|
 | `smc_blocks` *(default)* | Order Blocks (+OB/-OB), Breaker Blocks (+BB/-BB), 50% Mean Threshold, structure breaks |
-| `trend_mtf` | EMA 89 trend filter + `AdhdMtfHud` 10-TF dashboard + structure breaks |
+| `trend_mtf` | EMA 89 trend filter + `MtfHud` 10-TF dashboard + structure breaks |
 | `vwap` | Session Anchored VWAP + StdDev bands + breaks |
 | `key_levels` | HTF levels (PDH/PDL, PWH/PWL) + ICT Killzones + breaks |
 | `pivots` | Multi-TF Fibonacci Pivot Points (`P`, `R1–R5`, `S1–S5`) + breaks |
@@ -70,8 +70,8 @@ When `pp` (Pivot Points) is enabled (`lib/forex/indicators/pivot-points.ts`):
 - Auto-adapts anchor by chart timeframe (D1 / W1 / M1 sessions).
 - Plots central Pivot `P`, resistance `R1–R5`, support `S1–S5`.
 
-### 3.5 `AdhdMtfHud` (`components/desk/adhd-hud.tsx`)
-Floating MTF confluence HUD on Terminal (alias `AdhdPerformanceHud`):
+### 3.5 `MtfHud` (`components/desk/mtf-hud.tsx`)
+Floating MTF confluence HUD on Terminal (alias `PerformanceHud`):
 - Shows **10 Timeframes** (`1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `1d`) with Bull/Bear count; click badge to switch TF.
 - Shows **EMA 89** context on active TF (`Above EMA (+Bullish)` / `Below EMA (-Bearish)`).
 - Shows **Conflict Warning** + 1-click **Sync HTF** button when active TF fights HTF bias.

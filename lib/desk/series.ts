@@ -22,9 +22,9 @@ import {
   computeHtfLevels,
   computeIctKillzones,
   computeMtfDashboard,
-  type AdhdBar,
-} from "@/lib/forex/indicators/adhd-engine";
-import type { DeskAdhdIndicators } from "./types";
+  type SuiteBar,
+} from "@/lib/forex/indicators/suite-engine";
+import type { DeskIndicatorSuite } from "./types";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 
 import {
@@ -75,8 +75,8 @@ function buildIndicators(
     method: "aio_pattern",
   });
 
-  // Compute ADHD Pro indicator suite from indicator.pine
-  const adhdBars: AdhdBar[] = full.map((b) => ({
+  // Compute indicator suite from indicator.pine
+  const suiteBars: SuiteBar[] = full.map((b) => ({
     timestamp: b.timestamp,
     open: b.open,
     high: b.high,
@@ -85,13 +85,13 @@ function buildIndicators(
     volume: b.volume,
   }));
 
-  const vwap = computeAnchoredVwap(adhdBars, { anchor: "Daily", stdevMult: 1.5 });
-  const ema = computeEmaPack(adhdBars);
-  const orderFlow = computeOrderFlowSession(adhdBars, { anchor: "Daily", vaPct: 70 });
-  const smcBlocks = computeSmcOrderBlocks(adhdBars, { swingLen: 5, maxCount: 3 });
-  const htf = computeHtfLevels(adhdBars);
-  const killzones = computeIctKillzones(adhdBars);
-  const mtfDashboard = computeMtfDashboard(adhdBars, {
+  const vwap = computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 });
+  const ema = computeEmaPack(suiteBars);
+  const orderFlow = computeOrderFlowSession(suiteBars, { anchor: "Daily", vaPct: 70 });
+  const smcBlocks = computeSmcOrderBlocks(suiteBars, { swingLen: 5, maxCount: 3 });
+  const htf = computeHtfLevels(suiteBars);
+  const killzones = computeIctKillzones(suiteBars);
+  const mtfDashboard = computeMtfDashboard(suiteBars, {
     timeframe,
     htfBars,
     h4Bars,
@@ -100,7 +100,7 @@ function buildIndicators(
     decimals,
   });
 
-  const adhd: DeskAdhdIndicators = {
+  const suite: DeskIndicatorSuite = {
     vwap: {
       vwap: vwap.vwap.slice(-1000),
       upperBand: vwap.upperBand.slice(-1000),
@@ -159,7 +159,7 @@ function buildIndicators(
       swingLength: sr.swingLength,
       levels: sr.levels,
     },
-    adhd,
+    suite,
   };
 }
 

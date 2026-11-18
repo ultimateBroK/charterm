@@ -40,7 +40,7 @@ TanStack Start API Multiplexer (src/routes/api.$.ts -> app/api/*)
 | Layer | Paths | Responsibility |
 |:---|:---|:---|
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.model-lab.tsx`, `_desk.chat*.tsx`), API splat (`api.$.ts`), 308 redirects (`$.tsx`, `_desk.playbook.tsx`). |
-| **Terminal UI** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart`, Vela Replay, Drawing tools, Strategy Dock/Toolbar, MT5 bottom tray, `CommandBar`, `CommandPalette` (`Ctrl+K`), `AdhdMtfHud`, `ChallengeMeters`. |
+| **Terminal UI** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart`, Vela Replay, Drawing tools, Strategy Dock/Toolbar, MT5 bottom tray, `CommandBar`, `CommandPalette` (`Ctrl+K`), `MtfHud`, `ChallengeMeters`. |
 | **Aurora Chart** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Hybrid WebGL2 + 2D canvas stack: GPU instanced SDF candles, `label-layer.ts` collision pass, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
 | **PanelUI & Chat Charts** | `components/panelui/*`, `components/charts/candlestick-chart.tsx`, `components/evilcharts/*` | Primitives (`Kpi`, `Card`, `Frame`, `RangeMeter`, `FunnelChart`, `HeatmapChart`, `MirrorAreaChart`, `RadarChart`, `RingChart`, `AreaChart`, `DayGrid`, `Timeline`, `Inspector`, `NavRail`) + SVG `CandlestickChart`. |
 | **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | 8-stage funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) wired to `/model-lab` via `/api/desk/playbook`. |
