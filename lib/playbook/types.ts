@@ -412,6 +412,7 @@ export interface PlaybookTelemetryReport {
   currentPrice: number;
   decimals: number;
   confirmedBarTime: number;
+  recentCandles?: OhlcBar[];
   topVerdict: PlaybookTopVerdict;
   stages: PlaybookStageReport[];
   stage1Structure: PlaybookStructureStageDetail;

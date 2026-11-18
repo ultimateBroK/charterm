@@ -1400,6 +1400,7 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     currentPrice: price,
     decimals,
     confirmedBarTime: signal.confirmedBarTime ?? now,
+    recentCandles: ltfBars.slice(-180),
     topVerdict: top,
     stages,
     stage1Structure: stage1,

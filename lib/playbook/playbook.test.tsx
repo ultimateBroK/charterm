@@ -4,6 +4,8 @@ import { renderToString } from "react-dom/server";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
 import { PlaybookPage } from "@/components/desk/playbook-page";
+import { buildPlaybookChartOverlays } from "@/components/desk/playbook/playbook-chart-overlays";
+import { toPlaybookTradingCandles } from "@/components/desk/playbook/format";
 import { GET } from "@/app/api/desk/playbook/route";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { buildDcaHazardTable, runPlaybookPipeline, type PlaybookTelemetryReport } from "./index";
@@ -174,5 +176,24 @@ describe("Playbook page SSR", () => {
       expect(viHtml).not.toContain(item.en);
       expect(enHtml).not.toContain(item.vi);
     }
+
+    const funnelVi = await renderAt("/model-lab", "vi");
+    const funnelEn = await renderAt("/model-lab", "en");
+    expect(funnelVi).toContain('data-testid="playbook-chart-panel"');
+    expect(funnelVi).toContain("Mở rộng biểu đồ");
+    expect(funnelEn).toContain("Expand chart");
+  });
+
+  it("builds Playbook AuroraChart overlays with layer filtering", () => {
+    const candles = toPlaybookTradingCandles(fixture.recentCandles);
+    expect(candles.length).toBeGreaterThan(0);
+
+    const allOverlays = buildPlaybookChartOverlays(fixture, candles, true, "all");
+    expect(allOverlays.boxes.some((b) => b.id === "playbook-dealing-range")).toBe(true);
+    expect(allOverlays.boxes.some((b) => b.id === "playbook-ote-zone")).toBe(true);
+
+    const structOnly = buildPlaybookChartOverlays(fixture, candles, false, "structure");
+    expect(structOnly.boxes.every((b) => !b.id.startsWith("playbook-poi-"))).toBe(true);
+    expect(structOnly.boxes.some((b) => b.id === "playbook-dealing-range")).toBe(true);
   });
 });

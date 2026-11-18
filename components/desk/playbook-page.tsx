@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { BookOpenCheckIcon, RefreshCwIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  BarChart3Icon,
+  BookOpenCheckIcon,
+  CalculatorIcon,
+  ClipboardCheckIcon,
+  LayersIcon,
+  RefreshCwIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { useI18n } from "@/lib/i18n";
@@ -11,11 +20,17 @@ import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
 import { PlaybookScorecardView } from "./playbook/playbook-scorecard-view";
 import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
 import { PlaybookAuditView } from "./playbook/playbook-audit-view";
-import { Kpi } from "@/components/panelui/kpi";
+import { EmptyState } from "./empty-state";
+import { Badge } from "@/components/panelui/badge";
+import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Card } from "@/components/panelui/card";
+import { Frame } from "@/components/panelui/frame";
+import { Kpi } from "@/components/panelui/kpi";
+import { NavigationMenu } from "@/components/panelui/navigation-menu";
+import { Progress, type ProgressSegment } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { formatPlaybookPrice } from "./playbook/format";
 
 const SYMBOLS = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"] as const;
 const TIMEFRAME_PAIRS = [
@@ -32,6 +47,18 @@ const BALANCES = [10_000, 25_000, 50_000, 100_000] as const;
 const RISKS = [0.25, 0.5] as const;
 
 type PlaybookTab = "funnel" | "scorecard" | "sizing" | "audit";
+
+const SUB_PAGES: Array<{
+  id: PlaybookTab;
+  vi: string;
+  en: string;
+  icon: typeof LayersIcon;
+}> = [
+    { id: "funnel", vi: "8 Bước Thực Chiến", en: "8-Step Funnel", icon: LayersIcon },
+    { id: "scorecard", vi: "Scorecard A+", en: "A+ Scorecard", icon: ClipboardCheckIcon },
+    { id: "sizing", vi: "Lot & Anti-DCA", en: "Sizing & Anti-DCA", icon: CalculatorIcon },
+    { id: "audit", vi: "Audit 100 Lệnh", en: "100-Trade Audit", icon: BarChart3Icon },
+  ];
 
 export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTelemetryReport }) {
   const { locale } = useI18n();
@@ -81,40 +108,99 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     void load();
   }, [initialReport, load]);
 
-  const pushSearch = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(location.searchStr);
-    for (const [key, value] of Object.entries(patch)) {
-      if (value == null || value === "") next.delete(key);
-      else next.set(key, value);
-    }
-    navigate({
-      to: "/model-lab",
-      search: Object.fromEntries(next.entries()),
-    });
-  };
+  const pushSearch = useCallback(
+    (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(location.searchStr);
+      for (const [key, value] of Object.entries(patch)) {
+        if (value == null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+      navigate({
+        to: "/model-lab",
+        search: Object.fromEntries(next.entries()),
+      });
+    },
+    [location.searchStr, navigate],
+  );
+
+  const handleTabChange = useCallback(
+    (nextTab: PlaybookTab) => {
+      pushSearch({ tab: nextTab === "funnel" ? null : nextTab });
+    },
+    [pushSearch],
+  );
 
   const pairId = TIMEFRAME_PAIRS.find((pair) => pair.htf === htf && pair.ltf === timeframe)?.id ?? "h4-m15";
   const verdict = report?.topVerdict;
 
+  const scoreSegments = useMemo<ProgressSegment[]>(() => {
+    const items = report?.stage6Scorecard.scorecard.items ?? [];
+    if (!items.length) return [];
+    const totalMax = items.reduce((sum, item) => sum + item.maxScore, 0) || 9;
+    return items.map((item) => ({
+      value: (item.score / totalMax) * 100,
+      color: item.score >= item.maxScore ? "success" : item.score > 0 ? "warning" : "muted",
+      label: isVi ? item.nameVi : item.name,
+    }));
+  }, [isVi, report]);
+
+  const stanceBadge = verdict
+    ? verdict.stance === "buy"
+      ? { variant: "success" as const, label: isVi ? "CANH MUA" : "BUY BIAS" }
+      : verdict.stance === "sell"
+        ? { variant: "destructive" as const, label: isVi ? "CANH BÁN" : "SELL BIAS" }
+        : { variant: "warning" as const, label: isVi ? "ĐỨNG NGOÀI" : "WAIT" }
+    : null;
+
+  const activeTab: PlaybookTab =
+    tab === "scorecard" || tab === "sizing" || tab === "audit" ? tab : "funnel";
+  const activeSubPage = SUB_PAGES.find((item) => item.id === activeTab) ?? SUB_PAGES[0];
+
   return (
-    <div data-testid="playbook-page" className="flex flex-col flex-1 min-h-0 w-full lg:overflow-hidden p-2 sm:p-2.5 gap-2.5">
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2.5">
+    <div
+      data-testid="playbook-page"
+      className="flex flex-col flex-1 min-h-0 w-full lg:h-full lg:overflow-hidden p-1.5 sm:p-2 gap-1.5"
+    >
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
-            <BookOpenCheckIcon className="size-4" aria-hidden="true" />
+          <div className="hidden xl:flex size-6 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary/12 text-primary">
+            <BookOpenCheckIcon className="size-3.5" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold tracking-tight">
-              {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
-            </h1>
-            <p className="text-[11px] text-muted-foreground">
-              {isVi
-                ? "Phễu tám tầng trên nến đã đóng: cấu trúc, vùng giá, điểm A+ và lot."
-                : "Eight-stage funnel on closed bars: structure, location, A+ score, and size."}
-            </p>
-          </div>
+          <Breadcrumb size="sm" aria-label={isVi ? "Đường dẫn Playbook" : "Playbook breadcrumb"}>
+            <Breadcrumb.List>
+              <Breadcrumb.Item>
+                <Breadcrumb.Link
+                  href="/model-lab"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleTabChange("funnel");
+                  }}
+                  title={
+                    isVi
+                      ? "Phễu tám tầng trên nến đã đóng: cấu trúc, vùng giá, điểm A+ và lot."
+                      : "Eight-stage funnel on closed bars: structure, location, A+ score, and size."
+                  }
+                >
+                  <h1 className="inline text-xs font-semibold tracking-tight text-foreground">
+                    {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
+                  </h1>
+                </Breadcrumb.Link>
+              </Breadcrumb.Item>
+              <Breadcrumb.Item>
+                <Breadcrumb.Page className="text-xs font-medium">
+                  {isVi ? activeSubPage.vi : activeSubPage.en}
+                </Breadcrumb.Page>
+              </Breadcrumb.Item>
+              <Breadcrumb.Item className="hidden sm:inline-flex">
+                <Badge variant="outline" size="sm" className="font-mono text-[10px]">
+                  {symbol} · {htf.toUpperCase()}→{timeframe.toUpperCase()}
+                </Badge>
+              </Breadcrumb.Item>
+            </Breadcrumb.List>
+          </Breadcrumb>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 max-w-full">
+
+        <div className="flex flex-wrap items-center gap-1 max-w-full">
           <ControlGroup label={isVi ? "Cặp" : "Symbol"}>
             {SYMBOLS.map((item) => (
               <Choice key={item} active={symbol === item} onClick={() => pushSearch({ symbol: item })}>
@@ -133,24 +219,10 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
               </Choice>
             ))}
           </ControlGroup>
-          <ControlGroup label={isVi ? "Vào lệnh" : "Entry"}>
+          <ControlGroup label={isVi ? "Vào" : "Entry"}>
             {MODELS.map((model) => (
               <Choice key={model.id} active={executionModel === model.id} onClick={() => pushSearch({ model: model.id })}>
                 {isVi ? model.vi : model.en}
-              </Choice>
-            ))}
-          </ControlGroup>
-          <ControlGroup label={isVi ? "Vốn" : "Balance"}>
-            {BALANCES.map((balance) => (
-              <Choice key={balance} active={accountBalance === balance} onClick={() => pushSearch({ balance: String(balance) })}>
-                {balance / 1000}k
-              </Choice>
-            ))}
-          </ControlGroup>
-          <ControlGroup label={isVi ? "Rủi ro" : "Risk"}>
-            {RISKS.map((risk) => (
-              <Choice key={risk} active={riskPercent === risk} onClick={() => pushSearch({ risk: String(risk) })}>
-                {risk.toFixed(2)}%
               </Choice>
             ))}
           </ControlGroup>
@@ -160,107 +232,270 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             onClick={() => void load()}
             disabled={loading}
             aria-label={isVi ? "Tải lại nến" : "Reload bars"}
-            className="size-11 pointer-fine:size-7 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
             title={isVi ? "Tải lại nến" : "Reload bars"}
+            className="size-11 pointer-fine:size-7 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
           >
             <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
           </Button>
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin space-y-2.5 pr-0.5">
+      <NavigationMenu
+        variant="bar"
+        openOn="press"
+        aria-label={isVi ? "Trang con Playbook" : "Playbook sub-pages"}
+        className="shrink-0"
+        barClassName="min-h-9 rounded-xl border border-border bg-card/80 px-1.5 py-1 shadow-none ring-0"
+      >
+        <NavigationMenu.List className="flex-wrap gap-0.5">
+          {SUB_PAGES.map((page) => {
+            const Icon = page.icon;
+            const href = page.id === "funnel" ? "/model-lab" : `/model-lab?tab=${page.id}`;
+            return (
+              <NavigationMenu.Item key={page.id}>
+                <NavigationMenu.Link
+                  href={href}
+                  active={activeTab === page.id}
+                  icon={<Icon className="size-3.5" aria-hidden="true" />}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleTabChange(page.id);
+                  }}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  {isVi ? page.vi : page.en}
+                </NavigationMenu.Link>
+              </NavigationMenu.Item>
+            );
+          })}
+
+          <NavigationMenu.Item value="account-risk">
+            <NavigationMenu.Trigger
+              icon={<SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />}
+              className="h-7 px-2.5 text-xs font-mono"
+            >
+              {accountBalance / 1000}k · {riskPercent.toFixed(2)}%
+            </NavigationMenu.Trigger>
+            <NavigationMenu.Content className="w-[21rem] p-3">
+              <NavigationMenu.Group label={isVi ? "Cấu hình vốn & rủi ro" : "Account & risk profile"}>
+                <NavigationMenu.Setting label={isVi ? "Số dư" : "Balance"}>
+                  <NavigationMenu.Options
+                    aria-label={isVi ? "Số dư tài khoản" : "Account balance"}
+                    value={String(accountBalance)}
+                    onValueChange={(value) => pushSearch({ balance: String(value) })}
+                  >
+                    {BALANCES.map((balance) => (
+                      <NavigationMenu.Option key={balance} value={String(balance)} className="font-mono text-[11px]">
+                        {balance / 1000}k
+                      </NavigationMenu.Option>
+                    ))}
+                  </NavigationMenu.Options>
+                </NavigationMenu.Setting>
+                <NavigationMenu.Separator />
+                <NavigationMenu.Setting label={isVi ? "Rủi ro" : "Risk"}>
+                  <NavigationMenu.Options
+                    aria-label={isVi ? "Rủi ro mỗi lệnh" : "Risk per trade"}
+                    value={String(riskPercent)}
+                    onValueChange={(value) => pushSearch({ risk: String(value) })}
+                  >
+                    {RISKS.map((risk) => (
+                      <NavigationMenu.Option key={risk} value={String(risk)} className="font-mono text-[11px]">
+                        {risk.toFixed(2)}%
+                      </NavigationMenu.Option>
+                    ))}
+                  </NavigationMenu.Options>
+                </NavigationMenu.Setting>
+              </NavigationMenu.Group>
+              <NavigationMenu.Footer>
+                <span className="text-[11px] text-muted-foreground">
+                  {isVi ? "Chuẩn Playbook: 0.25% đến 0.50% mỗi lệnh" : "Playbook standard: 0.25% to 0.50% per trade"}
+                </span>
+              </NavigationMenu.Footer>
+            </NavigationMenu.Content>
+          </NavigationMenu.Item>
+        </NavigationMenu.List>
+
+        <NavigationMenu.Actions className="hidden md:flex items-center gap-1.5 pe-1">
+          <Badge variant="secondary" size="sm" className="font-mono text-[10px]">
+            {isVi ? "Vốn" : "Bal"} {accountBalance.toLocaleString("en-US")}
+          </Badge>
+          <Badge variant="outline" size="sm" className="font-mono text-[10px]">
+            {isVi ? "Rủi ro" : "Risk"} {riskPercent.toFixed(2)}%
+          </Badge>
+        </NavigationMenu.Actions>
+      </NavigationMenu>
+
       {loading && !report ? (
-        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          {isVi ? "Đang đọc nến và chấm điểm..." : "Reading bars and scoring the setup..."}
-        </p>
+        <Frame variant="band" className="shrink-0">
+          <Frame.Header>
+            <Frame.Title>{isVi ? "Đang đọc nến và chấm điểm..." : "Reading bars and scoring the setup..."}</Frame.Title>
+            <Frame.Description>
+              {isVi
+                ? `Đang tổng hợp dữ liệu ${symbol} (${htf.toUpperCase()} → ${timeframe.toUpperCase()}) trên nến đã đóng.`
+                : `Evaluating ${symbol} (${htf.toUpperCase()} → ${timeframe.toUpperCase()}) on closed bars.`}
+            </Frame.Description>
+          </Frame.Header>
+          <Frame.Panel className="p-4">
+            <Progress
+              indeterminate
+              size="sm"
+              color="primary"
+              aria-label={isVi ? "Đang tải báo cáo Playbook" : "Loading Playbook report"}
+            />
+          </Frame.Panel>
+        </Frame>
       ) : null}
+
       {error ? (
-        <p role="alert" className="rounded-xl border border-bear/40 bg-card p-3 text-sm text-bear">
-          {error}
-        </p>
+        <Frame role="alert" className="shrink-0 border-bear/40">
+          <Frame.Panel>
+            <Frame.Row>
+              <Frame.Media className="text-bear">
+                <AlertTriangleIcon className="size-4" aria-hidden="true" />
+              </Frame.Media>
+              <Frame.Content>
+                <Frame.Title>{isVi ? "Không thể tải dữ liệu Playbook" : "Unable to load Playbook report"}</Frame.Title>
+                <Frame.Description className="whitespace-normal text-bear">{error}</Frame.Description>
+              </Frame.Content>
+              <Frame.Actions>
+                <Button variant="outline" size="sm" onClick={() => void load()}>
+                  {isVi ? "Thử lại" : "Retry"}
+                </Button>
+              </Frame.Actions>
+            </Frame.Row>
+          </Frame.Panel>
+        </Frame>
       ) : null}
+
       {!loading && !error && !report ? (
-        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          {isVi ? "Chưa có báo cáo. Tải lại nến." : "No report yet. Reload the bars."}
-        </p>
+        <EmptyState
+          icon={BookOpenCheckIcon}
+          title={isVi ? "Chưa có báo cáo Playbook" : "No Playbook report yet"}
+          description={
+            isVi
+              ? "Tải lại nến để đánh giá 8 tầng cấu trúc, vùng giá và điểm A+."
+              : "Reload closed bars to evaluate the 8-stage structure, POI, and A+ score."
+          }
+          action={
+            <Button variant="default" size="sm" onClick={() => void load()}>
+              {isVi ? "Tải lại nến" : "Reload bars"}
+            </Button>
+          }
+          chatQuery={`Phân tích ${symbol} ${timeframe.toUpperCase()} theo Playbook 2026`}
+        />
       ) : null}
 
       {verdict && report ? (
-        <section className="rounded-xl border border-border bg-card p-3" data-testid="playbook-verdict">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-base font-semibold">{isVi ? verdict.verdictTitleVi : verdict.verdictTitleEn}</h2>
-              <p className="mt-1 max-w-xl text-xs text-muted-foreground">{isVi ? verdict.verdictSummaryVi : verdict.verdictSummaryEn}</p>
+        <Card size="sm" as="section" className="shrink-0 rounded-xl shadow-none" data-testid="playbook-verdict">
+          <div className="grid gap-2 px-3 py-1.5 lg:grid-cols-[minmax(0,1.25fr)_auto_13rem] lg:items-center">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                {stanceBadge ? (
+                  <Badge variant={stanceBadge.variant} size="sm" dot={verdict.executable}>
+                    {stanceBadge.label}
+                  </Badge>
+                ) : null}
+                <h2 className="text-xs sm:text-sm font-semibold tracking-tight truncate">
+                  {isVi ? verdict.verdictTitleVi : verdict.verdictTitleEn}
+                </h2>
+              </div>
+              <p className="font-mono text-[11px] text-muted-foreground truncate">
+                {htf.toUpperCase()}{" "}
+                {isVi ? report.stage1Structure.htfStructureLabelVi : report.stage1Structure.htfStructureLabelEn} ·{" "}
+                {report.stage1Structure.zone === "discount"
+                  ? "Discount"
+                  : report.stage1Structure.zone === "premium"
+                    ? "Premium"
+                    : "EQ"}{" "}
+                {report.stage1Structure.positionInRangePct.toFixed(0)}% ·{" "}
+                {report.stage4Timing.activeKillzoneLabel ?? (isVi ? "Ngoài KZ" : "Outside KZ")}
+              </p>
             </div>
-            <Kpi className="w-full max-w-xs gap-1 sm:w-56">
-              <Kpi.Header>
-                <Kpi.Title className="text-[11px] uppercase tracking-wider">{isVi ? "Điểm A+" : "A+ score"}</Kpi.Title>
-              </Kpi.Header>
-              <Kpi.Content>
-                <Kpi.Value className="text-2xl">
-                  <RollingNumber value={verdict.totalScore} />
-                  <span className="text-sm font-medium text-muted-foreground">/9</span>
-                </Kpi.Value>
-              </Kpi.Content>
-              <Kpi.Progress
+
+            <Kpi.Group
+              orientation="horizontal"
+              className="grid grid-cols-3 gap-2 divide-x-0 sm:grid-cols-5 lg:flex lg:flex-row lg:gap-0 lg:divide-x lg:border-x lg:border-border/70 lg:px-3"
+            >
+              <TradeLevelKpi label="Entry" value={report.stage7Sizing.entryPrice} decimals={report.decimals} />
+              <TradeLevelKpi label="SL" value={report.stage7Sizing.stopLoss} decimals={report.decimals} toneClass="text-bear" />
+              <TradeLevelKpi label="TP1" value={report.stage7Sizing.takeProfit1} decimals={report.decimals} toneClass="text-bull" />
+              <TradeLevelKpi label="TP2" value={report.stage7Sizing.takeProfit2} decimals={report.decimals} toneClass="text-bull" />
+              <TradeLevelKpi label="Lot" value={report.stage7Sizing.recommendedLotSize} decimals={3} minDecimals={2} />
+            </Kpi.Group>
+
+            <div className="flex flex-col justify-center gap-1 rounded-lg border border-border/70 bg-muted/30 px-2.5 py-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Điểm A+" : "A+ score"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-sm font-semibold tabular-nums">
+                    <RollingNumber value={verdict.totalScore} />
+                    <span className="text-[11px] font-normal text-muted-foreground">/9</span>
+                  </span>
+                  <Badge variant={verdict.totalScore >= 7 ? "success" : "warning"} size="sm">
+                    {verdict.totalScore >= 7 ? (isVi ? "Hạng A" : "Grade A") : (isVi ? "< A" : "< Grade A")}
+                  </Badge>
+                </div>
+              </div>
+              <Progress
                 value={verdict.totalScore}
                 maxValue={9}
-                color={verdict.totalScore >= 7 ? "success" : "warning"}
-                label={verdict.totalScore >= 7 ? (isVi ? "Đạt ngưỡng A" : "Grade A") : (isVi ? "Dưới ngưỡng A" : "Below grade A")}
-                showValueLabel
+                size="xs"
+                segments={scoreSegments.length ? scoreSegments : undefined}
+                aria-label={isVi ? "Điểm A+ theo 7 tiêu chí" : "A+ score across 7 criteria"}
               />
-            </Kpi>
+            </div>
           </div>
-          <ol className="mt-2 grid gap-2 lg:grid-cols-3">
-            <li className="text-xs"><span className="text-muted-foreground">1. </span>{isVi ? verdict.question1DirectionVi : verdict.question1DirectionEn}</li>
-            <li className="text-xs"><span className="text-muted-foreground">2. </span>{isVi ? verdict.question2ZoneVi : verdict.question2ZoneEn}</li>
-            <li className="text-xs"><span className="text-muted-foreground">3. </span>{isVi ? verdict.question3ActionVi : verdict.question3ActionEn}</li>
-          </ol>
-          <p className="mt-2 font-mono text-[11px] text-muted-foreground flex flex-wrap items-baseline gap-1">
-            <span>Entry</span>
-            <RollingNumber
-              value={report.stage7Sizing.entryPrice}
-              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
-              duration={280}
-            />
-            <span>· SL</span>
-            <RollingNumber
-              value={report.stage7Sizing.stopLoss}
-              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
-              duration={280}
-            />
-            <span>· TP1</span>
-            <RollingNumber
-              value={report.stage7Sizing.takeProfit1}
-              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
-              duration={280}
-            />
-            <span>· TP2</span>
-            <RollingNumber
-              value={report.stage7Sizing.takeProfit2}
-              format={{ minimumFractionDigits: report.decimals, maximumFractionDigits: report.decimals, useGrouping: false }}
-              duration={280}
-            />
-            <span>· Lot</span>
-            <RollingNumber
-              value={report.stage7Sizing.recommendedLotSize}
-              format={{ minimumFractionDigits: 2, maximumFractionDigits: 3, useGrouping: false }}
-              duration={280}
-            />
-          </p>
-        </section>
+        </Card>
       ) : null}
 
       {report ? (
-        <div data-testid="playbook-tab" data-tab={tab}>
+        <div
+          data-testid="playbook-tab"
+          data-tab={tab}
+          className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden flex flex-col"
+        >
           {tab === "scorecard" ? <PlaybookScorecardView report={report} isVi={isVi} /> : null}
           {tab === "sizing" ? <PlaybookSizingView report={report} isVi={isVi} /> : null}
           {tab === "audit" ? <PlaybookAuditView report={report} isVi={isVi} /> : null}
-          {tab !== "scorecard" && tab !== "sizing" && tab !== "audit" ? <PlaybookFunnelView report={report} isVi={isVi} /> : null}
+          {tab !== "scorecard" && tab !== "sizing" && tab !== "audit" ? (
+            <PlaybookFunnelView report={report} isVi={isVi} />
+          ) : null}
         </div>
       ) : null}
-      </div>
     </div>
+  );
+}
+
+function TradeLevelKpi({
+  label,
+  value,
+  decimals,
+  minDecimals,
+  toneClass,
+}: {
+  label: string;
+  value: number;
+  decimals: number;
+  minDecimals?: number;
+  toneClass?: string;
+}) {
+  return (
+    <Kpi className="gap-0 lg:px-2.5 lg:first:ps-0 lg:last:pe-0">
+      <Kpi.Title className="text-[10px] uppercase tracking-wider">{label}</Kpi.Title>
+      <Kpi.Value className={cn("font-mono text-xs sm:text-[13px] font-semibold leading-tight", toneClass)}>
+        <RollingNumber
+          value={value}
+          format={{
+            minimumFractionDigits: minDecimals ?? decimals,
+            maximumFractionDigits: decimals,
+            useGrouping: false,
+          }}
+          duration={260}
+        />
+      </Kpi.Value>
+    </Kpi>
   );
 }
 
@@ -270,7 +505,7 @@ function ControlGroup({ label, children }: { label: string; children: ReactNode 
       aria-label={label}
       className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <ButtonGroup.Text size="xs" className="h-auto px-1.5 text-[10px]">
+      <ButtonGroup.Text size="xs" className="hidden 2xl:flex h-auto px-1.5 text-[10px]">
         {label}
       </ButtonGroup.Text>
       {children}
@@ -285,7 +520,7 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
       size="xs"
       aria-pressed={active}
       onClick={onClick}
-      className="min-h-9 pointer-fine:min-h-0 pointer-fine:h-6 px-2 pointer-fine:px-1.5 text-[11px] touch-manipulation"
+      className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-5.5 px-1.5 text-[11px] touch-manipulation"
     >
       {children}
     </Button>
