@@ -36,11 +36,26 @@ export function isPhoneLayoutViewport(width: number, height: number): boolean {
   return width <= DOCK_SPLIT_MAX_WIDTH || height <= SHORT_PLOT_MAX_HEIGHT;
 }
 
-/** Collapsed blotter thickness. 44px is the thumb target. A mouse desk stays at 32px. */
+/**
+ * Collapsed blotter thickness.
+ * A phone layout stays at 32px so the plot keeps the row. A coarse pointer on a
+ * large screen keeps the 44px thumb target. A mouse desk stays at 32px.
+ */
 export function dockStripPx(width: number, height: number, coarsePointer: boolean): number {
-  if (coarsePointer || isPhoneLayoutViewport(width, height)) return 44;
+  if (isPhoneLayoutViewport(width, height)) return 32;
+  if (coarsePointer) return 44;
   return 32;
 }
+
+/**
+ * Phone-layout overrides for chart chrome. Unlayered, so they beat the 44px
+ * `pointer-coarse` utilities without raising every other control.
+ */
+export const PHONE_CHROME_H = "desk-phone-h";
+export const PHONE_CHROME_SIZE = "desk-phone-sq";
+export const PHONE_CHROME_H_SM = "desk-phone-h-sm";
+export const PHONE_CHROME_PAD = "desk-phone-pad";
+export const PHONE_CHROME_MIN0 = "desk-phone-min0";
 
 /** The plot keeps the majority of a short or narrow group. */
 export function chartPanelMinSize(width: number, height: number): "58%" | "40%" {

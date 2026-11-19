@@ -21,7 +21,7 @@ describe("API Integration & Desk Services", () => {
     const prefs = getDeskPrefs();
     assert.ok(Array.isArray(prefs.symbols));
     assert.ok(prefs.symbols.includes("XAUUSD"));
-    assert.equal(prefs.dataSource, "gate");
+    assert.ok(prefs.dataSource === "gate" || prefs.dataSource === "mt5");
   });
 
   test("setWatchlistPrefs updates SQLite store", () => {

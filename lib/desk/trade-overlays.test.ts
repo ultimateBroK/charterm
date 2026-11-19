@@ -5,6 +5,7 @@ import {
   findMatchingCandleTime,
   buildTradeOverlays,
   loadTradeOverlayPrefs,
+  matchesNewsPriority,
   saveTradeOverlayPrefs,
   DEFAULT_TRADE_OVERLAY_CONFIG,
   TRADE_OVERLAY_PREF_KEY,
@@ -1082,5 +1083,21 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
     expect(seg?.label).toContain("[Sweep]");
     const entryMarker = res.markers.find((m) => m.time === baseTime && m.shape === "arrowDown");
     expect(entryMarker?.text).toContain("[Sweep]");
+  });
+
+  it("matchesNewsPriority defaults to high-impact red news and supports medium_high and all", () => {
+    expect(DEFAULT_TRADE_OVERLAY_CONFIG.showTimelineNews).toBe(true);
+    expect(DEFAULT_TRADE_OVERLAY_CONFIG.showTimelineTrades).toBe(true);
+    expect(DEFAULT_TRADE_OVERLAY_CONFIG.newsPriorityFilter).toBe("high");
+
+    expect(matchesNewsPriority("high", "high")).toBe(true);
+    expect(matchesNewsPriority("medium", "high")).toBe(false);
+    expect(matchesNewsPriority("low", "high")).toBe(false);
+
+    expect(matchesNewsPriority("high", "medium_high")).toBe(true);
+    expect(matchesNewsPriority("medium", "medium_high")).toBe(true);
+    expect(matchesNewsPriority("low", "medium_high")).toBe(false);
+
+    expect(matchesNewsPriority("low", "all")).toBe(true);
   });
 });

@@ -11,6 +11,17 @@ export const TRADE_OVERLAY_PREF_KEY = "desk_chart_trade_overlay_prefs_v1";
 
 export type TradeOverlayDensity = "sleek" | "compact" | "detailed";
 export type TradeOverlayEntryStyle = "ray" | "full" | "none";
+export type NewsPriorityFilter = "high" | "medium_high" | "all";
+
+export function matchesNewsPriority(
+  impact: string | undefined,
+  filter: NewsPriorityFilter,
+): boolean {
+  const norm = (impact || "").toLowerCase().trim();
+  if (filter === "high") return norm === "high";
+  if (filter === "medium_high") return norm === "high" || norm === "medium";
+  return true;
+}
 
 export type TradeOverlayConfig = {
   /** Bật/tắt hiển thị thẻ vị thế góc trên biểu đồ (Position HUD) */
@@ -31,6 +42,12 @@ export type TradeOverlayConfig = {
   showSlTp: boolean;
   /** Kiểu hiển thị vị thế vào lệnh: ray (đường ray tới nến hiện tại), full (đường ngang vô tận), none (ẩn đường vào) */
   entryStyle: TradeOverlayEntryStyle;
+  /** Bật/tắt hiển thị tin tức kinh tế trên thanh timeline đáy biểu đồ */
+  showTimelineNews: boolean;
+  /** Bật/tắt hiển thị lịch sử lệnh trên thanh timeline đáy biểu đồ */
+  showTimelineTrades: boolean;
+  /** Mức độ ưu tiên tin tức hiển thị (mặc định: "high" = tin đỏ) */
+  newsPriorityFilter: NewsPriorityFilter;
 };
 
 export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
@@ -43,6 +60,9 @@ export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
   density: "sleek",
   showSlTp: true,
   entryStyle: "ray",
+  showTimelineNews: true,
+  showTimelineTrades: true,
+  newsPriorityFilter: "high",
 };
 
 export type TradeOverlayResult = {
@@ -99,6 +119,12 @@ export function loadTradeOverlayPrefs(): TradeOverlayConfig {
       parsed.entryStyle === "none"
         ? parsed.entryStyle
         : DEFAULT_TRADE_OVERLAY_CONFIG.entryStyle;
+    const newsPriorityFilter: NewsPriorityFilter =
+      parsed.newsPriorityFilter === "high" ||
+      parsed.newsPriorityFilter === "medium_high" ||
+      parsed.newsPriorityFilter === "all"
+        ? parsed.newsPriorityFilter
+        : DEFAULT_TRADE_OVERLAY_CONFIG.newsPriorityFilter;
     return {
       showPositionHud:
         typeof parsed.showPositionHud === "boolean"
@@ -130,6 +156,15 @@ export function loadTradeOverlayPrefs(): TradeOverlayConfig {
           ? parsed.showSlTp
           : DEFAULT_TRADE_OVERLAY_CONFIG.showSlTp,
       entryStyle,
+      showTimelineNews:
+        typeof parsed.showTimelineNews === "boolean"
+          ? parsed.showTimelineNews
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showTimelineNews,
+      showTimelineTrades:
+        typeof parsed.showTimelineTrades === "boolean"
+          ? parsed.showTimelineTrades
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showTimelineTrades,
+      newsPriorityFilter,
     };
   } catch {
     return { ...DEFAULT_TRADE_OVERLAY_CONFIG };
@@ -879,10 +914,15 @@ export function buildTradeOverlays(
           lineWidth: config.density === "detailed" ? 1.5 : 1,
           lineStyle: "dashed",
           endpoint: "none",
+          endpointStart: "hollow_circle",
+          fadeStart: true,
           extend,
           label: segmentLabel,
           labelPosition: "right",
           labelBgColor: isWin ? histWinLabelBg : histLossLabelBg,
+          glassBorderColor: isWin
+            ? (isDark ? "rgba(16, 185, 129, 0.48)" : "rgba(5, 150, 105, 0.35)")
+            : (isDark ? "rgba(244, 63, 94, 0.48)" : "rgba(220, 38, 38, 0.35)"),
           labelColor: isWin ? histWinLabelColor : histLossLabelColor,
           kind: "custom",
         });

@@ -505,6 +505,14 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(activeS5);
       assert.equal(activeS5!.color, "#FF1100");
       assert.equal(activeS5!.label, "S5 2670.00");
+      assert.equal(activeS5!.fadeStart, true);
+
+      // Historical pivot period should be dotted, dimmed, and omit right-edge pill labels
+      const histR1 = segments.find((s) => s.id === "pp-2026-07-20-R1");
+      assert.ok(histR1);
+      assert.equal(histR1!.lineStyle, "dotted");
+      assert.equal(histR1!.label, undefined);
+      assert.ok((histR1!.opacity ?? 1) < 0.35);
     });
   });
 

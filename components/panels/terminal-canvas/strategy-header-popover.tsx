@@ -309,7 +309,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <span className="text-[11px] font-extrabold uppercase font-mono tracking-wider text-foreground truncate">
                 Chiến Lược PA 2026
               </span>
-              <span className="text-[9.5px] font-mono text-muted-foreground truncate">
+              <span className="text-[10px] font-mono text-muted-foreground truncate">
                 6 Setups • 9 Tiêu chí A+ Gatekeeper
               </span>
             </div>
@@ -320,7 +320,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             size="xs"
             onClick={toggleIsEnabled}
             className={cn(
-              "text-[10.5px] font-mono font-bold",
+              "text-[11px] font-mono font-bold",
               isEnabled
                 ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-400"
                 : "text-muted-foreground"
@@ -340,7 +340,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   variant="outline"
                   size="xs"
                   disabled={!isEnabled}
-                  className="justify-between gap-1 px-2 text-[10.5px] font-mono"
+                  className="justify-between gap-1 px-2 text-[11px] font-mono"
                   title="Mô hình vào lệnh (Section 7)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -375,7 +375,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                     >
                       <div>
                         <div className="font-semibold text-[11px]">{m.titleVi}</div>
-                        <div className="text-[9.5px] text-muted-foreground mt-0.5 leading-snug">
+                        <div className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
                           {m.descVi}
                         </div>
                       </div>
@@ -395,7 +395,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   variant="outline"
                   size="xs"
                   disabled={!isEnabled}
-                  className="justify-between gap-1 px-2 text-[10.5px] font-mono"
+                  className="justify-between gap-1 px-2 text-[11px] font-mono"
                   title="Lọc Setup Price Action (Mục 6.1 – 6.6)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -440,7 +440,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           </div>
 
           {/* Historical signals toggle */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/50 bg-muted/20 text-[10.5px] font-mono">
+          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/50 bg-muted/20 text-[11px] font-mono">
             <span className="flex items-center gap-1 text-muted-foreground">
               <HistoryIcon className="size-3 shrink-0" />
               Tín hiệu nến lịch sử (150 nến)
@@ -462,7 +462,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           </div>
 
           {/* Quick Evaluator Button */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 text-[10.5px] font-mono">
+          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 text-[11px] font-mono">
             <span className="text-cyan-300 flex items-center gap-1 font-semibold">
               <TargetIcon className="size-3 text-cyan-400" /> Kiểm tra TP / SL
             </span>
@@ -488,7 +488,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-emerald-500 text-slate-950 shadow-xs">
                     TP1 HIT (+{signal.rrRatio.toFixed(1)}R)
                   </span>
-                  <span className="text-[10.5px] font-semibold text-emerald-300 truncate">
+                  <span className="text-[11px] font-semibold text-emerald-300 truncate">
                     +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : 0).toFixed(1)} pips
                   </span>
                 </div>
@@ -502,7 +502,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-rose-500 text-white shadow-xs">
                     SL HIT (-1.0R)
                   </span>
-                  <span className="text-[10.5px] font-semibold text-rose-300 truncate">
+                  <span className="text-[11px] font-semibold text-rose-300 truncate">
                     {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : "-1R"}
                   </span>
                 </div>
@@ -515,7 +515,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-amber-500 text-slate-950 shadow-xs">
                   CHASED (&gt; 65%)
                 </span>
-                <span className="text-[10.5px] font-semibold text-amber-300 truncate">
+                <span className="text-[11px] font-semibold text-amber-300 truncate">
                   Bỏ lỡ entry • Chờ setup mới
                 </span>
               </div>
@@ -550,7 +550,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
 
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded font-mono text-[10.5px] font-bold border shrink-0",
+                    "px-1.5 py-0.5 rounded font-mono text-[11px] font-bold border shrink-0",
                     signal.scorecard.totalScore >= 7
                       ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-400"
                       : signal.scorecard.totalScore >= 5
@@ -566,26 +566,26 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             {/* Level Matrix */}
             <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/50 bg-muted/20 p-1.5 font-mono text-center">
               <div className="flex flex-col">
-                <span className="text-[8.5px] uppercase font-bold text-muted-foreground">ENTRY</span>
-                <span className="text-[10.5px] font-bold text-blue-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground">ENTRY</span>
+                <span className="text-[11px] font-bold text-blue-400 truncate">
                   {signal.entryPrice > 0 ? signal.entryPrice.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
-                <span className="text-[8.5px] uppercase font-bold text-rose-400">SL</span>
-                <span className="text-[10.5px] font-bold text-rose-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-rose-400">SL</span>
+                <span className="text-[11px] font-bold text-rose-400 truncate">
                   {signal.stopLoss > 0 ? signal.stopLoss.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
-                <span className="text-[8.5px] uppercase font-bold text-emerald-400">TP1</span>
-                <span className="text-[10.5px] font-bold text-emerald-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-emerald-400">TP1</span>
+                <span className="text-[11px] font-bold text-emerald-400 truncate">
                   {signal.takeProfit1 > 0 ? signal.takeProfit1.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
-                <span className="text-[8.5px] uppercase font-bold text-amber-400">R:R</span>
-                <span className="text-[10.5px] font-bold text-amber-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-amber-400">R:R</span>
+                <span className="text-[11px] font-bold text-amber-400 truncate">
                   1:{signal.rrRatio > 0 ? signal.rrRatio.toFixed(1) : "0"}
                 </span>
               </div>

@@ -79,4 +79,23 @@ describe("Vela Features: Timeline Marks Lane & Auto-Clustering", () => {
     expect(hits[0]!.marks.length).toBe(2);
     expect(hits[1]!.marks.length).toBe(1);
   });
+
+  it("orders economic news before trade executions inside a cluster", () => {
+    const marks: TimelineMark[] = [
+      { id: "t1", time: 2000, title: "MT5 Sell Execution", group: "trade" },
+      { id: "n1", time: 2002, title: "NFP High Impact", group: "news" },
+    ];
+
+    const hits = renderTimelineMarks(
+      mockCtx,
+      marks,
+      mockViewport,
+      mockTimes,
+      474,
+      mockTheme,
+    );
+
+    expect(hits.length).toBe(1);
+    expect(hits[0]!.marks.map((m) => m.group)).toEqual(["news", "trade"]);
+  });
 });

@@ -98,7 +98,7 @@ export const StrategyToolbar = memo(function StrategyToolbar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-1 sm:gap-1.5 rounded-lg border border-border/60 bg-background/90 px-2 py-1 shadow-2xl backdrop-blur-md text-xs text-foreground animate-in slide-in-from-top-1 duration-150 pointer-events-auto",
+        "flex flex-wrap items-center gap-1 sm:gap-1.5 rounded-lg border border-border/60 dark:border-white/[0.08] bg-background/90 dark:bg-black/80 px-2 py-1 shadow-2xl backdrop-blur-md text-xs text-foreground animate-in slide-in-from-top-1 duration-150 pointer-events-auto",
         isEnabled ? "border-emerald-500/40 shadow-emerald-950/20" : "opacity-80",
         className
       )}

@@ -49,12 +49,14 @@ import {
   DEFAULT_TRADE_OVERLAY_CONFIG,
   isMatchingSymbol,
   loadTradeOverlayPrefs,
+  matchesNewsPriority,
   saveTradeOverlayPrefs,
+  type NewsPriorityFilter,
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
-import { ALL_TIMEFRAMES, TimeframeBar } from "@/components/desk/timeframe-bar";
+import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
@@ -94,10 +96,12 @@ import {
   XIcon,
   MoonIcon,
   EllipsisIcon,
+  NewspaperIcon,
 } from "lucide-react";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Switch } from "@/components/ui/switch";
 import {
   Popover,
   PopoverContent,
@@ -108,6 +112,9 @@ import {
   chartPanelMinSize,
   dockStripPx,
   isPhoneLayoutViewport,
+  PHONE_CHROME_H,
+  PHONE_CHROME_MIN0,
+  PHONE_CHROME_SIZE,
   visibleBarsForWidth,
 } from "@/lib/desk/chart-viewport";
 import {
@@ -119,7 +126,7 @@ import {
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
 
-type BottomTab = "positions" | "history";
+type BottomTab = "positions" | "history" | "news";
 
 type TerminalCanvasProps = {
   symbol?: string;
@@ -160,14 +167,6 @@ const ALL_SYMBOLS = Object.values(FOREX_PAIRS).map((p) => ({
   name: p.label,
   cat: INSTRUMENT_CATEGORIES[p.symbol] ?? "Forex",
 }));
-const TIMEFRAMES = [
-  { id: "m1", label: "M1" },
-  { id: "m5", label: "M5" },
-  { id: "m15", label: "M15" },
-  { id: "h1", label: "H1" },
-  { id: "h4", label: "H4" },
-  { id: "d1", label: "D1" },
-];
 
 export function TerminalCanvas({
   symbol: propSymbol,
@@ -547,79 +546,94 @@ export function TerminalCanvas({
   const currentSymbolHistory = useMemo(() => {
     return history.filter((h) => isMatchingSymbol(h.symbol, symbol));
   }, [history, symbol]);
-  // Vela-style Timeline Marks for Economic News, MT5 Closed Trades & Prop Reset
+  const filteredNewsEvents = useMemo(() => {
+    if (!calendarData?.events) return [];
+    const baseCcy = symbol.slice(0, 3).toUpperCase();
+    const quoteCcy = symbol.slice(3, 6).toUpperCase();
+    return calendarData.events
+      .filter((ev) => {
+        const evCcy = ev.currency?.toUpperCase();
+        if (evCcy !== baseCcy && evCcy !== quoteCcy && evCcy !== "USD") {
+          return false;
+        }
+        return matchesNewsPriority(ev.impact, tradeOverlayConfig.newsPriorityFilter);
+      })
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  }, [calendarData?.events, symbol, tradeOverlayConfig.newsPriorityFilter]);
+
+  // Vela-style Timeline Marks: 1. Economic News (priority-filtered) -> 2. MT5 Closed Trades -> 3. Prop Reset
   const timelineMarks = useMemo<TimelineMark[]>(() => {
     const list: TimelineMark[] = [];
 
-    // 1. Economic News Events
-    if (calendarData?.events) {
-      const baseCcy = symbol.slice(0, 3).toUpperCase();
-      const quoteCcy = symbol.slice(3, 6).toUpperCase();
-
-      for (const ev of calendarData.events) {
-        const evCcy = ev.currency?.toUpperCase();
-        if (evCcy === baseCcy || evCcy === quoteCcy || evCcy === "USD") {
-          const evTime = Math.floor(new Date(ev.at).getTime() / 1000);
-          if (evTime > 0) {
-            const isHigh = ev.impact === "high";
-            const isMed = ev.impact === "medium";
-            list.push({
-              id: `news-${ev.title}-${evTime}`,
-              time: evTime,
-              group: "news",
-              glyph: {
-                shape: isHigh ? "circle" : "square",
-                color: isHigh ? "#ef4444" : isMed ? "#f59e0b" : "#3b82f6",
-                textColor: "#ffffff",
-                label: "N",
-              },
-              title: `[${ev.currency}] ${ev.title}`,
-              tooltip: `Độ ảnh hưởng: ${ev.impact.toUpperCase()}${ev.forecast ? ` | Dự báo: ${ev.forecast}` : ""}${ev.actual ? ` | Thực tế: ${ev.actual}` : ""}`,
-              detail: `Tiền tệ: ${ev.currency}\nThời gian: ${ev.at}\nTrước đó: ${ev.previous || "N/A"}\nDự báo: ${ev.forecast || "N/A"}\nThực tế: ${ev.actual || "Chưa công bố"}`,
-              data: {
-                currency: ev.currency,
-                impact: ev.impact,
-                forecast: ev.forecast || "-",
-                actual: ev.actual || "-",
-                previous: ev.previous || "-",
-              },
-            });
-          }
+    // 1. Economic News Events (filtered by showTimelineNews & newsPriorityFilter, default High/Red)
+    if (tradeOverlayConfig.showTimelineNews && filteredNewsEvents.length > 0) {
+      for (const ev of filteredNewsEvents) {
+        const evTime = Math.floor(new Date(ev.at).getTime() / 1000);
+        if (evTime > 0) {
+          const isHigh = ev.impact === "high";
+          const isMed = ev.impact === "medium";
+          list.push({
+            id: `news-${ev.title}-${evTime}`,
+            time: evTime,
+            group: "news",
+            glyph: {
+              shape: isHigh ? "circle" : "square",
+              color: isHigh ? "#ef4444" : isMed ? "#f59e0b" : "#3b82f6",
+              textColor: "#ffffff",
+              label: isHigh ? "!" : "N",
+            },
+            title: `[${ev.currency}] ${ev.title}`,
+            tooltip: `Độ ảnh hưởng: ${ev.impact.toUpperCase()}${ev.forecast ? ` | Dự báo: ${ev.forecast}` : ""}${ev.actual ? ` | Thực tế: ${ev.actual}` : ""}`,
+            detail: `Tiền tệ: ${ev.currency}\nThời gian: ${ev.at}\nTrước đó: ${ev.previous || "N/A"}\nDự báo: ${ev.forecast || "N/A"}\nThực tế: ${ev.actual || "Chưa công bố"}`,
+            data: {
+              currency: ev.currency,
+              impact: ev.impact,
+              forecast: ev.forecast || "-",
+              actual: ev.actual || "-",
+              previous: ev.previous || "-",
+              at: ev.at,
+            },
+          });
         }
       }
     }
 
     // 2. MT5 Closed Trades
-    for (const h of currentSymbolHistory) {
-      const tradeTime = h.closeTime
-        ? Math.floor(new Date(h.closeTime).getTime() / 1000)
-        : h.openTime
-          ? Math.floor(new Date(h.openTime).getTime() / 1000)
-          : 0;
-      if (tradeTime > 0) {
-        const isBuy = h.type === "BUY";
-        const profit = typeof h.profit === "number" ? h.profit : 0;
-        const isWin = profit >= 0;
-        list.push({
-          id: `trade-${h.ticket}`,
-          time: tradeTime,
-          group: "trade",
-          glyph: {
-            shape: "pin",
-            color: isWin ? "#10b981" : "#f43f5e",
-            textColor: "#ffffff",
-            label: isBuy ? "B" : "S",
-          },
-          title: `Lệnh #${h.ticket} (${h.type} ${h.volume} lot)`,
-          tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice}`,
-          detail: `Mã vé: #${h.ticket}\nKhối lượng: ${h.volume} lots\nGiá mở: ${h.openPrice}\nGiá đóng: ${h.closePrice || "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
-          data: {
-            ticket: h.ticket,
-            type: h.type,
-            volume: h.volume,
-            profit: `${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
-          },
-        });
+    if (tradeOverlayConfig.showTimelineTrades) {
+      for (const h of currentSymbolHistory) {
+        const tradeTime = h.closeTime
+          ? Math.floor(new Date(h.closeTime).getTime() / 1000)
+          : h.openTime
+            ? Math.floor(new Date(h.openTime).getTime() / 1000)
+            : 0;
+        if (tradeTime > 0) {
+          const isBuy = h.type === "BUY";
+          const profit = typeof h.profit === "number" ? h.profit : 0;
+          const isWin = profit >= 0;
+          list.push({
+            id: `trade-${h.ticket}`,
+            time: tradeTime,
+            group: "trade",
+            glyph: {
+              shape: "pin",
+              color: isWin ? "#10b981" : "#f43f5e",
+              textColor: "#ffffff",
+              label: isBuy ? "B" : "S",
+            },
+            title: `Lệnh #${h.ticket} (${h.type} ${h.volume} lot)`,
+            tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice}`,
+            detail: `Mã vé: #${h.ticket}\nKhối lượng: ${h.volume} lots\nGiá mở: ${h.openPrice}\nGiá đóng: ${h.closePrice || "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+            data: {
+              ticket: h.ticket,
+              type: h.type,
+              volume: h.volume,
+              openPrice: h.openPrice,
+              closePrice: h.closePrice,
+              closeTime: h.closeTime || h.openTime,
+              profit: `${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+            },
+          });
+        }
       }
     }
 
@@ -642,7 +656,12 @@ export function TerminalCanvas({
     });
 
     return list;
-  }, [calendarData, currentSymbolHistory, symbol]);
+  }, [
+    filteredNewsEvents,
+    currentSymbolHistory,
+    tradeOverlayConfig.showTimelineNews,
+    tradeOverlayConfig.showTimelineTrades,
+  ]);
 
   const mt5Connected = Boolean(mt5Data?.connected);
   const needsMt5PricePoll =
@@ -805,7 +824,7 @@ export function TerminalCanvas({
   return (
     <div
       className={cn(
-        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-xl border border-border/40",
+        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-xl border border-border/50 dark:border-white/[0.08]",
         className
       )}
     >
@@ -827,174 +846,168 @@ export function TerminalCanvas({
             isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
           )}
         >
-          {/* Header: symbol and price stay put. Timeframes are their own row on a phone. */}
-          <div className="flex flex-col shrink-0 border-b border-border/40 bg-card/20">
-          <div className="flex items-center justify-between gap-1 px-2 py-1 sm:px-2.5 sm:py-0.5 min-h-11 pointer-fine:sm:min-h-8">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-x-auto scrollbar-none py-0.5">
-              {/* Interactive Symbol Quick Selector Popover */}
-              <Popover
-                open={symbolPopoverOpen}
-                onOpenChange={(open) => {
-                  setSymbolPopoverOpen(open);
-                  if (!open) setSymbolSearch("");
-                }}
+          {/* Unified adaptive chart toolbar: single row on wide containers, segmented second row on narrow containers */}
+          <div className="@container/toolbar flex flex-col shrink-0 border-b border-border/50 dark:border-white/[0.07] bg-card/30 dark:bg-black/75">
+            <div
+              role="toolbar"
+              aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
+              className="flex items-center justify-between gap-2 px-2 py-1.5 sm:px-2.5"
+            >
+              {/* Left Group: Instrument + Live Price + Market Status */}
+              <div
+                role="group"
+                aria-label={isVi ? "Cặp tiền và phiên giao dịch" : "Instrument and market status"}
+                className="flex items-center gap-1.5 min-w-0 shrink-0"
               >
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="gap-1.5 h-11 pointer-fine:h-7 font-mono touch-manipulation"
-                    title="Đổi cặp giao dịch"
+                {/* Interactive Symbol Quick Selector Popover */}
+                <Popover
+                  open={symbolPopoverOpen}
+                  onOpenChange={(open) => {
+                    setSymbolPopoverOpen(open);
+                    if (!open) setSymbolSearch("");
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] font-mono touch-manipulation shrink-0`}
+                      title={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
+                    >
+                      <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
+                      <span className="font-bold text-xs tracking-tight text-foreground">{symbol}</span>
+                      {liveCandle?.close ? (
+                        <span className="inline-flex items-center h-5 px-1.5 rounded-[4px] font-mono text-[12px] font-semibold leading-none text-bull bg-bull/12 border border-bull/25 tabular-nums">
+                          <RollingNumber
+                            value={liveCandle.close}
+                            format={{
+                              minimumFractionDigits: decimals,
+                              maximumFractionDigits: decimals,
+                              useGrouping: false,
+                            }}
+                            duration={120}
+                          />
+                        </span>
+                      ) : null}
+                      <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    className="w-64 sm:w-72 p-2 rounded-xl border border-border/60 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-50"
                   >
-                    <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
-                    <span className="font-bold text-foreground">{symbol}</span>
-                    {liveCandle?.close ? (
-                      <span className="text-[11px] font-sans font-semibold text-bull bg-bull/10 border border-bull/20 px-1.5 py-0.5 rounded tabular-nums">
-                        <RollingNumber
-                          value={liveCandle.close}
-                          format={{
-                            minimumFractionDigits: decimals,
-                            maximumFractionDigits: decimals,
-                            useGrouping: false,
-                          }}
-                          duration={280}
-                        />
-                      </span>
-                    ) : null}
-                    <ChevronDownIcon className="size-3 text-muted-foreground" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-64 sm:w-72 p-2 rounded-xl glass-elevated z-50">
-                  {/* Search Input Bar */}
-                  <div className="relative flex items-center mb-2 px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/30 transition-all">
-                    <SearchIcon className="size-3.5 text-muted-foreground shrink-0 mr-1.5" />
-                    <input
-                      type="text"
-                      value={symbolSearch}
-                      onChange={(e) => setSymbolSearch(e.target.value)}
-                      placeholder={isVi ? "Tìm cặp (XAU, EUR, BTC...)" : "Search pair (XAU, EUR, BTC...)"}
-                      className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                      autoFocus
-                    />
-                    {symbolSearch && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setSymbolSearch("")}
-                        className="size-auto text-muted-foreground hover:not-disabled:text-foreground text-[10px] px-1 py-0.5 rounded"
-                        title={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                      >
-                        ✕
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between pb-1 px-1 border-b border-border/50 mb-1 text-[10.5px] font-semibold text-muted-foreground">
-                    <span>{isVi ? `Danh sách cặp (${filteredSymbols.length})` : `Pairs (${filteredSymbols.length})`}</span>
-                    <span className="text-[9px] font-mono">{isVi ? "Cuộn để xem thêm" : "Scroll for more"}</span>
-                  </div>
-
-                  {/* Scrollable Symbol List */}
-                  <div className="flex flex-col gap-0.5 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
-                    {filteredSymbols.length > 0 ? (
-                      filteredSymbols.map((item) => (
+                    {/* Search Input Bar */}
+                    <div className="relative flex items-center mb-2 px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/30 transition-all">
+                      <SearchIcon className="size-3.5 text-muted-foreground shrink-0 mr-1.5" />
+                      <input
+                        type="text"
+                        value={symbolSearch}
+                        onChange={(e) => setSymbolSearch(e.target.value)}
+                        placeholder={isVi ? "Tìm cặp (XAU, EUR, BTC...)" : "Search pair (XAU, EUR, BTC...)"}
+                        className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                        autoFocus
+                      />
+                      {symbolSearch && (
                         <Button
-                          key={item.symbol}
                           variant="ghost"
-                          size="sm"
-                          onClick={() => handleSymbolChange(item.symbol)}
-                          className={cn(
-                            "w-full h-auto justify-between px-2.5 py-1.5 rounded-lg text-xs text-left font-normal",
-                            item.symbol === symbol
-                              ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                              : "text-foreground hover:not-disabled:bg-muted/60"
-                          )}
+                          size="icon-sm"
+                          onClick={() => setSymbolSearch("")}
+                          className="size-auto text-muted-foreground hover:not-disabled:text-foreground text-[10px] px-1 py-0.5 rounded"
+                          title={isVi ? "Xóa tìm kiếm" : "Clear search"}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono font-semibold">{item.symbol}</span>
-                            <span className="text-[10px] text-muted-foreground truncate">{item.name}</span>
-                          </div>
-                          <span className="text-[9px] font-mono text-muted-foreground/80 shrink-0 bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
-                            {item.cat}
-                          </span>
+                          ✕
                         </Button>
-                      ))
-                    ) : (
-                      <div className="py-6 text-center text-xs text-muted-foreground">
-                        {isVi ? `Không tìm thấy cặp "${symbolSearch}"` : `No pairs found for "${symbolSearch}"`}
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
 
-                  {/* Quick Shortcut to Command Palette */}
-                  <Button
-                    variant="link"
-                    size="sm"
-                    onClick={() => {
-                      setSymbolPopoverOpen(false);
-                      setSymbolSearch("");
-                      window.dispatchEvent(
-                        new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
-                      );
-                    }}
-                    className="w-full h-auto mt-2 pt-1.5 border-t border-border/60 rounded-none gap-1.5 text-[11px] text-primary"
-                  >
-                    <SearchIcon className="size-3" />
-                    <span>{isVi ? "Mở Command Palette (⌘K)" : "Open Command Palette (⌘K)"}</span>
-                  </Button>
-                </PopoverContent>
-              </Popover>
+                    <div className="flex items-center justify-between pb-1 px-1 border-b border-border/50 mb-1 text-[11px] font-semibold text-muted-foreground">
+                      <span>{isVi ? `Danh sách cặp (${filteredSymbols.length})` : `Pairs (${filteredSymbols.length})`}</span>
+                      <span className="text-[10px] font-mono">{isVi ? "Cuộn để xem thêm" : "Scroll for more"}</span>
+                    </div>
 
-              {/* Interactive Symbol Market Status Badge & Schedule Popover */}
-              <ChartMarketStatusBadge
-                symbol={symbol}
-                indicators={indicators}
-                onIndicatorsChange={handleIndicatorsChange}
-              />
+                    {/* Scrollable Symbol List */}
+                    <div className="flex flex-col gap-0.5 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
+                      {filteredSymbols.length > 0 ? (
+                        filteredSymbols.map((item) => (
+                          <Button
+                            key={item.symbol}
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleSymbolChange(item.symbol)}
+                            className={cn(
+                              "w-full h-auto justify-between px-2.5 py-1.5 rounded-lg text-xs text-left font-normal",
+                              item.symbol === symbol
+                                ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                                : "text-foreground hover:not-disabled:bg-muted/60"
+                            )}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono font-semibold">{item.symbol}</span>
+                              <span className="text-[10px] text-muted-foreground truncate">{item.name}</span>
+                            </div>
+                            <span className="text-[10px] font-mono text-muted-foreground/80 shrink-0 bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
+                              {item.cat}
+                            </span>
+                          </Button>
+                        ))
+                      ) : (
+                        <div className="py-6 text-center text-xs text-muted-foreground">
+                          {isVi ? `Không tìm thấy cặp "${symbolSearch}"` : `No pairs found for "${symbolSearch}"`}
+                        </div>
+                      )}
+                    </div>
 
-            </div>
+                    {/* Quick Shortcut to Command Palette */}
+                    <Button
+                      variant="link"
+                      size="sm"
+                      onClick={() => {
+                        setSymbolPopoverOpen(false);
+                        setSymbolSearch("");
+                        window.dispatchEvent(
+                          new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
+                        );
+                      }}
+                      className="w-full h-auto mt-2 pt-1.5 border-t border-border/60 rounded-none gap-1.5 text-[11px] text-primary"
+                    >
+                      <SearchIcon className="size-3" />
+                      <span>{isVi ? "Mở Command Palette (⌘K)" : "Open Command Palette (⌘K)"}</span>
+                    </Button>
+                  </PopoverContent>
+                </Popover>
 
-            {/* From sm up, timeframes sit in the header. Below sm they are the row under it. */}
-            <div className="flex items-center gap-1 shrink-0">
-              <div className="hidden min-w-0 max-w-[46vw] items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden">
-                <TimeframeBar
-                  timeframe={timeframe}
-                  onTimeframeChange={handleTimeframeChange}
-                />
-                <ChartTemplateButton
+                {/* Interactive Symbol Market Status Badge & Schedule Popover */}
+                <ChartMarketStatusBadge
+                  symbol={symbol}
                   indicators={indicators}
                   onIndicatorsChange={handleIndicatorsChange}
-                  onOpenAdvancedSettings={() => {
-                    setChartSettingsTab("indicators");
-                    setChartSettingsOpen(true);
-                  }}
                 />
-                {isMarketClosed ? (
-                  <div
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0"
-                    title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
-                  >
-                    <MoonIcon className="size-3 text-rose-400 shrink-0" />
-                    <span>{isVi ? "Đóng cửa" : "Closed"}</span>
-                  </div>
-                ) : (
-                  <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
-                )}
               </div>
 
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="sm:hidden size-11 touch-manipulation"
-                    aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
-                    title={isVi ? "Mẫu, đếm nến, tua nến" : "Template, countdown, replay"}
-                  >
-                    <EllipsisIcon className="size-4" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-64 p-2 flex flex-col gap-2">
+              {/* Right Group: Timeframes + Template + Countdown + Actions */}
+              <div className="flex flex-1 items-center gap-1.5 min-w-0 justify-end">
+                <div
+                  role="group"
+                  aria-label={isVi ? "Khung thời gian" : "Timeframes"}
+                  className="hidden @[960px]/toolbar:inline-flex items-center min-w-0 overflow-x-auto scrollbar-none"
+                >
+                  <TimeframeBar
+                    timeframe={timeframe}
+                    onTimeframeChange={handleTimeframeChange}
+                  />
+                </div>
+
+                <span
+                  role="separator"
+                  aria-orientation="vertical"
+                  className="hidden @[960px]/toolbar:block h-4 w-px bg-border/50 dark:bg-white/[0.08] shrink-0"
+                />
+
+                <div
+                  role="group"
+                  aria-label={isVi ? "Mẫu và đồng hồ nến" : "Template and candle timer"}
+                  className="hidden @[520px]/toolbar:flex items-center gap-1.5 shrink-0"
+                >
                   <ChartTemplateButton
                     indicators={indicators}
                     onIndicatorsChange={handleIndicatorsChange}
@@ -1002,185 +1015,177 @@ export function TerminalCanvas({
                       setChartSettingsTab("indicators");
                       setChartSettingsOpen(true);
                     }}
-                    className="h-11 w-full justify-start"
                   />
                   {isMarketClosed ? (
-                    <div className="flex h-11 items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 font-mono text-xs font-semibold text-rose-400">
-                      <MoonIcon className="size-3 shrink-0" />
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0`}
+                      title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                    >
+                      <MoonIcon className="size-3 text-rose-400 shrink-0" />
                       <span>{isVi ? "Đóng cửa" : "Closed"}</span>
                     </div>
                   ) : (
-                    <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
+                    <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
                   )}
+                </div>
+
+                <span
+                  role="separator"
+                  aria-orientation="vertical"
+                  className="hidden @[520px]/toolbar:block h-4 w-px bg-border/50 dark:bg-white/[0.08] shrink-0"
+                />
+
+                <div
+                  role="group"
+                  aria-label={isVi ? "Tác vụ biểu đồ" : "Chart actions"}
+                  className="flex items-center gap-1 shrink-0"
+                >
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon-xs"
+                        className={`@[520px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`}
+                        aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
+                        title={isVi ? "Mẫu, đếm nến, tua nến" : "Template, countdown, replay"}
+                      >
+                        <EllipsisIcon className="size-3.5" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-64 p-2 flex flex-col gap-2">
+                      <ChartTemplateButton
+                        indicators={indicators}
+                        onIndicatorsChange={handleIndicatorsChange}
+                        onOpenAdvancedSettings={() => {
+                          setChartSettingsTab("indicators");
+                          setChartSettingsOpen(true);
+                        }}
+                        className="h-10 w-full justify-start"
+                      />
+                      {isMarketClosed ? (
+                        <div className="flex h-10 items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 font-mono text-xs font-semibold text-rose-400">
+                          <MoonIcon className="size-3 shrink-0" />
+                          <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                        </div>
+                      ) : (
+                        <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
+                      )}
+                      <Button
+                        variant="outline"
+                        size="md"
+                        fullWidth
+                        onClick={() => {
+                          if (barReplay.isReplayActive) barReplay.stopReplay();
+                          else barReplay.startReplay();
+                        }}
+                        className={cn(
+                          "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
+                          barReplay.isReplayActive &&
+                            "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
+                        )}
+                      >
+                        <HistoryIcon className="size-3.5" />
+                        <span>{isVi ? "Tua nến" : "Bar replay"}</span>
+                      </Button>
+                    </PopoverContent>
+                  </Popover>
+
                   <Button
                     variant="outline"
-                    size="lg"
-                    fullWidth
+                    size="icon-xs"
+                    onClick={() => {
+                      setChartSettingsTab("feed");
+                      setChartSettingsOpen(true);
+                    }}
+                    className={`relative size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`}
+                    title={
+                      isVi
+                        ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
+                        : `Chart Settings (Feed: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
+                    }
+                    aria-label={isVi ? "Cài đặt biểu đồ" : "Chart Settings"}
+                  >
+                    <SlidersHorizontalIcon className="size-3.5 text-primary shrink-0" />
+                    <span
+                      className={cn(
+                        "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-background shrink-0",
+                        isLiveConnected ? "bg-emerald-400" : "bg-muted-foreground/50"
+                      )}
+                      title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
+                    />
+                  </Button>
+
+                  {/* Vela Bar Replay Button */}
+                  <Button
+                    variant="outline"
+                    size="icon-xs"
                     onClick={() => {
                       if (barReplay.isReplayActive) barReplay.stopReplay();
                       else barReplay.startReplay();
                     }}
+                    aria-pressed={barReplay.isReplayActive}
                     className={cn(
-                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
+                      `relative hidden @[520px]/toolbar:inline-flex size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`,
                       barReplay.isReplayActive &&
                         "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
                     )}
+                    title="Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias (Backtest SMC & Tape Reading)"
+                    aria-label="Bar Replay Mode"
                   >
                     <HistoryIcon className="size-3.5" />
-                    <span>{isVi ? "Tua nến" : "Bar replay"}</span>
                   </Button>
-                </PopoverContent>
-              </Popover>
 
-              <Button
-                variant="outline"
-                size="icon-xs"
-                onClick={() => {
-                  setChartSettingsTab("feed");
-                  setChartSettingsOpen(true);
-                }}
-                className="relative size-11 pointer-fine:size-7 touch-manipulation"
-                title={
-                  isVi
-                    ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
-                    : `Chart Settings (Feed: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
-                }
-                aria-label={isVi ? "Cài đặt biểu đồ" : "Chart Settings"}
-              >
-                <SlidersHorizontalIcon className="size-3.5 text-primary shrink-0" />
-                <span
-                  className={cn(
-                    "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-background shrink-0",
-                    isLiveConnected ? "bg-emerald-400" : "bg-muted-foreground/50"
-                  )}
-                  title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
-                />
-              </Button>
-
-              {/* Vela Bar Replay Button */}
-              <Button
-                variant="outline"
-                size="icon-xs"
-                onClick={() => {
-                  if (barReplay.isReplayActive) barReplay.stopReplay();
-                  else barReplay.startReplay();
-                }}
-                className={cn(
-                  "relative hidden sm:inline-flex size-11 pointer-fine:size-7 touch-manipulation",
-                  barReplay.isReplayActive &&
-                    "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
-                )}
-                title="Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias (Backtest SMC & Tape Reading)"
-                aria-label="Bar Replay Mode"
-              >
-                <HistoryIcon className="size-3.5" />
-              </Button>
-
-
-              {/* Maximize / Restore Chart Button with Spring Motion */}
-              <Button
-                variant="outline"
-                size="icon-xs"
-                onClick={toggleMaximizeChart}
-                className={cn(
-                  "size-11 pointer-fine:size-7 touch-manipulation",
-                  isChartMaximized
-                    ? "border-primary/40 text-primary bg-primary/10 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "text-muted-foreground"
-                )}
-                title={isChartMaximized ? (isVi ? "Phục hồi bảng dưới (Ctrl+M)" : "Restore dock (Ctrl+M)") : (isVi ? "Tối đa hóa biểu đồ (Ctrl+M)" : "Maximize chart (Ctrl+M)")}
-                aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
-              >
-                <motion.div
-                  key={isChartMaximized ? "maximized" : "restored"}
-                  initial={{ scale: 0.75, rotate: isChartMaximized ? -30 : 30, opacity: 0 }}
-                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                  transition={SPRING_SNAPPY}
-                >
-                  {isChartMaximized ? (
-                    <Minimize2Icon className="size-3.5" />
-                  ) : (
-                    <Maximize2Icon className="size-3.5" />
-                  )}
-                </motion.div>
-              </Button>
-            </div>
-          </div>
-            <div className="flex items-center gap-1.5 px-2 pb-1.5 sm:hidden">
-              <div className="flex flex-1 min-w-0 items-center gap-1 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {TIMEFRAMES.map((tf) => {
-                  const active = tf.id.toLowerCase() === timeframe.toLowerCase();
-                  return (
-                    <Button
-                      key={tf.id}
-                      variant={active ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => handleTimeframeChange(tf.id)}
-                      aria-pressed={active}
-                      className={cn(
-                        "h-10 min-w-10 shrink-0 snap-start px-2.5 font-mono text-xs font-bold uppercase touch-manipulation",
-                        !active && "border-border/50 bg-muted/30 text-foreground"
-                      )}
-                    >
-                      {tf.label}
-                    </Button>
-                  );
-                })}
-                {!TIMEFRAMES.some((tf) => tf.id.toLowerCase() === timeframe.toLowerCase()) && (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    aria-pressed={true}
-                    className="h-10 min-w-10 shrink-0 snap-start px-2.5 font-mono text-xs font-bold uppercase touch-manipulation"
-                  >
-                    {timeframe.toUpperCase()}
-                  </Button>
-                )}
-              </div>
-
-              <Popover>
-                <PopoverTrigger asChild>
+                  {/* Maximize / Restore Chart Button with Spring Motion */}
                   <Button
                     variant="outline"
-                    size="icon"
-                    aria-label={isVi ? "Tất cả khung thời gian" : "All timeframes"}
-                    className="size-10 text-muted-foreground touch-manipulation"
+                    size="icon-xs"
+                    onClick={toggleMaximizeChart}
+                    aria-pressed={isChartMaximized}
+                    className={cn(
+                      `size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`,
+                      isChartMaximized
+                        ? "border-primary/40 text-primary bg-primary/10 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                        : "text-muted-foreground"
+                    )}
+                    title={isChartMaximized ? (isVi ? "Phục hồi bảng dưới (Ctrl+M)" : "Restore dock (Ctrl+M)") : (isVi ? "Tối đa hóa biểu đồ (Ctrl+M)" : "Maximize chart (Ctrl+M)")}
+                    aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
                   >
-                    <ChevronDownIcon className="size-4" />
+                    <motion.div
+                      key={isChartMaximized ? "maximized" : "restored"}
+                      initial={{ scale: 0.75, rotate: isChartMaximized ? -30 : 30, opacity: 0 }}
+                      animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      {isChartMaximized ? (
+                        <Minimize2Icon className="size-3.5" />
+                      ) : (
+                        <Maximize2Icon className="size-3.5" />
+                      )}
+                    </motion.div>
                   </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-[min(18rem,calc(100vw-1rem))] p-2.5">
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {ALL_TIMEFRAMES.map((tf) => {
-                      const active = tf.id.toLowerCase() === timeframe.toLowerCase();
-                      return (
-                        <Button
-                          key={tf.id}
-                          variant={active ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => handleTimeframeChange(tf.id)}
-                          aria-pressed={active}
-                          className="h-10 font-mono text-xs font-bold touch-manipulation"
-                        >
-                          {tf.label}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
+                </div>
+              </div>
+            </div>
 
-              <div className="shrink-0">
+            {/* Compact Secondary Row for narrow containers / mobile / tablet split */}
+            <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border/30 dark:border-white/[0.05]">
+              <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
+                <TimeframeBar
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                />
+              </div>
+              <div className="@[520px]/toolbar:hidden shrink-0">
                 {isMarketClosed ? (
                   <div
-                    className="inline-flex h-10 items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2 font-mono text-xs font-semibold text-rose-400"
+                    className={`inline-flex h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2 font-mono text-xs font-semibold text-rose-400`}
                     title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
                   >
                     <MoonIcon className="size-3 shrink-0" />
                     <span>{isVi ? "Đóng" : "Closed"}</span>
                   </div>
                 ) : (
-                  <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
+                  <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
                 )}
               </div>
             </div>
@@ -1203,7 +1208,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/95 shadow-[var(--glass-shadow)] text-xs font-mono select-none"
+                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none"
                     >
                       <span
                         className={cn(
@@ -1275,7 +1280,7 @@ export function TerminalCanvas({
                   return (
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
-                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 bg-background/95 shadow-[var(--glass-shadow)] text-xs font-mono select-none">
+                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30 inline-flex items-baseline gap-1">
                           <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
                           <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
@@ -1348,7 +1353,7 @@ export function TerminalCanvas({
                               >
                                 <span
                                   className={cn(
-                                    "px-1 py-0.2 rounded text-[9.5px] font-bold uppercase",
+                                    "px-1 py-0.2 rounded text-[10px] font-bold uppercase",
                                     isBuy
                                       ? "bg-bull/20 text-bull border border-bull/30"
                                       : "bg-bear/20 text-bear border border-bear/30"
@@ -1361,7 +1366,7 @@ export function TerminalCanvas({
                                 </span>
                                 <span
                                   className={cn(
-                                    "font-semibold text-[10.5px] tabular-nums ml-auto inline-flex items-baseline",
+                                    "font-semibold text-[11px] tabular-nums ml-auto inline-flex items-baseline",
                                     isPosProfit ? "text-bull" : "text-bear"
                                   )}
                                 >
@@ -1471,7 +1476,7 @@ export function TerminalCanvas({
         >
           <div className="flex flex-col h-full w-full min-h-0">
           {/* Unified Pro Dock Header (32px desktop / 44px touch) */}
-          <div className="flex items-center justify-between px-2.5 sm:px-3 border-b border-border/50 shrink-0 h-11 pointer-fine:h-8 bg-card/30 text-xs gap-2 select-none">
+          <div className={`flex items-center justify-between px-2.5 sm:px-3 border-b border-border/50 dark:border-white/[0.07] shrink-0 h-11 pointer-fine:h-8 ${PHONE_CHROME_H} bg-card/30 dark:bg-black/75 backdrop-blur-md text-xs gap-2 select-none`}>
             {/* Left: Segmented Tab Switcher & Inline Telemetry */}
             <div className="flex items-center gap-2 min-w-0 overflow-x-auto scrollbar-none">
               <div className="inline-flex items-center gap-0.5 rounded-[7px] border border-border/50 bg-muted/20 p-0.5 shrink-0">
@@ -1484,7 +1489,7 @@ export function TerminalCanvas({
                     if (isChartMaximized) toggleMaximizeChart();
                   }}
                   className={cn(
-                    "relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation",
+                    `relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation`,
                     activeBottomTab === "positions"
                       ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
                       : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
@@ -1502,7 +1507,7 @@ export function TerminalCanvas({
                   <LayersIcon className="size-3.5 shrink-0" />
                   <span className="hidden sm:inline">{isVi ? "Vị Thế Đang Mở" : "Open Positions"}</span>
                   <span className="sm:hidden">{isVi ? "Vị Thế" : "Positions"}</span>
-                  <span className="font-mono text-[10.5px] tabular-nums opacity-85">({positions.length})</span>
+                  <span className="font-mono text-[11px] tabular-nums opacity-85">({positions.length})</span>
                 </Button>
 
                 {/* Tab: History Trades */}
@@ -1514,7 +1519,7 @@ export function TerminalCanvas({
                     if (isChartMaximized) toggleMaximizeChart();
                   }}
                   className={cn(
-                    "relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation",
+                    `relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation`,
                     activeBottomTab === "history"
                       ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
                       : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
@@ -1532,7 +1537,36 @@ export function TerminalCanvas({
                   <HistoryIcon className="size-3.5 shrink-0" />
                   <span className="hidden sm:inline">{isVi ? "Lịch Sử Vị Thế" : "Trade History"}</span>
                   <span className="sm:hidden">{isVi ? "Lịch Sử" : "History"}</span>
-                  <span className="font-mono text-[10.5px] tabular-nums opacity-85">({history.length})</span>
+                  <span className="font-mono text-[11px] tabular-nums opacity-85">({history.length})</span>
+                </Button>
+
+                {/* Tab: Economic News */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setActiveBottomTab("news");
+                    if (isChartMaximized) toggleMaximizeChart();
+                  }}
+                  className={cn(
+                    `relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation`,
+                    activeBottomTab === "news"
+                      ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
+                      : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
+                  )}
+                >
+                  {activeBottomTab === "news" && (
+                    <motion.span
+                      layoutId="terminal-dock-tab-highlight"
+                      initial={false}
+                      transition={ARC_SPRING.morph}
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-[5px] border border-primary/35 bg-primary/12 shadow-xs"
+                    />
+                  )}
+                  <NewspaperIcon className="size-3.5 shrink-0" />
+                  <span>{isVi ? "Tin Tức" : "News"}</span>
+                  <span className="font-mono text-[11px] tabular-nums opacity-85">({filteredNewsEvents.length})</span>
                 </Button>
               </div>
 
@@ -1540,7 +1574,31 @@ export function TerminalCanvas({
               <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
 
               {/* Live Inline Metrics according to active tab */}
-              {activeBottomTab === "positions" ? (
+              {activeBottomTab === "news" ? (
+                <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 font-mono">
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        tradeOverlayConfig.newsPriorityFilter === "high"
+                          ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.8)]"
+                          : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                            ? "bg-amber-400"
+                            : "bg-sky-400"
+                      )}
+                    />
+                    <span className="text-foreground font-semibold">
+                      {tradeOverlayConfig.newsPriorityFilter === "high"
+                        ? (isVi ? "Ưu tiên: Tin đỏ" : "Priority: Red")
+                        : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                          ? (isVi ? "Đỏ + Cam" : "Red + Amber")
+                          : (isVi ? "Tất cả tin" : "All Impact")}
+                    </span>
+                  </span>
+                  <span className="text-border/60">·</span>
+                  <span className="font-mono tabular-nums">{symbol} / USD</span>
+                </div>
+              ) : activeBottomTab === "positions" ? (
                 <>
                   <div
                     className={cn(
@@ -1689,8 +1747,184 @@ export function TerminalCanvas({
               )}
             </div>
 
-            {/* Right: Search & Collapse/Expand */}
+            {/* Right: Quick Overlay/News Filter, Search & Collapse/Expand */}
             <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
+              {/* Quick News & Trade Display Filter Popover */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-[6px] border-border/50 dark:border-white/[0.08] bg-background/60 dark:bg-black/60 font-mono text-[11px] text-foreground hover:not-disabled:bg-muted/40 touch-manipulation"
+                    title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
+                  >
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full shrink-0",
+                        !tradeOverlayConfig.showTimelineNews
+                          ? "bg-muted-foreground/40"
+                          : tradeOverlayConfig.newsPriorityFilter === "high"
+                            ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.8)]"
+                            : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                              ? "bg-amber-400"
+                              : "bg-sky-400"
+                      )}
+                    />
+                    <span className="hidden md:inline">
+                      {isVi ? "News" : "News"}:{" "}
+                      {!tradeOverlayConfig.showTimelineNews
+                        ? (isVi ? "Tắt" : "Off")
+                        : tradeOverlayConfig.newsPriorityFilter === "high"
+                          ? (isVi ? "Đỏ" : "High")
+                          : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                            ? (isVi ? "Đỏ+Cam" : "Med+")
+                            : (isVi ? "Tất cả" : "All")}
+                    </span>
+                    <span className="text-border/60 hidden md:inline">|</span>
+                    <span className="hidden md:inline text-muted-foreground">
+                      {isVi ? "Lệnh" : "Trades"}:{" "}
+                      <span className={cn("font-semibold", tradeOverlayConfig.showHistory || tradeOverlayConfig.showTimelineTrades ? "text-emerald-400" : "text-muted-foreground")}>
+                        {tradeOverlayConfig.showHistory || tradeOverlayConfig.showTimelineTrades ? "ON" : "OFF"}
+                      </span>
+                    </span>
+                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  className="w-72 p-3 rounded-xl border border-border/60 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-50 space-y-3 text-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-border/40 dark:border-white/[0.08] pb-2">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-foreground">
+                      {isVi ? "Hiển thị Lệnh & Tin Tức" : "Trades & News Filter"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChartSettingsTab("overlays");
+                        setChartSettingsOpen(true);
+                      }}
+                      className="text-[10px] font-mono text-primary hover:underline"
+                    >
+                      {isVi ? "Nâng cao →" : "Advanced →"}
+                    </button>
+                  </div>
+
+                  {/* News Priority Selector */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-foreground">
+                        {isVi ? "Tin tức dưới biểu đồ (News)" : "Economic News Rail"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showTimelineNews}
+                        onCheckedChange={(checked) =>
+                          handleTradeOverlayConfigChange({
+                            ...tradeOverlayConfig,
+                            showTimelineNews: checked,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 pt-0.5">
+                      {(
+                        [
+                          {
+                            id: "high",
+                            label: isVi ? "Tin đỏ" : "Red",
+                            dot: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.8)]",
+                            activeCls: "border-rose-500/50 bg-rose-500/15 text-rose-300 font-bold",
+                          },
+                          {
+                            id: "medium_high",
+                            label: isVi ? "Đỏ+Cam" : "Med+",
+                            dot: "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.75)]",
+                            activeCls: "border-amber-500/50 bg-amber-500/15 text-amber-300 font-bold",
+                          },
+                          {
+                            id: "all",
+                            label: isVi ? "Tất cả" : "All",
+                            dot: "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.75)]",
+                            activeCls: "border-sky-500/50 bg-sky-500/15 text-sky-300 font-bold",
+                          },
+                        ] as Array<{ id: NewsPriorityFilter; label: string; dot: string; activeCls: string }>
+                      ).map((opt) => {
+                        const selected = tradeOverlayConfig.newsPriorityFilter === opt.id;
+                        return (
+                          <Button
+                            key={opt.id}
+                            variant="outline"
+                            size="xs"
+                            disabled={!tradeOverlayConfig.showTimelineNews}
+                            onClick={() =>
+                              handleTradeOverlayConfigChange({
+                                ...tradeOverlayConfig,
+                                newsPriorityFilter: opt.id,
+                              })
+                            }
+                            className={cn(
+                              "h-7 gap-1 px-1.5 text-[11px] font-mono",
+                              selected
+                                ? opt.activeCls
+                                : "border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
+                            <span>{opt.label}</span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Trade Toggles */}
+                  <div className="space-y-2 pt-2 border-t border-border/40 dark:border-white/[0.08]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-foreground">
+                        {isVi ? "Vị thế đang mở (MT5)" : "Open Positions"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showPositions}
+                        onCheckedChange={(checked) =>
+                          handleTradeOverlayConfigChange({
+                            ...tradeOverlayConfig,
+                            showPositions: checked,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-foreground">
+                        {isVi ? "Lịch sử lệnh trên nến" : "Chart Trade Segments"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showHistory}
+                        onCheckedChange={(checked) =>
+                          handleTradeOverlayConfigChange({
+                            ...tradeOverlayConfig,
+                            showHistory: checked,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-foreground">
+                        {isVi ? "Lịch sử lệnh dưới Timeline" : "Timeline Trade Pins"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showTimelineTrades}
+                        onCheckedChange={(checked) =>
+                          handleTradeOverlayConfigChange({
+                            ...tradeOverlayConfig,
+                            showTimelineTrades: checked,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               {/* Quick Search */}
               <div className="relative hidden sm:flex items-center">
                 <SearchIcon className="absolute left-2 size-3 text-muted-foreground/75 pointer-events-none" />
@@ -1769,6 +2003,78 @@ export function TerminalCanvas({
                   onSelectSymbol={handleSymbolChange}
                 />
               </Suspense>
+            </div>
+          )}
+
+          {!isChartMaximized && activeBottomTab === "news" && (
+            <div className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3 space-y-1.5">
+              {(() => {
+                const q = dockSearchTerm.trim().toLowerCase();
+                const shown = q
+                  ? filteredNewsEvents.filter(
+                      (ev) =>
+                        ev.title.toLowerCase().includes(q) ||
+                        ev.currency.toLowerCase().includes(q),
+                    )
+                  : filteredNewsEvents;
+                if (shown.length === 0) {
+                  return (
+                    <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-1 text-xs text-muted-foreground font-mono">
+                      <span>
+                        {isVi
+                          ? "Không có sự kiện tin tức khớp bộ lọc hiện tại."
+                          : "No economic news matching current priority filter."}
+                      </span>
+                    </div>
+                  );
+                }
+                return shown.map((ev, idx) => {
+                  const isHigh = ev.impact === "high";
+                  const isMed = ev.impact === "medium";
+                  const accent = isHigh
+                    ? "text-rose-400 border-rose-500/35 bg-rose-500/12"
+                    : isMed
+                      ? "text-amber-400 border-amber-500/35 bg-amber-500/12"
+                      : "text-sky-400 border-sky-500/35 bg-sky-500/12";
+                  const timeStr = new Date(ev.at).toLocaleString(isVi ? "vi-VN" : "en-US", {
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+                  return (
+                    <div
+                      key={`${ev.currency}-${ev.title}-${ev.at}-${idx}`}
+                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-lg border border-border/50 dark:border-white/[0.07] bg-muted/20 dark:bg-white/[0.025] px-3 py-2 text-xs hover:bg-muted/35 dark:hover:bg-white/[0.045] transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase border shrink-0", accent)}>
+                          {ev.currency} · {ev.impact.toUpperCase()}
+                        </span>
+                        <span className="font-medium text-foreground truncate">{ev.title}</span>
+                      </div>
+                      <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
+                        <span className="text-muted-foreground">{timeStr}</span>
+                        {ev.actual && (
+                          <span className="text-emerald-400 font-semibold">
+                            Act: {ev.actual}
+                          </span>
+                        )}
+                        {ev.forecast && (
+                          <span className="text-foreground/85">
+                            Fcst: {ev.forecast}
+                          </span>
+                        )}
+                        {ev.previous && (
+                          <span className="hidden md:inline text-muted-foreground">
+                            Prev: {ev.previous}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           )}
           </div>

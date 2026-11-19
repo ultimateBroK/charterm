@@ -217,6 +217,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         midlineLabel: "50% MT",
         midlineColor: "rgba(110, 231, 183, 0.65)",
         extendRight: false,
+        glassStyle: true,
         kind: "ob",
         direction: "bull",
       });
@@ -240,6 +241,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         midlineLabel: "50% MT",
         midlineColor: "rgba(253, 164, 175, 0.65)",
         extendRight: false,
+        glassStyle: true,
         kind: "ob",
         direction: "bear",
       });
@@ -264,6 +266,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         midlineLabel: "50% MT",
         midlineColor: "rgba(125, 211, 252, 0.65)",
         extendRight: false,
+        glassStyle: true,
         kind: "breaker",
         direction: "bull",
       });
@@ -288,6 +291,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         midlineLabel: "50% MT",
         midlineColor: "rgba(252, 211, 77, 0.65)",
         extendRight: false,
+        glassStyle: true,
         kind: "breaker",
         direction: "bear",
       });
@@ -327,6 +331,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         label: `${kz.name} (${kz.range})`,
         labelColor: txtCol,
         labelAlign: "top-center",
+        glassStyle: true,
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,
@@ -712,6 +717,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         for (const spec of PIVOT_LEVELS_SPEC) {
           const val = spec.getter(h.levels);
           if (typeof val === "number" && !isNaN(val)) {
+            const tierOpacity =
+              spec.key === "P" || spec.key === "R1" || spec.key === "S1"
+                ? 0.82
+                : spec.key === "R2" || spec.key === "S2"
+                  ? 0.58
+                  : spec.key === "R3" || spec.key === "S3"
+                    ? 0.42
+                    : 0.26;
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -720,11 +733,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               y2: val,
               color: spec.color,
               lineWidth: 1,
-              lineStyle: "solid",
-              label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
+              lineStyle: isCurrent ? "solid" : "dotted",
+              opacity: isCurrent ? tierOpacity : 0.22,
+              fadeStart: isCurrent,
+              label: isCurrent ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
               labelPosition: "right",
               labelColor: spec.color,
               labelBgColor: "rgba(19, 23, 34, 0.88)",
+              glassBorderColor: isCurrent ? "rgba(255, 255, 255, 0.12)" : undefined,
               kind: "custom",
             });
           }
@@ -745,6 +761,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       for (const spec of PIVOT_LEVELS_SPEC) {
         const val = spec.getter(pivot);
         if (typeof val === "number" && !isNaN(val)) {
+          const tierOpacity =
+            spec.key === "P" || spec.key === "R1" || spec.key === "S1"
+              ? 0.82
+              : spec.key === "R2" || spec.key === "S2"
+                ? 0.58
+                : spec.key === "R3" || spec.key === "S3"
+                  ? 0.42
+                  : 0.26;
           segments.push({
             id: `pp-${periodKey}-${spec.key}`,
             t1,
@@ -754,10 +778,13 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             color: spec.color,
             lineWidth: 1,
             lineStyle: "solid",
+            opacity: tierOpacity,
+            fadeStart: true,
             label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
             labelPosition: "right",
             labelColor: spec.color,
             labelBgColor: "rgba(19, 23, 34, 0.88)",
+            glassBorderColor: "rgba(255, 255, 255, 0.12)",
             kind: "custom",
           });
         }
@@ -796,11 +823,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           color: item.color,
           lineWidth: 1,
           lineStyle: "dashed",
+          opacity: 0.78,
+          fadeStart: true,
           extend: "right",
           label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
           labelPosition: "right",
           labelColor: item.color,
           labelBgColor: "rgba(19, 23, 34, 0.88)",
+          glassBorderColor: "rgba(255, 255, 255, 0.12)",
           kind: "ray",
         });
       }
