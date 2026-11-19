@@ -35,6 +35,7 @@ import { CandleAnimator } from "./aurora/candle-animator";
 import { beginLabelFrame, flushLabels, reserveLabelRect } from "./aurora/label-layer";
 import { RollingTextController } from "./aurora/rolling-dom";
 import {
+  colorToRgba,
   renderBands,
   renderBoxes,
   renderFallbackCandles,
@@ -631,8 +632,11 @@ export function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
-        // Protect top-left DOM HUD (engine pill / OHLC strip) from canvas label collisions
+        // Protect top-left DOM HUD (engine pill / OHLC strip) and bottom timeline rail from canvas label collisions
         reserveLabelRect({ x: 4, y: 4, w: 220, h: 42 });
+        if (marks && marks.length > 0) {
+          reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 24), w: plotWidth, h: 24 });
+        }
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)
         renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay");
@@ -1238,7 +1242,7 @@ export function AuroraChart({
       firstBarTime < prevFirstBarTimeRef.current &&
       prevLastTime !== null &&
       currentLastTime !== null &&
-      Math.abs(currentLastTime - prevLastTime) < 300;
+      Math.abs(currentLastTime - prevLastTime) <= Math.max(300, (currentBarStep ?? 60) * 2);
 
     // Detect sliding-window refresh (e.g. series poll dropped oldest N bars while retaining overlap)
     let slidingShiftIdx = -1;
@@ -2117,29 +2121,31 @@ export function AuroraChart({
               top: Math.max(82, hoveredMarkInfo.y - 12),
             }}
           >
-            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl px-3 py-2.5 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
+            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl px-3 py-2.5 text-xs shadow-lg dark:shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
               {newsItems.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                     <span>Tin tức ({newsItems.length})</span>
-                    <span className="text-rose-400">News</span>
+                    <span className="text-rose-600 dark:text-rose-400">News</span>
                   </div>
                   {newsItems.slice(0, 3).map((m) => {
                     const imp = String(m.data?.impact ?? "").toUpperCase();
+                    const accent = m.glyph?.color || (isDark ? "#ff4660" : "#dc2626");
                     return (
                       <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1.5 border border-border/40 dark:border-white/[0.06]">
                         <div className="flex items-center gap-1.5">
                           <span
                             className="inline-block size-2 rounded-full shrink-0"
-                            style={{ background: m.glyph?.color || "#ef4444", boxShadow: `0 0 8px ${m.glyph?.color || "#ef4444"}` }}
+                            style={{ background: accent, boxShadow: `0 0 8px ${accent}` }}
                           />
                           <span className="font-semibold text-[11px] text-foreground truncate flex-1">{m.title}</span>
                           {imp && (
                             <span
-                              className="px-1 py-0.2 rounded text-[10px] font-mono font-bold uppercase shrink-0"
+                              className="px-1 py-0.2 rounded text-[10px] font-mono font-bold uppercase shrink-0 border"
                               style={{
-                                color: m.glyph?.color || "#ef4444",
-                                backgroundColor: "rgba(255,255,255,0.06)",
+                                color: accent,
+                                borderColor: colorToRgba(accent, 0.35),
+                                backgroundColor: colorToRgba(accent, 0.12),
                               }}
                             >
                               {imp}
@@ -2162,7 +2168,7 @@ export function AuroraChart({
                 <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border/50 dark:border-white/[0.08]")}>
                   <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                     <span>Lịch sử lệnh ({tradeItems.length})</span>
-                    <span className="text-emerald-400">MT5</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">MT5</span>
                   </div>
                   {tradeItems.slice(0, 3).map((m) => {
                     const pnlStr = m.data?.profit ? String(m.data.profit) : "";
@@ -2172,12 +2178,12 @@ export function AuroraChart({
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className="inline-block size-1.5 rounded-full shrink-0"
-                            style={{ background: m.glyph?.color || "#10b981" }}
+                            style={{ background: m.glyph?.color || (isDark ? "#00d67d" : "#16a34a") }}
                           />
                           <span className="truncate text-foreground">{m.title}</span>
                         </div>
                         {pnlStr && (
-                          <span className={cn("font-bold tabular-nums shrink-0", isLoss ? "text-rose-400" : "text-emerald-400")}>
+                          <span className={cn("font-bold tabular-nums shrink-0", isLoss ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
                             {pnlStr}
                           </span>
                         )}
@@ -2248,7 +2254,7 @@ export function AuroraChart({
             <Dialog.Content
               variant="plain"
               className={cn(
-                "dark:bg-black dark:border-white/[0.10] shadow-[0_24px_80px_rgba(0,0,0,0.95)]",
+                "dark:bg-black dark:border-white/[0.10] shadow-2xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]",
                 hasBothColumns ? "sm:max-w-3xl" : "sm:max-w-lg",
               )}
             >
@@ -2293,7 +2299,7 @@ export function AuroraChart({
                           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                             Tin Tức ({newsList.length})
                           </span>
-                          <span className="text-[10px] font-mono text-rose-400/90">Calendar</span>
+                          <span className="text-[10px] font-mono text-rose-600 dark:text-rose-400/90">Calendar</span>
                         </div>
                       )}
                       <div className="space-y-2">
@@ -2347,7 +2353,7 @@ export function AuroraChart({
                                   <span
                                     className={cn(
                                       "font-bold tabular-nums mt-0.5",
-                                      actual !== "-" ? "text-emerald-400" : "text-muted-foreground",
+                                      actual !== "-" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
                                     )}
                                   >
                                     {actual}
@@ -2377,7 +2383,7 @@ export function AuroraChart({
                           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                             Lịch Sử Lệnh ({tradeList.length})
                           </span>
-                          <span className="text-[10px] font-mono text-emerald-400/90">MT5 Execution</span>
+                          <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400/90">MT5 Execution</span>
                         </div>
                       )}
                       <div className="space-y-2">
@@ -2408,8 +2414,8 @@ export function AuroraChart({
                                     className={cn(
                                       "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border shrink-0",
                                       isBuy
-                                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/35"
-                                        : "bg-rose-500/15 text-rose-400 border-rose-500/35",
+                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35"
+                                        : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/35",
                                     )}
                                   >
                                     {side} {vol}
@@ -2421,8 +2427,8 @@ export function AuroraChart({
                                     className={cn(
                                       "px-2 py-0.5 rounded-md font-mono text-xs font-bold tabular-nums border shrink-0",
                                       isLoss
-                                        ? "bg-rose-500/15 text-rose-400 border-rose-500/35"
-                                        : "bg-emerald-500/15 text-emerald-400 border-emerald-500/35",
+                                        ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/35"
+                                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35",
                                     )}
                                   >
                                     {profit}
@@ -2442,7 +2448,7 @@ export function AuroraChart({
                                     <span
                                       className={cn(
                                         "text-[10px] font-bold tabular-nums",
-                                        ptsDiff != null && ptsDiff >= 0 ? "text-emerald-400" : "text-rose-400",
+                                        ptsDiff != null && ptsDiff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
                                       )}
                                     >
                                       {ptsDiff != null

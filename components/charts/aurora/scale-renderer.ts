@@ -1,4 +1,5 @@
 import {
+  getEstimatedBarStep,
   getNiceTickStep,
   logicalToScreenX,
   logicalToTime,
@@ -48,7 +49,11 @@ export function formatScaledPrice(
   return price.toFixed(decimals);
 }
 
-export function formatTime(timestampSec: number, spanSeconds: number): string {
+export function formatTime(
+  timestampSec: number,
+  spanSeconds: number,
+  barStepSec?: number,
+): string {
   if (!Number.isFinite(timestampSec) || timestampSec <= 0) return "";
   const sec = toUnixSeconds(timestampSec);
   const d = new Date(sec * 1000);
@@ -63,15 +68,11 @@ export function formatTime(timestampSec: number, spanSeconds: number): string {
   if (spanSeconds < 300 && ss !== "00") {
     return `${hh}:${mi}:${ss}`;
   }
-  if (spanSeconds < 86400 * 2) {
-    // Within 2 days: show HH:mm
-    return `${hh}:${mi}`;
+  const isDailyOrHigher = (barStepSec != null && barStepSec >= 86400) || spanSeconds >= 86400 * 90;
+  if (isDailyOrHigher) {
+    return `${yyyy}-${mm}-${dd}`;
   }
-  if (spanSeconds < 86400 * 90) {
-    // Within 3 months: show MM-DD HH:mm
-    return `${mm}-${dd} ${hh}:${mi}`;
-  }
-  return `${yyyy}-${mm}-${dd}`;
+  return `${dd}/${mm} ${hh}:${mi}`;
 }
 
 export interface PriceTick {
@@ -107,12 +108,64 @@ export function generatePriceTicks(
   return ticks;
 }
 
+export type TimeTickWeight = "year" | "month" | "day" | "hour" | "minute";
+
 export interface TimeTick {
   logical: number;
   time: number;
   text: string;
+  weight?: TimeTickWeight;
+  isDayBoundary?: boolean;
 }
 
+const NICE_TIME_STEPS_SEC = [
+  60,           // 1m
+  300,          // 5m
+  600,          // 10m
+  900,          // 15m
+  1800,         // 30m
+  3600,         // 1h
+  7200,         // 2h
+  10800,        // 3h
+  14400,        // 4h
+  21600,        // 6h
+  28800,        // 8h
+  43200,        // 12h
+  86400,        // 1d
+  2 * 86400,    // 2d
+  3 * 86400,    // 3d
+  5 * 86400,    // 5d
+  7 * 86400,    // 1w
+  14 * 86400,   // 2w
+  30 * 86400,   // 1M
+  90 * 86400,   // 3M
+  180 * 86400,  // 6M
+  365 * 86400,  // 1Y
+] as const;
+
+const WEIGHT_PRIORITY: Record<TimeTickWeight, number> = {
+  year: 50,
+  month: 40,
+  day: 30,
+  hour: 20,
+  minute: 15,
+};
+
+function pickNiceTimeStep(desiredStepSec: number, minStepSec: number): number {
+  const target = Math.max(desiredStepSec, minStepSec);
+  for (const s of NICE_TIME_STEPS_SEC) {
+    if (s >= target) return s;
+  }
+  return NICE_TIME_STEPS_SEC[NICE_TIME_STEPS_SEC.length - 1]!;
+}
+
+/**
+ * TradingView-style calendar-aligned time tick generator:
+ * - Aligns ticks to clean local clock / day / month / year boundaries
+ * - Prioritizes Year > Month > Day boundaries over intra-day hour/minute ticks
+ * - Marks day boundaries on intraday views for subtle vertical day separators
+ * - Keeps large timeframes crisp (dates/months/years only, no repetitive MM-DD HH:mm)
+ */
 export function generateTimeTicks(
   logicalRange: LogicalRange,
   times: Float64Array,
@@ -122,26 +175,202 @@ export function generateTimeTicks(
   const spanBars = logicalRange.to - logicalRange.from;
   if (spanBars <= 0 || plotWidth <= 0 || times.length === 0) return [];
 
+  const barStep = Math.max(1, getEstimatedBarStep(times));
   const maxTicks = Math.max(2, Math.floor(plotWidth / targetSpacingPx));
-  const rawStep = Math.max(1, Math.round(spanBars / maxTicks));
+  const activeSpanSec = spanBars * barStep;
+  const desiredStepSec = activeSpanSec / maxTicks;
+  const stepSec = pickNiceTimeStep(desiredStepSec, barStep);
 
-  const tStart = logicalToTime(logicalRange.from, times);
-  const tEnd = logicalToTime(logicalRange.to, times);
-  const spanSeconds = Math.abs(tEnd - tStart);
+  const firstIdx = Math.max(0, Math.floor(logicalRange.from));
+  const maxProjIdx = times.length - 1 + Math.min(120, Math.max(0, Math.ceil(logicalRange.to - (times.length - 1))));
+  const lastIdx = Math.max(firstIdx, Math.min(maxProjIdx, Math.ceil(logicalRange.to)));
 
-  const startIdx = Math.floor(logicalRange.from / rawStep) * rawStep;
-  const ticks: TimeTick[] = [];
+  const isDailyStep = stepSec >= 86400;
+  const isMonthlyStep = stepSec >= 30 * 86400;
+  const stepDays = Math.max(1, Math.round(stepSec / 86400));
 
-  for (let i = startIdx; i <= logicalRange.to; i += rawStep) {
-    const time = logicalToTime(i, times);
-    ticks.push({
-      logical: i,
-      time,
-      text: formatTime(time, spanSeconds),
-    });
+  type Candidate = TimeTick & { x: number; priority: number };
+  const candidates: Candidate[] = [];
+
+  let prevYear = -1;
+  let prevMonth = -1;
+  let prevDay = -1;
+  let prevBucket = -1;
+  let lastDayTickMs = -Infinity;
+  let lastMonthTickIdx = -Infinity;
+
+  // Seed previous bar's calendar fields when firstIdx > 0 so bar[firstIdx] accurately detects day/month/year transitions
+  if (firstIdx > 0 && firstIdx - 1 < times.length) {
+    const prevSec = toUnixSeconds(times[firstIdx - 1]!);
+    if (Number.isFinite(prevSec) && prevSec > 0) {
+      const pd = new Date(prevSec * 1000);
+      prevYear = pd.getFullYear();
+      prevMonth = pd.getMonth();
+      prevDay = pd.getDate();
+      const midnightSec = Math.floor(new Date(prevYear, prevMonth, prevDay).getTime() / 1000);
+      prevBucket = Math.floor((prevSec - midnightSec) / stepSec);
+    }
   }
 
-  return ticks;
+  for (let i = firstIdx; i <= lastIdx; i++) {
+    const rawTime = i < times.length ? times[i]! : logicalToTime(i, times, barStep);
+    const sec = toUnixSeconds(rawTime);
+    if (!Number.isFinite(sec) || sec <= 0) continue;
+
+    const d = new Date(sec * 1000);
+    const yyyy = d.getFullYear();
+    const mm = d.getMonth();
+    const dd = d.getDate();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    const ddStr = String(dd).padStart(2, "0");
+    const mmStr = String(mm + 1).padStart(2, "0");
+
+    const yearChanged = prevYear !== -1 && yyyy !== prevYear;
+    const monthChanged = prevMonth !== -1 && (mm !== prevMonth || yearChanged);
+    const dayChanged = prevDay !== -1 && (dd !== prevDay || monthChanged);
+
+    const x = logicalToScreenX(i, logicalRange, plotWidth);
+
+    if (yearChanged) {
+      candidates.push({
+        logical: i,
+        time: sec,
+        text: String(yyyy),
+        weight: "year",
+        isDayBoundary: barStep < 86400,
+        x,
+        priority: WEIGHT_PRIORITY.year,
+      });
+      lastDayTickMs = new Date(yyyy, mm, dd).getTime();
+      lastMonthTickIdx = yyyy * 12 + mm;
+    } else if (monthChanged) {
+      candidates.push({
+        logical: i,
+        time: sec,
+        text: `Th${mm + 1}`,
+        weight: "month",
+        isDayBoundary: barStep < 86400,
+        x,
+        priority: WEIGHT_PRIORITY.month,
+      });
+      lastDayTickMs = new Date(yyyy, mm, dd).getTime();
+      lastMonthTickIdx = yyyy * 12 + mm;
+    } else if (isMonthlyStep) {
+      const mIdx = yyyy * 12 + mm;
+      const stepMonths = Math.max(1, Math.round(stepSec / (30 * 86400)));
+      if (mIdx - lastMonthTickIdx >= stepMonths) {
+        candidates.push({
+          logical: i,
+          time: sec,
+          text: `Th${mm + 1}`,
+          weight: "month",
+          isDayBoundary: false,
+          x,
+          priority: WEIGHT_PRIORITY.month - 5,
+        });
+        lastMonthTickIdx = mIdx;
+      }
+    } else if (dayChanged) {
+      const dayMidnightMs = new Date(yyyy, mm, dd).getTime();
+      const daysSince = Math.round((dayMidnightMs - lastDayTickMs) / 86_400_000);
+      if (!isDailyStep || daysSince >= stepDays || lastDayTickMs === -Infinity) {
+        const text =
+          stepSec <= 86400
+            ? `${ddStr}/${mmStr}`
+            : ddStr;
+        candidates.push({
+          logical: i,
+          time: sec,
+          text,
+          weight: "day",
+          isDayBoundary: barStep < 86400,
+          x,
+          priority: WEIGHT_PRIORITY.day,
+        });
+        lastDayTickMs = dayMidnightMs;
+      }
+    } else if (!isDailyStep) {
+      const midnightSec = Math.floor(new Date(yyyy, mm, dd).getTime() / 1000);
+      const elapsedDaySec = Math.max(0, sec - midnightSec);
+      const bucket = Math.floor(elapsedDaySec / stepSec);
+      const isExactClock = elapsedDaySec % stepSec < barStep;
+
+      if (isExactClock && bucket !== prevBucket) {
+        candidates.push({
+          logical: i,
+          time: sec,
+          text: `${hh}:${mi}`,
+          weight: stepSec >= 3600 ? "hour" : "minute",
+          isDayBoundary: false,
+          x,
+          priority: stepSec >= 3600 ? WEIGHT_PRIORITY.hour : WEIGHT_PRIORITY.minute,
+        });
+      } else if (bucket !== prevBucket && stepSec >= 14400) {
+        // Fallback tick after session gap on H1/H4 so long days still have an anchor
+        candidates.push({
+          logical: i,
+          time: sec,
+          text: `${hh}:${mi}`,
+          weight: "hour",
+          isDayBoundary: false,
+          x,
+          priority: 10,
+        });
+      }
+      prevBucket = bucket;
+    }
+
+    if (dayChanged) {
+      const midnightSec = Math.floor(new Date(yyyy, mm, dd).getTime() / 1000);
+      prevBucket = Math.floor(Math.max(0, sec - midnightSec) / stepSec);
+    }
+    prevYear = yyyy;
+    prevMonth = mm;
+    prevDay = dd;
+  }
+
+  // Fallback for tiny datasets (< 1 step wide) so ticks are always returned
+  if (candidates.length === 0) {
+    const rawStep = Math.max(1, Math.round(spanBars / maxTicks));
+    const startFallback = Math.max(0, Math.floor(logicalRange.from / rawStep) * rawStep);
+    for (let i = startFallback; i <= lastIdx; i += rawStep) {
+      const time = i < times.length ? times[i]! : logicalToTime(i, times, barStep);
+      const sec = toUnixSeconds(time);
+      const d = new Date(sec * 1000);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      const x = logicalToScreenX(i, logicalRange, plotWidth);
+      candidates.push({
+        logical: i,
+        time: sec,
+        text: `${hh}:${mi}`,
+        weight: "minute",
+        isDayBoundary: false,
+        x,
+        priority: 10,
+      });
+    }
+  }
+
+  // Priority-based collision pruning (Year > Month > Day > Exact Hour > Fallback)
+  const minGapPx = Math.max(46, Math.min(68, targetSpacingPx * 0.72));
+  const accepted: Candidate[] = [];
+  const byPriority = [...candidates].sort((a, b) => {
+    if (b.priority !== a.priority) return b.priority - a.priority;
+    return a.x - b.x;
+  });
+
+  for (const cand of byPriority) {
+    if (cand.x < 16 || cand.x > plotWidth - 16) continue;
+    const tooClose = accepted.some((acc) => Math.abs(acc.x - cand.x) < minGapPx);
+    if (!tooClose) {
+      accepted.push(cand);
+    }
+  }
+
+  accepted.sort((a, b) => a.logical - b.logical);
+  return accepted.map(({ x: _x, priority: _p, ...tick }) => tick);
 }
 
 export interface PriceScaleRenderOptions {
@@ -502,22 +731,25 @@ export class ScaleRenderer {
 
     // Time ticks
     const ticks = generateTimeTicks(viewport.logicalRange, times, plotWidth);
-    ctx.font = SCALE_FONT;
-    ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "center";
 
     for (const tick of ticks) {
       const x = logicalToScreenX(tick.logical, viewport.logicalRange, plotWidth);
-      if (x >= 20 && x <= plotWidth - 20) {
+      if (x >= 16 && x <= plotWidth - 16) {
         const snappedX = Math.floor(x) + 0.5;
+        const isMajor =
+          tick.weight === "year" || tick.weight === "month" || tick.weight === "day";
 
         // Tick mark
+        ctx.strokeStyle = theme.border;
         ctx.beginPath();
         ctx.moveTo(snappedX, timeScaleTop);
-        ctx.lineTo(snappedX, timeScaleTop + 4);
+        ctx.lineTo(snappedX, timeScaleTop + (isMajor ? 5 : 3));
         ctx.stroke();
 
-        // Label
+        // Label (bold high-contrast for Day/Month/Year separators)
+        ctx.font = isMajor ? SCALE_FONT_BOLD : SCALE_FONT;
+        ctx.fillStyle = isMajor ? theme.text : theme.scaleText;
         ctx.fillText(tick.text, Math.round(x), Math.round(timeScaleTop + 16));
       }
     }
@@ -527,12 +759,13 @@ export class ScaleRenderer {
       const snappedIdx = Math.round(crosshairLogical);
       const x = crosshairX != null ? crosshairX : logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
       if (x >= 0 && x <= plotWidth) {
+        const barStep = getEstimatedBarStep(times);
         const time = snappedIdx >= 0 && snappedIdx < times.length
           ? times[snappedIdx]!
-          : logicalToTime(snappedIdx, times);
-        const tStart = logicalToTime(viewport.logicalRange.from, times);
-        const tEnd = logicalToTime(viewport.logicalRange.to, times);
-        const text = formatTime(time, Math.abs(tEnd - tStart));
+          : logicalToTime(snappedIdx, times, barStep);
+        const tStart = logicalToTime(viewport.logicalRange.from, times, barStep);
+        const tEnd = logicalToTime(viewport.logicalRange.to, times, barStep);
+        const text = formatTime(time, Math.abs(tEnd - tStart), barStep);
 
         ctx.font = SCALE_FONT;
         const metrics = ctx.measureText(text);

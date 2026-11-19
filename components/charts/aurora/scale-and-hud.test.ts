@@ -453,4 +453,47 @@ describe("ScaleRenderer & HUDController", () => {
     expect(findHoveredBox(boxes, 1500, 180)?.id).toBe("kz-ny");
     expect(findHoveredBox(boxes, 2500, 150)).toBeNull();
   });
+
+  it("generateTimeTicks aligns intraday ticks to clean hours with day boundaries (TradingView style)", () => {
+    // 140 M15 bars (~35 hours across two local days)
+    const startSec = Math.floor(new Date(2026, 10, 18, 8, 0, 0).getTime() / 1000);
+    const times = new Float64Array(140);
+    for (let i = 0; i < 140; i++) {
+      times[i] = startSec + i * 900;
+    }
+
+    const ticks = generateTimeTicks({ from: 0, to: 139 }, times, 1200, 80);
+    expect(ticks.length).toBeGreaterThanOrEqual(4);
+
+    // Must contain a day boundary separator for Nov 19 ("19/11")
+    const dayTick = ticks.find((t) => t.isDayBoundary && t.weight === "day");
+    expect(dayTick).toBeDefined();
+    expect(dayTick!.text).toBe("19/11");
+
+    // Intra-day ticks must be clean round HH:00 (no MM-DD prefix, no odd :15/:45 drift)
+    const intraTicks = ticks.filter((t) => !t.isDayBoundary);
+    expect(intraTicks.length).toBeGreaterThan(0);
+    for (const t of intraTicks) {
+      expect(t.text).toMatch(/^\d{2}:00$/);
+    }
+  });
+
+  it("generateTimeTicks formats large timeframes (D1 across months) compactly without HH:MM clutter", () => {
+    // 90 daily bars starting Oct 15, 2026 -> crosses Nov ("Th11") and Dec ("Th12")
+    const startSec = Math.floor(new Date(2026, 9, 15, 0, 0, 0).getTime() / 1000);
+    const times = new Float64Array(90);
+    for (let i = 0; i < 90; i++) {
+      times[i] = startSec + i * 86400;
+    }
+
+    const ticks = generateTimeTicks({ from: 0, to: 89 }, times, 1000, 80);
+    expect(ticks.length).toBeGreaterThanOrEqual(4);
+
+    // Month boundaries show compact Th11 / Th12
+    expect(ticks.some((t) => t.weight === "month" && t.text === "Th11")).toBe(true);
+    // No tick should contain HH:MM clutter
+    for (const t of ticks) {
+      expect(t.text.includes(":")).toBe(false);
+    }
+  });
 });

@@ -104,7 +104,13 @@ export type TradingBox = {
   /** Optical glass rendering with top specular highlight and gradient */
   glassStyle?: boolean;
   /** Semantic kind for price action */
-  kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "custom";
+  kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "pivot_zone" | "custom";
+  /** Luminous glow intensity (0..1) for confluence / pivot_zone highlights */
+  glowIntensity?: number;
+  /** Number of historical levels converging inside this zone */
+  confluenceCount?: number;
+  /** Number of distinct historical periods contributing to this zone */
+  periodCount?: number;
   /** Market bias direction for OB/Breaker proximal reaction edge */
   direction?: "bull" | "bear";
   /** Specialized session sub-kind (weekend break separator, live halt projection, killzone, etc.) */
@@ -157,6 +163,8 @@ export type TradingSegment = {
   opacity?: number;
   /** Fade stroke horizontally from subtle start to crisp end */
   fadeStart?: boolean;
+  /** Render subtle luminous halo around segment stroke */
+  glow?: boolean;
   label?: string;
   labelPosition?: "left" | "center" | "right";
   labelColor?: string;

@@ -132,7 +132,7 @@ export function renderGrid(
   viewport: ViewportState,
   theme: AuroraTheme,
   priceTicks: number[],
-  timeTicks: Array<{ logical: number; text: string }>,
+  timeTicks: Array<{ logical: number; text: string; isDayBoundary?: boolean }>,
   mainPlotHeight: number,
 ): void {
   const { plotWidth } = viewport.dimensions;
@@ -143,6 +143,7 @@ export function renderGrid(
 
   const visibleYs: number[] = [];
   const visibleXs: number[] = [];
+  const dayBoundaryXs: number[] = [];
 
   // Horizontal price grid lines in main plot
   ctx.beginPath();
@@ -163,11 +164,31 @@ export function renderGrid(
     if (x >= 0 && x <= plotWidth) {
       const snappedX = snap(x);
       visibleXs.push(snappedX);
-      ctx.moveTo(snappedX, 0);
-      ctx.lineTo(snappedX, totalHeight);
+      if (tick.isDayBoundary) {
+        dayBoundaryXs.push(snappedX);
+      } else {
+        ctx.moveTo(snappedX, 0);
+        ctx.lineTo(snappedX, totalHeight);
+      }
     }
   }
   ctx.stroke();
+
+  // TradingView-style subtle vertical day separators on intraday timeframes
+  if (dayBoundaryXs.length > 0) {
+    ctx.strokeStyle =
+      theme.isDark !== false
+        ? "rgba(255, 255, 255, 0.085)"
+        : "rgba(100, 116, 139, 0.28)";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    for (const sx of dayBoundaryXs) {
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, totalHeight);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   // Telemetry intersection cross-ticks (+) at major grid nodes
   if (visibleXs.length > 0 && visibleYs.length > 0) {
@@ -756,6 +777,46 @@ export function renderBoxes(
       continue;
     }
 
+    if (b.kind === "pivot_zone") {
+      const strength = Math.max(0.35, Math.min(1, b.glowIntensity ?? 0.6));
+      const borderColor = b.borderColor || "#FBBF24";
+      const midY = snap((minY + maxY) / 2);
+
+      ctx.save();
+
+      if (pass !== "overlay") {
+        // Feather-soft ambient glow behind candles (0% at edges so zero harsh box outline)
+        if (typeof ctx.createLinearGradient === "function" && boxHeight >= 3) {
+          const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
+          grad.addColorStop(0, colorToRgba(borderColor, 0));
+          grad.addColorStop(0.5, colorToRgba(borderColor, 0.045 + 0.045 * strength));
+          grad.addColorStop(1, colorToRgba(borderColor, 0));
+          ctx.fillStyle = grad;
+        } else {
+          ctx.fillStyle = colorToRgba(borderColor, 0.05 + 0.04 * strength);
+        }
+        ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+      }
+
+      if (pass !== "fill" && b.midline) {
+        // Single delicate luminous centerline (no harsh borders or extra badges over candles)
+        ctx.strokeStyle = colorToRgba(borderColor, 0.22 + 0.16 * strength);
+        ctx.lineWidth = 1;
+        ctx.setLineDash(DASH_DOTTED);
+        ctx.shadowColor = colorToRgba(borderColor, 0.55);
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.moveTo(xLeft, midY);
+        ctx.lineTo(xRight, midY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.restore();
+      continue;
+    }
+
     ctx.save();
 
     if (pass !== "overlay") {
@@ -1156,6 +1217,10 @@ export function renderSegments(
     ctx.lineWidth = seg.lineWidth || 1.5;
     const dash = seg.lineStyle === "dashed" ? [4, 3] : seg.lineStyle === "dotted" ? [2, 2] : [];
     ctx.setLineDash(dash);
+    if (seg.glow) {
+      ctx.shadowColor = seg.color;
+      ctx.shadowBlur = 4;
+    }
 
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -1934,6 +1999,27 @@ const TIMELINE_GROUP_ORDER: Record<string, number> = {
   custom: 4,
 };
 
+function resolveTimelineMarkColor(mark: TimelineMark, theme: AuroraTheme): string {
+  const isDark = theme ? theme.isDark !== false : true;
+  if (mark.group === "news") {
+    const impact = String(mark.data?.impact ?? "").toLowerCase();
+    if (impact === "high") return theme?.bear || (isDark ? "#ff4660" : "#dc2626");
+    if (impact === "medium") return isDark ? "#f59e0b" : "#d97706";
+    if (impact === "low") return isDark ? "#38bdf8" : "#0284c7";
+    return mark.glyph?.color || theme?.bear || (isDark ? "#ff4660" : "#dc2626");
+  }
+  if (mark.group === "trade") {
+    const profitStr = String(mark.data?.profit ?? "");
+    if (profitStr.startsWith("-")) return theme?.bear || (isDark ? "#ff4660" : "#dc2626");
+    if (profitStr.startsWith("+")) return theme?.bull || (isDark ? "#00d67d" : "#16a34a");
+    return mark.glyph?.color || theme?.bull || (isDark ? "#00d67d" : "#16a34a");
+  }
+  if (mark.group === "prop_reset") {
+    return isDark ? "#a855f7" : "#7c3aed";
+  }
+  return mark.glyph?.color || (isDark ? "#38bdf8" : "#0284c7");
+}
+
 /**
  * Vela-style Obsidian Glass Timeline Marks Rail renderer.
  * Draws pinned glyphs (Economic News first, then MT5 executions, then prop resets)
@@ -1950,17 +2036,28 @@ export function renderTimelineMarks(
   if (!marks || marks.length === 0) return [];
   const { plotWidth } = viewport.dimensions;
   const isDark = theme ? theme.isDark !== false : true;
+  const railBg = theme?.background
+    ? colorToRgba(theme.background, isDark ? 0.88 : 0.94)
+    : isDark
+      ? "rgba(0, 0, 0, 0.88)"
+      : "rgba(255, 255, 255, 0.94)";
+  const pillSurface = theme?.surface
+    ? colorToRgba(theme.surface, isDark ? 0.94 : 0.96)
+    : isDark
+      ? "rgba(10, 10, 12, 0.94)"
+      : "rgba(248, 250, 252, 0.96)";
+  const railBorder = theme?.border || (isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(203, 213, 225, 0.8)");
 
   const laneH = 24;
   const laneY = mainPlotHeight - laneH;
   const markY = laneY + laneH / 2;
 
   ctx.save();
-  // 1. Obsidian Glass telemetry rail backdrop
-  ctx.fillStyle = isDark ? "rgba(6, 8, 12, 0.86)" : "rgba(248, 250, 252, 0.88)";
+  // 1. Theme-synced telemetry rail backdrop
+  ctx.fillStyle = railBg;
   ctx.fillRect(0, laneY, plotWidth, laneH);
 
-  ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 23, 42, 0.1)";
+  ctx.strokeStyle = railBorder;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, snap(laneY));
@@ -2023,10 +2120,10 @@ export function renderTimelineMarks(
     const x = snap(cl.x);
     const count = cl.marks.length;
     const hasNews = cl.marks.some((m) => m.group === "news");
-    const leadColor = cl.marks[0]?.glyph?.color || (hasNews ? "#ef4444" : "#38bdf8");
+    const leadColor = resolveTimelineMarkColor(cl.marks[0]!, theme);
 
     // Subtle upward hairline ray from the rail into the candle plot
-    ctx.strokeStyle = colorToRgba(leadColor, hasNews ? 0.34 : 0.22);
+    ctx.strokeStyle = colorToRgba(leadColor, hasNews ? 0.32 : 0.2);
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]);
     ctx.beginPath();
@@ -2037,13 +2134,15 @@ export function renderTimelineMarks(
 
     if (count > 1) {
       const hasTrade = cl.marks.some((m) => m.group === "trade");
+      const firstTrade = cl.marks.find((m) => m.group === "trade");
+      const tradeColor = firstTrade ? resolveTimelineMarkColor(firstTrade, theme) : (theme?.bull || "#00d67d");
       const pillW = 24;
       const pillH = 16;
       const radius = 10;
 
       if (hasNews && typeof ctx.createRadialGradient === "function") {
         const halo = ctx.createRadialGradient(x, markY, 2, x, markY, 13);
-        halo.addColorStop(0, colorToRgba(leadColor, 0.28));
+        halo.addColorStop(0, colorToRgba(leadColor, isDark ? 0.24 : 0.18));
         halo.addColorStop(1, colorToRgba(leadColor, 0));
         ctx.fillStyle = halo;
         ctx.beginPath();
@@ -2051,8 +2150,8 @@ export function renderTimelineMarks(
         ctx.fill();
       }
 
-      ctx.fillStyle = isDark ? "rgba(10, 12, 18, 0.94)" : "rgba(255, 255, 255, 0.96)";
-      ctx.strokeStyle = hasNews ? colorToRgba(leadColor, 0.75) : "rgba(56, 189, 248, 0.65)";
+      ctx.fillStyle = pillSurface;
+      ctx.strokeStyle = colorToRgba(hasNews ? leadColor : hasTrade ? tradeColor : (isDark ? "#38bdf8" : "#0284c7"), 0.78);
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       safeRoundRect(ctx, x - pillW / 2, markY - pillH / 2, pillW, pillH, 5);
@@ -2061,7 +2160,6 @@ export function renderTimelineMarks(
 
       // Micro indicator dots inside cluster pill if both news & trade exist
       if (hasNews && hasTrade) {
-        const tradeColor = cl.marks.find((m) => m.group === "trade")?.glyph?.color || "#10b981";
         ctx.fillStyle = leadColor;
         ctx.beginPath();
         ctx.arc(x - 6, markY, 2, 0, Math.PI * 2);
@@ -2072,7 +2170,7 @@ export function renderTimelineMarks(
         ctx.fill();
       }
 
-      ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+      ctx.fillStyle = theme?.text || (isDark ? "#f8fafc" : "#0f172a");
       ctx.font = `700 10px ${LABEL_FONT_FAMILY}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -2082,7 +2180,7 @@ export function renderTimelineMarks(
     } else {
       const m = cl.marks[0]!;
       const glyph = m.glyph || { shape: "circle", color: "#3b82f6" };
-      const color = glyph.color || "#3b82f6";
+      const color = resolveTimelineMarkColor(m, theme);
       const shape = glyph.shape || "circle";
       const label = glyph.label || (
         m.group === "news" ? "N" :
@@ -2096,7 +2194,7 @@ export function renderTimelineMarks(
       // Subtle glow halo for Economic News markers
       if (m.group === "news" && typeof ctx.createRadialGradient === "function") {
         const halo = ctx.createRadialGradient(x, markY, 2, x, markY, 13);
-        halo.addColorStop(0, colorToRgba(color, 0.36));
+        halo.addColorStop(0, colorToRgba(color, isDark ? 0.28 : 0.18));
         halo.addColorStop(1, colorToRgba(color, 0));
         ctx.fillStyle = halo;
         ctx.beginPath();
@@ -2104,51 +2202,40 @@ export function renderTimelineMarks(
         ctx.fill();
       }
 
-      if (m.group === "trade") {
-        // Execution pill: dark obsidian core + vibrant semantic border + directional glyph
-        const pw = 16;
-        const ph = 15;
-        ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.92)" : "rgba(255, 255, 255, 0.95)";
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
+      // Unified theme-synced capsule style for Trades, News, and Prop Resets
+      const pw = 16;
+      const ph = 15;
+      ctx.fillStyle = pillSurface;
+      ctx.strokeStyle = colorToRgba(color, isDark ? 0.88 : 0.85);
+      ctx.lineWidth = 1.25;
+
+      ctx.beginPath();
+      if (m.group === "trade" || shape === "square" || shape === "pin") {
         safeRoundRect(ctx, x - pw / 2, markY - ph / 2, pw, ph, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = color;
-        ctx.font = `700 9px ${LABEL_FONT_FAMILY}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, Math.round(x), Math.round(markY));
+      } else if (shape === "diamond" || m.group === "prop_reset") {
+        ctx.moveTo(x, markY - radius);
+        ctx.lineTo(x + radius, markY);
+        ctx.lineTo(x, markY + radius);
+        ctx.lineTo(x - radius, markY);
+        ctx.closePath();
       } else {
-        ctx.fillStyle = m.group === "news" ? color : (isDark ? "rgba(12, 14, 20, 0.92)" : color);
-        ctx.strokeStyle = m.group === "news"
-          ? (isDark ? "rgba(255, 255, 255, 0.25)" : "rgba(255, 255, 255, 0.95)")
-          : color;
-        ctx.lineWidth = 1.25;
-
-        ctx.beginPath();
-        if (shape === "square") {
-          safeRoundRect(ctx, x - radius + 1, markY - radius + 1, (radius - 1) * 2, (radius - 1) * 2, 3);
-        } else if (shape === "diamond" || m.group === "prop_reset") {
-          ctx.moveTo(x, markY - radius);
-          ctx.lineTo(x + radius, markY);
-          ctx.lineTo(x, markY + radius);
-          ctx.lineTo(x - radius, markY);
-          ctx.closePath();
-        } else {
-          ctx.arc(x, markY, radius - 0.5, 0, Math.PI * 2);
-        }
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = m.group === "news" ? (glyph.textColor || "#ffffff") : (isDark ? color : "#ffffff");
-        ctx.font = `700 9px ${LABEL_FONT_FAMILY}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, Math.round(x), Math.round(markY));
+        ctx.arc(x, markY, radius - 0.5, 0, Math.PI * 2);
       }
+      ctx.fill();
+
+      // Subtle semantic inner tint so News & Trades share unified glass depth
+      ctx.save();
+      ctx.fillStyle = colorToRgba(color, isDark ? 0.14 : 0.1);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.font = `700 9px ${LABEL_FONT_FAMILY}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, Math.round(x), Math.round(markY));
 
       hitAreas.push({ x, y: markY, radius, marks: [m] });
     }

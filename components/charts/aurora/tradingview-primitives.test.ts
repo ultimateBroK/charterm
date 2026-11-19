@@ -700,4 +700,34 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(label!.x).toBeGreaterThan(250);
     expect(label!.x).toBeLessThan(441);
   });
+
+  it("renderBoxes renders subtle feathered pivot_zone across fill and overlay passes without clutter", () => {
+    const pivotZoneBox: TradingBox = {
+      id: "pp-zone-0-400000",
+      top: 172,
+      bottom: 162,
+      startBarIndex: 1,
+      endBarIndex: 8,
+      color: "rgba(251, 191, 36, 0.08)",
+      borderColor: "rgba(251, 191, 36, 0.45)",
+      borderWidth: 1,
+      midline: true,
+      midlineColor: "rgba(251, 191, 36, 0.35)",
+      kind: "pivot_zone",
+      glowIntensity: 0.85,
+      confluenceCount: 4,
+      periodCount: 3,
+    };
+
+    const fillPass = createMockCtx();
+    renderBoxes(fillPass.ctx, [pivotZoneBox], baseViewport, times, 474, "fill");
+    expect(fillPass.fills.some((f) => f.rect != null)).toBe(true);
+    expect(fillPass.strokes.length).toBe(0);
+
+    const overlayPass = createMockCtx();
+    renderBoxes(overlayPass.ctx, [pivotZoneBox], baseViewport, times, 474, "overlay");
+    // Only the single subtle centerline stroke (no top/bottom box border clutter or floating pills)
+    expect(overlayPass.strokes.length).toBe(1);
+    expect(overlayPass.texts.length).toBe(0);
+  });
 });
