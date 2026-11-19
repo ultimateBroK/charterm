@@ -19,7 +19,9 @@ console.log(
 Bun.serve({
   port,
   hostname: "0.0.0.0",
-  async fetch(req: Request) {
+  // Default is 10s; 255s is Bun's max finite idle timeout so slow SSR/API/AI calls don't abort early.
+  idleTimeout: 255,
+  async fetch(req: Request, server) {
     const url = new URL(req.url);
     const pathname = url.pathname;
 
@@ -47,6 +49,11 @@ Bun.serve({
     }
 
     // 3. Fallback to SSR / API handler
+    // Disable idle timeout on persistent SSE and long-running AI streaming endpoints.
+    if (pathname === "/api/desk/candle-stream" || pathname.startsWith("/api/chat")) {
+      server.timeout(req, 0);
+    }
+
     return (entry as any).fetch(req);
   },
 });

@@ -49,14 +49,70 @@ export function buildCleanLevels(_options: CleanLevelsOptions): TradingLevel[] {
 
 // 2. Clean boxes builder
 
+export type CleanPivotData = {
+  history?: Array<{
+    periodKey: string;
+    startTs: number;
+    endTs: number;
+    levels: {
+      pivot: number;
+      r1: number;
+      r2: number;
+      r3: number;
+      s1: number;
+      s2: number;
+      s3: number;
+      r4?: number;
+      s4?: number;
+      r5?: number;
+      s5?: number;
+    };
+  }>;
+  current?: Record<string, number>;
+  pivot?: number;
+  r1?: number;
+  s1?: number;
+  r2?: number;
+  s2?: number;
+  r3?: number;
+  s3?: number;
+  r4?: number;
+  s4?: number;
+  r5?: number;
+  s5?: number;
+  basis?: {
+    periodKey?: string;
+    high?: number;
+    low?: number;
+    close?: number;
+  };
+};
+
+export type HistoricalPivotZone = {
+  id: string;
+  top: number;
+  bottom: number;
+  center: number;
+  startTs: number;
+  endTs: number;
+  hitCount: number;
+  periodCount: number;
+  periodKeys: string[];
+  levelKeys: string[];
+  glowIntensity: number;
+  alignsWithCurrent: boolean;
+};
+
 export type CleanBoxesOptions = {
   suite?: DeskIndicatorSuite;
+  pivot?: CleanPivotData | null;
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
   currentPrice?: number;
   symbol?: string;
   locale?: "vi" | "en";
   timeframe?: string;
+  decimals?: number;
 };
 
 export function formatWeekendGap(
@@ -169,6 +225,195 @@ function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
       .sort((a, b) => a.index - b.index)
       .map((item) => item.block),
   };
+}
+
+const PIVOT_LEVELS_SPEC: Array<{
+  key: string;
+  name: string;
+  color: string;
+  getter: (lv: {
+    pivot?: number;
+    r1?: number;
+    s1?: number;
+    r2?: number;
+    s2?: number;
+    r3?: number;
+    s3?: number;
+    r4?: number;
+    s4?: number;
+    r5?: number;
+    s5?: number;
+  }) => number | undefined;
+}> = [
+  { key: "P", name: "P", color: "#FB8C00", getter: (l) => l.pivot },
+  { key: "R1", name: "R1", color: "#0077FF", getter: (l) => l.r1 },
+  { key: "S1", name: "S1", color: "#FF1100", getter: (l) => l.s1 },
+  { key: "R2", name: "R2", color: "#0077FF", getter: (l) => l.r2 },
+  { key: "S2", name: "S2", color: "#FF1100", getter: (l) => l.s2 },
+  { key: "R3", name: "R3", color: "#0077FF", getter: (l) => l.r3 },
+  { key: "S3", name: "S3", color: "#FF1100", getter: (l) => l.s3 },
+  { key: "R4", name: "R4", color: "#0077FF", getter: (l) => l.r4 },
+  { key: "S4", name: "S4", color: "#FF1100", getter: (l) => l.s4 },
+  { key: "R5", name: "R5", color: "#0077FF", getter: (l) => l.r5 },
+  { key: "S5", name: "S5", color: "#FF1100", getter: (l) => l.s5 },
+];
+
+function formatPivotPrice(val: number, forcedDecimals?: number): string {
+  if (typeof forcedDecimals === "number") {
+    return val.toFixed(forcedDecimals);
+  }
+  if (val >= 1000) return val.toFixed(2);
+  if (val >= 10) return val.toFixed(3);
+  return val.toFixed(5);
+}
+
+const PIVOT_CORE_KEYS = new Set(["P", "R1", "S1", "R2", "S2", "R3", "S3"]);
+const MAX_HISTORICAL_PIVOT_ZONES = 3;
+
+function medianNumber(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]!
+    : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/**
+ * Detects historical multi-period Pivot Point confluence zones (where 2+ distinct past
+ * days/periods produced core pivot levels within a scale-invariant price tolerance).
+ */
+export function detectHistoricalPivotZones(
+  pivot?: CleanPivotData | null,
+  candles?: TradingCandle[],
+): HistoricalPivotZone[] {
+  if (!pivot?.history || pivot.history.length < 2) return [];
+
+  const historicalPeriods = pivot.history.slice(0, -1);
+  const currentPeriod = pivot.history[pivot.history.length - 1];
+  if (historicalPeriods.length < 2) return [];
+
+  const points: Array<{
+    price: number;
+    periodKey: string;
+    startTs: number;
+    endTs: number;
+    key: string;
+  }> = [];
+  const periodSpans: number[] = [];
+
+  for (const h of historicalPeriods) {
+    const startTs = toUnixSeconds(h.startTs);
+    const endTs = toUnixSeconds(h.endTs);
+    const span = h.levels.r1 - h.levels.s1;
+    if (Number.isFinite(span) && span > 0) {
+      periodSpans.push(span);
+    }
+    for (const spec of PIVOT_LEVELS_SPEC) {
+      if (!PIVOT_CORE_KEYS.has(spec.key)) continue;
+      const val = spec.getter(h.levels);
+      if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+        points.push({ price: val, periodKey: h.periodKey, startTs, endTs, key: spec.key });
+      }
+    }
+  }
+
+  if (points.length < 2) return [];
+  points.sort((a, b) => a.price - b.price);
+
+  const refPrice = medianNumber(points.map((p) => p.price));
+  if (!(refPrice > 0)) return [];
+
+  const medianSpan = medianNumber(periodSpans);
+  let rawTol = medianSpan > 0 ? medianSpan * 0.11 : 0;
+  if (!(rawTol > 0) && candles && candles.length > 0) {
+    const barRanges = candles
+      .slice(-60)
+      .map((c) => c.high - c.low)
+      .filter((r) => Number.isFinite(r) && r > 0);
+    const medBar = medianNumber(barRanges);
+    if (medBar > 0) rawTol = medBar * 6;
+  }
+  if (!(rawTol > 0)) rawTol = refPrice * 0.0012;
+
+  const tol = Math.max(refPrice * 0.00035, Math.min(refPrice * 0.0035, rawTol));
+  const maxClusterSpan = tol * 2.0;
+
+  const clusters: Array<typeof points> = [];
+  let cur: typeof points = [points[0]!];
+  for (let i = 1; i < points.length; i++) {
+    const pt = points[i]!;
+    const prev = cur[cur.length - 1]!;
+    if (pt.price - prev.price <= tol && pt.price - cur[0]!.price <= maxClusterSpan) {
+      cur.push(pt);
+    } else {
+      clusters.push(cur);
+      cur = [pt];
+    }
+  }
+  clusters.push(cur);
+
+  const currentCoreLevels: number[] = [];
+  if (currentPeriod) {
+    for (const spec of PIVOT_LEVELS_SPEC) {
+      if (!PIVOT_CORE_KEYS.has(spec.key)) continue;
+      const val = spec.getter(currentPeriod.levels);
+      if (typeof val === "number" && Number.isFinite(val)) {
+        currentCoreLevels.push(val);
+      }
+    }
+  }
+
+  const zones: HistoricalPivotZone[] = [];
+  for (let i = 0; i < clusters.length; i++) {
+    const cluster = clusters[i]!;
+    const periodKeys = [...new Set(cluster.map((c) => c.periodKey))];
+    if (periodKeys.length < 2) continue;
+
+    const rawMin = cluster[0]!.price;
+    const rawMax = cluster[cluster.length - 1]!.price;
+    const rawSpan = rawMax - rawMin;
+    const pad = Math.max(tol * 0.12, rawSpan * 0.08);
+    const bottom = rawMin - pad;
+    const top = rawMax + pad;
+    const center = cluster.reduce((sum, c) => sum + c.price, 0) / cluster.length;
+    const startTs = Math.min(...cluster.map((c) => c.startTs));
+    const endTs = Math.max(...cluster.map((c) => c.endTs));
+    const alignsWithCurrent = currentCoreLevels.some(
+      (lv) => lv >= bottom - tol * 0.35 && lv <= top + tol * 0.35,
+    );
+    const glowIntensity = Math.min(
+      1,
+      0.38 +
+        (periodKeys.length - 2) * 0.18 +
+        (cluster.length - 2) * 0.07 +
+        (alignsWithCurrent ? 0.12 : 0),
+    );
+
+    zones.push({
+      id: `pp-zone-${i}-${Math.round(center * 100)}`,
+      top,
+      bottom,
+      center,
+      startTs,
+      endTs,
+      hitCount: cluster.length,
+      periodCount: periodKeys.length,
+      periodKeys,
+      levelKeys: [...new Set(cluster.map((c) => c.key))],
+      glowIntensity,
+      alignsWithCurrent,
+    });
+  }
+
+  return zones
+    .sort((a, b) => {
+      const scoreA = a.periodCount * 3 + a.hitCount + (a.alignsWithCurrent ? 1.5 : 0);
+      const scoreB = b.periodCount * 3 + b.hitCount + (b.alignsWithCurrent ? 1.5 : 0);
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return b.endTs - a.endTs;
+    })
+    .slice(0, MAX_HISTORICAL_PIVOT_ZONES);
 }
 
 /**
@@ -485,6 +730,41 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     }
   }
 
+  // 5. Glowing Historical Pivot Confluence Zones (extend across to current candles for reference)
+  if (indicators.pp && options.pivot) {
+    const zones = detectHistoricalPivotZones(options.pivot, candles);
+    if (zones.length > 0) {
+      const candleStep =
+        candles && candles.length >= 2
+          ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+          : 300;
+      const projectionEnd = lastCandle
+        ? lastCandle.time + candleStep * 10
+        : Math.floor(Date.now() / 1000) + 7200;
+
+      for (const zone of zones) {
+        boxes.push({
+          id: zone.id,
+          top: zone.top,
+          bottom: zone.bottom,
+          startTime: zone.startTs,
+          endTime: Math.max(zone.endTs, projectionEnd),
+          color: "rgba(251, 191, 36, 0.08)",
+          borderColor: "rgba(251, 191, 36, 0.45)",
+          borderWidth: 1,
+          midline: true,
+          midlineColor: "rgba(251, 191, 36, 0.35)",
+          extendRight: !lastCandle,
+          glassStyle: true,
+          kind: "pivot_zone",
+          glowIntensity: zone.glowIntensity,
+          confluenceCount: zone.hitCount,
+          periodCount: zone.periodCount,
+        });
+      }
+    }
+  }
+
   return boxes;
 }
 
@@ -582,7 +862,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
         key: "ema-89",
         color: "#FF0000",
         data: suite.ema.ema89,
-        lineWidth: 2,
+        lineWidth: 1,
         lineStyle: 0,
         priceLineVisible: false,
         lastValueVisible: true,
@@ -594,44 +874,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
 
 export type CleanSegmentsOptions = {
   suite?: DeskIndicatorSuite;
-  pivot?: {
-    history?: Array<{
-      periodKey: string;
-      startTs: number;
-      endTs: number;
-      levels: {
-        pivot: number;
-        r1: number;
-        r2: number;
-        r3: number;
-        s1: number;
-        s2: number;
-        s3: number;
-        r4?: number;
-        s4?: number;
-        r5?: number;
-        s5?: number;
-      };
-    }>;
-    current?: Record<string, number>;
-    pivot?: number;
-    r1?: number;
-    s1?: number;
-    r2?: number;
-    s2?: number;
-    r3?: number;
-    s3?: number;
-    r4?: number;
-    s4?: number;
-    r5?: number;
-    s5?: number;
-    basis?: {
-      periodKey?: string;
-      high?: number;
-      low?: number;
-      close?: number;
-    };
-  } | null;
+  pivot?: CleanPivotData | null;
   indicators?: IndicatorVisibility;
   candles?: TradingCandle[];
   decimals?: number;
@@ -640,46 +883,6 @@ export type CleanSegmentsOptions = {
   structureEvents?: unknown;
   liquidity?: unknown;
 };
-
-const PIVOT_LEVELS_SPEC: Array<{
-  key: string;
-  name: string;
-  color: string;
-  getter: (lv: {
-    pivot?: number;
-    r1?: number;
-    s1?: number;
-    r2?: number;
-    s2?: number;
-    r3?: number;
-    s3?: number;
-    r4?: number;
-    s4?: number;
-    r5?: number;
-    s5?: number;
-  }) => number | undefined;
-}> = [
-  { key: "P", name: "P", color: "#FB8C00", getter: (l) => l.pivot },
-  { key: "R1", name: "R1", color: "#0077FF", getter: (l) => l.r1 },
-  { key: "S1", name: "S1", color: "#FF1100", getter: (l) => l.s1 },
-  { key: "R2", name: "R2", color: "#0077FF", getter: (l) => l.r2 },
-  { key: "S2", name: "S2", color: "#FF1100", getter: (l) => l.s2 },
-  { key: "R3", name: "R3", color: "#0077FF", getter: (l) => l.r3 },
-  { key: "S3", name: "S3", color: "#FF1100", getter: (l) => l.s3 },
-  { key: "R4", name: "R4", color: "#0077FF", getter: (l) => l.r4 },
-  { key: "S4", name: "S4", color: "#FF1100", getter: (l) => l.s4 },
-  { key: "R5", name: "R5", color: "#0077FF", getter: (l) => l.r5 },
-  { key: "S5", name: "S5", color: "#FF1100", getter: (l) => l.s5 },
-];
-
-function formatPivotPrice(val: number, forcedDecimals?: number): string {
-  if (typeof forcedDecimals === "number") {
-    return val.toFixed(forcedDecimals);
-  }
-  if (val >= 1000) return val.toFixed(2);
-  if (val >= 10) return val.toFixed(3);
-  return val.toFixed(5);
-}
 
 export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegment[] {
   if (!options || !options.indicators) return [];
@@ -699,9 +902,10 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
         : 300;
 
-    // Use pivot history (capped at max 3 periods as in Pine Script maxPivotsHistory = 3)
+    // Render full pivot history so scrolling into past candles keeps all pivot periods visible
     if (pivot.history && pivot.history.length > 0) {
-      const historyToRender = pivot.history.slice(-3);
+      const glowZones = detectHistoricalPivotZones(pivot, candles);
+      const historyToRender = pivot.history;
       for (let i = 0; i < historyToRender.length; i++) {
         const h = historyToRender[i]!;
         const isCurrent = i === historyToRender.length - 1;
@@ -717,6 +921,10 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         for (const spec of PIVOT_LEVELS_SPEC) {
           const val = spec.getter(h.levels);
           if (typeof val === "number" && !isNaN(val)) {
+            const inGlowZone =
+              !isCurrent &&
+              PIVOT_CORE_KEYS.has(spec.key) &&
+              glowZones.some((z) => val >= z.bottom && val <= z.top);
             const tierOpacity =
               spec.key === "P" || spec.key === "R1" || spec.key === "S1"
                 ? 0.82
@@ -732,10 +940,11 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               y1: val,
               y2: val,
               color: spec.color,
-              lineWidth: 1,
-              lineStyle: isCurrent ? "solid" : "dotted",
-              opacity: isCurrent ? tierOpacity : 0.22,
+              lineWidth: inGlowZone ? 1.25 : 1,
+              lineStyle: isCurrent ? "solid" : inGlowZone ? "dashed" : "dotted",
+              opacity: isCurrent ? tierOpacity : inGlowZone ? 0.58 : 0.22,
               fadeStart: isCurrent,
+              glow: inGlowZone,
               label: isCurrent ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
               labelPosition: "right",
               labelColor: spec.color,

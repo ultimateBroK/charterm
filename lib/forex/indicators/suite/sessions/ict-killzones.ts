@@ -53,7 +53,10 @@ function getNyTotalMinutes(tSec: number): number {
  * Port of ICT Killzone Sessions Engine (indicator.pine lines 806-866)
  * Asia (20:00 - 00:00 NY), London (02:00 - 05:00 NY), NY AM (08:30 - 11:00 NY), NY PM (13:30 - 16:00 NY)
  */
-export function computeIctKillzones(candles: SuiteBar[]): IctKillzone[] {
+export function computeIctKillzones(
+  candles: SuiteBar[],
+  options?: { maxSessions?: number },
+): IctKillzone[] {
   const n = candles.length;
   if (n === 0) return [];
 
@@ -108,5 +111,6 @@ export function computeIctKillzones(candles: SuiteBar[]): IctKillzone[] {
   }
 
   if (curKz) sessions.push(curKz);
-  return sessions.slice(-10); // Keep most recent 10 sessions
+  const maxSessions = Math.max(1, options?.maxSessions ?? 10);
+  return sessions.slice(-maxSessions);
 }

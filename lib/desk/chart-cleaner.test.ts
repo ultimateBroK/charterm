@@ -7,6 +7,7 @@ import {
   buildCleanMarkers,
   buildCleanLines,
   buildCleanSegments,
+  detectHistoricalPivotZones,
 } from "./chart-cleaner";
 import { PRESETS } from "./indicator-profiles";
 import type { TradingCandle } from "@/lib/charts/types";
@@ -545,6 +546,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(lines.length, 1);
       assert.equal(lines[0]!.key, "ema-89");
       assert.equal(lines[0]!.color, "#FF0000");
+      assert.equal(lines[0]!.lineWidth, 1);
     });
 
     it("renders VWAP and StdDev bands in vwap preset", () => {
@@ -557,6 +559,142 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(lines.some((l) => l.key === "vwap"));
       assert.ok(lines.some((l) => l.key === "vwap-upper"));
       assert.ok(lines.some((l) => l.key === "vwap-lower"));
+    });
+  });
+
+  describe("Historical Pivot Confluence Zones", () => {
+    const multiDayPivot = {
+      history: [
+        {
+          periodKey: "2026-11-15",
+          startTs: 1709600000,
+          endTs: 1709686400,
+          levels: {
+            pivot: 3960,
+            r1: 3982,
+            r2: 4000.5,
+            r3: 4025,
+            s1: 3940,
+            s2: 3920,
+            s3: 3900,
+          },
+        },
+        {
+          periodKey: "2026-11-16",
+          startTs: 1709686400,
+          endTs: 1709772800,
+          levels: {
+            pivot: 3985,
+            r1: 3999.2,
+            r2: 4018,
+            r3: 4040,
+            s1: 3968,
+            s2: 3950,
+            s3: 3930,
+          },
+        },
+        {
+          periodKey: "2026-11-17",
+          startTs: 1709772800,
+          endTs: 1709859200,
+          levels: {
+            pivot: 4001.4,
+            r1: 4022,
+            r2: 4042,
+            r3: 4065,
+            s1: 3980,
+            s2: 3962,
+            s3: 3940,
+          },
+        },
+        {
+          // Current period
+          periodKey: "2026-11-18",
+          startTs: 1709859200,
+          endTs: 1709945600,
+          levels: {
+            pivot: 4000.8,
+            r1: 4020,
+            r2: 4038,
+            r3: 4060,
+            s1: 3981,
+            s2: 3960,
+            s3: 3942,
+          },
+        },
+      ],
+    };
+
+    const goldCandles: TradingCandle[] = [
+      { time: 1709859200, open: 3995, high: 4005, low: 3990, close: 4002 },
+      { time: 1709860100, open: 4002, high: 4008, low: 3998, close: 4001 },
+    ];
+
+    it("detects multi-day pivot clusters around ~4000 across historical periods", () => {
+      const zones = detectHistoricalPivotZones(multiDayPivot, goldCandles);
+      assert.ok(zones.length >= 1);
+
+      const zone4000 = zones.find((z) => z.bottom <= 4000.5 && z.top >= 3999.2);
+      assert.ok(zone4000, "Expected historical pivot confluence zone near 4000");
+      assert.equal(zone4000!.periodCount, 3);
+      assert.equal(zone4000!.hitCount, 3);
+      assert.equal(zone4000!.alignsWithCurrent, true);
+      assert.ok(zone4000!.glowIntensity > 0.6);
+    });
+
+    it("emits subtle glowing pivot_zone boxes in buildCleanBoxes without extra label clutter", () => {
+      const boxesOn = buildCleanBoxes({
+        pivot: multiDayPivot,
+        indicators: PRESETS.pivots,
+        candles: goldCandles,
+        locale: "vi",
+        decimals: 2,
+      });
+      const pivotBoxes = boxesOn.filter((b) => b.kind === "pivot_zone");
+      assert.ok(pivotBoxes.length >= 1);
+      const zoneBox = pivotBoxes.find((b) => b.bottom <= 4000.5 && b.top >= 3999.2)!;
+      assert.ok(zoneBox);
+      assert.equal(zoneBox.midline, true);
+      assert.equal(zoneBox.label, undefined);
+      assert.ok((zoneBox.glowIntensity ?? 0) > 0.6);
+      assert.ok((zoneBox.endTime ?? 0) > goldCandles[goldCandles.length - 1]!.time);
+
+      const boxesOff = buildCleanBoxes({
+        pivot: multiDayPivot,
+        indicators: PRESETS.clean,
+        candles: goldCandles,
+      });
+      assert.equal(boxesOff.some((b) => b.kind === "pivot_zone"), false);
+    });
+
+    it("highlights historical pivot segments falling inside a confluence zone", () => {
+      const segments = buildCleanSegments({
+        pivot: multiDayPivot,
+        indicators: PRESETS.pivots,
+        candles: goldCandles,
+        decimals: 2,
+      });
+
+      // 2026-11-16 R1 (3999.2) & 2026-11-17 P (4001.4) are inside the ~4000 confluence zone
+      const hitSeg1 = segments.find((s) => s.id === "pp-2026-11-16-R1");
+      const hitSeg2 = segments.find((s) => s.id === "pp-2026-11-17-P");
+      assert.ok(hitSeg1);
+      assert.ok(hitSeg2);
+      assert.equal(hitSeg1!.glow, true);
+      assert.equal(hitSeg1!.lineStyle, "dashed");
+      assert.ok((hitSeg1!.opacity ?? 0) > 0.5);
+      assert.equal(hitSeg2!.glow, true);
+
+      // Historical level outside any confluence zone remains subtle dotted
+      const coldSeg = segments.find((s) => s.id === "pp-2026-11-16-S3");
+      assert.ok(coldSeg);
+      assert.equal(coldSeg!.glow, false);
+      assert.equal(coldSeg!.lineStyle, "dotted");
+      assert.ok((coldSeg!.opacity ?? 1) < 0.35);
+
+      // All 4 periods (4 * 7 = 28 segments, not truncated to 3) are rendered when panning back
+      assert.equal(segments.length, 28);
+      assert.ok(segments.some((s) => s.id === "pp-2026-11-15-P"));
     });
   });
 });

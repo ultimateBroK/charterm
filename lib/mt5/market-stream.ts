@@ -414,32 +414,31 @@ export async function fetchMt5Klines(
   const period = toMt5Period(timeframe);
   const stepMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000;
 
+  const offsetSec = await getMt5TradeServerOffsetSec(options);
   const now = Date.now();
-  const endMs = options?.beforeTs && Number.isFinite(options.beforeTs)
-    ? options.beforeTs
-    : now + 24 * 3600 * 1000;
+  // MT5 get_chart_history expects datetime_from/datetime_to in broker server time (UTC + offsetSec)
+  const brokerEndMs = options?.beforeTs && Number.isFinite(options.beforeTs)
+    ? options.beforeTs + offsetSec * 1000
+    : now + offsetSec * 1000 + 24 * 3600 * 1000;
   const lookbackMs = Math.max(
     60 * 24 * 3600 * 1000,
     Math.min(10 * 365 * 24 * 3600 * 1000, stepMs * limit * 2.5),
   );
-  const fromIso = new Date(endMs - lookbackMs).toISOString();
-  const toIso = new Date(endMs).toISOString();
+  const fromIso = new Date(brokerEndMs - lookbackMs).toISOString();
+  const toIso = new Date(brokerEndMs).toISOString();
 
   try {
-    const [raw, offsetSec] = await Promise.all([
-      callMt5Tool<any>(
-        "get_chart_history",
-        {
-          symbol: brokerSymbol,
-          period,
-          datetime_from: fromIso,
-          datetime_to: toIso,
-          limit,
-        },
-        options
-      ),
-      getMt5TradeServerOffsetSec(options),
-    ]);
+    const raw = await callMt5Tool<any>(
+      "get_chart_history",
+      {
+        symbol: brokerSymbol,
+        period,
+        datetime_from: fromIso,
+        datetime_to: toIso,
+        limit,
+      },
+      options
+    );
 
     const bars: Mt5ChartHistoryBar[] = Array.isArray(raw)
       ? raw

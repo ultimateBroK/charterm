@@ -4,6 +4,7 @@ import {
   getMt5TradeServerOffsetSec,
   resetMt5TradeServerOffset,
   resolveMt5BrokerSymbol,
+  fetchMt5Klines,
   fetchMt5LiveCandle,
   clearMt5SymbolCache,
   clearActiveCandleCache,
@@ -419,6 +420,83 @@ describe("mt5 market-stream", () => {
         expect(res?.candle.close).toBe(3762.08);
       } finally {
         globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("shifts get_chart_history datetime_to by broker server offsetSec on beforeTs pagination", async () => {
+      resetMt5TradeServerOffset();
+      const originalFetch = globalThis.fetch;
+      let capturedToIso = "";
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-klines-offset" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [{ type: "text", text: JSON.stringify([{ symbol: "XAUUSD.x" }]) }],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_time_information") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify({
+                      server_time: "2026-11-06 07:20:00",
+                      utc_time: "2026-11-06T05:20:00Z",
+                    }),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          capturedToIso = String(body.params.arguments?.datetime_to || "");
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: "2026-11-06 07:10:00", open: 4040, high: 4042, low: 4039, close: 4041, tick_volume: 10 },
+                      { time: "2026-11-06 07:15:00", open: 4041, high: 4045, low: 4040, close: 4044, tick_volume: 12 },
+                      { time: "2026-11-06 07:20:00", open: 4044, high: 4046, low: 4043, close: 4045, tick_volume: 15 },
+                    ]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const beforeTs = Date.UTC(2026, 10, 6, 5, 20, 0); // 2026-11-06T05:20:00.000Z
+        const bars = await fetchMt5Klines("XAUUSD", "m5", 500, {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          beforeTs,
+        });
+
+        // Must query MT5 in broker time (UTC+2 -> 07:20:00.000Z), and exclude the >= beforeTs bar
+        expect(capturedToIso).toBe("2026-11-06T07:20:00.000Z");
+        expect(bars.length).toBe(2);
+        expect(bars[bars.length - 1]!.timestamp).toBe(Date.UTC(2026, 10, 6, 5, 15, 0));
+      } finally {
+        globalThis.fetch = originalFetch;
+        resetMt5TradeServerOffset();
       }
     });
   });

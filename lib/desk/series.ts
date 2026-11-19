@@ -63,7 +63,7 @@ function buildIndicators(
     anchor: "auto",
     chartTimeframe: timeframe,
     decimals,
-    maxHistory: 12,
+    maxHistory: 60,
     htfBars,
   });
 
@@ -88,9 +88,9 @@ function buildIndicators(
   const vwap = computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 });
   const ema = computeEmaPack(suiteBars);
   const orderFlow = computeOrderFlowSession(suiteBars, { anchor: "Daily", vaPct: 70 });
-  const smcBlocks = computeSmcOrderBlocks(suiteBars, { swingLen: 5, maxCount: 3 });
+  const smcBlocks = computeSmcOrderBlocks(suiteBars, { swingLen: 5, maxCount: 8 });
   const htf = computeHtfLevels(suiteBars);
-  const killzones = computeIctKillzones(suiteBars);
+  const killzones = computeIctKillzones(suiteBars, { maxSessions: 150 });
   const mtfDashboard = computeMtfDashboard(suiteBars, {
     timeframe,
     htfBars,
@@ -102,12 +102,12 @@ function buildIndicators(
 
   const suite: DeskIndicatorSuite = {
     vwap: {
-      vwap: vwap.vwap.slice(-1000),
-      upperBand: vwap.upperBand.slice(-1000),
-      lowerBand: vwap.lowerBand.slice(-1000),
+      vwap: vwap.vwap,
+      upperBand: vwap.upperBand,
+      lowerBand: vwap.lowerBand,
     },
     ema: {
-      ema89: ema.ema89.slice(-1000),
+      ema89: ema.ema89,
     },
     orderFlow,
     smc: smcBlocks,
