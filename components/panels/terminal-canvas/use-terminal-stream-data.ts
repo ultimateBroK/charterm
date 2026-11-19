@@ -58,7 +58,7 @@ export type BufferedLiveCandle = TradingCandle & { symbol?: string; isClosed?: b
 export type SameBarOverlayState = { time: number; candle: LiveCandle } | null;
 
 export function normalizeBaseCandles(
-  rawList: ReadonlyArray<{ time?: number; open: number; high: number; low: number; close: number }>,
+  rawList: ReadonlyArray<{ time?: number; open: number; high: number; low: number; close: number; volume?: number }>,
   timeframe: string,
   symbol: string,
   nowSec = Math.floor(Date.now() / 1000) + 60,
@@ -83,6 +83,7 @@ export function normalizeBaseCandles(
         high: clean.high,
         low: clean.low,
         close: clean.close,
+        ...(typeof d.volume === "number" && Number.isFinite(d.volume) ? { volume: d.volume } : {}),
       });
     }
   }
@@ -398,7 +399,7 @@ export function useTerminalStreamData({
     };
   }, [triggerSeriesRefetch]);
 
-  const MAX_PREPENDED_BARS = 3000;
+  const MAX_PREPENDED_BARS = 10_000;
   const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
@@ -455,12 +456,17 @@ export function useTerminalStreamData({
               const clean = sanitizeOhlcValues(d.open, d.high, d.low, d.close);
               if (!clean) continue;
               const timeSec = toUnixSeconds(d.time);
+              const vol =
+                "volume" in d && typeof d.volume === "number" && Number.isFinite(d.volume)
+                  ? d.volume
+                  : undefined;
               incoming.push({
                 time: timeSec,
                 open: clean.open,
                 high: clean.high,
                 low: clean.low,
                 close: clean.close,
+                ...(vol !== undefined ? { volume: vol } : {}),
               });
             }
           }

@@ -578,8 +578,16 @@ export function TerminalCanvas({
             group: "news",
             glyph: {
               shape: isHigh ? "circle" : "square",
-              color: isHigh ? "#ef4444" : isMed ? "#f59e0b" : "#3b82f6",
-              textColor: "#ffffff",
+              color: isHigh
+                ? (isDark ? "#ff4660" : "#dc2626")
+                : isMed
+                  ? (isDark ? "#f59e0b" : "#d97706")
+                  : (isDark ? "#38bdf8" : "#0284c7"),
+              textColor: isHigh
+                ? (isDark ? "#ff4660" : "#dc2626")
+                : isMed
+                  ? (isDark ? "#f59e0b" : "#d97706")
+                  : (isDark ? "#38bdf8" : "#0284c7"),
               label: isHigh ? "!" : "N",
             },
             title: `[${ev.currency}] ${ev.title}`,
@@ -616,8 +624,8 @@ export function TerminalCanvas({
             group: "trade",
             glyph: {
               shape: "pin",
-              color: isWin ? "#10b981" : "#f43f5e",
-              textColor: "#ffffff",
+              color: isWin ? (isDark ? "#00d67d" : "#16a34a") : (isDark ? "#ff4660" : "#dc2626"),
+              textColor: isWin ? (isDark ? "#00d67d" : "#16a34a") : (isDark ? "#ff4660" : "#dc2626"),
               label: isBuy ? "B" : "S",
             },
             title: `Lệnh #${h.ticket} (${h.type} ${h.volume} lot)`,
@@ -646,8 +654,8 @@ export function TerminalCanvas({
       group: "prop_reset",
       glyph: {
         shape: "diamond",
-        color: "#a855f7",
-        textColor: "#ffffff",
+        color: isDark ? "#a855f7" : "#7c3aed",
+        textColor: isDark ? "#a855f7" : "#7c3aed",
         label: "R",
       },
       title: "Mốc Reset Daily Drawdown (00:00 UTC)",
@@ -661,6 +669,7 @@ export function TerminalCanvas({
     currentSymbolHistory,
     tradeOverlayConfig.showTimelineNews,
     tradeOverlayConfig.showTimelineTrades,
+    isDark,
   ]);
 
   const mt5Connected = Boolean(mt5Data?.connected);

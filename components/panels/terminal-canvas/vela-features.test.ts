@@ -98,4 +98,57 @@ describe("Vela Features: Timeline Marks Lane & Auto-Clustering", () => {
     expect(hits.length).toBe(1);
     expect(hits[0]!.marks.map((m) => m.group)).toEqual(["news", "trade"]);
   });
+
+  it("syncs timeline rail and news/trade capsule theme across dark and light modes", () => {
+    const captureFills = (theme: AuroraTheme) => {
+      const fills: string[] = [];
+      const strokes: string[] = [];
+      const ctx = {
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        arc: () => {},
+        rect: () => {},
+        stroke: () => { strokes.push(String(ctx.strokeStyle)); },
+        fill: () => { fills.push(String(ctx.fillStyle)); },
+        fillText: () => {},
+        strokeRect: () => {},
+        fillRect: () => { fills.push(String(ctx.fillStyle)); },
+        setLineDash: () => {},
+        fillStyle: "",
+        strokeStyle: "",
+      } as unknown as CanvasRenderingContext2D;
+
+      const marks: TimelineMark[] = [
+        { id: "n-high", time: 2000, title: "NFP", group: "news", data: { impact: "high" }, glyph: { shape: "circle", color: "#ef4444", label: "!" } },
+        { id: "t-win", time: 6000, title: "BUY #1", group: "trade", data: { profit: "+42.00$" }, glyph: { shape: "pin", color: "#10b981", label: "B" } },
+      ];
+      renderTimelineMarks(ctx, marks, mockViewport, mockTimes, 474, theme);
+      return { fills, strokes };
+    };
+
+    const darkRes = captureFills(mockTheme);
+    const lightTheme: AuroraTheme = {
+      ...mockTheme,
+      isDark: false,
+      background: "#ffffff",
+      surface: "#f8fafc",
+      border: "rgba(203, 213, 225, 0.8)",
+      bull: "#16a34a",
+      bear: "#dc2626",
+      text: "#0f172a",
+    };
+    const lightRes = captureFills(lightTheme);
+
+    // Rail backdrop adapts to theme.background
+    expect(darkRes.fills[0]).toContain("rgba(0, 0, 0");
+    expect(lightRes.fills[0]).toContain("rgba(255, 255, 255");
+
+    // News and Trade capsules both use unified theme.surface fill + semantic border (not mismatched solid red vs dark pill)
+    expect(lightRes.strokes.some((s) => s.includes("220, 38, 38"))).toBe(true);
+    expect(lightRes.strokes.some((s) => s.includes("22, 163, 74"))).toBe(true);
+  });
 });

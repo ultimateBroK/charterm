@@ -25,6 +25,15 @@ import {
 } from "@/lib/desk/trade-overlays";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import { toUnixSeconds } from "@/lib/forex/candle";
+import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
+import {
+  computeAnchoredVwap,
+  computeEmaPack,
+  computeIctKillzones,
+  computeSmcOrderBlocks,
+  type SuiteBar,
+} from "@/lib/forex/indicators/suite-engine";
 
 export interface UseTerminalAnnotationsOptions {
   candles: TradingCandle[];
@@ -118,6 +127,108 @@ export function useTerminalAnnotations({
 
   const decimals = seriesData?.snapshot?.decimals ?? 2;
 
+  // Backfill indicators across full scrolled-back candle history when user pans into the past
+  const effectiveSuite = useMemo(() => {
+    const baseSuite = seriesData?.indicators?.suite;
+    if (!baseSuite || indicatorCandles.length === 0) return baseSuite;
+
+    const earliestCandleSec = toUnixSeconds(indicatorCandles[0]!.time);
+    const seriesFirstRaw = seriesData?.candle?.data?.[0]?.time;
+    const seriesFirstSec =
+      typeof seriesFirstRaw === "number" ? toUnixSeconds(seriesFirstRaw) : earliestCandleSec;
+    const hasPrependedHistory = earliestCandleSec < seriesFirstSec - 60;
+
+    const emaFirstSec = baseSuite.ema?.ema89?.[0]?.time ?? Infinity;
+    const vwapFirstSec = baseSuite.vwap?.vwap?.[0]?.time ?? Infinity;
+    const kzFirstSec = baseSuite.killzones?.[0]?.startTime ?? Infinity;
+
+    const needsEma = Boolean(indicators.ema) && (hasPrependedHistory || emaFirstSec > earliestCandleSec + 60);
+    const needsVwap = Boolean(indicators.vwap) && (hasPrependedHistory || vwapFirstSec > earliestCandleSec + 60);
+    const needsKz = Boolean(indicators.kz) && (hasPrependedHistory || kzFirstSec > earliestCandleSec + 60);
+    const needsOb = Boolean(indicators.ob) && hasPrependedHistory;
+
+    if (!needsEma && !needsVwap && !needsKz && !needsOb) {
+      return baseSuite;
+    }
+
+    const suiteBars: SuiteBar[] = indicatorCandles.map((c) => ({
+      time: toUnixSeconds(c.time),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      volume: c.volume,
+    }));
+
+    return {
+      ...baseSuite,
+      ema: needsEma ? computeEmaPack(suiteBars) : baseSuite.ema,
+      vwap: needsVwap
+        ? computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 })
+        : baseSuite.vwap,
+      killzones: needsKz
+        ? computeIctKillzones(suiteBars, { maxSessions: 300 })
+        : baseSuite.killzones,
+      smc: needsOb
+        ? computeSmcOrderBlocks(suiteBars, { swingLen: 5, maxCount: 8 })
+        : baseSuite.smc,
+    };
+  }, [
+    seriesData?.indicators?.suite,
+    seriesData?.candle?.data,
+    indicatorCandles,
+    indicators.ema,
+    indicators.vwap,
+    indicators.kz,
+    indicators.ob,
+  ]);
+
+  const effectivePivot = useMemo(() => {
+    const basePivot = seriesData?.indicators?.pivot;
+    if (!basePivot || !indicators.pp || indicatorCandles.length === 0) return basePivot;
+
+    const existingHistory = basePivot.history ?? [];
+    const earliestHistSec =
+      existingHistory.length > 0 ? toUnixSeconds(existingHistory[0]!.startTs) : Infinity;
+    const earliestCandleSec = toUnixSeconds(indicatorCandles[0]!.time);
+
+    if (earliestCandleSec >= earliestHistSec - 60) {
+      return basePivot;
+    }
+
+    const ohlcBars = indicatorCandles.map((c) => ({
+      timestamp: toUnixSeconds(c.time) * 1000,
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      volume: c.volume ?? 0,
+    }));
+    const fullPivot = computePivotPoints(ohlcBars, {
+      method: "fibonacci",
+      anchor: "auto",
+      chartTimeframe: timeframe,
+      decimals,
+      maxHistory: 200,
+    });
+    if (!fullPivot?.history || fullPivot.history.length === 0) {
+      return basePivot;
+    }
+
+    const existingKeys = new Set(existingHistory.map((h) => h.periodKey));
+    const olderSegments = fullPivot.history.filter(
+      (h) => !existingKeys.has(h.periodKey) && toUnixSeconds(h.startTs) < earliestHistSec,
+    );
+    if (olderSegments.length === 0) {
+      return basePivot;
+    }
+
+    return {
+      ...basePivot,
+      history: [...olderSegments, ...existingHistory],
+    };
+  }, [seriesData?.indicators?.pivot, indicators.pp, indicatorCandles, timeframe, decimals]);
+
   const tradeOverlays = useMemo(() => {
     return buildTradeOverlays({
       positions,
@@ -143,11 +254,11 @@ export function useTerminalAnnotations({
   ]);
   const chartLines = useMemo(() => {
     return buildCleanLines({
-      suite: seriesData?.indicators?.suite,
+      suite: effectiveSuite,
       indicators,
       candles: indicatorCandles,
     });
-  }, [seriesData?.indicators?.suite, indicators, indicatorCandles]);
+  }, [effectiveSuite, indicators, indicatorCandles]);
 
   const currentPrice = useMemo(() => {
     return (
@@ -162,50 +273,58 @@ export function useTerminalAnnotations({
 
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
-      suite: seriesData?.indicators?.suite,
+      suite: effectiveSuite,
+      pivot: effectivePivot,
       candles: indicatorCandles,
+      currentPrice,
       indicators,
       symbol,
       locale: locale as "vi" | "en",
       timeframe,
+      decimals,
     });
   }, [
-    seriesData?.indicators?.suite,
+    effectiveSuite,
+    effectivePivot,
     indicators,
     indicatorCandles,
+    currentPrice,
     symbol,
     locale,
     timeframe,
+    decimals,
   ]);
 
   const chartLevels: TradingLevel[] = useMemo(() => {
     return buildCleanLevels({
-      suite: seriesData?.indicators?.suite,
-      pivot: seriesData?.indicators?.pivot,
+      suite: effectiveSuite,
+      pivot: effectivePivot,
       indicators,
     });
-  }, [seriesData?.indicators?.suite, seriesData?.indicators?.pivot, indicators]);
+  }, [effectiveSuite, effectivePivot, indicators]);
 
   const chartMarkers: TradingMarker[] = useMemo(() => {
     return buildCleanMarkers({
-      suite: seriesData?.indicators?.suite,
+      suite: effectiveSuite,
       indicators,
       candleData: indicatorCandles,
     });
-  }, [seriesData?.indicators?.suite, indicators, indicatorCandles]);
+  }, [effectiveSuite, indicators, indicatorCandles]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
-      suite: seriesData?.indicators?.suite,
-      pivot: seriesData?.indicators?.pivot,
+      suite: effectiveSuite,
+      pivot: effectivePivot,
       indicators,
       candles: indicatorCandles,
+      decimals,
     });
   }, [
-    seriesData?.indicators?.suite,
-    seriesData?.indicators?.pivot,
+    effectiveSuite,
+    effectivePivot,
     indicators,
     indicatorCandles,
+    decimals,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {

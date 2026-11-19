@@ -5,10 +5,11 @@ import {
   isIndicatorDatasetChanged,
   useTerminalAnnotations,
 } from "./use-terminal-annotations";
-import { DEFAULT_INDICATORS } from "@/lib/desk/indicator-profiles";
+import { DEFAULT_INDICATORS, PRESETS } from "@/lib/desk/indicator-profiles";
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { Mt5Position } from "@/lib/mt5/types";
+import type { DeskSeriesResponse } from "@/lib/desk";
 
 function AnnotationsTestConsumer({
   candles,
@@ -125,5 +126,135 @@ describe("useTerminalAnnotations", () => {
     expect(ray).toBeDefined();
     expect(ray?.extend).toBe("right");
     expect(captured!.combinedLevels.length).toBe(2);
+  });
+
+  it("backfills EMA, VWAP, Killzones, and Pivot history across prepended historical candles", () => {
+    const startSec = Math.floor(new Date("2026-11-10T00:00:00Z").getTime() / 1000);
+    // 5 days of M15 candles (480 bars) so auto pivot anchor resolves to daily
+    const fullCandles: TradingCandle[] = Array.from({ length: 480 }, (_, i) => {
+      const price = 4000 + Math.sin(i / 12) * 15;
+      return {
+        time: startSec + i * 900,
+        open: price,
+        high: price + 4,
+        low: price - 4,
+        close: price + 1,
+        volume: 100,
+      };
+    });
+    // Server seriesData only covers the last 96 candles (day 5)
+    const serverStartSec = fullCandles[384]!.time;
+    const mockSeriesData = {
+      symbol: "XAUUSD",
+      label: "Gold",
+      timeframe: "m15",
+      from: new Date(serverStartSec * 1000).toISOString(),
+      to: new Date(fullCandles[479]!.time * 1000).toISOString(),
+      source: "gate",
+      snapshot: {
+        kind: "forex_snapshot",
+        symbol: "XAUUSD",
+        label: "Gold",
+        timeframe: "m15",
+        from: "",
+        to: "",
+        bars: 96,
+        last: 4000,
+        changePct: 0,
+        rangePct: 1,
+        volatilityPct: 0.5,
+        trend: "sideways",
+        decimals: 2,
+        cached: false,
+      },
+      candle: {
+        kind: "candlestick",
+        id: "desk-XAUUSD-m15",
+        data: fullCandles.slice(384),
+      },
+      indicators: {
+        atr: { value: 5, pct: 0.1, overlay: [] },
+        pivot: {
+          method: "fibonacci",
+          anchor: "daily",
+          pivot: 4000,
+          r1: 4010,
+          r2: 4020,
+          r3: 4030,
+          s1: 3990,
+          s2: 3980,
+          s3: 3970,
+          basis: { high: 4015, low: 3985, close: 4000, period: "prior_day", periodKey: "2026-11-14" },
+          history: [
+            {
+              periodKey: "2026-11-14",
+              startTs: serverStartSec * 1000,
+              endTs: fullCandles[479]!.time * 1000,
+              levels: { pivot: 4000, r1: 4010, r2: 4020, r3: 4030, s1: 3990, s2: 3980, s3: 3970 },
+              basis: { high: 4015, low: 3985, close: 4000, fromKey: "2026-11-13" },
+            },
+          ],
+        },
+        sr: { supports: [], resistances: [], method: "none", swingLength: 0, levels: [] },
+        suite: {
+          vwap: { vwap: [{ time: serverStartSec, value: 4000 }], upperBand: [], lowerBand: [] },
+          ema: { ema89: [{ time: serverStartSec, value: 4000 }] },
+          orderFlow: { sessions: [], vpocs: [], currentSession: null },
+          smc: { bullObs: [], bearObs: [], bullBbs: [], bearBbs: [] },
+          htf: {},
+          killzones: [],
+          mtfDashboard: {
+            scorePct: 50,
+            bullCount: 5,
+            bearCount: 5,
+            totalCount: 10,
+            ratingText: "NEUTRAL",
+            ema89Trend: { isAbove: true, emaValue: 4000 },
+            timeframes: [],
+          },
+        },
+      },
+      fetchedAt: new Date().toISOString(),
+    } as unknown as DeskSeriesResponse;
+
+    function FullHistoryConsumer({ onCapture }: { onCapture: (res: ReturnType<typeof useTerminalAnnotations>) => void }) {
+      const result = useTerminalAnnotations({
+        candles: fullCandles,
+        liveCandle: null,
+        seriesData: mockSeriesData,
+        smcData: null,
+        positions: [],
+        history: [],
+        symbol: "XAUUSD",
+        timeframe: "m15",
+        indicators: PRESETS.full,
+        tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
+        locale: "vi",
+        isDark: true,
+        brokerOffsetHours: 2,
+      });
+      onCapture(result);
+      return <div />;
+    }
+
+    let captured: ReturnType<typeof useTerminalAnnotations> | null = null;
+    renderToString(<FullHistoryConsumer onCapture={(res) => { captured = res; }} />);
+
+    expect(captured).not.toBeNull();
+    const emaLine = captured!.chartLines.find((l) => l.key === "ema-89");
+    expect(emaLine?.data.length).toBe(480);
+    expect(emaLine?.data[0]?.time).toBe(startSec);
+    expect(emaLine?.lineWidth).toBe(1);
+
+    const vwapLine = captured!.chartLines.find((l) => l.key === "vwap");
+    expect(vwapLine?.data.length).toBe(480);
+
+    // Backfilled older killzone boxes from days 1..4
+    const kzBoxes = captured!.chartBoxes.filter((b) => b.kind === "session" && b.subKind === "killzone");
+    expect(kzBoxes.length).toBeGreaterThan(2);
+
+    // Backfilled older pivot periods beyond the single server period
+    const pivotSegs = captured!.combinedSegments.filter((s) => s.id.startsWith("pp-"));
+    expect(pivotSegs.length).toBeGreaterThan(11);
   });
 });
