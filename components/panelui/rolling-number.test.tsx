@@ -11,11 +11,19 @@ describe("RollingNumber", () => {
 
     expect(html).toContain("$1,250.75");
     expect(html).toContain("font-mono");
+    expect(html).toContain("items-center");
+    expect(html).not.toContain("items-baseline");
     expect(html).toContain("leading-none");
     expect(html).toContain("tabular-nums");
+    expect(html).toContain("lining-nums");
+    expect(html).toContain("overflow-clip");
+    expect(html).toContain("h-[1lh]");
+    expect(html).not.toContain("py-px");
+    expect(html).toContain("invisible col-start-1 row-start-1 block leading-none");
+    expect(html).not.toContain("will-change-transform");
     expect(html).toContain("transition-transform");
     expect(html).toContain("motion-reduce:transition-none");
-    expect(html).toContain("translateY(-50%)");
+    expect(html).toContain("translateY(calc(-5 * 1lh))");
     expect(html).toContain("transition-duration:600ms");
   });
 

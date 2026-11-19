@@ -8,17 +8,12 @@
  * <RollingNumber value={balance} format={{ style: 'currency', currency: 'USD' }} />
  * ```
  *
- * Every digit is a column of ten, and the column is moved by a share of its
- * own height. Nothing is measured: one hidden `0` in flow gives the column the
- * width and the line box the font really has, and the ten digits stacked over
- * it are each exactly that tall, so `translateY(-30%)` is the 3 whatever the
- * type size turns out to be.
- *
- * That hidden `0` is also why the number sits on the text's baseline. A box
- * that clips its overflow takes its bottom edge as its baseline, which would
- * lift every digit above the words beside it. Here the clipping is done by an
- * absolutely positioned window inside the column, and the column's baseline
- * is still the `0`'s.
+ * Every digit is a column of ten rows, each exactly one line (`1lh`) tall.
+ * Nothing is measured: a hidden `0` in the same grid cell gives the column the
+ * width of a tabular digit, the clip window is that same line, and
+ * `translateY(calc(-3 * 1lh))` lands on the 3. Percentage heights are not used,
+ * because a window a couple of pixels taller than one row lets the next digit
+ * show underneath.
  *
  * The columns are keyed from the decimal point outwards. Going from 99 to 100
  * adds a hundreds column rather than re-labelling the two that were there, so
@@ -35,14 +30,13 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 
 const rollingNumberVariants = tv({
   slots: {
-    // `font-mono` + `tabular-nums` + `leading-none` keeps all rolling digits
-    // in one monospace typeface at exact 1em integer box metrics across the app.
-    root: 'inline-flex items-baseline font-mono leading-none tabular-nums',
-    column: 'relative inline-block leading-none',
-    window: 'absolute inset-0 overflow-hidden',
+    // One line box for every column. `lining-nums` keeps oldstyle figures off the baseline.
+    root: 'inline-flex items-center font-mono leading-none tabular-nums lining-nums',
+    column: 'inline-grid h-[1lh] shrink-0 leading-none',
+    window: 'col-start-1 row-start-1 h-[1lh] overflow-clip leading-none',
     strip:
-      'absolute inset-x-0 top-0 block h-[1000%] transition-transform ease-[cubic-bezier(0.2,0,0,1)] will-change-transform motion-reduce:transition-none',
-    digit: 'flex h-[10%] items-center justify-center leading-none',
+      'block leading-none transition-transform ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
+    digit: 'block h-[1lh] w-full shrink-0 text-center leading-none',
   },
 });
 
@@ -137,24 +131,24 @@ export function RollingNumber({
       {
         className: slots.root({ className }),
         children: !isFiniteValue ? (
-          <span>—</span>
+          <span className="leading-none">—</span>
         ) : (
           <>
             {/* What a screen reader gets: the number, once, as it is written. */}
             <span className="sr-only">{label}</span>
             {pieces.map((piece) =>
               piece.digit === null ? (
-                <span key={piece.key} aria-hidden="true">
+                <span key={piece.key} aria-hidden="true" className="inline-block h-[1lh] leading-none">
                   {piece.text}
                 </span>
               ) : (
                 <span key={piece.key} aria-hidden="true" className={slots.column()}>
-                  <span className="invisible leading-none">0</span>
+                  <span className="invisible col-start-1 row-start-1 block leading-none">0</span>
                   <span className={slots.window()}>
                     <span
                       className={slots.strip()}
                       style={{
-                        transform: `translateY(${-piece.digit * 10}%)`,
+                        transform: `translateY(calc(${-piece.digit} * 1lh))`,
                         transitionDuration: `${duration}ms`,
                       }}
                     >

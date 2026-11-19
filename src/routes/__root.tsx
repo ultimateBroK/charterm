@@ -25,6 +25,7 @@ export const Route = createRootRouteWithContext<{
         content:
           "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
+      { name: "text-scale", content: "scale" },
       { title: brand.title },
       {
         name: "description",
@@ -85,7 +86,7 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body
-        className="h-dvh bg-background text-foreground font-sans antialiased"
+        className="h-dvh bg-background text-foreground font-sans"
         suppressHydrationWarning
       >
         <PwaRegister />

@@ -80,7 +80,7 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 const dialogVariants = tv({
   slots: {
     backdrop:
-      'fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'fixed inset-0 z-50 bg-black/40 dark:bg-black/75 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
     viewport: 'fixed inset-0 z-50 grid place-items-center overflow-hidden p-4 max-sm:items-end max-sm:p-2',
     shell: [
       'relative flex max-h-[calc(100dvh-2rem)] w-full min-h-0 flex-col text-popover-foreground outline-none max-sm:max-h-[calc(100dvh-1rem)]',
@@ -116,8 +116,8 @@ const dialogVariants = tv({
     ],
     close: [
       'absolute end-4 top-4 z-10 inline-flex size-8 cursor-pointer items-center justify-center rounded-full',
-      'bg-muted text-muted-foreground outline-none transition-[background-color,color,scale] duration-150',
-      'after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground active:scale-95',
+      'bg-muted text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 dark:bg-white/[0.06] dark:ring-1 dark:ring-white/[0.08]',
+      'after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground dark:hover:bg-white/[0.12] active:scale-95',
       'focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4',
     ],
     // Pulled out by the rows' own padding, so a row's text lines up with the
@@ -125,7 +125,7 @@ const dialogVariants = tv({
     // side, and a heading or a row reaching into it shows through the thumb.
     list: '-mx-2 flex flex-col outline-none',
     listGroup: 'flex flex-col [&+&]:mt-2',
-    listGroupLabel: 'sticky top-0 z-10 bg-popover px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
+    listGroupLabel: 'sticky top-0 z-10 bg-popover dark:bg-black px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
     listItem: [
       'flex h-10 shrink-0 cursor-pointer select-none items-center gap-3 rounded-xl px-2 text-sm outline-none',
       // Room for the pinned heading above it when the arrow keys scroll it into view.
@@ -147,8 +147,8 @@ const dialogVariants = tv({
        */
       inset: {
         shell:
-          'rounded-[38px] bg-[color-mix(in_oklab,var(--popover),black_5%)] p-2 shadow-xl ring-1 ring-foreground/[0.06] dark:bg-[color-mix(in_oklab,var(--popover),black_14%)]',
-        panel: 'overflow-hidden rounded-[30px] bg-popover shadow-xs',
+          'rounded-[38px] bg-[color-mix(in_oklab,var(--popover),black_5%)] p-2 shadow-xl ring-1 ring-foreground/[0.06] dark:bg-black dark:ring-white/[0.10] dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]',
+        panel: 'overflow-hidden rounded-[30px] bg-popover shadow-xs dark:bg-[#030405] dark:ring-1 dark:ring-white/[0.07]',
         header: 'px-5 pb-3 pt-5',
         body: 'first:pt-5',
         bodyContent: 'px-5 pb-5',
@@ -157,11 +157,12 @@ const dialogVariants = tv({
         footer: 'gap-3 px-[10px] pb-0.5 pt-2.5 *:h-11 *:min-w-0 *:flex-1 *:rounded-full',
       },
       plain: {
-        shell: 'overflow-hidden rounded-[28px] border bg-popover shadow-xl',
+        shell:
+          'overflow-hidden rounded-[24px] border bg-popover shadow-xl dark:border-white/[0.10] dark:bg-black dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]',
         header: 'px-6 pb-4 pt-6',
         body: 'first:pt-6',
         bodyContent: 'px-6 pb-6',
-        footer: 'justify-end gap-2 border-t bg-muted/50 px-6 py-3.5',
+        footer: 'justify-end gap-2 border-t bg-muted/50 px-6 py-3.5 dark:border-white/[0.08] dark:bg-[#030405]',
       },
     },
     size: {
@@ -170,7 +171,7 @@ const dialogVariants = tv({
       lg: { shell: 'max-w-xl' },
     },
     blur: {
-      true: { backdrop: 'bg-black/20 backdrop-blur-md' },
+      true: { backdrop: 'bg-black/25 dark:bg-black/70 backdrop-blur-md' },
     },
   },
   defaultVariants: { variant: 'inset', size: 'md' },

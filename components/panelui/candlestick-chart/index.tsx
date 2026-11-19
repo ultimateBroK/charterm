@@ -903,6 +903,7 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
                     definition={definition}
                     renderer={renderer}
                     ariaLabel={summary}
+                    height={height}
                     aspectRatio={chartAspectRatio}
                     initialWidth={width}
                     className={slotClasses.chart()}

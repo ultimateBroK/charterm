@@ -522,6 +522,8 @@ function NavigationMenuList({
   children,
   onPointerMove,
   onPointerLeave,
+  onPointerUp,
+  onPointerCancel,
   onFocus,
   onBlur,
   ...props
@@ -592,6 +594,32 @@ function NavigationMenuList({
     };
   }, [rest, place]);
 
+  useEffect(() => {
+    const dismiss = () => {
+      pointed.current = null;
+      rest();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const host = list.current;
+      const target = event.target;
+      if (host && target instanceof Node && host.contains(target)) return;
+      dismiss();
+    };
+    const onLeaveWindow = (event: PointerEvent) => {
+      if (event.relatedTarget == null) dismiss();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointercancel", dismiss, true);
+    window.addEventListener("blur", dismiss);
+    document.documentElement.addEventListener("pointerout", onLeaveWindow);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointercancel", dismiss, true);
+      window.removeEventListener("blur", dismiss);
+      document.documentElement.removeEventListener("pointerout", onLeaveWindow);
+    };
+  }, [rest]);
+
   const itemOf = (node: EventTarget | null) => {
     const host = list.current;
     const element = node instanceof Element ? node.closest<HTMLElement>('[data-navigation-menu-target]') : null;
@@ -613,6 +641,18 @@ function NavigationMenuList({
       }}
       onPointerLeave={(event) => {
         onPointerLeave?.(event);
+        pointed.current = null;
+        rest();
+      }}
+      onPointerUp={(event) => {
+        onPointerUp?.(event);
+        if (event.pointerType !== "mouse") {
+          pointed.current = null;
+          rest();
+        }
+      }}
+      onPointerCancel={(event) => {
+        onPointerCancel?.(event);
         pointed.current = null;
         rest();
       }}

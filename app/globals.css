@@ -1,5 +1,7 @@
 @import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/inter/opsz-italic.css";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/geist-mono/wght-italic.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -335,23 +337,21 @@
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
     font-family: var(--font-sans);
-    font-size: 110%; /* Tăng 10% kích thước phông chữ gốc toàn bộ UI */
     font-optical-sizing: auto;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground;
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+    text-rendering: auto;
     /* Trading desk: all numerals align in columns by default with clean Inter proportions */
     font-variant-numeric: tabular-nums;
     font-feature-settings: normal;
-    padding:
-      env(safe-area-inset-top, 0px)
-      env(safe-area-inset-right, 0px)
-      env(safe-area-inset-bottom, 0px)
-      env(safe-area-inset-left, 0px);
+  }
+  .dark body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 26%, transparent);
@@ -373,6 +373,41 @@
   :root:not(.dark) [data-vaso] {
     box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8),
                 0 4px 16px rgba(0, 0, 0, 0.03) !important;
+  }
+
+}
+
+/* A tap focuses controls. The ring is for the keyboard, not the finger.
+   Unlayered so it wins over Tailwind's focus-visible ring utilities. */
+html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role="textbox"]) {
+  outline: none;
+  --tw-ring-color: transparent;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* Phone chart chrome: 32px instead of the 44px coarse target, so the plot keeps the row. */
+@media (pointer: coarse) and (max-width: 767px),
+       (pointer: coarse) and (max-height: 520px) {
+  .desk-phone-h {
+    height: 2rem;
+    min-height: 0;
+  }
+  .desk-phone-sq {
+    width: 2rem;
+    height: 2rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  .desk-phone-h-sm {
+    height: 1.5rem;
+    min-height: 0;
+    min-width: 2rem;
+  }
+  .desk-phone-pad {
+    padding: 0.125rem;
+  }
+  .desk-phone-min0 {
+    min-height: 0;
   }
 }
 
@@ -586,7 +621,6 @@
   /* Mobile floating panel optimization */
   .glass-mobile-borderless {
     @apply max-md:border-none max-md:rounded-3xl shadow-[var(--glass-shadow-elevated)];
-    transform: translateZ(0);
     contain: paint;
   }
 
