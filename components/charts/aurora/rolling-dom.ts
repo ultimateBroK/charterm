@@ -115,25 +115,24 @@ function createDigitColumn(durationMs: number): {
 } {
   const column = document.createElement("span");
   column.setAttribute("aria-hidden", "true");
-  column.className = "relative inline-block";
+  column.className = "inline-grid h-[1lh] shrink-0 leading-none";
 
   const spacer = document.createElement("span");
-  spacer.className = "invisible";
+  spacer.className = "invisible col-start-1 row-start-1 block leading-none";
   spacer.textContent = "0";
 
   const win = document.createElement("span");
-  win.className = "absolute inset-0 overflow-hidden";
+  win.className = "col-start-1 row-start-1 h-[1lh] overflow-clip leading-none";
 
   const strip = document.createElement("span");
-  strip.className =
-    "absolute inset-x-0 top-0 block h-[1000%] transition-transform will-change-transform motion-reduce:transition-none";
+  strip.className = "block leading-none transition-transform motion-reduce:transition-none";
   strip.style.transitionTimingFunction = STRIP_EASING;
   strip.style.transitionDuration = `${durationMs}ms`;
-  strip.style.transform = "translateY(0%)";
+  strip.style.transform = "translateY(calc(0 * 1lh))";
 
   for (const d of DIGITS) {
     const cell = document.createElement("span");
-    cell.className = "flex h-[10%] items-center justify-center leading-none";
+    cell.className = "block h-[1lh] w-full shrink-0 text-center leading-none";
     cell.textContent = d;
     strip.appendChild(cell);
   }
@@ -160,7 +159,14 @@ export class RollingTextController {
   constructor(root: HTMLElement, durationMs = 260) {
     this.root = root;
     this.durationMs = durationMs;
-    this.root.classList.add("inline-flex", "items-baseline", "leading-[1.25]", "tabular-nums");
+    this.root.classList.add(
+      "inline-flex",
+      "items-center",
+      "font-mono",
+      "leading-none",
+      "tabular-nums",
+      "lining-nums",
+    );
   }
 
   public setDuration(durationMs: number): void {
@@ -199,7 +205,7 @@ export class RollingTextController {
           const col = this.columns.get(piece.key);
           if (col && col.currentDigit !== piece.digit) {
             col.currentDigit = piece.digit;
-            col.strip.style.transform = `translateY(${-piece.digit * 10}%)`;
+            col.strip.style.transform = `translateY(calc(${-piece.digit} * 1lh))`;
           }
         } else {
           const st = this.staticNodes.get(piece.key);
@@ -225,11 +231,11 @@ export class RollingTextController {
         if (!col) {
           col = createDigitColumn(this.durationMs);
           col.currentDigit = piece.digit;
-          col.strip.style.transform = `translateY(${-piece.digit * 10}%)`;
+          col.strip.style.transform = `translateY(calc(${-piece.digit} * 1lh))`;
           this.columns.set(piece.key, col);
         } else if (col.currentDigit !== piece.digit) {
           col.currentDigit = piece.digit;
-          col.strip.style.transform = `translateY(${-piece.digit * 10}%)`;
+          col.strip.style.transform = `translateY(calc(${-piece.digit} * 1lh))`;
         }
         fragment.appendChild(col.root);
       } else {
@@ -238,6 +244,7 @@ export class RollingTextController {
         if (!st) {
           st = document.createElement("span");
           st.setAttribute("aria-hidden", "true");
+          st.className = "inline-block h-[1lh] leading-none";
           this.staticNodes.set(piece.key, st);
         }
         if (st.textContent !== piece.text) {

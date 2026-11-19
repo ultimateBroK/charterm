@@ -36,6 +36,7 @@ uniform float uDpr;           // device pixel ratio
 uniform float uInstanceOffset; // starting instance offset for frustum culling
 uniform float uInvertScale;   // 1.0 = inverted Y axis, 0.0 = normal
 uniform float uIsLog;         // 1.0 = logarithmic price scale, 0.0 = linear
+uniform float uLastIndex;     // index of the live forming candle (or -1.0)
 
 // Varyings to Fragment Shader (in framebuffer physical px)
 out vec2 vPosRelBody;         // Fragment pos in physical px relative to body center
@@ -44,6 +45,7 @@ out vec2 vPosRelWick;         // Fragment pos in physical px relative to wick ce
 out vec2 vWickHalfSize;       // Wick half width & height in physical px
 out float vIsUp;              // 1.0 for bull, 0.0 for bear
 out float vRadius;            // Corner radius in physical px
+out float vIsLast;            // 1.0 for live forming candle
 
 float mapPriceToY(float price, vec2 pRange, float screenH, float isLog, float invertScale) {
     float norm;
@@ -165,6 +167,7 @@ void main() {
     vWickHalfSize = wickHalf;
 
     vIsUp = aIsUp;
+    vIsLast = (uLastIndex >= 0.0 && abs(aIndex - uLastIndex) < 0.5) ? 1.0 : 0.0;
     float maxCornerPx = min(bodyHalf.x * 0.35, bodyHalf.y * 0.35);
     vRadius = bodyPx >= 5.0 ? min(uCornerRadius * effDprX, maxCornerPx) : 0.0;
 
@@ -185,6 +188,7 @@ in vec2 vPosRelWick;
 in vec2 vWickHalfSize;
 in float vIsUp;
 in float vRadius;
+in float vIsLast;
 
 uniform vec4 uBullColor;
 uniform vec4 uBearColor;
@@ -193,6 +197,8 @@ uniform vec4 uBearWickColor;
 uniform vec4 uBorderColor;
 uniform float uBorderWidth;
 uniform float uDpr;
+uniform float uIsDark;
+uniform float uWickAlpha;
 
 out vec4 fragColor;
 
@@ -223,6 +229,22 @@ void main() {
 
     vec4 bodyColor = vIsUp > 0.5 ? uBullColor : uBearColor;
     vec4 wickColor = vIsUp > 0.5 ? uBullWickColor : uBearWickColor;
+    wickColor.a *= clamp(uWickAlpha > 0.0 ? uWickAlpha : 0.78, 0.25, 1.0);
+
+    // Obsidian Glass SDF bevel & inner specular rim (subtle, zero distortion on small bars)
+    if (uIsDark > 0.5 && vBodyHalfSize.y >= 2.0) {
+        float normY = clamp(0.5 - (vPosRelBody.y / max(1.0, vBodyHalfSize.y)) * 0.5, 0.0, 1.0);
+        float sheen = mix(0.91, 1.09, normY);
+        bodyColor.rgb = clamp(bodyColor.rgb * sheen, 0.0, 1.0);
+    }
+    if (vBodyHalfSize.x >= 2.5 && vBodyHalfSize.y >= 3.0) {
+        float rimDist = abs(dBody + 0.65);
+        float innerRim = (1.0 - smoothstep(0.0, 1.15, rimDist)) * alphaBody;
+        float rimStrength = uIsDark > 0.5
+            ? (vIsLast > 0.5 ? 0.26 : (vIsUp > 0.5 ? 0.16 : 0.12))
+            : 0.08;
+        bodyColor.rgb = mix(bodyColor.rgb, vec3(1.0), innerRim * rimStrength);
+    }
 
     // Optional border shading inside body
     float borderPx = uBorderWidth * max(1.0, uDpr);

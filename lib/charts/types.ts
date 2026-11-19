@@ -151,11 +151,19 @@ export type TradingSegment = {
   lineStyle?: "solid" | "dashed" | "dotted";
   extend?: "none" | "right" | "left" | "both";
   endpoint?: "none" | "arrow_right" | "arrow_left" | "arrow_both" | "circle";
+  /** Optional start-point glyph for entry-to-exit connectors */
+  endpointStart?: "none" | "hollow_circle";
+  /** Optional stroke opacity multiplier (0..1) */
+  opacity?: number;
+  /** Fade stroke horizontally from subtle start to crisp end */
+  fadeStart?: boolean;
   label?: string;
   labelPosition?: "left" | "center" | "right";
   labelColor?: string;
   labelBgColor?: string;
   labelBorderColor?: string;
+  /** Optional hairline border color for Obsidian Glass segment capsules */
+  glassBorderColor?: string;
   kind?: "bos" | "choch" | "mss" | "trendline" | "liquidity" | "ray" | "vertical" | "custom";
 };
 

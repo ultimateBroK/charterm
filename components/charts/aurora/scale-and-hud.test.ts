@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { HUDController } from "./hud-controller";
+import { findHoveredBox, HUDController } from "./hud-controller";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "./scale-renderer";
 import type { AuroraTheme, ViewportState } from "./types";
 describe("ScaleRenderer & HUDController", () => {
@@ -424,5 +424,33 @@ describe("ScaleRenderer & HUDController", () => {
     expect(texts).not.toContain("150.25");
     expect(texts).not.toContain("04:12");
     expect(texts).not.toContain("142.10");
+  });
+
+  it("findHoveredBox prioritizes OB/Breaker zones over enclosing Killzones", () => {
+    const boxes = [
+      {
+        id: "kz-ny",
+        kind: "session" as const,
+        subKind: "killzone" as const,
+        top: 200,
+        bottom: 100,
+        startTime: 1000,
+        endTime: 2000,
+        color: "rgba(16,185,129,0.12)",
+      },
+      {
+        id: "ob-bear",
+        kind: "ob" as const,
+        top: 160,
+        bottom: 140,
+        startTime: 1100,
+        endTime: 1900,
+        color: "rgba(244,63,94,0.18)",
+      },
+    ];
+
+    expect(findHoveredBox(boxes, 1500, 150)?.id).toBe("ob-bear");
+    expect(findHoveredBox(boxes, 1500, 180)?.id).toBe("kz-ny");
+    expect(findHoveredBox(boxes, 2500, 150)).toBeNull();
   });
 });

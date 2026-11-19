@@ -7,6 +7,11 @@ import {
   snap,
 } from "./spatial-math";
 import { toUnixSeconds } from "@/lib/forex/candle";
+import { LABEL_FONT_FAMILY } from "./label-layer";
+
+const SCALE_FONT = `500 10px ${LABEL_FONT_FAMILY}`;
+const SCALE_FONT_BOLD = `700 10px ${LABEL_FONT_FAMILY}`;
+const SCALE_FONT_SM = `500 10px ${LABEL_FONT_FAMILY}`;
 
 export { snap };
 import type {
@@ -182,7 +187,7 @@ export class ScaleRenderer {
 
     // Price ticks
     const ticks = generatePriceTicks(viewport.priceRange, plotHeight, decimals);
-    ctx.font = "10px sans-serif";
+    ctx.font = SCALE_FONT;
     ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "left";
     ctx.strokeStyle = theme.border;
@@ -199,7 +204,7 @@ export class ScaleRenderer {
         scaleMode && scaleMode !== "normal" && scaleMode !== "logarithmic"
           ? formatScaledPrice(tick.price, decimals, scaleMode, basePrice)
           : tick.text;
-      ctx.fillText(label, plotWidth + 7, tick.y + 3);
+      ctx.fillText(label, Math.round(plotWidth + 7), Math.floor(tick.y) + 3);
     }
 
     // Horizontal Level badges (with collision de-clutter and MT5 position priority)
@@ -273,39 +278,41 @@ export class ScaleRenderer {
       }
 
       // Vẽ các mức cản đã qua lọc chống va chạm
+      const ipw = Math.round(plotWidth);
       for (const item of visibleScaleLevels) {
         if (item.showBadge) {
-          ctx.font = "10px sans-serif";
+          const iy = Math.round(item.y);
+          ctx.font = SCALE_FONT;
           if (item.isPosition) {
             ctx.fillStyle = item.lvl.color;
             ctx.beginPath();
-            safeRoundRect(ctx, plotWidth + 2, item.y - 8, priceScaleWidth - 4, 16, 2);
+            safeRoundRect(ctx, ipw + 2, iy - 8, priceScaleWidth - 4, 16, 3);
             ctx.fill();
 
             ctx.fillStyle = "#ffffff";
             ctx.fillText(
               formatScaledPrice(item.lvl.price, decimals, scaleMode, basePrice),
-              plotWidth + 5,
-              item.y + 4,
+              ipw + 5,
+              iy + 4,
             );
           } else {
             // Nền bán trong suốt viền màu chỉ báo (thích ứng Light/Dark theme)
-            ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.94)";
+            ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.88)" : "rgba(255, 255, 255, 0.94)";
             ctx.beginPath();
-            safeRoundRect(ctx, plotWidth + 2, item.y - 8, priceScaleWidth - 4, 16, 2);
+            safeRoundRect(ctx, ipw + 2, iy - 8, priceScaleWidth - 4, 16, 3);
             ctx.fill();
 
             ctx.strokeStyle = item.lvl.color;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            safeRoundRect(ctx, plotWidth + 2, item.y - 8, priceScaleWidth - 4, 16, 2);
+            safeRoundRect(ctx, ipw + 2, iy - 8, priceScaleWidth - 4, 16, 3);
             ctx.stroke();
 
             ctx.fillStyle = item.lvl.color;
             ctx.fillText(
               formatScaledPrice(item.lvl.price, decimals, scaleMode, basePrice),
-              plotWidth + 5,
-              item.y + 4,
+              ipw + 5,
+              iy + 4,
             );
           }
         } else {
@@ -323,6 +330,8 @@ export class ScaleRenderer {
     if (!options?.skipLivePriceBadge && lastPrice != null && Number.isFinite(lastPrice)) {
       const y = priceToScreenY(lastPrice, viewport.priceRange, plotHeight);
       if (y >= 0 && y <= plotHeight) {
+        const iy = Math.round(y);
+        const ipw = Math.round(plotWidth);
         const badgeColor = isLastBull ? theme.bull : theme.bear;
         const text = formatScaledPrice(lastPrice, decimals, scaleMode, basePrice);
 
@@ -338,36 +347,36 @@ export class ScaleRenderer {
           ctx.shadowBlur = Math.round(8 * pulse.intensity);
           ctx.fillStyle = badgeColor;
           ctx.beginPath();
-          safeRoundRect(ctx, plotWidth + 2, y - 9, priceScaleWidth - 4, 18, 3);
+          safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
           ctx.fill();
           ctx.restore();
         } else {
           ctx.fillStyle = badgeColor;
           ctx.beginPath();
-          safeRoundRect(ctx, plotWidth + 2, y - 9, priceScaleWidth - 4, 18, 3);
+          safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
           ctx.fill();
         }
         ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 10px sans-serif";
-        ctx.fillText(text, plotWidth + 6, y + 4);
+        ctx.font = SCALE_FONT_BOLD;
+        ctx.fillText(text, ipw + 6, iy + 4);
 
         // Candle Close Countdown Timer Pill directly below price badge
         if (countdown && y + 26 <= plotHeight) {
-          ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.92)" : theme.badgeBg;
+          ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.92)" : theme.badgeBg;
           ctx.beginPath();
-          safeRoundRect(ctx, plotWidth + 3, y + 10, priceScaleWidth - 6, 15, 2);
+          safeRoundRect(ctx, ipw + 3, iy + 10, priceScaleWidth - 6, 15, 3);
           ctx.fill();
 
           ctx.strokeStyle = badgeColor;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          safeRoundRect(ctx, plotWidth + 3, y + 10, priceScaleWidth - 6, 15, 2);
+          safeRoundRect(ctx, ipw + 3, iy + 10, priceScaleWidth - 6, 15, 3);
           ctx.stroke();
 
           ctx.fillStyle = isDark ? "#e2e8f0" : theme.badgeText;
-          ctx.font = "bold 9px monospace";
+          ctx.font = SCALE_FONT_SM;
           ctx.textAlign = "center";
-          ctx.fillText(countdown, plotWidth + priceScaleWidth / 2, y + 21);
+          ctx.fillText(countdown, Math.round(ipw + priceScaleWidth / 2), iy + 21);
           ctx.textAlign = "left";
         }
       }
@@ -377,19 +386,24 @@ export class ScaleRenderer {
     if (!options?.skipCrosshairBadge && crosshairPrice != null && Number.isFinite(crosshairPrice)) {
       const y = priceToScreenY(crosshairPrice, viewport.priceRange, plotHeight);
       if (y >= 0 && y <= plotHeight) {
+        const iy = Math.round(y);
+        const ipw = Math.round(plotWidth);
         const text = formatScaledPrice(crosshairPrice, decimals, scaleMode, basePrice);
 
         ctx.fillStyle = theme.badgeBg;
         ctx.beginPath();
-        safeRoundRect(ctx, plotWidth + 2, y - 9, priceScaleWidth - 4, 18, 2);
+        safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
         ctx.fill();
 
         ctx.strokeStyle = theme.border;
-        ctx.strokeRect(plotWidth + 2, y - 9, priceScaleWidth - 4, 18);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
+        ctx.stroke();
 
         ctx.fillStyle = theme.badgeText;
-        ctx.font = "10px sans-serif";
-        ctx.fillText(text, plotWidth + 6, y + 4);
+        ctx.font = SCALE_FONT;
+        ctx.fillText(text, ipw + 6, iy + 4);
       }
     }
 
@@ -445,7 +459,7 @@ export class ScaleRenderer {
         max: maxVal + valDiff * 0.05,
       };
       const ticks = generatePriceTicks(subRange, height, Math.abs(valDiff) < 5 ? 2 : 1, 3);
-      ctx.font = "9px sans-serif";
+      ctx.font = SCALE_FONT_SM;
       ctx.fillStyle = theme.scaleText;
       ctx.textAlign = "left";
       for (const tick of ticks) {
@@ -455,7 +469,7 @@ export class ScaleRenderer {
         ctx.moveTo(plotWidth, snap(y));
         ctx.lineTo(plotWidth + 3, snap(y));
         ctx.stroke();
-        ctx.fillText(tick.text, plotWidth + 6, y + 3);
+        ctx.fillText(tick.text, Math.round(plotWidth + 6), Math.floor(y) + 3);
       }
     }
     ctx.restore();
@@ -488,7 +502,7 @@ export class ScaleRenderer {
 
     // Time ticks
     const ticks = generateTimeTicks(viewport.logicalRange, times, plotWidth);
-    ctx.font = "10px sans-serif";
+    ctx.font = SCALE_FONT;
     ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "center";
 
@@ -504,7 +518,7 @@ export class ScaleRenderer {
         ctx.stroke();
 
         // Label
-        ctx.fillText(tick.text, x, timeScaleTop + 16);
+        ctx.fillText(tick.text, Math.round(x), Math.round(timeScaleTop + 16));
       }
     }
 
@@ -520,21 +534,24 @@ export class ScaleRenderer {
         const tEnd = logicalToTime(viewport.logicalRange.to, times);
         const text = formatTime(time, Math.abs(tEnd - tStart));
 
-        ctx.font = "10px sans-serif";
+        ctx.font = SCALE_FONT;
         const metrics = ctx.measureText(text);
-        const badgeW = metrics.width + 12;
-        const badgeX = Math.max(2, Math.min(plotWidth - badgeW - 2, x - badgeW / 2));
+        const badgeW = Math.ceil(metrics.width + 12);
+        const badgeX = Math.round(Math.max(2, Math.min(plotWidth - badgeW - 2, x - badgeW / 2)));
 
         ctx.fillStyle = theme.badgeBg;
         ctx.beginPath();
-        safeRoundRect(ctx, badgeX, timeScaleTop + 2, badgeW, 18, 2);
+        safeRoundRect(ctx, badgeX, Math.round(timeScaleTop + 2), badgeW, 18, 3);
         ctx.fill();
 
         ctx.strokeStyle = theme.border;
-        ctx.strokeRect(badgeX, timeScaleTop + 2, badgeW, 18);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        safeRoundRect(ctx, badgeX, Math.round(timeScaleTop + 2), badgeW, 18, 3);
+        ctx.stroke();
 
         ctx.fillStyle = theme.badgeText;
-        ctx.fillText(text, badgeX + badgeW / 2, timeScaleTop + 15);
+        ctx.fillText(text, Math.round(badgeX + badgeW / 2), Math.round(timeScaleTop + 15));
       }
     }
 

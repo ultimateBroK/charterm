@@ -32,7 +32,7 @@ import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
 import { getEstimatedBarStep, priceToScreenY, screenYToPrice } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
-import { beginLabelFrame, flushLabels } from "./aurora/label-layer";
+import { beginLabelFrame, flushLabels, reserveLabelRect } from "./aurora/label-layer";
 import { RollingTextController } from "./aurora/rolling-dom";
 import {
   renderBands,
@@ -203,7 +203,7 @@ export function AuroraChart({
   } | null>(null);
   const hoveredMarkInfoRef = useRef(hoveredMarkInfo);
   hoveredMarkInfoRef.current = hoveredMarkInfo;
-  const [selectedMarkModal, setSelectedMarkModal] = useState<TimelineMark | null>(null);
+  const [selectedMarkCluster, setSelectedMarkCluster] = useState<TimelineMark[] | null>(null);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const [isAwayFromLive, setIsAwayFromLive] = useState(false);
   const [isManualYScale, setIsManualYScale] = useState(false);
@@ -301,7 +301,7 @@ export function AuroraChart({
   const lastLoadOlderRequestTimeRef = useRef<number>(0);
 
   // Layout calculations (narrow viewports reclaim 7px for candles while staying legible)
-  const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 58 : 65), []);
+  const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 60 : 66), []);
   const priceScaleWidth = 65;
   const timeScaleHeight = 26;
   const paneCount = panes.length;
@@ -426,7 +426,7 @@ export function AuroraChart({
             const pulse = candleAnimatorRef.current.getPulse();
 
             liveBadge.style.display = "flex";
-            liveBadge.style.transform = `translate3d(0, ${y - 9}px, 0)`;
+            liveBadge.style.transform = `translateY(${Math.round(y - 9)}px)`;
             liveBadge.style.backgroundColor = badgeColor;
             if (pulse && pulse.intensity > 0) {
               const haloColor =
@@ -441,7 +441,7 @@ export function AuroraChart({
             }
 
             if (!livePriceCtrlRef.current) {
-              livePriceCtrlRef.current = new RollingTextController(liveTextEl, 260);
+              livePriceCtrlRef.current = new RollingTextController(liveTextEl, 120);
             }
             const priceText = formatScaledPrice(
               rollingLastPrice ?? lastPrice,
@@ -454,7 +454,7 @@ export function AuroraChart({
             if (cdBadge && cdTextEl) {
               if (currentCountdown && y + 26 <= totalPlotH) {
                 cdBadge.style.display = "flex";
-                cdBadge.style.transform = `translate3d(0, ${y + 10}px, 0)`;
+                cdBadge.style.transform = `translateY(${Math.round(y + 10)}px)`;
                 cdBadge.style.backgroundColor = isDarkTheme
                   ? "rgba(15, 23, 42, 0.92)"
                   : currentTheme.badgeBg;
@@ -462,7 +462,7 @@ export function AuroraChart({
                 cdBadge.style.color = isDarkTheme ? "#e2e8f0" : currentTheme.badgeText;
 
                 if (!countdownCtrlRef.current) {
-                  countdownCtrlRef.current = new RollingTextController(cdTextEl, 280);
+                  countdownCtrlRef.current = new RollingTextController(cdTextEl, 180);
                 }
                 countdownCtrlRef.current.setValue(currentCountdown, "time");
               } else {
@@ -487,7 +487,7 @@ export function AuroraChart({
           const crossY = priceToScreenY(crosshairPrice, vp.priceRange, totalPlotH);
           if (crossY >= 0 && crossY <= totalPlotH) {
             crossBadge.style.display = "flex";
-            crossBadge.style.transform = `translate3d(0, ${crossY - 9}px, 0)`;
+            crossBadge.style.transform = `translateY(${Math.round(crossY - 9)}px)`;
             crossBadge.style.backgroundColor = currentTheme.badgeBg;
             crossBadge.style.borderColor = currentTheme.border;
             crossBadge.style.color = currentTheme.badgeText;
@@ -631,6 +631,8 @@ export function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
+        // Protect top-left DOM HUD (engine pill / OHLC strip) from canvas label collisions
+        reserveLabelRect({ x: 4, y: 4, w: 220, h: 42 });
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)
         renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay");
@@ -747,7 +749,16 @@ export function AuroraChart({
         const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
         const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
         ctx.clearRect(0, 0, clearW, clearH);
-        hudControllerRef.current.render(ctx, vp, theme, layout.times, layout.buffer, layout.count);
+        hudControllerRef.current.render(
+          ctx,
+          vp,
+          theme,
+          layout.times,
+          layout.buffer,
+          layout.count,
+          boxes,
+          totalPlotH,
+        );
         ctx.restore();
       }
     }
@@ -779,6 +790,7 @@ export function AuroraChart({
       levels: currentLevels,
       countdown: currentCountdown,
       panes: currentPanes,
+      boxes: currentBoxes,
     } = renderStateRef.current;
 
     // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
@@ -787,7 +799,16 @@ export function AuroraChart({
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
-      hudControllerRef.current.render(ctx, vp, currentTheme, layout.times, layout.buffer, layout.count);
+      hudControllerRef.current.render(
+        ctx,
+        vp,
+        currentTheme,
+        layout.times,
+        layout.buffer,
+        layout.count,
+        currentBoxes,
+        totalPlotH,
+      );
       ctx.restore();
     }
 
@@ -1006,8 +1027,8 @@ export function AuroraChart({
         }
         legendCloseCtrlRef.current.setValue(hover.close, "number");
         legendCloseRef.current.className = hover.isUp
-          ? "inline-flex items-baseline font-semibold text-emerald-500 tabular-nums"
-          : "inline-flex items-baseline font-semibold text-rose-500 tabular-nums";
+          ? "inline-flex items-center font-mono leading-none font-semibold text-emerald-500 tabular-nums"
+          : "inline-flex items-center font-mono leading-none font-semibold text-rose-500 tabular-nums";
       }
       if (legendChangeRef.current) {
         if (!legendChangeCtrlRef.current) {
@@ -1015,8 +1036,8 @@ export function AuroraChart({
         }
         legendChangeCtrlRef.current.setValue(hover.changeStr, "number");
         legendChangeRef.current.className = hover.isUp
-          ? "inline-flex items-baseline font-semibold shrink-0 text-emerald-500 tabular-nums"
-          : "inline-flex items-baseline font-semibold shrink-0 text-rose-500 tabular-nums";
+          ? "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-emerald-500 tabular-nums"
+          : "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-rose-500 tabular-nums";
       }
     } else {
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
@@ -1786,7 +1807,7 @@ export function AuroraChart({
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
         setContextMenu(null);
-        setSelectedMarkModal(null);
+        setSelectedMarkCluster(null);
         return;
       }
       const ctrl = kinematicsRef.current;
@@ -1866,9 +1887,14 @@ export function AuroraChart({
     const hits = timelineMarkHitsRef.current;
     for (const h of hits) {
       if (Math.hypot(clickX - h.x, clickY - h.y) <= h.radius + 6) {
-        const first = h.marks[0]!;
-        setSelectedMarkModal(first);
-        onMarkClickRef.current?.(first);
+        const order: Record<string, number> = { news: 0, trade: 1, prop_reset: 2, killzone: 3, custom: 4 };
+        const sorted = [...h.marks].sort(
+          (a, b) => (order[a.group ?? "custom"] ?? 4) - (order[b.group ?? "custom"] ?? 4),
+        );
+        setSelectedMarkCluster(sorted);
+        if (sorted[0]) {
+          onMarkClickRef.current?.(sorted[0]);
+        }
         return;
       }
     }
@@ -1942,62 +1968,68 @@ export function AuroraChart({
         <div
           ref={livePriceBadgeRef}
           style={{ display: "none" }}
-          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[3px] px-[4px] font-sans text-[10px] font-bold leading-[1.35] text-white select-none will-change-transform"
+          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[3px] px-[3px] font-mono text-[10px] font-bold leading-none text-white select-none"
         >
           <span ref={livePriceTextRef} className="truncate" />
         </div>
         <div
           ref={countdownBadgeRef}
           style={{ display: "none" }}
-          className="absolute left-[3px] right-[3px] top-0 h-[15px] items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold leading-[1.3] select-none will-change-transform"
+          className="absolute left-[3px] right-[3px] top-0 h-[16px] items-center justify-center rounded-[2px] border font-mono text-[10px] font-bold leading-none select-none"
         >
           <span ref={countdownTextRef} />
         </div>
         <div
           ref={crosshairBadgeRef}
           style={{ display: "none" }}
-          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[2px] border px-[4px] font-sans text-[10px] leading-[1.35] select-none will-change-transform"
+          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[2px] border px-[4px] font-mono text-[10px] leading-none select-none"
         >
           <span ref={crosshairTextRef} className="truncate" />
         </div>
       </div>
 
       {/* Layer 5: DOM HUD Legend (z-5) */}
-      <div className="pointer-events-none absolute left-1.5 top-1 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
+      <div className="pointer-events-none absolute left-1.5 top-1.5 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
         <span
           ref={legendTitleRef}
-          className="hidden sm:inline-flex items-center rounded-md border border-border/40 bg-background/85 px-2 py-0.5 font-mono text-[11px] text-muted-foreground shadow-xs dark:bg-black/60"
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-background/80 px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase text-muted-foreground backdrop-blur-md shadow-xs dark:border-white/[0.08] dark:bg-black/70"
         >
-          Aurora Institutional Engine (WebGL2 SDF)
+          <span
+            className={cn(
+              "inline-block size-1.5 rounded-full",
+              isWebGLSupported ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" : "bg-amber-400",
+            )}
+          />
+          <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
         </span>
         {isLoadingOlder ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-border/40 bg-background/85 px-2 py-0.5 text-[11px] text-amber-500 font-medium font-mono animate-pulse shadow-xs dark:bg-black/60">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-background/85 px-2 py-0.5 text-[11px] text-amber-500 font-medium font-mono animate-pulse backdrop-blur-md shadow-xs dark:border-white/[0.08] dark:bg-black/75">
             <Loader2Icon className="size-3 animate-spin" />
             <span>Đang tải nến lịch sử…</span>
           </span>
         ) : null}
         <div
           ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/40 bg-background/95 px-2 py-0.5 font-mono text-[11px] shadow-xs sm:flex-nowrap sm:gap-2 dark:bg-black/85"
+          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/50 bg-background/90 px-2.5 py-0.5 font-mono leading-none text-[11px] backdrop-blur-md shadow-xs sm:flex-nowrap sm:gap-2.5 dark:border-white/[0.08] dark:bg-black/75"
         >
-          <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0" />
-          <span className="shrink-0">
+          <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0 leading-none" />
+          <span className="inline-flex items-center shrink-0 leading-none">
             <span className="text-muted-foreground mr-0.5">O:</span>
-            <span ref={legendOpenRef} className="font-semibold text-foreground tabular-nums" />
+            <span ref={legendOpenRef} className="inline-flex items-center font-semibold text-foreground leading-none tabular-nums" />
           </span>
-          <span className="shrink-0">
+          <span className="inline-flex items-center shrink-0 leading-none">
             <span className="text-muted-foreground mr-0.5">H:</span>
-            <span ref={legendHighRef} className="font-semibold text-foreground tabular-nums" />
+            <span ref={legendHighRef} className="inline-flex items-center font-semibold text-foreground leading-none tabular-nums" />
           </span>
-          <span className="shrink-0">
+          <span className="inline-flex items-center shrink-0 leading-none">
             <span className="text-muted-foreground mr-0.5">L:</span>
-            <span ref={legendLowRef} className="font-semibold text-foreground tabular-nums" />
+            <span ref={legendLowRef} className="inline-flex items-center font-semibold text-foreground leading-none tabular-nums" />
           </span>
-          <span className="shrink-0">
+          <span className="inline-flex items-center shrink-0 leading-none">
             <span className="text-muted-foreground mr-0.5">C:</span>
-            <span ref={legendCloseRef} className="font-semibold tabular-nums" />
+            <span ref={legendCloseRef} className="inline-flex items-center font-semibold leading-none tabular-nums" />
           </span>
-          <span ref={legendChangeRef} className="font-semibold shrink-0 tabular-nums" />
+          <span ref={legendChangeRef} className="inline-flex items-center font-semibold shrink-0 leading-none tabular-nums" />
         </div>
       </div>
 
@@ -2020,12 +2052,17 @@ export function AuroraChart({
           return null;
         }
         return (
-          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2 py-0.5 rounded-md bg-background/95 dark:bg-black/85 border border-border/40 shadow-xs">
+          <div
+            className={cn(
+              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-mono text-muted-foreground px-2.5 py-1 rounded-md bg-background/85 dark:bg-black/75 backdrop-blur-md border border-border/50 dark:border-white/[0.08] shadow-xs",
+              marks.length > 0 ? "bottom-[56px]" : "bottom-8",
+            )}
+          >
             {legendLines.map((l) => (
               <span key={l.key} className="inline-flex items-center gap-1.5">
                 <span
-                  className="inline-block h-0.5 w-3 rounded-full"
-                  style={{ background: l.color }}
+                  className="inline-block size-1.5 rounded-full"
+                  style={{ background: l.color, boxShadow: `0 0 6px ${l.color}` }}
                 />
                 {l.key.toUpperCase()}
               </span>
@@ -2033,7 +2070,7 @@ export function AuroraChart({
             {bbOn ? (
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="inline-block h-0.5 w-3 rounded-full"
+                  className="inline-block size-1.5 rounded-full"
                   style={{ background: "rgba(148, 163, 184, 0.85)" }}
                 />
                 BB
@@ -2042,8 +2079,8 @@ export function AuroraChart({
             {pivotSegs > 0 ? (
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="inline-block h-0.5 w-3 rounded-full"
-                  style={{ background: "rgba(251, 140, 0, 0.95)" }}
+                  className="inline-block size-1.5 rounded-full"
+                  style={{ background: "rgba(251, 140, 0, 0.95)", boxShadow: "0 0 6px rgba(251, 140, 0, 0.7)" }}
                 />
                 Fib pivots
               </span>
@@ -2063,111 +2100,425 @@ export function AuroraChart({
         );
       })()}
       {/* Floating Timeline Mark Hover Tooltip (z-15) */}
-      {hoveredMarkInfo && (
-        <div
-          className="pointer-events-none absolute z-[15] -translate-x-1/2 -translate-y-full pb-2 animate-in fade-in zoom-in-95 duration-150"
-          style={{
-            left: Math.max(120, Math.min((dimensionsRef.current.width || 400) - 120, hoveredMarkInfo.x)),
-            top: Math.max(72, hoveredMarkInfo.y - 12),
-          }}
-        >
-          <div className="flex flex-col gap-1 rounded-md border border-border/80 bg-background/95 px-3 py-2 text-xs shadow-xl">
-            {hoveredMarkInfo.marks.length === 1 ? (
-              <>
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <span
-                    className="inline-block size-2 rounded-full"
-                    style={{ background: hoveredMarkInfo.marks[0]!.glyph?.color || "#38bdf8" }}
-                  />
-                  <span>{hoveredMarkInfo.marks[0]!.title}</span>
-                </div>
-                {hoveredMarkInfo.marks[0]!.tooltip && (
-                  <p className="text-[11px] text-muted-foreground max-w-[220px]">
-                    {hoveredMarkInfo.marks[0]!.tooltip}
-                  </p>
-                )}
-                <span className="text-[9px] text-primary/80 font-mono">Nhấn để xem chi tiết</span>
-              </>
-            ) : (
-              <>
-                <div className="font-semibold text-foreground text-[11px] border-b border-border/40 pb-1">
-                  {hoveredMarkInfo.marks.length} sự kiện tại mốc này
-                </div>
-                <div className="flex flex-col gap-1 max-h-[140px] overflow-y-auto pt-0.5">
-                  {hoveredMarkInfo.marks.map((m) => (
-                    <div key={m.id} className="flex items-center gap-1.5 text-[11px]">
-                      <span
-                        className="inline-block size-1.5 rounded-full shrink-0"
-                        style={{ background: m.glyph?.color || "#38bdf8" }}
-                      />
-                      <span className="truncate max-w-[200px] text-foreground">{m.title}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      {hoveredMarkInfo && (() => {
+        const order: Record<string, number> = { news: 0, trade: 1, prop_reset: 2, killzone: 3, custom: 4 };
+        const sortedMarks = [...hoveredMarkInfo.marks].sort(
+          (a, b) => (order[a.group ?? "custom"] ?? 4) - (order[b.group ?? "custom"] ?? 4),
+        );
+        const newsItems = sortedMarks.filter((m) => m.group === "news");
+        const tradeItems = sortedMarks.filter((m) => m.group === "trade");
+        const otherItems = sortedMarks.filter((m) => m.group !== "news" && m.group !== "trade");
 
-      {/* Timeline Mark Detail Dialog */}
+        return (
+          <div
+            className="pointer-events-none absolute z-[15] -translate-x-1/2 -translate-y-full pb-2.5 animate-in fade-in zoom-in-95 duration-150"
+            style={{
+              left: Math.max(140, Math.min((dimensionsRef.current.width || 400) - 140, hoveredMarkInfo.x)),
+              top: Math.max(82, hoveredMarkInfo.y - 12),
+            }}
+          >
+            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl px-3 py-2.5 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
+              {newsItems.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                    <span>Tin tức ({newsItems.length})</span>
+                    <span className="text-rose-400">News</span>
+                  </div>
+                  {newsItems.slice(0, 3).map((m) => {
+                    const imp = String(m.data?.impact ?? "").toUpperCase();
+                    return (
+                      <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1.5 border border-border/40 dark:border-white/[0.06]">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block size-2 rounded-full shrink-0"
+                            style={{ background: m.glyph?.color || "#ef4444", boxShadow: `0 0 8px ${m.glyph?.color || "#ef4444"}` }}
+                          />
+                          <span className="font-semibold text-[11px] text-foreground truncate flex-1">{m.title}</span>
+                          {imp && (
+                            <span
+                              className="px-1 py-0.2 rounded text-[10px] font-mono font-bold uppercase shrink-0"
+                              style={{
+                                color: m.glyph?.color || "#ef4444",
+                                backgroundColor: "rgba(255,255,255,0.06)",
+                              }}
+                            >
+                              {imp}
+                            </span>
+                          )}
+                        </div>
+                        {m.tooltip && (
+                          <p className="text-[10px] font-mono text-muted-foreground truncate">{m.tooltip}</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {newsItems.length > 3 && (
+                    <span className="text-[10px] font-mono text-muted-foreground">+{newsItems.length - 3} tin khác…</span>
+                  )}
+                </div>
+              )}
+
+              {tradeItems.length > 0 && (
+                <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border/50 dark:border-white/[0.08]")}>
+                  <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                    <span>Lịch sử lệnh ({tradeItems.length})</span>
+                    <span className="text-emerald-400">MT5</span>
+                  </div>
+                  {tradeItems.slice(0, 3).map((m) => {
+                    const pnlStr = m.data?.profit ? String(m.data.profit) : "";
+                    const isLoss = pnlStr.startsWith("-");
+                    return (
+                      <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1 border border-border/40 dark:border-white/[0.06] text-[11px] font-mono">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className="inline-block size-1.5 rounded-full shrink-0"
+                            style={{ background: m.glyph?.color || "#10b981" }}
+                          />
+                          <span className="truncate text-foreground">{m.title}</span>
+                        </div>
+                        {pnlStr && (
+                          <span className={cn("font-bold tabular-nums shrink-0", isLoss ? "text-rose-400" : "text-emerald-400")}>
+                            {pnlStr}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {tradeItems.length > 3 && (
+                    <span className="text-[10px] font-mono text-muted-foreground">+{tradeItems.length - 3} lệnh khác…</span>
+                  )}
+                </div>
+              )}
+
+              {otherItems.map((m) => (
+                <div key={m.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border/40 dark:border-white/[0.06]">
+                  <span className="inline-block size-1.5 rounded-full shrink-0" style={{ background: m.glyph?.color || "#a855f7" }} />
+                  <span className="truncate text-foreground/90">{m.title}</span>
+                </div>
+              ))}
+
+              <div className="flex items-center justify-between text-[9px] text-primary/85 font-mono pt-0.5">
+                <span>Nhấn để mở chi tiết</span>
+                <span className="opacity-70">{sortedMarks.length} mục</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Timeline Mark Cluster / Event Detail Dialog (Zero-Duplication 2-Column Obsidian Bento) */}
       <Dialog
-        open={Boolean(selectedMarkModal)}
+        open={Boolean(selectedMarkCluster && selectedMarkCluster.length > 0)}
         onOpenChange={(next) => {
-          if (!next) setSelectedMarkModal(null);
+          if (!next) setSelectedMarkCluster(null);
         }}
       >
-        {selectedMarkModal ? (
-          <Dialog.Content variant="inset" size="sm">
-            <Dialog.Header
-              title={
-                <span className="flex flex-col gap-1">
-                  <span className="flex items-center gap-2">
+        {selectedMarkCluster && selectedMarkCluster.length > 0 ? (() => {
+          const newsList = selectedMarkCluster.filter((m) => m.group === "news");
+          const tradeList = selectedMarkCluster.filter((m) => m.group === "trade");
+          const otherList = selectedMarkCluster.filter((m) => m.group !== "news" && m.group !== "trade");
+          const hasBothColumns = newsList.length > 0 && tradeList.length > 0;
+          const leadMark = selectedMarkCluster[0]!;
+          const leadColor = leadMark.glyph?.color || "#38bdf8";
+          const anchorSec = toUnixSeconds(leadMark.time);
+          const anchorTimeStr =
+            anchorSec > 0
+              ? new Date(anchorSec * 1000).toLocaleString("vi-VN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  day: "2-digit",
+                  month: "2-digit",
+                })
+              : "";
+
+          const headerTag =
+            hasBothColumns
+              ? `Sự kiện & Lệnh · ${selectedMarkCluster.length} mục`
+              : newsList.length > 0
+                ? newsList.length === 1
+                  ? "Tin Tức Kinh Tế"
+                  : `Tin Tức Kinh Tế (${newsList.length})`
+                : tradeList.length > 0
+                  ? tradeList.length === 1
+                    ? "Chi Tiết Lệnh MT5"
+                    : `Lịch Sử Lệnh (${tradeList.length})`
+                  : "Mốc Hệ Thống";
+
+          return (
+            <Dialog.Content
+              variant="plain"
+              className={cn(
+                "dark:bg-black dark:border-white/[0.10] shadow-[0_24px_80px_rgba(0,0,0,0.95)]",
+                hasBothColumns ? "sm:max-w-3xl" : "sm:max-w-lg",
+              )}
+            >
+              <div
+                aria-hidden
+                className="h-0.5 w-full shrink-0"
+                style={{
+                  background: `linear-gradient(90deg, transparent 0%, ${leadColor} 50%, transparent 100%)`,
+                }}
+              />
+              <Dialog.Header className="border-b border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405] px-5 py-3.5">
+                <div className="flex items-center justify-between gap-3 pr-8">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className="size-2.5 rounded-full shrink-0"
-                      style={{ background: selectedMarkModal.glyph?.color || "#38bdf8" }}
+                      style={{ background: leadColor, boxShadow: `0 0 10px ${leadColor}` }}
                     />
-                    <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
-                      {selectedMarkModal.group || "Event"}
-                    </span>
-                  </span>
-                  <span>{selectedMarkModal.title}</span>
-                </span>
-              }
-              description={selectedMarkModal.tooltip || undefined}
-            />
-            {(selectedMarkModal.detail || selectedMarkModal.data) ? (
-              <Dialog.Body className="gap-3">
-                {selectedMarkModal.detail && (
-                  <div className="rounded-xl bg-muted/40 p-2.5 text-xs text-foreground/90 font-mono whitespace-pre-wrap">
-                    {selectedMarkModal.detail}
+                    <Dialog.Title className="text-sm font-bold tracking-tight truncate">
+                      {headerTag}
+                    </Dialog.Title>
                   </div>
-                )}
-                {selectedMarkModal.data && (
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono bg-muted/30 rounded-xl p-2.5">
-                    {Object.entries(selectedMarkModal.data).map(([k, v]) => (
-                      <div key={k} className="flex flex-col">
-                        <span className="text-muted-foreground capitalize text-[10px]">{k}</span>
-                        <span className="font-semibold">{String(v)}</span>
+                  {anchorTimeStr && (
+                    <span className="font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
+                      {anchorTimeStr}
+                    </span>
+                  )}
+                </div>
+              </Dialog.Header>
+
+              <Dialog.Body className="p-4 sm:p-5 gap-3">
+                <div
+                  className={cn(
+                    "grid gap-3.5",
+                    hasBothColumns ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1",
+                  )}
+                >
+                  {/* Column 1: Economic News */}
+                  {newsList.length > 0 && (
+                    <div className="space-y-2 min-w-0">
+                      {hasBothColumns && (
+                        <div className="flex items-center justify-between px-0.5">
+                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                            Tin Tức ({newsList.length})
+                          </span>
+                          <span className="text-[10px] font-mono text-rose-400/90">Calendar</span>
+                        </div>
+                      )}
+                      <div className="space-y-2">
+                        {newsList.map((m) => {
+                          const imp = String(m.data?.impact ?? "high").toUpperCase();
+                          const ccy = String(m.data?.currency ?? "");
+                          const forecast = String(m.data?.forecast ?? "-");
+                          const actual = String(m.data?.actual ?? "-");
+                          const previous = String(m.data?.previous ?? "-");
+                          const cleanTitle = ccy ? m.title.replace(`[${ccy}] `, "") : m.title;
+                          const accent = m.glyph?.color || "#ef4444";
+
+                          return (
+                            <div
+                              key={m.id}
+                              className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {ccy && (
+                                    <span
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase border shrink-0"
+                                      style={{
+                                        color: accent,
+                                        borderColor: `${accent}55`,
+                                        backgroundColor: `${accent}16`,
+                                      }}
+                                    >
+                                      {ccy}
+                                    </span>
+                                  )}
+                                  <span className="text-xs font-semibold text-foreground leading-snug">
+                                    {cleanTitle}
+                                  </span>
+                                </div>
+                                <span
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase shrink-0 border"
+                                  style={{
+                                    color: accent,
+                                    borderColor: `${accent}40`,
+                                    backgroundColor: `${accent}12`,
+                                  }}
+                                >
+                                  {imp}
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06] p-2 font-mono text-[11px]">
+                                <div className="flex flex-col">
+                                  <span className="text-[9px] uppercase text-muted-foreground">Thực tế</span>
+                                  <span
+                                    className={cn(
+                                      "font-bold tabular-nums mt-0.5",
+                                      actual !== "-" ? "text-emerald-400" : "text-muted-foreground",
+                                    )}
+                                  >
+                                    {actual}
+                                  </span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="text-[9px] uppercase text-muted-foreground">Dự báo</span>
+                                  <span className="font-semibold text-foreground/90 tabular-nums mt-0.5">{forecast}</span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="text-[9px] uppercase text-muted-foreground">Trước đó</span>
+                                  <span className="text-muted-foreground tabular-nums mt-0.5">{previous}</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Column 2: Closed Trades */}
+                  {tradeList.length > 0 && (
+                    <div className="space-y-2 min-w-0">
+                      {hasBothColumns && (
+                        <div className="flex items-center justify-between px-0.5">
+                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                            Lịch Sử Lệnh ({tradeList.length})
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-400/90">MT5 Execution</span>
+                        </div>
+                      )}
+                      <div className="space-y-2">
+                        {tradeList.map((m) => {
+                          const side = String(m.data?.type ?? "BUY");
+                          const isBuy = side === "BUY";
+                          const profit = String(m.data?.profit ?? "");
+                          const isLoss = profit.startsWith("-");
+                          const ticket = m.data?.ticket ? `#${m.data.ticket}` : "";
+                          const vol = m.data?.volume ? `${m.data.volume}L` : "";
+                          const openNum = typeof m.data?.openPrice === "number" ? m.data.openPrice : null;
+                          const closeNum = typeof m.data?.closePrice === "number" ? m.data.closePrice : null;
+                          const ptsDiff =
+                            openNum != null && closeNum != null
+                              ? isBuy
+                                ? closeNum - openNum
+                                : openNum - closeNum
+                              : null;
+
+                          return (
+                            <div
+                              key={m.id}
+                              className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 font-mono min-w-0">
+                                  <span
+                                    className={cn(
+                                      "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border shrink-0",
+                                      isBuy
+                                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/35"
+                                        : "bg-rose-500/15 text-rose-400 border-rose-500/35",
+                                    )}
+                                  >
+                                    {side} {vol}
+                                  </span>
+                                  <span className="text-xs font-semibold text-foreground truncate">{ticket}</span>
+                                </div>
+                                {profit && (
+                                  <span
+                                    className={cn(
+                                      "px-2 py-0.5 rounded-md font-mono text-xs font-bold tabular-nums border shrink-0",
+                                      isLoss
+                                        ? "bg-rose-500/15 text-rose-400 border-rose-500/35"
+                                        : "bg-emerald-500/15 text-emerald-400 border-emerald-500/35",
+                                    )}
+                                  >
+                                    {profit}
+                                  </span>
+                                )}
+                              </div>
+
+                              {openNum != null ? (
+                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06] px-2.5 py-2 font-mono">
+                                  <div className="flex flex-col">
+                                    <span className="text-[9px] uppercase text-muted-foreground">Giá vào</span>
+                                    <span className="text-xs font-bold text-foreground tabular-nums">
+                                      {openNum.toFixed(decimals)}
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-col items-center px-1">
+                                    <span
+                                      className={cn(
+                                        "text-[10px] font-bold tabular-nums",
+                                        ptsDiff != null && ptsDiff >= 0 ? "text-emerald-400" : "text-rose-400",
+                                      )}
+                                    >
+                                      {ptsDiff != null
+                                        ? `${ptsDiff >= 0 ? "+" : ""}${ptsDiff.toFixed(decimals)} pts`
+                                        : "→"}
+                                    </span>
+                                    <div className="mt-0.5 h-px w-12 bg-border/70 dark:bg-white/[0.14]" />
+                                  </div>
+                                  <div className="flex flex-col items-end">
+                                    <span className="text-[9px] uppercase text-muted-foreground">Giá đóng</span>
+                                    <span className="text-xs font-bold text-foreground tabular-nums">
+                                      {closeNum != null ? closeNum.toFixed(decimals) : "—"}
+                                    </span>
+                                  </div>
+                                </div>
+                              ) : m.detail ? (
+                                <div className="rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06] px-2.5 py-2 text-[11px] font-mono text-muted-foreground whitespace-pre-wrap">
+                                  {m.detail}
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* System / Prop Reset Marks */}
+                {otherList.length > 0 && (
+                  <div className="space-y-1.5">
+                    {otherList.map((m) => (
+                      <div
+                        key={m.id}
+                        className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-white/[0.03] px-3 py-2.5 flex items-start gap-2.5"
+                      >
+                        <span
+                          className="mt-1 size-2 rounded-full shrink-0"
+                          style={{ background: m.glyph?.color || "#a855f7" }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-foreground">{m.title}</div>
+                          {m.detail && (
+                            <p className="text-[11px] font-mono text-muted-foreground mt-0.5 leading-relaxed">
+                              {m.detail}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
                 )}
               </Dialog.Body>
-            ) : null}
-            <Dialog.Footer>
-              <Dialog.Close render={<Button variant="secondary" />}>
-                Đóng
-              </Dialog.Close>
-            </Dialog.Footer>
-          </Dialog.Content>
-        ) : null}
+
+              <Dialog.Footer className="border-t border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405] px-4 py-2.5 justify-end">
+                <Dialog.Close
+                  render={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-lg border-border/60 dark:border-white/[0.12] bg-background/60 dark:bg-white/[0.04] font-mono text-xs"
+                    />
+                  }
+                >
+                  Đóng
+                </Dialog.Close>
+              </Dialog.Footer>
+            </Dialog.Content>
+          );
+        })() : null}
       </Dialog>
 
       {/* Right-Click Context Menu (z-30) */}
       {contextMenu && (
         <div
-          className="absolute z-[30] flex w-48 flex-col rounded-lg border border-border/70 bg-background/95 p-1 text-xs shadow-xl"
+          className="absolute z-[30] flex w-48 flex-col rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl p-1 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -2240,7 +2591,12 @@ export function AuroraChart({
 
       {/* Smart Viewport Controls: Auto Y-Scale, Jump to Live, Reset View (z-10) */}
       {showScaleReset && (
-        <div className="absolute bottom-8 right-[64px] sm:bottom-9 sm:right-[72px] z-[10] flex items-center gap-1.5">
+        <div
+          className={cn(
+            "absolute right-[64px] sm:right-[72px] z-[10] flex items-center gap-1.5",
+            marks.length > 0 ? "bottom-[56px] sm:bottom-[58px]" : "bottom-8 sm:bottom-9",
+          )}
+        >
           {isManualYScale && (
             <Button
               variant="outline"

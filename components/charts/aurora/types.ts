@@ -95,6 +95,11 @@ export interface AuroraTheme {
   scaleText: string;
   badgeBg: string;
   badgeText: string;
+  gridCross?: string;
+  spotlight?: string;
+  hudSurface?: string;
+  hudBorder?: string;
+  wickAlpha?: number;
 }
 
 export interface KinematicsConfig {

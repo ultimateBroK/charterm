@@ -139,7 +139,7 @@ describe("RollingTextController", () => {
     ctrl.setValue("2645.50", "number");
     expect(root.querySelector(".sr-only")?.textContent).toBe("2645.50");
     const firstHtml = root.innerHTML;
-    expect(firstHtml).toContain("translateY(-60%)");
+    expect(firstHtml).toContain("translateY(calc(-6 * 1lh))");
     expect(firstHtml).toContain("transition-duration:240ms");
 
     // Same digit count reuses column nodes without recreating DOM
@@ -148,8 +148,8 @@ describe("RollingTextController", () => {
     const colAfter = root.children[1];
     expect(colAfter).toBe(colBefore);
     expect(root.querySelector(".sr-only")?.textContent).toBe("2648.90");
-    expect(root.innerHTML).toContain("translateY(-80%)");
-    expect(root.innerHTML).toContain("translateY(-90%)");
+    expect(root.innerHTML).toContain("translateY(calc(-8 * 1lh))");
+    expect(root.innerHTML).toContain("translateY(calc(-9 * 1lh))");
 
     ctrl.clear();
     expect(root.children.length).toBe(0);
@@ -161,11 +161,28 @@ describe("RollingTextController", () => {
 
     ctrl.setValue("00:42", "time");
     expect(root.querySelector(".sr-only")?.textContent).toBe("00:42");
-    expect(root.innerHTML).toContain("translateY(-40%)");
-    expect(root.innerHTML).toContain("translateY(-20%)");
+    expect(root.innerHTML).toContain("translateY(calc(-4 * 1lh))");
+    expect(root.innerHTML).toContain("translateY(calc(-2 * 1lh))");
 
     ctrl.setValue("00:41", "time");
     expect(root.querySelector(".sr-only")?.textContent).toBe("00:41");
-    expect(root.innerHTML).toContain("translateY(-10%)");
+    expect(root.innerHTML).toContain("translateY(calc(-1 * 1lh))");
+  });
+
+  it("enforces leading-none, font-mono, items-center, and tabular-nums without fractional line-height", () => {
+    const root = document.createElement("span");
+    const ctrl = new RollingTextController(root, 200);
+    ctrl.setValue("3783.98", "number");
+    const cls = root.className.split(/\s+/);
+    expect(cls).toContain("leading-none");
+    expect(cls).toContain("font-mono");
+    expect(cls).toContain("items-center");
+    expect(cls).toContain("tabular-nums");
+    expect(cls).toContain("lining-nums");
+    expect(cls).not.toContain("leading-[1.25]");
+    expect(root.innerHTML).toContain("invisible col-start-1 row-start-1 block leading-none");
+    expect(root.innerHTML).toContain("overflow-clip");
+    expect(root.innerHTML).not.toContain("py-px");
+    expect(root.innerHTML).not.toContain("will-change-transform");
   });
 });

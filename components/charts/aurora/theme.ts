@@ -15,11 +15,16 @@ export function getAuroraTheme(isDark: boolean | "dark" | "light"): AuroraTheme 
       bear: "#ff4660",
       bullWick: "#00d67d",
       bearWick: "#ff4660",
-      crosshair: "rgba(0, 230, 153, 0.45)",
+      crosshair: "rgba(148, 163, 184, 0.38)",
       scaleBackground: "#000000",
       scaleText: "#94a3b8",
-      badgeBg: "#1e293b",
+      badgeBg: "#0f172a",
       badgeText: "#f8fafc",
+      gridCross: "rgba(255, 255, 255, 0.085)",
+      spotlight: "rgba(255, 255, 255, 0.032)",
+      hudSurface: "rgba(8, 10, 14, 0.82)",
+      hudBorder: "rgba(255, 255, 255, 0.09)",
+      wickAlpha: 0.78,
     };
   }
 
@@ -35,10 +40,15 @@ export function getAuroraTheme(isDark: boolean | "dark" | "light"): AuroraTheme 
     bear: "#dc2626",
     bullWick: "#16a34a",
     bearWick: "#dc2626",
-    crosshair: "rgba(100, 116, 139, 0.5)",
+    crosshair: "rgba(100, 116, 139, 0.45)",
     scaleBackground: "#ffffff",
     scaleText: "#64748b",
     badgeBg: "#e2e8f0",
     badgeText: "#0f172a",
+    gridCross: "rgba(100, 116, 139, 0.22)",
+    spotlight: "rgba(15, 23, 42, 0.03)",
+    hudSurface: "rgba(255, 255, 255, 0.90)",
+    hudBorder: "rgba(15, 23, 42, 0.12)",
+    wickAlpha: 0.85,
   };
 }

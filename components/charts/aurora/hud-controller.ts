@@ -13,9 +13,13 @@ import type {
   AuroraTheme,
   LogicalRange,
   PriceRange,
+  TradingBox,
   TradingCandle,
   ViewportState,
 } from "./types";
+import { colorToRgba } from "./primitives-renderer";
+import { LABEL_FONT, LABEL_FONT_FAMILY, LABEL_RADIUS } from "./label-layer";
+import { safeRoundRect } from "./spatial-math";
 
 export interface HoverData {
   timeStr: string;
@@ -26,6 +30,52 @@ export interface HoverData {
   close: string;
   changeStr: string;
   isUp: boolean;
+}
+
+/**
+ * Finds the most specific interactive zone box (OB / Breaker / Killzone)
+ * enclosing the hovered `(timeSec, price)` point.
+ */
+export function findHoveredBox(
+  boxes: TradingBox[] | undefined,
+  hoverTimeSec: number | null,
+  hoverPrice: number | null,
+): TradingBox | null {
+  if (!boxes || boxes.length === 0 || hoverTimeSec == null || hoverPrice == null) {
+    return null;
+  }
+  let best: TradingBox | null = null;
+  let bestPriority = -1;
+  let bestSpan = Infinity;
+
+  for (const b of boxes) {
+    if (b.isSeparator || b.isLiveHalt || b.riskReward) continue;
+    const isInteractive =
+      b.kind === "ob" || b.kind === "breaker" || b.subKind === "killzone";
+    if (!isInteractive) continue;
+    if (!Number.isFinite(b.top) || !Number.isFinite(b.bottom) || b.top <= b.bottom) {
+      continue;
+    }
+    if (hoverPrice < b.bottom || hoverPrice > b.top) continue;
+
+    const startT = b.startTime != null ? toUnixSeconds(b.startTime) : -Infinity;
+    const endT = b.extendRight
+      ? Infinity
+      : b.endTime != null
+        ? toUnixSeconds(b.endTime)
+        : Infinity;
+    if (hoverTimeSec < startT || hoverTimeSec > endT) continue;
+
+    // Prefer OB/BB over broader Killzone; tie-break by smaller price span
+    const priority = b.kind === "ob" || b.kind === "breaker" ? 2 : 1;
+    const span = b.top - b.bottom;
+    if (priority > bestPriority || (priority === bestPriority && span < bestSpan)) {
+      best = b;
+      bestPriority = priority;
+      bestSpan = span;
+    }
+  }
+  return best;
 }
 
 export class HUDController {
@@ -253,8 +303,11 @@ export class HUDController {
     times: Float64Array,
     candleData?: Float32Array,
     candleCount?: number,
+    boxes?: TradingBox[],
+    mainPlotHeight?: number,
   ): void {
     const { plotWidth, plotHeight } = viewport.dimensions;
+    const activeMainH = mainPlotHeight ?? plotHeight;
 
     // Handle external synced time from other panes when pointer is not hovering locally
     if (this.crosshairY == null && this.syncedTime != null) {
@@ -268,6 +321,93 @@ export class HUDController {
     }
 
     if (this.crosshairX == null && this.crosshairY == null) return;
+
+    // 1. Hovered Candle Spotlight (subtle vertical beam on active candle)
+    if (
+      this.hoverLogical != null &&
+      candleCount != null &&
+      candleCount > 0 &&
+      typeof ctx.createLinearGradient === "function"
+    ) {
+      const snappedIdx = Math.max(0, Math.min(candleCount - 1, Math.round(this.hoverLogical)));
+      const barX = logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
+      const barSpacing = plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
+      const beamW = Math.max(4, Math.min(34, barSpacing * 0.85));
+      if (barX >= -beamW && barX <= plotWidth + beamW) {
+        ctx.save();
+        const beamGrad = ctx.createLinearGradient(0, 0, 0, activeMainH);
+        const spotColor = theme.spotlight ?? (theme.isDark !== false ? "rgba(255, 255, 255, 0.032)" : "rgba(15, 23, 42, 0.03)");
+        beamGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        beamGrad.addColorStop(0.25, spotColor);
+        beamGrad.addColorStop(0.75, spotColor);
+        beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(barX - beamW / 2, 0, beamW, activeMainH);
+        ctx.restore();
+      }
+    }
+
+    // 2. Interactive Zone Hover Highlight (OB / Breaker / Killzone)
+    if (
+      boxes &&
+      boxes.length > 0 &&
+      this.hoverLogical != null &&
+      this.hoverPrice != null &&
+      this.crosshairY != null &&
+      this.crosshairY <= activeMainH
+    ) {
+      const hoverTime = logicalToTime(this.hoverLogical, times);
+      const hoveredBox = findHoveredBox(boxes, hoverTime, this.hoverPrice);
+      if (hoveredBox) {
+        const startLog = hoveredBox.startBarIndex ?? (hoveredBox.startTime != null ? timeToLogical(hoveredBox.startTime, times) : 0);
+        const endLog = hoveredBox.extendRight
+          ? viewport.logicalRange.to + 4
+          : hoveredBox.endBarIndex ?? (hoveredBox.endTime != null ? timeToLogical(hoveredBox.endTime, times) : viewport.logicalRange.to);
+        const xLeft = Math.max(0, logicalToScreenX(startLog, viewport.logicalRange, plotWidth));
+        const xRight = Math.min(plotWidth, logicalToScreenX(endLog, viewport.logicalRange, plotWidth));
+        const yTop = priceToScreenY(hoveredBox.top, viewport.priceRange, activeMainH);
+        const yBot = priceToScreenY(hoveredBox.bottom, viewport.priceRange, activeMainH);
+        const minY = Math.max(0, Math.min(yTop, yBot));
+        const maxY = Math.min(activeMainH, Math.max(yTop, yBot));
+        const boxW = xRight - xLeft;
+        const boxH = maxY - minY;
+        if (boxW >= 6 && boxH >= 4) {
+          const accent = hoveredBox.borderColor || hoveredBox.labelColor || "#38bdf8";
+          ctx.save();
+          ctx.strokeStyle = colorToRgba(accent, 0.85);
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([]);
+          ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxW), Math.floor(boxH));
+
+          // Micro readout pill in top-left/right inside hovered zone
+          const midVal = (hoveredBox.top + hoveredBox.bottom) / 2;
+          const spanVal = hoveredBox.top - hoveredBox.bottom;
+          const baseTag = hoveredBox.sessionTag || hoveredBox.label || "Zone";
+          const infoText = hoveredBox.midline
+            ? `${baseTag} · 50% ${midVal.toFixed(this.decimals)}`
+            : `${baseTag} · Δ ${spanVal.toFixed(this.decimals)}`;
+          if (typeof ctx.measureText === "function") {
+            ctx.font = LABEL_FONT;
+            const tw = Math.ceil(ctx.measureText(infoText).width);
+            const pw = tw + 12;
+            const ph = 16;
+            const px = Math.round(Math.min(plotWidth - pw - 6, Math.max(6, xLeft + 6)));
+            const py = Math.round(minY >= ph + 6 ? minY - ph - 4 : minY + 4);
+            ctx.fillStyle = theme.hudSurface ?? (theme.isDark !== false ? "rgba(8, 10, 14, 0.88)" : "rgba(255, 255, 255, 0.94)");
+            ctx.beginPath();
+            safeRoundRect(ctx, px, py, pw, ph, LABEL_RADIUS);
+            ctx.fill();
+            ctx.strokeStyle = colorToRgba(accent, 0.45);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = hoveredBox.labelColor || (theme.isDark !== false ? "#f8fafc" : "#0f172a");
+            ctx.textBaseline = "middle";
+            ctx.fillText(infoText, px + 6, Math.round(py + ph / 2));
+          }
+          ctx.restore();
+        }
+      }
+    }
 
     ctx.save();
     ctx.strokeStyle = theme.crosshair;
@@ -290,6 +430,23 @@ export class HUDController {
     }
 
     ctx.stroke();
+
+    // Subtle intersection focus ring
+    if (
+      this.crosshairX != null &&
+      this.crosshairY != null &&
+      this.crosshairX >= 0 &&
+      this.crosshairX <= plotWidth &&
+      this.crosshairY >= 0 &&
+      this.crosshairY <= plotHeight &&
+      typeof ctx.arc === "function"
+    ) {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = theme.crosshair;
+      ctx.beginPath();
+      ctx.arc(snap(this.crosshairX), snap(this.crosshairY), 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

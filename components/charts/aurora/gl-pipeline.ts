@@ -205,6 +205,9 @@ export class AuroraGLPipeline {
       "uBearWickColor",
       "uBorderColor",
       "uBorderWidth",
+      "uLastIndex",
+      "uIsDark",
+      "uWickAlpha",
     ];
     this.uniforms = {};
     for (const name of uniformNames) {
@@ -409,6 +412,9 @@ export class AuroraGLPipeline {
     if (this.uniforms.uBearWickColor) gl.uniform4fv(this.uniforms.uBearWickColor, bearWickVec);
     if (this.uniforms.uBorderColor) gl.uniform4fv(this.uniforms.uBorderColor, borderVec);
     if (this.uniforms.uBorderWidth) gl.uniform1f(this.uniforms.uBorderWidth, borderWidth);
+    if (this.uniforms.uLastIndex) gl.uniform1f(this.uniforms.uLastIndex, this.totalCandles > 0 ? this.totalCandles - 1 : -1.0);
+    if (this.uniforms.uIsDark) gl.uniform1f(this.uniforms.uIsDark, theme.isDark !== false ? 1.0 : 0.0);
+    if (this.uniforms.uWickAlpha) gl.uniform1f(this.uniforms.uWickAlpha, theme.wickAlpha ?? 0.78);
 
     // Visible instance range with 4-bar safety margin
     const startIdx = Math.max(0, Math.floor(logicalRange.from) - 4);

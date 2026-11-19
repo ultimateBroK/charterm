@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { beginLabelFrame, flushLabels, submitFlatLabel, submitLabel } from "./label-layer";
+import { beginLabelFrame, flushLabels, reserveLabelRect, submitFlatLabel, submitLabel } from "./label-layer";
 
 function mockCtx() {
   const noop = () => {};
@@ -70,5 +70,17 @@ describe("label-layer path isolation", () => {
     });
     flushLabels(ctx, 400, 300);
     expect(fills).toEqual([["rect(0,0,10,10)"]]);
+  });
+
+  it("drops labels colliding with reserved HUD safe zones", () => {
+    const drawn: string[] = [];
+    const ctx = mockCtx();
+    beginLabelFrame();
+    reserveLabelRect({ x: 4, y: 4, w: 200, h: 40 });
+    submitLabel(ctx, { x: 10, y: 8, w: 60, h: 16 }, 90, () => drawn.push("inside-hud"));
+    submitLabel(ctx, { x: 250, y: 10, w: 60, h: 16 }, 20, () => drawn.push("outside-hud"));
+    const dropped = flushLabels(ctx, 400, 300);
+    expect(drawn).toEqual(["outside-hud"]);
+    expect(dropped).toBe(1);
   });
 });

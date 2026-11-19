@@ -7,7 +7,8 @@ import { safeRoundRect } from "./spatial-math";
  * that was already placed.
  */
 
-export const LABEL_FONT_FAMILY = "ui-monospace, SFMono-Regular, Menlo, monospace";
+export const LABEL_FONT_FAMILY =
+  '"Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 export const LABEL_FONT = `500 10px ${LABEL_FONT_FAMILY}`;
 export const LABEL_HEIGHT = 16;
 export const LABEL_RADIUS = 3;
@@ -42,10 +43,23 @@ interface QueuedLabel extends LabelRect {
 }
 
 let frameQueue: QueuedLabel[] | null = null;
+let reservedRects: LabelRect[] = [];
 
 /** Start collecting labels for the current frame. */
 export function beginLabelFrame(): void {
   frameQueue = [];
+  reservedRects = [];
+}
+
+/**
+ * Reserve a screen-space rectangle (e.g. DOM OHLC / Position HUD) so canvas
+ * labels queued in this frame will not collide with it.
+ */
+export function reserveLabelRect(rect: LabelRect): void {
+  if (!frameQueue) return;
+  if (rect.w > 0 && rect.h > 0) {
+    reservedRects.push(rect);
+  }
 }
 
 /**
@@ -75,14 +89,16 @@ function overlaps(a: LabelRect, b: LabelRect, gap: number): boolean {
  */
 export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, plotHeight: number): number {
   const queue = frameQueue;
+  const reserved = reservedRects;
   frameQueue = null;
+  reservedRects = [];
   if (!queue || queue.length === 0) return 0;
 
   const ordered = queue
     .map((label, index) => ({ label, index }))
     .sort((a, b) => b.label.priority - a.label.priority || a.index - b.index);
 
-  const placed: LabelRect[] = [];
+  const placed: LabelRect[] = [...reserved];
   let dropped = 0;
   ctx.save();
   ctx.beginPath();
@@ -110,6 +126,8 @@ export interface FlatLabelStyle {
   dot?: string;
   /** Background plate. Pass null for bare text. */
   background?: string | null;
+  /** Optional subtle 1px hairline border color for glass pills. */
+  border?: string | null;
   font?: string;
 }
 
@@ -121,10 +139,10 @@ export function measureFlatLabel(
 ): { w: number; h: number; textW: number } {
   ctx.save();
   ctx.font = style.font ?? LABEL_FONT;
-  const textW = ctx.measureText(text).width;
+  const textW = Math.ceil(ctx.measureText(text).width);
   ctx.restore();
   const dotW = style.dot ? LABEL_DOT_SIZE * 2 + 4 : 0;
-  return { w: textW + dotW + LABEL_PAD_X * 2, h: LABEL_HEIGHT, textW };
+  return { w: Math.round(textW + dotW + LABEL_PAD_X * 2), h: LABEL_HEIGHT, textW };
 }
 
 /** Draw a borderless label: soft plate, optional status dot, medium-weight text. */
@@ -136,26 +154,33 @@ export function drawFlatLabel(
   style: FlatLabelStyle,
 ): void {
   const { w, h } = measureFlatLabel(ctx, text, style);
+  const ix = Math.round(x);
+  const iy = Math.round(y);
   ctx.save();
   ctx.font = style.font ?? LABEL_FONT;
   ctx.setLineDash([]);
   if (style.background !== null) {
-    ctx.fillStyle = style.background ?? "rgba(10, 10, 12, 0.62)";
+    ctx.fillStyle = style.background ?? "rgba(10, 12, 16, 0.78)";
     ctx.beginPath();
-    safeRoundRect(ctx, x, y, w, h, LABEL_RADIUS);
+    safeRoundRect(ctx, ix, iy, w, h, LABEL_RADIUS);
     ctx.fill();
+    if (style.border) {
+      ctx.strokeStyle = style.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
-  let tx = x + LABEL_PAD_X;
+  let tx = ix + LABEL_PAD_X;
   if (style.dot) {
     ctx.fillStyle = style.dot;
     ctx.beginPath();
-    ctx.arc(tx + LABEL_DOT_SIZE, y + h / 2, LABEL_DOT_SIZE, 0, Math.PI * 2);
+    ctx.arc(tx + LABEL_DOT_SIZE, iy + h / 2, LABEL_DOT_SIZE, 0, Math.PI * 2);
     ctx.fill();
     tx += LABEL_DOT_SIZE * 2 + 4;
   }
   ctx.fillStyle = style.color;
   ctx.textBaseline = "middle";
-  ctx.fillText(text, tx, y + h / 2 + 0.5);
+  ctx.fillText(text, Math.round(tx), Math.round(iy + h / 2));
   ctx.restore();
 }
 
