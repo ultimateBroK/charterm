@@ -2,17 +2,16 @@
 
 import { useState, memo } from "react";
 import {
-  TrendingUpIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   ActivityIcon,
-  LineChartIcon,
   ArrowLeftRightIcon,
   AlertTriangleIcon,
   ZapIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -112,212 +111,268 @@ function MtfHudImpl({
     : null;
 
   const ema89 = mtf.ema89Trend;
+  const totalTfs = mtf.timeframes.length || 10;
+  const isOverallBull = mtf.bullCount >= Math.ceil(totalTfs * 0.6);
+  const isOverallBear = mtf.bullCount <= Math.floor(totalTfs * 0.4);
+  const accentColor = isOverallBull ? "#10b981" : isOverallBear ? "#f43f5e" : "#f59e0b";
 
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-xl border border-border/60 bg-background/90 p-2 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md transition-all duration-200 select-none max-md:bottom-8 max-md:left-2 max-md:top-auto",
-        dockLeft ? "md:left-4 md:right-auto md:top-2" : "md:left-auto md:right-[76px] md:top-10",
-        forcedOpen === true && "w-[min(18rem,calc(100vw-1.25rem))]",
+        "pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-xl border border-border/60 dark:border-white/[0.1] bg-background/90 dark:bg-black/92 shadow-[0_20px_56px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
+        dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-10",
+        forcedOpen === true && "w-[min(19.5rem,calc(100vw-1.25rem))]",
         forcedOpen === false && "w-auto",
-        forcedOpen === null && "w-auto md:w-[270px]",
+        forcedOpen === null && "w-auto md:w-[304px]",
         className
       )}
     >
-      {/* Header bar with collapse & dock toggle */}
-      <div className="flex items-center justify-between border-b border-border/40 pb-1.5 gap-2">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <ActivityIcon className="size-3.5 text-primary" />
-          <span className="text-[11px] font-bold tracking-wide uppercase text-foreground">
+      {/* Semantic top glow hairline */}
+      <div
+        aria-hidden
+        className="h-[1.5px] w-full shrink-0"
+        style={{
+          background: `linear-gradient(90deg, transparent 0%, ${accentColor} 50%, transparent 100%)`,
+        }}
+      />
+
+      {/* Row 1: Compact Header (No overlapping controls) */}
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/40 dark:border-white/[0.07]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <ActivityIcon className="size-3.5 shrink-0" style={{ color: accentColor }} />
+          <span className="font-mono text-[11px] font-bold tracking-wider uppercase text-foreground truncate">
             {isVi ? "Đồng Thuận MTF" : "MTF Confluence"}
           </span>
         </div>
+
         <div className="flex items-center gap-1 shrink-0">
-          <span
-            className="rounded px-1.5 py-0.5 text-[9.5px] font-bold leading-none shrink-0 inline-flex items-center gap-1"
-            style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
-          >
-            <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: mtf.ratingColor }} />
-            <span>{mtf.ratingText}</span>
-          </span>
-          <ButtonGroup aria-label={isVi ? "Điều khiển bảng đồng thuận" : "Confluence panel controls"}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setDockLeft((v) => !v)}
-              className="size-11 md:pointer-fine:size-7 touch-manipulation"
-              title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
-              aria-label="Switch side"
-            >
-              <ArrowLeftRightIcon className="size-2.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                setForcedOpen((current) => {
-                  const wide = window.matchMedia("(min-width: 768px)").matches;
-                  const isOpen = current === true || (current === null && wide);
-                  return !isOpen;
-                });
-              }}
-              className="size-11 md:pointer-fine:size-7 touch-manipulation"
-              title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
-              aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
-            >
-              {forcedOpen === null ? (
-                <>
-                  <ChevronUpIcon className="hidden size-3.5 md:block" />
-                  <ChevronDownIcon className="size-3.5 md:hidden" />
-                </>
-              ) : forcedOpen ? (
-                <ChevronUpIcon className="size-3.5" />
-              ) : (
-                <ChevronDownIcon className="size-3.5" />
+          {/* Compact rating pill when collapsed */}
+          {(forcedOpen === false || forcedOpen === null) && (
+            <span
+              className={cn(
+                "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none inline-flex items-center gap-1 border border-white/[0.08]",
+                forcedOpen === null && "md:hidden",
               )}
-            </Button>
-          </ButtonGroup>
+              style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
+            >
+              <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: mtf.ratingColor }} />
+              <span>{mtf.bullCount}/{totalTfs}</span>
+            </span>
+          )}
+
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => setDockLeft((v) => !v)}
+            className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06] touch-manipulation"
+            title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
+            aria-label="Switch side"
+          >
+            <ArrowLeftRightIcon className="size-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => {
+              setForcedOpen((current) => {
+                const wide = window.matchMedia("(min-width: 768px)").matches;
+                const isOpen = current === true || (current === null && wide);
+                return !isOpen;
+              });
+            }}
+            className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06] touch-manipulation"
+            title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+            aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+          >
+            {forcedOpen === null ? (
+              <>
+                <ChevronUpIcon className="hidden size-3.5 md:block" />
+                <ChevronDownIcon className="size-3.5 md:hidden" />
+              </>
+            ) : forcedOpen ? (
+              <ChevronUpIcon className="size-3.5" />
+            ) : (
+              <ChevronDownIcon className="size-3.5" />
+            )}
+          </Button>
         </div>
       </div>
 
+      {/* Body */}
       <div
         className={cn(
-          "flex flex-col gap-2 pt-0.5 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin",
+          "flex flex-col gap-2.5 p-3 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin",
           forcedOpen === null && "max-md:hidden",
           forcedOpen === false && "hidden",
         )}
       >
-          {/* EMA 89 Trend Context */}
-          {ema89 && (
-            <div className="flex items-center justify-between rounded-lg border border-border/30 bg-muted/20 px-2 py-1.5 text-[10px]">
-              <div className="flex items-center gap-1 text-muted-foreground">
-                <LineChartIcon className="size-3 text-red-500" />
-                <span className="font-semibold text-foreground">
-                  EMA 89{currentTimeframe ? ` (${currentTimeframe.toUpperCase()})` : ""}:
-                </span>
-                <span className="font-mono">
-                  <RollingNumber
-                    value={ema89.emaValue}
-                    format={{ maximumFractionDigits: 4, useGrouping: false }}
-                    duration={300}
+        {/* Hero Confluence Meter + 10-Segment Spectrum Bar */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide border border-white/[0.08]"
+              style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
+            >
+              <span
+                className="size-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: mtf.ratingColor, boxShadow: `0 0 8px ${mtf.ratingColor}` }}
+              />
+              <span>{mtf.ratingText}</span>
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              <span className="font-bold text-foreground">
+                <RollingNumber value={mtf.bullCount} format={{ maximumFractionDigits: 0 }} duration={260} />
+                /{totalTfs}
+              </span>{" "}
+              {isVi ? "Tăng" : "Bull"}
+            </span>
+          </div>
+
+          {/* 10-segment laser spectrum bar */}
+          <div className="grid grid-cols-10 gap-1 pt-0.5" aria-hidden>
+            {mtf.timeframes.map((t) => (
+              <span
+                key={`bar-${t.tf}`}
+                className={cn(
+                  "h-1 rounded-full transition-colors",
+                  t.isBull
+                    ? "bg-emerald-400/90 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
+                    : "bg-rose-500/90 shadow-[0_0_6px_rgba(244,63,94,0.5)]"
+                )}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* 2x5 Timeframe Matrix (Flat Obsidian Glass Tiles — No Nested Boxes) */}
+        <div className="grid grid-cols-5 gap-1.5 pt-1 border-t border-border/40 dark:border-white/[0.06]">
+          {mtf.timeframes.map((t) => {
+            const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
+            const targetTf = mapScaleToTimeframe(t.tf, t.name);
+            return (
+              <Button
+                key={t.tf}
+                variant="outline"
+                size="sm"
+                disabled={!onSelectTimeframe}
+                onClick={() => onSelectTimeframe?.(targetTf)}
+                title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
+                className={cn(
+                  "relative overflow-hidden h-auto flex-col items-center justify-center py-1.5 px-1 min-h-10 pointer-fine:min-h-0 gap-0.5 rounded-lg font-mono transition-all touch-manipulation",
+                  !onSelectTimeframe && "cursor-default",
+                  t.isBull
+                    ? "bg-emerald-500/[0.08] border-emerald-500/25 text-emerald-300 hover:not-disabled:bg-emerald-500/[0.16] hover:not-disabled:border-emerald-400/45"
+                    : "bg-rose-500/[0.08] border-rose-500/25 text-rose-300 hover:not-disabled:bg-rose-500/[0.16] hover:not-disabled:border-rose-400/45",
+                  isActive && "border-white/55 dark:border-white/60 bg-white/[0.09] shadow-[0_0_12px_rgba(255,255,255,0.12)]"
+                )}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden
+                    className="absolute right-1 top-1 size-1 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.9)]"
                   />
+                )}
+                <span className={cn("text-[10px] leading-none", isActive ? "font-black text-foreground" : "font-semibold")}>
+                  {t.name}
                 </span>
+                {t.isBull ? (
+                  <ArrowUpIcon className="size-2.5 text-emerald-400" />
+                ) : (
+                  <ArrowDownIcon className="size-2.5 text-rose-400" />
+                )}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-x-1.5 bottom-0 h-[1.5px] rounded-full",
+                    t.isBull ? "bg-emerald-400/75" : "bg-rose-500/75"
+                  )}
+                />
+              </Button>
+            );
+          })}
+        </div>
+
+        {/* Signal Conflict Warning Banner & 1-Click HTF Sync */}
+        {(() => {
+          const activeBadge = mtf.timeframes.find((t) =>
+            isTimeframeActive(currentTimeframe, t.tf, t.name)
+          );
+          const isLtfContradiction =
+            mtf.htfBias &&
+            mtf.htfBias !== "neutral" &&
+            activeBadge &&
+            (mtf.htfBias === "bear" ? activeBadge.isBull : !activeBadge.isBull);
+          const hasConflict = Boolean(mtf.hasConflict || isLtfContradiction);
+
+          if (!hasConflict) return null;
+
+          const conflictMessage =
+            mtf.conflictMessage ||
+            (isVi
+              ? `Khung ${currentTimeframe ? currentTimeframe.toUpperCase() : "hiện tại"} lệch pha HTF`
+              : `${currentTimeframe ? currentTimeframe.toUpperCase() : "Current"} contradicts HTF`);
+          const suggestedTf = mtf.suggestedTf ? mapScaleToTimeframe(mtf.suggestedTf) : "h4";
+
+          return (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <AlertTriangleIcon className="size-3 text-amber-400 shrink-0" />
+                <span className="font-medium truncate">{conflictMessage}</span>
               </div>
-              <div className="flex items-center gap-1 font-mono font-bold">
+              {onSelectTimeframe && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => onSelectTimeframe(suggestedTf)}
+                  className="h-5 px-1.5 rounded bg-amber-500/20 hover:not-disabled:bg-amber-500/30 text-amber-100 text-[10px] font-mono font-bold border-amber-500/40 gap-1 shrink-0"
+                  title={isVi ? `Chuyển sang ${suggestedTf.toUpperCase()}` : `Switch to ${suggestedTf.toUpperCase()}`}
+                >
+                  <ZapIcon className="size-2.5 text-amber-400 shrink-0" />
+                  <span>{suggestedTf.toUpperCase()}</span>
+                </Button>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Compact Telemetry Footer: EMA 89 + ICT Session */}
+        {(ema89 || currentKz) && (
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-border/40 dark:border-white/[0.07] font-mono text-[10px]">
+            {ema89 && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground truncate">
+                  EMA 89{currentTimeframe ? ` (${currentTimeframe.toUpperCase()})` : ""}{" "}
+                  <span className="text-foreground font-semibold tabular-nums">
+                    <RollingNumber
+                      value={ema89.emaValue}
+                      format={{ maximumFractionDigits: 2, useGrouping: false }}
+                      duration={300}
+                    />
+                  </span>
+                </span>
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded text-[9px]",
+                    "px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0",
                     ema89.isAbove
-                      ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800/40"
-                      : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-800/40"
+                      ? "bg-emerald-500/12 text-emerald-400 border-emerald-500/30"
+                      : "bg-rose-500/12 text-rose-400 border-rose-500/30"
                   )}
                 >
-                  {ema89.isAbove ? (isVi ? "Trên EMA (+Bullish)" : "Above EMA (+Bullish)") : (isVi ? "Dưới EMA (-Bearish)" : "Below EMA (-Bearish)")}
+                  {ema89.isAbove ? (isVi ? "Trên EMA (+)" : "Above (+)") : (isVi ? "Dưới EMA (-)" : "Below (-)")}
                 </span>
               </div>
-            </div>
-          )}
-
-          {/* 10 Timeframe Badges Grid */}
-          <div className="flex flex-col gap-1 rounded-lg border border-border/30 bg-muted/20 p-2">
-            <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium pb-1 border-b border-border/20">
-              <span className="flex items-center gap-1">
-                <TrendingUpIcon className="size-3 text-cyan-700 dark:text-cyan-400" />
-                {isVi ? "10 Khung Thời Gian" : "10 Timeframes"}
-              </span>
-              <span className="font-mono font-bold text-foreground inline-flex items-baseline">
-                <RollingNumber value={mtf.bullCount} format={{ maximumFractionDigits: 0 }} duration={260} />
-                <span>/10 {isVi ? "Tăng" : "Bullish"}</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-5 gap-1 pt-1">
-              {mtf.timeframes.map((t) => {
-                const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
-                const targetTf = mapScaleToTimeframe(t.tf, t.name);
-                return (
-                  <Button
-                    key={t.tf}
-                    variant="outline"
-                    size="sm"
-                    disabled={!onSelectTimeframe}
-                    onClick={() => onSelectTimeframe?.(targetTf)}
-                    title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
-                    className={cn(
-                      "h-auto flex-col items-center justify-center py-1 px-0.5 min-h-10 pointer-fine:min-h-0 gap-0 text-[9px] font-mono font-bold leading-tight touch-manipulation",
-                      !onSelectTimeframe && "cursor-default",
-                      t.isBull
-                        ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40 hover:not-disabled:bg-emerald-100 dark:hover:not-disabled:bg-emerald-950/50 hover:not-disabled:text-emerald-900 dark:hover:not-disabled:text-emerald-400"
-                        : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/40 hover:not-disabled:bg-rose-100 dark:hover:not-disabled:bg-rose-950/50 hover:not-disabled:text-rose-900 dark:hover:not-disabled:text-rose-400",
-                      isActive &&
-                        "ring-2 ring-primary ring-offset-1 ring-offset-background font-black shadow-md border-primary"
-                    )}
-                  >
-                    <span className="flex items-center gap-0.5">
-                      {t.name}
-                      {isActive && <span className="text-[7px] text-primary leading-none">●</span>}
-                    </span>
-                    <span className={cn("size-2 rounded-full shrink-0 mt-0.5", t.isBull ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]")} />
-                  </Button>
-                );
-              })}
-            </div>
-
-            {/* Signal Conflict Warning Banner & 1-Click HTF Sync */}
-            {(() => {
-              const activeBadge = mtf.timeframes.find((t) =>
-                isTimeframeActive(currentTimeframe, t.tf, t.name)
-              );
-              const isLtfContradiction =
-                mtf.htfBias &&
-                mtf.htfBias !== "neutral" &&
-                activeBadge &&
-                (mtf.htfBias === "bear" ? activeBadge.isBull : !activeBadge.isBull);
-              const hasConflict = Boolean(mtf.hasConflict || isLtfContradiction);
-
-              if (!hasConflict) return null;
-
-              const conflictMessage =
-                mtf.conflictMessage ||
-                (isVi
-                  ? `Khung ${currentTimeframe ? currentTimeframe.toUpperCase() : "hiện tại"} lệch pha xu hướng HTF`
-                  : `${currentTimeframe ? currentTimeframe.toUpperCase() : "Current"} timeframe contradicts HTF trend`);
-              const suggestedTf = mtf.suggestedTf ? mapScaleToTimeframe(mtf.suggestedTf) : "h4";
-
-              return (
-                <div className="flex flex-col gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[10px] text-amber-900 dark:text-amber-200 mt-1">
-                  <div className="flex items-center gap-1.5 leading-tight">
-                    <AlertTriangleIcon className="size-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span className="font-semibold line-clamp-2">{conflictMessage}</span>
-                  </div>
-                  {onSelectTimeframe && (
-                    <div className="flex justify-end pt-0.5">
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={() => onSelectTimeframe(suggestedTf)}
-                        className="h-6 bg-amber-500/20 hover:not-disabled:bg-amber-500/30 text-amber-950 dark:text-amber-100 hover:not-disabled:text-amber-950 dark:hover:not-disabled:text-amber-100 px-2 text-[9px] font-bold border-amber-500/40 gap-1"
-                        title={isVi ? `Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF` : `Switch to ${suggestedTf.toUpperCase()} to align with HTF`}
-                      >
-                        <ZapIcon className="size-2.5 text-amber-500 shrink-0" />
-                        <span>{isVi ? `Đồng bộ HTF (${suggestedTf.toUpperCase()})` : `Sync HTF (${suggestedTf.toUpperCase()})`}</span>
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-            {/* Current Active Killzone */}
+            )}
             {currentKz && (
-              <div className="flex items-center justify-between text-[9.5px] text-muted-foreground pt-1 border-t border-border/20">
-                <span>{isVi ? "Phiên ICT:" : "ICT Session:"}</span>
-                <span className="font-semibold text-cyan-800 dark:text-cyan-300 font-mono">
-                  {currentKz.name} ({currentKz.range} giá)
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{isVi ? "Phiên ICT" : "ICT Session"}</span>
+                <span className="font-semibold text-cyan-700 dark:text-cyan-300 tabular-nums">
+                  {currentKz.name} · Δ {currentKz.range}
                 </span>
               </div>
             )}
           </div>
-        </div>
+        )}
+      </div>
     </div>
   );
 }

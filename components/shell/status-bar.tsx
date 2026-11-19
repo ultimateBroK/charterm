@@ -127,7 +127,7 @@ export function StatusBar({
           </div>
         )}
         <span className="w-px h-3 bg-border/50 hidden sm:inline shrink-0" />
-        <span className="font-mono text-[10.5px] text-muted-foreground/85">Terminal v2.4</span>
+        <span className="font-mono text-[11px] text-muted-foreground/85">Terminal v2.4</span>
       </div>
     </footer>
   );

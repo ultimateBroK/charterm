@@ -201,7 +201,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
             <span className="text-[11px] font-extrabold tracking-wider uppercase font-mono text-foreground">
               PA STRATEGY COCKPIT
             </span>
-            <span className="text-[9.5px] font-mono text-muted-foreground truncate">
+            <span className="text-[10px] font-mono text-muted-foreground truncate">
               {symbol} • {timeframe.toUpperCase()} • Model: {executionModel}
             </span>
           </div>
@@ -250,7 +250,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
             <span className="rounded px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wide bg-emerald-500 text-slate-950 shadow-xs">
               ĐÃ CHỐT LỜI TP1 (+{signal.rrRatio.toFixed(1)}R)
             </span>
-            <span className="rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold border border-emerald-500/50 bg-emerald-500/20 text-emerald-300">
+            <span className="rounded px-1.5 py-0.5 font-mono text-[11px] font-bold border border-emerald-500/50 bg-emerald-500/20 text-emerald-300">
               +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : tpPips).toFixed(1)} pips
             </span>
           </div>
@@ -268,7 +268,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
             <span className="rounded px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wide bg-rose-500 text-white shadow-xs">
               ĐÃ CẮT LỖ SL (-1.0R)
             </span>
-            <span className="rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold border border-rose-500/50 bg-rose-500/20 text-rose-300">
+            <span className="rounded px-1.5 py-0.5 font-mono text-[11px] font-bold border border-rose-500/50 bg-rose-500/20 text-rose-300">
               {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : `-${slPips.toFixed(1)} pips`}
             </span>
           </div>
@@ -286,7 +286,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
             <span className="rounded px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wide bg-amber-500 text-slate-950 shadow-xs">
               BỎ LỠ (CHASED)
             </span>
-            <span className="rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold border border-amber-500/50 bg-amber-500/20 text-amber-300">
+            <span className="rounded px-1.5 py-0.5 font-mono text-[11px] font-bold border border-amber-500/50 bg-amber-500/20 text-amber-300">
               &gt; 65% tới TP1
             </span>
           </div>
@@ -324,7 +324,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
               </span>
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold border",
+                  "rounded px-1.5 py-0.5 font-mono text-[11px] font-bold border",
                   signal.scorecard.totalScore >= 7
                     ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-400"
                     : signal.scorecard.totalScore >= 5
@@ -367,7 +367,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
 
       {/* C. Advisories & Contingency Warnings */}
       {isHtf && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[10.5px] text-amber-300 leading-tight">
+        <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-300 leading-tight">
           <AlertTriangleIcon className="size-3.5 shrink-0 mt-0.5 text-amber-400" />
           <span>
             Khung {timeframe.toUpperCase()} là HTF. Khuyến nghị chuyển sang M15/M5 để tìm điểm vào lệnh theo Section 3.4.
@@ -376,7 +376,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
       )}
 
       {hasNewsBlackout && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[10.5px] text-rose-300 leading-tight">
+        <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[11px] text-rose-300 leading-tight">
           <ShieldAlertIcon className="size-3.5 shrink-0 mt-0.5 text-rose-400" />
           <span>
             Tin tức đỏ tác động cao trong vòng 30 phút. Bắt buộc bảo toàn vốn theo Section 5.3 & 9.2.
@@ -387,7 +387,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
       {/* D. Level Matrix (Entry, SL, TP1, R:R) */}
       <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-border/50 bg-muted/20 p-2 font-mono text-center">
         <div className="flex flex-col">
-          <span className="text-[9px] uppercase font-bold text-muted-foreground">ENTRY</span>
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">ENTRY</span>
           <span className="text-[11px] font-extrabold text-blue-400 truncate">
             {signal.entryPrice > 0 ? (
               <RollingNumber
@@ -399,11 +399,11 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
               "---"
             )}
           </span>
-          <span className="text-[8.5px] text-muted-foreground/80">Giá vào</span>
+          <span className="text-[10px] text-muted-foreground/80">Giá vào</span>
         </div>
 
         <div className="flex flex-col border-l border-border/40 pl-1">
-          <span className="text-[9px] uppercase font-bold text-rose-400">STOP LOSS</span>
+          <span className="text-[10px] uppercase font-bold text-rose-400">STOP LOSS</span>
           <span className="text-[11px] font-extrabold text-rose-400 truncate">
             {signal.stopLoss > 0 ? (
               <RollingNumber
@@ -415,11 +415,11 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
               "---"
             )}
           </span>
-          <span className="text-[8.5px] text-rose-400/80">-1.0R</span>
+          <span className="text-[10px] text-rose-400/80">-1.0R</span>
         </div>
 
         <div className="flex flex-col border-l border-border/40 pl-1">
-          <span className="text-[9px] uppercase font-bold text-emerald-400">TP 1</span>
+          <span className="text-[10px] uppercase font-bold text-emerald-400">TP 1</span>
           <span className="text-[11px] font-extrabold text-emerald-400 truncate">
             {signal.takeProfit1 > 0 ? (
               <RollingNumber
@@ -431,7 +431,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
               "---"
             )}
           </span>
-          <span className="text-[8.5px] text-emerald-400/80 inline-flex items-baseline justify-center">
+          <span className="text-[10px] text-emerald-400/80 inline-flex items-baseline justify-center">
             +
             <RollingNumber value={signal.rrRatio} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
             R
@@ -439,7 +439,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
         </div>
 
         <div className="flex flex-col border-l border-border/40 pl-1">
-          <span className="text-[9px] uppercase font-bold text-amber-400">TỶ LỆ R:R</span>
+          <span className="text-[10px] uppercase font-bold text-amber-400">TỶ LỆ R:R</span>
           <span className="text-[11px] font-extrabold text-amber-400 truncate inline-flex items-baseline justify-center">
             1:
             {signal.rrRatio > 0 ? (
@@ -448,14 +448,14 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
               "0"
             )}
           </span>
-          <span className="text-[8.5px] text-amber-400/80">
+          <span className="text-[10px] text-amber-400/80">
             {signal.rrRatio >= 2.0 ? "≥ 1:2 Đạt" : "< 1:2"}
           </span>
         </div>
       </div>
 
       {/* E. Capital Management (Section 8.5) */}
-      <div className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5 text-[10.5px] font-mono">
+      <div className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5 text-[11px] font-mono">
         <div className="flex items-center gap-1 text-muted-foreground">
           <DollarSignIcon className="size-3 text-emerald-400 shrink-0" />
           <span className="inline-flex items-baseline gap-0.5">
@@ -502,7 +502,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
           variant="ghost"
           size="sm"
           onClick={() => setShowChecklist((v) => !v)}
-          className="w-full h-auto justify-between rounded-none px-2.5 py-1.5 bg-muted/30 hover:not-disabled:bg-muted/50 text-[10.5px] font-mono font-semibold"
+          className="w-full h-auto justify-between rounded-none px-2.5 py-1.5 bg-muted/30 hover:not-disabled:bg-muted/50 text-[11px] font-mono font-semibold"
         >
           <span className="flex items-center gap-1.5">
             <CrosshairIcon className="size-3 text-primary" />
@@ -539,7 +539,7 @@ export const PriceActionStrategyHud = memo(function PriceActionStrategyHud({
                           {item.nameVi || item.name}
                         </span>
                         {item.reasonVi && (
-                          <span className="text-[9px] text-muted-foreground truncate">
+                          <span className="text-[10px] text-muted-foreground truncate">
                             {item.reasonVi}
                           </span>
                         )}

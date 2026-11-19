@@ -65,7 +65,7 @@ const ThreadTitle: FC = () => {
   return (
     <span
       aria-current="page"
-      className="hidden min-w-0 max-w-[10rem] truncate text-[12.5px] font-medium text-foreground sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]"
+      className="hidden min-w-0 max-w-[10rem] truncate text-[13px] font-medium text-foreground sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]"
     >
       {title ?? t.chat.newChat}
     </span>

@@ -7,6 +7,7 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
+import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
 import {
@@ -76,7 +77,7 @@ export function ChartTemplateButton({
           size="xs"
           onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            "gap-1.5 px-2 h-9 sm:h-7 font-mono",
+            `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] font-mono text-xs touch-manipulation`,
             open && "border-primary/50 bg-accent text-primary",
             className
           )}
@@ -88,12 +89,12 @@ export function ChartTemplateButton({
           aria-label={isVi ? "Mẫu biểu đồ" : "Chart Template"}
         >
           {renderPresetIcon(activePreset, "size-3.5 shrink-0")}
-          <span className="hidden sm:inline font-semibold text-xs truncate max-w-[100px]">
+          <span className="font-semibold text-xs truncate max-w-[100px]">
             {activeLabel}
           </span>
           <ChevronDownIcon
             className={cn(
-              "size-3 text-muted-foreground ml-0.5 shrink-0 transition-transform duration-200",
+              "size-3 text-muted-foreground shrink-0 transition-transform duration-200",
               open && "rotate-180 text-foreground"
             )}
           />

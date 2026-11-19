@@ -290,7 +290,7 @@ export function AccountCockpitCard({
 
           <div
             className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-sans font-semibold tabular-nums border shrink-0 whitespace-nowrap",
+              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-sans font-semibold tabular-nums border shrink-0 whitespace-nowrap",
               floating > 0
                 ? "text-bull bg-bull/15 border-bull/30"
                 : floating < 0
@@ -307,7 +307,7 @@ export function AccountCockpitCard({
               value={floating}
               format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
             />
-            <span className="text-[9.5px] opacity-80">
+            <span className="text-[10px] opacity-80">
               {Math.abs(floatingPct) < 0.05 ? (
                 "(0.0%)"
               ) : (
@@ -335,21 +335,21 @@ export function AccountCockpitCard({
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className="font-semibold text-foreground text-[10.5px] truncate"
+              className="font-semibold text-foreground text-[11px] truncate"
               title={`${firmName} · ${modelDisplayName}`}
             >
               {firmName}
             </span>
             <span
               className={cn(
-                "font-mono font-bold px-1.5 py-0.5 rounded text-[9.5px] border leading-none tracking-tight whitespace-nowrap shrink-0",
+                "font-mono font-bold px-1.5 py-0.5 rounded text-[10px] border leading-none tracking-tight whitespace-nowrap shrink-0",
                 phaseMeta.badgeClass,
               )}
             >
               {phaseMeta.label}
             </span>
           </div>
-          <span className="text-[9.5px] font-mono text-muted-foreground/90 shrink-0">
+          <span className="text-[10px] font-mono text-muted-foreground/90 shrink-0">
             {isFunded
               ? isVi
                 ? "Tài khoản Live"
@@ -362,7 +362,7 @@ export function AccountCockpitCard({
 
         {/* Phase Quick Switch Buttons */}
         <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/25">
-          <span className="text-[9.5px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
+          <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
             {isVi ? "Chuyển Phase:" : "Phase:"}
           </span>
           <div className="flex items-center gap-1">
@@ -376,7 +376,7 @@ export function AccountCockpitCard({
                   onClick={() => handleSwitchPhase(p.id)}
                   title={p.tooltip}
                   className={cn(
-                    "h-auto px-2 py-0.5 rounded text-[9.5px] font-mono font-bold border whitespace-nowrap",
+                    "h-auto px-2 py-0.5 rounded text-[10px] font-mono font-bold border whitespace-nowrap",
                     isActive
                       ? p.id === "phase1"
                         ? "bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs hover:not-disabled:bg-sky-500/25 hover:not-disabled:text-sky-300"
@@ -399,9 +399,9 @@ export function AccountCockpitCard({
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-1 border-t border-border/40 animate-in fade-in-50 duration-200">
           {/* Secondary Metrics: 2x2 Clean Grid */}
-          <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Số dư (Balance)" : "Balance"}
               </span>
               <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
@@ -410,7 +410,7 @@ export function AccountCockpitCard({
             </div>
 
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
               </span>
               <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
@@ -419,7 +419,7 @@ export function AccountCockpitCard({
             </div>
 
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
               </span>
               <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
@@ -427,7 +427,7 @@ export function AccountCockpitCard({
               </span>
             </div>
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
               </span>
               <span
@@ -473,7 +473,7 @@ export function AccountCockpitCard({
                 </span>
                 <span
                   className={cn(
-                    "text-[9.5px] font-medium",
+                    "text-[10px] font-medium",
                     marginUtilPct < 30
                       ? "text-bull"
                       : marginUtilPct < 70

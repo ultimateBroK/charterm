@@ -190,7 +190,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
             {isVi ? "Buffer quỹ" : "Prop Buffer"}
           </span>
           {vm.isSoftPauseBinding && (
-            <span className="hidden lg:inline px-1 py-0.2 rounded text-[9.5px] font-mono font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-tight shrink-0">
+            <span className="hidden lg:inline px-1 py-0.2 rounded text-[10px] font-mono font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-tight shrink-0">
               Soft
             </span>
           )}
@@ -198,7 +198,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
 
         <div className="flex items-center gap-1 shrink-0">
           <span
-            className="inline-flex items-center gap-1 text-[10.5px] font-mono text-muted-foreground tabular-nums whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-[11px] font-mono text-muted-foreground tabular-nums whitespace-nowrap"
             title={
               isVi
                 ? `Reset ngày lúc ${risk.resetInfo.resetTimeFormatted}`
@@ -309,7 +309,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
             </div>
 
             {/* Runway anchors: Nearest Breach Floor <-> Target / Funded */}
-            <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono leading-none text-muted-foreground tabular-nums">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono leading-none text-muted-foreground tabular-nums">
               <span className="truncate">
                 {isVi ? "Sàn" : "Fl"} {fmtUsd(vm.bindingMetric.breachThresholdLevel)}
               </span>
@@ -406,7 +406,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
           </div>
 
           {vm.isSoftPauseBinding && (
-            <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-[10.5px] font-sans text-warn leading-snug">
+            <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-[11px] font-sans text-warn leading-snug">
               {isVi ? risk.daily.softPauseExplanationVi : risk.daily.softPauseExplanationEn}
             </div>
           )}

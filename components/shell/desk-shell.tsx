@@ -21,6 +21,37 @@ import { cn } from "@/lib/utils";
 const TERMINAL_SIDEBAR_COLLAPSED_KEY = "charterm:terminal-sidebar-collapsed";
 const LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
 
+const INTERACTIVE_SELECTOR = [
+  "button",
+  "a",
+  "input",
+  "textarea",
+  "select",
+  "label",
+  "summary",
+  "[contenteditable='true']",
+  "[role='button']",
+  "[role='tab']",
+  "[role='link']",
+  "[role='menuitem']",
+  "[role='option']",
+  "[role='switch']",
+  "[role='checkbox']",
+  "[role='radio']",
+  "[role='slider']",
+  "[role='combobox']",
+  "[role='textbox']",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
+function isPointerFocusChrome(node: Element | null): node is HTMLElement {
+  if (!(node instanceof HTMLElement)) return false;
+  const tag = node.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return false;
+  if (node.isContentEditable) return false;
+  return node.matches("button, a, [role='button'], [role='tab'], [role='link']");
+}
+
 type DeskShellProps = {
   children: ReactNode;
   settings?: LabSettings;
@@ -128,6 +159,39 @@ export function DeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate]);
 
+  // A finger tap is not a keyboard focus. Rings clear when the press lands off a control.
+  useEffect(() => {
+    const root = document.documentElement;
+    const markPointer = () => {
+      root.dataset.input = "pointer";
+    };
+    const markKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") root.dataset.input = "key";
+    };
+    const blurChrome = () => {
+      const active = document.activeElement;
+      if (isPointerFocusChrome(active)) active.blur();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      markPointer();
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(INTERACTIVE_SELECTOR)) return;
+      blurChrome();
+    };
+    const onLeaveWindow = (event: PointerEvent) => {
+      if (event.relatedTarget == null) blurChrome();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", markKey, true);
+    root.addEventListener("pointerout", onLeaveWindow);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", markKey, true);
+      root.removeEventListener("pointerout", onLeaveWindow);
+    };
+  }, []);
+
 
   const handleSelectSymbol = (sym: string) => {
     const nextSym = sym.toUpperCase();
@@ -204,7 +268,7 @@ export function DeskShell({
             initial={false}
             animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 362 : 338) }}
             transition={mounted ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }}
-            className="hidden xl:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative will-change-[width] transform-gpu"
+            className="hidden xl:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative"
             data-expanded={!isSidebarCollapsed}
           >
             {isSidebarCollapsed ? (
@@ -237,7 +301,7 @@ export function DeskShell({
                   {risk?.config?.phase ? (
                     <span
                       className={cn(
-                        "[writing-mode:vertical-rl] rotate-180 text-[9px] font-mono font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
+                        "[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
                         risk.config.phase === "phase1"
                           ? "text-info bg-info/15 border-info/30"
                           : risk.config.phase === "phase2"
@@ -266,7 +330,7 @@ export function DeskShell({
                     </span>
                   ) : null}
                   {risk?.accountAgeDays ? (
-                    <span className="[writing-mode:vertical-rl] rotate-180 text-[9.5px] font-mono font-bold text-primary whitespace-nowrap">
+                    <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
                       {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
                     </span>
                   ) : null}

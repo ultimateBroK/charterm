@@ -131,7 +131,7 @@ export function NewsRadarCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
-            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap inline-flex items-baseline gap-0.5">
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap inline-flex items-baseline gap-0.5">
               <RollingNumber value={redCount} className="font-mono" />
               <span>{isVi ? "ĐỎ" : "RED"}</span>
             </span>
@@ -219,7 +219,7 @@ export function NewsRadarCard({
                       <div className="flex items-center gap-1 min-w-0">
                         <span
                           className={cn(
-                            "text-[9.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap",
+                            "text-[10px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap",
                             isHigh
                               ? "bg-rose-500/20 text-rose-400 border border-rose-500/35"
                               : "bg-amber-500/15 text-amber-400 border border-amber-500/35",
@@ -238,7 +238,7 @@ export function NewsRadarCard({
                     </div>
 
                     {/* Bottom Row: Forecast details and countdown */}
-                    <div className="flex items-center justify-between text-[9.5px] font-mono text-muted-foreground pt-0.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground pt-0.5">
                       <span className="truncate max-w-[145px]">
                         {ev.actual ? (
                           <span className="truncate">
@@ -289,7 +289,7 @@ export function NewsRadarCard({
               })}
             </div>
           ) : (
-            <div className="py-2.5 px-2 rounded-md bg-muted/15 border border-border/25 flex items-center justify-center gap-1.5 text-center text-[10.5px] text-muted-foreground font-mono">
+            <div className="py-2.5 px-2 rounded-md bg-muted/15 border border-border/25 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground font-mono">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-bull" />
               <span>
                 {isVi

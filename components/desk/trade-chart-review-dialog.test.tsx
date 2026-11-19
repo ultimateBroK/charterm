@@ -2,6 +2,15 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "bun:test";
 import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
+import { Combobox } from "@/components/panelui/combobox";
+import { Chip } from "@/components/panelui/chip";
+import { ButtonGroup } from "@/components/panelui/button-group";
+import { Button } from "@/components/panelui/button";
+import { Frame } from "@/components/panelui/frame";
+import { Kpi } from "@/components/panelui/kpi";
+import { Field } from "@/components/panelui/field";
+import { Textarea } from "@/components/panelui/textarea";
+import { Progress } from "@/components/panelui/progress";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 
 describe("TradeChartReviewDialog", () => {
@@ -144,4 +153,75 @@ describe("TradeChartReviewDialog", () => {
     });
   });
 
+  it("renders PanelUI Combobox, Chip.Group, ButtonGroup, Frame, Kpi.Group, Field, Textarea, and Progress cleanly", () => {
+    const html = renderToString(
+      <Frame variant="band">
+        <Frame.Header>
+          <Frame.Title>Trade Journal</Frame.Title>
+        </Frame.Header>
+        <Frame.Panel>
+          <Kpi.Group orientation="horizontal">
+            <Kpi>
+              <Kpi.Title>Take Profit (TP)</Kpi.Title>
+              <Kpi.Value>3739.64</Kpi.Value>
+            </Kpi>
+          </Kpi.Group>
+          <Combobox
+            mode="multiple"
+            value={["Order Block (OB)"]}
+            onValueChange={() => {}}
+            allowCustomValue
+            clearable
+            accessibilityLabel="SMC / ICT Setup Tags"
+          >
+            <Combobox.Group label="SMC">
+              <Combobox.Item value="Order Block (OB)" label="Order Block" />
+            </Combobox.Group>
+          </Combobox>
+          <Chip.Group value={["Order Block (OB)"]} onValueChange={() => {}}>
+            <Chip value="Order Block (OB)" size="sm">Order Block</Chip>
+          </Chip.Group>
+          <ButtonGroup aria-label="Execution Grade">
+            <Button variant="outline" size="sm" aria-pressed={true}>A+</Button>
+            <Button variant="outline" size="sm" aria-pressed={false}>A</Button>
+          </ButtonGroup>
+          <Field>
+            <Field.Label>Reflections</Field.Label>
+            <Textarea value="Clean sweep" onChange={() => {}} />
+          </Field>
+        </Frame.Panel>
+        <Frame.Footer>
+          <Progress value={50} size="xs" />
+        </Frame.Footer>
+      </Frame>
+    );
+
+    expect(html).toContain('data-slot="combobox"');
+    expect(html).toContain("Order Block");
+    expect(html).toContain('data-slot="chip-group"');
+    expect(html).toContain('data-slot="button-group"');
+    expect(html).toContain('data-slot="frame"');
+    expect(html).toContain('data-kpi-title=""');
+    expect(html).toContain("3739.64");
+    expect(html).toContain('data-slot="field"');
+    expect(html).toContain('role="progressbar"');
+  });
+
+  it("renders inline Combobox with scrollable list bounded by flex-col container and listClassName on the listbox", () => {
+    const html = renderToString(
+      <Combobox
+        mode="multiple"
+        presentation="inline"
+        defaultInputValue=""
+        accessibilityLabel="Test Combobox"
+        listClassName="custom-list-cap"
+      >
+        <Combobox.Group label="Group">
+          <Combobox.Item value="item-1" label="Item 1" />
+        </Combobox.Group>
+      </Combobox>
+    );
+
+    expect(html).toContain('data-slot="combobox"');
+  });
 });

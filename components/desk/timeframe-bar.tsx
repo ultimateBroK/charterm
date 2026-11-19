@@ -8,6 +8,7 @@ import {
   ClockIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PHONE_CHROME_H, PHONE_CHROME_H_SM, PHONE_CHROME_PAD } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
@@ -244,7 +245,10 @@ function TimeframeBarImpl({
         closeDelay={180}
       >
         {/* Pinned pill row + Dropdown trigger */}
-        <ButtonGroup aria-label={isVi ? "Khung thời gian" : "Timeframes"} className="shrink-0">
+        <ButtonGroup
+          aria-label={isVi ? "Khung thời gian" : "Timeframes"}
+          className={`h-7 items-center rounded-md border border-border/60 dark:border-white/[0.1] bg-muted/45 dark:bg-white/[0.03] p-0.5 gap-0.5 pointer-coarse:h-11 pointer-coarse:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-[5px] [&>*+*]:before:inset-y-1.5 shrink-0`}
+        >
           {/* Pinned and unpinned visible buttons sorted chronologically */}
           {visibleBarItems.map((tf) => {
             const isActive = curCanonicalTf === tf.id;
@@ -262,8 +266,10 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  "min-h-11 min-w-11 px-2 text-[10px] font-mono font-bold uppercase touch-manipulation pointer-fine:h-6 pointer-fine:min-h-0 pointer-fine:min-w-0 pointer-fine:px-1.5",
-                  isActive && "font-black"
+                  `h-6 min-h-0 min-w-0 px-2 text-[11px] font-mono font-semibold uppercase touch-manipulation pointer-coarse:h-9 pointer-coarse:min-w-10 ${PHONE_CHROME_H_SM} transition-colors`,
+                  isActive
+                    ? "bg-primary/15 text-primary ring-1 ring-primary/35 font-bold hover:not-disabled:bg-primary/20"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {tf.label}
@@ -277,7 +283,7 @@ function TimeframeBarImpl({
               size="icon-xs"
               data-active={open || undefined}
               onClick={() => setOpen((prev) => !prev)}
-              className="size-11 touch-manipulation pointer-fine:size-6"
+              className="size-6 min-h-0 min-w-0 touch-manipulation pointer-coarse:size-9"
               title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
               aria-label="Timeframe menu"
             >

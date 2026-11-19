@@ -11,7 +11,7 @@ import { BentoStatCard } from "@/components/ui/bento-stat-card";
 import { ProgressMeter } from "@/components/ui/progress-meter";
 import { DirectionBadge, PnlDisplay, VolumeDisplay, PipDisplay, MetricCell } from "@/components/trading/trading-atoms";
 import { TradingTable } from "@/components/trading/trading-table";
-import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
+import { SvgReplayViewer, isTpExitLabelOverlapping } from "@/components/trading/dialogs/svg-replay-viewer";
 import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
 import { ConfigCard, ConfigStatusBanner } from "@/components/ui/config-card";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
@@ -223,5 +223,56 @@ describe("Trading UI Smoke Test", () => {
 
     expect(replayHtml).toContain('data-slot="candlestick-chart"');
     expect(replayHtml).toContain("XAUUSD M30 Review");
+
+    // Overlapping TP and EXIT prices suppress duplicate EXIT label so TP stays legible
+    expect(
+      isTpExitLabelOverlapping(
+        {
+          type: "SELL",
+          openPrice: 3769.64,
+          sl: 3779.64,
+          tp: 3739.64,
+          currentPrice: 3739.35,
+          isClosed: true,
+        },
+        [
+          { timestamp: 1700000000000, open: 3800, high: 3870, low: 3730, close: 3760 },
+          { timestamp: 1700001800000, open: 3760, high: 3765, low: 3735, close: 3739.35 },
+        ],
+      ),
+    ).toBe(true);
+
+    // Overlapping SL and EXIT prices suppress duplicate EXIT label so SL stays legible
+    expect(
+      isTpExitLabelOverlapping(
+        {
+          type: "BUY",
+          openPrice: 4050.11,
+          sl: 4040.11,
+          tp: 4080.11,
+          currentPrice: 4039.59,
+          isClosed: true,
+        },
+        [
+          { timestamp: 1700000000000, open: 4050, high: 4088.68, low: 4019.2, close: 4040.48 },
+        ],
+      ),
+    ).toBe(true);
+    expect(
+      isTpExitLabelOverlapping(
+        {
+          type: "SELL",
+          openPrice: 3769.64,
+          sl: 3779.64,
+          tp: 3739.64,
+          currentPrice: 3755.0,
+          isClosed: true,
+        },
+        [
+          { timestamp: 1700000000000, open: 3800, high: 3870, low: 3730, close: 3760 },
+          { timestamp: 1700001800000, open: 3760, high: 3765, low: 3735, close: 3755.0 },
+        ],
+      ),
+    ).toBe(false);
   });
 });

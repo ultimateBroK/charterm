@@ -81,11 +81,11 @@ export function TimeFlow({
   if (!segments) {
     return (
       <span
-        className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
+        className={cn('inline-flex items-center font-mono leading-none tabular-nums lining-nums tracking-tight', className)}
         {...props}
       >
         {prefix}
-        <span>{fallback}</span>
+        <span className="leading-none">{fallback}</span>
         {suffix}
       </span>
     );
@@ -97,19 +97,19 @@ export function TimeFlow({
 
   return (
     <span
-      className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
+      className={cn('inline-flex items-center font-mono leading-none tabular-nums lining-nums tracking-tight', className)}
       {...props}
     >
       <span className="sr-only">{`${prefixStr}${srText}${suffixStr}`}</span>
       {prefix != null && prefix !== '' && (
-        <span aria-hidden="true" className="inline-block shrink-0">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
           {prefix}
         </span>
       )}
-      <span aria-hidden="true" className="inline-flex items-baseline">
+      <span aria-hidden="true" className="inline-flex items-center leading-none">
         {segments.map((seg, idx) => (
-          <span key={idx} className="inline-flex items-baseline">
-            {idx > 0 && <span className="inline-block shrink-0">:</span>}
+          <span key={idx} className="inline-flex items-center leading-none">
+            {idx > 0 && <span className="inline-block h-[1lh] shrink-0 leading-none">:</span>}
             <RollingNumber
               value={seg}
               format={TWO_DIGIT_FORMAT}
@@ -119,7 +119,7 @@ export function TimeFlow({
         ))}
       </span>
       {suffix != null && suffix !== '' && (
-        <span aria-hidden="true" className="inline-block shrink-0">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
           {suffix}
         </span>
       )}
@@ -174,11 +174,11 @@ export function DurationFlow({
   if (!isValid) {
     return (
       <span
-        className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
+        className={cn('inline-flex items-center font-mono leading-none tabular-nums lining-nums tracking-tight', className)}
         {...props}
       >
         {prefix}
-        <span>{fallback}</span>
+        <span className="leading-none">{fallback}</span>
         {suffix}
       </span>
     );
@@ -195,18 +195,18 @@ export function DurationFlow({
 
   return (
     <span
-      className={cn('inline-flex items-baseline font-mono leading-none tabular-nums tracking-tight', className)}
+      className={cn('inline-flex items-center font-mono leading-none tabular-nums lining-nums tracking-tight', className)}
       {...props}
     >
       <span className="sr-only">{`${prefixStr}${labelBody}${suffixStr}`}</span>
       {prefix != null && prefix !== '' && (
-        <span aria-hidden="true" className="inline-block shrink-0">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
           {prefix}
         </span>
       )}
-      <span aria-hidden="true" className="inline-flex items-baseline">
+      <span aria-hidden="true" className="inline-flex items-center leading-none">
         {hours > 0 && (
-          <span className="inline-flex items-baseline">
+          <span className="inline-flex items-center leading-none">
             <RollingNumber
               value={hours}
               format={INTEGER_FORMAT}
@@ -217,7 +217,7 @@ export function DurationFlow({
           </span>
         )}
         {showMinutes && (
-          <span className="inline-flex items-baseline">
+          <span className="inline-flex items-center leading-none">
             <RollingNumber
               value={mins}
               format={INTEGER_FORMAT}
@@ -228,7 +228,7 @@ export function DurationFlow({
         )}
       </span>
       {suffix != null && suffix !== '' && (
-        <span aria-hidden="true" className="inline-block shrink-0">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
           {suffix}
         </span>
       )}

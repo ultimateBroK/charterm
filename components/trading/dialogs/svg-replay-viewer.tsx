@@ -76,6 +76,36 @@ function findNearestBarIndex(bars: readonly OhlcBar[], isoTime?: string): number
   return bestIdx;
 }
 
+export function isExitLabelOverlapping(
+  levels?: PositionChartLevels | null,
+  bars?: OhlcBar[] | null,
+): boolean {
+  if (!levels || !levels.currentPrice || levels.currentPrice <= 0 || !bars || bars.length === 0) {
+    return false;
+  }
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const b of bars) {
+    if (b.low < lo) lo = b.low;
+    if (b.high > hi) hi = b.high;
+  }
+  for (const p of [levels.openPrice, levels.sl, levels.tp]) {
+    if (p > 0) {
+      lo = Math.min(lo, p);
+      hi = Math.max(hi, p);
+    }
+  }
+  const priceSpan = Math.max(0, hi - lo);
+  if (priceSpan <= 0) return false;
+  const threshold = priceSpan * 0.055;
+  return [levels.openPrice, levels.sl, levels.tp].some(
+    (p) => p > 0 && Math.abs(p - levels.currentPrice!) < threshold,
+  );
+}
+
+/** @deprecated Use isExitLabelOverlapping */
+export const isTpExitLabelOverlapping = isExitLabelOverlapping;
+
 export function SvgReplayViewer({
   svgContent,
   bars,
@@ -99,21 +129,34 @@ export function SvgReplayViewer({
   const [downloading, setDownloading] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
   const viewportRef = React.useRef<HTMLDivElement>(null);
-  const [viewportHeight, setViewportHeight] = React.useState(260);
+  const [viewportHeight, setViewportHeight] = React.useState(360);
+  const [viewportWidth, setViewportWidth] = React.useState(640);
 
   React.useEffect(() => {
     const node = viewportRef.current;
     if (!node) return;
     const update = () => {
-      // Reserve space for the CandlestickChart.Header strip (~46px) and vertical padding (~16px).
-      const h = Math.max(180, node.clientHeight - 68);
+      const cs = getComputedStyle(node);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      // Measure the header slot specifically (Header renders after plotRef in DOM, so :first-child was plotRef).
+      const headerEl = node.querySelector<HTMLElement>('[data-replay-header="true"]');
+      const headerH = headerEl ? headerEl.offsetHeight : 64;
+      const h = Math.max(220, Math.floor(node.clientHeight - padY - headerH));
+      const w = Math.max(320, Math.floor(node.clientWidth));
       setViewportHeight((prev) => (Math.abs(prev - h) < 2 ? prev : h));
+      setViewportWidth((prev) => (Math.abs(prev - w) < 24 ? prev : w));
     };
     update();
+    const rafId = requestAnimationFrame(update);
     const ro = new ResizeObserver(update);
     ro.observe(node);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [isFullscreen, bars?.length]);
+
+  const xAxisTicks = Math.max(4, Math.min(6, Math.floor(viewportWidth / 120)));
 
   const hasBars = Boolean(bars && bars.length > 0);
   const samplePrice = bars?.[0]?.close ?? levels?.openPrice;
@@ -134,6 +177,11 @@ export function SvgReplayViewer({
     }));
   }, [bars]);
 
+  const exitLabelOverlap = React.useMemo(
+    () => isExitLabelOverlapping(levels, bars),
+    [levels, bars],
+  );
+
   const entryBarIdx = React.useMemo(
     () => (bars ? findNearestBarIndex(bars, levels?.openTime) : -1),
     [bars, levels?.openTime],
@@ -142,6 +190,8 @@ export function SvgReplayViewer({
     () => (bars && levels?.isClosed ? findNearestBarIndex(bars, levels?.closeTime) : -1),
     [bars, levels?.isClosed, levels?.closeTime],
   );
+  const markersClose =
+    entryBarIdx >= 0 && exitBarIdx >= 0 && Math.abs(exitBarIdx - entryBarIdx) <= 4;
 
   const handleActiveIndexChange = React.useCallback((idx: number) => {
     setActiveIndex(idx);
@@ -299,15 +349,15 @@ export function SvgReplayViewer({
       {/* Viewer Canvas Area */}
       <div
         ref={viewportRef}
-        className="flex-1 min-h-0 relative flex items-center justify-center bg-background/80 p-2 sm:p-3 overflow-hidden"
+        className="flex-1 min-h-0 relative flex flex-col bg-background/80 p-2 sm:p-3 overflow-hidden"
       >
         {loading ? (
-          <div className="flex flex-col items-center gap-2 text-muted-foreground p-8">
+          <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground p-8">
             <RefreshCw className="size-6 animate-spin text-primary" />
             <span className="text-xs font-sans">Đang dựng biểu đồ nến M30...</span>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 text-center max-w-sm p-6">
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center max-w-sm mx-auto p-6">
             <AlertTriangle className="size-8 text-warn" />
             <p className="text-xs text-muted-foreground font-sans">{error}</p>
             {onReload && (
@@ -317,7 +367,7 @@ export function SvgReplayViewer({
             )}
           </div>
         ) : hasBars ? (
-          <div className="w-full h-full flex flex-col justify-center">
+          <div className="w-full flex-1 min-h-0 flex flex-col">
             <PanelCandlestickChart
               data={chartData}
               xDataKey="t"
@@ -325,8 +375,10 @@ export function SvgReplayViewer({
               fitOverlays
               onActiveIndexChange={handleActiveIndexChange}
               label={`${symbol ?? "Trade"} M30 candlestick chart`}
+              className="h-full flex-1 min-h-0 grid-rows-[auto_minmax(0,1fr)] [&>[data-slot=candlestick-chart-plot]]:h-full!"
             >
               <PanelCandlestickChart.Header
+                data-replay-header="true"
                 className="pb-1.5"
                 title={activeBar ? String(activeBar.t ?? "") : undefined}
                 value={
@@ -401,7 +453,11 @@ export function SvgReplayViewer({
                   y={levels.currentPrice}
                   color="warning"
                   dashArray="2 2"
-                  label={`${levels.isClosed ? "EXIT" : "NOW"} ${levels.currentPrice.toFixed(decimals)}`}
+                  label={
+                    exitLabelOverlap
+                      ? undefined
+                      : `${levels.isClosed ? "EXIT" : "NOW"} ${levels.currentPrice.toFixed(decimals)}`
+                  }
                 />
               ) : null}
 
@@ -418,7 +474,11 @@ export function SvgReplayViewer({
                 <PanelCandlestickChart.Marker
                   index={entryBarIdx}
                   color="info"
-                  label={levels?.type ?? "ENTRY"}
+                  label={
+                    markersClose && exitBarIdx !== entryBarIdx
+                      ? `${levels?.type ?? "ENTRY"} → EXIT`
+                      : (levels?.type ?? "ENTRY")
+                  }
                 />
               ) : null}
 
@@ -426,11 +486,11 @@ export function SvgReplayViewer({
                 <PanelCandlestickChart.Marker
                   index={exitBarIdx}
                   color="warning"
-                  label="EXIT"
+                  label={markersClose ? undefined : "EXIT"}
                 />
               ) : null}
 
-              <PanelCandlestickChart.XAxis />
+              <PanelCandlestickChart.XAxis ticks={xAxisTicks} />
               <PanelCandlestickChart.YAxis ticks={4} format={formatPrice} />
               <PanelCandlestickChart.Tooltip
                 formatValue={formatPrice}

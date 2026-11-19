@@ -172,7 +172,7 @@ export function MarketScheduleChart({
             <div className="min-w-0">
               <h3 className="text-sm font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
                 {t.marketSchedule.cardTitle}
-                <span className="rounded-md border border-primary/30 bg-primary/15 px-1.5 py-0 font-mono text-[10.5px] font-semibold text-primary">
+                <span className="rounded-md border border-primary/30 bg-primary/15 px-1.5 py-0 font-mono text-[11px] font-semibold text-primary">
                   {profile.symbol}
                 </span>
               </h3>
@@ -232,7 +232,7 @@ export function MarketScheduleChart({
                   size="xs"
                   aria-pressed={isActive}
                   onClick={() => setActiveCategory(cat.id)}
-                  className="h-7 sm:h-6 gap-1 px-2 text-[10.5px] font-medium whitespace-nowrap shrink-0 touch-manipulation"
+                  className="h-7 sm:h-6 gap-1 px-2 text-[11px] font-medium whitespace-nowrap shrink-0 touch-manipulation"
                 >
                   <Icon className="size-3 shrink-0" />
                   {isVi ? cat.labelVi : cat.labelEn}
@@ -246,7 +246,7 @@ export function MarketScheduleChart({
             aria-label={t.marketSchedule.selectSymbol}
             className="max-w-full overflow-x-auto scrollbar-none"
           >
-            <ButtonGroup.Text size="xs" className="hidden sm:flex h-6 px-2 text-[10.5px]">
+            <ButtonGroup.Text size="xs" className="hidden sm:flex h-6 px-2 text-[11px]">
               {t.marketSchedule.selectSymbol}
             </ButtonGroup.Text>
             {filteredSymbols.slice(0, 8).map((s) => {
@@ -327,7 +327,7 @@ export function MarketScheduleChart({
                         {isVi ? day.shortNameVi : day.shortNameEn}
                       </span>
                       {isToday && (
-                        <span className="hidden sm:inline-block rounded bg-primary/20 px-1 py-0 text-[8.5px] font-bold text-primary uppercase">
+                        <span className="hidden sm:inline-block rounded bg-primary/20 px-1 py-0 text-[10px] font-bold text-primary uppercase">
                           {t.marketSchedule.today}
                         </span>
                       )}
@@ -377,7 +377,7 @@ export function MarketScheduleChart({
                             {widthPct > 18 && (
                               <span
                                 className={cn(
-                                  "absolute inset-0 flex items-center justify-center text-[9.5px] font-bold truncate px-1",
+                                  "absolute inset-0 flex items-center justify-center text-[10px] font-bold truncate px-1",
                                   style.text,
                                 )}
                               >
@@ -406,7 +406,7 @@ export function MarketScheduleChart({
           </div>
 
           {/* Legend */}
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-border/30 text-[10.5px] shrink-0">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-border/30 text-[11px] shrink-0">
             <div className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-sm bg-bull/30 border border-bull/60" />
               <span className="text-muted-foreground">{t.marketSchedule.legendTradingHours}</span>
@@ -472,7 +472,7 @@ export function MarketScheduleChart({
               </div>
             )}
 
-            <div className="border-t border-border/30 pt-1.5 text-[10.5px] text-muted-foreground space-y-0.5">
+            <div className="border-t border-border/30 pt-1.5 text-[11px] text-muted-foreground space-y-0.5">
               <div className="flex items-center gap-1">
                 <InfoIcon className="size-3 text-primary shrink-0" />
                 <span className="line-clamp-2">{isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}</span>
@@ -522,10 +522,10 @@ export function MarketScheduleChart({
                     title={`${h.date} · ${isVi ? h.nameVi : h.nameEn}`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[10.5px] font-bold text-foreground shrink-0 tabular-nums">
+                      <span className="font-mono text-[11px] font-bold text-foreground shrink-0 tabular-nums">
                         {h.date.slice(5)}
                       </span>
-                      <span className="text-[10.5px] text-muted-foreground truncate">
+                      <span className="text-[11px] text-muted-foreground truncate">
                         {isVi ? h.nameVi : h.nameEn}
                       </span>
                     </div>
@@ -536,7 +536,7 @@ export function MarketScheduleChart({
                           {t.marketSchedule.today}
                         </span>
                       ) : (
-                        <span className="rounded border border-border/50 bg-muted/30 px-1.5 py-0 font-mono text-[9.5px] text-muted-foreground tabular-nums">
+                        <span className="rounded border border-border/50 bg-muted/30 px-1.5 py-0 font-mono text-[10px] text-muted-foreground tabular-nums">
                           {h.daysAway > 0
                             ? `${h.daysAway}d`
                             : t.marketSchedule.today}

@@ -412,7 +412,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* 4. Execution Model Selector */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[10.5px] font-mono font-semibold text-muted-foreground uppercase">
+          <span className="text-[11px] font-mono font-semibold text-muted-foreground uppercase">
             Mô hình vào lệnh (Section 7)
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -431,7 +431,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 title={m.descVi}
               >
                 <span className="text-[11px] font-bold leading-tight">{m.id.toUpperCase()}</span>
-                <span className="text-[9.5px] opacity-80 mt-0.5 leading-none">{m.section}</span>
+                <span className="text-[10px] opacity-80 mt-0.5 leading-none">{m.section}</span>
               </Button>
             ))}
           </div>
@@ -439,7 +439,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* 5. Setup Filter Pills */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[10.5px] font-mono font-semibold text-muted-foreground uppercase">
+          <span className="text-[11px] font-mono font-semibold text-muted-foreground uppercase">
             Lọc Setup (Mục 6.1 – 6.6)
           </span>
           <div className="flex flex-wrap gap-1">
@@ -519,7 +519,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 "---"
               )}
             </span>
-            <span className="text-[9.5px] text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground">
               Mô hình: {executionModel}
             </span>
           </div>
@@ -538,7 +538,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 "---"
               )}
             </span>
-            <span className="text-[9.5px] text-rose-300 inline-flex items-baseline gap-1">
+            <span className="text-[10px] text-rose-300 inline-flex items-baseline gap-1">
               {slPips > 0 ? (
                 <>
                   <RollingNumber value={slPips} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
@@ -571,7 +571,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 "---"
               )}
             </span>
-            <span className="text-[9.5px] text-emerald-300 inline-flex items-baseline gap-1">
+            <span className="text-[10px] text-emerald-300 inline-flex items-baseline gap-1">
               {tpPips > 0 ? (
                 <>
                   <RollingNumber value={tpPips} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
@@ -599,7 +599,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 )}
               </span>
             </span>
-            <span className="text-[9.5px] text-amber-300">
+            <span className="text-[10px] text-amber-300">
               {signal.rrRatio >= 2.0 ? "≥ 1:2.0 Chuẩn A+" : "< 1:2.0 Không đạt"}
             </span>
           </div>
@@ -621,7 +621,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* Capital Management Matrix (Section 8.5) */}
         <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/20 p-2.5 font-mono">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-muted-foreground uppercase border-b border-border/40 pb-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase border-b border-border/40 pb-1.5">
             <DollarSignIcon className="size-3.5 text-emerald-400 shrink-0" />
             <span>QUẢN LÝ VỐN TÀI KHOẢN (SOP 8.5)</span>
           </div>
@@ -681,7 +681,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         </div>
 
         {/* Prop Firm Drawdown Compliance Note */}
-        <div className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/20 p-2 text-[10.5px] text-muted-foreground leading-snug mt-auto">
+        <div className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/20 p-2 text-[11px] text-muted-foreground leading-snug mt-auto">
           <ShieldCheckIcon className="size-4 text-emerald-400 shrink-0 mt-0.5" />
           <span>
             Tuân thủ nghiêm ngặt bảo toàn vốn Prop Firm: Daily DD &le; 5%, Max DD &le; 10%. Dừng giao dịch ngay nếu chạm 2R drawdown trong ngày.

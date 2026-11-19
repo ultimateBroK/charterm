@@ -216,7 +216,7 @@ export function CommandPalette({
 
         {/* Search Input Bar */}
         <Dialog.Header className="p-0">
-          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/40 bg-muted/20">
+          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/40 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405]">
             <SearchIcon className="size-4 text-muted-foreground shrink-0" />
             <input
               ref={inputRef}
@@ -230,7 +230,7 @@ export function CommandPalette({
               placeholder={isVi ? "Gõ để tìm cặp tiền hoặc khung giờ (/15m)..." : "Type to search symbols or timeframes (/15m)..."}
               className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground outline-none text-foreground"
             />
-            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background dark:bg-black border border-border dark:border-white/[0.1] text-muted-foreground shrink-0">
               ESC
             </kbd>
           </div>
@@ -277,7 +277,7 @@ export function CommandPalette({
                       <div className="flex flex-col min-w-0">
                         <span className="text-xs font-semibold truncate">{cmd.title}</span>
                         {cmd.subtitle && (
-                          <span className="text-[10.5px] text-muted-foreground truncate">{cmd.subtitle}</span>
+                          <span className="text-[11px] text-muted-foreground truncate">{cmd.subtitle}</span>
                         )}
                       </div>
                     </div>
@@ -289,7 +289,7 @@ export function CommandPalette({
         </Dialog.Body>
 
         {/* Footer Hint */}
-        <Dialog.Footer className="justify-between px-4 py-2 bg-muted/10 text-[10.5px] font-mono text-muted-foreground">
+        <Dialog.Footer className="justify-between px-4 py-2 bg-muted/10 dark:bg-[#030405] dark:border-white/[0.08] text-[11px] font-mono text-muted-foreground">
           <div className="flex items-center gap-3">
             <span>{isVi ? "↑↓ di chuyển" : "↑↓ navigate"}</span>
             <span>{isVi ? "↵ chọn" : "↵ select"}</span>

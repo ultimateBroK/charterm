@@ -1019,20 +1019,38 @@ export function TradeJournalPage() {
               role: "region",
               "aria-label": isVi ? "Nhật ký giao dịch" : "Trade journal",
             }}
-            className="text-[13px]"
+            className="text-[13px] border-separate border-spacing-0"
           >
-            <TableHeader className="z-20 in-data-[sticky]:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <TableHeader className="sticky top-0 z-30! bg-card! text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="sticky left-0 z-30 bg-card py-2 px-3 whitespace-nowrap">
+                <TableHead className="sticky left-0 top-0 z-40! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
                   {isVi ? "Giờ" : "Time"}
                 </TableHead>
-                <TableHead className="py-2 px-3 whitespace-nowrap">{isVi ? "Chiều · lot" : "Side · lot"}</TableHead>
-                {showSymbolColumn && <TableHead className="py-2 px-3 whitespace-nowrap">Symbol</TableHead>}
-                <TableHead className="py-2 px-3 whitespace-nowrap">{isVi ? "Vào → Ra" : "Entry → Exit"}</TableHead>
-                {hasAnyTagsInView && <TableHead className="py-2 px-3 whitespace-nowrap">Tag</TableHead>}
-                <TableHead align="end" className="py-2 px-3 whitespace-nowrap">Pip</TableHead>
-                <TableHead align="end" className="py-2 px-3 whitespace-nowrap">P&amp;L</TableHead>
-                <TableHead align="end" className="py-2 px-3 whitespace-nowrap">R</TableHead>
+                <TableHead className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                  {isVi ? "Chiều · lot" : "Side · lot"}
+                </TableHead>
+                {showSymbolColumn && (
+                  <TableHead className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                    Symbol
+                  </TableHead>
+                )}
+                <TableHead className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                  {isVi ? "Vào → Ra" : "Entry → Exit"}
+                </TableHead>
+                {hasAnyTagsInView && (
+                  <TableHead className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                    Tag
+                  </TableHead>
+                )}
+                <TableHead align="end" className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                  Pip
+                </TableHead>
+                <TableHead align="end" className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                  P&amp;L
+                </TableHead>
+                <TableHead align="end" className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
+                  R
+                </TableHead>
               </TableRow>
             </TableHeader>
 
@@ -1099,7 +1117,7 @@ function DayGroupRows({
   return (
     <>
       <TableRow className="bg-muted/60 border-y border-border/50 hover:bg-muted/60">
-        <TableCell colSpan={colSpan} className="sticky top-8 z-10 bg-muted/95 backdrop-blur-sm py-1.5 px-3">
+        <TableCell colSpan={colSpan} className="sticky top-8 z-20 bg-muted border-y border-border/50 py-1.5 px-3">
           <div className="flex items-center justify-between gap-3 text-[11px]">
             <span className="font-sans font-semibold text-foreground">
               {formatDayGroupLabel(group.dateKey, isVi)} · {group.trades.length}{" "}
@@ -1114,7 +1132,7 @@ function DayGroupRows({
                 />
               </span>
               <span className="text-muted-foreground inline-flex items-baseline gap-1">
-                <span>{isVi ? "luỹ kế" : "cum"}</span>
+                <span>{isVi ? "luỹ kế" : "total"}</span>
                 <RollingNumber
                   value={group.cumulativePnl}
                   format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
@@ -1148,7 +1166,7 @@ function DayGroupRows({
             key={trade.ticket}
             data-trade-row="true"
             onClick={() => onRowClick(trade)}
-            className="border-b border-border/40 hover:bg-muted/35 cursor-pointer transition-colors"
+            className="[&>td]:border-b [&>td]:border-border/40 hover:bg-muted/35 cursor-pointer transition-colors"
           >
             <TableCell className="sticky left-0 z-10 bg-card py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
               {timeStr}

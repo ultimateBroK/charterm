@@ -7,7 +7,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
+import { Chip } from "@/components/panelui/chip";
+import { Combobox } from "@/components/panelui/combobox";
+import { Field } from "@/components/panelui/field";
+import { Frame } from "@/components/panelui/frame";
+import { Kpi } from "@/components/panelui/kpi";
+import { Label } from "@/components/panelui/label";
+import { Progress } from "@/components/panelui/progress";
+import { Textarea } from "@/components/panelui/textarea";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
@@ -19,29 +29,19 @@ import {
   type TradeJournalEmotion,
 } from "@/lib/desk/trade-journal-storage";
 import {
-  DownloadIcon,
-  CopyIcon,
   CheckIcon,
   TagIcon,
   AwardIcon,
   HeartIcon,
-  ClockIcon,
-  TrendingUpIcon,
-  TrendingDownIcon,
   FileTextIcon,
-  RefreshCwIcon,
-  PlusIcon,
-  XIcon,
   BarChart3Icon,
-  Maximize2Icon,
-  Minimize2Icon,
+  RotateCcwIcon,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { formatTradeDuration } from "@/lib/telegram/formatters";
 import { cn } from "@/lib/utils";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
 import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
-import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
 import {
   DirectionBadge,
   VolumeDisplay,
@@ -90,6 +90,50 @@ export const SMC_TAG_CATEGORIES = [
   },
 ] as const;
 
+const QUICK_CHIP_TAGS = [
+  { key: "FVG (Fair Value Gap)", label: "FVG", color: "info" as const },
+  { key: "Order Block (OB)", label: "Order Block", color: "info" as const },
+  { key: "Liquidity Sweep", label: "Liq Sweep", color: "info" as const },
+  { key: "MSS / BOS", label: "MSS / BOS", color: "info" as const },
+  { key: "London Killzone", label: "London KZ", color: "warning" as const },
+  { key: "New York Killzone", label: "NY KZ", color: "warning" as const },
+  { key: "Silver Bullet", label: "Silver Bullet", color: "warning" as const },
+  { key: "Trend Follow", label: "Trend Follow", color: "success" as const },
+] as const;
+
+const EMOTION_DESCRIPTIONS: Record<TradeJournalEmotion, { vi: string; en: string; dot: string }> = {
+  Disciplined: {
+    vi: "Đúng kế hoạch, đúng kỷ luật setup",
+    en: "Followed plan & risk rules strictly",
+    dot: "bg-bull",
+  },
+  Patient: {
+    vi: "Chờ đủ xác nhận mới vào lệnh",
+    en: "Waited for confirmation before entry",
+    dot: "bg-info",
+  },
+  FOMO: {
+    vi: "Vào vội vì sợ lỡ sóng",
+    en: "Entered early out of fear of missing out",
+    dot: "bg-warn",
+  },
+  Chased: {
+    vi: "Đuổi giá khi nến đã chạy xa POI",
+    en: "Chased price far beyond planned POI",
+    dot: "bg-orange-400",
+  },
+  EarlyExit: {
+    vi: "Đóng lệnh sớm trước TP vì lo sợ",
+    en: "Closed winner prematurely out of anxiety",
+    dot: "bg-yellow-400",
+  },
+  Revenge: {
+    vi: "Vào lệnh gỡ gạc sau lệnh thua",
+    en: "Re-entered impulsively after a loss",
+    dot: "bg-bear",
+  },
+};
+
 export type TradeChartReviewDialogProps = {
   trade: (Mt5HistoryTrade | Mt5Position) | null;
   open: boolean;
@@ -112,10 +156,9 @@ export function TradeChartReviewDialog({
   const [levels, setLevels] = useState<PositionChartLevels | null>(null);
   const [stats, setStats] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [downloading, setDownloading] = useState(false);
   const [isFullscreenChart, setIsFullscreenChart] = useState(false);
   const [mobileTab, setMobileTab] = useState<"chart" | "journal">("chart");
+  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -123,6 +166,7 @@ export function TradeChartReviewDialog({
       setMobileTab("chart");
     }
   }, [open, trade?.ticket]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isFullscreenChart) {
@@ -133,12 +177,12 @@ export function TradeChartReviewDialog({
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [isFullscreenChart]);
+
   // Journal form state
   const [tags, setTags] = useState<string[]>([]);
   const [grade, setGrade] = useState<TradeJournalGrade | undefined>(undefined);
   const [emotion, setEmotion] = useState<TradeJournalEmotion | undefined>(undefined);
   const [notes, setNotes] = useState<string>("");
-  const [customTagInput, setCustomTagInput] = useState("");
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | null>(null);
 
   // Load existing reflection entry when trade changes
@@ -233,25 +277,16 @@ export function TradeChartReviewDialog({
       if (onTradeUpdated) {
         onTradeUpdated(trade.ticket, updated);
       }
-      setTimeout(() => setSaveStatus("saved"), 300);
-      setTimeout(() => setSaveStatus(null), 2500);
+      setTimeout(() => setSaveStatus("saved"), 250);
+      setTimeout(() => setSaveStatus(null), 2400);
     },
     [trade, onTradeUpdated]
   );
 
-  const toggleTag = (tag: string) => {
-    const nextTags = tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag];
-    setTags(nextTags);
-    persistChanges(nextTags, grade, emotion, notes);
-  };
-
-  const addCustomTag = () => {
-    const trimmed = customTagInput.trim();
-    if (!trimmed || tags.includes(trimmed)) return;
-    const nextTags = [...tags, trimmed];
-    setTags(nextTags);
-    setCustomTagInput("");
-    persistChanges(nextTags, grade, emotion, notes);
+  const handleTagsChange = (nextTags: string[]) => {
+    const deduped = Array.from(new Set(nextTags.map((t) => t.trim()).filter(Boolean)));
+    setTags(deduped);
+    persistChanges(deduped, grade, emotion, notes);
   };
 
   const selectGrade = (g: TradeJournalGrade) => {
@@ -260,10 +295,10 @@ export function TradeChartReviewDialog({
     persistChanges(tags, next, emotion, notes);
   };
 
-  const selectEmotion = (e: TradeJournalEmotion) => {
-    const next = emotion === e ? undefined : e;
-    setEmotion(next);
-    persistChanges(tags, grade, next, notes);
+  const handleEmotionChange = (next: string | undefined) => {
+    const typed = next as TradeJournalEmotion | undefined;
+    setEmotion(typed);
+    persistChanges(tags, grade, typed, notes);
   };
 
   const handleNotesChange = (val: string) => {
@@ -271,22 +306,17 @@ export function TradeChartReviewDialog({
     persistChanges(tags, grade, emotion, val);
   };
 
-  // Copy SVG to clipboard
-  const handleCopySvg = async () => {
-    if (!svgContent) return;
-    try {
-      await navigator.clipboard.writeText(svgContent);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // fallback
-    }
+  const handleResetJournal = () => {
+    setTags([]);
+    setGrade(undefined);
+    setEmotion(undefined);
+    setNotes("");
+    persistChanges([], undefined, undefined, "");
   };
 
   // Download high-resolution PNG
   const handleDownloadPng = async () => {
     if (!trade) return;
-    setDownloading(true);
     try {
       const isClosed = "closePrice" in trade;
       const closePrice = isClosed ? trade.closePrice : (trade as Mt5Position).currentPrice;
@@ -320,13 +350,10 @@ export function TradeChartReviewDialog({
       URL.revokeObjectURL(url);
     } catch (err: any) {
       alert(err?.message || "Không thể tải ảnh PNG");
-    } finally {
-      setDownloading(false);
     }
   };
 
   const isClosed = trade ? "closePrice" in trade : false;
-  const isProfit = trade ? trade.profit >= 0 : false;
   const currentOrClosePrice = trade
     ? (isClosed ? (trade as Mt5HistoryTrade).closePrice : (trade as Mt5Position).currentPrice)
     : 0;
@@ -344,435 +371,554 @@ export function TradeChartReviewDialog({
     );
   }, [trade, isClosed, isVi, stats?.duration]);
 
+  const customTags = useMemo(
+    () => tags.filter((t) => !COMMON_SMC_TAGS.includes(t as (typeof COMMON_SMC_TAGS)[number])),
+    [tags]
+  );
+
+  const completedCount = useMemo(() => {
+    let count = 0;
+    if (tags.length > 0) count++;
+    if (grade) count++;
+    if (emotion) count++;
+    if (notes.trim().length > 0) count++;
+    return count;
+  }, [tags.length, grade, emotion, notes]);
+
   if (!trade) return null;
+
+  const positiveEmotions = COMMON_EMOTIONS.filter((e) => e.id === "Disciplined" || e.id === "Patient");
+  const biasEmotions = COMMON_EMOTIONS.filter((e) => e.id !== "Disciplined" && e.id !== "Patient");
+  const selectedEmotionLabel = emotion
+    ? COMMON_EMOTIONS.find((e) => e.id === emotion)?.[isVi ? "labelVi" : "labelEn"] ?? ""
+    : "";
+  const pipsVal = stats?.pips as number | undefined;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[min(92vw,1160px)] bg-background/98 dark:bg-black/98 border-border/80 text-foreground p-0 gap-0 shadow-2xl backdrop-blur-2xl transition-all duration-300 flex flex-col overflow-hidden",
+          "w-[96vw] max-w-[96vw] sm:max-w-[min(94vw,1220px)] bg-background/98 dark:bg-black/98 border-border/80 text-foreground p-0 gap-0 shadow-2xl backdrop-blur-2xl transition-all duration-300 flex flex-col overflow-hidden",
           isFullscreenChart && "sm:max-w-[98vw]"
         )}
       >
-        <SheetHeader className="p-3.5 sm:p-4 pb-2 sm:pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <DirectionBadge type={trade.type} size="sm" />
-            <VolumeDisplay volume={trade.volume} unit="Lot" size="sm" className="font-semibold text-muted-foreground" />
-            <SheetTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
-              <span>{trade.symbol}</span>
-              <span className="text-xs font-mono font-normal text-muted-foreground">#{trade.ticket}</span>
-            </SheetTitle>
-            <span
-              className={cn(
-                "text-xs px-2 py-0.5 rounded-full font-medium border shrink-0",
-                isClosed
-                  ? "bg-muted text-muted-foreground border-border/60"
-                  : "bg-info/15 text-info border-info/30 animate-pulse"
-              )}
-            >
-              {isClosed ? (isVi ? "Đã đóng" : "Closed") : (isVi ? "Đang mở" : "Open")}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-4 text-right pr-10 sm:pr-12 shrink-0">
-            <div>
-              <div className="text-[11px] uppercase font-mono text-muted-foreground">
-                {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
-              </div>
-              <PnlDisplay value={trade.profit} size="md" />
+        <div ref={setPortalContainer} className="flex flex-col flex-1 min-h-0">
+          <SheetHeader className="p-3.5 sm:p-4 pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <DirectionBadge type={trade.type} size="sm" />
+              <VolumeDisplay volume={trade.volume} unit="Lot" size="sm" className="font-semibold text-muted-foreground" />
+              <SheetTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
+                <span>{trade.symbol}</span>
+                <Badge variant="outline" size="sm" className="font-mono font-normal text-muted-foreground">
+                  #{trade.ticket}
+                </Badge>
+              </SheetTitle>
+              <Badge
+                variant={isClosed ? "secondary" : "info"}
+                size="sm"
+                dot={isClosed ? false : "pulse"}
+                className="shrink-0"
+              >
+                {isClosed ? (isVi ? "Đã đóng" : "Closed") : (isVi ? "Đang mở" : "Open")}
+              </Badge>
             </div>
-            {saveStatus && (
-              <span className="hidden sm:inline-flex text-xs font-medium text-bull items-center gap-1 bg-bull/10 px-2 py-1 rounded border border-bull/30">
-                <CheckIcon className="w-3 h-3" />{" "}
-                {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
-              </span>
-            )}
-          </div>
-        </SheetHeader>
 
-        {/* Mobile Tab Switcher (Visible only on < lg screens) */}
-        {!isFullscreenChart && (
-          <div className="lg:hidden flex items-center border-b border-border/40 bg-muted/20 px-3 py-1.5 gap-2 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setMobileTab("chart")}
-              className={cn(
-                "h-auto flex-1 gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold",
-                mobileTab === "chart"
-                  ? "bg-primary/15 text-primary border-primary/40 shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
+            <div className="flex items-center gap-3 sm:gap-4 text-right pr-10 sm:pr-12 shrink-0">
+              {saveStatus && (
+                <Badge
+                  variant={saveStatus === "saving" ? "info" : "success"}
+                  size="sm"
+                  dot={saveStatus === "saving" ? "pulse" : true}
+                  className="hidden sm:inline-flex"
+                >
+                  {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
+                </Badge>
               )}
-            >
-              <BarChart3Icon className="w-3.5 h-3.5" />
-              <span>{isVi ? "Biểu Đồ & Chỉ Số" : "Chart & Metrics"}</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setMobileTab("journal")}
-              className={cn(
-                "h-auto flex-1 gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold",
-                mobileTab === "journal"
-                  ? "bg-primary/15 text-primary border-primary/40 shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40 shadow-none"
-              )}
-            >
-              <FileTextIcon className="w-3.5 h-3.5" />
-              <span>{isVi ? "Nhật Ký & Phản Tư" : "Journal & Reflection"}</span>
-              {(tags.length > 0 || grade || notes.length > 0) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              )}
-            </Button>
-          </div>
-        )}
-
-        {/* Main Dialog Body */}
-        <div className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden flex flex-col">
-          {isFullscreenChart ? (
-            /* Full Frame Chart View */
-            <SvgReplayViewer
-              svgContent={svgContent}
-              bars={bars}
-              levels={levels}
-              loading={loading}
-              error={error}
-              onReload={fetchChart}
-              isFullscreen={true}
-              onToggleFullscreen={() => setIsFullscreenChart(false)}
-              ticket={trade.ticket}
-              symbol={trade.symbol}
-              onDownloadPng={handleDownloadPng}
-            />
-          ) : (
-            /* Split Workstation Layout on Desktop (lg:) / Tabbed on Mobile */
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 h-full min-h-0">
-              {/* Left Column: M30 Candlestick Chart + Key Execution Metrics */}
-              <div
-                className={cn(
-                  "lg:col-span-7 xl:col-span-7 2xl:col-span-8 flex flex-col gap-2.5 min-h-0 h-full",
-                  mobileTab !== "chart" && "hidden lg:flex"
-                )}
-              >
-                {/* Chart Box */}
-                <div className="flex-1 min-h-[260px] flex flex-col">
-                  <SvgReplayViewer
-                    svgContent={svgContent}
-                    bars={bars}
-                    levels={levels}
-                    loading={loading}
-                    error={error}
-                    onReload={fetchChart}
-                    isFullscreen={false}
-                    onToggleFullscreen={() => setIsFullscreenChart(true)}
-                    ticket={trade.ticket}
-                    symbol={trade.symbol}
-                    onDownloadPng={handleDownloadPng}
-                  />
+              <div>
+                <div className="text-[11px] uppercase font-mono text-muted-foreground">
+                  {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
                 </div>
-
-                {/* Trade Execution Metrics: Compact single row of 6 cards */}
-                <MetricBadgeStrip
-                  columns={6}
-                  className="sm:grid-cols-6 shrink-0"
-                  metrics={[
-                    {
-                      id: "entry",
-                      label: isVi ? "Giá Vào (Entry)" : "Entry Price",
-                      value: trade.openPrice,
-                    },
-                    {
-                      id: "exit",
-                      label: isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price"),
-                      value: currentOrClosePrice ?? "-",
-                    },
-                    {
-                      id: "sl",
-                      label: "Stop Loss (SL)",
-                      value: trade.sl && trade.sl > 0 ? trade.sl : (isVi ? "Không đặt" : "None"),
-                      tone: "bear",
-                    },
-                    {
-                      id: "tp",
-                      label: "Take Profit (TP)",
-                      value: trade.tp && trade.tp > 0 ? trade.tp : (isVi ? "Không đặt" : "None"),
-                      tone: "bull",
-                    },
-                    {
-                      id: "pips",
-                      label: isVi ? "Pips Đạt Được" : "Pips Captured",
-                      value: stats?.pips !== undefined ? `${stats.pips > 0 ? "+" : ""}${stats.pips} pips` : "-",
-                      tone: stats?.pips >= 0 ? "bull" : "bear",
-                    },
-                    {
-                      id: "duration",
-                      label: isVi ? "Thời Lượng Giữ" : "Holding Duration",
-                      value: durationStr,
-                    },
-                  ]}
-                />
+                <PnlDisplay value={trade.profit} size="md" />
               </div>
+            </div>
+          </SheetHeader>
 
-              {/* Right Column: Trade Journal & Reflection Form */}
-              <div
-                className={cn(
-                  "lg:col-span-5 xl:col-span-5 2xl:col-span-4 flex flex-col min-h-0 h-full",
-                  mobileTab !== "journal" && "hidden lg:flex"
-                )}
-              >
-                <div className="glass-surface rounded-2xl border border-border/40 p-3 sm:p-3.5 flex flex-col h-full min-h-0 shadow-[var(--glass-hairline-specular)] space-y-2.5 overflow-hidden">
-                  {/* Journal Header */}
-                  <div className="flex items-center justify-between pb-1.5 border-b border-border/40 shrink-0">
-                    <div className="flex items-center gap-1.5">
-                      <FileTextIcon className="w-3.5 h-3.5 text-info" />
-                      <span className="text-xs font-bold uppercase tracking-wide text-foreground">
-                        {isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}
-                      </span>
-                    </div>
-                    {saveStatus && (
-                      <span className="text-[11px] font-medium text-bull flex items-center gap-1 bg-bull/10 px-2 py-0.5 rounded-full border border-bull/30">
-                        <CheckIcon className="w-2.5 h-2.5" />
-                        {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
-                      </span>
-                    )}
+          {/* Mobile Tab Switcher (Visible only on < lg screens) */}
+          {!isFullscreenChart && (
+            <div className="lg:hidden flex items-center border-b border-border/40 bg-muted/20 px-3 py-1.5 shrink-0">
+              <ButtonGroup aria-label={isVi ? "Chuyển chế độ xem" : "Switch view"} className="w-full">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setMobileTab("chart")}
+                  aria-pressed={mobileTab === "chart"}
+                  data-active={mobileTab === "chart" ? "true" : undefined}
+                  className="flex-1 gap-1.5 text-xs font-semibold"
+                >
+                  <BarChart3Icon className="size-3.5" />
+                  <span>{isVi ? "Biểu Đồ & Chỉ Số" : "Chart & Metrics"}</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setMobileTab("journal")}
+                  aria-pressed={mobileTab === "journal"}
+                  data-active={mobileTab === "journal" ? "true" : undefined}
+                  className="flex-1 gap-1.5 text-xs font-semibold"
+                >
+                  <FileTextIcon className="size-3.5" />
+                  <span>{isVi ? "Nhật Ký & Phản Tư" : "Journal & Reflection"}</span>
+                  {completedCount > 0 && (
+                    <Badge variant="info" size="sm" className="h-4 px-1 text-[10px]">
+                      {completedCount}
+                    </Badge>
+                  )}
+                </Button>
+              </ButtonGroup>
+            </div>
+          )}
+
+          {/* Main Dialog Body */}
+          <div className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden flex flex-col">
+            {isFullscreenChart ? (
+              <SvgReplayViewer
+                svgContent={svgContent}
+                bars={bars}
+                levels={levels}
+                loading={loading}
+                error={error}
+                onReload={fetchChart}
+                isFullscreen={true}
+                onToggleFullscreen={() => setIsFullscreenChart(false)}
+                ticket={trade.ticket}
+                symbol={trade.symbol}
+                onDownloadPng={handleDownloadPng}
+              />
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 h-full min-h-0">
+                {/* Left Column: Full-height M30 Chart + Unclipped 3x2 PanelUI KPI Band */}
+                <div
+                  className={cn(
+                    "lg:col-span-7 xl:col-span-7 2xl:col-span-8 flex flex-col gap-2.5 min-h-0 min-w-0 h-full",
+                    mobileTab !== "chart" && "hidden lg:flex"
+                  )}
+                >
+                  <div className="flex-1 min-h-[280px] flex flex-col">
+                    <SvgReplayViewer
+                      svgContent={svgContent}
+                      bars={bars}
+                      levels={levels}
+                      loading={loading}
+                      error={error}
+                      onReload={fetchChart}
+                      isFullscreen={false}
+                      onToggleFullscreen={() => setIsFullscreenChart(true)}
+                      ticket={trade.ticket}
+                      symbol={trade.symbol}
+                      onDownloadPng={handleDownloadPng}
+                    />
                   </div>
 
-                  {/* Setup Tags - Structured Categorized Grid */}
-                  <div className="space-y-2 shrink-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
-                        <TagIcon className="w-3.5 h-3.5 text-primary" />
-                        <span>SMC / ICT Setup Tags</span>
-                      </span>
-                      {tags.length > 0 && (
-                        <span className="text-[11px] font-mono text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full border border-primary/30">
-                          {tags.length} {isVi ? "đã chọn" : "selected"}
-                        </span>
-                      )}
-                    </div>
+                  {/* 3x2 PanelUI Frame Band + Kpi.Group so zero labels/values ever truncate */}
+                  <Frame variant="band" className="shrink-0 rounded-2xl">
+                    <Frame.Panel className="rounded-xl p-3 flex flex-col gap-2.5">
+                      <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
+                        <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                            {isVi ? "Giá Vào (Entry)" : "Entry Price"}
+                          </Kpi.Title>
+                          <Kpi.Value className="text-base sm:text-lg font-mono">
+                            {trade.openPrice}
+                          </Kpi.Value>
+                        </Kpi>
+                        <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                            {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
+                          </Kpi.Title>
+                          <Kpi.Value className="text-base sm:text-lg font-mono">
+                            {currentOrClosePrice ?? "-"}
+                          </Kpi.Value>
+                        </Kpi>
+                        <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                            Stop Loss (SL)
+                          </Kpi.Title>
+                          <Kpi.Value className="text-base sm:text-lg font-mono text-bear">
+                            {trade.sl && trade.sl > 0 ? trade.sl : (isVi ? "Không đặt" : "None")}
+                          </Kpi.Value>
+                        </Kpi>
+                      </Kpi.Group>
 
-                    <div className="space-y-1.5">
-                      {SMC_TAG_CATEGORIES.map((group) => (
-                        <div key={group.id} className="flex items-center gap-1.5">
-                          <span
+                      <Kpi.Separator className="bg-border/50" />
+
+                      <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
+                        <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                            Take Profit (TP)
+                          </Kpi.Title>
+                          <Kpi.Value className="text-base sm:text-lg font-mono text-bull">
+                            {trade.tp && trade.tp > 0 ? trade.tp : (isVi ? "Không đặt" : "None")}
+                          </Kpi.Value>
+                        </Kpi>
+                        <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                            {isVi ? "Pips Đạt Được" : "Pips Captured"}
+                          </Kpi.Title>
+                          <Kpi.Value
                             className={cn(
-                              "text-[11px] font-mono font-bold uppercase tracking-wider px-1.5 py-1 rounded-md border shrink-0 w-14 text-center select-none",
-                              group.color === "cyan" && "bg-info/10 text-info border-info/30",
-                              group.color === "amber" && "bg-warn/10 text-warn border-warn/30",
-                              group.color === "emerald" && "bg-bull/10 text-bull border-bull/30"
+                              "text-base sm:text-lg font-mono",
+                              pipsVal !== undefined ? (pipsVal >= 0 ? "text-bull" : "text-bear") : "text-foreground"
                             )}
                           >
-                            {group.badge}
+                            {pipsVal !== undefined ? `${pipsVal > 0 ? "+" : ""}${pipsVal} pips` : "-"}
+                          </Kpi.Value>
+                        </Kpi>
+                        <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                            {isVi ? "Thời Lượng Giữ" : "Holding Duration"}
+                          </Kpi.Title>
+                          <Kpi.Value className="text-base sm:text-lg font-mono">
+                            {durationStr}
+                          </Kpi.Value>
+                        </Kpi>
+                      </Kpi.Group>
+                    </Frame.Panel>
+                  </Frame>
+                </div>
+
+                {/* Right Column: PanelUI Frame + Combobox + Chip.Group + ButtonGroup + Field/Textarea */}
+                <div
+                  className={cn(
+                    "lg:col-span-5 xl:col-span-5 2xl:col-span-4 flex flex-col min-h-0 min-w-0 h-full",
+                    mobileTab !== "journal" && "hidden lg:flex"
+                  )}
+                >
+                  <Frame className="flex-1 min-h-0 rounded-2xl border border-border bg-card/85">
+                    <Frame.Header className="px-4 py-2.5 border-b border-border/60 bg-muted/40">
+                      <Frame.Title className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
+                        <FileTextIcon className="size-3.5 text-info" />
+                        <span>{isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}</span>
+                      </Frame.Title>
+                      <Frame.Action className="flex items-center gap-1.5">
+                        {saveStatus ? (
+                          <Badge
+                            variant={saveStatus === "saving" ? "info" : "success"}
+                            size="sm"
+                            dot={saveStatus === "saving" ? "pulse" : true}
+                          >
+                            {saveStatus === "saving"
+                              ? isVi ? "Đang lưu" : "Saving"
+                              : isVi ? "Đã lưu" : "Saved"}
+                          </Badge>
+                        ) : (
+                          <Badge variant={completedCount === 4 ? "success" : "secondary"} size="sm">
+                            {completedCount}/4
+                          </Badge>
+                        )}
+                      </Frame.Action>
+                    </Frame.Header>
+
+                    <Frame.Panel className="flex-1 min-h-0 rounded-none border-t-0 bg-transparent divide-y divide-border/50 overflow-y-auto overscroll-contain">
+                      {/* Section 1: SMC / ICT Setup Tags via PanelUI multi-Combobox + quick Chip.Group */}
+                      <Frame.Section className="p-3.5 space-y-2.5 divide-y-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                            <TagIcon className="size-3.5 text-primary" />
+                            <span>SMC / ICT Setup Tags</span>
                           </span>
-                          <div className="grid grid-cols-4 gap-1 flex-1">
-                            {group.tags.map((t) => {
-                              const active = tags.includes(t.key);
+                          {tags.length > 0 && (
+                            <Badge variant="info" size="sm" className="font-mono">
+                              {tags.length} {isVi ? "đã chọn" : "selected"}
+                            </Badge>
+                          )}
+                        </div>
+
+                        <Combobox
+                          mode="multiple"
+                          value={tags}
+                          onValueChange={handleTagsChange}
+                          allowCustomValue
+                          clearable
+                          openOnFocus
+                          container={portalContainer}
+                          contentWidth="field"
+                          accessibilityLabel="SMC / ICT Setup Tags"
+                          placeholder={
+                            isVi
+                              ? "Tìm hoặc gõ tag mới + Enter..."
+                              : "Search setup tags or type custom..."
+                          }
+                          emptyMessage={isVi ? "Không tìm thấy tag" : "No matching tags"}
+                          listClassName="max-h-[min(15rem,calc(var(--available-height,15rem)-2px))]"
+                        >
+                          {SMC_TAG_CATEGORIES.map((group) => (
+                            <Combobox.Group
+                              key={group.id}
+                              label={isVi ? `${group.badge} · ${group.nameVi}` : `${group.badge} · ${group.nameEn}`}
+                            >
+                              {group.tags.map((t) => (
+                                <Combobox.Item
+                                  key={t.key}
+                                  value={t.key}
+                                  label={t.label}
+                                  description={t.desc}
+                                  start={
+                                    <span
+                                      className={cn(
+                                        "size-2 rounded-full",
+                                        group.color === "cyan" && "bg-info",
+                                        group.color === "amber" && "bg-warn",
+                                        group.color === "emerald" && "bg-bull"
+                                      )}
+                                    />
+                                  }
+                                />
+                              ))}
+                            </Combobox.Group>
+                          ))}
+                          {customTags.length > 0 && (
+                            <Combobox.Group label={isVi ? "Tag Tùy Chỉnh" : "Custom Tags"}>
+                              {customTags.map((custom) => (
+                                <Combobox.Item
+                                  key={custom}
+                                  value={custom}
+                                  label={`#${custom}`}
+                                  start={<span className="size-2 rounded-full bg-primary" />}
+                                />
+                              ))}
+                            </Combobox.Group>
+                          )}
+                        </Combobox>
+
+                        {/* 1-click quick chips that wrap naturally without ever clipping labels */}
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-medium text-muted-foreground">
+                            {isVi ? "Chọn nhanh setup phổ biến" : "Quick setup picks"}
+                          </span>
+                          <Chip.Group
+                            value={tags}
+                            onValueChange={handleTagsChange}
+                            className="gap-1.5"
+                            aria-label={isVi ? "Chọn nhanh setup" : "Quick setup tags"}
+                          >
+                            {QUICK_CHIP_TAGS.map((item) => (
+                              <Chip
+                                key={item.key}
+                                value={item.key}
+                                size="sm"
+                                color={item.color}
+                              >
+                                {item.label}
+                              </Chip>
+                            ))}
+                          </Chip.Group>
+                        </div>
+                      </Frame.Section>
+
+                      {/* Section 2: Execution Grade (ButtonGroup) + Psychological State (Combobox) */}
+                      <Frame.Section className="p-3.5 space-y-3 divide-y-0">
+                        {/* Execution Grade segmented ButtonGroup */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                              <AwardIcon className="size-3.5 text-bull" />
+                              <span>{isVi ? "Đánh Giá Thực Thi (Grade)" : "Execution Grade"}</span>
+                            </span>
+                            {grade && (
+                              <Badge
+                                variant={
+                                  grade === "A+" || grade === "A"
+                                    ? "success"
+                                    : grade === "B"
+                                      ? "info"
+                                      : grade === "C"
+                                        ? "warning"
+                                        : "destructive"
+                                }
+                                size="sm"
+                                className="font-mono font-bold"
+                              >
+                                {grade}
+                              </Badge>
+                            )}
+                          </div>
+
+                          <ButtonGroup aria-label={isVi ? "Đánh giá thực thi" : "Execution Grade"} className="w-full">
+                            {(["A+", "A", "B", "C", "D"] as TradeJournalGrade[]).map((g) => {
+                              const active = grade === g;
+                              const activeTone =
+                                g === "A+" || g === "A"
+                                  ? "aria-[pressed=true]:text-bull"
+                                  : g === "B"
+                                    ? "aria-[pressed=true]:text-info"
+                                    : g === "C"
+                                      ? "aria-[pressed=true]:text-warn"
+                                      : "aria-[pressed=true]:text-bear";
                               return (
                                 <Button
-                                  key={t.key}
+                                  key={g}
+                                  type="button"
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => toggleTag(t.key)}
-                                  title={t.desc}
-                                  className={cn(
-                                    "h-auto text-[10.5px] py-1 px-1 rounded-md font-mono font-normal truncate select-none",
-                                    active
-                                      ? group.color === "cyan"
-                                        ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
-                                        : group.color === "amber"
-                                        ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                                        : "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold hover:not-disabled:bg-bull/25 hover:not-disabled:text-bull"
-                                      : "bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground border-border/40 hover:not-disabled:text-foreground"
-                                  )}
+                                  onClick={() => selectGrade(g)}
+                                  aria-pressed={active}
+                                  data-active={active ? "true" : undefined}
+                                  className={cn("flex-1 font-mono font-bold", activeTone)}
                                 >
-                                  {t.label}
+                                  {g}
                                 </Button>
                               );
                             })}
-                          </div>
+                          </ButtonGroup>
                         </div>
-                      ))}
-                    </div>
 
-                    {/* Custom Tags Display & Quick Add Input */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      {tags
-                        .filter((t) => !COMMON_SMC_TAGS.includes(t as any))
-                        .map((customTag) => (
-                          <span
-                            key={customTag}
-                            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 font-mono shadow-xs"
-                          >
-                            <span>#{customTag}</span>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => toggleTag(customTag)}
-                              className="size-auto hover:not-disabled:text-bear p-0.5"
-                              title={isVi ? "Xóa tag" : "Remove tag"}
-                            >
-                              <XIcon className="w-2.5 h-2.5" />
-                            </Button>
-                          </span>
-                        ))}
-                      <div className="flex items-center gap-1 flex-1 min-w-[130px]">
-                        <input
-                          type="text"
-                          value={customTagInput}
-                          onChange={(e) => setCustomTagInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              addCustomTag();
+                        {/* Psychological State searchable grouped Combobox */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                              <HeartIcon className="size-3.5 text-bear" />
+                              <span>{isVi ? "Trạng Thái Tâm Lý" : "Psychological State"}</span>
+                            </span>
+                            {emotion && (
+                              <Badge
+                                variant={
+                                  emotion === "Disciplined"
+                                    ? "success"
+                                    : emotion === "Patient"
+                                      ? "info"
+                                      : emotion === "Revenge"
+                                        ? "destructive"
+                                        : "warning"
+                                }
+                                size="sm"
+                              >
+                                {COMMON_EMOTIONS.find((e) => e.id === emotion)?.[isVi ? "labelVi" : "labelEn"]}
+                              </Badge>
+                            )}
+                          </div>
+
+                          <Combobox
+                            mode="single"
+                            value={emotion}
+                            onValueChange={handleEmotionChange}
+                            clearable
+                            openOnFocus
+                            filter={(option, query) => {
+                              const needle = query.trim().toLowerCase();
+                              if (!needle) return true;
+                              if (selectedEmotionLabel && needle === selectedEmotionLabel.toLowerCase()) {
+                                return true;
+                              }
+                              return option.label.toLowerCase().includes(needle);
+                            }}
+                            container={portalContainer}
+                            contentWidth="field"
+                            accessibilityLabel={isVi ? "Trạng thái tâm lý" : "Psychological State"}
+                            placeholder={
+                              isVi
+                                ? "Chọn hoặc gõ trạng thái tâm lý..."
+                                : "Search or select psychological state..."
                             }
-                          }}
-                          placeholder={isVi ? "Thêm tag tùy chỉnh... (Enter)" : "Add custom tag... (Enter)"}
-                          className="h-6 px-2 text-[10.5px] bg-background border border-border/50 rounded flex-1 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/60 font-mono"
+                            emptyMessage={isVi ? "Không khớp trạng thái nào" : "No matching state"}
+                            listClassName="max-h-[min(14rem,calc(var(--available-height,14rem)-2px))]"
+                          >
+                            <Combobox.Group label={isVi ? "Kỷ Luật & Kiên Nhẫn" : "Disciplined Mindset"}>
+                              {positiveEmotions.map((emo) => {
+                                const meta = EMOTION_DESCRIPTIONS[emo.id];
+                                return (
+                                  <Combobox.Item
+                                    key={emo.id}
+                                    value={emo.id}
+                                    label={isVi ? emo.labelVi : emo.labelEn}
+                                    description={isVi ? meta.vi : meta.en}
+                                    start={<span className={cn("size-2 rounded-full", meta.dot)} />}
+                                  />
+                                );
+                              })}
+                            </Combobox.Group>
+                            <Combobox.Group label={isVi ? "Cảnh Báo Tâm Lý" : "Emotional Risk Biases"}>
+                              {biasEmotions.map((emo) => {
+                                const meta = EMOTION_DESCRIPTIONS[emo.id];
+                                return (
+                                  <Combobox.Item
+                                    key={emo.id}
+                                    value={emo.id}
+                                    label={isVi ? emo.labelVi : emo.labelEn}
+                                    description={isVi ? meta.vi : meta.en}
+                                    start={<span className={cn("size-2 rounded-full", meta.dot)} />}
+                                  />
+                                );
+                              })}
+                            </Combobox.Group>
+                          </Combobox>
+                        </div>
+                      </Frame.Section>
+
+                      {/* Section 3: Reflections & Lessons filling remaining height */}
+                      <Frame.Section className="p-3.5 flex-1 min-h-[170px] flex flex-col divide-y-0">
+                        <Field className="flex-1 min-h-0 flex flex-col gap-1.5">
+                          <Field.Label>
+                            <FileTextIcon className="size-3.5 text-info shrink-0" />
+                            <Label.Text className="text-xs font-semibold">
+                              {isVi ? "Ghi Chú Phản Tư & Bài Học" : "Reflections & Lessons"}
+                            </Label.Text>
+                            <Label.Action className="text-[11px] font-mono tabular-nums">
+                              {notes.length} {isVi ? "ký tự" : "chars"}
+                            </Label.Action>
+                          </Field.Label>
+
+                          <Textarea
+                            value={notes}
+                            onChange={(e) => handleNotesChange(e.target.value)}
+                            autoResize={false}
+                            size="sm"
+                            placeholder={
+                              isVi
+                                ? "Ghi chép lý do vào lệnh: bối cảnh M30/H1, thanh khoản quét ở đâu, phản ứng Order Block thế nào? Có tuân thủ kỷ luật không? Bài học cho lệnh tiếp theo..."
+                                : "Record execution rationale: M30/H1 context, liquidity sweeps, Order Block reactions. Was discipline maintained? Key lessons for next trade..."
+                            }
+                            className="flex-1 min-h-[120px] font-mono text-xs leading-relaxed"
+                          />
+
+                          <Field.Description className="text-[11px]">
+                            {isVi ? "Tự động lưu theo ticket" : "Auto-saved by ticket"}
+                          </Field.Description>
+                        </Field>
+                      </Frame.Section>
+                    </Frame.Panel>
+
+                    <Frame.Footer className="justify-between gap-3 px-4 py-2.5 border-t border-border/60 bg-muted/30">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                          {isVi ? "Hoàn thiện" : "Review"} {completedCount}/4
+                        </span>
+                        <Progress
+                          value={(completedCount / 4) * 100}
+                          size="xs"
+                          color={completedCount === 4 ? "success" : "primary"}
+                          className="flex-1 min-w-0"
+                          aria-label={isVi ? "Tiến độ nhật ký lệnh" : "Journal completion"}
                         />
+                      </div>
+                      {completedCount > 0 && (
                         <Button
-                          size="icon-xs"
-                          variant="outline"
-                          onClick={addCustomTag}
-                          disabled={!customTagInput.trim()}
-                          className="h-6 w-6"
-                          aria-label={isVi ? "Thêm tag" : "Add tag"}
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          onClick={handleResetJournal}
+                          className="gap-1 text-[11px] text-muted-foreground hover:text-foreground shrink-0"
                         >
-                          <PlusIcon className="size-3" />
+                          <RotateCcwIcon className="size-3" />
+                          <span>{isVi ? "Xóa nháp" : "Clear"}</span>
                         </Button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Execution Grade & Psychological State: 2 Distinct Aligned Rows */}
-                  <div className="space-y-2 shrink-0 pt-1.5 border-t border-border/40">
-                    {/* Row 1: Execution Grade */}
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-foreground flex items-center justify-between">
-                        <span className="flex items-center gap-1">
-                          <AwardIcon className="w-3.5 h-3.5 text-bull" />
-                          <span>{isVi ? "Đánh Giá Thực Thi (Grade)" : "Execution Grade"}</span>
-                        </span>
-                        {grade && (
-                          <span className="text-[11px] font-mono font-bold text-bull bg-bull/10 px-1.5 py-0.2 rounded border border-bull/30">
-                            {grade}
-                          </span>
-                        )}
-                      </label>
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {(["A+", "A", "B", "C", "D"] as TradeJournalGrade[]).map((g) => {
-                          const isA = g === "A+" || g === "A";
-                          const isB = g === "B";
-                          const isC = g === "C";
-                          const active = grade === g;
-                          return (
-                            <Button
-                              key={g}
-                              variant="outline"
-                              size="sm"
-                              onClick={() => selectGrade(g)}
-                              className={cn(
-                                "h-auto py-1 text-[11px] font-bold font-mono rounded-md select-none",
-                                active
-                                  ? isA
-                                    ? "bg-bull/20 text-bull border-bull/60 shadow-xs font-bold hover:not-disabled:bg-bull/25 hover:not-disabled:text-bull"
-                                    : isB
-                                    ? "bg-info/20 text-info border-info/60 shadow-xs font-bold hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
-                                    : isC
-                                    ? "bg-warn/20 text-warn border-warn/60 shadow-xs font-bold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                                    : "bg-bear/20 text-bear border-bear/60 shadow-xs font-bold hover:not-disabled:bg-bear/25 hover:not-disabled:text-bear"
-                                  : "bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground border-border/40 hover:not-disabled:text-foreground"
-                              )}
-                            >
-                              {g}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Row 2: Psychological State */}
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-foreground flex items-center justify-between">
-                        <span className="flex items-center gap-1">
-                          <HeartIcon className="w-3.5 h-3.5 text-bear" />
-                          <span>{isVi ? "Trạng Thái Tâm Lý (Psychological State)" : "Psychological State"}</span>
-                        </span>
-                        {emotion && (
-                          <span className="text-[11px] font-mono text-muted-foreground">
-                            {COMMON_EMOTIONS.find((e) => e.id === emotion)?.[isVi ? "labelVi" : "labelEn"]}
-                          </span>
-                        )}
-                      </label>
-                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
-                        {COMMON_EMOTIONS.map((emo) => {
-                          const active = emotion === emo.id;
-                          return (
-                            <Button
-                              key={emo.id}
-                              variant="outline"
-                              size="sm"
-                              onClick={() => selectEmotion(emo.id)}
-                              className={cn(
-                                "h-auto text-[11px] py-1 px-1 rounded-md font-mono font-normal truncate select-none",
-                                active
-                                  ? emo.color === "emerald"
-                                    ? "bg-bull/20 text-bull border-bull/50 shadow-xs font-semibold hover:not-disabled:bg-bull/25 hover:not-disabled:text-bull"
-                                    : emo.color === "cyan"
-                                    ? "bg-info/20 text-info border-info/50 shadow-xs font-semibold hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
-                                    : emo.color === "amber"
-                                    ? "bg-warn/20 text-warn border-warn/50 shadow-xs font-semibold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
-                                    : emo.color === "orange"
-                                    ? "bg-orange-500/20 text-orange-300 border-orange-500/50 shadow-xs font-semibold hover:not-disabled:bg-orange-500/25 hover:not-disabled:text-orange-300"
-                                    : emo.color === "yellow"
-                                    ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/50 shadow-xs font-semibold hover:not-disabled:bg-yellow-500/25 hover:not-disabled:text-yellow-300"
-                                    : "bg-bear/20 text-bear border-bear/50 shadow-xs font-semibold hover:not-disabled:bg-bear/25 hover:not-disabled:text-bear"
-                                  : "bg-muted/30 hover:not-disabled:bg-muted/60 text-muted-foreground border-border/40 hover:not-disabled:text-foreground"
-                              )}
-                            >
-                              {isVi ? emo.labelVi : emo.labelEn}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Reflection Notes: Fills remaining height */}
-                  <div className="flex-1 min-h-[110px] flex flex-col space-y-1 pt-1 border-t border-border/40">
-                    <label className="text-[11px] font-semibold text-foreground flex items-center justify-between shrink-0">
-                      <span className="flex items-center gap-1">
-                        <FileTextIcon className="w-3 h-3 text-info" />
-                        <span>{isVi ? "Ghi Chú Phản Tư & Bài Học" : "Reflections & Lessons"}</span>
-                      </span>
-                      <span className="text-[11px] text-muted-foreground font-mono">
-                        {notes.length} {isVi ? "ký tự" : "chars"}
-                      </span>
-                    </label>
-
-                    <textarea
-                      value={notes}
-                      onChange={(e) => handleNotesChange(e.target.value)}
-                      placeholder={
-                        isVi
-                          ? "Ghi chép lý do vào lệnh: bối cảnh M30/H1, thanh khoản quét ở đâu, phản ứng Order Block thế nào? Có tuân thủ kỷ luật không? Bài học cần rút ra cho lệnh tiếp theo..."
-                          : "Record execution rationale: M30/H1 context, liquidity sweeps, Order Block reactions. Was discipline maintained? Key lessons for next trade..."
-                      }
-                      className="w-full flex-1 min-h-[80px] p-2.5 text-xs font-mono bg-background border border-border/60 rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/60 leading-relaxed resize-none shadow-inner"
-                    />
-
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5 pt-0.5 shrink-0">
-                      <span className="truncate pr-2">
-                        {isVi
-                          ? "Tự động lưu theo ticket"
-                          : "Auto-saved by ticket"}
-                      </span>
-                    </div>
-                  </div>
+                      )}
+                    </Frame.Footer>
+                  </Frame>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </SheetContent>
     </Sheet>

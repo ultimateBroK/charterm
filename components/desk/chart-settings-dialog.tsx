@@ -19,6 +19,7 @@ import {
   detectPreset,
 } from "@/lib/desk/indicator-profiles";
 import type {
+  NewsPriorityFilter,
   TradeOverlayConfig,
   TradeOverlayEntryStyle,
   TradeOverlayDensity,
@@ -42,6 +43,7 @@ import {
   RefreshCwIcon,
   CheckCircle2Icon,
   LightbulbIcon,
+  NewspaperIcon,
 } from "lucide-react";
 import { renderPresetIcon, renderIndicatorIcon } from "@/components/desk/preset-icon";
 
@@ -213,23 +215,37 @@ export function ChartSettingsDialog({
     });
   };
 
+  const handleNewsPriorityChange = (newsPriorityFilter: NewsPriorityFilter) => {
+    onTradeOverlayConfigChange({
+      ...tradeOverlayConfig,
+      newsPriorityFilter,
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content variant="plain" className="sm:max-w-2xl">
+      <Dialog.Content
+        variant="plain"
+        className="sm:max-w-4xl dark:bg-black dark:border-white/[0.10] shadow-[0_24px_80px_rgba(0,0,0,0.95)]"
+      >
+        <div
+          aria-hidden
+          className="h-0.5 w-full shrink-0 bg-gradient-to-r from-transparent via-primary/70 to-transparent"
+        />
         {/* Header */}
-        <Dialog.Header className="border-b border-border/50 bg-muted/20 p-4 pb-4 sm:p-5">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="flex items-center justify-center size-9 shrink-0 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-              <SlidersHorizontalIcon className="size-4.5" />
+        <Dialog.Header className="border-b border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405] px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex items-center gap-3 min-w-0 pr-8">
+            <div className="flex items-center justify-center size-8 shrink-0 rounded-xl bg-primary/12 border border-primary/25 text-primary">
+              <SlidersHorizontalIcon className="size-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-base font-bold text-foreground">
+              <Dialog.Title className="text-sm sm:text-base font-bold text-foreground leading-tight">
                 {isVi ? "Cấu hình biểu đồ" : "Chart Configuration"}
               </Dialog.Title>
-              <Dialog.Description className="text-xs text-muted-foreground mt-0.5 break-words">
+              <Dialog.Description className="text-[11px] text-muted-foreground mt-0.5 truncate">
                 {isVi
-                  ? "Thống nhất nguồn dữ liệu, chu kỳ làm mới, chỉ báo kỹ thuật SMC và vị thế MT5"
-                  : "Unified controls for data feeds, refresh intervals, SMC indicators, and MT5 overlays"}
+                  ? "Nguồn dữ liệu · Chỉ báo SMC · Lệnh MT5 & Tin tức"
+                  : "Data stream · SMC indicators · MT5 trades & news"}
               </Dialog.Description>
             </div>
           </div>
@@ -241,494 +257,535 @@ export function ChartSettingsDialog({
           onValueChange={(val) => setActiveTab(val as "feed" | "indicators" | "overlays")}
           className="flex min-h-0 flex-1 flex-col w-full min-w-0 gap-0"
         >
-          <div className="shrink-0 px-3 sm:px-5 pt-2.5 sm:pt-3 border-b border-border/40 bg-muted/10 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsList variant="line" className="w-full justify-start gap-0.5 sm:gap-4 h-10 p-0 whitespace-nowrap">
+          <div className="shrink-0 px-4 sm:px-5 border-b border-border/40 dark:border-white/[0.07] bg-muted/10 dark:bg-[#030405] min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsList variant="line" className="w-full justify-start gap-2 sm:gap-5 h-9 p-0 whitespace-nowrap">
               <TabsTrigger
                 value="feed"
-                className="gap-1 sm:gap-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold shrink-0 data-[state=active]:text-primary"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-[state=active]:text-primary"
               >
                 <RadioIcon className="size-3.5 shrink-0" />
-                <span className="sm:hidden">{isVi ? "Dữ liệu" : "Data Feed"}</span>
-                <span className="hidden sm:inline">{isVi ? "Nguồn Dữ Liệu & Stream" : "Data Feed & Stream"}</span>
+                <span>{isVi ? "Nguồn Dữ Liệu" : "Data Feed"}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="indicators"
-                className="gap-1 sm:gap-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold shrink-0 data-[state=active]:text-primary"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-[state=active]:text-primary"
               >
                 <LayersIcon className="size-3.5 shrink-0" />
-                <span className="sm:hidden">{isVi ? "Chỉ báo" : "Indicators"}</span>
-                <span className="hidden sm:inline">{isVi ? "Chỉ Báo & SMC" : "Indicators & SMC"}</span>
+                <span>{isVi ? "Chỉ Báo & SMC" : "Indicators & SMC"}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="overlays"
-                className="gap-1 sm:gap-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold shrink-0 data-[state=active]:text-primary"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-[state=active]:text-primary"
               >
                 <CrosshairIcon className="size-3.5 shrink-0" />
-                <span className="sm:hidden">{isVi ? "Lệnh MT5" : "MT5 Overlays"}</span>
-                <span className="hidden sm:inline">{isVi ? "Lớp Phủ Lệnh MT5" : "MT5 Trade Overlays"}</span>
+                <span>{isVi ? "Lệnh & Tin Tức" : "Trades & News"}</span>
               </TabsTrigger>
             </TabsList>
           </div>
 
           <Dialog.Body className="p-0">
-
-          {/* TAB 1: DATA FEED & STREAM */}
-          <TabsContent value="feed" className="p-3.5 sm:p-5 space-y-4 sm:space-y-5 min-w-0 focus-visible:outline-none">
-            {/* Stream Provider Selection Cards */}
-            <div className="space-y-2.5 min-w-0">
-              <label className="text-xs font-bold text-foreground tracking-wide uppercase">
-                {isVi ? "1. Nguồn phát nến trực tiếp" : "1. Candle Streaming Feed"}
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-                {/* Gate TradFi WS Card */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onDataSourceChange("gate")}
-                  className={cn(
-                    "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3.5 rounded-xl font-normal whitespace-normal relative",
-                    dataSource === "gate"
-                      ? "border-emerald-500/50 bg-emerald-500/10 shadow-xs ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/15 hover:not-disabled:text-foreground"
-                      : "border-border/60 bg-muted/20 hover:not-disabled:bg-muted/40 hover:not-disabled:border-border"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2 w-full min-w-0 mb-1.5">
-                    <span className="font-bold text-sm text-foreground flex items-center gap-1.5 min-w-0 truncate">
-                      <ZapIcon className="size-4 shrink-0 text-emerald-400" />
-                      <span className="truncate">Gate TradFi WS</span>
-                    </span>
-                    <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                      ~250ms Push
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed w-full text-left">
-                    {isVi
-                      ? "Đẩy nến trực tiếp qua WebSocket chính thức của Gate TradFi. Không tốn quota, không trễ mạng."
-                      : "Direct real-time push via Gate TradFi WebSocket. 0 rate limit, continuous sub-second updates."}
-                  </p>
-                  {dataSource === "gate" && (
-                    <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 font-mono">
-                      <span className={cn("size-2 shrink-0 rounded-full", isLiveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground")} />
-                      {isLiveConnected
-                        ? (isVi ? "Đang phát trực tiếp" : "Streaming live")
-                        : (isVi ? "Đang kết nối..." : "Connecting...")}
-                    </div>
-                  )}
-                </Button>
-
-                {/* MT5 Native Card */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onDataSourceChange("mt5")}
-                  className={cn(
-                    "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3.5 rounded-xl font-normal whitespace-normal relative",
-                    dataSource === "mt5"
-                      ? "border-primary/50 bg-primary/10 shadow-xs ring-1 ring-primary/30 hover:not-disabled:bg-primary/15 hover:not-disabled:text-foreground"
-                      : "border-border/60 bg-muted/20 hover:not-disabled:bg-muted/40 hover:not-disabled:border-border"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2 w-full min-w-0 mb-1.5">
-                    <span className="font-bold text-sm text-foreground flex items-center gap-1.5 min-w-0 truncate">
-                      <ActivityIcon className="size-4 shrink-0 text-primary" />
-                      <span className="truncate">MetaTrader 5 Native</span>
-                    </span>
-                    <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary/20 text-primary font-bold border border-primary/30">
-                      1:1 Broker
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed w-full text-left">
-                    {isVi
-                      ? "Lấy nến trực tiếp từ server MT5 nội bộ (~600ms). Giá nến trùng khớp 100% với giá đặt lệnh."
-                      : "Direct polling from local MT5 server (~600ms). Candle prices match broker orders exactly."}
-                  </p>
-                  {dataSource === "mt5" && (
-                    <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-primary font-mono">
-                      <span className="size-2 shrink-0 rounded-full bg-primary animate-pulse" />
-                      {isVi ? "Đồng bộ MT5 nội bộ" : "MT5 local stream active"}
-                    </div>
-                  )}
-                </Button>
-              </div>
-            </div>
-
-            {/* Live Broker Price Delta Box */}
-            <div className="p-3 sm:p-3.5 rounded-xl border border-border/60 bg-muted/30 space-y-2 min-w-0">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <span className="text-xs font-bold text-foreground flex items-center gap-1.5 min-w-0 truncate">
-                  <ArrowRightLeftIcon className="size-3.5 shrink-0 text-primary" />
-                  <span className="truncate">{isVi ? "Chênh lệch giá Broker (Basis Delta)" : "Broker Basis Variance"}</span>
-                </span>
-                <span className="text-xs font-mono font-bold text-foreground shrink-0">{symbol}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 py-1 text-center font-mono min-w-0">
-                <div className="min-w-0 p-1.5 sm:p-2 rounded-lg bg-background/60 border border-border/40">
-                  <div className="text-[9.5px] sm:text-[10px] text-muted-foreground truncate">{isVi ? "Gate TradFi" : "Gate TradFi"}</div>
-                  <div className="text-[11px] sm:text-xs font-bold text-foreground mt-0.5 truncate tabular-nums">
-                    {chartLastPrice != null ? (
-                      <RollingNumber
-                        value={chartLastPrice}
-                        format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                        duration={280}
-                      />
-                    ) : (
-                      "—"
-                    )}
-                  </div>
+          {/* TAB 1: DATA FEED & STREAM (2-Column Zero-Scroll) */}
+          <TabsContent value="feed" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
+              {/* Left Column: Feed Provider + Refresh Interval */}
+              <div className="space-y-3 min-w-0">
+                <div className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <RadioIcon className="size-3.5 text-primary" />
+                  <span>{isVi ? "Nguồn phát nến" : "Candle Stream Feed"}</span>
                 </div>
-                <div className="min-w-0 p-1.5 sm:p-2 rounded-lg bg-background/60 border border-border/40">
-                  <div className="text-[9.5px] sm:text-[10px] text-muted-foreground truncate">{isVi ? "MT5 Broker" : "MT5 Broker"}</div>
-                  <div className="text-[11px] sm:text-xs font-bold text-foreground mt-0.5 truncate tabular-nums">
-                    {mt5LivePrice != null ? (
-                      <RollingNumber
-                        value={mt5LivePrice}
-                        format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                        duration={280}
-                      />
-                    ) : (
-                      "—"
-                    )}
-                  </div>
-                </div>
-                <div className="min-w-0 p-1.5 sm:p-2 rounded-lg bg-background/60 border border-border/40">
-                  <div className="text-[9.5px] sm:text-[10px] text-muted-foreground truncate">{isVi ? "Độ lệch (ΔMT5)" : "Delta (ΔMT5)"}</div>
-                  <div className={cn("text-[11px] sm:text-xs font-bold mt-0.5 truncate tabular-nums", brokerDeltaStr ? "text-emerald-400" : "text-muted-foreground")}>
-                    {chartLastPrice != null && mt5LivePrice != null ? (
-                      <RollingNumber
-                        value={mt5LivePrice - chartLastPrice}
-                        format={{ signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                        duration={280}
-                      />
-                    ) : (
-                      brokerDeltaStr || "0.00"
-                    )}
-                  </div>
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground/80 leading-relaxed pt-1 flex items-start gap-1.5 min-w-0">
-                <LightbulbIcon className="size-3.5 text-amber-400 shrink-0 mt-0.5" />
-                <span className="min-w-0">
-                  {isVi
-                    ? "Biểu đồ chạy theo Gate TradFi WS để phản hồi nến sub-second 250ms mượt mà, trong khi các lệnh mua/bán, SL/TP thực thi theo báo giá broker MT5."
-                    : "Chart bars stream via Gate TradFi WS for sub-second 250ms fluidity, while orders and SL/TP execute at broker quotes."}
-                </span>
-              </p>
-            </div>
-
-            {/* MT5 Auto-Refresh Interval */}
-            <div className="space-y-2 min-w-0">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <label className="text-xs font-bold text-foreground tracking-wide uppercase flex items-center gap-1.5 min-w-0">
-                  <ClockIcon className="size-3.5 shrink-0 text-primary" />
-                  <span className="truncate">{isVi ? "2. Chu kỳ làm mới MT5 tự động" : "2. MT5 Auto-Refresh Interval"}</span>
-                </label>
-                <span className="text-xs font-mono text-muted-foreground shrink-0">
-                  {autoRefreshSec === 0 ? (isVi ? "Tắt" : "Off") : `${autoRefreshSec}s`}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {AUTO_REFRESH_OPTIONS.map((sec) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2">
+                  {/* Gate TradFi WS Card */}
                   <Button
-                    key={sec}
-                    variant={autoRefreshSec === sec ? "default" : "outline"}
+                    variant="outline"
                     size="sm"
-                    onClick={() => onAutoRefreshSecChange(sec)}
+                    onClick={() => onDataSourceChange("gate")}
                     className={cn(
-                      "h-auto px-3 py-1.5 rounded-lg text-xs font-mono font-semibold",
-                      autoRefreshSec === sec
-                        ? "border border-primary shadow-xs font-bold"
-                        : "bg-muted/30 border-border/50 text-foreground hover:not-disabled:bg-muted/60"
+                      "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
+                      dataSource === "gate"
+                        ? "border-emerald-500/45 bg-emerald-500/10 ring-1 ring-emerald-500/25 hover:not-disabled:bg-emerald-500/15"
+                        : "border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] hover:not-disabled:bg-muted/40"
                     )}
                   >
-                    {sec === 0 ? (isVi ? "Tắt" : "Off") : `${sec}s`}
+                    <div className="flex items-center justify-between gap-2 w-full mb-1">
+                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
+                        <ZapIcon className="size-3.5 text-emerald-400" />
+                        <span>Gate TradFi WS</span>
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30">
+                        ~250ms
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Đẩy nến sub-second liên tục qua WebSocket, không tốn quota."
+                        : "Sub-second WebSocket stream with zero rate limit."}
+                    </p>
                   </Button>
-                ))}
-              </div>
-              <p className="text-[11px] text-muted-foreground pt-0.5 leading-relaxed">
-                {isVi
-                  ? "Tần suất tự động làm mới vị thế mở, lịch sử và thông tin tài khoản MT5 (đồng bộ với Portfolio)."
-                  : "Sync frequency for MT5 open positions, trade history, and account metrics (synced with Portfolio)."}
-              </p>
-            </div>
 
-            {/* Gap Auto-Healing Status */}
-            <div className="flex items-start sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-border/50 bg-muted/20 min-w-0">
-              <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-                <ShieldCheckIcon className="size-4 text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-foreground">
-                    {isVi ? "Tự động bù nến khuyết (Auto Gap Healing)" : "Auto Gap Healing"}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                    {isVi
-                      ? "Tự động backfill nến bị mất khi đổi tab hoặc mất mạng mà không cần F5"
-                      : "Automatically backfills missed bars on tab refocus without full page reload"}
-                  </div>
+                  {/* MT5 Native Card */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onDataSourceChange("mt5")}
+                    className={cn(
+                      "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
+                      dataSource === "mt5"
+                        ? "border-primary/45 bg-primary/10 ring-1 ring-primary/25 hover:not-disabled:bg-primary/15"
+                        : "border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] hover:not-disabled:bg-muted/40"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 w-full mb-1">
+                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
+                        <ActivityIcon className="size-3.5 text-primary" />
+                        <span>MetaTrader 5 Native</span>
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary font-semibold border border-primary/30">
+                        1:1 Broker
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Nến trực tiếp từ server MT5 (~600ms), khớp 100% giá đặt lệnh."
+                        : "Local MT5 stream (~600ms) matching exact broker order prices."}
+                    </p>
+                  </Button>
                 </div>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-400 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 shrink-0">
-                <CheckCircle2Icon className="size-3" />
-                {isVi ? "Bật" : "Active"}
-              </span>
-            </div>
-          </TabsContent>
 
-          {/* TAB 2: INDICATORS & SMC */}
-          <TabsContent value="indicators" className="p-3.5 sm:p-5 space-y-4 sm:space-y-5 min-w-0 focus-visible:outline-none">
-            {/* Presets Grid */}
-            <div className="space-y-2 min-w-0">
-              <label className="text-xs font-bold text-foreground tracking-wide uppercase flex items-center gap-1.5">
-                <SparklesIcon className="size-3.5 shrink-0 text-primary" />
-                {isVi ? "Mẫu thiết lập nhanh (Presets)" : "Focus Presets"}
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 min-w-0">
-                {presetList.map((id) => {
-                  const meta = INDICATOR_PRESETS_META[id];
-                  const isSelected = activePreset === id;
-                  return (
-                    <Button
-                      key={id}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handlePresetSelect(id)}
-                      className={cn(
-                        "group w-full min-w-0 h-auto justify-between p-2 rounded-xl text-left font-normal shadow-2xs",
-                        isSelected
-                          ? "bg-primary/15 border-primary/40 text-primary font-bold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                          : "bg-muted/25 border-border/50 text-foreground hover:not-disabled:bg-muted/50"
-                      )}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
+                {/* Auto-Refresh Interval */}
+                <div className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      <ClockIcon className="size-3.5 text-primary" />
+                      {isVi ? "Làm mới MT5" : "MT5 Auto-Refresh"}
+                    </span>
+                    <span className="text-[11px] font-mono text-muted-foreground">
+                      {autoRefreshSec === 0 ? (isVi ? "Tắt" : "Off") : `${autoRefreshSec}s`}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {AUTO_REFRESH_OPTIONS.map((sec) => {
+                      const active = autoRefreshSec === sec;
+                      return (
+                        <Button
+                          key={sec}
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onAutoRefreshSecChange(sec)}
                           className={cn(
-                            "flex size-6 items-center justify-center rounded-lg shadow-2xs shrink-0 transition-colors",
-                            isSelected
-                              ? "bg-primary/20 text-primary"
-                              : "bg-background/80 text-muted-foreground group-hover:text-foreground"
+                            "h-7 px-2.5 rounded-lg text-[11px] font-mono",
+                            active
+                              ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                              : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
                           )}
                         >
-                          {renderPresetIcon(id, "size-3.5")}
-                        </span>
-                        <span className="text-xs truncate">{isVi ? (meta.labelVi || meta.label) : (meta.labelEn || meta.label)}</span>
-                      </div>
-                      {isSelected && <CheckIcon className="size-3.5 text-primary shrink-0 ml-1.5" />}
-                    </Button>
-                  );
-                })}
+                          {sec === 0 ? (isVi ? "Tắt" : "Off") : `${sec}s`}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
 
-            {/* Individual Indicator Toggles */}
-            <div className="space-y-2 min-w-0">
-              <label className="text-xs font-bold text-foreground tracking-wide uppercase flex items-center gap-1.5">
-                <LayersIcon className="size-3.5 shrink-0 text-primary" />
-                {isVi ? "Tùy chỉnh từng chỉ báo" : "Individual Indicator Toggles"}
-              </label>
-              <div className="divide-y divide-border/40 rounded-xl border border-border/50 bg-muted/20 overflow-hidden">
-                {INDICATOR_DETAILS.map((item) => {
-                  const isChecked = Boolean(indicators[item.key]);
-                  return (
-                    <div
-                      key={item.key}
-                      className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <span
-                          className="flex size-7 items-center justify-center rounded-lg shrink-0 border shadow-2xs"
-                          style={{
-                            backgroundColor: `${item.color}18`,
-                            borderColor: `${item.color}38`,
-                            color: item.color,
-                          }}
-                        >
-                          {renderIndicatorIcon(item.key, "size-3.5")}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-foreground">
-                            {isVi ? item.labelVi : item.labelEn}
-                          </div>
-                          <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                            {isVi ? item.descVi : item.descEn}
-                          </div>
-                        </div>
+              {/* Right Column: Basis Delta + Gap Healing */}
+              <div className="space-y-3 min-w-0">
+                <div className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <ArrowRightLeftIcon className="size-3.5 text-primary" />
+                    <span>{isVi ? "Chênh lệch giá Broker" : "Broker Basis Delta"}</span>
+                  </span>
+                  <span className="text-foreground">{symbol}</span>
+                </div>
+
+                <div className="p-3 rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] space-y-2.5">
+                  <div className="grid grid-cols-3 gap-2 text-center font-mono">
+                    <div className="p-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06]">
+                      <div className="text-[10px] text-muted-foreground">Gate TradFi</div>
+                      <div className="text-xs font-bold text-foreground mt-0.5 tabular-nums">
+                        {chartLastPrice != null ? (
+                          <RollingNumber
+                            value={chartLastPrice}
+                            format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                            duration={280}
+                          />
+                        ) : "—"}
                       </div>
-                      <Switch
-                        className="shrink-0"
-                        checked={isChecked}
-                        onCheckedChange={() => handleIndicatorToggle(item.key)}
-                      />
                     </div>
-                  );
-                })}
+                    <div className="p-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06]">
+                      <div className="text-[10px] text-muted-foreground">MT5 Broker</div>
+                      <div className="text-xs font-bold text-foreground mt-0.5 tabular-nums">
+                        {mt5LivePrice != null ? (
+                          <RollingNumber
+                            value={mt5LivePrice}
+                            format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                            duration={280}
+                          />
+                        ) : "—"}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06]">
+                      <div className="text-[10px] text-muted-foreground">ΔMT5</div>
+                      <div className={cn("text-xs font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-emerald-400" : "text-muted-foreground")}>
+                        {chartLastPrice != null && mt5LivePrice != null ? (
+                          <RollingNumber
+                            value={mt5LivePrice - chartLastPrice}
+                            format={{ signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                            duration={280}
+                          />
+                        ) : (
+                          brokerDeltaStr || "0.00"
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5">
+                    <LightbulbIcon className="size-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      {isVi
+                        ? "Nến chạy qua Gate WS mượt 250ms, còn lệnh và SL/TP thực thi theo giá broker MT5."
+                        : "Chart streams at 250ms via Gate WS while orders and SL/TP execute at MT5 broker quotes."}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ShieldCheckIcon className="size-4 text-emerald-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">
+                        {isVi ? "Auto Gap Healing" : "Auto Gap Healing"}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {isVi ? "Tự động bù nến khuyết khi quay lại tab" : "Auto-backfills missed bars on refocus"}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-400 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/25 shrink-0">
+                    <CheckCircle2Icon className="size-3" />
+                    {isVi ? "Bật" : "Active"}
+                  </span>
+                </div>
               </div>
             </div>
           </TabsContent>
 
-          {/* TAB 3: MT5 TRADE OVERLAYS */}
-          <TabsContent value="overlays" className="p-3.5 sm:p-5 space-y-4 sm:space-y-5 min-w-0 focus-visible:outline-none">
-            {/* Open Positions Section */}
-            <div className="space-y-2 min-w-0">
-              <label className="text-xs font-bold text-foreground tracking-wide uppercase flex items-center gap-1.5">
-                <CrosshairIcon className="size-3.5 shrink-0 text-primary" />
-                {isVi ? "Vị thế đang mở (Open Positions)" : "Live Positions"}
-              </label>
-              <div className="divide-y divide-border/40 rounded-xl border border-border/50 bg-muted/20 overflow-hidden">
-                <div className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-foreground">
-                      {isVi ? "Hiển thị vị thế mở" : "Show Open Positions"}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                      {isVi
-                        ? "Vẽ đường giá vào lệnh (Entry), khối lượng và mã ticket"
-                        : "Render entry price level, lot size, and ticket ID"}
-                    </div>
-                  </div>
-                  <Switch
-                    className="shrink-0"
-                    checked={tradeOverlayConfig.showPositions}
-                    onCheckedChange={() => handleOverlayToggle("showPositions")}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-foreground">
-                      {isVi ? "Hiển thị Dừng lỗ & Chốt lời (SL / TP)" : "Show SL / TP Levels"}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                      {isVi
-                        ? "Kẻ đường Stop Loss (đỏ) và Take Profit (xanh) trên biểu đồ"
-                        : "Render Stop Loss and Take Profit boundary lines"}
-                    </div>
-                  </div>
-                  <Switch
-                    className="shrink-0"
-                    checked={tradeOverlayConfig.showSlTp}
-                    onCheckedChange={() => handleOverlayToggle("showSlTp")}
-                  />
-                </div>
-
-                <div className="p-3 space-y-2">
-                  <div className="text-xs font-semibold text-foreground">
-                    {isVi ? "Kiểu đường vào lệnh" : "Entry Line Style"}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: "ray", labelVi: "Tia tới nến hiện tại", labelEn: "Ray to Current" },
-                        { id: "full", labelVi: "Đường ngang vô hạn", labelEn: "Full Horizontal" },
-                        { id: "none", labelVi: "Chỉ hiện Marker", labelEn: "Marker Only" },
-                      ] as const
-                    ).map((style) => (
+          {/* TAB 2: INDICATORS & SMC (2-Column Zero-Scroll) */}
+          <TabsContent value="indicators" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 min-w-0">
+              {/* Left Column: Presets */}
+              <div className="md:col-span-5 space-y-2 min-w-0">
+                <label className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <SparklesIcon className="size-3.5 text-primary" />
+                  <span>{isVi ? "Mẫu nhanh (Presets)" : "Focus Presets"}</span>
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {presetList.map((id) => {
+                    const meta = INDICATOR_PRESETS_META[id];
+                    const isSelected = activePreset === id;
+                    return (
                       <Button
-                        key={style.id}
-                        variant={tradeOverlayConfig.entryStyle === style.id ? "default" : "outline"}
+                        key={id}
+                        variant="outline"
                         size="sm"
-                        onClick={() => handleEntryStyleChange(style.id)}
+                        onClick={() => handlePresetSelect(id)}
                         className={cn(
-                          "w-full h-auto px-2.5 py-1.5 rounded-lg text-xs font-medium text-center whitespace-normal leading-tight",
-                          tradeOverlayConfig.entryStyle === style.id
-                            ? "border border-primary font-bold shadow-xs"
-                            : "bg-muted/30 border-border/50 text-foreground hover:not-disabled:bg-muted/60"
+                          "group w-full min-w-0 h-9 justify-between px-2.5 rounded-xl text-left font-normal",
+                          isSelected
+                            ? "bg-primary/14 border-primary/45 text-primary font-semibold hover:not-disabled:bg-primary/18"
+                            : "bg-muted/20 dark:bg-[#050608] border-border/50 dark:border-white/[0.08] text-foreground hover:not-disabled:bg-muted/40"
                         )}
                       >
-                        {isVi ? style.labelVi : style.labelEn}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={cn(
+                              "flex size-5 items-center justify-center rounded-md shrink-0",
+                              isSelected ? "bg-primary/20 text-primary" : "bg-background/60 text-muted-foreground"
+                            )}
+                          >
+                            {renderPresetIcon(id, "size-3")}
+                          </span>
+                          <span className="text-[11px] truncate">{isVi ? (meta.labelVi || meta.label) : (meta.labelEn || meta.label)}</span>
+                        </div>
+                        {isSelected && <CheckIcon className="size-3 text-primary shrink-0" />}
                       </Button>
-                    ))}
-                  </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right Column: 8 Indicators in 2-col Grid */}
+              <div className="md:col-span-7 space-y-2 min-w-0">
+                <label className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <LayersIcon className="size-3.5 text-primary" />
+                  <span>{isVi ? "Chỉ báo chi tiết" : "Indicator Toggles"}</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {INDICATOR_DETAILS.map((item) => {
+                    const isChecked = Boolean(indicators[item.key]);
+                    return (
+                      <div
+                        key={item.key}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] px-2.5 py-2 transition-colors hover:bg-muted/35 dark:hover:bg-white/[0.04]"
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span
+                            className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
+                            style={{
+                              backgroundColor: `${item.color}18`,
+                              borderColor: `${item.color}38`,
+                              color: item.color,
+                            }}
+                          >
+                            {renderIndicatorIcon(item.key, "size-3")}
+                          </span>
+                          <span className="text-[12px] font-medium text-foreground truncate">
+                            {isVi ? item.labelVi : item.labelEn}
+                          </span>
+                        </div>
+                        <Switch
+                          className="shrink-0"
+                          checked={isChecked}
+                          onCheckedChange={() => handleIndicatorToggle(item.key)}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
+          </TabsContent>
 
-            {/* Trade History Section */}
-            <div className="space-y-2 min-w-0">
-              <label className="text-xs font-bold text-foreground tracking-wide uppercase flex items-center gap-1.5">
-                <ClockIcon className="size-3.5 shrink-0 text-primary" />
-                {isVi ? "Lịch sử giao dịch đã đóng" : "Closed Trade History"}
-              </label>
-              <div className="divide-y divide-border/40 rounded-xl border border-border/50 bg-muted/20 overflow-hidden">
-                <div className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-foreground">
-                      {isVi ? "Hiển thị lệnh đã đóng" : "Show Closed Trades"}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                      {isVi
-                        ? "Đánh dấu điểm vào và thoát lệnh lịch sử của cặp đang xem"
-                        : "Render entry and exit markers for closed trades on chart"}
-                    </div>
-                  </div>
-                  <Switch
-                    className="shrink-0"
-                    checked={tradeOverlayConfig.showHistory}
-                    onCheckedChange={() => handleOverlayToggle("showHistory")}
-                  />
+          {/* TAB 3: TRADES & NEWS (Strictly 2 Columns, Zero Scrolling) */}
+          <TabsContent value="overlays" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
+              {/* Column 1: Economic News & Bottom Timeline */}
+              <div className="space-y-2 min-w-0">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                    <NewspaperIcon className="size-3.5 text-rose-400" />
+                    <span>{isVi ? "Tin Tức & Timeline Đáy" : "News & Bottom Timeline"}</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground">
+                    {isVi ? "Mặc định: Tin đỏ" : "Default: Red"}
+                  </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-foreground">
-                      {isVi ? "Đường nối vào - thoát lệnh" : "Entry-to-Exit Segment Line"}
+                <div className="divide-y divide-border/40 dark:divide-white/[0.06] rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] overflow-hidden">
+                  <div className="flex items-center justify-between gap-2.5 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">
+                        {isVi ? "Hiển thị Tin tức (News)" : "Show Economic News"}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {isVi ? "Ghim tin kinh tế trên thanh đáy" : "Pin macro releases on timeline"}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                      {isVi
-                        ? "Kẻ đường thẳng nối giữa thời điểm vào và đóng lệnh"
-                        : "Connect entry and exit points with a colored line"}
+                    <Switch
+                      className="shrink-0"
+                      checked={tradeOverlayConfig.showTimelineNews}
+                      onCheckedChange={() => handleOverlayToggle("showTimelineNews")}
+                    />
+                  </div>
+
+                  <div className="px-3 py-2.5 space-y-1.5">
+                    <div className="text-xs font-semibold text-foreground">
+                      {isVi ? "Mức độ News ưu tiên" : "News Priority"}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          {
+                            id: "high",
+                            labelVi: "Tin đỏ",
+                            labelEn: "Red Only",
+                            dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]",
+                            activeCls: "border-rose-500/55 bg-rose-500/15 text-rose-300 font-bold",
+                          },
+                          {
+                            id: "medium_high",
+                            labelVi: "Đỏ + Cam",
+                            labelEn: "High + Med",
+                            dot: "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]",
+                            activeCls: "border-amber-500/55 bg-amber-500/15 text-amber-300 font-bold",
+                          },
+                          {
+                            id: "all",
+                            labelVi: "Tất cả",
+                            labelEn: "All Impact",
+                            dot: "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]",
+                            activeCls: "border-sky-500/55 bg-sky-500/15 text-sky-300 font-bold",
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const selected = tradeOverlayConfig.newsPriorityFilter === opt.id;
+                        return (
+                          <Button
+                            key={opt.id}
+                            variant="outline"
+                            size="xs"
+                            disabled={!tradeOverlayConfig.showTimelineNews}
+                            onClick={() => handleNewsPriorityChange(opt.id)}
+                            className={cn(
+                              "h-8 gap-1.5 px-2 rounded-lg text-[11px] font-mono justify-center",
+                              selected
+                                ? opt.activeCls
+                                : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
+                            <span>{isVi ? opt.labelVi : opt.labelEn}</span>
+                          </Button>
+                        );
+                      })}
                     </div>
                   </div>
-                  <Switch
-                    className="shrink-0"
-                    checked={tradeOverlayConfig.showHistoryLines}
-                    onCheckedChange={() => handleOverlayToggle("showHistoryLines")}
-                  />
+
+                  <div className="flex items-center justify-between gap-2.5 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">
+                        {isVi ? "Lịch sử lệnh dưới Timeline" : "Timeline Trade Pins"}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {isVi ? "Hiển thị badge B/S sau mốc News" : "Show B/S pins after News"}
+                      </div>
+                    </div>
+                    <Switch
+                      className="shrink-0"
+                      checked={tradeOverlayConfig.showTimelineTrades}
+                      onCheckedChange={() => handleOverlayToggle("showTimelineTrades")}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Column 2: Chart Trade Overlays (Live Positions + Closed History) */}
+              <div className="space-y-2 min-w-0">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                    <CrosshairIcon className="size-3.5 text-primary" />
+                    <span>{isVi ? "Lớp Phủ Lệnh Trên Biểu Đồ" : "Chart Trade Overlays"}</span>
+                  </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-foreground">
-                      {isVi ? "Hiển thị nhãn PnL (+$/-$)" : "Display PnL Tag"}
+                <div className="divide-y divide-border/40 dark:divide-white/[0.06] rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] overflow-hidden">
+                  {/* Live Positions compact row */}
+                  <div className="grid grid-cols-2 divide-x divide-border/40 dark:divide-white/[0.06]">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <span className="text-[12px] font-semibold text-foreground truncate">
+                        {isVi ? "Vị thế mở" : "Open Positions"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showPositions}
+                        onCheckedChange={() => handleOverlayToggle("showPositions")}
+                      />
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                      {isVi
-                        ? "Hiển thị số tiền lãi/lỗ trực tiếp trên đường nối lệnh"
-                        : "Show profit/loss dollar amount directly on trade lines"}
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <span className="text-[12px] font-semibold text-foreground truncate">
+                        {isVi ? "Mức SL / TP" : "SL / TP Lines"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showSlTp}
+                        onCheckedChange={() => handleOverlayToggle("showSlTp")}
+                      />
                     </div>
                   </div>
-                  <Switch
-                    className="shrink-0"
-                    checked={tradeOverlayConfig.showHistoryPnlLabel}
-                    onCheckedChange={() => handleOverlayToggle("showHistoryPnlLabel")}
-                  />
-                </div>
 
-                <div className="p-3 space-y-2">
-                  <div className="text-xs font-semibold text-foreground">
-                    {isVi ? "Độ chi tiết hiển thị (Density)" : "Display Density"}
+                  {/* Entry Line Style */}
+                  <div className="px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+                      {isVi ? "Đường vào" : "Entry Line"}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 w-48">
+                      {(
+                        [
+                          { id: "ray", labelVi: "Tia", labelEn: "Ray" },
+                          { id: "full", labelVi: "Ngang", labelEn: "Full" },
+                          { id: "none", labelVi: "Marker", labelEn: "Pin" },
+                        ] as const
+                      ).map((style) => {
+                        const selected = tradeOverlayConfig.entryStyle === style.id;
+                        return (
+                          <Button
+                            key={style.id}
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleEntryStyleChange(style.id)}
+                            className={cn(
+                              "h-7 px-1.5 rounded-md text-[11px] font-mono",
+                              selected
+                                ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                                : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            {isVi ? style.labelVi : style.labelEn}
+                          </Button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: "sleek", labelVi: "Gọn gàng (Sleek)", labelEn: "Sleek" },
-                        { id: "compact", labelVi: "Tối giản (Compact)", labelEn: "Compact" },
-                        { id: "detailed", labelVi: "Đầy đủ (Detailed)", labelEn: "Detailed" },
-                      ] as const
-                    ).map((density) => (
-                      <Button
-                        key={density.id}
-                        variant={tradeOverlayConfig.density === density.id ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => handleDensityChange(density.id)}
-                        className={cn(
-                          "w-full h-auto px-2.5 py-1.5 rounded-lg text-xs font-medium text-center whitespace-normal leading-tight",
-                          tradeOverlayConfig.density === density.id
-                            ? "border border-primary font-bold shadow-xs"
-                            : "bg-muted/30 border-border/50 text-foreground hover:not-disabled:bg-muted/60"
-                        )}
-                      >
-                        {isVi ? density.labelVi : density.labelEn}
-                      </Button>
-                    ))}
+
+                  {/* Closed History compact toggles */}
+                  <div className="grid grid-cols-3 divide-x divide-border/40 dark:divide-white/[0.06]">
+                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
+                      <span className="text-[11px] font-medium text-foreground truncate">
+                        {isVi ? "Lệnh đóng" : "History"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showHistory}
+                        onCheckedChange={() => handleOverlayToggle("showHistory")}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
+                      <span className="text-[11px] font-medium text-foreground truncate">
+                        {isVi ? "Đường nối" : "Lines"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showHistoryLines}
+                        onCheckedChange={() => handleOverlayToggle("showHistoryLines")}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
+                      <span className="text-[11px] font-medium text-foreground truncate">
+                        {isVi ? "Nhãn PnL" : "PnL"}
+                      </span>
+                      <Switch
+                        checked={tradeOverlayConfig.showHistoryPnlLabel}
+                        onCheckedChange={() => handleOverlayToggle("showHistoryPnlLabel")}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Density */}
+                  <div className="px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+                      {isVi ? "Mật độ" : "Density"}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 w-48">
+                      {(
+                        [
+                          { id: "sleek", label: "Sleek" },
+                          { id: "compact", label: "Compact" },
+                          { id: "detailed", label: "Detailed" },
+                        ] as const
+                      ).map((density) => {
+                        const selected = tradeOverlayConfig.density === density.id;
+                        return (
+                          <Button
+                            key={density.id}
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleDensityChange(density.id)}
+                            className={cn(
+                              "h-7 px-1.5 rounded-md text-[11px] font-mono",
+                              selected
+                                ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                                : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            {density.label}
+                          </Button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -738,17 +795,17 @@ export function ChartSettingsDialog({
         </Tabs>
 
         {/* Footer */}
-        <Dialog.Footer className="flex-wrap justify-between gap-2 bg-muted/30 px-3.5 sm:px-5 py-3.5">
+        <Dialog.Footer className="flex-wrap justify-between gap-2 border-t border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-[#030405] px-4 sm:px-5 py-2.5">
           <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5 min-w-0">
-            <CheckCircle2Icon className="size-3.5 text-emerald-500 shrink-0" />
-            <span className="truncate">{isVi ? "Cài đặt được tự động lưu" : "Settings auto-saved"}</span>
+            <CheckCircle2Icon className="size-3.5 text-emerald-400 shrink-0" />
+            <span className="truncate">{isVi ? "Cài đặt tự động lưu" : "Settings auto-saved"}</span>
           </span>
           <Dialog.Close
             render={
               <Button
-                variant="default"
+                variant="outline"
                 size="sm"
-                className="h-auto px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs shrink-0"
+                className="h-8 px-4 rounded-lg border-primary/45 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 font-mono text-xs font-bold shrink-0"
               />
             }
           >

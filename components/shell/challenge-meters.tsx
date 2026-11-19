@@ -181,10 +181,10 @@ export function ChallengeMeters({
       )}
     >
       {/* Header with Collapsible Toggle — single-line guaranteed */}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <ShieldCheckIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
+          <span className="tracking-wider truncate">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span
@@ -240,14 +240,14 @@ export function ChallengeMeters({
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
           {/* Model & Target Summary Banner */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md bg-muted/20 border border-border/30 text-[10.5px]">
+          <div className="flex items-center justify-between px-2 py-1 rounded-md bg-muted/20 border border-border/30 text-[11px]">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="font-semibold text-foreground truncate" title={modelDisplayName}>
                 {modelDisplayName}
               </span>
               <span
                 className={cn(
-                  "font-mono font-bold px-1.5 py-0.5 rounded text-[9.5px] border leading-none tracking-tight whitespace-nowrap shrink-0",
+                  "font-mono font-bold px-1.5 py-0.5 rounded text-[10px] border leading-none tracking-tight whitespace-nowrap shrink-0",
                   phaseBadge.badgeClass
                 )}
               >
@@ -269,7 +269,7 @@ export function ChallengeMeters({
 
           {/* 1. Hero Semi-Arc: Mục Tiêu (Profit Target) hoặc Lợi Nhuận Ròng (Funded) */}
           <div className="p-2 rounded-lg bg-muted/20 border border-border/40 flex flex-col items-center">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
               <TargetIcon className="w-3.5 h-3.5 text-primary shrink-0" />
               <span>
                 {isFunded
@@ -348,9 +348,9 @@ export function ChallengeMeters({
               </Gauge>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 text-[10.5px] font-mono px-2 py-1.5 rounded-lg bg-muted/25 border border-border/30 w-full mt-1.5">
+            <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono px-2 py-1.5 rounded-lg bg-muted/25 border border-border/30 w-full mt-1.5">
               <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="text-[9.5px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                   {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
                 </span>
                 <span
@@ -372,7 +372,7 @@ export function ChallengeMeters({
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 min-w-0 text-right border-l border-border/30 pl-2">
-                <span className="text-[9.5px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                   {isFunded ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
                 </span>
                 <span
@@ -428,7 +428,7 @@ export function ChallengeMeters({
                   </GaugeText>
                 </Gauge>
               </div>
-              <span className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
                 {isVi ? "Khiên Ngày" : "Daily Shield"}
               </span>
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
@@ -455,7 +455,7 @@ export function ChallengeMeters({
                 <span className="text-muted-foreground font-medium">
                   {isVi ? "Reset sau" : "Reset in"}
                 </span>
-                <span className="text-amber-400 font-bold tabular-nums text-[9.5px]">
+                <span className="text-amber-400 font-bold tabular-nums text-[10px]">
                   {liveResetMinutes != null ? (
                     <DurationFlow
                       totalMinutes={liveResetMinutes}
@@ -470,7 +470,7 @@ export function ChallengeMeters({
 
               {/* Soft Pause Badge if daily pause model reached breach */}
               {risk.daily.isSoftPause && (risk.daily.status === "breached" || risk.daily.bufferRemaining <= 0) && (
-                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-semibold mt-1 text-center justify-center w-full">
+                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-semibold mt-1 text-center justify-center w-full">
                   <ClockIcon className="w-2.5 h-2.5 shrink-0" />
                   <span className="truncate">{isVi ? "TẠM DỪNG (Mở lại sau reset)" : "PAUSED (Resumes after reset)"}</span>
                 </div>
@@ -498,7 +498,7 @@ export function ChallengeMeters({
                       : `+${fmtMoney(risk.todayPnl)}`}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[9px] text-muted-foreground font-mono">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono">
                   <span title={isVi ? "Đã chốt kể từ giờ reset" : "Realized since reset"}>
                     {isVi ? "Chốt:" : "Clsd:"} <span className={cn("font-medium", risk.daily.closedPnlToday < 0 ? "text-bear" : "text-bull")}>{risk.daily.closedPnlToday < 0 ? `-${fmtMoney(risk.daily.closedPnlToday)}` : `+${fmtMoney(risk.daily.closedPnlToday)}`}</span>
                   </span>
@@ -537,7 +537,7 @@ export function ChallengeMeters({
                   </GaugeText>
                 </Gauge>
               </div>
-              <span className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
                 {isVi ? "Khiên Tổng" : "Max DD Shield"}
               </span>
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">

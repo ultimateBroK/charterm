@@ -104,7 +104,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "flex items-center gap-1.5 sm:gap-2 min-h-11 pointer-fine:min-h-9 h-11 pointer-fine:h-9 px-2 sm:px-2.5 border-b border-border/60 bg-background shrink-0 select-none z-20",
+        "flex items-center gap-1.5 sm:gap-2 h-[calc(2.25rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-2.5 border-b border-border/60 bg-background shrink-0 select-none z-20",
         className
       )}
     >
@@ -129,7 +129,7 @@ export function CommandBar({
               <Breadcrumb.Link
                 render={<NavAnchor to="/" />}
                 title={`${brand.name} · Terminal`}
-                className="inline-flex items-center justify-center gap-2 min-h-11 pointer-fine:min-h-7 min-w-11 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
+                className="inline-flex items-center justify-center gap-2 min-h-9 pointer-fine:min-h-7 min-w-9 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
                 <ProductLogo markClassName="size-[18px]" showName={false} />
                 <span className="font-semibold text-xs tracking-tight hidden sm:inline">
@@ -177,7 +177,7 @@ export function CommandBar({
               variant="bar"
               aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
               className="w-fit min-w-0 max-w-full"
-              barClassName="h-10 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/65 dark:bg-white/[0.045] px-0.5 ring-1 ring-border/50"
+              barClassName="h-8 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/65 dark:bg-white/[0.045] px-0.5 ring-1 ring-border/50"
             >
               <NavigationMenu.List className="m-0 p-0 gap-0.5">
                 {activeSubtabs.map((tab) => {
@@ -190,7 +190,7 @@ export function CommandBar({
                         active={active}
                         render={<NavAnchor to={tab.href} />}
                         className={cn(
-                          "h-9 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-3 text-xs font-medium touch-manipulation",
+                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-3 text-xs font-medium touch-manipulation",
                           "data-active:bg-background dark:data-active:bg-zinc-900/95 data-active:ring-1 data-active:ring-border/80 dark:data-active:ring-white/[0.12] data-active:shadow-xs data-active:text-foreground forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
                           !active && "text-muted-foreground hover:text-foreground"
                         )}
@@ -224,7 +224,7 @@ export function CommandBar({
             variant="outline"
             size="xs"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 h-11 pointer-fine:h-7 min-w-11 font-mono font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
+            className="xl:hidden gap-1 h-9 pointer-fine:h-7 min-w-9 font-mono font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
@@ -263,7 +263,7 @@ export function CommandBar({
           variant="outline"
           size="xs"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex gap-1.5 h-11 min-w-11 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground touch-manipulation"
+          className="hidden sm:inline-flex gap-1.5 h-9 min-w-9 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground touch-manipulation"
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
           <span>⌘K</span>
@@ -271,12 +271,12 @@ export function CommandBar({
 
         {/* 3. AI Copilot Drawer */}
         {!isChatHub && (
-          <ChatDrawer className="size-11 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+          <ChatDrawer className="size-9 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
         )}
 
 
         {/* 5. Theme Toggle */}
-        <ThemeToggle className="size-11 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+        <ThemeToggle className="size-9 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
 
         {/* 6. Settings Sheet */}
         <SettingsSheet
@@ -289,7 +289,7 @@ export function CommandBar({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="size-11 pointer-fine:size-7 text-muted-foreground touch-manipulation"
+              className="size-9 pointer-fine:size-7 text-muted-foreground touch-manipulation"
               title={isVi ? "Cài đặt hệ thống" : "System Settings"}
               aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
             >

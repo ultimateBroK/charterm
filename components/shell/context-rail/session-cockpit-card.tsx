@@ -205,7 +205,7 @@ export function SessionCockpitCard({
       </div>
 
       {/* Synchronized Clock & Market State Row */}
-      <div className="flex items-center justify-between text-[10.5px] font-mono px-0.5">
+      <div className="flex items-center justify-between text-[11px] font-mono px-0.5">
         <span className="text-muted-foreground/90 whitespace-nowrap tracking-tight inline-flex items-baseline gap-1">
           <span>UTC</span>
           <TimeFlow time={clockPair.utc} duration={300} className="font-mono" />
@@ -234,7 +234,7 @@ export function SessionCockpitCard({
                     ? "Thị trường Forex tạm đóng cửa vào cuối tuần."
                     : "Forex market is closed for the weekend.")}
               </span>
-              <div className="mt-1 text-[10.5px] font-mono text-primary font-medium">
+              <div className="mt-1 text-[11px] font-mono text-primary font-medium">
                 {isVi
                   ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
                   : "Reopens: 05:00 Monday (VN · UTC+7)"}
@@ -277,7 +277,7 @@ export function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone Radar */}
-              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[10.5px]">
+              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[11px]">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-muted-foreground font-medium flex items-center gap-1.5 whitespace-nowrap">
                     <ZapIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -325,7 +325,7 @@ export function SessionCockpitCard({
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[9.5px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[10px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
                       <FlameIcon className="size-2.5 text-bull shrink-0" />
                       <span>
                         {isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}

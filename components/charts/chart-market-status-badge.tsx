@@ -14,6 +14,7 @@ import {
 
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { Switch } from "@/components/ui/switch";
@@ -79,15 +80,15 @@ export function ChartMarketStatusBadge({
           variant="outline"
           size="xs"
           className={cn(
-            "gap-1.5 h-11 pointer-fine:h-7 text-[11px] font-mono font-bold touch-manipulation",
+            `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-md text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
             status.status === "open"
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
+              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
               : status.status === "weekend_closed"
-                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:not-disabled:bg-rose-500/25 hover:not-disabled:text-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.25)]"
+                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:not-disabled:bg-rose-500/25 hover:not-disabled:text-rose-400"
                 : status.status === "daily_break"
-                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.25)]"
+                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400"
                   : status.status === "holiday_closed"
-                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:not-disabled:bg-purple-500/25 hover:not-disabled:text-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.25)]"
+                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:not-disabled:bg-purple-500/25 hover:not-disabled:text-purple-400"
                     : "text-muted-foreground",
             className,
           )}
@@ -103,28 +104,28 @@ export function ChartMarketStatusBadge({
         >
           {status.status === "open" ? (
             <>
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="hidden sm:inline">{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="hidden min-[440px]:inline">{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
             </>
           ) : status.status === "weekend_closed" ? (
             <>
               <MoonIcon className="size-3 text-rose-400 shrink-0" />
-              <span className="hidden sm:inline">{isVi ? "Nghỉ Cuối Tuần" : "Weekend Break"}</span>
+              <span className="hidden min-[440px]:inline">{isVi ? "Nghỉ Cuối Tuần" : "Weekend Break"}</span>
             </>
           ) : status.status === "daily_break" ? (
             <>
               <ClockIcon className="size-3 text-amber-400 shrink-0" />
-              <span className="hidden sm:inline">{isVi ? "Bảo Trì Giữa Ngày" : "Daily Break"}</span>
+              <span className="hidden min-[440px]:inline">{isVi ? "Bảo Trì Giữa Ngày" : "Daily Break"}</span>
             </>
           ) : status.status === "holiday_closed" ? (
             <>
               <CalendarIcon className="size-3 text-purple-400 shrink-0" />
-              <span className="hidden sm:inline">{isVi ? "Nghỉ Lễ Sàn" : "Holiday Halt"}</span>
+              <span className="hidden min-[440px]:inline">{isVi ? "Nghỉ Lễ Sàn" : "Holiday Halt"}</span>
             </>
           ) : (
             <>
               <ClockIcon className="size-3 text-muted-foreground shrink-0" />
-              <span className="hidden sm:inline">{isVi ? "Ngoài Phiên" : "Off-hours"}</span>
+              <span className="hidden min-[440px]:inline">{isVi ? "Ngoài Phiên" : "Off-hours"}</span>
             </>
           )}
         </Button>

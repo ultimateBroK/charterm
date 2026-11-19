@@ -8,8 +8,13 @@ describe("TimeFlow & DurationFlow", () => {
     const html = renderToString(<TimeFlow time="09:05:42" />);
 
     expect(html).toContain("<span class=\"sr-only\">09:05:42</span>");
-    expect(html).toContain("translateY(-90%)");
-    expect(html).toContain("translateY(-40%)");
+    expect(html).toContain("items-center");
+    expect(html).not.toContain("items-baseline");
+    expect(html).toContain("leading-none");
+    expect(html).toContain("translateY(calc(-9 * 1lh))");
+    expect(html).toContain("translateY(calc(-4 * 1lh))");
+    expect(html).toContain("lining-nums");
+    expect(html).not.toContain("py-px");
   });
 
   it("renders fallback cleanly when TimeFlow receives placeholder or null", () => {
@@ -26,6 +31,8 @@ describe("TimeFlow & DurationFlow", () => {
     const exactHoursHtml = renderToString(<DurationFlow totalMinutes={120} locale="en" />);
 
     expect(enHtml).toContain("<span>h</span>");
+    expect(enHtml).toContain("items-center");
+    expect(enHtml).not.toContain("items-baseline");
     expect(enHtml).toContain("<span class=\"sr-only\">4h 23m</span>");
     expect(viHtml).toContain("<span class=\"sr-only\">45p</span>");
     expect(exactHoursHtml).toContain("<span class=\"sr-only\">2h</span>");

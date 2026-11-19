@@ -126,7 +126,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
         "md:hidden w-full shrink-0 border-t border-border/60 bg-background pb-[env(safe-area-inset-bottom,0px)] select-none z-20",
         className,
       )}
-      barClassName="h-12 w-full justify-around gap-0.5 rounded-none bg-background px-1 py-0.5 shadow-none ring-0"
+      barClassName="h-10 w-full justify-around gap-0.5 rounded-none bg-background px-1 py-0.5 shadow-none ring-0"
     >
       <NavigationMenu.List className="m-0 p-0 w-full justify-around gap-0.5">
         {SHELL_HUBS.map((hub) => {
@@ -143,7 +143,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
                 render={<NavAnchor to={hub.href} />}
                 icon={<Icon className="size-4 relative z-10" aria-hidden="true" />}
                 className={cn(
-                  "flex-col w-full min-w-11 h-11 gap-0.5 rounded-sm px-1 text-muted-foreground touch-manipulation",
+                  "flex-col w-full min-w-11 h-9 gap-0.5 rounded-sm px-1 text-muted-foreground touch-manipulation",
                   "hover:text-foreground data-active:text-primary data-active:font-bold",
                   "data-active:after:top-0 data-active:after:bottom-auto data-active:after:h-0.5 data-active:after:w-6 data-active:after:rounded-none data-active:after:bg-primary",
                   "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:max-w-full [&_[data-slot=navigation-menu-label]]:truncate",
@@ -164,7 +164,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
           onClick={onOpenSettings}
           title={isVi ? "Cài đặt hệ thống" : "System Settings"}
           aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
-          className="flex-col w-full min-w-11 h-11 gap-0.5 px-0 touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent"
+          className="flex-col w-full min-w-11 h-9 gap-0.5 px-0 touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent"
         >
           <div className="relative">
             <Settings2Icon className="w-4 h-4" aria-hidden="true" />

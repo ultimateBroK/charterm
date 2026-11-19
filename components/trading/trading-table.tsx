@@ -124,7 +124,7 @@ export function TradingTable<T>({
         "relative flex flex-col w-full min-h-0 overflow-hidden",
         isTerminal
           ? "border border-border/30 bg-background"
-          : "rounded-md border border-border/60 bg-card/60 backdrop-blur-md",
+          : "rounded-md border border-border/60 bg-card",
         containerClassName,
       )}
     >
@@ -173,7 +173,7 @@ export function TradingTable<T>({
                   }
                   className={cn(
                     "select-none font-sans font-medium text-muted-foreground",
-                    isTerminal ? "h-6 text-[10.5px]" : "h-7.5 text-[11px]",
+                    isTerminal ? "h-6 text-[11px]" : "h-7.5 text-[11px]",
                     col.sortable ? "p-0" : isTerminal ? "px-2 py-0" : "px-2.5 py-1",
                     col.headerClassName,
                   )}

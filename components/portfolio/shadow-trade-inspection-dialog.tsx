@@ -354,15 +354,15 @@ export function ShadowTradeInspectionDialog({
               <VolumeDisplay volume={trade.volume} unit="Lot" size="xs" className="text-muted-foreground font-semibold" />
               <RuleViolatedBadge rule={effectiveRule} isVi={isVi} />
               {counterfactual && chartMeta?.barSource !== "synthetic" ? (
-                <span className="px-1.5 py-0.5 rounded text-[10.5px] uppercase font-bold bg-bull/15 text-bull border border-bull/30 whitespace-nowrap">
+                <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-bull/15 text-bull border border-bull/30 whitespace-nowrap">
                   {isVi ? "ĐÃ KIỂM CHỨNG NẾN" : "REPLAY VERIFIED"}
                 </span>
               ) : chartMeta?.barSource === "synthetic" ? (
-                <span className="px-1.5 py-0.5 rounded text-[10.5px] uppercase font-bold bg-muted/50 text-muted-foreground border border-border/60 whitespace-nowrap">
+                <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-muted/50 text-muted-foreground border border-border/60 whitespace-nowrap">
                   {isVi ? "MÔ PHỎNG NẾN" : "SYNTHETIC"}
                 </span>
               ) : (
-                <span className="px-1.5 py-0.5 rounded text-[10.5px] uppercase font-bold bg-info/15 text-info border border-info/30 whitespace-nowrap">
+                <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-info/15 text-info border border-info/30 whitespace-nowrap">
                   {isVi ? "ƯỚC TÍNH KỶ LUẬT" : "HEURISTIC"}
                 </span>
               )}
@@ -532,7 +532,7 @@ export function ShadowTradeInspectionDialog({
                 {/* Actual Exit Marker pin (single horizontal line ABOVE track) */}
                 <div
                   className={cn(
-                    "absolute top-0 flex items-center gap-1 text-[10.5px] font-mono pointer-events-none whitespace-nowrap leading-none",
+                    "absolute top-0 flex items-center gap-1 text-[11px] font-mono pointer-events-none whitespace-nowrap leading-none",
                     progressPercent <= 18
                       ? "left-0"
                       : progressPercent >= 82
@@ -563,12 +563,12 @@ export function ShadowTradeInspectionDialog({
                 />
 
                 {/* Markers (BELOW track) */}
-                <div className="absolute bottom-0 left-0 flex items-center gap-1 text-[10.5px] font-mono text-info leading-none">
+                <div className="absolute bottom-0 left-0 flex items-center gap-1 text-[11px] font-mono text-info leading-none">
                   <span className="font-bold">Entry:</span>
                   <span className="text-muted-foreground">{trade.openPrice.toFixed(decimals)}</span>
                 </div>
 
-                <div className="absolute bottom-0 right-0 flex items-center gap-1 text-[10.5px] font-mono text-bull leading-none">
+                <div className="absolute bottom-0 right-0 flex items-center gap-1 text-[11px] font-mono text-bull leading-none">
                   <span className="font-bold">
                     {isProtective ? "Shadow SL:" : isRevenge ? "Shadow:" : "Target TP:"}
                   </span>
@@ -696,7 +696,7 @@ export function ShadowTradeInspectionDialog({
                       <span className="text-info tabular-nums font-semibold text-[11px] truncate">
                         {deltaPips >= 0 ? `+${deltaPips.toFixed(1)}p` : `${deltaPips.toFixed(1)}p`}
                       </span>
-                      <span className="text-[10.5px] uppercase font-sans text-muted-foreground whitespace-nowrap">
+                      <span className="text-[11px] uppercase font-sans text-muted-foreground whitespace-nowrap">
                         {row3StatusLabel}
                       </span>
                     </div>
@@ -781,7 +781,7 @@ export function ShadowTradeInspectionDialog({
                       key={item.id}
                       className="px-2.5 py-2 rounded-lg border border-border/50 bg-muted/30 space-y-0.5"
                     >
-                      <div className={cn("font-semibold text-[11.5px] flex items-center gap-1.5", item.titleCls)}>
+                      <div className={cn("font-semibold text-[12px] flex items-center gap-1.5", item.titleCls)}>
                         <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", item.dotCls)} />
                         <span>{item.title}</span>
                       </div>
