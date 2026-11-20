@@ -42,7 +42,10 @@ export class FalseBreakoutStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         Math.max(eq, entry + riskDist * 2.0).toFixed(decimals),
       );
-      const tp2 = Number(recentHigh.toFixed(decimals));
+      const tp1Dist = Math.abs(tp1 - entry);
+      const tp2 = Number(
+        Math.max(recentHigh, tp1 + Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "false_breakout",
@@ -84,7 +87,10 @@ export class FalseBreakoutStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         Math.min(eq, entry - riskDist * 2.0).toFixed(decimals),
       );
-      const tp2 = Number(recentLow.toFixed(decimals));
+      const tp1Dist = Math.abs(entry - tp1);
+      const tp2 = Number(
+        Math.min(recentLow, tp1 - Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "false_breakout",

@@ -27,7 +27,7 @@ import {
   type PriceActionScorecardResult,
   type ZoneFreshness,
 } from "@/lib/forex/price-action-scorecard";
-import { calculateLossPerLot, FOREX_PAIRS } from "@/lib/forex/instruments";
+import { FOREX_PAIRS, getPipSize } from "@/lib/forex/instruments";
 import { getPipMetrics } from "@/lib/common/formatting";
 import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 import { ICT_KILLZONES, isInSessionWindow } from "@/lib/forex/sessions";
@@ -39,6 +39,44 @@ import {
   type CandidateSetup,
   type PriceActionSetupContext,
 } from "./setups";
+export const FIXED_A_PLUS_SL_PIPS = 100;  // XAUUSD = 10.00 (10 giá); FX = 100 pip; JPY = 1.00; BTC = 100 USD
+export const FIXED_A_PLUS_TP1_PIPS = 200; // 2.0R: XAUUSD = 20.00 (20 giá, chốt 50% + dời BE)
+export const FIXED_A_PLUS_TP2_PIPS = 300; // 3.0R: XAUUSD = 30.00 (30 giá, chốt 50% còn lại)
+export const FIXED_LOT_PER_10K = 0.05;    // 10k -> 0.05, 25k -> 0.125, 50k -> 0.25, 100k -> 0.50
+
+export function computeFixedAPlusLevels(
+  symbol: string,
+  direction: "buy" | "sell",
+  entryPrice: number,
+  decimals: number,
+): {
+  stopLoss: number;
+  takeProfit1: number;
+  takeProfit2: number;
+  slDist: number;
+  tp1Dist: number;
+  tp2Dist: number;
+} {
+  const pipSize = getPipSize(symbol);
+  const slDist = FIXED_A_PLUS_SL_PIPS * pipSize;
+  const tp1Dist = FIXED_A_PLUS_TP1_PIPS * pipSize;
+  const tp2Dist = FIXED_A_PLUS_TP2_PIPS * pipSize;
+  const isBuy = direction === "buy";
+  return {
+    stopLoss: Number((isBuy ? entryPrice - slDist : entryPrice + slDist).toFixed(decimals)),
+    takeProfit1: Number((isBuy ? entryPrice + tp1Dist : entryPrice - tp1Dist).toFixed(decimals)),
+    takeProfit2: Number((isBuy ? entryPrice + tp2Dist : entryPrice - tp2Dist).toFixed(decimals)),
+    slDist,
+    tp1Dist,
+    tp2Dist,
+  };
+}
+
+export function computeFixedLotForBalance(accountBalance: number): number {
+  const safeBalance = Number.isFinite(accountBalance) && accountBalance > 0 ? accountBalance : 10_000;
+  return Number(Math.max(0.01, Math.round((safeBalance / 10_000) * FIXED_LOT_PER_10K * 1000) / 1000).toFixed(3));
+}
+
 export type ExecutionStatus =
   | "in_zone"
   | "pending"
@@ -132,38 +170,38 @@ export const SETUP_METADATA: Record<
   { vi: string; en: string; section: string }
 > = {
   trend_pullback: {
-    vi: "Setup 6.1: Trend Pullback (Hồi quy thuận xu hướng HTF vào Discount/Premium)",
-    en: "Setup 6.1: Trend Pullback (Retracement into Discount/Premium POI)",
+    vi: "Hồi quy thuận xu hướng",
+    en: "Trend Pullback",
     section: "6.1",
   },
   breakout_retest: {
-    vi: "Setup 6.2: Breakout + Retest (Phá vỡ biên range có xung lực + Retest)",
-    en: "Setup 6.2: Breakout + Retest (Impulse Breakout + Boundary Retest)",
+    vi: "Phá vỡ & Retest",
+    en: "Breakout Retest",
     section: "6.2",
   },
   liquidity_sweep_reversal: {
-    vi: "Setup 6.3: Liquidity Sweep Reversal (Quét thanh khoản đỉnh/đáy + MSS)",
-    en: "Setup 6.3: Liquidity Sweep Reversal (Liquidity Raid + Reversal MSS)",
+    vi: "Quét thanh khoản đảo chiều",
+    en: "Liquidity Sweep Reversal",
     section: "6.3",
   },
   range_fade: {
-    vi: "Setup 6.4: Range Fade (Đánh đảo chiều tại biên range về Equilibrium)",
-    en: "Setup 6.4: Range Fade (Fade Range Boundary back to Equilibrium)",
+    vi: "Đánh biên đi ngang",
+    en: "Range Fade",
     section: "6.4",
   },
   false_breakout: {
-    vi: "Setup 6.5: False Breakout (Bẫy phá vỡ giả / Trap đảo chiều xung lực)",
-    en: "Setup 6.5: False Breakout (Failed Breakout Trap + Reversal Impulse)",
+    vi: "Bẫy phá vỡ giả",
+    en: "False Breakout Trap",
     section: "6.5",
   },
   smc_a_sequence: {
-    vi: "Setup 6.6: Chuỗi SMC A (Sweep -> MSS -> FVG/OB Consequent Encroachment)",
-    en: "Setup 6.6: SMC A Sequence (Sweep -> MSS -> FVG/OB Retracement)",
+    vi: "Chuỗi SMC (Sweep → MSS → FVG)",
+    en: "SMC Sweep–MSS–FVG",
     section: "6.6",
   },
   none: {
-    vi: "Chưa có setup đạt chuẩn (Kiên nhẫn chờ theo SOP 10.2)",
-    en: "No qualified setup (Wait for A+ setup per SOP 10.2)",
+    vi: "Chưa có setup đạt chuẩn",
+    en: "No Qualified Setup",
     section: "None",
   },
 };
@@ -521,19 +559,34 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     return emptySignal("Không chọn được setup phù hợp", "Unable to select a valid setup", htfBias);
   }
 
-  // 7. Calculate position size (Section 8.5)
-  const slDist = Math.abs(bestCandidate.entryPrice - bestCandidate.stopLoss);
-  const tpDist = Math.abs(bestCandidate.takeProfit1 - bestCandidate.entryPrice);
+  // 7. Apply fixed A+ Risk/Target Profile (SL 10 giá / 100 pip, TP1 20 giá / 200 pip = 2R, TP2 30 giá / 300 pip = 3R)
+  //    and fixed balance-scaled volume (0.05 lot per $10k account).
+  const fixedLevels = computeFixedAPlusLevels(
+    symbol,
+    bestCandidate.direction,
+    bestCandidate.entryPrice,
+    decimals,
+  );
+  const direction = bestCandidate.direction;
+  const entryPrice = bestCandidate.entryPrice;
+  const stopLoss = fixedLevels.stopLoss;
+  const tp1 = fixedLevels.takeProfit1;
+  const tp2 = fixedLevels.takeProfit2;
+  const entryMin =
+    direction === "buy"
+      ? Number(Math.max(stopLoss, Math.min(bestCandidate.entryMin, entryPrice)).toFixed(decimals))
+      : Number(Math.min(bestCandidate.entryMin, entryPrice).toFixed(decimals));
+  const entryMax =
+    direction === "sell"
+      ? Number(Math.min(stopLoss, Math.max(bestCandidate.entryMax, entryPrice)).toFixed(decimals))
+      : Number(Math.max(bestCandidate.entryMax, entryPrice).toFixed(decimals));
+
+  const slDist = Math.abs(entryPrice - stopLoss);
+  const tpDist = Math.abs(tp1 - entryPrice);
   const actualRr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
 
-  const { lossPerLot } = calculateLossPerLot(symbol, bestCandidate.entryPrice, bestCandidate.stopLoss);
   const riskUsd = (accountBalance * riskPercent) / 100;
-  let lotSize = 0;
-  if (lossPerLot > 0) {
-    lotSize = riskUsd / lossPerLot;
-    // Format to 3 decimal places per Section 8.5 table (e.g. 0.078, 0.156)
-    lotSize = Number(Math.max(0.01, Math.round(lotSize * 1000) / 1000).toFixed(3));
-  }
+  const lotSize = computeFixedLotForBalance(accountBalance);
 
   // 8. Gatekeeper & real-time execution status evaluation (Section 7.1, 8.2, 9.2)
   const isAQualified =
@@ -542,12 +595,6 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     actualRr >= 1.95 &&
     !hasHighImpactNewsSoon;
 
-  const direction = bestCandidate.direction;
-  const entryPrice = bestCandidate.entryPrice;
-  const entryMin = bestCandidate.entryMin;
-  const entryMax = bestCandidate.entryMax;
-  const stopLoss = bestCandidate.stopLoss;
-  const tp1 = bestCandidate.takeProfit1;
   let executionStatus: ExecutionStatus = "none";
   let statusReasonVi = "";
   let statusReasonEn = "";
@@ -707,12 +754,12 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     executionModel,
     executionStatus,
     confirmedBarTime,
-    entryPrice: bestCandidate.entryPrice,
-    entryMin: bestCandidate.entryMin,
-    entryMax: bestCandidate.entryMax,
-    stopLoss: bestCandidate.stopLoss,
-    takeProfit1: bestCandidate.takeProfit1,
-    takeProfit2: bestCandidate.takeProfit2,
+    entryPrice,
+    entryMin,
+    entryMax,
+    stopLoss,
+    takeProfit1: tp1,
+    takeProfit2: tp2,
     rrRatio: actualRr,
     invalidation: executionStatus === "invalidated" && statusReasonEn ? statusReasonEn : bestCandidate.invalidationEn,
     invalidationVi: executionStatus === "invalidated" && statusReasonVi ? statusReasonVi : bestCandidate.invalidationVi,
@@ -723,9 +770,9 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     scorecard: {
       ...bestScorecard,
       setupName: setupMeta.en,
-      entryPrice: bestCandidate.entryPrice,
-      stopLoss: bestCandidate.stopLoss,
-      takeProfit: bestCandidate.takeProfit1,
+      entryPrice,
+      stopLoss,
+      takeProfit: tp1,
       riskRewardRatio: actualRr,
       htfTimeframe,
       htfBias,

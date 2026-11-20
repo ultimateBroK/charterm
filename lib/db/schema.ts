@@ -36,22 +36,31 @@ export const tradingSignals = sqliteTable(
     stance: text("stance").notNull(), // "buy" | "sell"
     setup: text("setup").notNull(), // "smc_a_sequence" | "trend_pullback" | "breakout_retest" | "liquidity_sweep_reversal" | "range_fade" | "false_breakout"
     setupNameVi: text("setup_name_vi").notNull(),
+    setupNameEn: text("setup_name_en").notNull().default(""),
     executionModel: text("execution_model").notNull(), // "confirmation" | "retest" | "limit_ce"
     confirmedBarTime: integer("confirmed_bar_time").notNull(), // Timestamp ms of confirmed bar (No-Repaint anchor)
     entryPrice: real("entry_price").notNull(),
     entryMin: real("entry_min").notNull(),
     entryMax: real("entry_max").notNull(),
     stopLoss: real("stop_loss").notNull(),
+    activeStopLoss: real("active_stop_loss"), // Moves to entryPrice (BE) after TP1_HIT
     takeProfit1: real("take_profit_1").notNull(),
     takeProfit2: real("take_profit_2").notNull(),
     rrRatio: real("rr_ratio").notNull(),
     lotSize: real("lot_size").notNull(),
     riskUsd: real("risk_usd").notNull(),
     riskPercent: real("risk_percent").notNull(),
+    accountBalance: real("account_balance").notNull().default(10000),
     scoreTotal: integer("score_total").notNull(),
     scoreGrade: text("score_grade").notNull(), // "A" | "B" | "C"
     scorecardJson: text("scorecard_json").notNull(), // JSON detail for 9 criteria
-    status: text("status").notNull().default("PENDING"), // "PENDING" | "ACTIVE" | "TP1_HIT" | "TP2_HIT" | "SL_HIT" | "EXPIRED" | "CANCELLED"
+    status: text("status").notNull().default("PENDING"), // "PENDING" | "ACTIVE" | "TP1_HIT" | "TP2_HIT" | "BE_HIT" | "SL_HIT" | "INVALIDATED" | "CHASED" | "EXPIRED" | "CANCELLED"
+    entryFilledAt: integer("entry_filled_at"),
+    entryFilledPrice: real("entry_filled_price"),
+    tp1HitAt: integer("tp1_hit_at"),
+    invalidationReason: text("invalidation_reason"),
+    barsElapsed: integer("bars_elapsed").notNull().default(0),
+    maxPendingBars: integer("max_pending_bars").notNull().default(10),
     currentPrice: real("current_price"),
     hitPrice: real("hit_price"),
     hitTime: text("hit_time"),

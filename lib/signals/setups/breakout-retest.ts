@@ -38,7 +38,10 @@ export class BreakoutRetestStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         (entry + Math.max(rangeHeight, riskDist * 2.1)).toFixed(decimals),
       );
-      const tp2 = Number((tp1 + riskDist).toFixed(decimals));
+      const tp1Dist = Math.abs(tp1 - entry);
+      const tp2 = Number(
+        (tp1 + Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "breakout_retest",
@@ -79,7 +82,10 @@ export class BreakoutRetestStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         (entry - Math.max(rangeHeight, riskDist * 2.1)).toFixed(decimals),
       );
-      const tp2 = Number((tp1 - riskDist).toFixed(decimals));
+      const tp1Dist = Math.abs(entry - tp1);
+      const tp2 = Number(
+        (tp1 - Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "breakout_retest",

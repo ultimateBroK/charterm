@@ -63,14 +63,19 @@ export class LiquiditySweepStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         Math.max(bslTarget, entry + riskDist * 2.2).toFixed(decimals),
       );
-      const tp2 = Number((tp1 + riskDist * 1.5).toFixed(decimals));
+      const tp1Dist = Math.abs(tp1 - entry);
+      const tp2 = Number(
+        (tp1 + Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "liquidity_sweep_reversal",
         direction: "buy",
         entryPrice: Number(entry.toFixed(decimals)),
         entryMin: Number(Math.min(entry, sweepLow + atrBuffer).toFixed(decimals)),
-        entryMax: Number(Math.max(entry, signalCandle.high).toFixed(decimals)),
+        entryMax: Number(
+          (executionModel === "confirmation" ? Math.max(entry, signalCandle.high) : Math.max(entry, Math.min(signalCandle.open, signalCandle.close))).toFixed(decimals),
+        ),
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
@@ -116,13 +121,18 @@ export class LiquiditySweepStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         Math.min(sslTarget, entry - riskDist * 2.2).toFixed(decimals),
       );
-      const tp2 = Number((tp1 - riskDist * 1.5).toFixed(decimals));
+      const tp1Dist = Math.abs(entry - tp1);
+      const tp2 = Number(
+        (tp1 - Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "liquidity_sweep_reversal",
         direction: "sell",
         entryPrice: Number(entry.toFixed(decimals)),
-        entryMin: Number(Math.min(entry, signalCandle.low).toFixed(decimals)),
+        entryMin: Number(
+          (executionModel === "confirmation" ? Math.min(entry, signalCandle.low) : Math.min(entry, Math.max(signalCandle.open, signalCandle.close))).toFixed(decimals),
+        ),
         entryMax: Number(Math.max(entry, sweepHigh - atrBuffer).toFixed(decimals)),
         stopLoss: sl,
         takeProfit1: tp1,

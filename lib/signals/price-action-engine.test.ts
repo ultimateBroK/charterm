@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generatePriceActionSignal } from "./price-action-engine";
+import {
+  computeFixedAPlusLevels,
+  computeFixedLotForBalance,
+  generatePriceActionSignal,
+} from "./price-action-engine";
 import type { OhlcBar } from "@/lib/forex/analyze";
 
 /**
@@ -530,4 +534,36 @@ test("Price Action Engine: Real-Time executionStatus transitions (in_zone, pendi
   assert.equal(expiredSig.executionStatus, "expired");
   assert.equal(expiredSig.stance, "wait");
   assert.equal(expiredSig.executable, false);
+});
+
+test("Price Action Engine: Fixed A+ Profile (SL 10 giá / 100 pip, TP1 20 giá / 200 pip, TP2 30 giá / 300 pip, 0.05 lot per 10k)", () => {
+  // 1. XAUUSD BUY: SL = 10 giá, TP1 = 20 giá (2R), TP2 = 30 giá (3R)
+  const xauBuy = computeFixedAPlusLevels("XAUUSD", "buy", 3700, 2);
+  assert.equal(xauBuy.stopLoss, 3690);
+  assert.equal(xauBuy.takeProfit1, 3720);
+  assert.equal(xauBuy.takeProfit2, 3730);
+
+  // 2. XAUUSD SELL
+  const xauSell = computeFixedAPlusLevels("XAUUSD", "sell", 3700, 2);
+  assert.equal(xauSell.stopLoss, 3710);
+  assert.equal(xauSell.takeProfit1, 3680);
+  assert.equal(xauSell.takeProfit2, 3670);
+
+  // 3. EURUSD (100 / 200 / 300 pips)
+  const eurBuy = computeFixedAPlusLevels("EURUSD", "buy", 1.1, 5);
+  assert.equal(eurBuy.stopLoss, 1.09);
+  assert.equal(eurBuy.takeProfit1, 1.12);
+  assert.equal(eurBuy.takeProfit2, 1.13);
+
+  // 4. USDJPY (100 / 200 / 300 pips)
+  const jpySell = computeFixedAPlusLevels("USDJPY", "sell", 150.0, 3);
+  assert.equal(jpySell.stopLoss, 151.0);
+  assert.equal(jpySell.takeProfit1, 148.0);
+  assert.equal(jpySell.takeProfit2, 147.0);
+
+  // 5. Fixed volume per $10k balance
+  assert.equal(computeFixedLotForBalance(10_000), 0.05);
+  assert.equal(computeFixedLotForBalance(25_000), 0.125);
+  assert.equal(computeFixedLotForBalance(50_000), 0.25);
+  assert.equal(computeFixedLotForBalance(100_000), 0.5);
 });

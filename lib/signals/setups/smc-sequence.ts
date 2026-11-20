@@ -57,16 +57,17 @@ export class SmcSequenceStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         Math.max(bslTarget, entry + riskDist * 2.1).toFixed(decimals),
       );
-      const tp2 = Number((tp1 + riskDist * 1.5).toFixed(decimals));
+      const tp1Dist = Math.abs(tp1 - entry);
+      const tp2 = Number(
+        (tp1 + Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "smc_a_sequence",
         direction: "buy",
         entryPrice: Number(entry.toFixed(decimals)),
         entryMin: Number(Math.min(entry, poiBottom).toFixed(decimals)),
-        entryMax: Number(
-          Math.max(entry, poiTop, signalCandle.high).toFixed(decimals),
-        ),
+        entryMax: Number(Math.max(entry, poiTop).toFixed(decimals)),
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
@@ -113,15 +114,16 @@ export class SmcSequenceStrategy implements PriceActionSetupStrategy {
       const tp1 = Number(
         Math.min(sslTarget, entry - riskDist * 2.1).toFixed(decimals),
       );
-      const tp2 = Number((tp1 - riskDist * 1.5).toFixed(decimals));
+      const tp1Dist = Math.abs(entry - tp1);
+      const tp2 = Number(
+        (tp1 - Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+      );
 
       candidates.push({
         setup: "smc_a_sequence",
         direction: "sell",
         entryPrice: Number(entry.toFixed(decimals)),
-        entryMin: Number(
-          Math.min(entry, poiBottom, signalCandle.low).toFixed(decimals),
-        ),
+        entryMin: Number(Math.min(entry, poiBottom).toFixed(decimals)),
         entryMax: Number(Math.max(entry, poiTop).toFixed(decimals)),
         stopLoss: sl,
         takeProfit1: tp1,

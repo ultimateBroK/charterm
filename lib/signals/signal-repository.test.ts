@@ -1,0 +1,197 @@
+import { describe, expect, it } from "bun:test";
+import { DatabaseSync } from "node:sqlite";
+import { runMigrations } from "@/lib/db/migrate";
+import type { OhlcBar } from "@/lib/forex/analyze";
+import type { PriceActionSignal } from "./price-action-engine";
+import {
+  cancelPendingSignalInDb,
+  evaluateLiveSignalInDb,
+  listTrackedSignals,
+  syncPlaybookSignalLifecycle,
+} from "./signal-repository";
+
+const T0 = Date.UTC(2026, 10, 10, 14, 0, 0);
+const M15 = 15 * 60 * 1000;
+
+function createMemoryDb(): DatabaseSync {
+  const db = new DatabaseSync(":memory:");
+  runMigrations(db);
+  return db;
+}
+
+function makeGradeASignal(confirmedBarTime: number, overrides: Partial<PriceActionSignal> = {}): PriceActionSignal {
+  return {
+    symbol: "XAUUSD",
+    timeframe: "m15",
+    htfTimeframe: "h4",
+    stance: "buy",
+    setup: "smc_a_sequence",
+    setupNameVi: "Chuỗi A SMC",
+    setupNameEn: "SMC Sequence A",
+    executionModel: "limit_ce",
+    executionStatus: "pending",
+    confirmedBarTime,
+    entryPrice: 2000,
+    entryMin: 1999,
+    entryMax: 2001,
+    stopLoss: 1990,
+    takeProfit1: 2020,
+    takeProfit2: 2040,
+    rrRatio: 2.0,
+    invalidation: "Close below 1990",
+    invalidationVi: "Đóng nến dưới 1990",
+    lotSize: 0.05,
+    riskUsd: 50,
+    riskPercent: 0.5,
+    accountBalance: 10_000,
+    scorecard: {
+      totalScore: 8,
+      maxPossibleScore: 9,
+      grade: "A",
+      executable: true,
+      items: [],
+    } as unknown as PriceActionSignal["scorecard"],
+    executable: true,
+    notesVi: ["Setup Hạng A"],
+    notesEn: ["Grade A setup"],
+    timestamp: confirmedBarTime,
+    ...overrides,
+  };
+}
+
+describe("SQLite trading_signals repository", () => {
+  it("records Grade A signal once, enforces 1-open-trade-per-pair, and surfaces SL_HIT with awaitingNewSetup", () => {
+    const db = createMemoryDb();
+
+    // 1. First Grade A signal arrives on bar T0 -> stored as PENDING
+    const bars0: OhlcBar[] = [{ timestamp: T0, open: 2002, high: 2006, low: 2001, close: 2004 }];
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0),
+      ltfBars: bars0,
+      nowMs: T0,
+      db,
+    });
+    expect(sync1.created).toBe(true);
+    expect(sync1.displaySignal?.status).toBe("PENDING");
+    expect(sync1.displaySignal?.awaitingNewSetup).toBe(false);
+
+    // 2. Another Grade A signal at T0 + M15 while first is still PENDING -> MUST NOT create second open trade
+    const bars1: OhlcBar[] = [
+      ...bars0,
+      { timestamp: T0 + M15, open: 2004, high: 2006, low: 2003, close: 2005 },
+    ];
+    const sync2 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0 + M15, { entryPrice: 2003 }),
+      ltfBars: bars1,
+      nowMs: T0 + M15,
+      db,
+    });
+    expect(sync2.created).toBe(false);
+    expect(sync2.displaySignal?.entryPrice).toBe(2000);
+    expect(listTrackedSignals({ db }).signals).toHaveLength(1);
+
+    // 3. Price pulls into entry (ACTIVE) then hits SL (SL_HIT)
+    const barsSl: OhlcBar[] = [
+      ...bars1,
+      { timestamp: T0 + 2 * M15, open: 2005, high: 2005, low: 1999.5, close: 2001 },
+      { timestamp: T0 + 3 * M15, open: 2001, high: 2002, low: 1989, close: 1991 },
+    ];
+    const syncSl = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0 + 3 * M15, { executable: false, stance: "wait" }),
+      ltfBars: barsSl,
+      nowMs: T0 + 3 * M15,
+      db,
+    });
+    expect(syncSl.displaySignal?.status).toBe("SL_HIT");
+    expect(syncSl.displaySignal?.isValid).toBe(false);
+    expect(syncSl.displaySignal?.awaitingNewSetup).toBe(true);
+    expect(syncSl.openSignal).toBeNull();
+  });
+
+  it("allows manual cancel ONLY for PENDING signals and blocks cancelling ACTIVE/closed trades", () => {
+    const db = createMemoryDb();
+    const bars0: OhlcBar[] = [{ timestamp: T0, open: 2002, high: 2006, low: 2001, close: 2004 }];
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0),
+      ltfBars: bars0,
+      nowMs: T0,
+      db,
+    });
+    const pendingId = sync1.displaySignal!.id;
+
+    // Cancel pending -> succeeds
+    const cancelRes = cancelPendingSignalInDb(pendingId, db, T0 + 60_000);
+    expect(cancelRes.ok).toBe(true);
+    if (cancelRes.ok) {
+      expect(cancelRes.signal.status).toBe("CANCELLED");
+    }
+
+    // Create a confirmation trade (ACTIVE immediately) -> cancel MUST be rejected
+    const sync2 = syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0 + M15, {
+        symbol: "EURUSD",
+        executionModel: "confirmation",
+        entryPrice: 1.1,
+        entryMin: 1.0995,
+        entryMax: 1.1005,
+        stopLoss: 1.095,
+        takeProfit1: 1.11,
+        takeProfit2: 1.12,
+      }),
+      ltfBars: [{ timestamp: T0 + M15, open: 1.099, high: 1.101, low: 1.098, close: 1.1 }],
+      nowMs: T0 + M15,
+      db,
+    });
+    expect(sync2.displaySignal?.status).toBe("ACTIVE");
+    const rejectCancel = cancelPendingSignalInDb(sync2.displaySignal!.id, db, T0 + 2 * M15);
+    expect(rejectCancel.ok).toBe(false);
+  });
+
+  it("persists live SSE bar transitions via evaluateLiveSignalInDb and filters stats cleanly", () => {
+    const db = createMemoryDb();
+    const bars0: OhlcBar[] = [{ timestamp: T0, open: 2002, high: 2006, low: 2001, close: 2004 }];
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0),
+      ltfBars: bars0,
+      nowMs: T0,
+      db,
+    });
+    const id = sync1.displaySignal!.id;
+
+    // Live tick fills entry
+    const filled = evaluateLiveSignalInDb({
+      id,
+      liveBar: { timestamp: T0 + M15, open: 2003, high: 2004, low: 1999.5, close: 2003 },
+      nowMs: T0 + M15,
+      db,
+    });
+    expect(filled?.status).toBe("ACTIVE");
+
+    // Live tick hits TP1
+    const tp1 = evaluateLiveSignalInDb({
+      id,
+      liveBar: { timestamp: T0 + 2 * M15, open: 2003, high: 2021, low: 2002, close: 2020 },
+      nowMs: T0 + 2 * M15,
+      db,
+    });
+    expect(tp1?.status).toBe("TP1_HIT");
+    expect(tp1?.activeStopLoss).toBe(2000);
+
+    const listed = listTrackedSignals({ symbol: "XAUUSD", statusGroup: "open", db });
+    expect(listed.signals).toHaveLength(1);
+    expect(listed.stats.runningTp2Count).toBe(1);
+    expect(listed.stats.tp1HitRatePct).toBe(100);
+  });
+});
