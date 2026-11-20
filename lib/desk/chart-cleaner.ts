@@ -237,39 +237,65 @@ type SmcTaggedBlock = {
 };
 
 function blocksOverlapVertically(a: SmcTaggedBlock, b: SmcTaggedBlock): boolean {
-  const overlap = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom);
-  if (overlap <= 0) return false;
   const minSpan = Math.min(Math.max(1e-9, a.top - a.bottom), Math.max(1e-9, b.top - b.bottom));
-  return overlap / minSpan >= 0.4;
+  const overlap = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom);
+  if (overlap > 0 && overlap / minSpan >= 0.35) return true;
+  const gap = Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top);
+  return gap >= 0 && gap <= minSpan * 0.15;
 }
 
 /**
- * Deduplicates same-side OB/BB zones whose price bands overlap heavily,
- * keeping the most recent block (breaking ties in favor of active OBs).
+ * Deduplicates same-side OB/BB zones whose price bands overlap or sit nearly flush,
+ * prioritizing active unmitigated zones and blocks closest to currentPrice / most recent,
+ * and caps visual density per side (<= 3 OBs, <= 2 BBs).
  */
 function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
   obs: T[],
   bbs: T[],
+  proxScale?: ProximityScale | null,
+  maxObs = 3,
+  maxBbs = 2,
 ): { obs: T[]; bbs: T[] } {
+  const distanceToPrice = (block: T) => {
+    if (!proxScale) return 0;
+    const lo = Math.min(block.bottom, block.top);
+    const hi = Math.max(block.bottom, block.top);
+    if (proxScale.currentPrice >= lo && proxScale.currentPrice <= hi) return 0;
+    return Math.min(Math.abs(proxScale.currentPrice - hi), Math.abs(proxScale.currentPrice - lo));
+  };
+
   const entries = [
     ...obs.map((block, index) => ({ block, isBreaker: false, index })),
     ...bbs.map((block, index) => ({ block, isBreaker: true, index })),
   ].sort((a, b) => {
-    if (b.block.startTime !== a.block.startTime) {
-      return b.block.startTime - a.block.startTime;
+    if (a.block.mitigated !== b.block.mitigated) {
+      return a.block.mitigated ? 1 : -1;
     }
     if (a.isBreaker !== b.isBreaker) {
       return a.isBreaker ? 1 : -1;
+    }
+    if (proxScale) {
+      const distDiff = distanceToPrice(a.block) - distanceToPrice(b.block);
+      if (Math.abs(distDiff) > proxScale.highlightDist * 0.25) return distDiff;
+    }
+    if (b.block.startTime !== a.block.startTime) {
+      return b.block.startTime - a.block.startTime;
     }
     return b.block.endTime - a.block.endTime;
   });
 
   const kept: typeof entries = [];
+  let obCount = 0;
+  let bbCount = 0;
   for (const candidate of entries) {
+    if (!candidate.isBreaker && obCount >= maxObs) continue;
+    if (candidate.isBreaker && bbCount >= maxBbs) continue;
     if (kept.some((existing) => blocksOverlapVertically(existing.block, candidate.block))) {
       continue;
     }
     kept.push(candidate);
+    if (candidate.isBreaker) bbCount += 1;
+    else obCount += 1;
   }
 
   return {
@@ -495,8 +521,18 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
   // 2. SMC Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB)
   if (indicators.ob && suite?.smc) {
-    const bullDedup = deduplicateSameSideSmc(suite.smc.bullObs, suite.smc.bullBbs);
-    const bearDedup = deduplicateSameSideSmc(suite.smc.bearObs, suite.smc.bearBbs);
+    const prevCandle = candles && candles.length >= 2 ? candles[candles.length - 2] : undefined;
+    const barStepSec =
+      lastCandle && prevCandle ? Math.max(60, lastCandle.time - prevCandle.time) : 0;
+    const resolveSmcEndTime = (block: SmcTaggedBlock) => {
+      if (barStepSec > 0 && block.endTime >= currentChartTime - barStepSec) {
+        return currentChartTime + barStepSec * 4;
+      }
+      return block.endTime;
+    };
+
+    const bullDedup = deduplicateSameSideSmc(suite.smc.bullObs, suite.smc.bullBbs, proxScale);
+    const bearDedup = deduplicateSameSideSmc(suite.smc.bearObs, suite.smc.bearBbs, proxScale);
     const bullObs = bullDedup.obs;
     const bullBbs = bullDedup.bbs;
     const bearObs = bearDedup.obs;
@@ -504,21 +540,23 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bullish OB (+OB Cầu)
     bullObs.forEach((ob, idx) => {
+      const isMit = Boolean(ob.mitigated);
       boxes.push({
         id: `smc-bull-ob-${idx}`,
         top: ob.top,
         bottom: ob.bottom,
         startTime: ob.startTime,
-        endTime: ob.endTime,
-        color: "rgba(16, 185, 129, 0.18)",
-        borderColor: "rgba(52, 211, 153, 0.9)",
-        borderWidth: 1.25,
+        endTime: resolveSmcEndTime(ob),
+        color: isMit ? "rgba(16, 185, 129, 0.08)" : "rgba(16, 185, 129, 0.16)",
+        borderColor: isMit ? "rgba(52, 211, 153, 0.45)" : "rgba(52, 211, 153, 0.88)",
+        ...(isMit ? { borderStyle: "dotted" as const } : {}),
+        borderWidth: isMit ? 1 : 1.25,
         label: "+OB (Cầu)",
         labelColor: "#6EE7B7",
         labelAlign: "bottom-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(110, 231, 183, 0.65)",
+        midlineColor: isMit ? "rgba(110, 231, 183, 0.35)" : "rgba(110, 231, 183, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "ob",
@@ -529,21 +567,23 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bearish OB (-OB Cung)
     bearObs.forEach((ob, idx) => {
+      const isMit = Boolean(ob.mitigated);
       boxes.push({
         id: `smc-bear-ob-${idx}`,
         top: ob.top,
         bottom: ob.bottom,
         startTime: ob.startTime,
-        endTime: ob.endTime,
-        color: "rgba(244, 63, 94, 0.18)",
-        borderColor: "rgba(251, 113, 133, 0.9)",
-        borderWidth: 1.25,
+        endTime: resolveSmcEndTime(ob),
+        color: isMit ? "rgba(244, 63, 94, 0.08)" : "rgba(244, 63, 94, 0.16)",
+        borderColor: isMit ? "rgba(251, 113, 133, 0.45)" : "rgba(251, 113, 133, 0.88)",
+        ...(isMit ? { borderStyle: "dotted" as const } : {}),
+        borderWidth: isMit ? 1 : 1.25,
         label: "-OB (Cung)",
         labelColor: "#FDA4AF",
         labelAlign: "top-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(253, 164, 175, 0.65)",
+        midlineColor: isMit ? "rgba(253, 164, 175, 0.35)" : "rgba(253, 164, 175, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "ob",
@@ -554,22 +594,23 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bullish Breakers (+BB Đỡ)
     bullBbs.forEach((bb, idx) => {
+      const isMit = Boolean(bb.mitigated);
       boxes.push({
         id: `smc-bull-bb-${idx}`,
         top: bb.top,
         bottom: bb.bottom,
         startTime: bb.startTime,
-        endTime: bb.endTime,
-        color: "rgba(56, 189, 248, 0.17)",
-        borderColor: "rgba(56, 189, 248, 0.9)",
+        endTime: resolveSmcEndTime(bb),
+        color: isMit ? "rgba(56, 189, 248, 0.08)" : "rgba(56, 189, 248, 0.15)",
+        borderColor: isMit ? "rgba(56, 189, 248, 0.45)" : "rgba(56, 189, 248, 0.88)",
         borderStyle: "dashed",
-        borderWidth: 1.25,
+        borderWidth: isMit ? 1 : 1.25,
         label: "+BB (Đỡ)",
         labelColor: "#7DD3FC",
         labelAlign: "top-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(125, 211, 252, 0.65)",
+        midlineColor: isMit ? "rgba(125, 211, 252, 0.35)" : "rgba(125, 211, 252, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "breaker",
@@ -580,22 +621,23 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bearish Breakers (-BB Cản)
     bearBbs.forEach((bb, idx) => {
+      const isMit = Boolean(bb.mitigated);
       boxes.push({
         id: `smc-bear-bb-${idx}`,
         top: bb.top,
         bottom: bb.bottom,
         startTime: bb.startTime,
-        endTime: bb.endTime,
-        color: "rgba(245, 158, 11, 0.17)",
-        borderColor: "rgba(251, 191, 36, 0.9)",
+        endTime: resolveSmcEndTime(bb),
+        color: isMit ? "rgba(245, 158, 11, 0.08)" : "rgba(245, 158, 11, 0.15)",
+        borderColor: isMit ? "rgba(251, 191, 36, 0.45)" : "rgba(251, 191, 36, 0.88)",
         borderStyle: "dashed",
-        borderWidth: 1.25,
+        borderWidth: isMit ? 1 : 1.25,
         label: "-BB (Cản)",
         labelColor: "#FCD34D",
         labelAlign: "bottom-left",
         midline: true,
         midlineLabel: "50% MT",
-        midlineColor: "rgba(252, 211, 77, 0.65)",
+        midlineColor: isMit ? "rgba(252, 211, 77, 0.35)" : "rgba(252, 211, 77, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "breaker",

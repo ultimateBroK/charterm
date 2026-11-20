@@ -188,6 +188,49 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(boxes.some((b) => b.kind === "breaker" && b.top === 3775.0));
     });
 
+    it("caps same-side OB/BB density, differentiates mitigated OBs, and pads live box right edge", () => {
+      const candles = sampleCandles;
+      const lastT = candles[candles.length - 1]!.time;
+      const step = candles[candles.length - 1]!.time - candles[candles.length - 2]!.time;
+      const denseSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        smc: {
+          bullObs: [
+            { top: 2150, bottom: 2145, mid: 2147.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+            { top: 2138, bottom: 2133, mid: 2135.5, startTime: candles[1]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: true },
+            { top: 2124, bottom: 2119, mid: 2121.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+            { top: 2090, bottom: 2085, mid: 2087.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: true },
+          ],
+          bearObs: [],
+          bullBbs: [],
+          bearBbs: [
+            { top: 2210, bottom: 2205, mid: 2207.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
+            { top: 2230, bottom: 2225, mid: 2227.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
+            { top: 2260, bottom: 2255, mid: 2257.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
+          ],
+        },
+      };
+
+      const boxes = buildCleanBoxes({
+        suite: denseSuite,
+        indicators: PRESETS.smc_blocks,
+        candles,
+        currentPrice: 2158,
+        atrValue: 5,
+      });
+
+      const obs = boxes.filter((b) => b.kind === "ob");
+      const bbs = boxes.filter((b) => b.kind === "breaker");
+      assert.equal(obs.length, 3);
+      assert.equal(bbs.length, 2);
+      assert.ok(obs.every((b) => b.endTime === lastT + step * 4));
+      const mitOb = obs.find((b) => b.top === 2138);
+      assert.ok(mitOb);
+      assert.equal(mitOb!.borderStyle, "dotted");
+      // Older farther mitigated OB (2090) trimmed by maxObs=3 cap
+      assert.equal(obs.some((b) => b.top === 2090), false);
+    });
+
     it("renders ICT Killzone box in key_levels preset", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,

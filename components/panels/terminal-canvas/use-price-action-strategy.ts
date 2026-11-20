@@ -412,7 +412,7 @@ export function usePriceActionStrategy({
         // Exit Marker for backtest trade
         if (t.exitTimestamp && t.exitPrice) {
           const exitTimeSec = toUnixSeconds(t.exitTimestamp);
-          if (t.exitReason === "take_profit") {
+          if (t.exitReason === "take_profit" || t.exitReason === "tp2_hit" || t.exitReason === "be_after_tp1") {
             list.push({
               time: exitTimeSec,
               position: t.direction === "buy" ? "aboveBar" : "belowBar",

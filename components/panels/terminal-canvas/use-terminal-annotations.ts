@@ -170,13 +170,14 @@ export function useTerminalAnnotations({
         ? computeIctKillzones(suiteBars, { maxSessions: 300 })
         : baseSuite.killzones,
       smc: needsOb
-        ? computeSmcOrderBlocks(suiteBars, { swingLen: 5, maxCount: 8 })
+        ? computeSmcOrderBlocks(suiteBars, { timeframe, maxCount: 6 })
         : baseSuite.smc,
     };
   }, [
     seriesData?.indicators?.suite,
     seriesData?.candle?.data,
     indicatorCandles,
+    timeframe,
     indicators.ema,
     indicators.vwap,
     indicators.kz,
