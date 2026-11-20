@@ -517,10 +517,11 @@ export async function fetchMt5LiveCandle(
       if (symInfo) {
         const bid = Number(symInfo.bid);
         const ask = Number(symInfo.ask);
-        if (Number.isFinite(bid) && Number.isFinite(ask) && bid > 0 && ask > 0) {
-          livePrice = (bid + ask) / 2;
-        } else if (Number.isFinite(bid) && bid > 0) {
+        if (Number.isFinite(bid) && bid > 0) {
+          // MT5 chart candlesticks are built on Bid; using mid (bid+ask)/2 injects artificial spread/2 wicks
           livePrice = bid;
+        } else if (Number.isFinite(ask) && ask > 0) {
+          livePrice = ask;
         }
       }
     } catch {}
@@ -531,10 +532,12 @@ export async function fetchMt5LiveCandle(
     let baseBar: BaseBarInfo | null = null;
     let prevBaseBar: BaseBarInfo | null = null;
 
+    const hasCurrentBase = cachedBase?.baseBar != null && cachedBase.baseBar.time === bucketSec;
     const needChartHistory =
       !cachedBase ||
       cachedBase.bucketSec !== bucketSec ||
       cachedBase.baseBar === null ||
+      (!hasCurrentBase && now - cachedBase.fetchedAt >= 2_000) ||
       now - cachedBase.fetchedAt >= tfSec * 1000;
 
     if (!needChartHistory && cachedBase) {
@@ -542,23 +545,22 @@ export async function fetchMt5LiveCandle(
       prevBaseBar = cachedBase.prevBaseBar;
     } else {
       try {
-        const lookbackMs = Math.max(24 * 3600 * 1000, tfSec * 4 * 1000);
-        const fromIso = new Date(now - lookbackMs).toISOString();
-        const toIso = new Date(now + 24 * 3600 * 1000).toISOString();
-        const [histRaw, offsetSec] = await Promise.all([
-          callMt5Tool<any>(
-            "get_chart_history",
-            {
-              symbol: brokerSymbol,
-              period: mt5Period,
-              datetime_from: fromIso,
-              datetime_to: toIso,
-              limit: 2,
-            },
-            options
-          ),
-          getMt5TradeServerOffsetSec(options),
-        ]);
+        const offsetSec = await getMt5TradeServerOffsetSec(options);
+        const brokerNowMs = now + offsetSec * 1000;
+        const lookbackMs = Math.max(tfSec * 4 * 1000, 10 * 60_000);
+        const fromIso = new Date(brokerNowMs - lookbackMs).toISOString();
+        const toIso = new Date(brokerNowMs + tfSec * 2 * 1000).toISOString();
+        const histRaw = await callMt5Tool<any>(
+          "get_chart_history",
+          {
+            symbol: brokerSymbol,
+            period: mt5Period,
+            datetime_from: fromIso,
+            datetime_to: toIso,
+            limit: 12,
+          },
+          options
+        );
 
         const bars: Mt5ChartHistoryBar[] = Array.isArray(histRaw)
           ? histRaw
@@ -572,10 +574,11 @@ export async function fetchMt5LiveCandle(
             close: Number(b.close) || 0,
             volume: Number(b.tick_volume ?? b.volume ?? 0),
           });
-          baseBar = toBaseInfo(bars[bars.length - 1]!);
-          if (bars.length >= 2) {
-            prevBaseBar = toBaseInfo(bars[bars.length - 2]!);
-          }
+          const parsedBars = bars.map(toBaseInfo).sort((a, b) => a.time - b.time);
+          const currentBar = parsedBars.find((b) => b.time === bucketSec) ?? null;
+          const priorClosed = [...parsedBars].reverse().find((b) => b.time < bucketSec) ?? null;
+          baseBar = currentBar ?? parsedBars[parsedBars.length - 1] ?? null;
+          prevBaseBar = currentBar ? priorClosed : (parsedBars.length >= 2 ? parsedBars[parsedBars.length - 2]! : null);
         }
       } catch {}
 
@@ -591,13 +594,15 @@ export async function fetchMt5LiveCandle(
       return null;
     }
 
-    // Determine whether baseBar is for the CURRENT bucket or the PREVIOUS closed bar
+    // Determine whether baseBar is for the CURRENT bucket or the IMMEDIATE previous closed bar
     const isCurrentBucket = baseBar !== null && baseBar.time === bucketSec;
+    const isImmediatePrevBucket =
+      baseBar !== null && baseBar.time < bucketSec && baseBar.time >= bucketSec - tfSec * 1.5;
 
     const rawInitialOpen =
       isCurrentBucket && baseBar && baseBar.open > 0
         ? baseBar.open
-        : baseBar && baseBar.close > 0
+        : isImmediatePrevBucket && baseBar && baseBar.close > 0
           ? baseBar.close
           : closePrice;
 

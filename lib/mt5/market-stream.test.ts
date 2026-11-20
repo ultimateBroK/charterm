@@ -380,7 +380,7 @@ describe("mt5 market-stream", () => {
                 content: [
                   {
                     type: "text",
-                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: 3762.06, ask: 3762.10 }]),
+                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: 3762.08, ask: 3762.12 }]),
                   },
                 ],
               },
@@ -418,6 +418,70 @@ describe("mt5 market-stream", () => {
         expect(res?.candle.low).toBe(3761.1);
         expect(res?.candle.high).toBe(3762.08);
         expect(res?.candle.close).toBe(3762.08);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("uses bid price (not mid) and ignores stale baseBar >1 bucket old so new M5..H1 candles do not draw fake wicks", async () => {
+      const originalFetch = globalThis.fetch;
+      const openWeekday = new Date("2026-03-25T14:10:05Z");
+      const bucketSec = Math.floor(openWeekday.getTime() / 300_000) * 300; // 14:10 M5
+      const staleBarSec = bucketSec - 600; // 14:00 M5 (2 bars old, close = 3547.54)
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-bid-stale" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: 3564.82, ask: 3565.50 }]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: staleBarSec, open: 3544.8, high: 3553.92, low: 3542.33, close: 3547.54, tick_volume: 100 },
+                    ]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const res = await fetchMt5LiveCandle("XAUUSD", "M5", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: openWeekday,
+        });
+        expect(res).not.toBeNull();
+        // Must use bid (3564.82), NOT mid (3565.16), and NOT stretch low down to stale 3547.54
+        expect(res?.price).toBe(3564.82);
+        expect(res?.candle.time).toBe(bucketSec);
+        expect(res?.candle.open).toBe(3564.82);
+        expect(res?.candle.high).toBe(3564.82);
+        expect(res?.candle.low).toBe(3564.82);
+        expect(res?.candle.close).toBe(3564.82);
       } finally {
         globalThis.fetch = originalFetch;
       }
