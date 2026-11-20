@@ -75,9 +75,9 @@ export function PlaybookScorecardView({
   }, [isVi, items, manual, scores]);
 
   return (
-    <div className="grid gap-2 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.2fr)_minmax(16rem,0.95fr)]">
-      <div className="flex flex-col min-h-0 gap-2">
-        <Card size="sm" as="section" className="shrink-0 rounded-2xl shadow-none">
+    <div className="grid grid-cols-1 gap-2 min-w-0 md:grid-cols-2 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.2fr)_minmax(16rem,0.95fr)]">
+      <div className="flex flex-col min-h-0 min-w-0 gap-2">
+        <Card size="sm" as="section" className="shrink-0 min-w-0 rounded-2xl shadow-none">
           <Card.Header className="py-2 px-3">
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Chế độ chấm điểm" : "Grading mode"}
@@ -135,7 +135,7 @@ export function PlaybookScorecardView({
           </Card.Content>
         </Card>
 
-        <Frame variant="band" className="flex-1 min-h-0 flex flex-col">
+        <Frame variant="band" className="flex-1 min-h-0 min-w-0 flex flex-col">
           <Frame.Header className="py-1.5 px-3 shrink-0">
             <Frame.Title className="text-xs">{isVi ? "Hình thái 7 trụ A+" : "7-pillar A+ profile"}</Frame.Title>
             <Frame.Action className="font-mono text-[11px]">{total}/9</Frame.Action>
@@ -173,14 +173,14 @@ export function PlaybookScorecardView({
         </Frame>
       </div>
 
-      <Frame className="lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
+      <Frame className="min-w-0 lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
         <Frame.Header className="py-2 px-3 shrink-0">
           <Frame.Title className="text-xs">{isVi ? "Scorecard A+ 9 điểm" : "9-point A+ scorecard"}</Frame.Title>
           <Frame.Action className="text-[11px]">
             {isVi ? "7 tiêu chí" : "7 criteria"}
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto scrollbar-thin rounded-t-xl">
+        <Frame.Panel className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin rounded-t-xl">
           {items.map((item) => {
             const score = manual ? (scores[item.id] ?? 0) : item.score;
             return (
@@ -224,14 +224,14 @@ export function PlaybookScorecardView({
         </Frame.Panel>
       </Frame>
 
-      <Frame className="lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
+      <Frame className="min-w-0 md:col-span-2 lg:col-span-1 lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
         <Frame.Header className="py-2 px-3 shrink-0">
           <Frame.Title className="text-xs">{isVi ? "Chín câu hỏi trước khi bóp cò" : "Nine questions before the trigger"}</Frame.Title>
           <Frame.Action className="font-mono text-[11px]">
             SOP 10.2 · {report.stage6Scorecard.sopPassedCount}/9
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto scrollbar-thin rounded-t-xl">
+        <Frame.Panel className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin rounded-t-xl">
           {report.stage6Scorecard.sopChecklist.map((question) => (
             <Frame.Row key={question.index} className="px-3 py-1.5">
               <Frame.Content>
@@ -253,7 +253,7 @@ export function PlaybookScorecardView({
             </Frame.Row>
           ))}
         </Frame.Panel>
-        <Frame.Footer className="py-1.5 px-3 justify-between shrink-0">
+        <Frame.Footer className="py-1.5 px-3 flex-wrap justify-between gap-1.5 shrink-0">
           <span className="text-[11px] text-muted-foreground">
             {isVi ? "10 luật kỷ luật" : "10 screen rules"}
           </span>

@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { AuroraChart } from "@/components/charts/aurora-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { RangeMeter } from "@/components/panelui/range-meter";
@@ -18,6 +17,7 @@ import {
   toPlaybookTradingCandles,
 } from "./format";
 import { buildPlaybookChartOverlays, type PlaybookChartLayer } from "./playbook-chart-overlays";
+import { signalStatusBadgeVariant, signalStatusShortLabel } from "./signal-status";
 
 const LAYER_OPTIONS: Array<{ id: PlaybookChartLayer; vi: string; en: string }> = [
   { id: "all", vi: "Tất cả", en: "All" },
@@ -71,7 +71,7 @@ export function PlaybookFunnelView({
   return (
     <div
       className={cn(
-        "grid gap-2 lg:flex-1 lg:min-h-0",
+        "grid grid-cols-1 gap-2 min-w-0 w-full lg:flex-1 lg:min-h-0",
         chartExpanded
           ? "lg:grid-cols-1"
           : "lg:grid-cols-[minmax(0,1fr)_22.5rem] xl:grid-cols-[minmax(0,1fr)_24.5rem] 2xl:grid-cols-[minmax(0,1fr)_26.5rem]",
@@ -81,9 +81,9 @@ export function PlaybookFunnelView({
       <Frame
         variant="band"
         data-testid="playbook-chart-panel"
-        className="h-[380px] sm:h-[460px] lg:h-full lg:min-h-0 flex flex-col rounded-2xl"
+        className="min-w-0 w-full lg:h-full lg:min-h-0 flex flex-col rounded-2xl"
       >
-        <Frame.Header className="py-1.5 px-3 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <Frame.Header className="py-1.5 px-2.5 sm:px-3 shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <Frame.Title className="text-xs font-semibold">
               {report.symbol} · {report.timeframe.toUpperCase()}
@@ -99,23 +99,46 @@ export function PlaybookFunnelView({
                 {structure.lastBreakType}
               </Badge>
             ) : null}
+            {report.trackedSignal ? (
+              <Badge
+                variant={signalStatusBadgeVariant(report.trackedSignal.status)}
+                size="sm"
+                dot={report.trackedSignal.status === "ACTIVE" || report.trackedSignal.status === "TP1_HIT" ? "pulse" : false}
+                className="font-mono"
+              >
+                {signalStatusShortLabel(report.trackedSignal.status, isVi)}
+              </Badge>
+            ) : null}
           </div>
 
-          <Frame.Action className="flex items-center gap-1.5">
-            <ButtonGroup aria-label={isVi ? "Lớp biểu đồ Playbook" : "Playbook chart overlays"}>
-              {LAYER_OPTIONS.map((option) => (
-                <Button
-                  key={option.id}
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={layer === option.id}
-                  onClick={() => setLayer(option.id)}
-                  className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] touch-manipulation"
-                >
-                  {isVi ? option.vi : option.en}
-                </Button>
-              ))}
-            </ButtonGroup>
+          <Frame.Action className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
+            <div
+              role="group"
+              aria-label={isVi ? "Lớp biểu đồ Playbook" : "Playbook chart overlays"}
+              className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/50 dark:bg-white/[0.03] p-0.5"
+            >
+              {LAYER_OPTIONS.map((option) => {
+                const active = layer === option.id;
+                return (
+                  <Button
+                    key={option.id}
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={active}
+                    onClick={() => setLayer(option.id)}
+                    className={cn(
+                      "min-h-8 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] rounded-md border transition-colors touch-manipulation",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
+                      active
+                        ? "border-primary/40 bg-primary/15 text-primary font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                        : "border-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-background/70"
+                    )}
+                  >
+                    {isVi ? option.vi : option.en}
+                  </Button>
+                );
+              })}
+            </div>
 
             <Button
               variant="outline"
@@ -151,13 +174,14 @@ export function PlaybookFunnelView({
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="flex-1 min-h-0 relative overflow-hidden p-0 bg-background">
+        <Frame.Panel className="h-[250px] sm:h-[320px] lg:h-auto lg:flex-1 lg:min-h-0 relative overflow-hidden p-0 bg-background">
           {tradingCandles.length > 0 ? (
             <AuroraChart
               candles={tradingCandles}
               boxes={overlays.boxes}
               bands={overlays.bands}
               levels={overlays.levels}
+              markers={overlays.markers}
               fitContainerHeight={true}
               height={420}
               visibleBars={72}
@@ -173,17 +197,24 @@ export function PlaybookFunnelView({
           )}
         </Frame.Panel>
 
-        <Frame.Footer className="py-1.5 px-3 shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px]">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+        <Frame.Footer className="py-1.5 px-2.5 sm:px-3 shrink-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-x-3 text-[11px]">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
             <span
-              className="font-mono text-[10px] text-muted-foreground whitespace-nowrap"
+              className="font-mono text-[10px] text-muted-foreground truncate"
               title={isVi ? structure.zoneRecommendationVi : structure.zoneRecommendationEn}
             >
               DR {formatPlaybookPrice(structure.dealingRangeLow, decimals)} · EQ{" "}
               <span className="text-foreground font-semibold">{formatPlaybookPrice(structure.equilibrium, decimals)}</span> ·{" "}
               {formatPlaybookPrice(structure.dealingRangeHigh, decimals)}
             </span>
-            <div className="flex items-center gap-1.5 w-28 sm:w-36 shrink-0">
+            <Badge
+              variant={meterColor === "success" ? "success" : meterColor === "warning" ? "warning" : "outline"}
+              size="sm"
+              className="sm:hidden font-mono shrink-0"
+            >
+              {position.toFixed(0)}%
+            </Badge>
+            <div className="hidden sm:flex items-center gap-1.5 w-32 lg:w-36 shrink-0">
               <RangeMeter.Label className="sr-only">
                 {isVi ? "Vị trí trong dealing range" : "Position in the dealing range"}
               </RangeMeter.Label>
@@ -227,16 +258,16 @@ export function PlaybookFunnelView({
 
       {/* Secondary Region: Compact 8-Gate Navigator + Active Gate Detail */}
       {!chartExpanded ? (
-        <aside className="flex flex-col gap-2 min-h-0 lg:h-full">
-          <Frame className="shrink-0 rounded-2xl">
-            <Frame.Header className="py-1.5 px-3 shrink-0">
-              <Frame.Title className="text-xs">{isVi ? "8 tầng lọc quyết định" : "8 decision gates"}</Frame.Title>
-              <Frame.Action className="font-mono text-[11px]">
+        <aside className="flex flex-col gap-2 min-h-0 min-w-0 w-full lg:h-full">
+          <Frame className="shrink-0 min-w-0 w-full overflow-hidden rounded-2xl">
+            <Frame.Header className="py-1.5 px-3 shrink-0 min-w-0">
+              <Frame.Title className="text-xs truncate">{isVi ? "8 tầng lọc quyết định" : "8 decision gates"}</Frame.Title>
+              <Frame.Action className="font-mono text-[11px] shrink-0">
                 {report.stages.filter((s) => s.status === "pass").length}/8 {isVi ? "đạt" : "pass"}
               </Frame.Action>
             </Frame.Header>
-            <Frame.Panel className="p-1.5 rounded-t-xl">
-              <div className="grid grid-cols-2 gap-1">
+            <Frame.Panel className="p-1.5 rounded-t-xl min-w-0">
+              <div className="grid grid-cols-2 gap-1 min-w-0 [&>*]:min-w-0">
                 {report.stages.map((stage) => {
                   const selected = activeStage?.stageNumber === stage.stageNumber;
                   return (
@@ -246,13 +277,14 @@ export function PlaybookFunnelView({
                       onClick={() => setSelectedStageNumber(stage.stageNumber)}
                       aria-pressed={selected}
                       className={cn(
-                        "group flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-colors min-h-10 pointer-fine:min-h-0 touch-manipulation",
+                        "group flex w-full min-w-0 overflow-hidden items-center justify-between gap-1 rounded-lg border px-1.5 sm:px-2 py-1.5 text-left transition-colors min-h-10 pointer-fine:min-h-0 touch-manipulation",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
                         selected
-                          ? "border-primary/50 bg-primary/10 text-foreground"
+                          ? "border-primary/50 bg-primary/12 text-foreground"
                           : "border-border/60 bg-background/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="flex items-center gap-1.5 min-w-0 flex-1">
                         <span
                           className={cn(
                             "flex size-4.5 shrink-0 items-center justify-center rounded border font-mono text-[10px] font-semibold",
@@ -292,7 +324,7 @@ export function PlaybookFunnelView({
           </Frame>
 
           {activeStage ? (
-            <Card size="sm" as="article" className="lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none">
+            <Card size="sm" as="article" className="min-w-0 w-full overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none">
               <Card.Header className="py-2 px-3 shrink-0">
                 <div className="font-mono text-[10px] text-muted-foreground">
                   {isVi ? `Tầng ${activeStage.stageNumber}` : `Stage ${activeStage.stageNumber}`} · {activeStage.playbookSection}
@@ -310,22 +342,22 @@ export function PlaybookFunnelView({
                 </Card.Action>
               </Card.Header>
 
-              <Card.Content className="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-3 pb-2 space-y-2.5">
+              <Card.Content className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2 space-y-2.5 min-w-0">
                 <p className="text-xs leading-relaxed text-foreground">
                   {isVi ? activeStage.verdictVi : activeStage.verdictEn}
                 </p>
 
-                <dl className="grid gap-1.5 sm:grid-cols-2">
+                <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 min-w-0">
                   {activeStage.metrics.map((item) => (
-                    <div key={item.id} className="rounded-lg border border-border/60 bg-muted/25 px-2.5 py-1.5">
+                    <div key={item.id} className="min-w-0 rounded-lg border border-border/60 bg-muted/25 px-2.5 py-1.5">
                       <dt className="text-[10px] text-muted-foreground">
                         {isVi ? item.labelVi : item.labelEn}
                       </dt>
-                      <dd className={cn("font-mono text-xs font-semibold tabular-nums", metricTone(item.tone))}>
+                      <dd className={cn("font-mono text-xs font-semibold tabular-nums break-words", metricTone(item.tone))}>
                         {item.value}
                       </dd>
                       {(isVi ? item.subvalueVi : item.subvalueEn) ? (
-                        <p className="text-[10px] text-muted-foreground truncate">
+                        <p className="text-[10px] text-muted-foreground leading-snug break-words">
                           {isVi ? item.subvalueVi : item.subvalueEn}
                         </p>
                       ) : null}
@@ -427,7 +459,7 @@ export function PlaybookFunnelView({
                         <Frame.Row key={row.setup} className="px-2.5 py-1.5">
                           <Frame.Content>
                             <Frame.Title className="text-[11px]">
-                              {row.section} {isVi ? row.nameVi : row.nameEn}
+                              {isVi ? row.nameVi : row.nameEn}
                             </Frame.Title>
                             <Frame.Description className="text-[10px] whitespace-normal">
                               {isVi ? row.reasonVi : row.reasonEn}

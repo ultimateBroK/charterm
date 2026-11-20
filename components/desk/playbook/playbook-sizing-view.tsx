@@ -6,7 +6,6 @@ import { buildDcaHazardTable, type PlaybookTelemetryReport } from "@/lib/playboo
 import { AreaChart, type AreaChartDatum } from "@/components/panelui/area-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
@@ -76,9 +75,9 @@ export function PlaybookSizingView({
   const worstLossPct = table.rows[table.rows.length - 1]?.accountLossPct ?? 0;
 
   return (
-    <div className="grid gap-2 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
-      <div className="flex flex-col min-h-0 gap-2">
-        <Card size="sm" as="section" className="shrink-0 rounded-2xl shadow-none">
+    <div className="grid grid-cols-1 gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
+      <div className="flex flex-col min-h-0 min-w-0 gap-2">
+        <Card size="sm" as="section" className="shrink-0 min-w-0 overflow-hidden rounded-2xl shadow-none">
           <Card.Header className="py-2 px-3">
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Bốn cách đặt stop" : "Four stop placements"}
@@ -95,34 +94,43 @@ export function PlaybookSizingView({
             </Card.Action>
           </Card.Header>
 
-          <Card.Content className="px-3 pb-2 space-y-2">
-            <ButtonGroup
+          <Card.Content className="px-3 pb-2 space-y-2 min-w-0">
+            <div
+              role="group"
               aria-label={isVi ? "Bốn cách đặt stop" : "Four stop placements"}
-              className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-border/60 bg-muted/40 p-1 sm:inline-flex sm:w-fit sm:max-w-full sm:flex-wrap sm:gap-0.5"
             >
-              {sizing.stopPlacementOptions.map((option) => (
-                <Button
-                  key={option.id}
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={stopId === option.id}
-                  onClick={() => setStopId(option.id)}
-                  className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] font-medium touch-manipulation"
-                >
-                  {isVi ? option.nameVi : option.nameEn}
-                </Button>
-              ))}
-            </ButtonGroup>
+              {sizing.stopPlacementOptions.map((option) => {
+                const active = stopId === option.id;
+                return (
+                  <Button
+                    key={option.id}
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={active}
+                    onClick={() => setStopId(option.id)}
+                    className={cn(
+                      "min-h-9 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] font-medium rounded-md border transition-colors touch-manipulation truncate",
+                      active
+                        ? "border-primary/40 bg-primary/15 text-primary font-semibold"
+                        : "border-transparent text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {isVi ? option.nameVi : option.nameEn}
+                  </Button>
+                );
+              })}
+            </div>
 
             {selected ? (
               <>
-                <p className="text-[11px] text-muted-foreground truncate" title={isVi ? selected.formulaVi : selected.formulaEn}>
+                <p className="text-[11px] text-muted-foreground leading-snug whitespace-normal break-words" title={isVi ? selected.formulaVi : selected.formulaEn}>
                   {isVi ? selected.formulaVi : selected.formulaEn}
                 </p>
                 <Kpi.Group
                   orientation="horizontal"
                   surface
-                  className="grid grid-cols-2 gap-2 rounded-xl p-2.5 divide-x-0 sm:flex sm:flex-row sm:gap-0 sm:divide-x"
+                  className="grid grid-cols-2 gap-2 rounded-xl p-2.5 divide-x-0 *:px-0 sm:flex sm:flex-row sm:gap-0 sm:divide-x sm:*:px-4 sm:*:first:ps-0 sm:*:last:pe-0"
                 >
                   <StatCell
                     label="Entry"
@@ -190,11 +198,11 @@ export function PlaybookSizingView({
           </Card.Footer>
         </Card>
 
-        <Card size="sm" as="section" className="flex-1 min-h-0 flex flex-col rounded-2xl shadow-none">
+        <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none">
           <Card.Header className="py-2 px-3 shrink-0">
             <Card.Title as="h2" className="text-xs font-semibold">{isVi ? "Bảng lot nhanh" : "Quick lot table"}</Card.Title>
           </Card.Header>
-          <Card.Content className="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-3 pb-2">
+          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
             <Table density="compact" striped className="w-full text-[11px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -225,7 +233,7 @@ export function PlaybookSizingView({
         </Card>
       </div>
 
-      <Card size="sm" as="section" className="lg:h-full lg:min-h-0 flex flex-col rounded-2xl border-bear/35 shadow-none">
+      <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:h-full lg:min-h-0 flex flex-col rounded-2xl border-bear/35 shadow-none">
         <Card.Header className="py-2 px-3 shrink-0">
           <Card.Title as="h2" className="text-xs font-semibold text-bear">
             {isVi ? "Mô phỏng nhồi lệnh ngược chiều" : "Averaging-down hazard"}
@@ -242,7 +250,7 @@ export function PlaybookSizingView({
           </Card.Action>
         </Card.Header>
 
-        <Card.Content className="flex-1 min-h-0 flex flex-col gap-2 px-3 pb-2 overflow-y-auto scrollbar-thin">
+        <Card.Content className="min-w-0 flex-1 min-h-0 flex flex-col gap-2 px-3 pb-2 lg:overflow-y-auto scrollbar-thin">
           <div className="grid gap-2 sm:grid-cols-2 shrink-0">
             <Slider
               variant="fill"
@@ -316,7 +324,7 @@ export function PlaybookSizingView({
             </Frame.Panel>
           </Frame>
 
-          <Table density="compact" striped containerClassName="shrink-0" className="min-w-[32rem] text-[11px]">
+          <Table density="compact" striped containerClassName="shrink-0" className="min-w-[27rem] text-[11px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Lần" : "Adds"}</TableHead>

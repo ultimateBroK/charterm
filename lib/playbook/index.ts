@@ -15,6 +15,7 @@ export type {
   PlaybookExecutionModelComparison,
   PlaybookKillzoneWindowStatus,
   PlaybookMetricItem,
+  PlaybookOutcomeBreakdown,
   PlaybookPipelineInput,
   PlaybookPoiStageDetail,
   PlaybookPoiZoneItem,

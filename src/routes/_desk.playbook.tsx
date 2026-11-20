@@ -1,12 +1,19 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const PlaybookPage = lazy(() =>
+  import("@/components/desk/playbook-page").then((m) => ({ default: m.PlaybookPage })),
+);
 
 export const Route = createFileRoute("/_desk/playbook")({
-  beforeLoad: ({ location }) => {
-    const raw = location.searchStr ?? "";
-    const search = raw ? (raw.startsWith("?") ? raw : `?${raw}`) : "";
-    throw redirect({
-      href: `/model-lab${search}`,
-      statusCode: 308,
-    });
-  },
+  component: PlaybookRoute,
 });
+
+function PlaybookRoute() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <PlaybookPage />
+    </Suspense>
+  );
+}

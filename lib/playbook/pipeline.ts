@@ -32,6 +32,8 @@ import {
   type NewsEventLite,
 } from "@/lib/signals/news-window";
 import {
+  computeFixedAPlusLevels,
+  computeFixedLotForBalance,
   generatePriceActionSignal,
   SETUP_METADATA,
   type ExecutionModel,
@@ -802,8 +804,8 @@ function metric(
 
 export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelemetryReport {
   const symbol = (input.symbol || "XAUUSD").toUpperCase();
-  const timeframe = (input.timeframe || "m15").toLowerCase();
-  const htfTimeframe = (input.htfTimeframe || "h4").toLowerCase();
+  const timeframe = (input.timeframe || "m5").toLowerCase();
+  const htfTimeframe = (input.htfTimeframe || "h1").toLowerCase();
   const executionModel: ExecutionModel = input.executionModel ?? "limit_ce";
   const accountBalance = input.accountBalance && input.accountBalance > 0 ? input.accountBalance : 10_000;
   const riskPercent = input.riskPercent && input.riskPercent > 0 ? input.riskPercent : 0.5;
@@ -833,13 +835,16 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     decimals,
   });
 
+  const backtestLtf = (input.backtestLtfBars?.length ? input.backtestLtfBars : ltfBars).filter((b) => Number.isFinite(b.close));
+  const backtestHtf = (input.backtestHtfBars?.length ? input.backtestHtfBars : htfBars)?.filter((b) => Number.isFinite(b.close));
+
   let backtest: PriceActionBacktestResult;
   try {
-    backtest = ltfBars.length >= 20
+    backtest = backtestLtf.length >= 20
       ? runPriceActionBacktest({
           symbol,
-          ltfBars,
-          htfBars,
+          ltfBars: backtestLtf,
+          htfBars: backtestHtf,
           timeframe,
           htfTimeframe,
           initialBalance: accountBalance,
@@ -849,9 +854,9 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
           maxTrades: 100,
           decimals,
         })
-      : zeroBacktest(symbol, accountBalance, ltfBars.length);
+      : zeroBacktest(symbol, accountBalance, backtestLtf.length);
   } catch {
-    backtest = zeroBacktest(symbol, accountBalance, ltfBars.length);
+    backtest = zeroBacktest(symbol, accountBalance, backtestLtf.length);
   }
 
   const price = ltfBars.length ? ltfBars[ltfBars.length - 1]!.close : 0;
@@ -1054,14 +1059,15 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
       hasHighImpactNewsSoon: stage4.hasHighImpactNewsSoon,
       riskRewardRatio: rr,
     });
+    const fixedRowLevels = computeFixedAPlusLevels(symbol, candidate.direction, candidate.entryPrice, decimals);
     return {
       ...empty,
       matched: true,
       direction: candidate.direction,
       entryPrice: candidate.entryPrice,
-      stopLoss: candidate.stopLoss,
-      takeProfit1: candidate.takeProfit1,
-      takeProfit2: candidate.takeProfit2,
+      stopLoss: fixedRowLevels.stopLoss,
+      takeProfit1: fixedRowLevels.takeProfit1,
+      takeProfit2: fixedRowLevels.takeProfit2,
       rrRatio: rr,
       zoneFreshness: candidate.zoneFreshness,
       score: card.totalScore,
@@ -1177,11 +1183,8 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
 
   const direction: "buy" | "sell" = signal.scorecard.direction === "sell" ? "sell" : "buy";
   const entry = signal.entryPrice > 0 ? signal.entryPrice : price;
-  const structuralStop = signal.stopLoss > 0
-    ? signal.stopLoss
-    : direction === "buy"
-      ? entry - Math.max(atr, entry * 0.002)
-      : entry + Math.max(atr, entry * 0.002);
+  const fallbackFixed = computeFixedAPlusLevels(symbol, direction, entry, decimals);
+  const structuralStop = signal.stopLoss > 0 ? signal.stopLoss : fallbackFixed.stopLoss;
   const wick = direction === "buy" ? stage3.low : stage3.high;
   const nearestPoi = poiZones.find((z) => z.kind === "OB" || z.kind === "FVG" || z.kind === "OB_FVG_CONFLUENCE");
   const poiEdge = nearestPoi
@@ -1189,14 +1192,14 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
       ? nearestPoi.low - atr * 0.15
       : nearestPoi.high + atr * 0.15
     : structuralStop;
-  const tp1 = signal.takeProfit1 > 0 ? signal.takeProfit1 : direction === "buy" ? entry + Math.abs(entry - structuralStop) * 2 : entry - Math.abs(entry - structuralStop) * 2;
-  const tp2 = signal.takeProfit2 > 0 ? signal.takeProfit2 : direction === "buy" ? stage2.bslTarget : stage2.sslTarget;
+  const tp1 = signal.takeProfit1 > 0 ? signal.takeProfit1 : fallbackFixed.takeProfit1;
+  const tp2 = signal.takeProfit2 > 0 ? signal.takeProfit2 : fallbackFixed.takeProfit2;
   const stopDistance = Math.abs(entry - structuralStop);
   const rr = stopDistance > 0 ? Math.abs(tp1 - entry) / stopDistance : signal.rrRatio;
   const breakeven = rr > 0 ? (1 / (1 + rr)) * 100 : 100;
   const riskUsd = (accountBalance * riskPercent) / 100;
   const lossInfo = calculateLossPerLot(symbol, entry, structuralStop);
-  const lot = lossInfo.lossPerLot > 0 ? Number(Math.max(0.01, Math.round((riskUsd / lossInfo.lossPerLot) * 1000) / 1000).toFixed(3)) : 0;
+  const lot = computeFixedLotForBalance(accountBalance);
   const balances = [10_000, 25_000, 50_000, 100_000];
   const stopLadder = quickLotStops(symbol);
   const dca = buildDcaHazardTable({
@@ -1268,6 +1271,13 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     expectancyR: backtest.expectancyR,
     profitFactor: backtest.profitFactor,
     maxDrawdownPct: backtest.maxDrawdownPct,
+    netPnlUsd: backtest.totalPnlUsd,
+    returnPct: backtest.returnPct,
+    totalPnlR: backtest.totalPnlR,
+    avgBarsHeld: backtest.avgBarsHeld,
+    sampleCandles: backtestLtf.length,
+    periodStartMs: backtestLtf.length > 0 ? backtestLtf[0]!.timestamp : null,
+    periodEndMs: backtestLtf.length > 0 ? backtestLtf[backtestLtf.length - 1]!.timestamp : null,
     avgMaePoints: avgMae,
     avgMfePoints: avgMfe,
     maeToStopRatio: Number(maeRatio.toFixed(2)),
@@ -1301,9 +1311,24 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
           ? "MFE never reaches the target: the target may be too ambitious."
           : "MFE is close to the planned target.",
     gradeDistribution: backtest.gradeDistribution,
+    outcomeBreakdown: {
+      tp1ReachedCount: backtest.tp1ReachedCount ?? 0,
+      tp2HitCount: backtest.tp2HitCount ?? 0,
+      beHitCount: backtest.beHitCount ?? 0,
+      slHitCount: backtest.slHitCount ?? 0,
+      filledOrdersCount: backtest.filledOrdersCount ?? backtest.totalTrades,
+      invalidatedOrdersCount: backtest.invalidatedOrdersCount ?? 0,
+      chasedOrdersCount: backtest.chasedOrdersCount ?? 0,
+      expiredOrdersCount: backtest.expiredOrdersCount ?? 0,
+      tp1HitRatePct: backtest.tp1HitRatePct ?? 0,
+      tp2HitRatePct: backtest.tp2HitRatePct ?? 0,
+      beHitRatePct: backtest.beHitRatePct ?? 0,
+      slHitRatePct: backtest.slHitRatePct ?? 0,
+      fillRatePct: backtest.fillRatePct ?? (backtest.totalTrades > 0 ? 100 : 0),
+    },
     setupBreakdown: backtest.setupBreakdown,
     losingStreakTable: LOSING_STREAK_TABLE,
-    recentTrades: backtest.trades.slice(-12),
+    recentTrades: [...backtest.trades].reverse().slice(0, 100),
   };
 
   const grade = scorecard.grade;
@@ -1316,8 +1341,8 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     question2ZoneEn: poiZones[0]
       ? `Nearest zone: ${poiZones[0].labelEn} at ${fmt(poiZones[0].midpoint, decimals)}. ${stage2.hasLiquiditySweep ? "A sweep is present." : "No sweep yet."}`
       : "No valid POI is marked yet.",
-    question3ActionVi: `${stage3.regimeLabelVi}. ${signal.setup === "none" ? "Chưa khớp setup 6.1-6.6." : signal.setupNameVi}`,
-    question3ActionEn: `${stage3.regimeLabelEn}. ${signal.setup === "none" ? "No 6.1-6.6 setup is matched." : signal.setupNameEn}`,
+    question3ActionVi: `${stage3.regimeLabelVi}. ${signal.setup === "none" ? "Chưa khớp setup đạt chuẩn." : signal.setupNameVi}`,
+    question3ActionEn: `${stage3.regimeLabelEn}. ${signal.setup === "none" ? "No qualified setup matched." : signal.setupNameEn}`,
     grade,
     totalScore: scorecard.totalScore,
     maxScore: 9,
@@ -1369,7 +1394,7 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
       metric("buffer", "Đệm spread 0.15 ATR", "0.15 ATR spread buffer", fmt(stage4.slSpreadBuffer, decimals), "neutral"),
     ], "Vào lệnh 5 phút trước CPI, hoặc giao dịch vì rảnh ngoài killzone.", "Entering five minutes before CPI, or trading off-hours because you are free.", "Chỉ ngồi chart trong killzone đã chọn. Chặn ±30 phút quanh tin đỏ.", "Sit the chart only inside the chosen killzone. Block 30 minutes either side of red-folder news."),
     stageReport(5, "core_setups_execution", "Mục 6-7", "Sáu setup và cách vào lệnh", "Six setups and execution", "Setup nào khớp, và giá đã chạy mất chưa?", "Which setup matches, and has price already run?", s5Status, stage5.isChased ? "VI PHẠM: giá đã chạy quá 65% đường tới TP1. Ghi missed, không đuổi." : signal.setup === "none" ? "Chưa khớp setup. Kiên nhẫn là một kết quả hợp lệ." : `${signal.setupNameVi}. Trạng thái ${signal.executionStatus}.`, stage5.isChased ? "BREACH: price has run more than 65% of the way to TP1. Log missed. Do not chase." : signal.setup === "none" ? "No setup matched. Patience is a valid result." : `${signal.setupNameEn}. Status ${signal.executionStatus}.`, [
-      metric("setup", "Setup chính", "Primary setup", SETUP_METADATA[signal.setup].section, signal.setup === "none" ? "warning" : "positive", signal.setupNameVi, signal.setupNameEn),
+      metric("setup", "Setup chính", "Primary setup", signal.setup === "none" ? "None" : signal.setupNameEn, signal.setup === "none" ? "warning" : "positive", signal.setupNameVi, signal.setupNameEn),
       metric("model", "Mô hình vào lệnh", "Execution model", executionModel, "neutral"),
       metric("chase", "Đã chạy tới TP1", "Progress to TP1", fmtPct(stage5.chasedProgressPct), stage5.isChased ? "negative" : "neutral", "Ngưỡng đuổi giá: 65% (Mục 7.1).", "Chase threshold: 65% (Section 7.1)."),
     ], "Đuổi giá khi nến đã đi quá 60-70% quãng đường.", "Chasing after the candle has already traveled 60-70% of the move.", "Bỏ lệnh và ghi missed. Không biến setup tốt thành lệnh lỗ.", "Skip it and log missed. Do not turn a good setup into a loss."),

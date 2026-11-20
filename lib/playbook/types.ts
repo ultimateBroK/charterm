@@ -17,6 +17,10 @@ import type {
   PriceActionBacktestResult,
   SetupStat,
 } from "@/lib/signals/price-action-backtester";
+import type {
+  SignalStatsSummary,
+  TrackedSignalView,
+} from "@/lib/signals/signal-lifecycle";
 
 export type PlaybookStageStatus = "pass" | "warn" | "fail";
 
@@ -344,6 +348,22 @@ export interface LosingStreakProbabilityRow {
   streak12Pct: number;
 }
 
+export interface PlaybookOutcomeBreakdown {
+  tp1ReachedCount: number;
+  tp2HitCount: number;
+  beHitCount: number;
+  slHitCount: number;
+  filledOrdersCount: number;
+  invalidatedOrdersCount: number;
+  chasedOrdersCount: number;
+  expiredOrdersCount: number;
+  tp1HitRatePct: number;
+  tp2HitRatePct: number;
+  beHitRatePct: number;
+  slHitRatePct: number;
+  fillRatePct: number;
+}
+
 export interface PlaybookAuditStageDetail {
   totalTrades: number;
   winTrades: number;
@@ -352,6 +372,13 @@ export interface PlaybookAuditStageDetail {
   expectancyR: number;
   profitFactor: number;
   maxDrawdownPct: number;
+  netPnlUsd: number;
+  returnPct: number;
+  totalPnlR: number;
+  avgBarsHeld: number;
+  sampleCandles: number;
+  periodStartMs: number | null;
+  periodEndMs: number | null;
   avgMaePoints: number;
   avgMfePoints: number;
   maeToStopRatio: number;
@@ -366,6 +393,7 @@ export interface PlaybookAuditStageDetail {
     gradeC: number;
     skippedTrades: number;
   };
+  outcomeBreakdown: PlaybookOutcomeBreakdown;
   setupBreakdown: SetupStat[];
   losingStreakTable: LosingStreakProbabilityRow[];
   recentTrades: BacktestTrade[];
@@ -395,6 +423,9 @@ export interface PlaybookPipelineInput {
   htfTimeframe?: string;
   ltfBars: OhlcBar[];
   htfBars?: OhlcBar[];
+  /** Deeper historical bars for the 100-trade historical proof audit */
+  backtestLtfBars?: OhlcBar[];
+  backtestHtfBars?: OhlcBar[];
   executionModel?: ExecutionModel;
   accountBalance?: number;
   riskPercent?: number;
@@ -425,4 +456,6 @@ export interface PlaybookTelemetryReport {
   stage8Audit: PlaybookAuditStageDetail;
   signal: PriceActionSignal;
   backtest: PriceActionBacktestResult;
+  trackedSignal?: TrackedSignalView | null;
+  liveStats?: SignalStatsSummary;
 }
