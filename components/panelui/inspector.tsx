@@ -90,8 +90,8 @@ const inspectorVariants = tv({
       'data-[activation-direction=down]:data-starting-style:translate-y-3 data-[activation-direction=up]:data-starting-style:-translate-y-3',
       'data-ending-style:hidden',
     ],
-    viewport: 'min-h-0 flex-1 overscroll-contain outline-none',
-    content: 'flex flex-col gap-1 p-3.5',
+    viewport: 'min-h-0 flex-1 w-full overflow-x-hidden overscroll-contain outline-none',
+    content: 'flex w-full min-w-0 max-w-full flex-col gap-1 p-3.5',
     scrollbar:
       'my-3 me-1 flex w-1.5 opacity-0 transition-opacity delay-300 data-hovering:opacity-100 data-hovering:delay-0 data-scrolling:opacity-100 data-scrolling:delay-0',
     thumb: 'relative flex-1 rounded-full bg-foreground/20',
