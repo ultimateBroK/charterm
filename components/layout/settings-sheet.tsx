@@ -12,6 +12,11 @@ import {
   Settings2Icon,
   EyeIcon,
   EyeOffIcon,
+  Volume2Icon,
+  VolumeXIcon,
+  PlayIcon,
+  UploadIcon,
+  XIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/panelui/badge";
@@ -40,6 +45,19 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
+import {
+  DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  sanitizePlaybookSoundSettings,
+  type PlaybookSoundPack,
+  type PlaybookSoundSettings,
+} from "@/lib/lab-settings";
+import {
+  deleteCustomPlaybookClip,
+  playPlaybookSound,
+  preloadCustomPlaybookClips,
+  saveCustomPlaybookClip,
+  type PlaybookSoundEventKind,
+} from "@/lib/audio/playbook-sound";
 import {
   PROVIDERS,
   PROVIDER_IDS,
@@ -248,6 +266,10 @@ export function SettingsSheet({
               </div>
             </div>
 
+            <PlaybookSoundSection settings={settings} onChange={onChange} />
+
+            <Separator />
+
             <InstallAppSection />
           </section>
 
@@ -269,6 +291,313 @@ export function SettingsSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+// ── Playbook Audio Notification Section ──────────────────────
+
+const PLAYBOOK_SOUND_ROWS: Array<{
+  kind: PlaybookSoundEventKind;
+  key: keyof Omit<PlaybookSoundSettings, "enabled" | "volume" | "pack">;
+  vi: string;
+  en: string;
+  hintVi: string;
+  hintEn: string;
+  memeHintVi: string;
+  memeHintEn: string;
+}> = [
+  {
+    kind: "signal",
+    key: "onSignal",
+    vi: "Có kèo mới",
+    en: "New setup",
+    hintVi: "Chuông báo khi Playbook tạo kèo mới",
+    hintEn: "Chime when a new setup is detected",
+    memeHintVi: "Meme: Alert (!) Stinger",
+    memeHintEn: "Meme: Alert (!) Stinger",
+  },
+  {
+    kind: "fill",
+    key: "onFill",
+    vi: "Khớp lệnh",
+    en: "Order filled",
+    hintVi: "Khi lệnh chờ chuyển sang Đang chạy",
+    hintEn: "When a pending limit fills live",
+    memeHintVi: "Meme: Retro Coin (Mario)",
+    memeHintEn: "Meme: Retro Coin (Mario)",
+  },
+  {
+    kind: "tp1",
+    key: "onTp1",
+    vi: "Chạm TP1",
+    en: "TP1 hit",
+    hintVi: "Báo chốt 50% và dời SL về hòa vốn",
+    hintEn: "50% booked and stop moved to BE",
+    memeHintVi: "Meme: 8-Bit Level Up",
+    memeHintEn: "Meme: 8-Bit Level Up",
+  },
+  {
+    kind: "tp2",
+    key: "onTp2",
+    vi: "Chạm TP2",
+    en: "TP2 hit",
+    hintVi: "Đạt mục tiêu cuối (Full TP)",
+    hintEn: "Final target achieved",
+    memeHintVi: "Meme: MLG Airhorn!",
+    memeHintEn: "Meme: MLG Airhorn!",
+  },
+  {
+    kind: "sl",
+    key: "onSl",
+    vi: "Chạm SL",
+    en: "SL hit",
+    hintVi: "Cảnh báo khi lệnh chạm Stop Loss",
+    hintEn: "Alert when stop loss is triggered",
+    memeHintVi: "Meme: Sad Trombone (Wah-wah...)",
+    memeHintEn: "Meme: Sad Trombone (Wah-wah...)",
+  },
+];
+
+function PlaybookSoundSection({
+  settings,
+  onChange,
+}: {
+  settings: LabSettings;
+  onChange: (next: LabSettings) => void;
+}) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const sound = sanitizePlaybookSoundSettings(
+    settings.playbookSounds ?? DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  );
+  const pack: PlaybookSoundPack = sound.pack ?? "studio";
+  const volumePct = Math.round(sound.volume * 100);
+  const [customClips, setCustomClips] = useState<Partial<Record<PlaybookSoundEventKind, string>>>({});
+
+  useEffect(() => {
+    let active = true;
+    void preloadCustomPlaybookClips().then((names) => {
+      if (active) setCustomClips(names);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateSound = (patch: Partial<PlaybookSoundSettings>) => {
+    onChange({
+      ...settings,
+      playbookSounds: sanitizePlaybookSoundSettings({ ...sound, ...patch }),
+    });
+  };
+
+  const handleUploadClip = async (kind: PlaybookSoundEventKind, file: File | undefined) => {
+    if (!file) return;
+    try {
+      const savedName = await saveCustomPlaybookClip(kind, file);
+      setCustomClips((prev) => ({ ...prev, [kind]: savedName }));
+      playPlaybookSound(kind, Math.max(0.25, sound.volume), pack);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleClearClip = async (kind: PlaybookSoundEventKind) => {
+    await deleteCustomPlaybookClip(kind);
+    setCustomClips((prev) => {
+      const next = { ...prev };
+      delete next[kind];
+      return next;
+    });
+  };
+
+  return (
+    <section
+      data-testid="playbook-sound-settings"
+      className="space-y-2"
+    >
+      <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+        <div className="flex items-center gap-2 min-w-0">
+          {sound.enabled ? (
+            <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
+          ) : (
+            <VolumeXIcon className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+          )}
+          <div className="space-y-0.5 min-w-0">
+            <Label htmlFor="playbook-sound-master" className="text-xs font-semibold">
+              {isVi ? "Âm thanh Playbook" : "Playbook Sound Alerts"}
+            </Label>
+            <p className="text-[11px] text-muted-foreground leading-tight">
+              {isVi
+                ? "Báo âm thanh khi có kèo, khớp lệnh, TP1/2, SL"
+                : "Audio chimes for setups, fills, TP1/2 & SL"}
+            </p>
+          </div>
+        </div>
+        <Switch
+          id="playbook-sound-master"
+          checked={sound.enabled}
+          onCheckedChange={(enabled) => updateSound({ enabled })}
+        />
+      </div>
+
+      <div
+        className={cn(
+          "glass-inset rounded-xl px-3.5 py-2.5 space-y-2.5 transition-opacity",
+          !sound.enabled && "opacity-55",
+        )}
+      >
+        <div className="space-y-1">
+          <Label className="text-[11px] font-medium text-muted-foreground">
+            {isVi ? "Gói âm thanh" : "Sound Pack"}
+          </Label>
+          <ButtonGroup
+            role="radiogroup"
+            aria-label={isVi ? "Gói âm thanh Playbook" : "Playbook Sound Pack"}
+            className="w-full *:flex-1"
+          >
+            {(["studio", "meme"] as const).map((p) => {
+              const active = pack === p;
+              return (
+                <Button
+                  key={p}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  role="radio"
+                  aria-checked={active}
+                  data-active={active || undefined}
+                  disabled={!sound.enabled}
+                  onClick={() => updateSound({ pack: p })}
+                  className="text-xs font-medium touch-manipulation"
+                >
+                  {p === "studio"
+                    ? "Studio Pro"
+                    : isVi
+                      ? "Meme Pack"
+                      : "Meme Pack"}
+                </Button>
+              );
+            })}
+          </ButtonGroup>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="playbook-sound-volume" className="text-[11px] font-medium text-muted-foreground">
+            {isVi ? "Âm lượng" : "Volume"}
+          </Label>
+          <div className="flex items-center gap-2 flex-1 max-w-[170px]">
+            <input
+              id="playbook-sound-volume"
+              type="range"
+              min={0}
+              max={100}
+              step={10}
+              value={volumePct}
+              disabled={!sound.enabled}
+              onChange={(e) =>
+                updateSound({ volume: Number(e.target.value) / 100 })
+              }
+              aria-label={isVi ? "Âm lượng thông báo Playbook" : "Playbook notification volume"}
+              className="w-full accent-primary cursor-pointer h-1.5"
+            />
+            <span className="font-mono text-[10px] tabular-nums w-8 text-right text-foreground">
+              {volumePct}%
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-1.5 border-t border-border/40 pt-2">
+          {PLAYBOOK_SOUND_ROWS.map((row) => {
+            const checked = sound[row.key];
+            const customName = customClips[row.kind];
+            const hint = customName
+              ? `${isVi ? "File riêng:" : "Custom:"} ${customName}`
+              : pack === "meme"
+                ? isVi
+                  ? row.memeHintVi
+                  : row.memeHintEn
+                : isVi
+                  ? row.hintVi
+                  : row.hintEn;
+            const inputId = `playbook-sound-upload-${row.kind}`;
+            return (
+              <div
+                key={row.kind}
+                className="flex items-center justify-between gap-2 py-0.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <Label
+                    htmlFor={`playbook-sound-${row.kind}`}
+                    className="text-[11px] font-medium leading-none block"
+                  >
+                    {isVi ? row.vi : row.en}
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+                    {hint}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <input
+                    id={inputId}
+                    type="file"
+                    accept="audio/*"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      void handleUploadClip(row.kind, file);
+                    }}
+                  />
+                  {customName ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => void handleClearClip(row.kind)}
+                      title={isVi ? "Xóa file riêng, quay về gói mặc định" : "Remove custom audio clip"}
+                      aria-label={isVi ? `Xóa file ${row.vi}` : `Remove custom ${row.en} audio`}
+                      className="size-6 text-muted-foreground hover:text-destructive"
+                    >
+                      <XIcon className="size-3" aria-hidden="true" />
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => document.getElementById(inputId)?.click()}
+                      title={isVi ? "Tải file meme (.mp3/.wav) riêng" : "Upload custom meme audio (.mp3/.wav)"}
+                      aria-label={isVi ? `Tải âm thanh ${row.vi}` : `Upload ${row.en} audio`}
+                      className="size-6 text-muted-foreground hover:text-foreground"
+                    >
+                      <UploadIcon className="size-3" aria-hidden="true" />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => playPlaybookSound(row.kind, Math.max(0.25, sound.volume), pack)}
+                    title={isVi ? `Nghe thử: ${row.vi}` : `Preview: ${row.en}`}
+                    aria-label={isVi ? `Nghe thử ${row.vi}` : `Preview ${row.en}`}
+                    className="size-6 text-muted-foreground hover:text-primary"
+                  >
+                    <PlayIcon className="size-3" aria-hidden="true" />
+                  </Button>
+                  <Switch
+                    id={`playbook-sound-${row.kind}`}
+                    checked={checked}
+                    disabled={!sound.enabled}
+                    onCheckedChange={(val) => updateSound({ [row.key]: val })}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
 

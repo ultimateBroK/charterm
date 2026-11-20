@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import {
   DEFAULT_LAB_SETTINGS,
+  DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   LAB_SETTINGS_KEY,
   fetchServerDataSource,
   loadLabSettings,
@@ -131,6 +132,30 @@ test("saveLabSettings persists settings and separates api keys", () => {
   assert.equal(ls.getItem("charterm:locale"), "en");
 });
 
+test("saveLabSettings and loadLabSettings round-trip playbookSounds configuration", () => {
+  const settings: LabSettings = {
+    thinking: true,
+    locale: "vi",
+    dataSource: "mt5",
+    provider: "deepseek",
+    modelId: "deepseek-flash",
+    apiKeys: {},
+    playbookSounds: {
+      enabled: true,
+      volume: 0.4,
+      pack: "meme",
+      onSignal: true,
+      onFill: false,
+      onTp1: true,
+      onTp2: false,
+      onSl: true,
+    },
+  };
+  saveLabSettings(settings);
+  const loaded = loadLabSettings();
+  assert.deepEqual(loaded.playbookSounds, settings.playbookSounds);
+});
+
 test("loadLabSettings migrates legacy chat-lab keys transparently", () => {
   ls.setItem(
     "chat-lab:settings",
@@ -164,7 +189,10 @@ test("save then load round-trips the settings", () => {
     apiKeys: { lmstudio: "local-key" },
   };
   saveLabSettings(settings);
-  assert.deepEqual(loadLabSettings(), settings);
+  assert.deepEqual(loadLabSettings(), {
+    ...settings,
+    playbookSounds: DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  });
 });
 
 test("persistDataSourceToServer PUTs and resolves on ok", async () => {
