@@ -12,6 +12,7 @@
 import { EventEmitter } from "node:events";
 import {
   LiveCandleAggregator,
+  getBucketTimes,
   normalizeTimeframe,
   type LiveCandle,
   type M1Bar,
@@ -148,6 +149,7 @@ export class MarketFeedHub {
       tfs = new Map();
       this.activeTimeframes.set(cleanSymbol, tfs);
     }
+    const hadTf = (tfs.get(canonTf) || 0) > 0;
     tfs.set(canonTf, (tfs.get(canonTf) || 0) + 1);
 
     // Event listener on eventBus
@@ -163,11 +165,14 @@ export class MarketFeedHub {
     } else if (preferredSource === "mt5" && this.getActiveSource(cleanSymbol) !== "mt5") {
       // Switch active source if subscriber explicitly prefers MT5
       this.activateSource(cleanSymbol, preferredSource);
+    } else if (!hadTf && canonTf !== "m1" && this.getActiveSource(cleanSymbol) === "mt5") {
+      void this.seedMt5Timeframe(cleanSymbol, canonTf);
     }
 
-    // Immediately send cached candle if available
+    // Immediately send cached candle only if it belongs to the current active bucket
     const cached = this.aggregator.getCandle(cleanSymbol, canonTf);
-    if (cached) {
+    const { bucketSec: currentBucketSec } = getBucketTimes(Date.now(), canonTf, cleanSymbol);
+    if (cached && cached.time === currentBucketSec) {
       try {
         subscriber(cached);
       } catch {}
@@ -195,12 +200,13 @@ export class MarketFeedHub {
       }
     }
 
-    // Decrement timeframe subscriber count; remove timeframe when 0 listeners remain
+    // Decrement timeframe subscriber count; remove timeframe & clear stale candle when 0 listeners remain
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (tfs) {
       const count = tfs.get(canonTf) || 0;
       if (count <= 1) {
         tfs.delete(canonTf);
+        this.aggregator.clearTimeframe(cleanSymbol, canonTf);
         if (tfs.size === 0) {
           this.activeTimeframes.delete(cleanSymbol);
         }
@@ -279,6 +285,38 @@ export class MarketFeedHub {
     }
   }
 
+  private async seedMt5Timeframe(symbol: string, canonTf: string): Promise<void> {
+    if (canonTf === "m1") return;
+    try {
+      const res = await fetchMt5LiveCandle(symbol, canonTf);
+      if (!res?.candle) return;
+      if (this.getActiveSource(symbol) !== "mt5") return;
+      if (!this.activeTimeframes.get(symbol)?.has(canonTf)) return;
+
+      const existing = this.aggregator.getCandle(symbol, canonTf);
+      let seeded: LiveCandle;
+      if (existing && existing.time === res.candle.time) {
+        seeded = {
+          ...existing,
+          open: res.candle.open,
+          high: Math.max(existing.high, res.candle.high),
+          low: Math.min(existing.low, res.candle.low),
+          close: existing.close,
+          volume: Math.max(existing.volume, res.candle.volume ?? 0),
+        };
+        this.aggregator.setCandle(seeded);
+      } else if (!existing || existing.time < res.candle.time) {
+        seeded = this.aggregator.seedFromHistory(symbol, canonTf, res.candle);
+      } else {
+        return;
+      }
+
+      this.dispatchCandleUpdates(symbol, canonTf, { current: seeded });
+    } catch {
+      /* non-fatal: M1 aggregation continues */
+    }
+  }
+
   /**
    * MT5 Primary Poller: Adaptive 50ms-120ms micro-tick loop, 0 external calls, 0 rate limit.
    */
@@ -289,6 +327,7 @@ export class MarketFeedHub {
     let timer: NodeJS.Timeout | null = null;
     let lastPrice: number | null = null;
     let quietTicksCount = 0;
+    let seededOnStart = false;
 
     const POLL_ACTIVE_MS = 50;  // 50ms when market has active ticks (preserves <=65ms micro-poll SLA)
     const POLL_QUIET_MS = 750;  // 750ms when price is quiet to save CPU (~85% fewer idle polls)
@@ -320,6 +359,17 @@ export class MarketFeedHub {
           }
 
           this.handleIncomingM1Bar(symbol, res.candle);
+          if (!seededOnStart) {
+            seededOnStart = true;
+            const tfs = this.activeTimeframes.get(symbol);
+            if (tfs) {
+              for (const tf of tfs.keys()) {
+                if (tf !== "m1") {
+                  void this.seedMt5Timeframe(symbol, tf);
+                }
+              }
+            }
+          }
           const currentSource = this.activeSources.get(symbol);
           if (currentSource) {
             currentSource.lastSuccessTimestamp = Date.now();

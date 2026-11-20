@@ -551,6 +551,10 @@ export class LiveCandleAggregator {
     return result;
   }
 
+  public clearTimeframe(symbol: string, timeframe: string): void {
+    this.candles.delete(this.makeKey(symbol, timeframe));
+  }
+
   public clear(symbol?: string): void {
     if (!symbol) {
       this.candles.clear();

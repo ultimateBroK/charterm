@@ -125,6 +125,48 @@ describe("Indicator Suite Engine Unit Tests", () => {
     assert.ok(Array.isArray(smc.bearBbs));
   });
 
+  it("computeSmcOrderBlocks anchors to opposing candle, refines spike wicks, tracks mitigation, and flips Breakers at break bar", () => {
+    const startSec = 1710000000;
+    const seq = [
+      // 0..8: form swing high at bar 4 (high = 110)
+      { open: 102, high: 104, low: 101, close: 103 },
+      { open: 103, high: 106, low: 102, close: 105 },
+      { open: 105, high: 108, low: 104, close: 107 },
+      { open: 107, high: 109, low: 106, close: 108 },
+      { open: 108, high: 110, low: 107, close: 107.5 }, // pivot high = 110
+      { open: 107.5, high: 108.5, low: 106, close: 106.5 },
+      { open: 106.5, high: 107.5, low: 105, close: 105.5 },
+      { open: 105.5, high: 106.5, low: 104, close: 104.5 },
+      // 8: opposing bearish candle at swing low with spike wick -> refined to body & MT
+      { open: 104.5, high: 105.0, low: 92.0, close: 101.0 }, // bar 8: body 101..104.5, MT = 102.75
+      // 9: strong bullish break above 110 (must NOT select bar 9 itself as OB)
+      { open: 101.2, high: 112.0, low: 101.0, close: 111.5 },
+      // 10..11: price stays above, then bar 11 dips to MT (102.75) without closing below bottom -> mitigated OB
+      { open: 111.5, high: 113.0, low: 108.0, close: 110.0 },
+      { open: 110.0, high: 110.5, low: 102.4, close: 105.0 },
+    ].map((c, idx) => ({ timestamp: (startSec + idx * 300) * 1000, ...c, volume: 100 }));
+
+    const resMit = computeSmcOrderBlocks(seq, { swingLen: 3, timeframe: "m5", maxCount: 4 });
+    assert.equal(resMit.bullObs.length, 1);
+    const bullOb = resMit.bullObs[0]!;
+    assert.equal(bullOb.startTime, startSec + 8 * 300);
+    assert.equal(bullOb.top, 104.5);
+    assert.equal(bullOb.bottom, 101.0);
+    assert.equal(bullOb.mid, 102.75);
+    assert.equal(bullOb.mitigated, true);
+
+    // Next bar closes below bullOb.bottom -> converts into -BB anchored at flip bar
+    const withFlip = [
+      ...seq,
+      { timestamp: (startSec + 12 * 300) * 1000, open: 105.0, high: 105.5, low: 99.5, close: 100.0, volume: 120 },
+    ];
+    const resFlip = computeSmcOrderBlocks(withFlip, { swingLen: 3, timeframe: "m5", maxCount: 4 });
+    assert.equal(resFlip.bullObs.length, 0);
+    assert.equal(resFlip.bearBbs.length, 1);
+    assert.equal(resFlip.bearBbs[0]!.startTime, startSec + 12 * 300);
+    assert.equal(resFlip.bearBbs[0]!.isBreaker, true);
+  });
+
   it("computeHtfLevels extracts previous day and week high/low", () => {
     const htf = computeHtfLevels(bars);
     assert.ok(typeof htf === "object");
