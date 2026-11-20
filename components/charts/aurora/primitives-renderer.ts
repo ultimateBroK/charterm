@@ -680,84 +680,137 @@ export function renderBoxes(
           (Boolean(b.id?.includes("bull")) ||
             Boolean(b.label?.startsWith("+")) ||
             Boolean(b.label?.toLowerCase().includes("bull"))));
+      const isBreaker = b.kind === "breaker";
       const proximalY = isBullishZone ? minY : maxY;
-      const zoneDash = b.borderStyle === "dashed" || b.kind === "breaker" ? DASH_DASHED : [];
+      const distalY = isBullishZone ? maxY : minY;
+      const zoneDash =
+        b.borderStyle === "dotted"
+          ? DASH_DOTTED
+          : b.borderStyle === "dashed" || isBreaker
+            ? DASH_DASHED
+            : [];
 
       ctx.save();
 
       if (pass !== "overlay") {
-        ctx.globalAlpha = fillAlphaScale;
-        if (b.glassStyle && typeof ctx.createLinearGradient === "function") {
-          const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
-          grad.addColorStop(0, isBullishZone ? colorToRgba(b.color, 0.04) : b.color);
-          grad.addColorStop(1, isBullishZone ? b.color : colorToRgba(b.color, 0.04));
-          ctx.fillStyle = grad;
+        if (isBreaker) {
+          // Breaker Block: airy translucent flip channel (no solid OB gradient or diagonal hatch)
+          ctx.globalAlpha = isMitigated ? 0.35 : 0.25 + 0.75 * prox;
+          ctx.fillStyle = colorToRgba(b.color, isMitigated ? 0.04 : 0.075);
+          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
         } else {
-          ctx.fillStyle = b.color;
-        }
-        ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
-
-        // Micro diagonal hatch texture inside unmitigated glass OB/BB zones near price
-        if (b.glassStyle && !isMitigated && prox >= 0.4 && boxWidth >= 14 && boxHeight >= 10) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(xLeft, minY, boxWidth, boxHeight);
-          ctx.clip();
-          ctx.strokeStyle = borderColor;
-          ctx.lineWidth = 1;
-          ctx.globalAlpha = 0.055 * (0.4 + 0.6 * prox);
-          ctx.setLineDash([]);
-          const step = 9;
-          const totalDiag = boxWidth + boxHeight;
-          ctx.beginPath();
-          for (let d = 0; d < totalDiag; d += step) {
-            ctx.moveTo(xLeft + d, minY);
-            ctx.lineTo(xLeft + d - boxHeight, maxY);
+          ctx.globalAlpha = fillAlphaScale;
+          if (b.glassStyle && typeof ctx.createLinearGradient === "function") {
+            const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
+            grad.addColorStop(0, isBullishZone ? colorToRgba(b.color, 0.04) : b.color);
+            grad.addColorStop(1, isBullishZone ? b.color : colorToRgba(b.color, 0.04));
+            ctx.fillStyle = grad;
+          } else {
+            ctx.fillStyle = b.color;
           }
-          ctx.stroke();
-          ctx.restore();
+          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+
+          // Micro diagonal hatch texture inside unmitigated glass OB zones near price
+          if (b.glassStyle && !isMitigated && prox >= 0.4 && boxWidth >= 14 && boxHeight >= 10) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(xLeft, minY, boxWidth, boxHeight);
+            ctx.clip();
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 0.055 * (0.4 + 0.6 * prox);
+            ctx.setLineDash([]);
+            const step = 9;
+            const totalDiag = boxWidth + boxHeight;
+            ctx.beginPath();
+            for (let d = 0; d < totalDiag; d += step) {
+              ctx.moveTo(xLeft + d, minY);
+              ctx.lineTo(xLeft + d - boxHeight, maxY);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
         }
         ctx.globalAlpha = 1;
       }
 
       if (pass !== "fill") {
-        // Subtle 4-sided box outline so the zone reads cleanly from origin to current candle
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = 1;
-        ctx.globalAlpha = isMitigated ? 0.25 : 0.12 + 0.28 * prox;
-        ctx.setLineDash(zoneDash);
-        ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
-        ctx.setLineDash([]);
+        if (isBreaker) {
+          // Breaker Block: open-ended dashed top & bottom flip rails + split corner brackets (no OB wall bar)
+          const bracketLen = Math.min(7, Math.max(3, boxWidth * 0.25));
+          const bracketTick = Math.min(5, Math.max(2, boxHeight * 0.3));
 
-        // Bright proximal reaction edge + left origin anchor bar
-        if (!isMitigated && boxWidth >= 4) {
-          ctx.fillStyle = b.labelColor || borderColor;
-          ctx.globalAlpha = 0.22 + 0.7 * prox;
-          ctx.fillRect(xLeft, minY, Math.min(3, boxWidth), boxHeight);
+          // Distal dashed rail
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = isMitigated ? 0.28 : 0.22 + 0.38 * prox;
+          ctx.setLineDash(DASH_DASHED);
+          ctx.beginPath();
+          ctx.moveTo(xLeft, snap(distalY));
+          ctx.lineTo(xRight, snap(distalY));
+          ctx.stroke();
+
+          // Proximal active flip rail
+          ctx.lineWidth = isHotZone ? (b.borderWidth ?? 1.4) + 0.35 : (b.borderWidth ?? 1.4);
+          ctx.globalAlpha = isMitigated ? 0.42 : 0.35 + 0.62 * prox;
+          ctx.beginPath();
+          ctx.moveTo(xLeft, snap(proximalY));
+          ctx.lineTo(xRight, snap(proximalY));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Left split corner flip brackets (⌜ top-left, ⌞ bottom-left)
+          if (!isMitigated && boxWidth >= 6 && boxHeight >= 6) {
+            ctx.strokeStyle = b.labelColor || borderColor;
+            ctx.lineWidth = 1.5;
+            ctx.globalAlpha = 0.35 + 0.6 * prox;
+            ctx.beginPath();
+            ctx.moveTo(snap(xLeft), snap(minY + bracketTick));
+            ctx.lineTo(snap(xLeft), snap(minY));
+            ctx.lineTo(snap(xLeft + bracketLen), snap(minY));
+            ctx.moveTo(snap(xLeft), snap(maxY - bracketTick));
+            ctx.lineTo(snap(xLeft), snap(maxY));
+            ctx.lineTo(snap(xLeft + bracketLen), snap(maxY));
+            ctx.stroke();
+          }
+        } else {
+          // Order Block: closed 4-sided frame + solid 3px left origin anchor bar + solid proximal edge
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = isMitigated ? 0.25 : 0.12 + 0.28 * prox;
+          ctx.setLineDash(zoneDash);
+          ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
+          ctx.setLineDash([]);
+
+          if (!isMitigated && boxWidth >= 4) {
+            ctx.fillStyle = b.labelColor || borderColor;
+            ctx.globalAlpha = 0.22 + 0.7 * prox;
+            ctx.fillRect(xLeft, minY, Math.min(3, boxWidth), boxHeight);
+          }
+
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = isHotZone ? (b.borderWidth ?? 1.5) + 0.4 : (b.borderWidth ?? 1.5);
+          ctx.globalAlpha = isMitigated ? 0.45 : 0.22 + 0.75 * prox;
+          ctx.setLineDash(zoneDash);
+          if (isHotZone) {
+            ctx.shadowColor = borderColor;
+            ctx.shadowBlur = 6;
+          }
+          ctx.beginPath();
+          ctx.moveTo(xLeft, snap(proximalY));
+          ctx.lineTo(xRight, snap(proximalY));
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.setLineDash([]);
         }
 
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = isHotZone ? (b.borderWidth ?? 1.5) + 0.4 : (b.borderWidth ?? 1.5);
-        ctx.globalAlpha = isMitigated ? 0.45 : 0.22 + 0.75 * prox;
-        ctx.setLineDash(zoneDash);
-        if (isHotZone) {
-          ctx.shadowColor = borderColor;
-          ctx.shadowBlur = 6;
-        }
-        ctx.beginPath();
-        ctx.moveTo(xLeft, snap(proximalY));
-        ctx.lineTo(xRight, snap(proximalY));
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.setLineDash([]);
-
-        // Faint 50% MT hairline inside the box (no "50% MT" text over candles)
-        if (b.midline && boxHeight >= 14) {
+        // Faint 50% MT hairline inside the box
+        if (b.midline && boxHeight >= (isBreaker ? 10 : 14)) {
           const midY = snap((minY + maxY) / 2);
           ctx.strokeStyle = b.midlineColor || borderColor;
           ctx.lineWidth = 1;
-          ctx.globalAlpha = isMitigated ? 0.2 : 0.12 + 0.24 * prox;
-          ctx.setLineDash(DASH_DOTTED);
+          ctx.globalAlpha = isMitigated ? 0.2 : isBreaker ? 0.22 + 0.28 * prox : 0.12 + 0.24 * prox;
+          ctx.setLineDash(isBreaker ? DASH_DASHED : DASH_DOTTED);
           ctx.beginPath();
           ctx.moveTo(xLeft, midY);
           ctx.lineTo(xRight, midY);
@@ -766,10 +819,11 @@ export function renderBoxes(
         }
         ctx.globalAlpha = 1;
 
-        // Right-aligned label near the current-time end of the box (subdued when distant)
+        // Right-aligned label near the current-time end of the box (OB uses solid dot; BB omits dot for distinction)
         if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
+          const labelDot = isBreaker || isMitigated || isDimZone ? undefined : borderColor;
           const { w: labelW } = measureFlatLabel(ctx, b.label, {
-            dot: isMitigated || isDimZone ? undefined : borderColor,
+            dot: labelDot,
           });
           const visibleRight = Math.min(xRight, plotWidth);
           const badgeX =
@@ -785,9 +839,12 @@ export function renderBoxes(
                 : isDimZone
                   ? colorToRgba(b.labelColor || borderColor, 0.48)
                   : b.labelColor || "rgba(248, 250, 252, 0.94)",
-              dot: isMitigated || isDimZone ? undefined : borderColor,
+              dot: labelDot,
               background: isMitigated || isDimZone ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.8)" : undefined)),
-              border: !isMitigated && !isDimZone && b.glassStyle ? colorToRgba(borderColor, 0.35) : undefined,
+              border:
+                !isMitigated && !isDimZone && b.glassStyle
+                  ? colorToRgba(borderColor, isBreaker ? 0.52 : 0.35)
+                  : undefined,
             });
           }
         }

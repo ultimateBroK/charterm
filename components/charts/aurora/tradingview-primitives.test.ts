@@ -623,7 +623,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   });
 
   it("renderBoxes highlights active OB and Breaker Blocks with left accent bar and crisp label", () => {
-    const { ctx, texts, fills } = createMockCtx();
+    const { ctx, texts, fills, strokes } = createMockCtx();
     const obAndBb: TradingBox[] = [
       {
         id: "smc-bull-ob-0",
@@ -655,15 +655,16 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
     renderBoxes(ctx, obAndBb, baseViewport, times, 474);
 
-    // Left-edge 3px luminous anchor bars rendered for both active OB and active Breaker Block
+    // Left-edge 3px solid bar rendered ONLY for Order Block (Breaker uses open dashed rails + split corner brackets)
     const accentBars = fills.filter((f) => f.rect && f.rect.w === 3);
-    expect(accentBars.length).toBe(2);
+    expect(accentBars.length).toBe(1);
 
-    // Breaker Block is NOT dimmed as mitigated: retains bright labelColor and dot/plate
+    // Breaker Block is NOT dimmed as mitigated: retains bright labelColor and open dashed rail strokes
     const obText = texts.find((t) => t.text === "+OB (Cầu)");
     const bbText = texts.find((t) => t.text === "+BB (Đỡ)");
     expect(obText?.color).toBe("#6EE7B7");
     expect(bbText?.color).toBe("#7DD3FC");
+    expect(strokes.some((s) => s.color === "rgba(56, 189, 248, 0.9)" && s.isPath)).toBe(true);
   });
 
   it("renderBoxes draws OB/BB box across candles up to endTime with right-aligned label and no 50% MT text clutter", () => {
