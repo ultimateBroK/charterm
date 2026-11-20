@@ -23,7 +23,7 @@ Floating HUD on Terminal (`/`, exported as `MtfHud` and `PerformanceHud`):
 
 ---
 
-## 3. A+ 9-Point Scorecard (`lib/forex/price-action-scorecard.ts`, `/model-lab?tab=scorecard`)
+## 3. A+ 9-Point Scorecard (`lib/forex/price-action-scorecard.ts`, `/playbook?tab=scorecard`)
 
 Grade A requires **>= 7/9** and **R:R >= 2.0:1**. Risk **0.25%–0.50%** equity per trade:
 1. HTF bias & Draw on Liquidity (DOL) clear.

@@ -62,8 +62,8 @@ get_risk_exposure() || get_trade_analytics(period="this_month")
   -> trade_memory(action="record_setup", symbol="XAUUSD", ...)
 ```
 
-### Pipeline K — Playbooks (`docs/trading-guide/` & `/model-lab`)
-Offline HTML playbooks live in `docs/trading-guide/*.html`. Live 8-stage funnel runs at `/model-lab` via `GET /api/desk/playbook`.
+### Pipeline K — Playbooks (`docs/trading-guide/` & `/playbook`)
+Offline HTML playbooks live in `docs/trading-guide/*.html`. Live 8-stage funnel runs at `/playbook` via `GET /api/desk/playbook`.
 
 ### Pipeline L — Batch Scan (`batch_scan_workflow` + `PtcRunner`)
 ```text

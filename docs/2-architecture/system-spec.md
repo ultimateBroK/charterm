@@ -8,7 +8,7 @@ Technical layout of **Charterm — Research Desk** (`TanStack Start + Rsbuild / 
 
 ```text
 Browser Client (AMOLED Flat · Dual Clock UTC / UTC+7)
-  ├─ 5 Hubs: / (Terminal) · /macro · /portfolio · /model-lab · /chat
+  ├─ 5 Hubs: / (Terminal) · /macro · /portfolio · /playbook · /chat
   │    GET /api/desk/*            -> lib/desk · lib/playbook -> lib/forex & Rust FFI
   │    SSE /api/desk/candle-stream -> useCandleStream (rAF queue)
   │    GET /api/desk/playbook     -> 8-stage Playbook funnel
@@ -39,11 +39,11 @@ TanStack Start API Multiplexer (src/routes/api.$.ts -> app/api/*)
 
 | Layer | Paths | Responsibility |
 |:---|:---|:---|
-| **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.model-lab.tsx`, `_desk.chat*.tsx`), API splat (`api.$.ts`), 308 redirects (`$.tsx`, `_desk.playbook.tsx`). |
+| **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API splat (`api.$.ts`), 308 redirects (`$.tsx`). |
 | **Terminal UI** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart`, Vela Replay, Drawing tools, Strategy Dock/Toolbar, MT5 bottom tray, `CommandBar`, `CommandPalette` (`Ctrl+K`), `MtfHud`, `ChallengeMeters`. |
 | **Aurora Chart** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Hybrid WebGL2 + 2D canvas stack: GPU instanced SDF candles, `label-layer.ts` collision pass, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
 | **PanelUI & Chat Charts** | `components/panelui/*`, `components/charts/candlestick-chart.tsx`, `components/evilcharts/*` | Primitives (`Kpi`, `Card`, `Frame`, `RangeMeter`, `FunnelChart`, `HeatmapChart`, `MirrorAreaChart`, `RadarChart`, `RingChart`, `AreaChart`, `DayGrid`, `Timeline`, `Inspector`, `NavRail`) + SVG `CandlestickChart`. |
-| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | 8-stage funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) wired to `/model-lab` via `/api/desk/playbook`. |
+| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | 8-stage funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) wired to `/playbook` via `/api/desk/playbook`. |
 | **Rust FFI SMC** | `crates/charterm_core`, `lib/forex/smc/` | Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
 | **Schedule & Specs** | `lib/forex/market-schedule.ts`, `lib/market/contract-spec.ts` | Asset class hours, 3-mode weekend breaks, contract multipliers/spreads. |
 | **Feed Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts`, `lib/forex/gate-ws.ts` | 3-tier feed routing + `TokenBucketLimiter` (<= 2 req/s) + live M1 candle aggregation. |

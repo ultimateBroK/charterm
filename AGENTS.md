@@ -19,7 +19,7 @@
 - `/` (`src/routes/_desk.index.tsx`): Trading Terminal (SSR prefetch `XAUUSD` `m15`), AuroraChart, Vela Replay, Drawings, Strategy Dock, MT5 tray, `MtfHud`, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`).
 - `/macro` (`src/routes/_desk.macro.tsx`): Sessions & ICT Killzones (`/macro`), Economic Calendar (`/macro?tab=calendar`), Pearson Correlation (`/macro?tab=correlation`).
 - `/portfolio` (`src/routes/_desk.portfolio.tsx`): MT5 Live & Risk Guard (`/portfolio`), Journal & Backtest (`/portfolio?tab=backtest`), Shadow Audit (`/portfolio?tab=shadow`: 6 biases `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit` + counterfactual equity curve).
-- `/model-lab` (`src/routes/_desk.model-lab.tsx`): Live 8-stage Price Action Playbook funnel on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. Tabs: Funnel (`/model-lab`), 9-pt Scorecard (`?tab=scorecard`), Lot & Anti-DCA (`?tab=sizing`), 100-trade MAE/MFE audit (`?tab=audit`). `/playbook` 308-redirects here keeping query (`src/routes/_desk.playbook.tsx`).
+- `/playbook` (`src/routes/_desk.playbook.tsx`): Live 8-stage Price Action Playbook funnel on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. Tabs: Funnel (`/playbook`), 9-pt Scorecard (`?tab=scorecard`), Lot & Anti-DCA (`?tab=sizing`), 100-trade MAE/MFE audit (`?tab=audit`).
 - `/chat` & `/chat/$threadId` (`src/routes/_desk.chat*.tsx`): AI Copilot (`@assistant-ui/react`, AI SDK v7), DeepSeek (`deepseek-flash` default, thinking ON, `DEFAULT_REASONING_EFFORT = "high"` or env `max`) / LM Studio local.
 - Legacy 308 redirects (`src/routes/$.tsx`): `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`.
 

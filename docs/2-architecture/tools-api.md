@@ -58,7 +58,7 @@ Exact contracts for AI tools (`lib/tools/`), workflow orchestration (`lib/ai/`),
 | `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?`, `forcePython?` | Rust FFI / TS / Python SMC scan or backtest |
 | `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
 | `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
-| `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Live 8-stage Playbook funnel for `/model-lab` |
+| `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Live 8-stage Playbook funnel for `/playbook` |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar + `stale` cache fallback |
 | `/api/desk/session` | `GET` | — | Active FX sessions, ICT Killzones, Silver Bullets |
 | `/api/desk/correlation` | `GET` | `symbols` | Pearson log-returns correlation matrix |

@@ -12,15 +12,14 @@
 | **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | Default SSR `XAUUSD` `m15`. WebGL2 `AuroraChart`, 7 indicator presets, Vela Bar Replay, Drawing tools, Strategy Dock, MT5 bottom tray, `MtfHud`, Watchlist sidebar (`Ctrl+K`), Mobile Cockpit Drawer. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | FX Sessions + ICT Killzones (DST-aware `America/New_York`, Silver Bullet, UTC/UTC+7 dual clock), Economic Calendar (Forex Factory / FXEmpire + stale cache fallback), Pearson Log-Returns Correlation (2–6 symbols). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | MT5 Live + Prop Firm Reset Guard (Goat, FTMO, The5ers, E8) + Telegram/MCP config; Trade Journal & Backtest Lab (SMC tags, CSV/Markdown export, `TradeChartReviewDialog`); Shadow Audit (6 behavioral biases + counterfactual equity). |
-| **Price Action Playbook** | `/model-lab` | `/model-lab`<br>`/model-lab?tab=scorecard`<br>`/model-lab?tab=sizing`<br>`/model-lab?tab=audit` | Live 8-stage funnel (`/api/desk/playbook`) on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. 4 tabs: 8-step funnel, 9-pt A+ scorecard, Lot & Anti-DCA table, 100-trade MAE/MFE audit. `/playbook` 308-redirects here. |
+| **Price Action Playbook** | `/playbook` | `/playbook`<br>`/playbook?tab=scorecard`<br>`/playbook?tab=sizing`<br>`/playbook?tab=audit` | Live 8-stage funnel (`/api/desk/playbook`) on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. 4 tabs: 8-step funnel, 9-pt A+ scorecard, Lot & Anti-DCA table, 100-trade MAE/MFE audit. |
 | **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), DeepSeek (`deepseek-flash` default, thinking ON) / LM Studio local, 17 server tools, `trade_memory`. |
 
 > [!NOTE]
-> **308 Redirects (`src/routes/$.tsx`, `src/routes/_desk.playbook.tsx`):**
+> **308 Redirects (`src/routes/$.tsx`):**
 > - `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/knowledge`, `/blog`, `/academy` -> `/`
 > - `/sessions` -> `/macro` · `/calendar` -> `/macro?tab=calendar` · `/correlation` -> `/macro?tab=correlation`
 > - `/mt5` -> `/portfolio` · `/backtest`, `/journal` -> `/portfolio?tab=backtest`
-> - `/playbook` -> `/model-lab` (keeps query string)
 
 ---
 
@@ -110,7 +109,7 @@ Drag tray at bottom of Terminal for live Open Positions and History Trades. Clic
 ## 5. Trading Playbooks (`docs/trading-guide/`)
 
 3 playbooks + self-contained offline HTML versions (no server needed):
-- `docs/trading-guide/price-action-playbook-2026.md` + `.html` (14 chapters; live-synced at `/model-lab`)
+- `docs/trading-guide/price-action-playbook-2026.md` + `.html` (14 chapters; live-synced at `/playbook`)
 - `docs/trading-guide/prop-firm-playbook-2026.md` + `.html` (Goat, FTMO, The5ers, E8 rules, DD, sizing)
 - `docs/trading-guide/vest-markets-guide-2026.md` + `.html` (15 chapters + 3 appendices: perp, cross margin, funding, Vest Capital)
 

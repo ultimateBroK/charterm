@@ -42,7 +42,7 @@ docs/trading-guide/
 ├── prop-firm-playbook-2026.md       # 4 prop firms: rules, drawdown, sizing
 ├── prop-firm-playbook-2026.html     # Offline self-contained HTML
 ├── price-action-playbook-2026.md    # 14 chapters: candles, structure, zones, patience SOP
-├── price-action-playbook-2026.html  # Offline self-contained HTML (synced at /model-lab)
+├── price-action-playbook-2026.html  # Offline self-contained HTML (synced at /playbook)
 ├── vest-markets-guide-2026.md       # Vest Markets: perp, cross margin, funding, Vest Capital
 ├── vest-markets-guide-2026.html     # Offline self-contained HTML
 ├── macro-redesign-2026.md           # /macro: 10 lỗi đo được, 5 luật, đặc tả 3 tab, checklist
@@ -56,7 +56,7 @@ docs/trading-guide/
 ## Index
 
 ### 1. User Guide
-- **[Overview](./1-user-guide/overview.md)** — 5 hubs (`/`, `/macro`, `/portfolio`, `/model-lab`, `/chat`), `AuroraChart`, Vela Bar Replay, Drawing tools, Strategy Dock, Watchlist, Shadow Audit.
+- **[Overview](./1-user-guide/overview.md)** — 5 hubs (`/`, `/macro`, `/portfolio`, `/playbook`, `/chat`), `AuroraChart`, Vela Bar Replay, Drawing tools, Strategy Dock, Watchlist, Shadow Audit.
 - **[MT5 & Telegram](./1-user-guide/mt5-telegram.md)** — MT5 Native MCP (ports 22345–22350), Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), 7 Telegram endpoints.
 - **[Discipline & HUD](./1-user-guide/zen-wellness.md)** — `MtfHud` (10-TF confluence + EMA 89), 9-pt A+ checklist, Shadow Audit 6 biases, Counterfactual Delta, Risk Guard.
 - **[Prompt Library](./1-user-guide/prompts.md)** — 4-part prompt formula + copy-paste prompts for all 17 AI tools.

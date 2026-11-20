@@ -14,7 +14,7 @@
 
 </div>
 
-Personal trading terminal. 5 hubs (`/`, `/macro`, `/portfolio`, `/model-lab`, `/chat`). Pure Price Action + SMC. WebGL2 chart. Rust FFI math. MT5 MCP live feed. Dual SQLite. AI copilot with 17 tools.
+Personal trading terminal. 5 hubs (`/`, `/macro`, `/portfolio`, `/playbook`, `/chat`). Pure Price Action + SMC. WebGL2 chart. Rust FFI math. MT5 MCP live feed. Dual SQLite. AI copilot with 17 tools.
 
 ---
 
@@ -63,11 +63,11 @@ Terminal: [http://localhost:3000](http://localhost:3000) · Chat: [http://localh
 | `/` | **Trading Terminal** | SSR prefetch `XAUUSD` `m15`. WebGL2 `AuroraChart`, Vela Bar Replay (`0.5x`–`5x`, no lookahead), Drawing tools (`trendline`, `horizontal`, `fvg_box`, `position_long/short`, `measure`, magnet `off/weak/strong`), Strategy Dock (6 setups, 3 execution models), MT5 bottom tray, `MtfHud` (10-TF confluence + EMA 89 + killzone), Watchlist (`/?tab=watchlist`), Market Overview (`/?tab=overview`). |
 | `/macro` | **Macro & Intelligence** | FX Sessions + ICT Killzones (DST-aware `America/New_York`, Silver Bullet, UTC/UTC+7 dual clock), Economic Calendar (`/macro?tab=calendar`, Forex Factory / FXEmpire + stale cache fallback), Pearson Log-Returns Correlation (`/macro?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | MT5 Live + Risk Guard (`/portfolio`), Trade Journal & Backtest (`/portfolio?tab=backtest`), **Shadow Audit** (`/portfolio?tab=shadow`: 6 behavioral biases + counterfactual equity + `ShadowTradeInspectionDialog`). |
-| `/model-lab` | **Price Action Playbook** | Live 8-stage funnel (`/api/desk/playbook`) from `price-action-playbook-2026.md` on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. Tabs: Funnel (`/model-lab`), 9-pt Scorecard (`?tab=scorecard`), Lot & Anti-DCA (`?tab=sizing`), 100-trade MAE/MFE audit (`?tab=audit`). `/playbook` 308-redirects here. |
+| `/playbook` | **Price Action Playbook** | Live 8-stage funnel (`/api/desk/playbook`) from `price-action-playbook-2026.md` on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. Tabs: Funnel (`/playbook`), 9-pt Scorecard (`?tab=scorecard`), Lot & Anti-DCA (`?tab=sizing`), 100-trade MAE/MFE audit (`?tab=audit`). |
 | `/chat`, `/chat/$threadId` | **AI Copilot** | Full-screen or drawer (`@assistant-ui/react`), DeepSeek / LM Studio, 17 server tools, `trade_memory`. |
 
 > [!NOTE]
-> Legacy routes (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`) 308-redirect in `src/routes/$.tsx`. `/playbook` 308-redirects in `src/routes/_desk.playbook.tsx`.
+> Legacy routes (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`) 308-redirect in `src/routes/$.tsx`.
 
 ---
 
