@@ -330,6 +330,20 @@ export class AuroraGLPipeline {
     gl.bufferSubData(gl.ARRAY_BUFFER, offsetBytes, candleData.subarray(lastIndex * 8, (lastIndex + 1) * 8));
   }
 
+  public clear(plotWidth: number, plotHeight: number, dpr: number): void {
+    const gl = this.gl;
+    if (!gl || this.isContextLost) return;
+    const widthPx = Math.max(1, Math.round(plotWidth * dpr));
+    const heightPx = Math.max(1, Math.round(plotHeight * dpr));
+    if (this.canvas && (this.canvas.width !== widthPx || this.canvas.height !== heightPx)) {
+      this.canvas.width = widthPx;
+      this.canvas.height = heightPx;
+    }
+    gl.viewport(0, 0, widthPx, heightPx);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+
   public render(params: RenderParams): void {
     const gl = this.gl;
     if (!gl || this.isContextLost || !this.program || !this.vao || this.totalCandles === 0) {

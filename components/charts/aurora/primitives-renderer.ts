@@ -431,8 +431,10 @@ export function renderBoxes(
       }
       const boxHeight = maxY - minY;
 
+      const sessionProx = b.proximity ?? 1;
       ctx.save();
       if (pass !== "overlay") {
+        ctx.globalAlpha = 0.28 + 0.72 * sessionProx;
         // Backdrop: atmospheric top/bottom curtain gradient when glassStyle is enabled
         if (b.glassStyle && hasPriceBounds && typeof ctx.createLinearGradient === "function") {
           const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
@@ -444,17 +446,19 @@ export function renderBoxes(
           ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.04)";
         }
         ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+        ctx.globalAlpha = 1;
       }
 
       if (pass !== "fill") {
         const strokeColor = b.borderColor || "rgba(148, 163, 184, 0.14)";
+        const borderScale = 0.25 + 0.75 * sessionProx;
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = b.borderWidth ?? (hasPriceBounds ? 1.1 : 1);
 
         if (hasPriceBounds) {
           // Top & bottom High/Low rails
           const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
-          ctx.globalAlpha = b.glassStyle ? 0.65 : 1;
+          ctx.globalAlpha = (b.glassStyle ? 0.65 : 1) * borderScale;
           ctx.setLineDash(hDash);
           ctx.beginPath();
           ctx.moveTo(xLeft, snap(minY));
@@ -468,7 +472,7 @@ export function renderBoxes(
             const armY = Math.min(10, boxHeight * 0.28);
             const sxL = snap(xLeft);
             const sxR = snap(xRight);
-            ctx.globalAlpha = 0.85;
+            ctx.globalAlpha = 0.85 * borderScale;
             ctx.lineWidth = 1.25;
             ctx.setLineDash([]);
             ctx.beginPath();
@@ -483,7 +487,7 @@ export function renderBoxes(
             ctx.stroke();
           } else {
             // Subtle vertical time window bounds between High and Low
-            ctx.globalAlpha = 0.65;
+            ctx.globalAlpha = 0.65 * borderScale;
             ctx.lineWidth = 1;
             ctx.setLineDash(DASH_DOTTED);
             ctx.beginPath();
@@ -497,6 +501,7 @@ export function renderBoxes(
           ctx.setLineDash([]);
         } else {
           // Full-height vertical session boundaries
+          ctx.globalAlpha = borderScale;
           const dash = b.borderStyle === "dashed" ? DASH_DASHED : DASH_DOTTED;
           ctx.setLineDash(dash);
           ctx.beginPath();
@@ -506,6 +511,7 @@ export function renderBoxes(
           ctx.lineTo(snap(xRight), mainPlotHeight);
           ctx.stroke();
           ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
         }
 
         // Session/Killzone label: anchor to Killzone High when price-bounded
@@ -513,15 +519,18 @@ export function renderBoxes(
         if (sessionLabel) {
           const visibleLeft = Math.max(0, xLeft);
           const visibleRight = Math.min(plotWidth, xRight);
+          const isSessionDimmed = sessionProx < 0.35;
           if (visibleRight - visibleLeft > 36) {
             if (isKillzone && hasPriceBounds) {
               const rawY = minY >= LABEL_HEIGHT + 4 ? minY - LABEL_HEIGHT - 2 : minY + 3;
               const labelY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, rawY));
               submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, labelY, LABEL_PRIORITY.session, {
-                color: b.labelColor || "rgba(226, 232, 240, 0.92)",
-                dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
-                background: b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.78)" : undefined),
-                border: b.glassStyle ? colorToRgba(b.borderColor || b.labelColor || "#94a3b8", 0.32) : undefined,
+                color: isSessionDimmed
+                  ? colorToRgba(b.labelColor || "#94a3b8", 0.48)
+                  : b.labelColor || "rgba(226, 232, 240, 0.92)",
+                dot: isSessionDimmed ? undefined : (b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)"),
+                background: isSessionDimmed ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.78)" : undefined)),
+                border: !isSessionDimmed && b.glassStyle ? colorToRgba(b.borderColor || b.labelColor || "#94a3b8", 0.32) : undefined,
               });
             } else {
               submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
@@ -661,6 +670,10 @@ export function renderBoxes(
 
     if (isObOrBb) {
       const borderColor = b.borderColor || b.color;
+      const prox = b.proximity ?? 1;
+      const isHotZone = !isMitigated && prox >= 0.85;
+      const isDimZone = !isMitigated && prox < 0.35;
+      const fillAlphaScale = isMitigated ? 0.45 : 0.2 + 0.8 * prox;
       const isBullishZone =
         b.direction === "bull" ||
         (!b.direction &&
@@ -673,7 +686,7 @@ export function renderBoxes(
       ctx.save();
 
       if (pass !== "overlay") {
-        ctx.globalAlpha = isMitigated ? 0.45 : 1;
+        ctx.globalAlpha = fillAlphaScale;
         if (b.glassStyle && typeof ctx.createLinearGradient === "function") {
           const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
           grad.addColorStop(0, isBullishZone ? colorToRgba(b.color, 0.04) : b.color);
@@ -684,15 +697,15 @@ export function renderBoxes(
         }
         ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
 
-        // Micro diagonal hatch texture inside unmitigated glass OB/BB zones
-        if (b.glassStyle && !isMitigated && boxWidth >= 14 && boxHeight >= 10) {
+        // Micro diagonal hatch texture inside unmitigated glass OB/BB zones near price
+        if (b.glassStyle && !isMitigated && prox >= 0.4 && boxWidth >= 14 && boxHeight >= 10) {
           ctx.save();
           ctx.beginPath();
           ctx.rect(xLeft, minY, boxWidth, boxHeight);
           ctx.clip();
           ctx.strokeStyle = borderColor;
           ctx.lineWidth = 1;
-          ctx.globalAlpha = 0.055;
+          ctx.globalAlpha = 0.055 * (0.4 + 0.6 * prox);
           ctx.setLineDash([]);
           const step = 9;
           const totalDiag = boxWidth + boxHeight;
@@ -711,7 +724,7 @@ export function renderBoxes(
         // Subtle 4-sided box outline so the zone reads cleanly from origin to current candle
         ctx.strokeStyle = borderColor;
         ctx.lineWidth = 1;
-        ctx.globalAlpha = isMitigated ? 0.25 : 0.38;
+        ctx.globalAlpha = isMitigated ? 0.25 : 0.12 + 0.28 * prox;
         ctx.setLineDash(zoneDash);
         ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
         ctx.setLineDash([]);
@@ -719,18 +732,23 @@ export function renderBoxes(
         // Bright proximal reaction edge + left origin anchor bar
         if (!isMitigated && boxWidth >= 4) {
           ctx.fillStyle = b.labelColor || borderColor;
-          ctx.globalAlpha = 0.92;
+          ctx.globalAlpha = 0.22 + 0.7 * prox;
           ctx.fillRect(xLeft, minY, Math.min(3, boxWidth), boxHeight);
         }
 
         ctx.strokeStyle = borderColor;
-        ctx.lineWidth = b.borderWidth ?? 1.5;
-        ctx.globalAlpha = isMitigated ? 0.45 : 0.95;
+        ctx.lineWidth = isHotZone ? (b.borderWidth ?? 1.5) + 0.4 : (b.borderWidth ?? 1.5);
+        ctx.globalAlpha = isMitigated ? 0.45 : 0.22 + 0.75 * prox;
         ctx.setLineDash(zoneDash);
+        if (isHotZone) {
+          ctx.shadowColor = borderColor;
+          ctx.shadowBlur = 6;
+        }
         ctx.beginPath();
         ctx.moveTo(xLeft, snap(proximalY));
         ctx.lineTo(xRight, snap(proximalY));
         ctx.stroke();
+        ctx.shadowBlur = 0;
         ctx.setLineDash([]);
 
         // Faint 50% MT hairline inside the box (no "50% MT" text over candles)
@@ -738,7 +756,7 @@ export function renderBoxes(
           const midY = snap((minY + maxY) / 2);
           ctx.strokeStyle = b.midlineColor || borderColor;
           ctx.lineWidth = 1;
-          ctx.globalAlpha = isMitigated ? 0.2 : 0.35;
+          ctx.globalAlpha = isMitigated ? 0.2 : 0.12 + 0.24 * prox;
           ctx.setLineDash(DASH_DOTTED);
           ctx.beginPath();
           ctx.moveTo(xLeft, midY);
@@ -748,10 +766,10 @@ export function renderBoxes(
         }
         ctx.globalAlpha = 1;
 
-        // Right-aligned label near the current-time end of the box (away from origin candles)
+        // Right-aligned label near the current-time end of the box (subdued when distant)
         if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
           const { w: labelW } = measureFlatLabel(ctx, b.label, {
-            dot: isMitigated ? undefined : borderColor,
+            dot: isMitigated || isDimZone ? undefined : borderColor,
           });
           const visibleRight = Math.min(xRight, plotWidth);
           const badgeX =
@@ -764,10 +782,12 @@ export function renderBoxes(
             submitFlatLabel(ctx, b.label, badgeX, badgeY, LABEL_PRIORITY.box, {
               color: isMitigated
                 ? "rgba(248, 250, 252, 0.4)"
-                : b.labelColor || "rgba(248, 250, 252, 0.94)",
-              dot: isMitigated ? undefined : borderColor,
-              background: isMitigated ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.8)" : undefined)),
-              border: !isMitigated && b.glassStyle ? colorToRgba(borderColor, 0.35) : undefined,
+                : isDimZone
+                  ? colorToRgba(b.labelColor || borderColor, 0.48)
+                  : b.labelColor || "rgba(248, 250, 252, 0.94)",
+              dot: isMitigated || isDimZone ? undefined : borderColor,
+              background: isMitigated || isDimZone ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.8)" : undefined)),
+              border: !isMitigated && !isDimZone && b.glassStyle ? colorToRgba(borderColor, 0.35) : undefined,
             });
           }
         }
@@ -779,32 +799,36 @@ export function renderBoxes(
 
     if (b.kind === "pivot_zone") {
       const strength = Math.max(0.35, Math.min(1, b.glowIntensity ?? 0.6));
+      const prox = b.proximity ?? 1;
+      const proxScale = 0.25 + 0.75 * prox;
       const borderColor = b.borderColor || "#FBBF24";
       const midY = snap((minY + maxY) / 2);
 
       ctx.save();
 
       if (pass !== "overlay") {
-        // Feather-soft ambient glow behind candles (0% at edges so zero harsh box outline)
+        // Feather-soft ambient glow behind candles (highlighted near current price, subtle when distant)
         if (typeof ctx.createLinearGradient === "function" && boxHeight >= 3) {
           const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
           grad.addColorStop(0, colorToRgba(borderColor, 0));
-          grad.addColorStop(0.5, colorToRgba(borderColor, 0.045 + 0.045 * strength));
+          grad.addColorStop(0.5, colorToRgba(borderColor, (0.045 + 0.045 * strength) * proxScale));
           grad.addColorStop(1, colorToRgba(borderColor, 0));
           ctx.fillStyle = grad;
         } else {
-          ctx.fillStyle = colorToRgba(borderColor, 0.05 + 0.04 * strength);
+          ctx.fillStyle = colorToRgba(borderColor, (0.05 + 0.04 * strength) * proxScale);
         }
         ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
       }
 
       if (pass !== "fill" && b.midline) {
-        // Single delicate luminous centerline (no harsh borders or extra badges over candles)
-        ctx.strokeStyle = colorToRgba(borderColor, 0.22 + 0.16 * strength);
+        // Single delicate luminous centerline (brightens near price, dims when far)
+        ctx.strokeStyle = colorToRgba(borderColor, (0.22 + 0.18 * strength) * proxScale);
         ctx.lineWidth = 1;
         ctx.setLineDash(DASH_DOTTED);
-        ctx.shadowColor = colorToRgba(borderColor, 0.55);
-        ctx.shadowBlur = 4;
+        if (prox >= 0.6) {
+          ctx.shadowColor = colorToRgba(borderColor, 0.55);
+          ctx.shadowBlur = 4;
+        }
         ctx.beginPath();
         ctx.moveTo(xLeft, midY);
         ctx.lineTo(xRight, midY);
@@ -1353,7 +1377,13 @@ export function renderSegments(
         const labelPriority = seg.id?.startsWith("pos-ray-")
           ? LABEL_PRIORITY.position
           : LABEL_PRIORITY.segment;
+        const segProx = seg.proximity ?? 1;
+        const badgeAlpha = segProx < 0.7 ? 0.3 + 0.7 * (segProx / 0.7) : 1;
         submitLabel(ctx, labelRect, labelPriority, (c) => {
+          c.save();
+          if (badgeAlpha < 0.99) {
+            c.globalAlpha = badgeAlpha;
+          }
           c.fillStyle = bg;
           c.beginPath();
           safeRoundRect(c, bx, by, Math.ceil(bw), bh, LABEL_RADIUS);
@@ -1377,6 +1407,7 @@ export function renderSegments(
             c.fillStyle = accent;
             c.fillText(segText, bx + 5, textY);
           }
+          c.restore();
         });
       }
     }
@@ -1871,6 +1902,144 @@ export function renderSubPanes(
 
     ctx.restore();
   }
+}
+
+export const LINE_CHART_LOD_SPACING_PX = 2.6;
+
+export function shouldRenderZoomedOutLineChart(candleSpacing: number): boolean {
+  return Number.isFinite(candleSpacing) && candleSpacing > 0 && candleSpacing < LINE_CHART_LOD_SPACING_PX;
+}
+
+/**
+ * Zoomed-out LOD price line + subtle area gradient when candlesticks become < 2.6px wide.
+ * Preserves local close extrema per pixel column when thousands of bars are in view.
+ */
+export function renderZoomedOutLineChart(
+  ctx: CanvasRenderingContext2D,
+  candleData: Float32Array,
+  candleCount: number,
+  viewport: ViewportState,
+  theme: AuroraTheme,
+  mainPlotHeight: number,
+): void {
+  if (candleCount === 0) return;
+  const { plotWidth } = viewport.dimensions;
+  const { logicalRange, priceRange } = viewport;
+  const startIdx = Math.max(0, Math.floor(logicalRange.from) - 2);
+  const endIdx = Math.min(candleCount - 1, Math.ceil(logicalRange.to) + 2);
+  if (startIdx > endIdx) return;
+
+  const visibleCount = endIdx - startIdx + 1;
+  const maxVertices = Math.max(200, Math.ceil(plotWidth * 2));
+  const points: Array<{ x: number; y: number; close: number; open: number }> = [];
+
+  if (visibleCount <= maxVertices) {
+    for (let i = startIdx; i <= endIdx; i++) {
+      const offset = i * 8;
+      const open = candleData[offset + 2]!;
+      const close = candleData[offset + 5]!;
+      if (!Number.isFinite(close) || close <= 0) continue;
+      const x = logicalToScreenX(i, logicalRange, plotWidth);
+      const y = priceToScreenY(close, priceRange, mainPlotHeight);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      points.push({ x, y, close, open });
+    }
+  } else {
+    // Downsample per half-pixel column keeping min & max y to preserve price spikes
+    const bucketPx = 0.5;
+    let curBucket = -Infinity;
+    let minPt: { x: number; y: number; close: number; open: number; i: number } | null = null;
+    let maxPt: { x: number; y: number; close: number; open: number; i: number } | null = null;
+
+    const flushBucket = () => {
+      if (!minPt || !maxPt) return;
+      if (minPt === maxPt) {
+        points.push(minPt);
+      } else if (minPt.i <= maxPt.i) {
+        points.push(minPt, maxPt);
+      } else {
+        points.push(maxPt, minPt);
+      }
+      minPt = null;
+      maxPt = null;
+    };
+
+    for (let i = startIdx; i <= endIdx; i++) {
+      const offset = i * 8;
+      const open = candleData[offset + 2]!;
+      const close = candleData[offset + 5]!;
+      if (!Number.isFinite(close) || close <= 0) continue;
+      const x = logicalToScreenX(i, logicalRange, plotWidth);
+      const y = priceToScreenY(close, priceRange, mainPlotHeight);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+
+      const bucket = Math.floor(x / bucketPx);
+      if (bucket !== curBucket) {
+        flushBucket();
+        curBucket = bucket;
+      }
+      const pt = { x, y, close, open, i };
+      if (!minPt || y < minPt.y) minPt = pt;
+      if (!maxPt || y > maxPt.y) maxPt = pt;
+    }
+    flushBucket();
+  }
+
+  if (points.length === 0) return;
+
+  const isDark = theme ? theme.isDark !== false : true;
+  const strokeColor = theme?.text || (isDark ? "#f8fafc" : "#0f172a");
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, mainPlotHeight);
+  ctx.clip();
+
+  // Subtle area gradient beneath the price line
+  if (points.length >= 2 && typeof ctx.createLinearGradient === "function") {
+    let minY = Infinity;
+    for (const p of points) {
+      if (p.y < minY) minY = p.y;
+    }
+    const topY = Math.max(0, minY);
+    const areaGrad = ctx.createLinearGradient(0, topY, 0, mainPlotHeight);
+    areaGrad.addColorStop(0, colorToRgba(strokeColor, isDark ? 0.1 : 0.08));
+    areaGrad.addColorStop(1, colorToRgba(strokeColor, 0));
+
+    ctx.beginPath();
+    ctx.moveTo(points[0]!.x, mainPlotHeight);
+    for (const p of points) {
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.lineTo(points[points.length - 1]!.x, mainPlotHeight);
+    ctx.closePath();
+    ctx.fillStyle = areaGrad;
+    ctx.fill();
+  }
+
+  // Crisp 1.5px price line
+  ctx.beginPath();
+  ctx.moveTo(points[0]!.x, points[0]!.y);
+  for (let i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i]!.x, points[i]!.y);
+  }
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Subtle endpoint dot on the final visible bar
+  const lastPt = points[points.length - 1]!;
+  if (lastPt.x >= 0 && lastPt.x <= plotWidth) {
+    const dotColor = lastPt.close >= lastPt.open ? (theme?.bull || "#00d67d") : (theme?.bear || "#ff4660");
+    ctx.fillStyle = dotColor;
+    ctx.beginPath();
+    ctx.arc(lastPt.x, lastPt.y, 2.75, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
 /**

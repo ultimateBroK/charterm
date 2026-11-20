@@ -697,4 +697,64 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(segments.some((s) => s.id === "pp-2026-11-15-P"));
     });
   });
+
+  describe("Proximity-Aware Indicator Highlighting & Dimming", () => {
+    it("highlights OB/BB and HTF/Pivot levels near currentPrice while dimming distant ones", () => {
+      const goldRangeCandles: TradingCandle[] = [
+        { time: 1710000000, open: 3720, high: 3745, low: 3715, close: 3733 },
+        { time: 1710000300, open: 3733, high: 3742, low: 3722, close: 3735 },
+      ];
+      const suiteWithFarAndNear: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        smc: {
+          bullObs: [
+            { top: 3738, bottom: 3725, mid: 3731.5, startTime: 1710000000, endTime: 1710000300, isBull: true, isBreaker: false, mitigated: false },
+          ],
+          bearObs: [
+            { top: 3920, bottom: 3900, mid: 3910, startTime: 1710000000, endTime: 1710000300, isBull: false, isBreaker: false, mitigated: false },
+          ],
+          bullBbs: [],
+          bearBbs: [],
+        },
+        htf: {
+          pdl: 3720,
+          pdh: 3860,
+          pwh: 4148,
+        },
+      };
+
+      const boxes = buildCleanBoxes({
+        suite: suiteWithFarAndNear,
+        indicators: PRESETS.smc_pro,
+        candles: goldRangeCandles,
+        currentPrice: 3734,
+        atrValue: 5,
+      });
+
+      const nearOb = boxes.find((b) => b.id === "smc-bull-ob-0");
+      const farOb = boxes.find((b) => b.id === "smc-bear-ob-0");
+      assert.ok(nearOb && farOb);
+      assert.equal(nearOb!.proximity, 1);
+      assert.equal(farOb!.proximity, 0);
+
+      const segments = buildCleanSegments({
+        suite: suiteWithFarAndNear,
+        indicators: PRESETS.key_levels,
+        candles: goldRangeCandles,
+        currentPrice: 3734,
+        atrValue: 5,
+        decimals: 2,
+      });
+
+      const nearPdl = segments.find((s) => s.id === "htf-pdl");
+      const farPwh = segments.find((s) => s.id === "htf-pwh");
+      assert.ok(nearPdl && farPwh);
+      assert.equal(nearPdl!.proximity, 1);
+      assert.equal(nearPdl!.glow, true);
+      assert.ok((nearPdl!.opacity ?? 0) >= 0.85);
+      assert.equal(farPwh!.proximity, 0);
+      assert.equal(farPwh!.glow, false);
+      assert.ok((farPwh!.opacity ?? 1) < 0.3);
+    });
+  });
 });

@@ -48,6 +48,8 @@ import {
   renderSegments,
   renderSubPanes,
   renderTimelineMarks,
+  renderZoomedOutLineChart,
+  shouldRenderZoomedOutLineChart,
   type RenderedTimelineMarkHit,
 } from "./aurora/primitives-renderer";
 import {
@@ -550,21 +552,26 @@ export function AuroraChart({
 
     const candleSpacing = Math.max(0.5, plotWidth / Math.max(1, vp.logicalRange.to - vp.logicalRange.from));
     const candleWidth = candleSpacing >= 3 ? Math.max(2, candleSpacing * 0.72) : Math.max(1, candleSpacing * 0.78);
+    const isZoomedOutLineMode = shouldRenderZoomedOutLineChart(candleSpacing);
 
-    // 1. Render Candlesticks (WebGL2 or Canvas 2D Fallback)
+    // 1. Render Candlesticks (or clear WebGL canvas when zoomed out into Line Chart LOD mode)
     const glPipeline = glPipelineRef.current;
     if (isWebGLSupported && glPipeline) {
-      glPipeline.render({
-        logicalRange: vp.logicalRange,
-        priceRange: vp.priceRange,
-        plotWidth,
-        plotHeight: totalPlotH,
-        dpr,
-        candleWidth,
-        wickWidth: 1.0,
-        cornerRadius: 1.5,
-        theme,
-      });
+      if (isZoomedOutLineMode) {
+        glPipeline.clear(plotWidth, totalPlotH, dpr);
+      } else {
+        glPipeline.render({
+          logicalRange: vp.logicalRange,
+          priceRange: vp.priceRange,
+          plotWidth,
+          plotHeight: totalPlotH,
+          dpr,
+          candleWidth,
+          wickWidth: 1.0,
+          cornerRadius: 1.5,
+          theme,
+        });
+      }
     }
 
     // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
@@ -617,8 +624,17 @@ export function AuroraChart({
         const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
         ctx.clearRect(0, 0, clearW, clearH);
 
-        // Fallback candles if WebGL2 is unavailable
-        if (!isWebGLSupported || !glPipeline) {
+        // Zoomed-out Line Chart LOD or Fallback Candles if WebGL2 is unavailable
+        if (isZoomedOutLineMode) {
+          renderZoomedOutLineChart(
+            ctx,
+            layout.buffer,
+            layout.count,
+            vp,
+            theme,
+            totalPlotH,
+          );
+        } else if (!isWebGLSupported || !glPipeline) {
           renderFallbackCandles(
             ctx,
             layout.buffer,

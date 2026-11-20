@@ -1,12 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import { beginLabelFrame, flushLabels } from "./label-layer";
 import {
+  LINE_CHART_LOD_SPACING_PX,
   renderBands,
   renderBoxes,
   renderLevels,
   renderLivePriceLine,
   renderPolylines,
   renderSegments,
+  renderZoomedOutLineChart,
+  shouldRenderZoomedOutLineChart,
 } from "./primitives-renderer";
 import { getAuroraTheme } from "./theme";
 import type {
@@ -729,5 +732,100 @@ describe("TradingView Indicator Drawings Renderer", () => {
     // Only the single subtle centerline stroke (no top/bottom box border clutter or floating pills)
     expect(overlayPass.strokes.length).toBe(1);
     expect(overlayPass.texts.length).toBe(0);
+  });
+
+  it("renderBoxes highlights near OB and dims distant OB without dark badge plate", () => {
+    const nearOb: TradingBox = {
+      id: "smc-bull-ob-near",
+      top: 172,
+      bottom: 162,
+      startBarIndex: 1,
+      endBarIndex: 8,
+      color: "rgba(16, 185, 129, 0.18)",
+      borderColor: "rgba(52, 211, 153, 0.9)",
+      label: "+OB (Cầu)",
+      labelColor: "#6EE7B7",
+      glassStyle: true,
+      kind: "ob",
+      direction: "bull",
+      proximity: 1,
+    };
+    const farOb: TradingBox = {
+      ...nearOb,
+      id: "smc-bear-ob-far",
+      top: 192,
+      bottom: 182,
+      label: "-OB (Cung)",
+      proximity: 0,
+    };
+
+    const nearCtx = createMockCtx();
+    renderBoxes(nearCtx.ctx, [nearOb], baseViewport, times, 474);
+    const farCtx = createMockCtx();
+    renderBoxes(farCtx.ctx, [farOb], baseViewport, times, 474);
+
+    // Near OB renders dark badge plate + dot, far OB omits plate to keep chart clean
+    expect(nearCtx.fills.length).toBeGreaterThan(farCtx.fills.length);
+    expect(nearCtx.texts.some((t) => t.text === "+OB (Cầu)")).toBe(true);
+    expect(farCtx.texts.some((t) => t.text === "-OB (Cung)")).toBe(true);
+  });
+
+  it("switches to line chart LOD only when candleSpacing drops below threshold", () => {
+    expect(shouldRenderZoomedOutLineChart(LINE_CHART_LOD_SPACING_PX - 0.5)).toBe(true);
+    expect(shouldRenderZoomedOutLineChart(1.2)).toBe(true);
+    expect(shouldRenderZoomedOutLineChart(LINE_CHART_LOD_SPACING_PX)).toBe(false);
+    expect(shouldRenderZoomedOutLineChart(4.5)).toBe(false);
+    expect(shouldRenderZoomedOutLineChart(0)).toBe(false);
+    expect(shouldRenderZoomedOutLineChart(Number.NaN)).toBe(false);
+  });
+
+  it("renderZoomedOutLineChart renders close polyline, area fill, and preserves extrema when downsampling", () => {
+    const theme = getAuroraTheme("dark");
+
+    // 1. Direct path (few bars, no decimation)
+    const count = 8;
+    const data = new Float32Array(count * 8);
+    for (let i = 0; i < count; i++) {
+      data[i * 8] = i;
+      data[i * 8 + 1] = 1000 + i * 60;
+      data[i * 8 + 2] = 120 + i * 2;
+      data[i * 8 + 3] = 125 + i * 2;
+      data[i * 8 + 4] = 115 + i * 2;
+      data[i * 8 + 5] = 120 + i * 3;
+    }
+
+    const directMock = createMockCtx();
+    renderZoomedOutLineChart(directMock.ctx, data, count, baseViewport, theme, 474);
+    expect(directMock.strokes.length).toBe(1);
+    expect(directMock.fills.length).toBe(2);
+    // Crisp live endpoint dot
+    expect(directMock.arcs.length).toBe(1);
+
+    // 2. High-density zoomed-out path (3000 bars across 735px => visibleCount > plotWidth * 2)
+    const denseCount = 3000;
+    const denseData = new Float32Array(denseCount * 8);
+    for (let i = 0; i < denseCount; i++) {
+      denseData[i * 8] = i;
+      denseData[i * 8 + 1] = 1000 + i * 60;
+      denseData[i * 8 + 2] = 150;
+      denseData[i * 8 + 3] = 160;
+      denseData[i * 8 + 4] = 140;
+      // Inject alternating spikes so decimation must preserve both peaks and troughs
+      denseData[i * 8 + 5] = i % 2 === 0 ? 175 : 125;
+    }
+    const zoomedOutViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: denseCount - 1 },
+    };
+
+    const denseMock = createMockCtx();
+    renderZoomedOutLineChart(denseMock.ctx, denseData, denseCount, zoomedOutViewport, theme, 474);
+    expect(denseMock.strokes.length).toBe(1);
+    expect(denseMock.fills.length).toBe(2);
+    expect(denseMock.paths.length).toBeGreaterThan(100);
+    // Ensure downsampled vertices still cover both spike extremes (y for 175 and y for 125)
+    const ys = denseMock.paths.map((p) => p.toY);
+    expect(Math.min(...ys)).toBeLessThan(150);
+    expect(Math.max(...ys)).toBeGreaterThan(300);
   });
 });

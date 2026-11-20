@@ -109,11 +109,68 @@ export type CleanBoxesOptions = {
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
   currentPrice?: number;
+  atrValue?: number;
   symbol?: string;
   locale?: "vi" | "en";
   timeframe?: string;
   decimals?: number;
 };
+
+export type ProximityScale = {
+  currentPrice: number;
+  highlightDist: number;
+  fadeDist: number;
+};
+
+/**
+ * Builds a scale-invariant price proximity metric from ATR and recent 120-bar range
+ * so near levels/zones highlight and distant ones dim consistently across all instruments.
+ */
+export function createProximityScale(
+  currentPrice?: number,
+  candles?: TradingCandle[],
+  atrValue?: number,
+): ProximityScale | null {
+  if (!(typeof currentPrice === "number" && Number.isFinite(currentPrice) && currentPrice > 0)) {
+    return null;
+  }
+  const recent = candles && candles.length > 0 ? candles.slice(-120) : [];
+  let recentMin = Infinity;
+  let recentMax = -Infinity;
+  for (const c of recent) {
+    if (c.low < recentMin) recentMin = c.low;
+    if (c.high > recentMax) recentMax = c.high;
+  }
+  const recentSpan = recentMax > recentMin ? recentMax - recentMin : 0;
+  const atrRef =
+    atrValue && Number.isFinite(atrValue) && atrValue > 0
+      ? atrValue
+      : recentSpan > 0
+        ? recentSpan / 16
+        : currentPrice * 0.0015;
+  const highlightDist = Math.max(atrRef * 5.5, recentSpan * 0.42, currentPrice * 0.0015);
+  const fadeDist = highlightDist * 2.4;
+  return { currentPrice, highlightDist, fadeDist };
+}
+
+export function computePriceProximity(
+  low: number,
+  high: number,
+  scale: ProximityScale | null,
+): number {
+  if (!scale) return 1;
+  const lo = Math.min(low, high);
+  const hi = Math.max(low, high);
+  const dist =
+    scale.currentPrice >= lo && scale.currentPrice <= hi
+      ? 0
+      : Math.min(Math.abs(scale.currentPrice - hi), Math.abs(scale.currentPrice - lo));
+  if (dist <= scale.highlightDist) return 1;
+  if (dist >= scale.fadeDist) return 0;
+  return Number(
+    (1 - (dist - scale.highlightDist) / (scale.fadeDist - scale.highlightDist)).toFixed(3),
+  );
+}
 
 export function formatWeekendGap(
   deltaPrice: number,
@@ -432,6 +489,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
   const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
   const currentChartTime = lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000);
+  const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
 
   // Order Flow Value Area boxes removed
 
@@ -465,6 +523,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "ob",
         direction: "bull",
+        ...(proxScale ? { proximity: computePriceProximity(ob.bottom, ob.top, proxScale) } : {}),
       });
     });
 
@@ -489,6 +548,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "ob",
         direction: "bear",
+        ...(proxScale ? { proximity: computePriceProximity(ob.bottom, ob.top, proxScale) } : {}),
       });
     });
 
@@ -514,6 +574,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "breaker",
         direction: "bull",
+        ...(proxScale ? { proximity: computePriceProximity(bb.bottom, bb.top, proxScale) } : {}),
       });
     });
 
@@ -539,6 +600,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "breaker",
         direction: "bear",
+        ...(proxScale ? { proximity: computePriceProximity(bb.bottom, bb.top, proxScale) } : {}),
       });
     });
   }
@@ -564,6 +626,13 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         txtCol = "#D8B4FE";
       }
 
+      let kzProx: number | undefined;
+      if (proxScale) {
+        const priceProx = computePriceProximity(kz.low, kz.high, proxScale);
+        const isRecent = currentChartTime - kz.endTime <= 86400;
+        kzProx = isRecent ? Math.max(0.75, priceProx) : Number((priceProx * 0.45).toFixed(3));
+      }
+
       boxes.push({
         id: `kz-${kz.name}-${kz.startTime}`,
         top: kz.high,
@@ -580,6 +649,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,
+        ...(kzProx !== undefined ? { proximity: kzProx } : {}),
       });
     }
   }
@@ -760,6 +830,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           glowIntensity: zone.glowIntensity,
           confluenceCount: zone.hitCount,
           periodCount: zone.periodCount,
+          ...(proxScale ? { proximity: computePriceProximity(zone.bottom, zone.top, proxScale) } : {}),
         });
       }
     }
@@ -877,6 +948,8 @@ export type CleanSegmentsOptions = {
   pivot?: CleanPivotData | null;
   indicators?: IndicatorVisibility;
   candles?: TradingCandle[];
+  currentPrice?: number;
+  atrValue?: number;
   decimals?: number;
   symbol?: string;
   timeframe?: string;
@@ -892,6 +965,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
   if (Object.values(indicators).every((v) => !v)) {
     return [];
   }
+
+  const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
 
   // Pivot Points MTF Fibonacci Segments (Pine Script Pro Section 7)
   if (indicators.pp && pivot) {
@@ -933,6 +1008,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
                   : spec.key === "R3" || spec.key === "S3"
                     ? 0.42
                     : 0.26;
+            const curProx =
+              isCurrent && proxScale ? computePriceProximity(val, val, proxScale) : undefined;
+            const curOpacity =
+              curProx !== undefined
+                ? curProx >= 0.65
+                  ? Math.max(tierOpacity, 0.85 + 0.15 * curProx)
+                  : Math.min(tierOpacity, 0.16 + 0.42 * curProx)
+                : tierOpacity;
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -940,11 +1023,12 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               y1: val,
               y2: val,
               color: spec.color,
-              lineWidth: inGlowZone ? 1.25 : 1,
+              lineWidth: curProx !== undefined ? (curProx >= 0.85 ? 1.5 : 1.1) : inGlowZone ? 1.25 : 1,
               lineStyle: isCurrent ? "solid" : inGlowZone ? "dashed" : "dotted",
-              opacity: isCurrent ? tierOpacity : inGlowZone ? 0.58 : 0.22,
+              opacity: isCurrent ? curOpacity : inGlowZone ? 0.58 : 0.22,
               fadeStart: isCurrent,
-              glow: inGlowZone,
+              glow: isCurrent ? (curProx !== undefined && curProx >= 0.85) : inGlowZone,
+              ...(curProx !== undefined ? { proximity: curProx } : {}),
               label: isCurrent ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
               labelPosition: "right",
               labelColor: spec.color,
@@ -1023,6 +1107,13 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
 
     for (const item of htfItems) {
       if (item.val != null && Number.isFinite(item.val)) {
+        const htfProx = proxScale ? computePriceProximity(item.val, item.val, proxScale) : undefined;
+        const htfOpacity =
+          htfProx !== undefined
+            ? htfProx >= 0.65
+              ? 0.86 + 0.14 * htfProx
+              : 0.18 + 0.42 * htfProx
+            : 0.78;
         segments.push({
           id: `htf-${item.key}`,
           t1: startTs,
@@ -1030,10 +1121,12 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           y1: item.val,
           y2: item.val,
           color: item.color,
-          lineWidth: 1,
+          lineWidth: htfProx !== undefined && htfProx >= 0.85 ? 1.5 : 1,
           lineStyle: "dashed",
-          opacity: 0.78,
+          opacity: htfOpacity,
           fadeStart: true,
+          glow: htfProx !== undefined && htfProx >= 0.85,
+          ...(htfProx !== undefined ? { proximity: htfProx } : {}),
           extend: "right",
           label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
           labelPosition: "right",

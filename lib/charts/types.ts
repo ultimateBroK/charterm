@@ -105,6 +105,8 @@ export type TradingBox = {
   glassStyle?: boolean;
   /** Semantic kind for price action */
   kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "pivot_zone" | "custom";
+  /** Proximity to current price (0 = far/dimmed, 1 = near/highlighted) */
+  proximity?: number;
   /** Luminous glow intensity (0..1) for confluence / pivot_zone highlights */
   glowIntensity?: number;
   /** Number of historical levels converging inside this zone */
@@ -165,6 +167,8 @@ export type TradingSegment = {
   fadeStart?: boolean;
   /** Render subtle luminous halo around segment stroke */
   glow?: boolean;
+  /** Proximity to current price (0 = far/dimmed, 1 = near/highlighted) */
+  proximity?: number;
   label?: string;
   labelPosition?: "left" | "center" | "right";
   labelColor?: string;
