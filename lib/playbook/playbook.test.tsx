@@ -212,6 +212,174 @@ describe("Playbook page SSR", () => {
     expect(structOnly.boxes.some((b) => b.id === "playbook-dealing-range")).toBe(true);
   });
 
+  it("anchors POI boxes to originTimestamp, caps density, and drops overlapping/mitigated clutter", () => {
+    const candles = toPlaybookTradingCandles(fixture.recentCandles);
+    expect(candles.length).toBeGreaterThanOrEqual(35);
+    const mid = (candles[candles.length - 1]!.low + candles[candles.length - 1]!.high) / 2;
+    const recentCandleBar = fixture.recentCandles![fixture.recentCandles!.length - 4]!;
+    const earlierCandleBar = fixture.recentCandles![fixture.recentCandles!.length - 8]!;
+    const recentCandleSec = candles[candles.length - 4]!.time;
+    const arbitraryIdx28Sec = candles[candles.length - 28]!.time;
+
+    const syntheticReport: PlaybookTelemetryReport = {
+      ...fixture,
+      stage2Poi: {
+        ...fixture.stage2Poi,
+        activeZones: [
+          {
+            id: "fvg-stack-1",
+            kind: "FVG",
+            direction: "bull",
+            labelVi: "FVG tăng, CE 50%",
+            labelEn: "Bullish FVG, 50% CE",
+            low: mid - 4,
+            high: mid - 1,
+            midpoint: mid - 2.5,
+            freshness: "untested",
+            freshnessScore: 2,
+            freshnessLabelVi: "Chưa chạm",
+            freshnessLabelEn: "Untested",
+            distancePoints: 2.5,
+            noteVi: "",
+            noteEn: "",
+            originTimestamp: recentCandleBar.timestamp,
+            mitigated: false,
+          },
+          {
+            id: "fvg-stack-2",
+            kind: "FVG",
+            direction: "bull",
+            labelVi: "FVG tăng, CE 50%",
+            labelEn: "Bullish FVG, 50% CE",
+            low: mid - 3.5,
+            high: mid - 0.5,
+            midpoint: mid - 2,
+            freshness: "untested",
+            freshnessScore: 2,
+            freshnessLabelVi: "Chưa chạm",
+            freshnessLabelEn: "Untested",
+            distancePoints: 2,
+            noteVi: "",
+            noteEn: "",
+            originTimestamp: earlierCandleBar.timestamp,
+            mitigated: false,
+          },
+          {
+            id: "ob-confluence",
+            kind: "OB_FVG_CONFLUENCE",
+            direction: "bull",
+            labelVi: "Hợp lưu OB + FVG",
+            labelEn: "OB + FVG confluence",
+            low: mid - 5,
+            high: mid - 1.5,
+            midpoint: mid - 3.25,
+            freshness: "untested",
+            freshnessScore: 2,
+            freshnessLabelVi: "Chưa chạm",
+            freshnessLabelEn: "Untested",
+            distancePoints: 3.25,
+            noteVi: "",
+            noteEn: "",
+            originTimestamp: recentCandleBar.timestamp,
+            mitigated: false,
+          },
+          {
+            id: "ob-mitigated",
+            kind: "OB",
+            direction: "bear",
+            labelVi: "Order Block cung",
+            labelEn: "Supply order block",
+            low: mid + 2,
+            high: mid + 5,
+            midpoint: mid + 3.5,
+            freshness: "tested_once",
+            freshnessScore: 1,
+            freshnessLabelVi: "1 lần",
+            freshnessLabelEn: "Tested once",
+            distancePoints: 3.5,
+            noteVi: "",
+            noteEn: "",
+            originTimestamp: earlierCandleBar.timestamp,
+            mitigated: true,
+          },
+          {
+            id: "fvg-stale",
+            kind: "FVG",
+            direction: "bear",
+            labelVi: "FVG giảm, CE 50%",
+            labelEn: "Bearish FVG, 50% CE",
+            low: mid + 4,
+            high: mid + 7,
+            midpoint: mid + 5.5,
+            freshness: "tested_multiple",
+            freshnessScore: 0,
+            freshnessLabelVi: "Nhiều lần",
+            freshnessLabelEn: "Tested multiple",
+            distancePoints: 5.5,
+            noteVi: "",
+            noteEn: "",
+            originTimestamp: earlierCandleBar.timestamp,
+            mitigated: false,
+          },
+        ],
+      },
+    };
+
+    const allOverlays = buildPlaybookChartOverlays(syntheticReport, candles, false, "all");
+    const poiBoxes = allOverlays.boxes.filter((b) => b.id.startsWith("playbook-poi-"));
+    expect(poiBoxes.length).toBe(1);
+    expect(poiBoxes[0]!.id).toBe("playbook-poi-ob-confluence");
+    expect(poiBoxes[0]!.startTime).toBe(recentCandleSec);
+    expect(poiBoxes[0]!.startTime).not.toBe(arbitraryIdx28Sec);
+    expect(poiBoxes[0]!.extendRight).toBe(false);
+    expect(poiBoxes[0]!.endTime).toBeGreaterThan(candles[candles.length - 1]!.time);
+
+    const poiOnlyOverlays = buildPlaybookChartOverlays(syntheticReport, candles, false, "poi");
+    const poiLayerBoxes = poiOnlyOverlays.boxes.filter((b) => b.id.startsWith("playbook-poi-"));
+    expect(poiLayerBoxes.length).toBeLessThanOrEqual(3);
+    expect(poiLayerBoxes.some((b) => b.id === "playbook-poi-ob-mitigated")).toBe(false);
+    expect(poiLayerBoxes.some((b) => b.id === "playbook-poi-fvg-stale")).toBe(true);
+  });
+
+  it("deduplicates same-impulse stacked POIs in runPlaybookPipeline and records originTimestamp", () => {
+    const start = Date.UTC(2026, 9, 10, 8, 0);
+    const impulseBars: OhlcBar[] = [];
+    for (let i = 0; i < 45; i++) {
+      const base = i < 36 ? 3550 - (i % 4) : 3542 + (i - 35) * 4.5;
+      const isImpulse = i >= 36 && i <= 40;
+      impulseBars.push({
+        timestamp: start + i * 5 * 60 * 1000,
+        open: isImpulse ? base - 2 : base + 0.5,
+        high: isImpulse ? base + 3.2 : base + 1.2,
+        low: isImpulse ? base - 2.4 : base - 1.2,
+        close: isImpulse ? base + 2.8 : base - 0.3,
+      });
+    }
+    const report = runPlaybookPipeline({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h1",
+      ltfBars: impulseBars,
+      now: impulseBars[impulseBars.length - 1]!.timestamp,
+    });
+    const areaPois = report.stage2Poi.activeZones.filter(
+      (z) => z.kind === "OB" || z.kind === "FVG" || z.kind === "OB_FVG_CONFLUENCE",
+    );
+    for (const z of areaPois) {
+      expect(typeof z.originTimestamp).toBe("number");
+      expect(z.mitigated).toBe(false);
+    }
+    const bullZones = areaPois.filter((z) => z.direction === "bull");
+    for (let i = 0; i < bullZones.length; i++) {
+      for (let j = i + 1; j < bullZones.length; j++) {
+        const a = bullZones[i]!;
+        const b = bullZones[j]!;
+        const overlap = Math.max(a.low, b.low) <= Math.min(a.high, b.high);
+        expect(overlap).toBe(false);
+      }
+    }
+  });
+
   it("renders lifecycle badge, invalidation clarity, and chart markers when trackedSignal is present", async () => {
     const lastBar = fixture.recentCandles![fixture.recentCandles!.length - 1]!;
     const prevBar = fixture.recentCandles![fixture.recentCandles!.length - 3]!;

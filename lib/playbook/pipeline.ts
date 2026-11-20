@@ -494,58 +494,183 @@ function buildStructureChecklist(
   ];
 }
 
+interface PoiCandidate {
+  zone: PlaybookPoiZoneItem;
+  originIndex: number;
+}
+
+function refinedObBounds(ob: OrderBlockZone, atr: number): { low: number; high: number; midpoint: number } | null {
+  const fullSpan = ob.top - ob.bottom;
+  if (!(fullSpan > 0)) return null;
+  if (atr > 0 && fullSpan > atr * 2.6) {
+    if (ob.bodyBottom != null && ob.bodyTop != null) {
+      const bodyLow = Math.min(ob.bodyBottom, ob.bodyTop);
+      const bodyHigh = Math.max(ob.bodyBottom, ob.bodyTop);
+      const bodySpan = bodyHigh - bodyLow;
+      if (bodySpan >= atr * 0.15 && bodySpan <= atr * 2.8) {
+        return {
+          low: bodyLow,
+          high: bodyHigh,
+          midpoint: ob.meanThreshold || (bodyLow + bodyHigh) / 2,
+        };
+      }
+    }
+    if (fullSpan > atr * 3.4) return null;
+  }
+  return {
+    low: ob.bottom,
+    high: ob.top,
+    midpoint: ob.meanThreshold || (ob.bottom + ob.top) / 2,
+  };
+}
+
+function poiKindPriority(kind: PlaybookPoiZoneItem["kind"]): number {
+  if (kind === "OB_FVG_CONFLUENCE") return 3;
+  if (kind === "OB") return 2;
+  if (kind === "FVG") return 1;
+  return 0;
+}
+
+function deduplicateAreaPoiCandidates(candidates: PoiCandidate[], atr: number): PlaybookPoiZoneItem[] {
+  const ordered = [...candidates].sort((a, b) => {
+    const prioDiff = poiKindPriority(b.zone.kind) - poiKindPriority(a.zone.kind);
+    if (prioDiff !== 0) return prioDiff;
+    const freshDiff = b.zone.freshnessScore - a.zone.freshnessScore;
+    if (freshDiff !== 0) return freshDiff;
+    const distDiff = a.zone.distancePoints - b.zone.distancePoints;
+    if (distDiff !== 0) return distDiff;
+    return b.originIndex - a.originIndex;
+  });
+
+  const gapMargin = atr > 0 ? atr * 0.25 : 0;
+  const impulseGapMargin = atr > 0 ? atr * 0.6 : 0;
+  const accepted: PoiCandidate[] = [];
+
+  for (const item of ordered) {
+    const isDuplicate = accepted.some((kept) => {
+      if (kept.zone.direction !== item.zone.direction) return false;
+      const overlapsWithMargin = rangesOverlap(
+        kept.zone.low - gapMargin,
+        kept.zone.high + gapMargin,
+        item.zone.low,
+        item.zone.high,
+      );
+      if (overlapsWithMargin) return true;
+      const sameImpulse = Math.abs(kept.originIndex - item.originIndex) <= 2;
+      if (sameImpulse && rangesOverlap(kept.zone.low - impulseGapMargin, kept.zone.high + impulseGapMargin, item.zone.low, item.zone.high)) {
+        return true;
+      }
+      return false;
+    });
+    if (!isDuplicate) {
+      accepted.push(item);
+    }
+  }
+
+  return accepted.map((c) => c.zone);
+}
+
 function buildPoiZones(
   symbol: string,
   bars: OhlcBar[],
   smc: SmcAnalysisExtended | null,
   price: number,
   decimals: number,
+  atr = 0,
 ): PlaybookPoiZoneItem[] {
   if (!smc) return [];
   const zones: PlaybookPoiZoneItem[] = [];
-  const usableFvgs = smc.fvg.filter((f) => !f.inversion && !f.mitigated);
-  const activeObs = smc.orderBlocks.filter((o) => o.status === "active" || o.status === "mitigated");
+  const areaCandidates: PoiCandidate[] = [];
+  const usableFvgs = smc.fvg.filter((f) => {
+    if (f.inversion || f.mitigated) return false;
+    const span = f.top - f.bottom;
+    if (!(span > 0)) return false;
+    if (atr > 0 && (span < atr * 0.12 || span > atr * 3.0)) return false;
+    return true;
+  });
+  const activeObs = smc.orderBlocks.filter((o) => o.status === "active");
 
   const consumedFvg = new Set<number>();
   const consumedOb = new Set<number>();
 
   for (const ob of activeObs) {
+    const obBounds = refinedObBounds(ob, atr);
+    if (!obBounds) continue;
     const overlap = usableFvgs.find(
-      (f) => f.direction === ob.direction && rangesOverlap(ob.bottom, ob.top, f.bottom, f.top),
+      (f) => f.direction === ob.direction && rangesOverlap(obBounds.low, obBounds.high, f.bottom, f.top),
     );
     if (!overlap) continue;
     consumedOb.add(ob.index);
     consumedFvg.add(overlap.index);
-    const low = Math.min(ob.bottom, overlap.bottom);
-    const high = Math.max(ob.top, overlap.top);
-    const touches = touchesAfter(bars, Math.max(ob.index, overlap.index), low, high);
+
+    let low = Math.min(obBounds.low, overlap.bottom);
+    let high = Math.max(obBounds.high, overlap.top);
+    if (atr > 0 && high - low > atr * 2.4) {
+      if (ob.bodyBottom != null && ob.bodyTop != null) {
+        const bodyLow = Math.min(ob.bodyBottom, ob.bodyTop);
+        const bodyHigh = Math.max(ob.bodyBottom, ob.bodyTop);
+        if (rangesOverlap(bodyLow, bodyHigh, overlap.bottom, overlap.top)) {
+          low = Math.min(bodyLow, overlap.bottom);
+          high = Math.max(bodyHigh, overlap.top);
+        } else {
+          low = overlap.bottom;
+          high = overlap.top;
+        }
+      } else {
+        low = overlap.bottom;
+        high = overlap.top;
+      }
+    }
+
+    for (const extraFvg of usableFvgs) {
+      if (extraFvg.direction === ob.direction && rangesOverlap(low, high, extraFvg.bottom, extraFvg.top)) {
+        consumedFvg.add(extraFvg.index);
+      }
+    }
+
+    const originIndex = Math.max(ob.index, overlap.index);
+    const touches = touchesAfter(bars, originIndex, low, high);
     const freshness = freshnessFromTouches(touches);
     const labels = freshnessLabel(freshness);
-    zones.push({
-      id: `confluence-${ob.index}-${overlap.index}`,
-      kind: "OB_FVG_CONFLUENCE",
-      direction: ob.direction,
-      labelVi: "Hợp lưu OB + FVG",
-      labelEn: "OB + FVG confluence",
-      low,
-      high,
-      midpoint: (ob.meanThreshold + overlap.ce) / 2,
-      freshness,
-      freshnessScore: freshnessScore(freshness),
-      freshnessLabelVi: labels.vi,
-      freshnessLabelEn: labels.en,
-      distancePoints: Math.min(Math.abs(price - low), Math.abs(price - high), Math.abs(price - (low + high) / 2)),
-      noteVi: "Ưu tiên limit tại CE 50% khi OB nằm cạnh FVG còn hiệu lực (Mục 4.3, 6.6).",
-      noteEn: "Prefer a limit at the 50% CE when an active OB sits on a live FVG (Sections 4.3, 6.6).",
+    const originTimestamp = Math.min(
+      ob.timestamp ?? Infinity,
+      overlap.timestamp ?? Infinity,
+    );
+    areaCandidates.push({
+      originIndex,
+      zone: {
+        id: `confluence-${ob.index}-${overlap.index}`,
+        kind: "OB_FVG_CONFLUENCE",
+        direction: ob.direction,
+        labelVi: "Hợp lưu OB + FVG",
+        labelEn: "OB + FVG confluence",
+        low,
+        high,
+        midpoint: (obBounds.midpoint + overlap.ce) / 2,
+        freshness,
+        freshnessScore: freshnessScore(freshness),
+        freshnessLabelVi: labels.vi,
+        freshnessLabelEn: labels.en,
+        distancePoints: Math.min(Math.abs(price - low), Math.abs(price - high), Math.abs(price - (low + high) / 2)),
+        noteVi: "Ưu tiên limit tại CE 50% khi OB nằm cạnh FVG còn hiệu lực (Mục 4.3, 6.6).",
+        noteEn: "Prefer a limit at the 50% CE when an active OB sits on a live FVG (Sections 4.3, 6.6).",
+        originTimestamp: Number.isFinite(originTimestamp) ? originTimestamp : undefined,
+        mitigated: false,
+      },
     });
   }
 
   for (const ob of activeObs) {
     if (consumedOb.has(ob.index)) continue;
-    const touches = ob.status === "mitigated" ? 1 : touchesAfter(bars, ob.index, ob.bottom, ob.top);
-    const freshness = ob.status === "active" && touches === 0 ? "untested" : freshnessFromTouches(touches || (ob.status === "mitigated" ? 1 : 0));
+    const obBounds = refinedObBounds(ob, atr);
+    if (!obBounds) continue;
+    const touches = touchesAfter(bars, ob.index, obBounds.low, obBounds.high);
+    const freshness = touches === 0 ? "untested" : freshnessFromTouches(touches);
     const labels = freshnessLabel(freshness);
-    zones.push(zoneFromOb(ob, freshness, labels, price));
+    areaCandidates.push({
+      originIndex: ob.index,
+      zone: zoneFromOb(ob, obBounds, freshness, labels, price),
+    });
   }
 
   for (const fvg of usableFvgs) {
@@ -553,8 +678,13 @@ function buildPoiZones(
     const touches = touchesAfter(bars, fvg.index, fvg.bottom, fvg.top);
     const freshness = freshnessFromTouches(touches);
     const labels = freshnessLabel(freshness);
-    zones.push(zoneFromFvg(fvg, freshness, labels, price));
+    areaCandidates.push({
+      originIndex: fvg.index,
+      zone: zoneFromFvg(fvg, freshness, labels, price),
+    });
   }
+
+  zones.push(...deduplicateAreaPoiCandidates(areaCandidates, atr));
 
   const { pdh, pdl } = previousDayExtremes(bars, price);
   for (const [id, level, labelVi, labelEn] of [
@@ -636,6 +766,7 @@ function buildPoiZones(
 
 function zoneFromOb(
   ob: OrderBlockZone,
+  bounds: { low: number; high: number; midpoint: number },
   freshness: ZoneFreshness,
   labels: { vi: string; en: string },
   price: number,
@@ -646,16 +777,19 @@ function zoneFromOb(
     direction: ob.direction,
     labelVi: ob.direction === "bull" ? "Order Block cầu" : "Order Block cung",
     labelEn: ob.direction === "bull" ? "Demand order block" : "Supply order block",
-    low: ob.bottom,
-    high: ob.top,
-    midpoint: ob.meanThreshold,
+    low: bounds.low,
+    high: bounds.high,
+    midpoint: bounds.midpoint,
     freshness,
     freshnessScore: freshnessScore(freshness),
     freshnessLabelVi: labels.vi,
     freshnessLabelEn: labels.en,
-    distancePoints: Math.abs(price - ob.meanThreshold),
+    distancePoints: Math.abs(price - bounds.midpoint),
     noteVi: "Vô hiệu khi đóng cửa xuyên quá Mean Threshold 50% (Mục 4.3).",
     noteEn: "Invalid once price closes through the 50% mean threshold (Section 4.3).",
+    originTimestamp: ob.timestamp,
+    endTimestamp: ob.mitigatedTimestamp,
+    mitigated: ob.status !== "active",
   };
 }
 
@@ -681,6 +815,9 @@ function zoneFromFvg(
     distancePoints: Math.abs(price - fvg.ce),
     noteVi: "Ưu tiên limit tại CE. Hết hiệu lực khi lấp đầy và đóng cửa qua vùng.",
     noteEn: "Prefer a limit at CE. Invalid after a full fill and a close through the gap.",
+    originTimestamp: fvg.timestamp,
+    endTimestamp: fvg.mitigatedTimestamp,
+    mitigated: fvg.mitigated,
   };
 }
 
@@ -923,7 +1060,12 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     structureChecklist: checklist,
   };
 
-  const poiZones = buildPoiZones(symbol, ltfBars, ltfSmc, price, decimals);
+  const atrForPoi =
+    ltfPa?.lastCandle?.atr ??
+    (ltfBars.length
+      ? ltfBars.slice(-14).reduce((sum, b) => sum + (b.high - b.low), 0) / Math.min(14, ltfBars.length)
+      : 0);
+  const poiZones = buildPoiZones(symbol, ltfBars, ltfSmc, price, decimals, atrForPoi);
   const extremes = previousDayExtremes(ltfBars, price);
   const sweeps = ltfPa?.sweeps ?? [];
   const latestSweep = sweeps[sweeps.length - 1];

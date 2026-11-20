@@ -82,7 +82,7 @@ export function PlaybookSizingView({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Bốn cách đặt stop" : "Four stop placements"}
             </Card.Title>
-            <Card.Description className="text-[11px]">
+            <Card.Description className="text-[13px]">
               {isVi ? "Mục 8.1. Tiền suy ra từ stop, không ngược lại." : "Section 8.1. Money follows the stop, not the other way around."}
             </Card.Description>
             <Card.Action>
@@ -110,7 +110,7 @@ export function PlaybookSizingView({
                     aria-pressed={active}
                     onClick={() => setStopId(option.id)}
                     className={cn(
-                      "min-h-9 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] font-medium rounded-md border transition-colors touch-manipulation truncate",
+                      "min-h-9 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[13px] font-medium rounded-md border transition-colors touch-manipulation truncate",
                       active
                         ? "border-primary/40 bg-primary/15 text-primary font-semibold"
                         : "border-transparent text-muted-foreground hover:text-foreground",
@@ -124,7 +124,7 @@ export function PlaybookSizingView({
 
             {selected ? (
               <>
-                <p className="text-[11px] text-muted-foreground leading-snug whitespace-normal break-words" title={isVi ? selected.formulaVi : selected.formulaEn}>
+                <p className="text-[13px] text-muted-foreground leading-snug whitespace-normal break-words" title={isVi ? selected.formulaVi : selected.formulaEn}>
                   {isVi ? selected.formulaVi : selected.formulaEn}
                 </p>
                 <Kpi.Group
@@ -173,7 +173,7 @@ export function PlaybookSizingView({
             ) : null}
           </Card.Content>
 
-          <Card.Footer variant="panel" className="py-1.5 px-3 text-[11px] text-muted-foreground flex-wrap gap-1">
+          <Card.Footer variant="panel" className="py-1.5 px-3 text-[13px] text-muted-foreground flex-wrap gap-1">
             {isVi ? (
               <>
                 <span>Hòa vốn cần thắng</span>
@@ -203,7 +203,7 @@ export function PlaybookSizingView({
             <Card.Title as="h2" className="text-xs font-semibold">{isVi ? "Bảng lot nhanh" : "Quick lot table"}</Card.Title>
           </Card.Header>
           <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="w-full text-[11px]">
+            <Table density="compact" striped className="w-full text-[13px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-6 py-1 px-1.5 font-medium">{isVi ? "Vốn" : "Balance"}</TableHead>
@@ -238,7 +238,7 @@ export function PlaybookSizingView({
           <Card.Title as="h2" className="text-xs font-semibold text-bear">
             {isVi ? "Mô phỏng nhồi lệnh ngược chiều" : "Averaging-down hazard"}
           </Card.Title>
-          <Card.Description className="text-[11px]">
+          <Card.Description className="text-[13px]">
             {isVi
               ? "Mục 8.7. Lot đều, stop giữ nguyên khoảng cách sau entry cuối. Đây không phải kế hoạch vào lệnh."
               : "Section 8.7. Equal lots, stop kept a fixed distance beyond the last add. This is not an entry plan."}
@@ -295,8 +295,8 @@ export function PlaybookSizingView({
 
           <Frame variant="band" className="shrink-0">
             <Frame.Header className="py-1 px-3">
-              <Frame.Title className="text-[11px]">{isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}</Frame.Title>
-              <Frame.Action className="font-mono text-[11px] text-bear">
+              <Frame.Title className="text-[13px]">{isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}</Frame.Title>
+              <Frame.Action className="font-mono text-[13px] text-bear">
                 {worstLossPct.toFixed(2)}%
               </Frame.Action>
             </Frame.Header>
@@ -324,7 +324,7 @@ export function PlaybookSizingView({
             </Frame.Panel>
           </Frame>
 
-          <Table density="compact" striped containerClassName="shrink-0" className="min-w-[27rem] text-[11px]">
+          <Table density="compact" striped containerClassName="shrink-0" className="min-w-[27rem] text-[13px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Lần" : "Adds"}</TableHead>
@@ -381,7 +381,7 @@ export function PlaybookSizingView({
 
           <ul className="flex flex-wrap gap-x-4 gap-y-0.5 pt-0.5">
             {table.tailScenarios.map((scenario) => (
-              <li key={`${scenario.entryCount}-${scenario.adversePrice}`} className="text-[10px] text-bear flex flex-wrap items-baseline gap-1">
+              <li key={`${scenario.entryCount}-${scenario.adversePrice}`} className="text-xs text-bear flex flex-wrap items-baseline gap-1">
                 <span>{isVi ? scenario.scenarioVi : scenario.scenarioEn}:</span>
                 <RollingNumber
                   value={scenario.adversePrice}
@@ -413,7 +413,7 @@ export function PlaybookSizingView({
 function StatCell({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Kpi className="gap-0">
-      <Kpi.Title className="text-[10px] uppercase tracking-wider">{label}</Kpi.Title>
+      <Kpi.Title className="text-xs uppercase tracking-wider">{label}</Kpi.Title>
       <Kpi.Value className="font-mono text-sm font-semibold tabular-nums">{value}</Kpi.Value>
     </Kpi>
   );

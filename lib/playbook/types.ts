@@ -115,6 +115,9 @@ export interface PlaybookPoiZoneItem {
   distancePoints: number;
   noteVi: string;
   noteEn: string;
+  originTimestamp?: number;
+  endTimestamp?: number;
+  mitigated?: boolean;
 }
 
 export interface PlaybookPoiStageDetail {

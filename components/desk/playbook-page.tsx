@@ -12,8 +12,27 @@ import {
   RadioIcon,
   RefreshCwIcon,
   SlidersHorizontalIcon,
+  Volume2Icon,
+  VolumeXIcon,
 } from "lucide-react";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
+import {
+  DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  loadLabSettings,
+  sanitizePlaybookSoundSettings,
+  saveLabSettings,
+  type LabSettings,
+  type PlaybookSoundSettings,
+} from "@/lib/lab-settings";
+import {
+  detectPlaybookSoundEvents,
+  isPlaybookSoundEventEnabled,
+  playPlaybookSound,
+  preloadCustomPlaybookClips,
+  snapshotFromPlaybookReport,
+  unlockPlaybookAudio,
+  type PlaybookSignalSnapshot,
+} from "@/lib/audio/playbook-sound";
 import {
   advanceSignalLifecycle,
   decorateTrackedSignal,
@@ -91,13 +110,20 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const [loading, setLoading] = useState(!initialReport);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [soundSettings, setSoundSettings] = useState<PlaybookSoundSettings>(DEFAULT_PLAYBOOK_SOUND_SETTINGS);
 
   const { liveCandle, isConnected: isStreamConnected } = useCandleStream(symbol, timeframe);
   const persistedTransitionRef = useRef<string | null>(null);
+  const prevSoundSnapshotRef = useRef<PlaybookSignalSnapshot | null>(null);
+  const playedSoundKeysRef = useRef<Set<string>>(new Set());
+  const lastStreamBarTsRef = useRef<number>(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = Boolean(opts?.silent);
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const params = new URLSearchParams({
         symbol,
@@ -114,9 +140,13 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
       persistedTransitionRef.current = null;
       setReport(json.data as PlaybookTelemetryReport);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Playbook request failed");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Playbook request failed");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [accountBalance, executionModel, htf, riskPercent, symbol, timeframe]);
 
@@ -124,6 +154,54 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     if (initialReport) return;
     void load();
   }, [initialReport, load]);
+
+  // Sync Playbook audio notification settings from Settings sheet & localStorage
+  useEffect(() => {
+    setSoundSettings(
+      sanitizePlaybookSoundSettings(loadLabSettings().playbookSounds),
+    );
+    void preloadCustomPlaybookClips();
+    const handleSettingsChanged = (event: Event) => {
+      const detail = (event as CustomEvent<LabSettings>).detail;
+      setSoundSettings(
+        sanitizePlaybookSoundSettings(detail?.playbookSounds ?? loadLabSettings().playbookSounds),
+      );
+    };
+    window.addEventListener("charterm:settings-changed", handleSettingsChanged);
+    window.addEventListener("pointerdown", unlockPlaybookAudio, { once: true });
+    window.addEventListener("keydown", unlockPlaybookAudio, { once: true });
+    return () => {
+      window.removeEventListener("charterm:settings-changed", handleSettingsChanged);
+      window.removeEventListener("pointerdown", unlockPlaybookAudio);
+      window.removeEventListener("keydown", unlockPlaybookAudio);
+    };
+  }, []);
+
+  // Auto-refresh silently when a new M5 bar opens (or fallback 60s if SSE offline) so new setups fire automatically
+  useEffect(() => {
+    if (!liveCandle) return;
+    const barTs = normalizeTimestampMs(liveCandle.time);
+    if (barTs <= 0) return;
+    if (lastStreamBarTsRef.current === 0) {
+      lastStreamBarTsRef.current = barTs;
+      return;
+    }
+    if (barTs > lastStreamBarTsRef.current) {
+      lastStreamBarTsRef.current = barTs;
+      const timer = setTimeout(() => {
+        void load({ silent: true });
+      }, 1400);
+      return () => clearTimeout(timer);
+    }
+  }, [liveCandle, load]);
+
+  useEffect(() => {
+    if (isStreamConnected) return;
+    const timer = setInterval(() => {
+      void load({ silent: true });
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [isStreamConnected, load]);
 
   // Apply real-time SSE candle ticks to both trackedSignal and chart candles
   const effectiveReport = useMemo<PlaybookTelemetryReport | null>(() => {
@@ -297,6 +375,56 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   );
 
   const displayReport = effectiveReport ?? report;
+
+  // Trigger configured Web Audio chimes when a new setup forms or lifecycle hits Fill / TP1 / TP2 / SL
+  useEffect(() => {
+    const nextSnapshot = snapshotFromPlaybookReport(displayReport);
+    const prevSnapshot = prevSoundSnapshotRef.current;
+    prevSoundSnapshotRef.current = nextSnapshot;
+    if (!nextSnapshot) return;
+
+    const events = detectPlaybookSoundEvents(prevSnapshot, nextSnapshot);
+    if (events.length === 0) return;
+
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    let delayMs = 0;
+    for (const evt of events) {
+      if (playedSoundKeysRef.current.has(evt.dedupKey)) continue;
+      if (!isPlaybookSoundEventEnabled(evt.kind, soundSettings)) continue;
+      playedSoundKeysRef.current.add(evt.dedupKey);
+      if (playedSoundKeysRef.current.size > 64) {
+        const oldest = playedSoundKeysRef.current.values().next().value;
+        if (oldest) playedSoundKeysRef.current.delete(oldest);
+      }
+      const vol = soundSettings.volume;
+      const pack = soundSettings.pack ?? "studio";
+      if (delayMs === 0) {
+        playPlaybookSound(evt.kind, vol, pack);
+      } else {
+        const d = delayMs;
+        timers.push(setTimeout(() => playPlaybookSound(evt.kind, vol, pack), d));
+      }
+      delayMs += 280;
+    }
+    return () => {
+      for (const t of timers) clearTimeout(t);
+    };
+  }, [displayReport, soundSettings]);
+
+  const handleToggleSoundQuick = useCallback(() => {
+    unlockPlaybookAudio();
+    const current = loadLabSettings();
+    const currentSound = sanitizePlaybookSoundSettings(current.playbookSounds);
+    const nextSound: PlaybookSoundSettings = {
+      ...currentSound,
+      enabled: !currentSound.enabled,
+    };
+    saveLabSettings({ ...current, playbookSounds: nextSound });
+    setSoundSettings(nextSound);
+    if (nextSound.enabled) {
+      playPlaybookSound("signal", Math.max(0.25, nextSound.volume), nextSound.pack ?? "studio");
+    }
+  }, []);
   const verdict = displayReport?.topVerdict;
   const tracked = displayReport?.trackedSignal ?? null;
 
@@ -482,6 +610,43 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
               </SetupRow>
             </PopoverContent>
           </Popover>
+
+          <Button
+            variant="outline"
+            size="icon-xs"
+            onClick={handleToggleSoundQuick}
+            aria-label={
+              soundSettings.enabled
+                ? isVi
+                  ? "Tắt âm thanh thông báo Playbook"
+                  : "Mute Playbook alert sounds"
+                : isVi
+                  ? "Bật âm thanh thông báo Playbook"
+                  : "Unmute Playbook alert sounds"
+            }
+            aria-pressed={soundSettings.enabled}
+            title={
+              soundSettings.enabled
+                ? isVi
+                  ? "Âm thanh Playbook: Đang bật (tùy chỉnh chi tiết trong Cài đặt)"
+                  : "Playbook alerts: ON (configure details in Settings)"
+                : isVi
+                  ? "Âm thanh Playbook: Đang tắt (bấm để bật)"
+                  : "Playbook alerts: MUTED (click to unmute)"
+            }
+            className={cn(
+              "size-8 pointer-fine:size-7 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
+              soundSettings.enabled
+                ? "text-primary hover:not-disabled:text-primary"
+                : "text-muted-foreground hover:not-disabled:text-foreground",
+            )}
+          >
+            {soundSettings.enabled ? (
+              <Volume2Icon className="size-3.5" aria-hidden="true" />
+            ) : (
+              <VolumeXIcon className="size-3.5" aria-hidden="true" />
+            )}
+          </Button>
 
           <Button
             variant="outline"

@@ -194,11 +194,11 @@ export function AuditTradeChart({
       <Frame.Header className="py-1.5 px-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <CandlestickChartIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-          <Frame.Title className="text-[11px] font-semibold">
+          <Frame.Title className="text-[13px] font-semibold">
             {symbol.toUpperCase()} · {timeframe.toUpperCase()}
           </Frame.Title>
         </div>
-        <Frame.Action className="font-mono text-[10px] text-muted-foreground">
+        <Frame.Action className="font-mono text-xs text-muted-foreground">
           {loading
             ? isVi
               ? "Đang tải nến..."

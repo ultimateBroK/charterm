@@ -205,7 +205,7 @@ export function PlaybookAuditView({
             aria-pressed={sourceMode === "backtest"}
             onClick={() => setSourceMode("backtest")}
             className={cn(
-              "h-8 sm:h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[11px] rounded-md border transition-colors touch-manipulation",
+              "h-8 sm:h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[13px] rounded-md border transition-colors touch-manipulation",
               sourceMode === "backtest"
                 ? "border-primary/40 bg-primary/15 text-primary font-semibold"
                 : "border-transparent text-muted-foreground hover:text-foreground",
@@ -214,7 +214,7 @@ export function PlaybookAuditView({
             <HistoryIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="sm:hidden truncate">{isVi ? "Backtest" : "Backtest"}</span>
             <span className="hidden sm:inline">{isVi ? "Backtest Quá Khứ (Proof)" : "Historical Backtest (Proof)"}</span>
-            <Badge variant="secondary" size="sm" className="font-mono px-1 py-0 text-[9px] shrink-0">
+            <Badge variant="secondary" size="sm" className="font-mono px-1 py-0 text-xs shrink-0">
               {report.stage8Audit.totalTrades}
             </Badge>
           </Button>
@@ -224,7 +224,7 @@ export function PlaybookAuditView({
             aria-pressed={sourceMode === "live"}
             onClick={() => setSourceMode("live")}
             className={cn(
-              "h-8 sm:h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[11px] rounded-md border transition-colors touch-manipulation",
+              "h-8 sm:h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[13px] rounded-md border transition-colors touch-manipulation",
               sourceMode === "live"
                 ? "border-primary/40 bg-primary/15 text-primary font-semibold"
                 : "border-transparent text-muted-foreground hover:text-foreground",
@@ -234,7 +234,7 @@ export function PlaybookAuditView({
             <span className="sm:hidden truncate">{isVi ? "Sổ lệnh Live" : "Live SQLite"}</span>
             <span className="hidden sm:inline">{isVi ? "Sổ lệnh Live (SQLite)" : "Live Tracker (SQLite)"}</span>
             {liveStats ? (
-              <Badge variant="outline" size="sm" className="font-mono px-1 py-0 text-[9px] shrink-0">
+              <Badge variant="outline" size="sm" className="font-mono px-1 py-0 text-xs shrink-0">
                 {liveStats.totalSignals}
               </Badge>
             ) : null}
@@ -271,7 +271,7 @@ export function PlaybookAuditView({
                   aria-label={isVi ? "Lọc theo setup" : "Filter by setup"}
                   value={setupFilter}
                   onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[11px] font-mono text-foreground"
+                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] font-mono text-foreground"
                 >
                   <option value="all">{isVi ? "Tất cả Setup" : "All Setups"}</option>
                   {SETUPS.map((s) => (
@@ -284,7 +284,7 @@ export function PlaybookAuditView({
                   aria-label={isVi ? "Lọc theo mô hình vào lệnh" : "Filter by entry model"}
                   value={modelFilter}
                   onChange={(e) => setModelFilter(e.target.value as "all" | ExecutionModel)}
-                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[11px] font-mono text-foreground"
+                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] font-mono text-foreground"
                 >
                   <option value="all">{isVi ? "Mọi Model" : "All Models"}</option>
                   <option value="limit_ce">Limit CE 50%</option>
@@ -300,7 +300,7 @@ export function PlaybookAuditView({
             size="xs"
             disabled={scanningAll}
             onClick={() => void handleScanAllPairs()}
-            className="h-8 sm:h-7 gap-1.5 px-2.5 text-[11px] font-mono touch-manipulation"
+            className="h-8 sm:h-7 gap-1.5 px-2.5 text-[13px] font-mono touch-manipulation"
           >
             <RadarIcon className={cn("size-3.5 text-primary", scanningAll && "animate-spin")} aria-hidden="true" />
             {scanningAll
@@ -391,7 +391,7 @@ export function PlaybookAuditView({
 
                 <Frame variant="plain">
                   <Frame.Header className="px-0 pb-1 pt-0">
-                    <Frame.Title className="text-[11px]">{isVi ? "Dòng thời gian kèo" : "Lifecycle timeline"}</Frame.Title>
+                    <Frame.Title className="text-[13px]">{isVi ? "Dòng thời gian kèo" : "Lifecycle timeline"}</Frame.Title>
                   </Frame.Header>
                   <Frame.Panel className="rounded-xl">
                     <TradeDetailRow label={isVi ? "Nến xác nhận" : "Confirmed bar"} value={formatSignalTimestamp(selectedLiveSignal.confirmedBarTime)} />
@@ -413,7 +413,7 @@ export function PlaybookAuditView({
                     {isVi ? "Hủy lệnh chờ này" : "Cancel pending order"}
                   </Button>
                 ) : (
-                  <div className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2 text-[11px] text-muted-foreground">
+                  <div className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2 text-[13px] text-muted-foreground">
                     <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       {isVi
@@ -567,11 +567,11 @@ function LiveTrackerSection({
 
       {total > 0 ? (
         <div className="shrink-0 min-w-0 rounded-xl border border-border bg-card px-3 py-2 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
             <span className="font-medium text-foreground">
               {isVi ? "Phân bổ kết quả kèo thực tế" : "Live signal outcome distribution"}
             </span>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10px]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs">
               <span className="text-bull">TP2: {s?.tp2HitCount ?? 0}</span>
               <span className="text-primary">TP1+BE: {s?.beHitCount ?? 0}</span>
               <span className="text-warn">{isVi ? "Đang mở" : "Open"}: {s?.openCount ?? 0}</span>
@@ -597,12 +597,12 @@ function LiveTrackerSection({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Thống kê theo chiến lược (Live)" : "Live performance by setup"}
             </Card.Title>
-            <Card.Action className="font-mono text-[10px] text-muted-foreground">
+            <Card.Action className="font-mono text-xs text-muted-foreground">
               {total} {isVi ? "kèo" : "signals"}
             </Card.Action>
           </Card.Header>
           <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2 space-y-3">
-            <Table density="compact" striped className="min-w-[23rem] text-[11px]">
+            <Table density="compact" striped className="min-w-[26rem] text-[13px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
@@ -614,21 +614,25 @@ function LiveTrackerSection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {SETUPS.map((setup) => {
+                {[...SETUPS]
+                  .sort((a, b) => (s?.setupBreakdown.find((i) => i.setup === b)?.closedCount ?? 0) - (s?.setupBreakdown.find((i) => i.setup === a)?.closedCount ?? 0))
+                  .map((setup) => {
                   const row = s?.setupBreakdown.find((item) => item.setup === setup);
                   const meta = SETUP_METADATA[setup];
                   const exp = row?.expectancyR ?? 0;
+                  const empty = (row?.closedCount ?? 0) === 0;
+                  const dash = <span className="text-muted-foreground">—</span>;
                   return (
                     <TableRow key={setup}>
-                      <TableCell className="py-1 pr-2 truncate max-w-[11rem]" title={isVi ? meta.vi : meta.en}>
+                      <TableCell className={cn("py-1.5 pr-2 truncate max-w-[11rem]", empty && "text-muted-foreground")} title={isVi ? meta.vi : meta.en}>
                         {isVi ? meta.vi : meta.en}
                       </TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono">{row?.closedCount ?? 0}</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono">{(row?.winRatePct ?? 0).toFixed(0)}%</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono text-bull">{(row?.tp1HitRatePct ?? 0).toFixed(0)}%</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono text-bear">{(row?.slHitRatePct ?? 0).toFixed(0)}%</TableCell>
-                      <TableCell align="end" className={cn("py-1 font-mono", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
-                        {exp.toFixed(2)}
+                      <TableCell align="end" className="py-1.5 pr-2 font-mono tabular-nums">{row?.closedCount ?? 0}</TableCell>
+                      <TableCell align="end" className="py-1.5 pr-2 font-mono tabular-nums">{empty ? dash : `${(row?.winRatePct ?? 0).toFixed(0)}%`}</TableCell>
+                      <TableCell align="end" className="py-1.5 pr-2 font-mono tabular-nums text-bull">{empty ? dash : `${(row?.tp1HitRatePct ?? 0).toFixed(0)}%`}</TableCell>
+                      <TableCell align="end" className="py-1.5 pr-2 font-mono tabular-nums text-bear">{empty ? dash : `${(row?.slHitRatePct ?? 0).toFixed(0)}%`}</TableCell>
+                      <TableCell align="end" className={cn("py-1.5 font-mono tabular-nums", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
+                        {empty ? dash : exp.toFixed(2)}
                       </TableCell>
                     </TableRow>
                   );
@@ -638,10 +642,10 @@ function LiveTrackerSection({
 
             {s && s.symbolBreakdown.length > 0 ? (
               <div className="space-y-1">
-                <div className="text-[11px] font-medium text-muted-foreground">
+                <div className="text-[13px] font-medium text-muted-foreground">
                   {isVi ? "Theo cặp tiền" : "By symbol"}
                 </div>
-                <Table density="compact" striped className="min-w-[20rem] text-[11px]">
+                <Table density="compact" striped className="min-w-[22rem] text-[13px]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Cặp" : "Pair"}</TableHead>
@@ -675,7 +679,7 @@ function LiveTrackerSection({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Sổ lệnh Kèo Hạng A (SQLite)" : "Grade A Tracked Signals Ledger"}
             </Card.Title>
-            <Card.Description className="text-[10px]">
+            <Card.Description className="text-xs">
               {isVi
                 ? "Bấm vào từng dòng để xem mốc khớp Entry / TP1 / BE / SL và lý do hủy."
                 : "Click a row to inspect fill, TP1/BE/SL timestamps, and invalidation reason."}
@@ -699,7 +703,7 @@ function LiveTrackerSection({
                 framed
                 maxHeight="100%"
                 containerClassName="flex-1 min-h-0"
-                className="min-w-[34rem] text-[11px]"
+                className="min-w-[38rem] text-[13px]"
               >
                 <TableHeader className="in-data-[sticky]:bg-card">
                   <TableRow className="hover:bg-transparent">
@@ -731,7 +735,7 @@ function LiveTrackerSection({
                       >
                         <TableCell className="py-1 pr-2 whitespace-nowrap">
                           <span className="font-semibold text-foreground">{sig.symbol}</span>
-                          <span className="text-[10px] text-muted-foreground ms-1">{sig.timeframe.toUpperCase()}</span>
+                          <span className="text-xs text-muted-foreground ms-1">{sig.timeframe.toUpperCase()}</span>
                         </TableCell>
                         <TableCell className="py-1 pr-2 font-sans truncate max-w-[10rem]" title={isVi ? sig.setupNameVi : sig.setupNameEn}>
                           {isVi ? sig.setupNameVi : sig.setupNameEn}
@@ -762,7 +766,7 @@ function LiveTrackerSection({
                         >
                           {sig.isFilled ? formatSignedR(sig.floatingRr) : "—"}
                         </TableCell>
-                        <TableCell align="end" className="py-1 text-[10px] text-muted-foreground whitespace-nowrap">
+                        <TableCell align="end" className="py-1 text-xs text-muted-foreground whitespace-nowrap">
                           {sig.entryFilledAt
                             ? `${isVi ? "Vào" : "In"} ${formatSignalTimestamp(sig.entryFilledAt)}`
                             : `${isVi ? "Chờ" : "Sig"} ${formatSignalTimestamp(sig.confirmedBarTime)}`}
@@ -860,7 +864,7 @@ function BacktestAuditSection({
   return (
     <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0">
       {/* Proof Verification Strip */}
-      <div className="shrink-0 min-w-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/25 px-3 py-1.5 text-[11px]">
+      <div className="shrink-0 min-w-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/25 px-3 py-1.5 text-[13px]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
             <CheckCircle2Icon className="size-3.5 text-bull shrink-0" aria-hidden="true" />
@@ -869,13 +873,13 @@ function BacktestAuditSection({
           <Badge variant="outline" size="sm" className="font-mono">
             {report.symbol} · {report.htfTimeframe.toUpperCase()} → {report.timeframe.toUpperCase()}
           </Badge>
-          <span className="font-mono text-[10px] text-muted-foreground">
+          <span className="font-mono text-xs text-muted-foreground">
             {audit.sampleCandles.toLocaleString()} {isVi ? "nến đóng" : "closed bars"}
             {periodRange ? ` · ${periodRange}` : ""}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
           <span className="text-muted-foreground hidden xl:inline">{profileLabel}</span>
           <Badge variant={netPositive ? "success" : "destructive"} size="sm" className="font-mono">
             {netPositive ? "+" : ""}{audit.netPnlUsd.toFixed(0)} USD ({netPositive ? "+" : ""}{audit.returnPct.toFixed(1)}%)
@@ -935,8 +939,8 @@ function BacktestAuditSection({
           {equityData.length >= 2 ? (
             <Frame variant="band" className="min-w-0 overflow-hidden">
               <Frame.Header className="py-1 px-3">
-                <Frame.Title className="text-[11px]">{isVi ? "Đường vốn kiểm chứng" : "Backtest equity curve"}</Frame.Title>
-                <Frame.Action className="font-mono text-[11px]">
+                <Frame.Title className="text-[13px]">{isVi ? "Đường vốn kiểm chứng" : "Backtest equity curve"}</Frame.Title>
+                <Frame.Action className="font-mono text-[13px]">
                   {report.backtest.finalBalance.toFixed(0)} USD
                 </Frame.Action>
               </Frame.Header>
@@ -968,8 +972,8 @@ function BacktestAuditSection({
           {excursionData.length >= 2 ? (
             <Frame variant="band" className="min-w-0 overflow-hidden">
               <Frame.Header className="py-1 px-3">
-                <Frame.Title className="text-[11px]">{isVi ? "MFE vs MAE từng lệnh" : "MFE vs MAE excursion"}</Frame.Title>
-                <Frame.Action className="font-mono text-[11px]">
+                <Frame.Title className="text-[13px]">{isVi ? "MFE vs MAE từng lệnh" : "MFE vs MAE excursion"}</Frame.Title>
+                <Frame.Action className="font-mono text-[13px]">
                   {excursionData.length} {isVi ? "lệnh gần nhất" : "recent"}
                 </Frame.Action>
               </Frame.Header>
@@ -998,8 +1002,8 @@ function BacktestAuditSection({
           {funnelData.length > 0 ? (
             <Frame variant="band" className="min-w-0 overflow-hidden md:col-span-2 lg:col-span-1">
               <Frame.Header className="py-1 px-3">
-                <Frame.Title className="text-[11px]">{isVi ? "Phễu tín hiệu → thắng" : "Qualification funnel"}</Frame.Title>
-                <Frame.Action className="font-mono text-[11px]">
+                <Frame.Title className="text-[13px]">{isVi ? "Phễu tín hiệu → thắng" : "Qualification funnel"}</Frame.Title>
+                <Frame.Action className="font-mono text-[13px]">
                   {audit.gradeDistribution.skippedTrades} {isVi ? "bỏ" : "skip"}
                 </Frame.Action>
               </Frame.Header>
@@ -1022,12 +1026,12 @@ function BacktestAuditSection({
         <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:h-full lg:min-h-0 flex flex-col rounded-2xl shadow-none">
           <Card.Header className="py-1.5 px-3 shrink-0">
             <Card.Title as="h2" className="text-xs font-semibold">{isVi ? "Hiệu suất theo chiến lược" : "Performance by setup"}</Card.Title>
-            <Card.Action className="font-mono text-[10px] text-muted-foreground">
+            <Card.Action className="font-mono text-xs text-muted-foreground">
               A: {audit.gradeDistribution.gradeA} · B/C: {audit.gradeDistribution.skippedTrades}
             </Card.Action>
           </Card.Header>
           <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="min-w-[22rem] text-[11px]">
+            <Table density="compact" striped className="min-w-[22rem] text-[13px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
@@ -1066,12 +1070,12 @@ function BacktestAuditSection({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Xác suất chuỗi thua trong 100 lệnh" : "Losing-streak probability in 100 trades"}
             </Card.Title>
-            <Card.Description className="text-[10px]">
+            <Card.Description className="text-xs">
               {isVi ? "Chuỗi thua là xác suất toán học, không phải hệ thống hỏng." : "A losing streak is math, not a broken system."}
             </Card.Description>
           </Card.Header>
           <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="min-w-[16rem] text-[11px]">
+            <Table density="compact" striped className="min-w-[16rem] text-[13px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-6 py-1 pr-2 font-medium">WR</TableHead>
@@ -1114,7 +1118,7 @@ function BacktestAuditSection({
                 aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
                 value={setupFilter}
                 onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                className="h-7 sm:h-6 min-w-0 max-w-full rounded-md border border-border bg-background px-1.5 text-[10px] font-mono text-foreground"
+                className="h-7 sm:h-6 min-w-0 max-w-full rounded-md border border-border bg-background px-1.5 text-xs font-mono text-foreground"
               >
                 <option value="all">{isVi ? "Mọi chiến lược" : "All setups"}</option>
                 {SETUPS.map((s) => (
@@ -1131,7 +1135,7 @@ function BacktestAuditSection({
                 {isVi ? "Chưa có lệnh khớp bộ lọc này." : "No backtested trades match this filter."}
               </p>
             ) : (
-              <Table density="compact" striped framed maxHeight="100%" containerClassName="flex-1 min-h-0" className="min-w-[32rem] text-[11px]">
+              <Table density="compact" striped framed maxHeight="100%" containerClassName="flex-1 min-h-0" className="min-w-[32rem] text-[13px]">
                 <TableHeader className="in-data-[sticky]:bg-card">
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="h-6 py-1 pr-2 font-medium">#</TableHead>
@@ -1161,7 +1165,7 @@ function BacktestAuditSection({
                         className="font-mono cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         <TableCell className="py-1 pr-2 text-muted-foreground">{trade.id}</TableCell>
-                        <TableCell className="py-1 pr-2 text-[10px] text-muted-foreground whitespace-nowrap">
+                        <TableCell className="py-1 pr-2 text-xs text-muted-foreground whitespace-nowrap">
                           {formatSignalTimestamp(trade.entryTimestamp)}
                         </TableCell>
                         <TableCell className="py-1 pr-2 font-sans truncate max-w-[9rem]" title={isVi ? trade.setupNameVi : trade.setupNameEn}>
@@ -1211,7 +1215,7 @@ function MiniPill({ active, onClick, children }: { active: boolean; onClick: () 
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "h-6 px-2 text-[10px] font-mono rounded-md border transition-colors",
+        "h-6 px-2 text-xs font-mono rounded-md border transition-colors",
         active
           ? "border-primary/40 bg-primary/15 text-primary font-semibold"
           : "border-transparent text-muted-foreground hover:text-foreground",
@@ -1236,12 +1240,12 @@ function MetricCell({
   return (
     <Kpi className={cn("gap-0.5 min-w-0 lg:px-3 lg:first:ps-0 lg:last:pe-0", className)}>
       <Kpi.Header>
-        <Kpi.Title className="text-[10px] uppercase tracking-wider whitespace-normal leading-tight">{label}</Kpi.Title>
+        <Kpi.Title className="text-xs uppercase tracking-wider whitespace-normal leading-tight">{label}</Kpi.Title>
       </Kpi.Header>
       <Kpi.Content>
         <Kpi.Value className="font-sans text-base leading-tight">{value}</Kpi.Value>
       </Kpi.Content>
-      <Kpi.Footer className="block text-[10px] leading-snug whitespace-normal break-words lg:truncate" title={detail}>
+      <Kpi.Footer className="block text-xs leading-snug whitespace-normal break-words lg:truncate" title={detail}>
         {detail}
       </Kpi.Footer>
     </Kpi>

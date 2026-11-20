@@ -127,7 +127,7 @@ export function PlaybookFunnelView({
                     aria-pressed={active}
                     onClick={() => setLayer(option.id)}
                     className={cn(
-                      "min-h-8 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] rounded-md border transition-colors touch-manipulation",
+                      "min-h-8 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[13px] rounded-md border transition-colors touch-manipulation",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
                       active
                         ? "border-primary/40 bg-primary/15 text-primary font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
@@ -197,10 +197,10 @@ export function PlaybookFunnelView({
           )}
         </Frame.Panel>
 
-        <Frame.Footer className="py-1.5 px-2.5 sm:px-3 shrink-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-x-3 text-[11px]">
+        <Frame.Footer className="py-1.5 px-2.5 sm:px-3 shrink-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-x-3 text-[13px]">
           <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
             <span
-              className="font-mono text-[10px] text-muted-foreground truncate"
+              className="font-mono text-xs text-muted-foreground truncate"
               title={isVi ? structure.zoneRecommendationVi : structure.zoneRecommendationEn}
             >
               DR {formatPlaybookPrice(structure.dealingRangeLow, decimals)} · EQ{" "}
@@ -249,7 +249,7 @@ export function PlaybookFunnelView({
                   ? "Đường tin sạch"
                   : "News clear"}
             </Badge>
-            <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground whitespace-nowrap">
+            <span className="hidden sm:inline font-mono text-xs text-muted-foreground whitespace-nowrap">
               {report.stage4Timing.vnTimeFormatted} · {report.stage4Timing.nyTimeFormatted}
             </span>
           </div>
@@ -262,7 +262,7 @@ export function PlaybookFunnelView({
           <Frame className="shrink-0 min-w-0 w-full overflow-hidden rounded-2xl">
             <Frame.Header className="py-1.5 px-3 shrink-0 min-w-0">
               <Frame.Title className="text-xs truncate">{isVi ? "8 tầng lọc quyết định" : "8 decision gates"}</Frame.Title>
-              <Frame.Action className="font-mono text-[11px] shrink-0">
+              <Frame.Action className="font-mono text-[13px] shrink-0">
                 {report.stages.filter((s) => s.status === "pass").length}/8 {isVi ? "đạt" : "pass"}
               </Frame.Action>
             </Frame.Header>
@@ -287,7 +287,7 @@ export function PlaybookFunnelView({
                       <span className="flex items-center gap-1.5 min-w-0 flex-1">
                         <span
                           className={cn(
-                            "flex size-4.5 shrink-0 items-center justify-center rounded border font-mono text-[10px] font-semibold",
+                            "flex size-4.5 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold",
                             selected
                               ? "border-primary/50 bg-primary/15 text-primary"
                               : "border-border/80 bg-background text-foreground/80",
@@ -295,14 +295,14 @@ export function PlaybookFunnelView({
                         >
                           {stage.stageNumber}
                         </span>
-                        <span className="text-[11px] font-medium leading-tight truncate">
+                        <span className="text-[13px] font-medium leading-tight truncate">
                           {isVi ? stage.titleVi : stage.titleEn}
                         </span>
                       </span>
                       <Badge
                         variant={statusToBadgeVariant(stage.status)}
                         size="sm"
-                        className="shrink-0 font-mono px-1 py-0 text-[9px]"
+                        className="shrink-0 font-mono px-1 py-0 text-xs"
                       >
                         {stage.status === "pass"
                           ? isVi
@@ -326,7 +326,7 @@ export function PlaybookFunnelView({
           {activeStage ? (
             <Card size="sm" as="article" className="min-w-0 w-full overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none">
               <Card.Header className="py-2 px-3 shrink-0">
-                <div className="font-mono text-[10px] text-muted-foreground">
+                <div className="font-mono text-xs text-muted-foreground">
                   {isVi ? `Tầng ${activeStage.stageNumber}` : `Stage ${activeStage.stageNumber}`} · {activeStage.playbookSection}
                 </div>
                 <Card.Title as="h2" className="text-sm">
@@ -350,14 +350,14 @@ export function PlaybookFunnelView({
                 <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 min-w-0">
                   {activeStage.metrics.map((item) => (
                     <div key={item.id} className="min-w-0 rounded-lg border border-border/60 bg-muted/25 px-2.5 py-1.5">
-                      <dt className="text-[10px] text-muted-foreground">
+                      <dt className="text-xs text-muted-foreground">
                         {isVi ? item.labelVi : item.labelEn}
                       </dt>
                       <dd className={cn("font-mono text-xs font-semibold tabular-nums break-words", metricTone(item.tone))}>
                         {item.value}
                       </dd>
                       {(isVi ? item.subvalueVi : item.subvalueEn) ? (
-                        <p className="text-[10px] text-muted-foreground leading-snug break-words">
+                        <p className="text-xs text-muted-foreground leading-snug break-words">
                           {isVi ? item.subvalueVi : item.subvalueEn}
                         </p>
                       ) : null}
@@ -368,7 +368,7 @@ export function PlaybookFunnelView({
                 {activeStage.stageNumber === 1 ? (
                   <Frame variant="plain">
                     <Frame.Header className="px-0 pb-1 pt-0">
-                      <Frame.Title className="text-[11px]">
+                      <Frame.Title className="text-[13px]">
                         {isVi ? "Checklist phá vỡ cấu trúc" : "Structure break checklist"}
                       </Frame.Title>
                     </Frame.Header>
@@ -376,7 +376,7 @@ export function PlaybookFunnelView({
                       {report.stage1Structure.structureChecklist.map((item) => (
                         <Frame.Row key={item.id} className="px-2.5 py-1.5">
                           <Frame.Content>
-                            <Frame.Title className="text-[11px] font-normal whitespace-normal">
+                            <Frame.Title className="text-[13px] font-normal whitespace-normal">
                               {isVi ? item.questionVi : item.questionEn}
                             </Frame.Title>
                           </Frame.Content>
@@ -394,7 +394,7 @@ export function PlaybookFunnelView({
                 {activeStage.stageNumber === 2 ? (
                   <Frame variant="plain">
                     <Frame.Header className="px-0 pb-1 pt-0">
-                      <Frame.Title className="text-[11px]">
+                      <Frame.Title className="text-[13px]">
                         {isVi ? "Vùng POI đang hoạt động (tối đa 7)" : "Active POI zones (max 7)"}
                       </Frame.Title>
                     </Frame.Header>
@@ -402,12 +402,12 @@ export function PlaybookFunnelView({
                       {report.stage2Poi.activeZones.slice(0, 7).map((zone) => (
                         <Frame.Row key={zone.id} className="px-2.5 py-1.5">
                           <Frame.Content>
-                            <Frame.Title className="text-[11px]">{isVi ? zone.labelVi : zone.labelEn}</Frame.Title>
-                            <Frame.Description className="text-[10px]">
+                            <Frame.Title className="text-[13px]">{isVi ? zone.labelVi : zone.labelEn}</Frame.Title>
+                            <Frame.Description className="text-xs">
                               {isVi ? zone.noteVi : zone.noteEn}
                             </Frame.Description>
                           </Frame.Content>
-                          <Frame.Actions className="font-mono text-[10px] text-muted-foreground">
+                          <Frame.Actions className="font-mono text-xs text-muted-foreground">
                             <span>{formatPlaybookPrice(zone.midpoint, decimals)}</span>
                             <Badge
                               variant={zone.freshnessScore >= 2 ? "success" : zone.freshnessScore === 1 ? "warning" : "outline"}
@@ -425,7 +425,7 @@ export function PlaybookFunnelView({
                 {activeStage.stageNumber === 4 ? (
                   <Frame variant="plain">
                     <Frame.Header className="px-0 pb-1 pt-0">
-                      <Frame.Title className="text-[11px]">{isVi ? "Các phiên Killzone" : "Killzone windows"}</Frame.Title>
+                      <Frame.Title className="text-[13px]">{isVi ? "Các phiên Killzone" : "Killzone windows"}</Frame.Title>
                     </Frame.Header>
                     <Frame.Panel className="rounded-xl">
                       {report.stage4Timing.killzones
@@ -433,8 +433,8 @@ export function PlaybookFunnelView({
                         .map((kz) => (
                           <Frame.Row key={kz.id} className="px-2.5 py-1.5">
                             <Frame.Content>
-                              <Frame.Title className="text-[11px]">{kz.label}</Frame.Title>
-                              <Frame.Description className="font-mono text-[10px]">
+                              <Frame.Title className="text-[13px]">{kz.label}</Frame.Title>
+                              <Frame.Description className="font-mono text-xs">
                                 VN {kz.vnHours} · NY {kz.nyHours}
                               </Frame.Description>
                             </Frame.Content>
@@ -452,16 +452,16 @@ export function PlaybookFunnelView({
                 {activeStage.stageNumber === 5 ? (
                   <Frame variant="plain">
                     <Frame.Header className="px-0 pb-1 pt-0">
-                      <Frame.Title className="text-[11px]">{isVi ? "6 Setup cốt lõi" : "6 Core setups"}</Frame.Title>
+                      <Frame.Title className="text-[13px]">{isVi ? "6 Setup cốt lõi" : "6 Core setups"}</Frame.Title>
                     </Frame.Header>
                     <Frame.Panel className="rounded-xl">
                       {report.stage5Setups.setups.map((row) => (
                         <Frame.Row key={row.setup} className="px-2.5 py-1.5">
                           <Frame.Content>
-                            <Frame.Title className="text-[11px]">
+                            <Frame.Title className="text-[13px]">
                               {isVi ? row.nameVi : row.nameEn}
                             </Frame.Title>
-                            <Frame.Description className="text-[10px] whitespace-normal">
+                            <Frame.Description className="text-xs whitespace-normal">
                               {isVi ? row.reasonVi : row.reasonEn}
                             </Frame.Description>
                           </Frame.Content>
@@ -478,7 +478,7 @@ export function PlaybookFunnelView({
               </Card.Content>
 
               <Card.Footer variant="panel" className="py-2 px-3 shrink-0">
-                <p className="text-[11px] leading-snug text-muted-foreground">
+                <p className="text-[13px] leading-snug text-muted-foreground">
                   <span className="font-semibold text-warn">
                     {isVi ? "Lỗi thường gặp (Mục 13): " : "Common miss (Section 13): "}
                   </span>

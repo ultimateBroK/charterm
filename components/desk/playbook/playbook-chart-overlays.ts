@@ -86,8 +86,15 @@ export function buildPlaybookChartOverlays(
   const showPoi = layer === "all" || layer === "poi";
   const showExecution = layer === "all" || layer === "execution";
 
+  const firstBarTime = candles[0]!.time;
+  const lastBarTime = candles[candles.length - 1]!.time;
+  const barStepSec =
+    candles.length >= 2 ? Math.max(60, lastBarTime - candles[candles.length - 2]!.time) : 300;
+  const boxHorizonTime = lastBarTime + barStepSec * 5;
+
   const rangeStartTime = candles[Math.max(0, candles.length - 72)]?.time;
-  const poiStartTime = candles[Math.max(0, candles.length - 28)]?.time;
+  const oteStartTime = candles[Math.max(0, candles.length - 18)]?.time;
+  const poiStartTime = candles[Math.max(0, candles.length - 24)]?.time;
   const rrStartTime = candles[Math.max(0, candles.length - 10)]?.time;
 
   if (showStructure) {
@@ -136,9 +143,10 @@ export function buildPlaybookChartOverlays(
         top: drHigh,
         bottom: drLow,
         startTime: rangeStartTime,
-        extendRight: true,
-        color: "rgba(148, 163, 184, 0.03)",
-        borderColor: "rgba(148, 163, 184, 0.25)",
+        endTime: boxHorizonTime,
+        extendRight: false,
+        color: "rgba(148, 163, 184, 0.02)",
+        borderColor: "rgba(148, 163, 184, 0.20)",
         borderStyle: "dotted",
         label: `Dealing Range (${structure.htfTimeframe.toUpperCase()})`,
         labelAlign: "top-left",
@@ -161,10 +169,11 @@ export function buildPlaybookChartOverlays(
         id: "playbook-ote-zone",
         top: oteHigh,
         bottom: oteLow,
-        startTime: rangeStartTime,
-        extendRight: true,
-        color: "rgba(245, 158, 11, 0.10)",
-        borderColor: "rgba(245, 158, 11, 0.36)",
+        startTime: oteStartTime,
+        endTime: boxHorizonTime,
+        extendRight: false,
+        color: "rgba(245, 158, 11, 0.05)",
+        borderColor: "rgba(245, 158, 11, 0.26)",
         borderStyle: "dashed",
         label: "OTE 0.618–0.79",
         labelAlign: "top-right",
@@ -188,33 +197,136 @@ export function buildPlaybookChartOverlays(
   }
 
   if (showPoi) {
-    const zoneBoxes = poi.activeZones
-      .filter((zone) => zone.high > zone.low && inChartContext(zone.midpoint))
-      .slice(0, layer === "poi" ? 5 : 3);
+    const htfDir = structure.htfBias === "bullish" ? "bull" : structure.htfBias === "bearish" ? "bear" : null;
+    const maxZones = layer === "poi" ? 3 : 2;
+    const minZoneGap = candleSpan * 0.04;
+    const maxZoneThickness = candleSpan * 0.45;
+    const poiMargin = candleSpan * 0.28;
 
-    for (const zone of zoneBoxes) {
+    const kindRank = (kind: string) =>
+      kind === "OB_FVG_CONFLUENCE" ? 3 : kind === "OB" ? 2 : kind === "FVG" ? 1 : 0;
+
+    const inVisibleWindow = (low: number, high: number) =>
+      high >= candleMin && low <= candleMax;
+
+    const shortZoneLabel = (zone: (typeof poi.activeZones)[number]) => {
+      if (zone.kind === "OB_FVG_CONFLUENCE") return "OB + FVG";
+      if (zone.kind === "OB") {
+        if (isVi) return zone.direction === "bear" ? "OB cung" : "OB cầu";
+        return zone.direction === "bear" ? "Bear OB" : "Bull OB";
+      }
+      if (zone.kind === "FVG") {
+        if (isVi) return zone.direction === "bear" ? "FVG giảm" : "FVG tăng";
+        return zone.direction === "bear" ? "Bear FVG" : "Bull FVG";
+      }
+      return isVi ? zone.labelVi : zone.labelEn;
+    };
+
+    const candidates = poi.activeZones
+      .filter((zone) => {
+        if (zone.mitigated) return false;
+        if (!(zone.high > zone.low)) return false;
+        if (zone.high - zone.low > maxZoneThickness) return false;
+        if (zone.midpoint < candleMin - poiMargin || zone.midpoint > candleMax + poiMargin) return false;
+        if (layer !== "poi" && zone.freshnessScore === 0) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const aVis = inVisibleWindow(a.low, a.high) ? 1 : 0;
+        const bVis = inVisibleWindow(b.low, b.high) ? 1 : 0;
+        if (bVis !== aVis) return bVis - aVis;
+        const kr = kindRank(b.kind) - kindRank(a.kind);
+        if (kr !== 0) return kr;
+        const fresh = b.freshnessScore - a.freshnessScore;
+        if (fresh !== 0) return fresh;
+        const distDiff = a.distancePoints - b.distancePoints;
+        if (Math.abs(distDiff) > candleSpan * 0.08) return distDiff;
+        const aAligned = htfDir && a.direction === htfDir ? 1 : 0;
+        const bAligned = htfDir && b.direction === htfDir ? 1 : 0;
+        if (bAligned !== aAligned) return bAligned - aAligned;
+        return distDiff;
+      });
+
+    const selectedZones: typeof candidates = [];
+    for (const candidate of candidates) {
+      if (selectedZones.length >= maxZones) break;
+      if (
+        layer === "all" &&
+        selectedZones.some((kept) => kept.direction === candidate.direction) &&
+        candidates.some((other) => other.direction !== candidate.direction)
+      ) {
+        continue;
+      }
+      const overlapsExisting = selectedZones.some(
+        (kept) =>
+          kept.direction === candidate.direction &&
+          Math.max(kept.low - minZoneGap, candidate.low) <= Math.min(kept.high + minZoneGap, candidate.high),
+      );
+      if (!overlapsExisting) {
+        selectedZones.push(candidate);
+      }
+    }
+
+    for (const zone of selectedZones) {
       const isBear = zone.direction === "bear";
-      const fillColor = isBear ? "rgba(244, 63, 94, 0.22)" : "rgba(16, 185, 129, 0.22)";
-      const borderColor = isBear ? "rgba(251, 113, 133, 0.82)" : "rgba(52, 211, 153, 0.82)";
       const isFvg = zone.kind === "FVG";
+      const fillColor = isBear
+        ? isFvg
+          ? "rgba(244, 63, 94, 0.12)"
+          : "rgba(244, 63, 94, 0.14)"
+        : isFvg
+          ? "rgba(16, 185, 129, 0.12)"
+          : "rgba(16, 185, 129, 0.14)";
+      const borderColor = isBear
+        ? isFvg
+          ? "rgba(251, 113, 133, 0.56)"
+          : "rgba(251, 113, 133, 0.72)"
+        : isFvg
+          ? "rgba(52, 211, 153, 0.56)"
+          : "rgba(52, 211, 153, 0.72)";
+      const midlineColor = isBear ? "rgba(251, 113, 133, 0.42)" : "rgba(52, 211, 153, 0.42)";
+
+      let startTime = poiStartTime;
+      if (zone.originTimestamp != null && zone.originTimestamp > 0) {
+        const snapped = snapToCandleTimeSec(candles, zone.originTimestamp);
+        if (snapped != null) {
+          startTime = snapped;
+        } else if (toUnixSeconds(zone.originTimestamp) < firstBarTime) {
+          startTime = firstBarTime;
+        }
+      }
+
+      let endTime = boxHorizonTime;
+      if (zone.endTimestamp != null && zone.endTimestamp > 0) {
+        const snappedEnd = snapToCandleTimeSec(candles, zone.endTimestamp);
+        if (snappedEnd != null && snappedEnd >= (startTime ?? firstBarTime)) {
+          endTime = snappedEnd;
+        }
+      }
+
+      const proximity = Math.max(0.25, Math.min(1, 1 - zone.distancePoints / Math.max(candleSpan * 0.45, 1e-6)));
+
       boxes.push({
         id: `playbook-poi-${zone.id}`,
         top: zone.high,
         bottom: zone.low,
-        startTime: poiStartTime,
-        extendRight: true,
+        startTime,
+        endTime,
+        extendRight: false,
         color: fillColor,
         borderColor,
+        borderWidth: isFvg ? 1 : 1.25,
         borderStyle: zone.freshnessScore === 0 ? "dashed" : "solid",
-        label: isVi ? zone.labelVi : zone.labelEn,
-        labelAlign: "top-left",
+        label: shortZoneLabel(zone),
+        labelAlign: isBear ? "top-left" : "bottom-left",
         labelColor: isBear ? "#fda4af" : "#6ee7b7",
         midline: true,
         midlineLabel: isFvg ? "CE 50%" : "50% MT",
-        midlineColor: borderColor,
+        midlineColor,
         glassStyle: true,
         kind: isFvg ? "fvg" : "ob",
         direction: isBear ? "bear" : "bull",
+        proximity,
       });
     }
 

@@ -89,7 +89,7 @@ export function PlaybookScorecardView({
                   size="xs"
                   aria-pressed={!manual}
                   onClick={() => setManual(false)}
-                  className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-5.5 px-2 text-[11px] touch-manipulation"
+                  className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-5.5 px-2 text-[13px] touch-manipulation"
                 >
                   {isVi ? "Điểm máy" : "Engine"}
                 </Button>
@@ -98,7 +98,7 @@ export function PlaybookScorecardView({
                   size="xs"
                   aria-pressed={manual}
                   onClick={() => setManual(true)}
-                  className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-5.5 px-2 text-[11px] touch-manipulation"
+                  className="min-h-10 pointer-fine:min-h-0 pointer-fine:h-5.5 px-2 text-[13px] touch-manipulation"
                 >
                   {isVi ? "Chấm tay" : "Manual"}
                 </Button>
@@ -108,7 +108,7 @@ export function PlaybookScorecardView({
           <Card.Content className="px-3 pb-2.5 space-y-2">
             <Stat>
               <Stat.Content>
-                <Stat.Label className="text-[11px] leading-snug">
+                <Stat.Label className="text-[13px] leading-snug">
                   {isVi ? verdict.vi : verdict.en}
                 </Stat.Label>
                 <Stat.Value
@@ -138,7 +138,7 @@ export function PlaybookScorecardView({
         <Frame variant="band" className="flex-1 min-h-0 min-w-0 flex flex-col">
           <Frame.Header className="py-1.5 px-3 shrink-0">
             <Frame.Title className="text-xs">{isVi ? "Hình thái 7 trụ A+" : "7-pillar A+ profile"}</Frame.Title>
-            <Frame.Action className="font-mono text-[11px]">{total}/9</Frame.Action>
+            <Frame.Action className="font-mono text-[13px]">{total}/9</Frame.Action>
           </Frame.Header>
           <Frame.Panel className="flex-1 min-h-0 flex items-center justify-center p-2 overflow-hidden">
             <RadarChart
@@ -176,7 +176,7 @@ export function PlaybookScorecardView({
       <Frame className="min-w-0 lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
         <Frame.Header className="py-2 px-3 shrink-0">
           <Frame.Title className="text-xs">{isVi ? "Scorecard A+ 9 điểm" : "9-point A+ scorecard"}</Frame.Title>
-          <Frame.Action className="text-[11px]">
+          <Frame.Action className="text-[13px]">
             {isVi ? "7 tiêu chí" : "7 criteria"}
           </Frame.Action>
         </Frame.Header>
@@ -189,7 +189,7 @@ export function PlaybookScorecardView({
                   <Frame.Title className="text-xs whitespace-normal leading-tight">
                     {isVi ? item.nameVi : item.name}
                   </Frame.Title>
-                  <Frame.Description className="text-[11px] whitespace-normal leading-snug">
+                  <Frame.Description className="text-[13px] whitespace-normal leading-snug">
                     {isVi ? item.reasonVi : item.reason}
                   </Frame.Description>
                 </Frame.Content>
@@ -203,7 +203,7 @@ export function PlaybookScorecardView({
                           size="xs"
                           aria-pressed={score === value}
                           onClick={() => setScores((prev) => ({ ...prev, [item.id]: value }))}
-                          className="min-h-9 pointer-fine:min-h-0 pointer-fine:h-5.5 min-w-7 pointer-fine:min-w-6 px-1.5 text-[11px] font-mono touch-manipulation"
+                          className="min-h-9 pointer-fine:min-h-0 pointer-fine:h-5.5 min-w-7 pointer-fine:min-w-6 px-1.5 text-[13px] font-mono touch-manipulation"
                         >
                           {value}
                         </Button>
@@ -227,7 +227,7 @@ export function PlaybookScorecardView({
       <Frame className="min-w-0 md:col-span-2 lg:col-span-1 lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
         <Frame.Header className="py-2 px-3 shrink-0">
           <Frame.Title className="text-xs">{isVi ? "Chín câu hỏi trước khi bóp cò" : "Nine questions before the trigger"}</Frame.Title>
-          <Frame.Action className="font-mono text-[11px]">
+          <Frame.Action className="font-mono text-[13px]">
             SOP 10.2 · {report.stage6Scorecard.sopPassedCount}/9
           </Frame.Action>
         </Frame.Header>
@@ -235,12 +235,12 @@ export function PlaybookScorecardView({
           {report.stage6Scorecard.sopChecklist.map((question) => (
             <Frame.Row key={question.index} className="px-3 py-1.5">
               <Frame.Content>
-                <Frame.Title className="text-[11px] font-normal whitespace-normal leading-snug">
+                <Frame.Title className="text-[13px] font-normal whitespace-normal leading-snug">
                   <span className="font-mono text-muted-foreground">{question.index}. </span>
                   {isVi ? question.questionVi : question.questionEn}
                 </Frame.Title>
                 {!question.passed ? (
-                  <Frame.Description className="text-[10px] whitespace-normal text-warn leading-snug">
+                  <Frame.Description className="text-xs whitespace-normal text-warn leading-snug">
                     {isVi ? question.ifNoActionVi : question.ifNoActionEn}
                   </Frame.Description>
                 ) : null}
@@ -254,7 +254,7 @@ export function PlaybookScorecardView({
           ))}
         </Frame.Panel>
         <Frame.Footer className="py-1.5 px-3 flex-wrap justify-between gap-1.5 shrink-0">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground">
             {isVi ? "10 luật kỷ luật" : "10 screen rules"}
           </span>
           <Sheet side="right">
