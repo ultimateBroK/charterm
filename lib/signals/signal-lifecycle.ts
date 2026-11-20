@@ -19,8 +19,11 @@ export type TrackedSignalStatus =
   | "EXPIRED"
   | "CANCELLED";
 
+export type SignalSource = "live" | "shadow";
+
 export interface TrackedSignalRecord {
   id: string;
+  source?: SignalSource;
   symbol: string;
   timeframe: string;
   htfTimeframe: string;
@@ -238,11 +241,47 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-function toNormalizedBars(bars: OhlcBar[], liveBar?: LiveBarLike | null): OhlcBar[] {
+/**
+ * Rejects non-finite, non-positive, inverted, or wildly off-scale bars
+ * (e.g. a cross-symbol SSE tick like EURUSD 1.10 arriving for XAUUSD 3592).
+ */
+export function isPlausibleBarForEntry(
+  bar: Pick<LiveBarLike, "open" | "high" | "low" | "close">,
+  referencePrice?: number | null,
+): boolean {
+  if (
+    !Number.isFinite(bar.open) ||
+    !Number.isFinite(bar.high) ||
+    !Number.isFinite(bar.low) ||
+    !Number.isFinite(bar.close)
+  ) {
+    return false;
+  }
+  if (bar.open <= 0 || bar.high <= 0 || bar.low <= 0 || bar.close <= 0) {
+    return false;
+  }
+  if (bar.high < bar.low) {
+    return false;
+  }
+  if (referencePrice != null && Number.isFinite(referencePrice) && referencePrice > 0) {
+    const minPlausible = referencePrice * 0.25;
+    const maxPlausible = referencePrice * 4;
+    if (bar.low < minPlausible || bar.high > maxPlausible) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function toNormalizedBars(
+  bars: OhlcBar[],
+  liveBar?: LiveBarLike | null,
+  referencePrice?: number | null,
+): OhlcBar[] {
   const map = new Map<number, OhlcBar>();
   for (const b of bars) {
     const ts = normalizeTimestampMs(b.timestamp);
-    if (ts <= 0 || !Number.isFinite(b.close)) continue;
+    if (ts <= 0 || !isPlausibleBarForEntry(b, referencePrice)) continue;
     map.set(ts, {
       timestamp: ts,
       open: b.open,
@@ -251,7 +290,7 @@ function toNormalizedBars(bars: OhlcBar[], liveBar?: LiveBarLike | null): OhlcBa
       close: b.close,
     });
   }
-  if (liveBar && Number.isFinite(liveBar.close)) {
+  if (liveBar && isPlausibleBarForEntry(liveBar, referencePrice)) {
     const rawTs = liveBar.timestamp ?? liveBar.time ?? Date.now();
     const ts = normalizeTimestampMs(rawTs);
     if (ts > 0) {
@@ -293,7 +332,7 @@ export function advanceSignalLifecycle(
   liveBar?: LiveBarLike | null,
   nowMs?: number,
 ): TrackedSignalRecord {
-  const normalizedBars = toNormalizedBars(bars, liveBar);
+  const normalizedBars = toNormalizedBars(bars, liveBar, record.entryPrice);
   const confirmedTs = normalizeTimestampMs(record.confirmedBarTime);
   const latestBar = normalizedBars[normalizedBars.length - 1];
   const latestClose = latestBar?.close ?? record.currentPrice ?? record.entryPrice;

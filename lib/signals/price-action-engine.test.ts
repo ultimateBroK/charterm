@@ -536,8 +536,8 @@ test("Price Action Engine: Real-Time executionStatus transitions (in_zone, pendi
   assert.equal(expiredSig.executable, false);
 });
 
-test("Price Action Engine: Fixed A+ Profile (SL 10 giá / 100 pip, TP1 20 giá / 200 pip, TP2 30 giá / 300 pip, 0.05 lot per 10k)", () => {
-  // 1. XAUUSD BUY: SL = 10 giá, TP1 = 20 giá (2R), TP2 = 30 giá (3R)
+test("Price Action Engine: Per-instrument A+ Risk/Target Profile (1R : 2R : 3R) & 0.05 lot per 10k", () => {
+  // 1. XAUUSD BUY: SL = 10 giá (100p), TP1 = 20 giá (2R), TP2 = 30 giá (3R)
   const xauBuy = computeFixedAPlusLevels("XAUUSD", "buy", 3700, 2);
   assert.equal(xauBuy.stopLoss, 3690);
   assert.equal(xauBuy.takeProfit1, 3720);
@@ -549,19 +549,31 @@ test("Price Action Engine: Fixed A+ Profile (SL 10 giá / 100 pip, TP1 20 giá /
   assert.equal(xauSell.takeProfit1, 3680);
   assert.equal(xauSell.takeProfit2, 3670);
 
-  // 3. EURUSD (100 / 200 / 300 pips)
+  // 3. EURUSD (12 / 24 / 36 pips)
   const eurBuy = computeFixedAPlusLevels("EURUSD", "buy", 1.1, 5);
-  assert.equal(eurBuy.stopLoss, 1.09);
-  assert.equal(eurBuy.takeProfit1, 1.12);
-  assert.equal(eurBuy.takeProfit2, 1.13);
+  assert.equal(eurBuy.stopLoss, 1.0988);
+  assert.equal(eurBuy.takeProfit1, 1.1024);
+  assert.equal(eurBuy.takeProfit2, 1.1036);
 
-  // 4. USDJPY (100 / 200 / 300 pips)
+  // 4. GBPUSD (15 / 30 / 45 pips)
+  const gbpBuy = computeFixedAPlusLevels("GBPUSD", "buy", 1.31, 5);
+  assert.equal(gbpBuy.stopLoss, 1.3085);
+  assert.equal(gbpBuy.takeProfit1, 1.313);
+  assert.equal(gbpBuy.takeProfit2, 1.3145);
+
+  // 5. USDJPY (18 / 36 / 54 pips)
   const jpySell = computeFixedAPlusLevels("USDJPY", "sell", 150.0, 3);
-  assert.equal(jpySell.stopLoss, 151.0);
-  assert.equal(jpySell.takeProfit1, 148.0);
-  assert.equal(jpySell.takeProfit2, 147.0);
+  assert.equal(jpySell.stopLoss, 150.18);
+  assert.equal(jpySell.takeProfit1, 149.64);
+  assert.equal(jpySell.takeProfit2, 149.46);
 
-  // 5. Fixed volume per $10k balance
+  // 6. BTCUSD (250 / 500 / 750 USD)
+  const btcBuy = computeFixedAPlusLevels("BTCUSD", "buy", 62000, 2);
+  assert.equal(btcBuy.stopLoss, 61750);
+  assert.equal(btcBuy.takeProfit1, 62500);
+  assert.equal(btcBuy.takeProfit2, 62750);
+
+  // 7. Fixed volume per $10k balance
   assert.equal(computeFixedLotForBalance(10_000), 0.05);
   assert.equal(computeFixedLotForBalance(25_000), 0.125);
   assert.equal(computeFixedLotForBalance(50_000), 0.25);

@@ -194,4 +194,39 @@ describe("SQLite trading_signals repository", () => {
     expect(listed.stats.runningTp2Count).toBe(1);
     expect(listed.stats.tp1HitRatePct).toBe(100);
   });
+
+  it("rejects cross-symbol evaluateLiveSignalInDb ticks without mutating the tracked signal", () => {
+    const db = createMemoryDb();
+    const bars0: OhlcBar[] = [{ timestamp: T0, open: 2002, high: 2006, low: 2001, close: 2004 }];
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      signal: makeGradeASignal(T0),
+      ltfBars: bars0,
+      nowMs: T0,
+      db,
+    });
+    const id = sync1.displaySignal!.id;
+
+    // Cross-symbol mismatch (EURUSD tick sent while switching pairs)
+    const mismatched = evaluateLiveSignalInDb({
+      id,
+      symbol: "EURUSD",
+      timeframe: "m15",
+      liveBar: { timestamp: T0 + M15, open: 1.1, high: 1.105, low: 1.095, close: 1.101 },
+      nowMs: T0 + M15,
+      db,
+    });
+    expect(mismatched?.status).toBe("PENDING");
+    expect(mismatched?.maxFavorablePips).toBe(0);
+
+    // Even if symbol is omitted, off-scale price bar is rejected
+    const offScale = evaluateLiveSignalInDb({
+      id,
+      liveBar: { timestamp: T0 + M15, open: 1.1, high: 1.105, low: 1.095, close: 1.101 },
+      nowMs: T0 + M15,
+      db,
+    });
+    expect(offScale?.status).toBe("PENDING");
+  });
 });

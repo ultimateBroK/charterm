@@ -39,10 +39,112 @@ import {
   type CandidateSetup,
   type PriceActionSetupContext,
 } from "./setups";
-export const FIXED_A_PLUS_SL_PIPS = 100;  // XAUUSD = 10.00 (10 giá); FX = 100 pip; JPY = 1.00; BTC = 100 USD
-export const FIXED_A_PLUS_TP1_PIPS = 200; // 2.0R: XAUUSD = 20.00 (20 giá, chốt 50% + dời BE)
-export const FIXED_A_PLUS_TP2_PIPS = 300; // 3.0R: XAUUSD = 30.00 (30 giá, chốt 50% còn lại)
+export const FIXED_A_PLUS_SL_PIPS = 100;  // Default Gold (XAUUSD = 10.00 / 10 giá)
+export const FIXED_A_PLUS_TP1_PIPS = 200; // 2.0R
+export const FIXED_A_PLUS_TP2_PIPS = 300; // 3.0R
 export const FIXED_LOT_PER_10K = 0.05;    // 10k -> 0.05, 25k -> 0.125, 50k -> 0.25, 100k -> 0.50
+
+export interface APlusRiskProfile {
+  slPips: number;
+  tp1Pips: number;
+  tp2Pips: number;
+  displaySl: number;
+  displayTp1: number;
+  displayTp2: number;
+  unitVi: string;
+  unitEn: string;
+}
+
+/**
+ * Per-instrument A+ SL/TP profile calibrated to real H1 -> M5 intraday volatility,
+ * preserving the strict 1R : 2R (TP1 50% + BE) : 3R (TP2 50%) structure on every pair.
+ */
+export function getAPlusRiskProfile(symbol: string): APlusRiskProfile {
+  const sym = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (sym.includes("XAU")) {
+    return {
+      slPips: 100,
+      tp1Pips: 200,
+      tp2Pips: 300,
+      displaySl: 10,
+      displayTp1: 20,
+      displayTp2: 30,
+      unitVi: "giá",
+      unitEn: "pts",
+    };
+  }
+  if (sym.includes("XAG")) {
+    return {
+      slPips: 25,
+      tp1Pips: 50,
+      tp2Pips: 75,
+      displaySl: 25,
+      displayTp1: 50,
+      displayTp2: 75,
+      unitVi: "pip",
+      unitEn: "p",
+    };
+  }
+  if (sym.includes("BTC")) {
+    return {
+      slPips: 250,
+      tp1Pips: 500,
+      tp2Pips: 750,
+      displaySl: 250,
+      displayTp1: 500,
+      displayTp2: 750,
+      unitVi: "USD",
+      unitEn: "USD",
+    };
+  }
+  if (sym.includes("ETH")) {
+    return {
+      slPips: 18,
+      tp1Pips: 36,
+      tp2Pips: 54,
+      displaySl: 18,
+      displayTp1: 36,
+      displayTp2: 54,
+      unitVi: "USD",
+      unitEn: "USD",
+    };
+  }
+  if (sym.endsWith("JPY")) {
+    return {
+      slPips: 18,
+      tp1Pips: 36,
+      tp2Pips: 54,
+      displaySl: 18,
+      displayTp1: 36,
+      displayTp2: 54,
+      unitVi: "pip",
+      unitEn: "p",
+    };
+  }
+  if (sym.startsWith("GBP")) {
+    return {
+      slPips: 15,
+      tp1Pips: 30,
+      tp2Pips: 45,
+      displaySl: 15,
+      displayTp1: 30,
+      displayTp2: 45,
+      unitVi: "pip",
+      unitEn: "p",
+    };
+  }
+  // Standard FX majors (EURUSD, AUDUSD, USDCAD, USDCHF, NZDUSD)
+  return {
+    slPips: 12,
+    tp1Pips: 24,
+    tp2Pips: 36,
+    displaySl: 12,
+    displayTp1: 24,
+    displayTp2: 36,
+    unitVi: "pip",
+    unitEn: "p",
+  };
+}
 
 export function computeFixedAPlusLevels(
   symbol: string,
@@ -58,9 +160,10 @@ export function computeFixedAPlusLevels(
   tp2Dist: number;
 } {
   const pipSize = getPipSize(symbol);
-  const slDist = FIXED_A_PLUS_SL_PIPS * pipSize;
-  const tp1Dist = FIXED_A_PLUS_TP1_PIPS * pipSize;
-  const tp2Dist = FIXED_A_PLUS_TP2_PIPS * pipSize;
+  const profile = getAPlusRiskProfile(symbol);
+  const slDist = profile.slPips * pipSize;
+  const tp1Dist = profile.tp1Pips * pipSize;
+  const tp2Dist = profile.tp2Pips * pipSize;
   const isBuy = direction === "buy";
   return {
     stopLoss: Number((isBuy ? entryPrice - slDist : entryPrice + slDist).toFixed(decimals)),
@@ -144,6 +247,8 @@ export type PriceActionSignal = {
   notesEn: string[];
   timestamp: number;
   outcome?: SignalOutcome;
+  /** Grade A executable candidates from setups that lost the priority ranking (tracked as shadow signals). */
+  alternatives?: PriceActionSignal[];
 };
 
 export type PriceActionEngineInput = {
@@ -163,6 +268,8 @@ export type PriceActionEngineInput = {
   livePrice?: number;
   maxBarsValid?: number;
   barsSinceConfirmation?: number;
+  /** Evaluate only this setup (used to score ranking losers without bias). */
+  onlySetup?: PriceActionSetupType;
 };
 
 export const SETUP_METADATA: Record<
@@ -466,6 +573,12 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     candidates.push(...strategyCandidates);
   }
 
+  if (input.onlySetup) {
+    const kept = candidates.filter((c) => c.setup === input.onlySetup);
+    candidates.length = 0;
+    candidates.push(...kept);
+  }
+
   // 6. Candidate evaluation through 9-point scorecard (Section 9.2 Gatekeeper)
   if (candidates.length === 0) {
     return emptySignal(
@@ -743,7 +856,8 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
 
   const setupMeta = SETUP_METADATA[bestCandidate.setup];
 
-  return {
+  const winnerSetup = bestCandidate.setup;
+  const result: PriceActionSignal = {
     symbol,
     timeframe,
     htfTimeframe,
@@ -784,4 +898,13 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     timestamp: now,
     outcome,
   };
+
+  if (!input.onlySetup) {
+    const losers = [...new Set(candidates.map((c) => c.setup))].filter((x) => x !== winnerSetup);
+    const alternatives = losers
+      .map((setup) => generatePriceActionSignal({ ...input, onlySetup: setup }))
+      .filter((a) => a.executable && a.scorecard.grade === "A" && a.setup !== "none");
+    if (alternatives.length > 0) result.alternatives = alternatives;
+  }
+  return result;
 }

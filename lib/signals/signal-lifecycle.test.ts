@@ -217,6 +217,32 @@ describe("signal-lifecycle state machine", () => {
     expect(res.entryFilledAt).toBeNull();
   });
 
+  it("ignores cross-symbol or off-scale corrupt bars so EURUSD ticks never trigger XAUUSD TP2", () => {
+    const rec = makeRecord({
+      symbol: "XAUUSD",
+      stance: "sell",
+      status: "ACTIVE",
+      entryPrice: 3592.36,
+      entryFilledPrice: 3592.36,
+      entryFilledAt: T0 + M15,
+      stopLoss: 3602.36,
+      activeStopLoss: 3602.36,
+      takeProfit1: 3572.36,
+      takeProfit2: 3562.36,
+    });
+    const res = advanceSignalLifecycle(rec, [], {
+      timestamp: T0 + 2 * M15,
+      open: 1.102,
+      high: 1.103,
+      low: 1.10,
+      close: 1.101,
+    });
+    expect(res.status).toBe("ACTIVE");
+    expect(res.tp1HitAt).toBeNull();
+    expect(res.hitTime).toBeNull();
+    expect(res.maxFavorablePips).toBe(0);
+  });
+
   it("computes accurate win rate, TP1/TP2/BE/SL rates, fill rate, and expectancy", () => {
     const records: TrackedSignalRecord[] = [
       makeRecord({ id: "1", status: "TP2_HIT", realizedRr: 3.0 }),

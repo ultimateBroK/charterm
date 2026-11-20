@@ -54,6 +54,7 @@ export const tradingSignals = sqliteTable(
     scoreTotal: integer("score_total").notNull(),
     scoreGrade: text("score_grade").notNull(), // "A" | "B" | "C"
     scorecardJson: text("scorecard_json").notNull(), // JSON detail for 9 criteria
+    source: text("source").notNull().default("live"), // "live" (ranking winner) | "shadow" (Grade A setup that lost ranking; stats only, never dispatched)
     status: text("status").notNull().default("PENDING"), // "PENDING" | "ACTIVE" | "TP1_HIT" | "TP2_HIT" | "BE_HIT" | "SL_HIT" | "INVALIDATED" | "CHASED" | "EXPIRED" | "CANCELLED"
     entryFilledAt: integer("entry_filled_at"),
     entryFilledPrice: real("entry_filled_price"),
@@ -80,6 +81,8 @@ export const tradingSignals = sqliteTable(
       table.symbol,
       table.timeframe,
       table.confirmedBarTime,
+      table.source,
+      table.setup,
     ),
     index("trading_signals_status_idx").on(table.status),
   ],

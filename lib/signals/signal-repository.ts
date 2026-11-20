@@ -14,10 +14,12 @@ import {
   decorateTrackedSignal,
   DEFAULT_MAX_PENDING_BARS,
   isOpenSignalStatus,
+  isPlausibleBarForEntry,
   isTerminalSignalStatus,
   normalizeTimestampMs,
   TERMINAL_DISPLAY_WINDOW_MS,
   type LiveBarLike,
+  type SignalSource,
   type SignalStatsSummary,
   type TrackedSignalRecord,
   type TrackedSignalStatus,
@@ -26,6 +28,7 @@ import {
 
 type RawSignalRow = {
   id: string;
+  source?: string;
   symbol: string;
   timeframe: string;
   htf_timeframe: string;
@@ -88,6 +91,7 @@ function mapRow(row: RawSignalRow): TrackedSignalRecord {
   }
   return {
     id: row.id,
+    source: row.source === "shadow" ? "shadow" : "live",
     symbol: row.symbol,
     timeframe: row.timeframe,
     htfTimeframe: row.htf_timeframe,
@@ -198,7 +202,7 @@ function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boole
       current_price, hit_price, hit_time, pnl_pips, realized_rr,
       max_favorable_pips, max_adverse_pips,
       dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
-      notes_vi, created_at, evaluated_at
+      notes_vi, created_at, evaluated_at, source
     ) VALUES (
       ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
@@ -210,7 +214,7 @@ function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boole
       ?, ?, ?, ?, ?,
       ?, ?,
       ?, ?, ?,
-      ?, ?, ?
+      ?, ?, ?, ?
     )`,
   ).run(
     rec.id,
@@ -258,6 +262,7 @@ function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boole
     JSON.stringify(rec.notesVi),
     rec.createdAt,
     rec.evaluatedAt,
+    rec.source ?? "live",
   );
   return Number(result.changes ?? 0) > 0;
 }
@@ -270,7 +275,7 @@ export function getOpenSignalForPair(
   const row = getCachedStatement(
     db,
     `SELECT * FROM trading_signals
-     WHERE symbol = ? AND timeframe = ? AND status IN ('PENDING', 'ACTIVE', 'TP1_HIT')
+     WHERE symbol = ? AND timeframe = ? AND source = 'live' AND status IN ('PENDING', 'ACTIVE', 'TP1_HIT')
      ORDER BY confirmed_bar_time DESC
      LIMIT 1`,
   ).get(symbol.toUpperCase(), timeframe.toLowerCase()) as RawSignalRow | undefined;
@@ -285,7 +290,7 @@ export function getLatestSignalForPair(
   const row = getCachedStatement(
     db,
     `SELECT * FROM trading_signals
-     WHERE symbol = ? AND timeframe = ?
+     WHERE symbol = ? AND timeframe = ? AND source = 'live'
      ORDER BY confirmed_bar_time DESC
      LIMIT 1`,
   ).get(symbol.toUpperCase(), timeframe.toLowerCase()) as RawSignalRow | undefined;
@@ -307,6 +312,7 @@ function buildRecordFromSignal(
   signal: PriceActionSignal,
   currentPrice: number,
   nowMs: number,
+  source: SignalSource = "live",
 ): TrackedSignalRecord {
   const confirmedMs = normalizeTimestampMs(signal.confirmedBarTime ?? signal.timestamp ?? nowMs);
   const setup = (signal.setup !== "none" ? signal.setup : "trend_pullback") as Exclude<
@@ -318,7 +324,8 @@ function buildRecordFromSignal(
   const nowIso = new Date(nowMs).toISOString();
 
   return {
-    id: `sig_${confirmedMs}_${crypto.randomBytes(3).toString("hex")}`,
+    id: `${source === "shadow" ? "shd" : "sig"}_${confirmedMs}_${crypto.randomBytes(3).toString("hex")}`,
+    source,
     symbol: signal.symbol.toUpperCase(),
     timeframe: signal.timeframe.toLowerCase(),
     htfTimeframe: signal.htfTimeframe.toLowerCase(),
@@ -364,6 +371,50 @@ function buildRecordFromSignal(
     createdAt: nowIso,
     evaluatedAt: nowIso,
   };
+}
+
+function listOpenShadowSignals(
+  db: DatabaseSync,
+  symbol: string,
+  timeframe: string,
+): TrackedSignalRecord[] {
+  const rows = getCachedStatement(
+    db,
+    `SELECT * FROM trading_signals
+     WHERE symbol = ? AND timeframe = ? AND source = 'shadow' AND status IN ('PENDING', 'ACTIVE', 'TP1_HIT')`,
+  ).all(symbol, timeframe) as RawSignalRow[];
+  return rows.map(mapRow);
+}
+
+/**
+ * Tracks Grade A setups that lost the priority ranking so per-setup stats are not
+ * survivorship-biased. Shadow signals never reach the display, Telegram or MT5.
+ */
+function syncShadowSignals(
+  db: DatabaseSync,
+  input: SyncPlaybookSignalInput,
+  symbol: string,
+  timeframe: string,
+  nowMs: number,
+  latestPrice: number,
+): void {
+  const openBySetup = new Set<string>();
+  for (const open of listOpenShadowSignals(db, symbol, timeframe)) {
+    const advanced = advanceSignalLifecycle(open, input.ltfBars, input.liveBar, nowMs);
+    persistSignalUpdate(db, advanced);
+    if (isOpenSignalStatus(advanced.status)) openBySetup.add(advanced.setup);
+  }
+  for (const alt of input.signal.alternatives ?? []) {
+    if (alt.setup === "none" || openBySetup.has(alt.setup)) continue;
+    if (alt.scorecard.totalScore < 7 || alt.rrRatio < 1.95) continue;
+    if (alt.stance !== "buy" && alt.stance !== "sell") continue;
+    const rec = buildRecordFromSignal(alt, latestPrice, nowMs, "shadow");
+    if (insertSignalIfAbsent(db, rec)) {
+      const advanced = advanceSignalLifecycle(rec, input.ltfBars, input.liveBar, nowMs);
+      persistSignalUpdate(db, advanced);
+      openBySetup.add(rec.setup);
+    }
+  }
 }
 
 export interface SyncPlaybookSignalInput {
@@ -453,6 +504,8 @@ export function syncPlaybookSignalLifecycle(
     }
   }
 
+  syncShadowSignals(db, input, symbol, timeframe, nowMs, latestPrice);
+
   if (openSignal) {
     return {
       displaySignal: decorateTrackedSignal(openSignal, { awaitingNewSetup: false }),
@@ -506,6 +559,24 @@ export function evaluateLiveSignalInDb(params: {
     existing = getOpenSignalForPair(params.symbol, params.timeframe, db);
   }
   if (!existing) return null;
+
+  // Reject cross-symbol / cross-timeframe mismatches when switching pairs mid-stream
+  if (params.symbol && existing.symbol.toUpperCase() !== params.symbol.toUpperCase()) {
+    return decorateTrackedSignal(existing, {
+      awaitingNewSetup: isTerminalSignalStatus(existing.status),
+    });
+  }
+  if (params.timeframe && existing.timeframe.toLowerCase() !== params.timeframe.toLowerCase()) {
+    return decorateTrackedSignal(existing, {
+      awaitingNewSetup: isTerminalSignalStatus(existing.status),
+    });
+  }
+  if (!isPlausibleBarForEntry(params.liveBar, existing.entryPrice)) {
+    return decorateTrackedSignal(existing, {
+      awaitingNewSetup: isTerminalSignalStatus(existing.status),
+    });
+  }
+
   if (isTerminalSignalStatus(existing.status)) {
     return decorateTrackedSignal(
       { ...existing, currentPrice: params.liveBar.close },
@@ -557,6 +628,7 @@ export interface ListTrackedSignalsFilter {
   timeframe?: string;
   setup?: string;
   executionModel?: string;
+  source?: SignalSource | "all"; // default "live"
   statusGroup?: "all" | "open" | "closed" | "invalidated";
   status?: TrackedSignalStatus | "ALL";
   limit?: number;
@@ -571,6 +643,10 @@ export function listTrackedSignals(filter: ListTrackedSignalsFilter = {}): {
   const clauses: string[] = [];
   const args: Array<string | number> = [];
 
+  if (filter.source !== "all") {
+    clauses.push("source = ?");
+    args.push(filter.source ?? "live");
+  }
   if (filter.symbol && filter.symbol.toUpperCase() !== "ALL") {
     clauses.push("symbol = ?");
     args.push(filter.symbol.toUpperCase());

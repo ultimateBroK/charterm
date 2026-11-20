@@ -1,8 +1,24 @@
+import type { OhlcBar } from "@/lib/forex/analyze";
 import type {
   CandidateSetup,
+  ZoneFreshness,
   PriceActionSetupContext,
   PriceActionSetupStrategy,
 } from "./types";
+
+/** Counts confirmed bars after the zone formed (excluding the signal bar) whose range overlapped it. */
+export function measureZoneFreshness(
+  zone: { top: number; bottom: number; index: number } | undefined,
+  bars: OhlcBar[],
+): ZoneFreshness {
+  if (!zone) return "tested_once";
+  let touches = 0;
+  for (let i = zone.index + 2; i < bars.length - 1; i++) {
+    const b = bars[i]!;
+    if (b.low <= zone.top && b.high >= zone.bottom) touches++;
+  }
+  return touches === 0 ? "untested" : touches === 1 ? "tested_once" : "tested_multiple";
+}
 
 export class SmcSequenceStrategy implements PriceActionSetupStrategy {
   public readonly setupType = "smc_a_sequence" as const;
@@ -71,7 +87,7 @@ export class SmcSequenceStrategy implements PriceActionSetupStrategy {
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
-        zoneFreshness: "untested",
+        zoneFreshness: measureZoneFreshness(fvg ?? ob, context.confirmedBars),
         hasLiquiditySweepOrDol: true,
         invalidationEn: `LTF candle closes below root POI low ${poiBottom.toFixed(decimals)}`,
         invalidationVi: `Nến LTF đóng cửa phá vỡ dưới đáy vùng POI ${poiBottom.toFixed(decimals)}`,
@@ -128,7 +144,7 @@ export class SmcSequenceStrategy implements PriceActionSetupStrategy {
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
-        zoneFreshness: "untested",
+        zoneFreshness: measureZoneFreshness(fvg ?? ob, context.confirmedBars),
         hasLiquiditySweepOrDol: true,
         invalidationEn: `LTF candle closes above root POI high ${poiTop.toFixed(decimals)}`,
         invalidationVi: `Nến LTF đóng cửa phá vỡ trên đỉnh vùng POI ${poiTop.toFixed(decimals)}`,
