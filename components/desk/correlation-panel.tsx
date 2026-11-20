@@ -305,18 +305,36 @@ export function CorrelationPanel({
         })()
       : [];
 
-    const renderDesktopMatrix = (extraClass?: string) => (
-      <div className={cn("overflow-auto scrollbar-thin flex-1 min-h-0 flex", extraClass)}>
+    const gapPx = n >= 5 ? 4 : 6;
+    const maxCell = n <= 4 ? 116 : 86;
+    const responsiveCellExpr = `clamp(34px, min((100cqi - 72px - ${n * gapPx}px) / ${n}, (100cqb - 28px - ${n * gapPx}px) / ${n}), ${maxCell}px)`;
+
+    const renderDesktopMatrix = (responsiveFit = true) => (
+      <div
+        className={cn(
+          "flex-1 min-h-0 flex",
+          responsiveFit
+            ? "items-center justify-center overflow-hidden"
+            : "overflow-auto scrollbar-thin",
+        )}
+      >
         <div
           role="grid"
           aria-label={t.correlation.matrixTitle}
           className={cn(
             "inline-grid min-w-fit m-auto",
-            n >= 5 ? "gap-1 sm:gap-1.5" : "gap-1.5 sm:gap-2",
+            n >= 5 ? "gap-1" : "gap-1.5",
           )}
-          style={{
-            gridTemplateColumns: `minmax(4.5rem, auto) repeat(${n}, minmax(${n <= 4 ? "76px" : "56px"}, 1fr))`,
-          }}
+          style={
+            responsiveFit
+              ? ({
+                  "--cell": responsiveCellExpr,
+                  gridTemplateColumns: `minmax(4rem, auto) repeat(${n}, var(--cell))`,
+                } as React.CSSProperties)
+              : {
+                  gridTemplateColumns: `minmax(4.25rem, auto) repeat(${n}, minmax(54px, 1fr))`,
+                }
+          }
           onMouseLeave={() => setHoveredCell(null)}
         >
           {/* Top-left corner */}
@@ -332,7 +350,7 @@ export function CorrelationPanel({
               <div
                 key={`h-${s}`}
                 className={cn(
-                  "flex items-end justify-center pb-1 text-center font-mono text-[13px] font-bold tracking-tight transition-colors",
+                  "flex items-end justify-center pb-1 text-center font-mono text-[12px] font-bold tracking-tight transition-colors",
                   axisHot ? "text-primary" : "text-foreground/85",
                 )}
               >
@@ -350,7 +368,7 @@ export function CorrelationPanel({
               <div key={`r-${row}`} className="contents">
                 <div
                   className={cn(
-                    "sticky left-0 z-10 flex items-center justify-end bg-card pr-2.5 font-mono text-[13px] font-bold tracking-tight transition-colors snap-start",
+                    "sticky left-0 z-10 flex items-center justify-end bg-card pr-2 font-mono text-[12px] font-bold tracking-tight transition-colors snap-start",
                     rowHot ? "text-primary" : "text-foreground/85",
                   )}
                 >
@@ -390,11 +408,14 @@ export function CorrelationPanel({
                           ? `${row} · 1.00`
                           : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
                       }
+                      style={
+                        responsiveFit
+                          ? { width: "var(--cell)", height: "var(--cell)" }
+                          : undefined
+                      }
                       className={cn(
                         "relative flex aspect-square items-center justify-center rounded-xl font-mono tabular-nums transition-all px-1",
-                        n <= 4
-                          ? "min-h-[76px] min-w-[76px] [@media(min-height:820px)]:min-h-[96px] [@media(min-height:820px)]:min-w-[96px] max-h-[124px]"
-                          : "min-h-[56px] min-w-[56px] [@media(min-height:820px)]:min-h-[72px] [@media(min-height:820px)]:min-w-[72px] max-h-[92px]",
+                        !responsiveFit && "min-h-[54px] min-w-[54px]",
                         cellStyle(v, diagonal),
                         isSelected &&
                           "ring-2 ring-foreground ring-offset-2 ring-offset-card z-10",
@@ -405,7 +426,10 @@ export function CorrelationPanel({
                     >
                       <span
                         className={cn(
-                          "text-xl xl:text-2xl leading-none font-bold",
+                          "leading-none font-bold",
+                          responsiveFit
+                            ? "text-[clamp(0.75rem,calc(var(--cell)*0.27),1.35rem)]"
+                            : "text-base",
                           diagonal && "text-muted-foreground/55 font-medium",
                         )}
                       >
@@ -428,16 +452,16 @@ export function CorrelationPanel({
     return (
       <div
         className={cn(
-          "grid w-full grid-cols-1 gap-3 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_320px]",
+          "grid w-full grid-cols-1 gap-2.5 md:flex-1 md:min-h-0 md:grid-cols-[minmax(0,1fr)_272px] lg:grid-cols-[minmax(0,1fr)_304px]",
           className,
         )}
         data-slot="forex-correlation"
         data-variant={variant}
       >
         {/* LEFT HERO: Square Matrix (Desktop) / |r| List + Toggle (Mobile < 768px) */}
-        <div className="flex flex-col lg:min-h-0 justify-between gap-2">
+        <div className="flex flex-col md:min-h-0 justify-between gap-1.5">
           {/* Top Meta + Scale + Mobile Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-1 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-[13px] font-semibold text-foreground truncate">
                 {t.correlation.matrixTitle}
@@ -486,7 +510,7 @@ export function CorrelationPanel({
           <div className="md:hidden flex flex-col gap-1.5">
             {mobileMatrixMode ? (
               <div className="overflow-x-auto snap-x scrollbar-thin pb-1">
-                {renderDesktopMatrix()}
+                {renderDesktopMatrix(false)}
               </div>
             ) : (
               <div className="flex flex-col divide-y divide-border/40 rounded-lg border border-border/60">
@@ -544,14 +568,14 @@ export function CorrelationPanel({
             )}
           </div>
 
-          {/* Desktop/Tablet >= 768px: Square Matrix Hero */}
-          <div className="hidden md:flex flex-col flex-1 min-h-0">
-            {renderDesktopMatrix()}
+          {/* Desktop/Tablet >= 768px: Container-fitted Square Matrix Hero */}
+          <div className="hidden md:flex flex-col flex-1 min-h-0 md:[container-type:size] overflow-hidden">
+            {renderDesktopMatrix(true)}
           </div>
 
-          {/* Consolidated 1-line Footer Inside Card */}
+          {/* Consolidated Footer Inside Card */}
           <p
-            className="shrink-0 truncate text-[11px] text-muted-foreground/80 pt-1 border-t border-border/40 font-mono tabular-nums"
+            className="shrink-0 text-[11px] leading-snug text-muted-foreground/80 pt-1 border-t border-border/40 font-mono tabular-nums sm:truncate"
             title={t.correlation.footnote}
           >
             {formatPairCount(validPairsCount, isVi)} / {formatPairCount(pairs.length, isVi)}
@@ -560,9 +584,9 @@ export function CorrelationPanel({
         </div>
 
         {/* RIGHT RAIL (1 Widget): Selected Pair Detail + Top 3 |r| Rankings */}
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3 lg:min-h-0">
+        <div className="flex flex-col justify-between gap-2 rounded-xl border border-border/70 bg-background/60 p-2.5 md:min-h-0 md:overflow-hidden">
           {effectiveSelected ? (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -589,8 +613,8 @@ export function CorrelationPanel({
               </div>
 
               {/* Real Rolling Sparkline (or -1..+1 gauge when <18 bars) */}
-              <div className="rounded-lg border border-border/50 bg-card/60 px-2.5 py-2">
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
+              <div className="rounded-lg border border-border/50 bg-card/60 px-2.5 py-1.5">
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
                   <span className="uppercase tracking-wider font-semibold">
                     {spark
                       ? isVi
@@ -658,9 +682,9 @@ export function CorrelationPanel({
               </p>
 
               {pairCollisions.length > 0 ? (
-                <div className="flex items-center gap-1.5 rounded-lg border border-bear/40 bg-bear/10 px-2 py-1 text-[11px] text-bear">
-                  <AlertTriangleIcon className="size-3.5 shrink-0" />
-                  <span className="truncate font-medium">
+                <div className="flex items-start sm:items-center gap-1.5 rounded-lg border border-bear/40 bg-bear/10 px-2 py-1 text-[11px] text-bear">
+                  <AlertTriangleIcon className="size-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="font-medium leading-snug sm:truncate">
                     {t.correlation.newsCollision}: {pairCollisions[0]!.currency}{" "}
                     {pairCollisions[0]!.title} (
                     {formatEventTimeShortPair(pairCollisions[0]!.at).utc7}{" "}
@@ -695,7 +719,7 @@ export function CorrelationPanel({
 
           {/* Top 3 |r| Rankings */}
           {ranked.length > 0 ? (
-            <div className="border-t border-border/50 pt-2.5 space-y-1.5 shrink-0">
+            <div className="border-t border-border/50 pt-2 space-y-1 shrink-0">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {isVi ? "Xếp hạng |r|" : "Top |r|"}
@@ -730,7 +754,7 @@ export function CorrelationPanel({
                         })
                       }
                       className={cn(
-                        "h-auto flex-col items-stretch justify-start gap-1 px-2 py-1.5 font-mono tabular-nums text-left",
+                        "h-auto flex-col items-stretch justify-start gap-0.5 px-2 py-1 font-mono tabular-nums text-left",
                         active && "border border-foreground/60",
                       )}
                     >

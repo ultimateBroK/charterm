@@ -347,7 +347,7 @@ export function SessionsPage({
   }, [now, isClosed, baseDate, isVi]);
 
   return (
-    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
+    <div className="flex flex-col flex-1 min-h-0 h-full gap-1.5">
       {showHeader ? (
         <PageHeader
           title={t.sessions.title}
@@ -397,179 +397,185 @@ export function SessionsPage({
           className="min-h-48"
         />
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_320px] [@media(max-height:800px)]:grid-cols-1 lg:flex-1 lg:min-h-0">
-          {/* HERO: 24h Day-Map */}
-          <DeskCard
-            flush
-            className="lg:flex-1 lg:min-h-0 min-h-[320px]"
-            bodyClassName="lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin flex flex-col justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5"
-            title={t.sessions.dayMapTitle}
-            action={
-              <div className="flex items-center gap-2.5">
-                {weekCells.length ? (
-                  <div
-                    className="hidden sm:flex items-center gap-1.5"
-                    aria-label={isVi ? "Trạng thái 7 ngày" : "7-Day status"}
-                  >
-                    {weekCells.map((cell) => (
-                      <span
-                        key={cell.short}
-                        title={cell.label}
-                        aria-label={cell.label}
-                        className={cn(
-                          "size-2 rounded-full transition-colors",
-                          cell.isToday
-                            ? cell.isOpen
-                              ? "bg-primary ring-2 ring-primary/40 ring-offset-1 ring-offset-card"
-                              : "bg-warn ring-2 ring-warn/40 ring-offset-1 ring-offset-card"
-                            : cell.isOpen
-                              ? "bg-primary/45"
-                              : "bg-muted-foreground/30",
-                        )}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setScheduleOpen(true)}
-                  className="h-7 px-2.5 text-[11px] font-semibold"
+        <DeskCard
+          flush
+          className="flex-1 min-h-0"
+          bodyClassName="flex-1 min-h-0 md:overflow-hidden flex flex-col justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5"
+          title={t.sessions.dayMapTitle}
+          description={killzoneCue}
+          action={
+            <div className="flex items-center gap-2.5">
+              {weekCells.length ? (
+                <div
+                  className="hidden sm:flex items-center gap-1.5"
+                  aria-label={isVi ? "Trạng thái 7 ngày" : "7-Day status"}
                 >
-                  <CalendarDaysIcon className="size-3.5" />
-                  <span>{isVi ? "7 ngày" : "7-Day"}</span>
-                </Button>
-
-                <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
-                  <Dialog.Content variant="plain" className="max-w-5xl">
-                    <Dialog.Title className="sr-only">
-                      {t.marketSchedule.cardTitle}
-                    </Dialog.Title>
-                    <Dialog.Body className="pt-12">
-                      <MarketScheduleChart
-                        initialSymbol={focusSymbol}
-                        onSymbolChange={setFocusSymbol}
-                      />
-                    </Dialog.Body>
-                  </Dialog.Content>
-                </Dialog>
-              </div>
-            }
-          >
-            <SessionTimeline
-              minuteOfDay={minuteOfDay}
-              inspectedMinute={inspectedMinute}
-              onInspectMinute={setInspectedMinute}
-              newsPins={newsPins}
-              todayEvents={todayEvents}
-              baseDate={baseDate}
-              hasLiveClock={now != null}
-            />
-          </DeskCard>
-
-          {/* RAIL: 3-line Now & Next (320px on tall desktop, inline 3-col strip at height <= 800px) */}
-          <DeskCard
-            flush
-            title={t.sessions.tradingWindowsNow}
-            className="shrink-0 lg:min-h-0"
-            bodyClassName="lg:flex-1 flex flex-col justify-start gap-3 [@media(max-height:800px)]:gap-2 px-3 py-2.5 sm:px-4 sm:py-3"
-          >
-            <div className="grid grid-cols-1 gap-3 [@media(max-height:800px)]:sm:grid-cols-3 [@media(max-height:800px)]:gap-2.5">
-              {/* Line 1: Active / Next Session */}
-              <div className="flex items-baseline justify-between gap-2 border-b border-border/50 pb-2 [@media(max-height:800px)]:border-b-0 [@media(max-height:800px)]:border-r [@media(max-height:800px)]:pb-0 [@media(max-height:800px)]:pr-2.5">
-                <div className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {railSummary.sessionActive
-                      ? isVi
-                        ? "Đang mở"
-                        : "Open now"
-                      : isVi
-                        ? "Phiên tiếp"
-                        : "Next session"}
-                  </span>
-                  <span className="block truncate text-[13px] font-semibold text-foreground">
-                    {railSummary.primarySession?.label ?? t.sessions.offHours}
-                  </span>
+                  {weekCells.map((cell) => (
+                    <span
+                      key={cell.short}
+                      title={cell.label}
+                      aria-label={cell.label}
+                      className={cn(
+                        "size-2 rounded-full transition-colors",
+                        cell.isToday
+                          ? cell.isOpen
+                            ? "bg-primary ring-2 ring-primary/40 ring-offset-1 ring-offset-card"
+                            : "bg-warn ring-2 ring-warn/40 ring-offset-1 ring-offset-card"
+                          : cell.isOpen
+                            ? "bg-primary/45"
+                            : "bg-muted-foreground/30",
+                      )}
+                    />
+                  ))}
                 </div>
-                <span
-                  className={cn(
-                    "font-sans text-xl font-semibold tracking-tight tabular-nums shrink-0",
-                    railSummary.sessionActive ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  <DurationFlow totalMinutes={railSummary.sessionMins} />
+              ) : null}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setScheduleOpen(true)}
+                className="h-7 px-2.5 text-[11px] font-semibold"
+              >
+                <CalendarDaysIcon className="size-3.5" />
+                <span>{isVi ? "7 ngày" : "7-Day"}</span>
+              </Button>
+
+              <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+                <Dialog.Content variant="plain" className="max-w-5xl">
+                  <Dialog.Title className="sr-only">
+                    {t.marketSchedule.cardTitle}
+                  </Dialog.Title>
+                  <Dialog.Body className="pt-12">
+                    <MarketScheduleChart
+                      initialSymbol={focusSymbol}
+                      onSymbolChange={setFocusSymbol}
+                    />
+                  </Dialog.Body>
+                </Dialog.Content>
+              </Dialog>
+            </div>
+          }
+        >
+          {/* Merged Now & Next + Overlap Telemetry Tiles */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 shrink-0">
+            {/* 1: Active / Next Session (Primary Live Hero Tile) */}
+            <div
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition-colors",
+                railSummary.sessionActive
+                  ? "border-primary/35 bg-primary/[0.06]"
+                  : "border-border/60 bg-background/60",
+              )}
+            >
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {railSummary.sessionActive ? (
+                    <span className="size-1.5 rounded-full bg-primary animate-pulse shrink-0" />
+                  ) : null}
+                  {railSummary.sessionActive
+                    ? isVi
+                      ? "Đang mở"
+                      : "Open now"
+                    : isVi
+                      ? "Phiên tiếp"
+                      : "Next session"}
+                </span>
+                <span className="block truncate text-[12.5px] font-semibold text-foreground">
+                  {railSummary.primarySession?.label ?? t.sessions.offHours}
                 </span>
               </div>
+              <span
+                className={cn(
+                  "font-sans text-base xl:text-lg font-bold tracking-tight tabular-nums shrink-0",
+                  railSummary.sessionActive ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <DurationFlow totalMinutes={railSummary.sessionMins} />
+              </span>
+            </div>
 
-              {/* Line 2: Next / Active Silver Bullet */}
-              <div className="flex items-baseline justify-between gap-2 border-b border-border/50 pb-2 [@media(max-height:800px)]:border-b-0 [@media(max-height:800px)]:border-r [@media(max-height:800px)]:pb-0 [@media(max-height:800px)]:pr-2.5">
-                <div className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Silver Bullet
-                  </span>
-                  <span className="block truncate text-[13px] font-semibold text-foreground">
-                    {railSummary.sbInfo?.label ?? "—"}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "font-sans text-xl font-semibold tracking-tight tabular-nums shrink-0",
-                    railSummary.sbInfo?.active ? "text-primary" : "text-info",
-                  )}
-                >
-                  {railSummary.sbInfo ? <DurationFlow totalMinutes={railSummary.sbInfo.mins} /> : "—"}
+            {/* 2: Next / Active Silver Bullet */}
+            <div
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5",
+                railSummary.sbInfo?.active
+                  ? "border-info/40 bg-info/[0.06]"
+                  : "border-border/60 bg-background/60",
+              )}
+            >
+              <div className="min-w-0">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Silver Bullet
+                </span>
+                <span className="block truncate text-[12.5px] font-semibold text-foreground">
+                  {railSummary.sbInfo?.label ?? "—"}
                 </span>
               </div>
+              <span
+                className={cn(
+                  "font-sans text-base xl:text-lg font-bold tracking-tight tabular-nums shrink-0",
+                  railSummary.sbInfo?.active ? "text-primary" : "text-info",
+                )}
+              >
+                {railSummary.sbInfo ? <DurationFlow totalMinutes={railSummary.sbInfo.mins} /> : "—"}
+              </span>
+            </div>
 
-              {/* Line 3: Active / Next Killzone + Macro */}
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {railSummary.activeKz ? "Killzone" : isVi ? "KZ tiếp theo" : "Next KZ"}
-                  </span>
-                  <span className="block truncate text-[13px] font-semibold text-foreground">
+            {/* 3: Active / Next Killzone + Macro */}
+            <div
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5",
+                railSummary.activeKz
+                  ? "border-primary/35 bg-primary/[0.05]"
+                  : "border-border/60 bg-background/60",
+              )}
+            >
+              <div className="min-w-0">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {railSummary.activeKz ? "Killzone" : isVi ? "KZ tiếp theo" : "Next KZ"}
+                </span>
+                <div className="flex items-baseline gap-1 min-w-0">
+                  <span className="truncate text-[12.5px] font-semibold text-foreground">
                     {railSummary.nextKz?.label.replace(" Killzone", "") ?? "—"}
                   </span>
                   {railSummary.nextMacro ? (
-                    <span className="block truncate text-[11px] text-info">
-                      {railSummary.nextMacro.label.replace(" Macro", "")}
+                    <span className="hidden sm:inline truncate text-[10.5px] font-medium text-info">
+                      · {railSummary.nextMacro.label.replace(" Macro", "")}
                     </span>
                   ) : null}
                 </div>
-                <span
-                  className={cn(
-                    "font-sans text-xl font-semibold tracking-tight tabular-nums shrink-0",
-                    railSummary.activeKz ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {railSummary.nextKz ? <DurationFlow totalMinutes={railSummary.kzMins} /> : "—"}
-                </span>
               </div>
+              <span
+                className={cn(
+                  "font-sans text-base xl:text-lg font-bold tracking-tight tabular-nums shrink-0",
+                  railSummary.activeKz ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {railSummary.nextKz ? <DurationFlow totalMinutes={railSummary.kzMins} /> : "—"}
+              </span>
             </div>
 
-            {/* Guidance callout */}
-            <div className="rounded-lg border border-border/60 bg-muted/25 px-2.5 py-2 [@media(max-height:800px)]:py-1.5">
-              <p className="text-[13px] leading-snug text-muted-foreground [@media(max-height:800px)]:truncate">
-                {killzoneCue}
-              </p>
-            </div>
-
-            {/* LDN-NY overlap progress */}
-            <div className="mt-auto flex flex-col gap-1.5 border-t border-border/50 pt-2 [@media(max-height:800px)]:mt-0 [@media(max-height:800px)]:flex-row [@media(max-height:800px)]:items-center [@media(max-height:800px)]:justify-between">
-              <div className="flex items-center justify-between gap-2">
+            {/* 4: LDN-NY overlap progress */}
+            <div
+              className={cn(
+                "flex flex-col justify-center gap-1 rounded-xl border px-2.5 py-1.5 min-w-0",
+                overlapStatus.isActive
+                  ? "border-primary/35 bg-primary/[0.05]"
+                  : "border-border/60 bg-background/60",
+              )}
+            >
+              <div className="flex items-center justify-between gap-1.5">
                 <span
                   className={cn(
-                    "font-mono text-[11px] font-semibold tabular-nums shrink-0 inline-flex items-baseline gap-1",
+                    "font-mono text-[11px] font-semibold tabular-nums truncate inline-flex items-baseline gap-1",
                     overlapStatus.isActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
                   {overlapStatus.mins != null ? (
                     overlapStatus.isActive ? (
                       <>
-                        <span>{isVi ? "Overlap · Còn" : "Overlap ·"}</span>
+                        <span>{isVi ? "Overlap ·" : "Overlap ·"}</span>
                         <DurationFlow totalMinutes={overlapStatus.mins} className="font-mono" />
-                        {!isVi && <span>left</span>}
                       </>
                     ) : (
                       <>
@@ -581,19 +587,28 @@ export function SessionsPage({
                     overlapStatus.label
                   )}
                 </span>
-                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                  13:00–16:00 UTC
+                <span className="hidden xl:inline font-mono text-[10px] text-muted-foreground tabular-nums shrink-0">
+                  13–16 UTC
                 </span>
               </div>
               <Progress
                 value={overlapStatus.pct}
                 size="sm"
                 color={overlapStatus.isActive ? "primary" : "muted"}
-                className="[@media(max-height:800px)]:hidden"
               />
             </div>
-          </DeskCard>
-        </div>
+          </div>
+
+          <SessionTimeline
+            minuteOfDay={minuteOfDay}
+            inspectedMinute={inspectedMinute}
+            onInspectMinute={setInspectedMinute}
+            newsPins={newsPins}
+            todayEvents={todayEvents}
+            baseDate={baseDate}
+            hasLiveClock={now != null}
+          />
+        </DeskCard>
       )}
     </div>
   );

@@ -79,10 +79,10 @@ export function CommandPalette({
       subtitle: isVi ? "Phễu 8 tầng, scorecard A+ và kiểm chứng 100 lệnh" : "8-stage funnel, A+ scorecard, and 100-trade audit",
       icon: BookOpenCheckIcon,
       action: () => {
-        navigate({ to: "/model-lab" });
+        navigate({ to: "/playbook" });
         onClose();
       },
-      keywords: ["playbook", "price action", "scorecard", "dca", "a+", "model", "lab"],
+      keywords: ["playbook", "price action", "scorecard", "dca", "a+"],
     },
     // Timeframe Commands
     {

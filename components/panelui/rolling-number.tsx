@@ -15,6 +15,10 @@
  * because a window a couple of pixels taller than one row lets the next digit
  * show underneath.
  *
+ * The face is inherited. Forcing a monospace face makes `.` and `,` a full
+ * digit wide, so a rolling number no longer lines up with the same digits
+ * written beside it.
+ *
  * The columns are keyed from the decimal point outwards. Going from 99 to 100
  * adds a hundreds column rather than re-labelling the two that were there, so
  * the nines roll to zeroes instead of being replaced by them.
@@ -31,7 +35,8 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 const rollingNumberVariants = tv({
   slots: {
     // One line box for every column. `lining-nums` keeps oldstyle figures off the baseline.
-    root: 'inline-flex items-center font-mono leading-none tabular-nums lining-nums',
+    // The typeface is inherited so punctuation keeps the width it has beside this number.
+    root: 'inline-flex items-center leading-none tabular-nums lining-nums',
     column: 'inline-grid h-[1lh] shrink-0 leading-none',
     window: 'col-start-1 row-start-1 h-[1lh] overflow-clip leading-none',
     strip:

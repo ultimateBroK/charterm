@@ -140,6 +140,21 @@ export function MacroPulseBar({
     : isClosed
       ? t.sessions.marketClosed
       : t.sessions.offHours;
+  const mobileSessionSummary = ictState.sessions.length
+    ? ictState.sessions
+        .map((s) =>
+          s === "London"
+            ? "LDN"
+            : s === "New York"
+              ? "NY"
+              : s === "Tokyo"
+                ? "TYO"
+                : s === "Sydney"
+                  ? "SYD"
+                  : s,
+        )
+        .join(" · ")
+    : sessionSummary;
 
   const hazardBadgeClass =
     hazardState.kind === "hazard"
@@ -150,16 +165,16 @@ export function MacroPulseBar({
 
   return (
     <header
-      className="rounded-xl border border-border bg-card px-2.5 py-1.5 md:px-3 md:py-2 shrink-0"
+      className="rounded-xl border border-border bg-card px-2.5 py-1 md:px-3 md:py-1.5 shrink-0"
       data-macro-tab={activeTab}
     >
-      <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2.5">
+      <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-2">
         {/* Row 1 (mobile) / Left Cluster (desktop): Clock + Market State + Active Session/Killzone */}
         <div className="flex items-center justify-between gap-2 min-w-0 md:justify-start">
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-baseline gap-1.5 shrink-0">
               <div className="flex items-baseline gap-1">
-                <span className="font-sans text-[13px] md:text-xl font-semibold tracking-tight tabular-nums text-foreground">
+                <span className="font-sans text-[13px] md:text-base font-semibold tracking-tight tabular-nums text-foreground">
                   <TimeFlow time={clock.utc7} duration={280} />
                 </span>
                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -203,7 +218,8 @@ export function MacroPulseBar({
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground truncate min-w-0">
               <ClockIcon className="size-3 text-muted-foreground shrink-0 hidden sm:inline" />
               <span className="truncate">
-                {sessionSummary}
+                <span className="sm:hidden">{mobileSessionSummary}</span>
+                <span className="hidden sm:inline">{sessionSummary}</span>
                 {ictState.killzone ? (
                   <span className="text-muted-foreground">
                     {" "}
@@ -279,9 +295,9 @@ export function MacroPulseBar({
             )}
           </Link>
 
-          <span className="md:hidden shrink-0 inline-flex items-baseline gap-1 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
+          <span className="md:hidden shrink-0 inline-flex items-baseline gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
             <span>Tier-1:</span>
-            <RollingNumber value={highTodayCount} className="font-mono" />
+            <RollingNumber value={highTodayCount} className="font-mono font-semibold text-foreground" />
             <span>{isVi ? "hôm nay" : "today"}</span>
           </span>
 

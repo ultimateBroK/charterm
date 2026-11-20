@@ -6,6 +6,11 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { useI18n } from "@/lib/i18n";
@@ -29,6 +34,8 @@ export type ChartTemplateButtonProps = {
   indicators: IndicatorVisibility;
   onIndicatorsChange: (next: IndicatorVisibility) => void;
   onOpenAdvancedSettings?: () => void;
+  /** Disable hover/focus auto-open (e.g. inside mobile overflow popovers). */
+  openOnHover?: boolean;
   className?: string;
 };
 
@@ -47,6 +54,7 @@ export function ChartTemplateButton({
   indicators,
   onIndicatorsChange,
   onOpenAdvancedSettings,
+  openOnHover = true,
   className,
 }: ChartTemplateButtonProps) {
   const [open, setOpen] = useState(false);
@@ -69,120 +77,143 @@ export function ChartTemplateButton({
     setOpen(false);
   };
 
-  return (
-    <HoverCard open={open} onOpenChange={setOpen} openDelay={80} closeDelay={180}>
-      <HoverCardTrigger asChild>
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={() => setOpen((prev) => !prev)}
-          className={cn(
-            `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] font-mono text-xs touch-manipulation`,
-            open && "border-primary/50 bg-accent text-primary",
-            className
-          )}
-          title={
-            isVi
-              ? `Mẫu biểu đồ: ${activeLabel} (Rê chuột hoặc click để chọn nhanh)`
-              : `Chart Template: ${activeLabel} (Hover or click to switch)`
-          }
-          aria-label={isVi ? "Mẫu biểu đồ" : "Chart Template"}
-        >
-          {renderPresetIcon(activePreset, "size-3.5 shrink-0")}
-          <span className="font-semibold text-xs truncate max-w-[100px]">
-            {activeLabel}
+  const triggerButton = (
+    <Button
+      variant="outline"
+      size="xs"
+      onClick={openOnHover ? () => setOpen((prev) => !prev) : undefined}
+      // Prevent HoverCardTrigger from auto-opening the template list on focus (e.g. Tab or Popover auto-focus)
+      onFocus={openOnHover ? (e) => e.preventDefault() : undefined}
+      className={cn(
+        `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] font-mono text-xs touch-manipulation`,
+        open && "border-primary/50 bg-accent text-primary",
+        className
+      )}
+      title={
+        isVi
+          ? openOnHover
+            ? `Mẫu biểu đồ: ${activeLabel} (Rê chuột hoặc click để chọn nhanh)`
+            : `Mẫu biểu đồ: ${activeLabel}`
+          : openOnHover
+            ? `Chart Template: ${activeLabel} (Hover or click to switch)`
+            : `Chart Template: ${activeLabel}`
+      }
+      aria-label={isVi ? "Mẫu biểu đồ" : "Chart Template"}
+    >
+      {renderPresetIcon(activePreset, "size-3.5 shrink-0")}
+      <span className="font-semibold text-xs truncate max-w-[100px]">
+        {activeLabel}
+      </span>
+      <ChevronDownIcon
+        className={cn(
+          "size-3 text-muted-foreground shrink-0 transition-transform duration-200",
+          open && "rotate-180 text-foreground"
+        )}
+      />
+    </Button>
+  );
+
+  const panelBody = (
+    <>
+      {/* Header with Title and Quick Clean Button */}
+      <div className="flex items-center justify-between pb-2 border-b border-border/50">
+        <div className="flex items-center gap-1.5">
+          <LayoutTemplateIcon className="size-3.5 text-primary" />
+          <span className="text-xs font-bold text-foreground">
+            {isVi ? "Mẫu biểu đồ" : "Chart Templates"}
           </span>
-          <ChevronDownIcon
-            className={cn(
-              "size-3 text-muted-foreground shrink-0 transition-transform duration-200",
-              open && "rotate-180 text-foreground"
-            )}
-          />
-        </Button>
-      </HoverCardTrigger>
-
-      <HoverCardContent
-        align="end"
-        sideOffset={6}
-        className="w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover/95 backdrop-blur-xl shadow-2xl z-50 flex flex-col gap-2.5 pointer-events-auto"
-      >
-        {/* Header with Title and Quick Clean Button */}
-        <div className="flex items-center justify-between pb-2 border-b border-border/50">
-          <div className="flex items-center gap-1.5">
-            <LayoutTemplateIcon className="size-3.5 text-primary" />
-            <span className="text-xs font-bold text-foreground">
-              {isVi ? "Mẫu biểu đồ" : "Chart Templates"}
-            </span>
-          </div>
-          {activePreset !== "clean" && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => handleSelectPreset("clean")}
-              className="px-1.5 text-[11px] font-mono text-muted-foreground"
-            >
-              {isVi ? "Nến trơn" : "Clean"}
-            </Button>
-          )}
         </div>
-
-        {/* Presets Grid (2 cols x 4 rows) */}
-        <div className="grid grid-cols-2 gap-2">
-          {PRESET_ORDER.map((id) => {
-            const meta = INDICATOR_PRESETS_META[id];
-            const isSelected = activePreset === id;
-            return (
-              <Button
-                key={id}
-                variant={isSelected ? "secondary" : "outline"}
-                size="sm"
-                fullWidth
-                onClick={() => handleSelectPreset(id)}
-                className={cn(
-                  "min-w-0 h-auto flex-col items-start justify-start gap-1 whitespace-normal text-left p-2.5 group",
-                  isSelected && "border border-primary/50 bg-primary/15 text-primary ring-1 ring-primary/30 hover:not-disabled:bg-primary/20"
-                )}
-              >
-                <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    {renderPresetIcon(id, "size-3.5 shrink-0")}
-                    <span className="font-bold text-xs truncate">
-                      {isVi ? meta.labelVi : meta.labelEn}
-                    </span>
-                  </div>
-                  {isSelected && (
-                    <CheckIcon className="size-3 text-primary shrink-0" />
-                  )}
-                </div>
-                <p className="text-[10px] text-muted-foreground line-clamp-2 leading-tight">
-                  {isVi ? meta.descVi : meta.descEn}
-                </p>
-              </Button>
-            );
-          })}
-        </div>
-
-        {/* Footer: Customize Indicators Button */}
-        <div className="pt-1.5 border-t border-border/50">
+        {activePreset !== "clean" && (
           <Button
             variant="ghost"
-            size="sm"
-            fullWidth
-            onClick={() => {
-              setOpen(false);
-              onOpenAdvancedSettings?.();
-            }}
-            className="justify-between px-2.5 text-xs text-muted-foreground"
+            size="xs"
+            onClick={() => handleSelectPreset("clean")}
+            className="px-1.5 text-[11px] font-mono text-muted-foreground"
           >
-            <span className="flex items-center gap-1.5">
-              <SlidersHorizontalIcon className="size-3.5 text-primary" />
-              <span>{isVi ? "Tùy chỉnh chỉ báo..." : "Customize indicators..."}</span>
-            </span>
-            <span className="text-[10px] font-mono text-muted-foreground/70">
-              {isVi ? "Chi tiết" : "Advanced"}
-            </span>
+            {isVi ? "Nến trơn" : "Clean"}
           </Button>
-        </div>
+        )}
+      </div>
+
+      {/* Presets Grid (2 cols x 4 rows) */}
+      <div className="grid grid-cols-2 gap-2">
+        {PRESET_ORDER.map((id) => {
+          const meta = INDICATOR_PRESETS_META[id];
+          const isSelected = activePreset === id;
+          return (
+            <Button
+              key={id}
+              variant={isSelected ? "secondary" : "outline"}
+              size="sm"
+              fullWidth
+              onClick={() => handleSelectPreset(id)}
+              className={cn(
+                "min-w-0 h-auto flex-col items-start justify-start gap-1 whitespace-normal text-left p-2.5 group",
+                isSelected && "border border-primary/50 bg-primary/15 text-primary ring-1 ring-primary/30 hover:not-disabled:bg-primary/20"
+              )}
+            >
+              <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {renderPresetIcon(id, "size-3.5 shrink-0")}
+                  <span className="font-bold text-xs truncate">
+                    {isVi ? meta.labelVi : meta.labelEn}
+                  </span>
+                </div>
+                {isSelected && (
+                  <CheckIcon className="size-3 text-primary shrink-0" />
+                )}
+              </div>
+              <p className="text-[10px] text-muted-foreground line-clamp-2 leading-tight">
+                {isVi ? meta.descVi : meta.descEn}
+              </p>
+            </Button>
+          );
+        })}
+      </div>
+
+      {/* Footer: Customize Indicators Button */}
+      <div className="pt-1.5 border-t border-border/50">
+        <Button
+          variant="ghost"
+          size="sm"
+          fullWidth
+          onClick={() => {
+            setOpen(false);
+            onOpenAdvancedSettings?.();
+          }}
+          className="justify-between px-2.5 text-xs text-muted-foreground"
+        >
+          <span className="flex items-center gap-1.5">
+            <SlidersHorizontalIcon className="size-3.5 text-primary" />
+            <span>{isVi ? "Tùy chỉnh chỉ báo..." : "Customize indicators..."}</span>
+          </span>
+          <span className="text-[10px] font-mono text-muted-foreground/70">
+            {isVi ? "Chi tiết" : "Advanced"}
+          </span>
+        </Button>
+      </div>
+    </>
+  );
+
+  const contentClassName =
+    "w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover/95 backdrop-blur-xl shadow-2xl z-[110] flex flex-col gap-2.5 pointer-events-auto";
+
+  if (!openOnHover) {
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+        <PopoverContent align="end" sideOffset={6} className={contentClassName}>
+          {panelBody}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  return (
+    <HoverCard open={open} onOpenChange={setOpen} openDelay={80} closeDelay={180}>
+      <HoverCardTrigger asChild>{triggerButton}</HoverCardTrigger>
+      <HoverCardContent align="end" sideOffset={6} className={contentClassName}>
+        {panelBody}
       </HoverCardContent>
     </HoverCard>
   );

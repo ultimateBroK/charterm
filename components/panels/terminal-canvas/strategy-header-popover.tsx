@@ -72,12 +72,12 @@ export const SETUP_OPTIONS: Array<{
   section: string;
 }> = [
   { id: "all", labelVi: "Tất cả 6 Setup (Toàn diện)", section: "All 6" },
-  { id: "trend_pullback", labelVi: "6.1 Trend Pullback", section: "6.1" },
-  { id: "breakout_retest", labelVi: "6.2 Breakout Retest", section: "6.2" },
-  { id: "liquidity_sweep_reversal", labelVi: "6.3 Sweep Reversal", section: "6.3" },
-  { id: "range_fade", labelVi: "6.4 Range Fade", section: "6.4" },
-  { id: "false_breakout", labelVi: "6.5 False Breakout", section: "6.5" },
-  { id: "smc_a_sequence", labelVi: "6.6 SMC Chuỗi A", section: "6.6" },
+  { id: "trend_pullback", labelVi: "Hồi quy thuận xu hướng (Trend Pullback)", section: "Pullback" },
+  { id: "breakout_retest", labelVi: "Phá vỡ & Retest (Breakout Retest)", section: "Breakout" },
+  { id: "liquidity_sweep_reversal", labelVi: "Quét thanh khoản đảo chiều (Sweep Reversal)", section: "Sweep" },
+  { id: "range_fade", labelVi: "Đánh biên đi ngang (Range Fade)", section: "Range" },
+  { id: "false_breakout", labelVi: "Bẫy phá vỡ giả (False Breakout)", section: "Trap" },
+  { id: "smc_a_sequence", labelVi: "Chuỗi SMC (Sweep → MSS → FVG)", section: "SMC" },
 ];
 
 export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({

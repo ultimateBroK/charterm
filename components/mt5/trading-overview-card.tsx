@@ -637,27 +637,35 @@ export function TradingOverviewCard({
     <div className={cn("flex flex-col gap-1.5 min-w-0 lg:min-h-0 lg:overflow-hidden text-foreground font-sans selection:bg-bull/20", className)}>
       {/* Viewport-locked Overview Lens Bar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/85 px-2 py-1">
-        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <ButtonGroup aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}>
-            {overviewLenses.map((lens) => {
-              const LensIcon = lens.icon;
-              const active = overviewLens === lens.id;
-              return (
-                <Button
-                  key={lens.id}
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={active}
-                  onClick={() => setOverviewLens(lens.id)}
-                  className="gap-1.5 text-[11px] font-semibold shrink-0"
-                >
-                  <LensIcon className="size-3 shrink-0" />
-                  <span>{lens.label}</span>
-                </Button>
-              );
-            })}
-          </ButtonGroup>
+        <div
+          role="group"
+          aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}
+          className="flex flex-wrap items-center gap-1 rounded-xl border border-border/50 bg-muted/50 dark:bg-white/[0.03] p-1 w-full sm:w-auto"
+        >
+          {overviewLenses.map((lens) => {
+            const LensIcon = lens.icon;
+            const active = overviewLens === lens.id;
+            return (
+              <Button
+                key={lens.id}
+                type="button"
+                variant="ghost"
+                size="xs"
+                aria-pressed={active}
+                onClick={() => setOverviewLens(lens.id)}
+                className={cn(
+                  "h-7 pointer-coarse:min-h-9 sm:pointer-coarse:min-h-7 gap-1.5 px-2.5 text-[11px] rounded-lg border transition-colors shrink-0 touch-manipulation",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  active
+                    ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-background/70 dark:hover:not-disabled:bg-white/[0.06]"
+                )}
+              >
+                <LensIcon className="size-3 shrink-0" />
+                <span>{lens.label}</span>
+              </Button>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono">

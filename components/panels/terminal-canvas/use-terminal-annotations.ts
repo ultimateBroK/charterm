@@ -271,12 +271,15 @@ export function useTerminalAnnotations({
     );
   }, [smcData?.last, seriesData?.snapshot?.last, indicatorCandles]);
 
+  const atrValue = seriesData?.indicators?.atr?.value ?? undefined;
+
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
       suite: effectiveSuite,
       pivot: effectivePivot,
       candles: indicatorCandles,
       currentPrice,
+      atrValue,
       indicators,
       symbol,
       locale: locale as "vi" | "en",
@@ -289,6 +292,7 @@ export function useTerminalAnnotations({
     indicators,
     indicatorCandles,
     currentPrice,
+    atrValue,
     symbol,
     locale,
     timeframe,
@@ -317,6 +321,8 @@ export function useTerminalAnnotations({
       pivot: effectivePivot,
       indicators,
       candles: indicatorCandles,
+      currentPrice,
+      atrValue,
       decimals,
     });
   }, [
@@ -324,6 +330,8 @@ export function useTerminalAnnotations({
     effectivePivot,
     indicators,
     indicatorCandles,
+    currentPrice,
+    atrValue,
     decimals,
   ]);
 

@@ -383,7 +383,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(aliasCurrent[0]).toContain('href="/macro?tab=calendar"');
   });
 
-  it("CommandBar resolves portfolio and model-lab subtabs with aria-current=page", async () => {
+  it("CommandBar resolves portfolio and playbook subtabs with aria-current=page", async () => {
     const shadowHtml = await renderCommandBarAt("/portfolio?tab=shadow", "en");
     const shadowCurrent = (shadowHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
       a.includes('aria-current="page"')
@@ -398,12 +398,12 @@ describe("UI Language & Settings Synchronization", () => {
     expect(journalCurrent).toHaveLength(1);
     expect(journalCurrent[0]).toContain('href="/portfolio?tab=backtest"');
 
-    const labHtml = await renderCommandBarAt("/model-lab?tab=scorecard", "en");
-    const labCurrent = (labHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+    const playbookHtml = await renderCommandBarAt("/playbook?tab=scorecard", "en");
+    const playbookCurrent = (playbookHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
       a.includes('aria-current="page"')
     );
-    expect(labCurrent).toHaveLength(1);
-    expect(labCurrent[0]).toContain('href="/model-lab?tab=scorecard"');
+    expect(playbookCurrent).toHaveLength(1);
+    expect(playbookCurrent[0]).toContain('href="/playbook?tab=scorecard"');
   });
 
   it("RailNav uses PanelUI NavRail with active hub & NavRail.Sub subtab aria-current=page", async () => {
@@ -452,6 +452,6 @@ describe("UI Language & Settings Synchronization", () => {
     );
     expect(currentLinks).toHaveLength(1);
     expect(currentLinks[0]).toContain('href="/portfolio"');
-    expect(html).toContain("Settings");
+    expect(html).not.toContain("Settings");
   });
 });

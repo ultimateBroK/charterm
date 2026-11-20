@@ -197,6 +197,7 @@ export function TerminalCanvas({
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("positions");
   const [dockSearchTerm, setDockSearchTerm] = useState("");
   const [symbolPopoverOpen, setSymbolPopoverOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [symbolSearch, setSymbolSearch] = useState("");
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
@@ -1049,41 +1050,44 @@ export function TerminalCanvas({
                   aria-label={isVi ? "Tác vụ biểu đồ" : "Chart actions"}
                   className="flex items-center gap-1 shrink-0"
                 >
-                  <Popover>
+                  <Popover open={mobileToolsOpen} onOpenChange={setMobileToolsOpen}>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
                         size="icon-xs"
                         className={`@[520px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`}
                         aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
-                        title={isVi ? "Mẫu, đếm nến, tua nến" : "Template, countdown, replay"}
+                        title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
                       >
                         <EllipsisIcon className="size-3.5" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent align="end" className="w-64 p-2 flex flex-col gap-2">
+                    <PopoverContent
+                      align="end"
+                      tabIndex={-1}
+                      onOpenAutoFocus={(e) => {
+                        e.preventDefault();
+                        (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+                      }}
+                      className="w-64 p-2 flex flex-col gap-2"
+                    >
                       <ChartTemplateButton
                         indicators={indicators}
                         onIndicatorsChange={handleIndicatorsChange}
                         onOpenAdvancedSettings={() => {
+                          setMobileToolsOpen(false);
                           setChartSettingsTab("indicators");
                           setChartSettingsOpen(true);
                         }}
+                        openOnHover={false}
                         className="h-10 w-full justify-start"
                       />
-                      {isMarketClosed ? (
-                        <div className="flex h-10 items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 font-mono text-xs font-semibold text-rose-400">
-                          <MoonIcon className="size-3 shrink-0" />
-                          <span>{isVi ? "Đóng cửa" : "Closed"}</span>
-                        </div>
-                      ) : (
-                        <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} placement="row" />
-                      )}
                       <Button
                         variant="outline"
                         size="md"
                         fullWidth
                         onClick={() => {
+                          setMobileToolsOpen(false);
                           if (barReplay.isReplayActive) barReplay.stopReplay();
                           else barReplay.startReplay();
                         }}
@@ -1485,104 +1489,88 @@ export function TerminalCanvas({
         >
           <div className="flex flex-col h-full w-full min-h-0">
           {/* Unified Pro Dock Header (32px desktop / 44px touch) */}
-          <div className={`flex items-center justify-between px-2.5 sm:px-3 border-b border-border/50 dark:border-white/[0.07] shrink-0 h-11 pointer-fine:h-8 ${PHONE_CHROME_H} bg-card/30 dark:bg-black/75 backdrop-blur-md text-xs gap-2 select-none`}>
-            {/* Left: Segmented Tab Switcher & Inline Telemetry */}
-            <div className="flex items-center gap-2 min-w-0 overflow-x-auto scrollbar-none">
-              <div className="inline-flex items-center gap-0.5 rounded-[7px] border border-border/50 bg-muted/20 p-0.5 shrink-0">
-                {/* Tab: Open Positions */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setActiveBottomTab("positions");
-                    if (isChartMaximized) toggleMaximizeChart();
-                  }}
-                  className={cn(
-                    `relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation`,
-                    activeBottomTab === "positions"
-                      ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
-                      : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
-                  )}
-                >
-                  {activeBottomTab === "positions" && (
-                    <motion.span
-                      layoutId="terminal-dock-tab-highlight"
-                      initial={false}
-                      transition={ARC_SPRING.morph}
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-[5px] border border-primary/35 bg-primary/12 shadow-xs"
-                    />
-                  )}
-                  <LayersIcon className="size-3.5 shrink-0" />
-                  <span className="hidden sm:inline">{isVi ? "Vị Thế Đang Mở" : "Open Positions"}</span>
-                  <span className="sm:hidden">{isVi ? "Vị Thế" : "Positions"}</span>
-                  <span className="font-mono text-[11px] tabular-nums opacity-85">({positions.length})</span>
-                </Button>
-
-                {/* Tab: History Trades */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setActiveBottomTab("history");
-                    if (isChartMaximized) toggleMaximizeChart();
-                  }}
-                  className={cn(
-                    `relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation`,
-                    activeBottomTab === "history"
-                      ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
-                      : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
-                  )}
-                >
-                  {activeBottomTab === "history" && (
-                    <motion.span
-                      layoutId="terminal-dock-tab-highlight"
-                      initial={false}
-                      transition={ARC_SPRING.morph}
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-[5px] border border-primary/35 bg-primary/12 shadow-xs"
-                    />
-                  )}
-                  <HistoryIcon className="size-3.5 shrink-0" />
-                  <span className="hidden sm:inline">{isVi ? "Lịch Sử Vị Thế" : "Trade History"}</span>
-                  <span className="sm:hidden">{isVi ? "Lịch Sử" : "History"}</span>
-                  <span className="font-mono text-[11px] tabular-nums opacity-85">({history.length})</span>
-                </Button>
-
-                {/* Tab: Economic News */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setActiveBottomTab("news");
-                    if (isChartMaximized) toggleMaximizeChart();
-                  }}
-                  className={cn(
-                    `relative isolate h-auto gap-1.5 px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation`,
-                    activeBottomTab === "news"
-                      ? "text-primary hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
-                      : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
-                  )}
-                >
-                  {activeBottomTab === "news" && (
-                    <motion.span
-                      layoutId="terminal-dock-tab-highlight"
-                      initial={false}
-                      transition={ARC_SPRING.morph}
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-[5px] border border-primary/35 bg-primary/12 shadow-xs"
-                    />
-                  )}
-                  <NewspaperIcon className="size-3.5 shrink-0" />
-                  <span>{isVi ? "Tin Tức" : "News"}</span>
-                  <span className="font-mono text-[11px] tabular-nums opacity-85">({filteredNewsEvents.length})</span>
-                </Button>
+          <div className="flex flex-col border-b border-border/50 dark:border-white/[0.07] shrink-0 bg-card/30 dark:bg-black/75 backdrop-blur-md text-xs select-none">
+          <div className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-8 ${PHONE_CHROME_H} gap-1.5 sm:gap-2`}>
+            {/* Left: Segmented Tab Switcher & Desktop Inline Telemetry */}
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div
+                role="group"
+                aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
+                className="inline-flex items-center gap-0.5 rounded-[7px] border border-border/50 bg-muted/20 p-0.5 min-w-0 max-w-full overflow-x-auto scrollbar-none"
+              >
+                {(
+                  [
+                    {
+                      id: "positions" as const,
+                      Icon: LayersIcon,
+                      labelFull: isVi ? "Vị Thế Đang Mở" : "Open Positions",
+                      labelShort: isVi ? "Vị Thế" : "Positions",
+                      count: positions.length,
+                    },
+                    {
+                      id: "history" as const,
+                      Icon: HistoryIcon,
+                      labelFull: isVi ? "Lịch Sử Vị Thế" : "Trade History",
+                      labelShort: isVi ? "Lịch Sử" : "History",
+                      count: history.length,
+                    },
+                    {
+                      id: "news" as const,
+                      Icon: NewspaperIcon,
+                      labelFull: isVi ? "Tin Tức" : "News",
+                      labelShort: isVi ? "Tin Tức" : "News",
+                      count: filteredNewsEvents.length,
+                    },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activeBottomTab === tab.id;
+                  const TabIcon = tab.Icon;
+                  return (
+                    <Button
+                      key={tab.id}
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={isActive}
+                      onClick={(e) => {
+                        setActiveBottomTab(tab.id);
+                        e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+                        if (isChartMaximized) toggleMaximizeChart();
+                      }}
+                      className={cn(
+                        `relative isolate h-auto gap-1 sm:gap-1.5 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 pointer-fine:py-0.5 ${PHONE_CHROME_MIN0} rounded-[5px] text-[11px] font-medium [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 focus-visible:ring-inset`,
+                        isActive
+                          ? "text-primary font-semibold hover:not-disabled:bg-transparent hover:not-disabled:text-primary"
+                          : "text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/40"
+                      )}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="terminal-dock-tab-highlight"
+                          initial={false}
+                          transition={ARC_SPRING.morph}
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 -z-10 rounded-[5px] border border-primary/35 bg-primary/12 shadow-xs"
+                        />
+                      )}
+                      <TabIcon className="size-3.5 shrink-0" />
+                      {tab.labelShort !== tab.labelFull ? (
+                        <>
+                          <span className="hidden sm:inline">{tab.labelFull}</span>
+                          <span className="sm:hidden">{tab.labelShort}</span>
+                        </>
+                      ) : (
+                        <span>{tab.labelFull}</span>
+                      )}
+                      <span className="font-mono text-[11px] tabular-nums opacity-85">({tab.count})</span>
+                    </Button>
+                  );
+                })}
               </div>
 
               {/* Vertical divider */}
               <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
 
-              {/* Live Inline Metrics according to active tab */}
+              {/* Live Inline Metrics according to active tab (Desktop) */}
               {activeBottomTab === "news" ? (
                 <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
                   <span className="inline-flex items-center gap-1.5 font-mono">
@@ -1608,13 +1596,39 @@ export function TerminalCanvas({
                   <span className="font-mono tabular-nums">{symbol} / USD</span>
                 </div>
               ) : activeBottomTab === "positions" ? (
-                <>
+                <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
+                  <span>
+                    {filteredDockPositions.length !== positions.length ? (
+                      <span className="inline-flex items-baseline gap-1">
+                        <span className="font-mono font-semibold text-foreground tabular-nums">
+                          <RollingNumber value={filteredDockPositions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                          /
+                          <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                        </span>
+                        <span>pos</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-baseline gap-1">
+                        <span className="font-mono font-semibold text-foreground tabular-nums">
+                          <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                        </span>
+                        <span>pos</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-border/60">·</span>
+                  <span className="inline-flex items-baseline gap-1">
+                    <span>Vol:</span>
+                    <span className="font-mono font-semibold text-foreground tabular-nums">
+                      <RollingNumber value={dockPositionsVolume} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />L
+                    </span>
+                  </span>
                   <div
                     className={cn(
-                      "sm:hidden px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center shrink-0",
+                      "px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center",
                       dockPositionsProfit >= 0
-                        ? "bg-bull/15 text-bull border border-bull/25"
-                        : "bg-bear/15 text-bear border border-bear/25"
+                        ? "bg-bull/12 text-bull border border-bull/25"
+                        : "bg-bear/12 text-bear border border-bear/25"
                     )}
                   >
                     <RollingNumber
@@ -1629,63 +1643,45 @@ export function TerminalCanvas({
                       duration={320}
                     />
                   </div>
-                  <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                    <span>
-                      {filteredDockPositions.length !== positions.length ? (
-                        <span className="inline-flex items-baseline gap-1">
-                          <span className="font-mono font-semibold text-foreground tabular-nums">
-                            <RollingNumber value={filteredDockPositions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                            /
-                            <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                          </span>
-                          <span>pos</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-baseline gap-1">
-                          <span className="font-mono font-semibold text-foreground tabular-nums">
-                            <RollingNumber value={positions.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                          </span>
-                          <span>pos</span>
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-border/60">·</span>
-                    <span className="inline-flex items-baseline gap-1">
-                      <span>Vol:</span>
-                      <span className="font-mono font-semibold text-foreground tabular-nums">
-                        <RollingNumber value={dockPositionsVolume} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />L
-                      </span>
-                    </span>
-                    <div
-                      className={cn(
-                        "px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center",
-                        dockPositionsProfit >= 0
-                          ? "bg-bull/12 text-bull border border-bull/25"
-                          : "bg-bear/12 text-bear border border-bear/25"
-                      )}
-                    >
-                      <RollingNumber
-                        value={dockPositionsProfit}
-                        format={{
-                          style: "currency",
-                          currency: "USD",
-                          signDisplay: "exceptZero",
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        }}
-                        duration={320}
-                      />
-                    </div>
-                  </div>
-                </>
+                </div>
               ) : (
-                <>
+                <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
+                  <span>
+                    {filteredDockHistory.length !== history.length ? (
+                      <span className="inline-flex items-baseline gap-1">
+                        <span className="font-mono font-semibold text-foreground tabular-nums">
+                          <RollingNumber value={filteredDockHistory.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                          /
+                          <RollingNumber value={history.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                        </span>
+                        <span>{locale === "vi" ? "đóng" : "closed"}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-baseline gap-1">
+                        <span className="font-mono font-semibold text-foreground tabular-nums">
+                          <RollingNumber value={history.length} format={{ maximumFractionDigits: 0 }} duration={240} />
+                        </span>
+                        <span>{locale === "vi" ? "đóng" : "closed"}</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-border/60">·</span>
+                  <span className="inline-flex items-baseline gap-1">
+                    <span>WR:</span>
+                    <span className="font-mono font-semibold text-bull tabular-nums">
+                      <RollingNumber
+                        value={dockHistoryWinRate / 100}
+                        format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                        duration={280}
+                      />
+                    </span>
+                  </span>
                   <div
                     className={cn(
-                      "sm:hidden px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center shrink-0",
+                      "px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center",
                       dockHistoryNetPnl >= 0
-                        ? "bg-bull/15 text-bull border border-bull/25"
-                        : "bg-bear/15 text-bear border border-bear/25"
+                        ? "bg-bull/12 text-bull border border-bull/25"
+                        : "bg-bear/12 text-bear border border-bear/25"
                     )}
                   >
                     <RollingNumber
@@ -1700,59 +1696,7 @@ export function TerminalCanvas({
                       duration={320}
                     />
                   </div>
-                  <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                    <span>
-                      {filteredDockHistory.length !== history.length ? (
-                        <span className="inline-flex items-baseline gap-1">
-                          <span className="font-mono font-semibold text-foreground tabular-nums">
-                            <RollingNumber value={filteredDockHistory.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                            /
-                            <RollingNumber value={history.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                          </span>
-                          <span>{locale === "vi" ? "đóng" : "closed"}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-baseline gap-1">
-                          <span className="font-mono font-semibold text-foreground tabular-nums">
-                            <RollingNumber value={history.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                          </span>
-                          <span>{locale === "vi" ? "đóng" : "closed"}</span>
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-border/60">·</span>
-                    <span className="inline-flex items-baseline gap-1">
-                      <span>WR:</span>
-                      <span className="font-mono font-semibold text-bull tabular-nums">
-                        <RollingNumber
-                          value={dockHistoryWinRate / 100}
-                          format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                          duration={280}
-                        />
-                      </span>
-                    </span>
-                    <div
-                      className={cn(
-                        "px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center",
-                        dockHistoryNetPnl >= 0
-                          ? "bg-bull/12 text-bull border border-bull/25"
-                          : "bg-bear/12 text-bear border border-bear/25"
-                      )}
-                    >
-                      <RollingNumber
-                        value={dockHistoryNetPnl}
-                        format={{
-                          style: "currency",
-                          currency: "USD",
-                          signDisplay: "exceptZero",
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        }}
-                        duration={320}
-                      />
-                    </div>
-                  </div>
-                </>
+                </div>
               )}
             </div>
 
@@ -1764,7 +1708,7 @@ export function TerminalCanvas({
                   <Button
                     variant="outline"
                     size="xs"
-                    className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-[6px] border-border/50 dark:border-white/[0.08] bg-background/60 dark:bg-black/60 font-mono text-[11px] text-foreground hover:not-disabled:bg-muted/40 touch-manipulation"
+                    className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-[6px] border-border/50 dark:border-white/[0.08] bg-background/60 dark:bg-black/60 font-mono text-[11px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
                     title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                   >
                     <span
@@ -1962,7 +1906,7 @@ export function TerminalCanvas({
                 variant="outline"
                 size="icon-xs"
                 onClick={toggleMaximizeChart}
-                className="size-9 pointer-fine:size-6 rounded-[6px] border-border/50 bg-background/60 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
+                className="size-9 pointer-fine:size-6 rounded-[6px] border-border/50 bg-background/60 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
                 title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >
@@ -1980,6 +1924,105 @@ export function TerminalCanvas({
                 </motion.div>
               </Button>
             </div>
+          </div>
+
+          {/* Mobile-only Compact Telemetry Strip (unclipped full width when dock is open) */}
+          {!isChartMaximized && (
+            <div className="flex sm:hidden items-center justify-between gap-2 px-2.5 py-1 border-t border-border/35 dark:border-white/[0.05] bg-muted/15 text-[11px] font-mono text-muted-foreground">
+              {activeBottomTab === "news" ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full shrink-0",
+                        tradeOverlayConfig.newsPriorityFilter === "high"
+                          ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.8)]"
+                          : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                            ? "bg-amber-400"
+                            : "bg-sky-400"
+                      )}
+                    />
+                    <span className="text-foreground font-semibold truncate">
+                      {tradeOverlayConfig.newsPriorityFilter === "high"
+                        ? (isVi ? "Ưu tiên: Tin đỏ" : "Priority: Red")
+                        : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                          ? (isVi ? "Đỏ + Cam" : "Red + Amber")
+                          : (isVi ? "Tất cả tin" : "All Impact")}
+                    </span>
+                  </span>
+                  <span className="tabular-nums shrink-0">{symbol} / USD</span>
+                </>
+              ) : activeBottomTab === "positions" ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums min-w-0 truncate">
+                    <span className="font-semibold text-foreground">
+                      {filteredDockPositions.length !== positions.length
+                        ? `${filteredDockPositions.length}/${positions.length}`
+                        : positions.length}
+                    </span>
+                    <span>pos</span>
+                    <span className="text-border/60">·</span>
+                    <span>Vol {dockPositionsVolume.toFixed(2)}L</span>
+                  </span>
+                  <div
+                    className={cn(
+                      "px-2 py-0.5 rounded-[6px] text-[11px] font-semibold tabular-nums inline-flex items-center shrink-0",
+                      dockPositionsProfit >= 0
+                        ? "bg-bull/15 text-bull border border-bull/25"
+                        : "bg-bear/15 text-bear border border-bear/25"
+                    )}
+                  >
+                    <RollingNumber
+                      value={dockPositionsProfit}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        signDisplay: "exceptZero",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={320}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums min-w-0 truncate">
+                    <span className="font-semibold text-foreground">
+                      {filteredDockHistory.length !== history.length
+                        ? `${filteredDockHistory.length}/${history.length}`
+                        : history.length}
+                    </span>
+                    <span>{locale === "vi" ? "đóng" : "closed"}</span>
+                    <span className="text-border/60">·</span>
+                    <span>
+                      WR <span className="font-semibold text-bull">{dockHistoryWinRate.toFixed(1)}%</span>
+                    </span>
+                  </span>
+                  <div
+                    className={cn(
+                      "px-2 py-0.5 rounded-[6px] text-[11px] font-semibold tabular-nums inline-flex items-center shrink-0",
+                      dockHistoryNetPnl >= 0
+                        ? "bg-bull/15 text-bull border border-bull/25"
+                        : "bg-bear/15 text-bear border border-bear/25"
+                    )}
+                  >
+                    <RollingNumber
+                      value={dockHistoryNetPnl}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        signDisplay: "exceptZero",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={320}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           </div>
           {/* Tab Content with Localized Scroll / Flattened Container */}
           {!isChartMaximized && activeBottomTab === "positions" && (

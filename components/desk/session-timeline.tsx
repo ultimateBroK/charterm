@@ -55,56 +55,33 @@ function tickTransform(h: number): string {
  * Shared hour ruler under session tracks.
  * Major labels every 3h; minor ticks every 1h; second row = UTC+7.
  */
+const CHRONO_ROW_GRID = "grid grid-cols-[76px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)]";
+const CHRONO_GUTTER_CELL =
+  "flex items-center justify-between gap-1 border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 min-w-0";
+
 function NewsLane({
   label,
   pins,
-  minuteOfDay,
-  hasLiveClock = true,
 }: {
   label: string;
   pins: TimelineNewsPin[];
-  minuteOfDay: number;
-  hasLiveClock?: boolean;
 }) {
   const [openPinId, setOpenPinId] = useState<string | null>(null);
-  const nowPct = (minuteOfDay / (24 * 60)) * 100;
 
   return (
-    <div className="grid grid-cols-[74px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
-      <div className="flex items-center justify-between gap-1 min-w-0">
-        <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase truncate">
+    <div className={cn(CHRONO_ROW_GRID, "border-b border-border/40 shrink-0")}>
+      <div className={cn(CHRONO_GUTTER_CELL, "py-1")}>
+        <span className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wide sm:tracking-wider text-muted-foreground uppercase">
           {label}
         </span>
         {pins.length > 0 ? (
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
+          <span className="rounded bg-muted/70 px-1 py-px font-mono text-[10px] font-semibold text-foreground/80 tabular-nums shrink-0">
             {pins.length}
           </span>
         ) : null}
       </div>
 
-      <div className="relative h-7 rounded-lg border border-border/80 bg-background/90">
-        {MINOR_HOURS.map((h) => {
-          if (h === 0 || h === 24) return null;
-          const major = h % 3 === 0;
-          return (
-            <div
-              key={h}
-              className={cn(
-                "pointer-events-none absolute inset-y-0 w-px",
-                major ? "bg-foreground/15" : "bg-foreground/5",
-              )}
-              style={{ left: `${hourPct(h)}%` }}
-            />
-          );
-        })}
-
-        {hasLiveClock ? (
-          <div
-            className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-primary"
-            style={{ left: `calc(${nowPct}% - 0.5px)` }}
-          />
-        ) : null}
-
+      <div className="relative h-6 sm:h-7">
         {pins.map((pin) => {
           const isHigh = pin.highestImpact === "high";
           const isOpen = openPinId === pin.id;
@@ -120,6 +97,7 @@ function NewsLane({
               onMouseLeave={() =>
                 setOpenPinId((curr) => (curr === pin.id ? null : curr))
               }
+              onClick={(e) => e.stopPropagation()}
             >
               <Button
                 variant="outline"
@@ -130,10 +108,10 @@ function NewsLane({
                 }
                 aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
                 className={cn(
-                  "h-5 px-1.5 py-0 text-[11px] font-mono font-bold leading-none",
+                  "h-4.5 sm:h-5 px-1.5 py-0 text-[10px] sm:text-[11px] font-mono font-bold leading-none",
                   isHigh
-                    ? "border-bear/60 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
-                    : "border-warn/60 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
+                    ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
+                    : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
                 )}
               >
                 {pin.events.length > 1
@@ -144,7 +122,7 @@ function NewsLane({
               {isOpen ? (
                 <div
                   className={cn(
-                    "absolute bottom-7 z-40 w-64 rounded-lg border border-border bg-popover p-2 text-[11px] text-popover-foreground",
+                    "absolute bottom-7 z-40 w-64 rounded-lg border border-border bg-popover p-2 text-[11px] text-popover-foreground shadow-lg",
                     alignRight
                       ? "right-0"
                       : alignLeft
@@ -175,7 +153,7 @@ function NewsLane({
                               {ev.currency}
                             </span>
                           </div>
-                          <div className="text-[13px] font-medium leading-snug text-foreground">
+                          <div className="text-[12.5px] font-medium leading-snug text-foreground">
                             {ev.title}
                           </div>
                         </div>
@@ -198,14 +176,14 @@ function NewsLane({
  */
 function HourAxis() {
   return (
-    <div className="grid grid-cols-[74px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)] items-start gap-2 select-none pt-0.5">
-      <div className="flex flex-col gap-0.5 font-mono text-[11px] uppercase leading-tight">
+    <div className={cn(CHRONO_ROW_GRID, "bg-card/25 select-none shrink-0")}>
+      <div className="flex flex-col justify-center gap-0.5 border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 py-1 font-mono text-[9.5px] sm:text-[10.5px] uppercase leading-tight">
         <span className="font-semibold text-muted-foreground">{LABEL_UTC}</span>
         <span className="font-semibold text-primary">{LABEL_UTC7}</span>
       </div>
 
-      <div>
-        <div className="relative h-2 border-t border-border/60">
+      <div className="py-1">
+        <div className="relative h-1.5">
           {MINOR_HOURS.map((h) => {
             const major = h % 3 === 0;
             return (
@@ -220,7 +198,7 @@ function HourAxis() {
                 <div
                   className={cn(
                     "mx-auto w-px",
-                    major ? "h-2 bg-foreground/45" : "h-1 bg-foreground/20",
+                    major ? "h-1.5 bg-foreground/45" : "h-1 bg-foreground/20",
                   )}
                 />
               </div>
@@ -233,7 +211,7 @@ function HourAxis() {
             <span
               key={`u-${h}`}
               className={cn(
-                "absolute font-mono text-[11px] font-semibold tabular-nums leading-none",
+                "absolute font-mono text-[10px] sm:text-[11px] font-semibold tabular-nums leading-none",
                 h === 0 || h === 12 || h === 24
                   ? "text-foreground/90"
                   : "text-muted-foreground",
@@ -255,7 +233,7 @@ function HourAxis() {
             return (
               <span
                 key={`v-${h}`}
-                className="absolute font-mono text-[11px] font-medium tabular-nums leading-none text-primary"
+                className="absolute font-mono text-[10px] sm:text-[11px] font-medium tabular-nums leading-none text-primary"
                 style={{
                   left: `${hourPct(h)}%`,
                   transform: tickTransform(h),
@@ -278,10 +256,10 @@ const MOBILE_SHORT_LABELS: Record<string, string> = {
   "New York": "NY",
   "Asian Range": "ASIA",
   "London Open": "LDN",
-  "NY AM": "NY AM",
-  "London Close": "LDN C",
+  "NY AM": "NY1",
+  "London Close": "LC",
   "NY Lunch": "LCH",
-  "NY PM": "NY PM",
+  "NY PM": "NY2",
 };
 
 function shortMacroLabel(label: string): string {
@@ -296,32 +274,16 @@ function shortMacroLabel(label: string): string {
 function Track({
   label,
   windows,
-  minuteOfDay,
-  inspectedMinute,
   kind,
   isClosed,
   baseDate,
-  showNeedleBadge = true,
-  hasLiveClock = true,
 }: {
   label: string;
   windows: SessionWindow[];
-  minuteOfDay: number;
-  inspectedMinute?: number | null;
   kind: "session" | "killzone" | "macro";
   isClosed?: boolean;
   baseDate: Date;
-  showNeedleBadge?: boolean;
-  hasLiveClock?: boolean;
 }) {
-  const nowPct = (minuteOfDay / (24 * 60)) * 100;
-  const nowH = Math.floor(minuteOfDay / 60);
-  const nowM = minuteOfDay % 60;
-  const needleTranslate =
-    nowPct < 8 ? "translate-x-0" : nowPct > 92 ? "-translate-x-full" : "-translate-x-1/2";
-  const inspectPct =
-    inspectedMinute != null ? (inspectedMinute / (24 * 60)) * 100 : null;
-
   const packedSegments = useMemo(() => {
     const items = windows.flatMap((w) => {
       const utcWin = toUtcClockWindow(w, baseDate);
@@ -362,60 +324,46 @@ function Track({
     });
   }, [windows, baseDate, kind, isClosed]);
   const twoLanes = kind !== "macro" && packedSegments.some((item) => item.lane === 1);
+
   return (
-    <div
-      className={cn(
-        "grid grid-cols-[74px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)] items-center gap-2",
-        showNeedleBadge && hasLiveClock && "pt-2.5",
-      )}
-    >
-      <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase truncate">
-        {label}
-      </span>
+    <div className={cn(CHRONO_ROW_GRID, "border-b border-border/40 shrink-0")}>
+      <div className={cn(CHRONO_GUTTER_CELL, "py-1")}>
+        <span
+          title={label}
+          className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase truncate"
+        >
+          {label}
+        </span>
+      </div>
 
       <div
         className={cn(
-          "relative rounded-lg border border-border/80 bg-background/90 transition-all",
+          "relative transition-all",
           kind === "macro"
-            ? "h-5 xl:h-6"
+            ? "h-5 sm:h-5 xl:h-6"
             : twoLanes
-              ? "h-12 xl:h-14"
-              : "h-7 xl:h-8",
+              ? "h-11 sm:h-11 xl:h-12 [@media(max-height:740px)]:h-10"
+              : "h-7 sm:h-7 xl:h-8",
         )}
       >
-        {MINOR_HOURS.map((h) => {
-          if (h === 0 || h === 24) return null;
-          const major = h % 3 === 0;
-          return (
-            <div
-              key={h}
-              className={cn(
-                "pointer-events-none absolute inset-y-0 w-px",
-                major ? "bg-foreground/15" : "bg-foreground/5",
-              )}
-              style={{ left: `${hourPct(h)}%` }}
-            />
-          );
-        })}
-
         {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => (
           <div
             key={key}
             title={tooltip}
             className={cn(
-              "absolute rounded-sm transition-all flex items-center justify-center px-1 overflow-hidden",
+              "absolute rounded-md transition-all flex items-center justify-center px-0.5 sm:px-1 overflow-hidden",
               twoLanes
                 ? lane === 0
-                  ? "top-1 bottom-[calc(50%+1px)]"
-                  : "top-[calc(50%+1px)] bottom-1"
+                  ? "top-1 bottom-[calc(50%+1.5px)]"
+                  : "top-[calc(50%+1.5px)] bottom-1"
                 : "top-1 bottom-1",
               kind === "macro"
                 ? isActive
                   ? MACRO_ACTIVE_COLOR
                   : MACRO_INACTIVE_COLOR
                 : isActive
-                  ? "border border-primary/60 bg-primary/20 text-primary font-semibold"
-                  : "border border-border/70 bg-muted/35 text-muted-foreground",
+                  ? "border border-primary/70 bg-primary/20 text-primary font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
+                  : "border border-border/60 bg-muted/30 text-muted-foreground",
               isClosed && "opacity-35 grayscale",
             )}
             style={{
@@ -425,13 +373,13 @@ function Track({
           >
             {kind === "macro" ? null : (
               <>
-                {seg.widthPct >= 7 ? (
-                  <span className="sm:hidden truncate text-[11px] font-mono font-bold uppercase select-none leading-none">
+                {seg.widthPct >= 8 ? (
+                  <span className="sm:hidden truncate text-[9px] font-mono font-bold uppercase tracking-tight select-none leading-none">
                     {shortName}
                   </span>
                 ) : null}
                 {seg.widthPct >= 6 ? (
-                  <span className="hidden sm:inline truncate text-[11px] font-mono font-semibold uppercase select-none leading-none">
+                  <span className="hidden sm:inline truncate text-[10.5px] font-mono font-semibold uppercase select-none leading-none">
                     {seg.widthPct >= 12 ? cleanName : shortName}
                   </span>
                 ) : null}
@@ -439,35 +387,6 @@ function Track({
             )}
           </div>
         ))}
-
-        {/* Scrubber Crosshair */}
-        {inspectPct != null ? (
-          <div
-            className="pointer-events-none absolute inset-y-0 z-10 w-px border-l border-dashed border-info"
-            style={{ left: `${inspectPct}%` }}
-          />
-        ) : null}
-
-        {/* Precision Now Needle (flat hairline) */}
-        {hasLiveClock ? (
-          <>
-            <div
-              className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-primary"
-              style={{ left: `calc(${nowPct}% - 0.5px)` }}
-            />
-            {showNeedleBadge ? (
-              <div
-                className={cn(
-                  "pointer-events-none absolute -top-2.5 z-20 rounded border border-primary/50 bg-primary px-1.5 py-0.5 text-[11px] font-mono font-bold leading-none text-primary-foreground",
-                  needleTranslate,
-                )}
-                style={{ left: `${nowPct}%` }}
-              >
-                {pad2(nowH)}:{pad2(nowM)}
-              </div>
-            ) : null}
-          </>
-        ) : null}
       </div>
     </div>
   );
@@ -478,11 +397,13 @@ function LiquidityProfileStrip({
   inspectedMinute,
   isClosed,
   isVi,
+  hasLiveClock,
 }: {
   minuteOfDay: number;
   inspectedMinute?: number | null;
   isClosed: boolean;
   isVi: boolean;
+  hasLiveClock: boolean;
 }) {
   const W = 240;
   const H = 44;
@@ -505,54 +426,60 @@ function LiquidityProfileStrip({
   const areaPath = `${linePath} L ${W} ${H} L 0 ${H} Z`;
 
   const activeMin = inspectedMinute ?? minuteOfDay;
-  const nowX = (minuteOfDay / 1440) * W;
-  const nowV = sessionLiquidityAtMinute(activeMin);
-  const nowY = H - 4 - sessionLiquidityAtMinute(minuteOfDay) * (H - 12);
+  const nowV = sessionLiquidityAtMinute(minuteOfDay);
+  const activeV = sessionLiquidityAtMinute(activeMin);
   const nowPct = (minuteOfDay / 1440) * 100;
-  const inspectPct =
-    inspectedMinute != null ? (inspectedMinute / 1440) * 100 : null;
+  const dotBottomPct = 9.1 + nowV * 72.7;
 
   const regimeLabel = isClosed
     ? isVi
       ? "Nghỉ cuối tuần"
       : "Closed"
-    : nowV >= 0.85
+    : activeV >= 0.85
       ? isVi
-        ? "Đỉnh thanh khoản (LDN–NY)"
-        : "Peak Liquidity (LDN–NY)"
-      : nowV >= 0.5
+        ? "Đỉnh LDN–NY"
+        : "LDN–NY Peak"
+      : activeV >= 0.5
         ? isVi
           ? "Thanh khoản cao"
-          : "High Liquidity"
+          : "High Liq"
         : isVi
-          ? "Tích lũy biên độ"
-          : "Range Accumulation";
+          ? "Tích lũy"
+          : "Range";
 
   return (
-    <div className="flex flex-col gap-1 shrink-0">
-      <div className="flex items-center justify-between gap-2 text-[11px] shrink-0">
-        <span className="font-semibold tracking-wider text-muted-foreground uppercase">
-          {isVi ? "Mật độ thanh khoản 24h" : "24h Liquidity Profile"}
+    <div className={cn(CHRONO_ROW_GRID, "flex-1 min-h-[54px] border-b border-border/40")}>
+      <div className="flex flex-col justify-between border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 py-1.5 min-w-0">
+        <span className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wide sm:tracking-wider text-muted-foreground uppercase leading-tight">
+          {isVi ? "Thanh khoản" : "Liquidity"}
         </span>
-        <span className="font-mono font-semibold text-primary tabular-nums">
-          {regimeLabel} · {Math.round(nowV * 100)}%
-        </span>
+        <div className="flex flex-col gap-0.5">
+          <span className="font-mono text-sm sm:text-base font-bold text-primary tabular-nums leading-none">
+            {Math.round(activeV * 100)}%
+          </span>
+          <span className="text-[9.5px] sm:text-[10px] font-medium text-muted-foreground leading-tight">
+            {regimeLabel}
+          </span>
+        </div>
       </div>
-      <div className="relative h-8 rounded-lg border border-border/70 bg-background/90 overflow-hidden">
-        <div
-          className="pointer-events-none absolute inset-y-0 bg-primary/[0.06] border-x border-primary/20"
-          style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
-        />
+
+      <div className="relative flex-1 min-h-0 overflow-hidden">
+        {/* Horizontal reference lines (25% / 50% / 75%) */}
+        <div className="pointer-events-none absolute inset-x-0 top-1/4 border-t border-border/20" />
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border/25" />
+        <div className="pointer-events-none absolute inset-x-0 top-3/4 border-t border-border/20" />
+
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          className={cn("h-full w-full", isClosed && "opacity-35 grayscale")}
+          className={cn("h-full w-full block", isClosed && "opacity-35 grayscale")}
           aria-hidden
         >
           <defs>
             <linearGradient id="liqGrad" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.38" />
+              <stop offset="65%" stopColor="var(--primary)" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.01" />
             </linearGradient>
           </defs>
           <path d={areaPath} fill="url(#liqGrad)" />
@@ -560,33 +487,27 @@ function LiquidityProfileStrip({
             d={linePath}
             fill="none"
             stroke="var(--primary)"
-            strokeWidth="1.5"
-            strokeOpacity="0.85"
-          />
-          <circle
-            cx={nowX}
-            cy={nowY}
-            r="3"
-            fill="var(--primary)"
-            stroke="var(--background)"
-            strokeWidth="1.5"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            strokeOpacity="0.9"
           />
         </svg>
-        {inspectPct != null ? (
-          <div
-            className="pointer-events-none absolute inset-y-0 w-px border-l border-dashed border-info"
-            style={{ left: `${inspectPct}%` }}
+
+        {/* Crisp HTML circle dot aligned 1:1 with the continuous live beam */}
+        {hasLiveClock && !isClosed ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute z-20 size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-background bg-primary shadow-[0_0_8px_var(--primary)]"
+            style={{ left: `${nowPct}%`, bottom: `${dotBottomPct}%` }}
           />
         ) : null}
-        <div
-          className="pointer-events-none absolute inset-y-0 w-px bg-primary/50"
-          style={{ left: `${nowPct}%` }}
-        />
+
         <span
-          className="pointer-events-none absolute bottom-1 flex justify-center text-[11px] font-mono font-bold uppercase text-primary/90 tracking-wider whitespace-nowrap"
+          className="pointer-events-none absolute bottom-1 flex justify-center text-[9px] sm:text-[10px] font-mono font-bold uppercase text-primary/85 tracking-wider whitespace-nowrap"
           style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
         >
-          {isVi ? "ĐỈNH 70%" : "PEAK 70%"}
+          <span className="sm:hidden">{isVi ? "ĐỈNH" : "PEAK"}</span>
+          <span className="hidden sm:inline">{isVi ? "ĐỈNH 70%" : "PEAK 70%"}</span>
         </span>
       </div>
     </div>
@@ -630,84 +551,197 @@ export function SessionTimeline({
     return inspectMinuteSnapshot(inspectedMinute, resolvedBaseDate, todayEvents);
   }, [inspectedMinute, resolvedBaseDate, todayEvents]);
 
+  const nowPct = (minuteOfDay / (24 * 60)) * 100;
+  const nowH = Math.floor(minuteOfDay / 60);
+  const nowM = minuteOfDay % 60;
+  const needleTranslate =
+    nowPct < 8 ? "translate-x-0" : nowPct > 92 ? "-translate-x-full" : "-translate-x-1/2";
+  const inspectPct =
+    inspectedMinute != null ? (inspectedMinute / (24 * 60)) * 100 : null;
+
+  const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!onInspectMinute) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const gutterW = rect.width < 640 ? 76 : 96;
+    const x = e.clientX - rect.left - gutterW;
+    const trackW = rect.width - gutterW;
+    if (x < 0 || trackW <= 0) return;
+    const rawMin = Math.round(((x / trackW) * 1440) / 15) * 15;
+    onInspectMinute(Math.max(0, Math.min(1439, rawMin)));
+  };
+
   return (
-    <div className={cn("flex flex-col gap-1 lg:flex-1 lg:min-h-0 lg:justify-between", className)}>
-      {showLiquidityCurve ? (
-        <LiquidityProfileStrip
-          minuteOfDay={minuteOfDay}
-          inspectedMinute={inspectedMinute}
+    <div className={cn("flex flex-col gap-1.5 flex-1 min-h-0 justify-between", className)}>
+      {/* Unified 24h Chronometer Frame */}
+      <div
+        onClick={handleTrackClick}
+        className={cn(
+          "relative flex flex-col flex-1 min-h-0 rounded-xl border border-border/75 bg-background/80 overflow-hidden",
+          onInspectMinute && "cursor-crosshair",
+        )}
+      >
+        {/* Continuous Shared 24h Background Grid + Peak Band + Live Laser + Crosshair */}
+        <div className="pointer-events-none absolute inset-y-0 left-[76px] sm:left-[96px] right-0 z-10">
+          {/* Shared 24h vertical ticks */}
+          {MINOR_HOURS.map((h) => {
+            if (h === 0 || h === 24) return null;
+            const major = h % 3 === 0;
+            return (
+              <div
+                key={h}
+                className={cn(
+                  "absolute inset-y-0 w-px",
+                  major ? "bg-foreground/[0.08]" : "bg-foreground/[0.03]",
+                )}
+                style={{ left: `${hourPct(h)}%` }}
+              />
+            );
+          })}
+
+          {/* Continuous LDN–NY Overlap Peak Corridor (13:00–16:00 UTC) */}
+          <div
+            className="absolute inset-y-0 bg-primary/[0.045] border-x border-dashed border-primary/20"
+            style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
+          />
+
+          {/* Continuous Scrubber Crosshair */}
+          {inspectPct != null ? (
+            <div
+              className="absolute inset-y-0 w-px border-l border-dashed border-info"
+              style={{ left: `${inspectPct}%` }}
+            />
+          ) : null}
+
+          {/* Continuous Live Time Laser + Top-Docked Timestamp Pill */}
+          {hasLiveClock ? (
+            <>
+              <div
+                className="absolute inset-y-0 w-[1.5px] bg-primary/85 shadow-[0_0_8px_var(--primary)]"
+                style={{ left: `calc(${nowPct}% - 0.75px)` }}
+              />
+              <div
+                className={cn(
+                  "absolute top-1 rounded border border-primary/50 bg-primary px-1.5 py-0.5 text-[10px] font-mono font-bold leading-none text-primary-foreground shadow-sm",
+                  needleTranslate,
+                )}
+                style={{ left: `${nowPct}%` }}
+              >
+                {pad2(nowH)}:{pad2(nowM)}
+              </div>
+            </>
+          ) : null}
+        </div>
+
+        {showLiquidityCurve ? (
+          <LiquidityProfileStrip
+            minuteOfDay={minuteOfDay}
+            inspectedMinute={inspectedMinute}
+            isClosed={isClosed}
+            isVi={isVi}
+            hasLiveClock={hasLiveClock}
+          />
+        ) : null}
+
+        <Track
+          label={isVi ? "Phiên" : "Sessions"}
+          windows={FOREX_SESSIONS}
+          kind="session"
           isClosed={isClosed}
-          isVi={isVi}
+          baseDate={resolvedBaseDate}
         />
-      ) : null}
+        <Track
+          label="Killzone"
+          windows={ICT_KILLZONES}
+          kind="killzone"
+          isClosed={isClosed}
+          baseDate={resolvedBaseDate}
+        />
+        <Track
+          label="Macros"
+          windows={ICT_MACROS}
+          kind="macro"
+          isClosed={isClosed}
+          baseDate={resolvedBaseDate}
+        />
+        <NewsLane
+          label={isVi ? "Tin" : "News"}
+          pins={resolvedPins}
+        />
 
-      <Track
-        label={t.sessions.timelineSessions}
-        windows={FOREX_SESSIONS}
-        minuteOfDay={minuteOfDay}
-        inspectedMinute={inspectedMinute}
-        kind="session"
-        isClosed={isClosed}
-        baseDate={resolvedBaseDate}
-        hasLiveClock={hasLiveClock}
-      />
-      <Track
-        label={t.sessions.timelineKillzones}
-        windows={ICT_KILLZONES}
-        minuteOfDay={minuteOfDay}
-        inspectedMinute={inspectedMinute}
-        kind="killzone"
-        isClosed={isClosed}
-        baseDate={resolvedBaseDate}
-        showNeedleBadge={false}
-        hasLiveClock={hasLiveClock}
-      />
-      <Track
-        label={t.sessions.macroTrack}
-        windows={ICT_MACROS}
-        minuteOfDay={minuteOfDay}
-        inspectedMinute={inspectedMinute}
-        kind="macro"
-        isClosed={isClosed}
-        baseDate={resolvedBaseDate}
-        showNeedleBadge={false}
-        hasLiveClock={hasLiveClock}
-      />
-      <NewsLane
-        label={isVi ? "Tin" : "News"}
-        pins={resolvedPins}
-        minuteOfDay={minuteOfDay}
-        hasLiveClock={hasLiveClock}
-      />
+        <HourAxis />
+      </div>
 
-      <HourAxis />
-
-      {/* 24h Scrubber */}
+      {/* 24h Scrubber — fixed height even when inspecting so timeline never jumps or scrolls */}
       {onInspectMinute ? (
-        <div className="space-y-1 rounded-lg border border-border/70 bg-background/70 px-2.5 py-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-              {t.sessions.timeScrubber}
-            </span>
-            <div className="flex items-center gap-2">
-              {inspectedMinute != null ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onInspectMinute(null)}
-                  className="h-auto gap-1 rounded border-info/40 bg-info/10 px-2 py-0.5 text-[11px] font-semibold text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
-                >
-                  <RotateCcwIcon className="size-3" />
-                  {t.sessions.resetToLive}
-                </Button>
+        <div className="space-y-1 rounded-lg border border-border/70 bg-background/70 px-2.5 py-1 shrink-0">
+          <div className="flex min-h-[22px] items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto scrollbar-none">
+              <span className="shrink-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {t.sessions.timeScrubber}
+              </span>
+              {snapshot ? (
+                <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px]">
+                  <span className="font-mono font-bold text-info tabular-nums">
+                    {snapshot.utc7Label} {LABEL_UTC7} · {snapshot.utcLabel} {LABEL_UTC} ·{" "}
+                    {snapshot.etLabel} ET
+                  </span>
+                  <span className="text-muted-foreground">
+                    ·{" "}
+                    {snapshot.activeSessions.length
+                      ? snapshot.activeSessions.join(" + ")
+                      : t.sessions.offHours}
+                  </span>
+                  {snapshot.activeKillzones.length ? (
+                    <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 font-mono text-[11px] text-primary">
+                      {snapshot.activeKillzones.join(", ")}
+                    </span>
+                  ) : null}
+                  {snapshot.activeMacros.length ? (
+                    <span className="rounded border border-info/40 bg-info/10 px-1.5 py-0 font-mono text-[11px] text-info">
+                      {snapshot.activeMacros.join(", ")}
+                    </span>
+                  ) : null}
+                  {snapshot.activeSilverBullets.length ? (
+                    <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 font-mono text-[11px] text-primary">
+                      {snapshot.activeSilverBullets.join(", ")}
+                    </span>
+                  ) : null}
+                  <span className="font-mono text-foreground/90">
+                    Liq {snapshot.liquidityPct}%
+                  </span>
+                  {snapshot.nearbyNews.length ? (
+                    <span className="rounded border border-bear/40 bg-bear/10 px-1.5 py-0 font-mono text-[11px] text-bear">
+                      {t.sessions.nearbyNews}:{" "}
+                      {snapshot.nearbyNews
+                        .map((n) => `${n.currency} ${n.title}`)
+                        .join(" · ")}
+                    </span>
+                  ) : null}
+                </div>
               ) : (
-                <span className="text-[11px] text-muted-foreground/75">
-                  {isVi
-                    ? "Kéo hoặc bấm ←/→ để xem mốc giờ"
-                    : "Drag or use ←/→ to inspect any UTC time"}
+                <span className="truncate text-[11px] text-muted-foreground/75">
+                  <span className="sm:hidden">
+                    {isVi ? "Chạm/kéo soi mốc giờ" : "Tap or drag to inspect"}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {isVi
+                      ? "Kéo hoặc bấm ←/→ để xem mốc giờ"
+                      : "Drag or use ←/→ to inspect any UTC time"}
+                  </span>
                 </span>
               )}
             </div>
+            {inspectedMinute != null ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onInspectMinute(null)}
+                className="h-auto shrink-0 gap-1 rounded border-info/40 bg-info/10 px-2 py-0.5 text-[11px] font-semibold text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
+              >
+                <RotateCcwIcon className="size-3" />
+                {t.sessions.resetToLive}
+              </Button>
+            ) : null}
           </div>
           <RangeMeter
             min={0}
@@ -720,52 +754,8 @@ export function SessionTimeline({
             label={t.sessions.timeScrubber}
             formatValue={(v) => `${minToHhMm(v)} UTC`}
             onValueChange={(v) => onInspectMinute(v)}
-            className={
-              inspectedMinute != null
-                ? "pt-5 pb-1 [&_[data-tag]]:h-5 [&_[data-tag]]:px-2 [&_[data-tag]]:text-[11px] [&_[data-tag]]:shadow-none [&>div[aria-hidden]]:h-4"
-                : "pt-1 pb-1 [&_[data-tag]]:hidden [&>div[aria-hidden]]:h-5"
-            }
+            className="pt-1 pb-0.5 [&_[data-tag]]:hidden [&>div[aria-hidden]]:h-4"
           />
-
-          {snapshot ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/50 pt-1 text-[11px]">
-              <span className="font-mono font-bold text-info tabular-nums">
-                {snapshot.utc7Label} {LABEL_UTC7} · {snapshot.utcLabel} {LABEL_UTC} ·{" "}
-                {snapshot.etLabel} ET
-              </span>
-              <span className="text-muted-foreground">
-                {snapshot.activeSessions.length
-                  ? snapshot.activeSessions.join(" + ")
-                  : t.sessions.offHours}
-              </span>
-              {snapshot.activeKillzones.length ? (
-                <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 font-mono text-[11px] text-primary">
-                  {snapshot.activeKillzones.join(", ")}
-                </span>
-              ) : null}
-              {snapshot.activeMacros.length ? (
-                <span className="rounded border border-info/40 bg-info/10 px-1.5 py-0 font-mono text-[11px] text-info">
-                  {snapshot.activeMacros.join(", ")}
-                </span>
-              ) : null}
-              {snapshot.activeSilverBullets.length ? (
-                <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 font-mono text-[11px] text-primary">
-                  {snapshot.activeSilverBullets.join(", ")}
-                </span>
-              ) : null}
-              <span className="font-mono text-foreground/90">
-                Liq {snapshot.liquidityPct}%
-              </span>
-              {snapshot.nearbyNews.length ? (
-                <span className="rounded border border-bear/40 bg-bear/10 px-1.5 py-0 font-mono text-[11px] text-bear">
-                  {t.sessions.nearbyNews}:{" "}
-                  {snapshot.nearbyNews
-                    .map((n) => `${n.currency} ${n.title}`)
-                    .join(" · ")}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
         </div>
       ) : null}
     </div>

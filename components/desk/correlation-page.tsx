@@ -136,7 +136,7 @@ export function CorrelationPage({
   const chatQ = `forex_correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
 
   return (
-    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
+    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
       {showHeader ? (
         <PageHeader
           title={t.correlation.title}
@@ -191,15 +191,15 @@ export function CorrelationPage({
       {/* SINGLE CONTROL ROW + MATRIX HERO WORKSTATION */}
       <DeskCard
         flush
-        className="lg:flex-1 lg:min-h-0 min-h-[320px]"
-        bodyClassName="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden p-2.5 sm:p-3"
+        className="md:flex-1 md:min-h-0 min-h-[280px]"
+        bodyClassName="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden p-2 sm:p-2.5"
       >
         {/* Single Control Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2 mb-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none border-b border-border/60 pb-1.5 mb-2 shrink-0">
           {/* Left: Basket Presets */}
           <ButtonGroup
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
-            className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="shrink-0"
           >
             <ButtonGroup.Text size="xs" className="h-6 px-2 text-[11px] font-semibold uppercase tracking-wider">
               {isVi ? "Rổ" : "Basket"}
@@ -218,7 +218,7 @@ export function CorrelationPage({
                   size="xs"
                   aria-pressed={isMatch}
                   onClick={() => setPicked(validPreset)}
-                  className="h-6 px-2 text-[11px] font-semibold touch-manipulation"
+                  className="h-6 px-1.5 text-[11px] font-semibold touch-manipulation"
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
                 </Button>
@@ -227,7 +227,7 @@ export function CorrelationPage({
           </ButtonGroup>
 
           {/* Right: Timeframe + Lookback + Search + Pair Picker Popover (4/6) */}
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <ButtonGroup aria-label={t.common.timeframe}>
               {TIMEFRAMES.map((tf) => {
                 const active = timeframe === tf;

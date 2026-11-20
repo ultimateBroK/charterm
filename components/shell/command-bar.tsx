@@ -166,7 +166,7 @@ export function CommandBar({
           </Breadcrumb.List>
         </Breadcrumb>
 
-        {/* Subtabs rendered only for multi-view hubs (/macro, /portfolio, /model-lab) — PanelUI NavigationMenu bar */}
+        {/* Subtabs rendered only for multi-view hubs (/macro, /portfolio, /playbook) — PanelUI NavigationMenu bar */}
         {hasSubtabs && (
           <>
             <span
@@ -190,15 +190,15 @@ export function CommandBar({
                         active={active}
                         render={<NavAnchor to={tab.href} />}
                         className={cn(
-                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-3 text-xs font-medium touch-manipulation",
+                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-1.5 sm:px-2.5 lg:px-3 text-[11px] sm:text-xs font-medium touch-manipulation",
                           "data-active:bg-background dark:data-active:bg-zinc-900/95 data-active:ring-1 data-active:ring-border/80 dark:data-active:ring-white/[0.12] data-active:shadow-xs data-active:text-foreground forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
                           !active && "text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {shortLabel && shortLabel !== fullLabel ? (
                           <>
-                            <span className="sm:hidden">{shortLabel}</span>
-                            <span className="hidden sm:inline">{fullLabel}</span>
+                            <span className="lg:hidden">{shortLabel}</span>
+                            <span className="hidden lg:inline">{fullLabel}</span>
                           </>
                         ) : (
                           <span>{fullLabel}</span>
@@ -289,7 +289,7 @@ export function CommandBar({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="size-9 pointer-fine:size-7 text-muted-foreground touch-manipulation"
+              className="inline-flex size-9 pointer-fine:size-7 text-muted-foreground touch-manipulation"
               title={isVi ? "Cài đặt hệ thống" : "System Settings"}
               aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
             >

@@ -78,7 +78,7 @@ export function DeskShell({
   const isTerminal = pathname === "/";
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
-  const isModelLab = pathname === "/model-lab";
+  const isPlaybook = pathname === "/playbook";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
@@ -145,7 +145,7 @@ export function DeskShell({
 
   // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · Playbook · AI).
   useEffect(() => {
-    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/model-lab", "/chat"] as const;
+    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/playbook", "/chat"] as const;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const idx = Number(e.key) - 1;
@@ -253,9 +253,11 @@ export function DeskShell({
               ? "overflow-hidden p-0"
               : isChat
                 ? "overflow-hidden p-1"
-                : isMacro || isPortfolio || isModelLab
-                  ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
-                  : "overflow-y-auto p-1 scrollbar-thin"
+                : isMacro
+                  ? "overflow-y-auto md:overflow-hidden p-1.5 scrollbar-thin"
+                  : isPortfolio || isPlaybook
+                    ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
+                    : "overflow-y-auto p-1 scrollbar-thin"
           )}
         >
           {children}

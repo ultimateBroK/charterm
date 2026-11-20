@@ -27,7 +27,6 @@ import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   DropdownMenu,
@@ -228,11 +227,89 @@ export function Mt5Dashboard() {
 
   return (
     <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
-      {/* Quiet hairline toolbar with unified Live/Interval pill */}
-      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border min-w-0 shrink-0">
-        <ButtonGroup
+      {/* Adaptive wrapping toolbar: all tabs visible without clipping + crisp active/focus states */}
+      <div className="flex flex-col gap-2 pb-2 border-b border-border min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center justify-between gap-2 md:order-2 md:justify-end shrink-0">
+          <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-muted-foreground md:hidden">
+            {locale === "vi" ? "Tài khoản MT5" : "MT5 Workspace"}
+          </span>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className={cn(
+                    "h-8 pointer-coarse:min-h-10 sm:h-7 text-[11px] font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                    isLiveConnected
+                      ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+                      : source === "disconnected"
+                      ? "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:text-bear"
+                      : "text-muted-foreground"
+                  )}
+                  title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
+                >
+                  {isLiveConnected ? (
+                    <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                  ) : source === "disconnected" ? (
+                    <WifiOffIcon className="size-3 text-bear" />
+                  ) : (
+                    <RadioIcon className="size-3" />
+                  )}
+                  <span className="font-semibold">
+                    {isLiveConnected ? "LIVE" : source === "disconnected" ? "OFFLINE" : "DEMO"}
+                    {autoRefreshSec > 0 ? ` · ${autoRefreshSec}s` : ""}
+                  </span>
+                  <ChevronDownIcon className="size-3 opacity-65" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44 font-mono text-xs">
+                <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
+                  {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {AUTO_REFRESH_OPTIONS.map((sec) => (
+                  <DropdownMenuItem
+                    key={sec}
+                    onClick={() => handleUpdateRefreshSec(sec)}
+                    className={cn(
+                      "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
+                      autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
+                    )}
+                  >
+                    <span>
+                      {sec === 0
+                        ? locale === "vi"
+                          ? "Tắt (Thủ công)"
+                          : "Off (Manual)"
+                        : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
+                    </span>
+                    {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Button
+              variant="outline"
+              size="icon-xs"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="size-8 pointer-coarse:size-10 sm:size-7 border-border/60 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              title={t.common.refresh}
+              aria-label={t.common.refresh}
+            >
+              <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+              <span className="sr-only">{t.common.refresh}</span>
+            </Button>
+          </div>
+        </div>
+
+        <div
+          role="group"
           aria-label={locale === "vi" ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-          className="max-w-full flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="md:order-1 flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-muted/50 dark:bg-white/[0.03] p-1 w-full md:w-auto"
         >
           {toolbarItems.map((tab) => {
             const Icon = tab.icon;
@@ -244,14 +321,20 @@ export function Mt5Dashboard() {
                 size="xs"
                 aria-pressed={isActive}
                 onClick={() => handleSelectTab(tab.id)}
-                className="h-7 gap-1.5 px-2.5 text-xs font-medium select-none shrink-0"
+                className={cn(
+                  "h-8 pointer-coarse:min-h-10 sm:h-7 gap-1.5 px-2.5 text-xs select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  isActive
+                    ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-background/70 dark:hover:not-disabled:bg-white/[0.06]"
+                )}
               >
                 <Icon className="size-3.5 shrink-0" />
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded text-[11px] font-mono leading-none",
+                      "px-1.5 py-0.5 rounded text-[11px] font-mono leading-none tabular-nums",
                       isActive
                         ? "bg-primary/20 text-primary font-semibold"
                         : tab.isLive
@@ -265,76 +348,6 @@ export function Mt5Dashboard() {
               </Button>
             );
           })}
-        </ButtonGroup>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="xs"
-                className={cn(
-                  "text-[11px] font-mono gap-1.5",
-                  isLiveConnected
-                    ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
-                    : source === "disconnected"
-                    ? "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:text-bear"
-                    : "text-muted-foreground"
-                )}
-                title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
-              >
-                {isLiveConnected ? (
-                  <span className="size-1.5 rounded-full bg-bull animate-pulse" />
-                ) : source === "disconnected" ? (
-                  <WifiOffIcon className="size-3 text-bear" />
-                ) : (
-                  <RadioIcon className="size-3" />
-                )}
-                <span className="font-semibold">
-                  {isLiveConnected ? "LIVE" : source === "disconnected" ? "OFFLINE" : "DEMO"}
-                  {autoRefreshSec > 0 ? ` · ${autoRefreshSec}s` : ""}
-                </span>
-                <ChevronDownIcon className="size-3 opacity-65" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 font-mono text-xs">
-              <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
-                {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {AUTO_REFRESH_OPTIONS.map((sec) => (
-                <DropdownMenuItem
-                  key={sec}
-                  onClick={() => handleUpdateRefreshSec(sec)}
-                  className={cn(
-                    "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
-                    autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
-                  )}
-                >
-                  <span>
-                    {sec === 0
-                      ? locale === "vi"
-                        ? "Tắt (Thủ công)"
-                        : "Off (Manual)"
-                      : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
-                  </span>
-                  {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="text-muted-foreground"
-            title={t.common.refresh}
-          >
-            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
-            <span className="sr-only">{t.common.refresh}</span>
-          </Button>
         </div>
       </div>
 

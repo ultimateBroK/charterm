@@ -348,7 +348,7 @@ export function CalendarPage({
   );
   const isVi = locale === "vi";
   return (
-    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full gap-2">
+    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
       {showHeader ? (
         <PageHeader
         title={t.calendar.title}
@@ -420,11 +420,11 @@ export function CalendarPage({
       <>
         <DeskCard
           flush
-          className="lg:flex-1 lg:min-h-0 min-h-[320px]"
-          bodyClassName="flex flex-col lg:flex-1 lg:min-h-0 p-0 sm:p-0"
+          className="md:flex-1 md:min-h-0 min-h-[280px]"
+          bodyClassName="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden p-0 sm:p-0"
         >
-          {/* SINGLE FILTER ROW */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2 shrink-0">
+          {/* SINGLE-ROW FILTER BAR */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none border-b border-border/60 px-2.5 py-1.5 shrink-0">
             {/* Scope */}
             <ButtonGroup aria-label={t.calendar.window} className="shrink-0">
               {scopes.map((s) => {
@@ -476,7 +476,7 @@ export function CalendarPage({
                 className="h-6 px-2 font-mono text-[11px] font-semibold tabular-nums"
               >
                 {weekOffset === 0
-                  ? `${t.calendar.thisWeek}${weekRangeLabel ? ` · ${weekRangeLabel}` : ""}`
+                  ? weekRangeLabel || t.calendar.thisWeek
                   : `${weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`} · ${weekRangeLabel}`}
               </Button>
               <Button
@@ -509,7 +509,7 @@ export function CalendarPage({
                     size="xs"
                     aria-pressed={active}
                     onClick={() => toggleImpact(opt.id)}
-                    className="h-6 gap-1 px-2 text-[11px] font-semibold"
+                    className="h-6 gap-1 px-1.5 text-[11px] font-semibold"
                   >
                     <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
                     <span>{opt.label}</span>
@@ -618,7 +618,7 @@ export function CalendarPage({
                     size="xs"
                     aria-pressed={active}
                     onClick={() => setSessionFilter(opt.id)}
-                    className="h-6 px-2 text-[11px] font-semibold"
+                    className="h-6 px-1.5 text-[11px] font-semibold"
                   >
                     {opt.label}
                   </Button>
@@ -626,38 +626,22 @@ export function CalendarPage({
               })}
             </ButtonGroup>
 
-            <div className="ml-auto flex items-center gap-2 shrink-0">
-              <span className="hidden xl:inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
-                <span className="inline-flex items-baseline gap-1">
-                  <RollingNumber value={displayEvents.length} />
-                  <span>{isVi ? "tin" : "events"}</span>
-                </span>
-                {highDisplayCount > 0 ? (
-                  <>
-                    <span>·</span>
-                    <span className="inline-flex items-baseline gap-1 text-bear font-semibold">
-                      <RollingNumber value={highDisplayCount} />
-                      <span>high</span>
-                    </span>
-                  </>
-                ) : null}
-              </span>
-
+            <div className="ml-auto flex items-center gap-1.5 shrink-0">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setWeekDialogOpen(true)}
-                className="h-7 px-2.5 text-[11px] font-semibold"
+                className="h-6 px-2 text-[11px] font-semibold"
               >
-                <CalendarDaysIcon className="size-3.5" />
-                <span>{t.calendar.week}</span>
+                <CalendarDaysIcon className="size-3" />
+                <span className="hidden xl:inline">{t.calendar.week}</span>
               </Button>
             </div>
           </div>
 
           {/* 7-DAY WEEK STRIP */}
-          <div className="border-b border-border/60 bg-muted/10 px-3 py-1.5 shrink-0">
-            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1.5">
+          <div className="border-b border-border/60 bg-muted/10 px-2.5 py-1 shrink-0">
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1">
               {weekStrip.map((d) => {
                 const active = selectedDay === d.key;
                 return (
@@ -763,7 +747,7 @@ export function CalendarPage({
           />
 
           {/* Consolidated Card Footer: Top Surprise + Data Source */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/10 px-3 py-1.5 text-[11px] shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/10 px-2.5 py-1 text-[11px] shrink-0">
             {topSurprise ? (
               <span className="inline-flex items-center gap-1.5 text-muted-foreground min-w-0">
                 <span className="uppercase tracking-wider font-semibold shrink-0">

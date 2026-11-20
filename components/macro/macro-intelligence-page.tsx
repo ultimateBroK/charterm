@@ -105,7 +105,7 @@ export function MacroIntelligencePage() {
   }, [activeTab]);
 
   return (
-    <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden gap-2">
+    <div className="flex flex-col flex-1 min-h-0 h-full md:overflow-hidden gap-1.5">
       <MacroPulseBar
         activeTab={activeTab}
         nowMs={nowMs}
@@ -118,7 +118,7 @@ export function MacroIntelligencePage() {
 
       <Suspense
         fallback={
-          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground">
+          <div className="flex flex-1 items-center justify-center p-8 text-xs text-muted-foreground">
             {isVi ? "Đang tải dữ liệu..." : "Loading data..."}
           </div>
         }

@@ -22,6 +22,8 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/price-action-backtest": () =>
     import("@/app/api/desk/price-action-backtest/route"),
   "/api/desk/playbook": () => import("@/app/api/desk/playbook/route"),
+  "/api/desk/playbook/signals": () =>
+    import("@/app/api/desk/playbook/signals/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
   "/api/mt5/price": () => import("@/app/api/mt5/price/route"),
   "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),

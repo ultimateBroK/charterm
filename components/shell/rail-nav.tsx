@@ -2,12 +2,9 @@
 
 import { useMemo } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Settings2Icon } from "lucide-react";
 import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive } from "@/lib/shell/nav";
-import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/panelui/button";
 import { NavRail } from "@/components/panelui/nav-rail";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { NavAnchor } from "./nav-anchor";
@@ -110,11 +107,10 @@ export function RailNav({ className }: RailNavProps) {
   );
 }
 
-export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
+export function MobileBottomNav({ className }: RailNavProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const { pathname = "/" } = useLocation();
-  const { isConnected } = useMt5Connection();
 
   return (
     <NavigationMenu
@@ -126,9 +122,9 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
         "md:hidden w-full shrink-0 border-t border-border/60 bg-background pb-[env(safe-area-inset-bottom,0px)] select-none z-20",
         className,
       )}
-      barClassName="h-10 w-full justify-around gap-0.5 rounded-none bg-background px-1 py-0.5 shadow-none ring-0"
+      barClassName="h-10 w-full justify-between gap-0 rounded-none bg-background px-0.5 py-0.5 shadow-none ring-0"
     >
-      <NavigationMenu.List className="m-0 p-0 w-full justify-around gap-0.5">
+      <NavigationMenu.List className="m-0 p-0 flex-1 min-w-0 justify-around gap-0 overflow-visible">
         {SHELL_HUBS.map((hub) => {
           const Icon = hub.icon;
           const isActive =
@@ -137,16 +133,16 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
               : pathname.startsWith(hub.href);
 
           return (
-            <NavigationMenu.Item key={hub.key} className="flex-1 min-w-11">
+            <NavigationMenu.Item key={hub.key} className="flex-1 min-w-0">
               <NavigationMenu.Link
                 active={isActive}
                 render={<NavAnchor to={hub.href} />}
                 icon={<Icon className="size-4 relative z-10" aria-hidden="true" />}
                 className={cn(
-                  "flex-col w-full min-w-11 h-9 gap-0.5 rounded-sm px-1 text-muted-foreground touch-manipulation",
+                  "flex-col w-full min-w-0 h-9 gap-0.5 rounded-sm px-0.5 text-muted-foreground touch-manipulation",
                   "hover:text-foreground data-active:text-primary data-active:font-bold",
                   "data-active:after:top-0 data-active:after:bottom-auto data-active:after:h-0.5 data-active:after:w-6 data-active:after:rounded-none data-active:after:bg-primary",
-                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:max-w-full [&_[data-slot=navigation-menu-label]]:truncate",
+                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
                 )}
               >
                 {isVi ? hub.labelVi : hub.labelEn}
@@ -155,35 +151,6 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
           );
         })}
       </NavigationMenu.List>
-
-      {/* Settings Action Button */}
-      <NavigationMenu.Actions className="flex-1 min-w-11 justify-center">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onOpenSettings}
-          title={isVi ? "Cài đặt hệ thống" : "System Settings"}
-          aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
-          className="flex-col w-full min-w-11 h-9 gap-0.5 px-0 touch-manipulation text-muted-foreground hover:not-disabled:bg-transparent"
-        >
-          <div className="relative">
-            <Settings2Icon className="w-4 h-4" aria-hidden="true" />
-            <span
-              aria-hidden="true"
-              className={cn(
-                "absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full",
-                isConnected ? "bg-bull" : "bg-bear",
-              )}
-            />
-          </div>
-          <span
-            data-mobile-nav-label="true"
-            className="text-[10px] font-normal tracking-tight leading-none"
-          >
-            {isVi ? "Cài đặt" : "Settings"}
-          </span>
-        </Button>
-      </NavigationMenu.Actions>
     </NavigationMenu>
   );
 }

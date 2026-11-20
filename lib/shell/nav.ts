@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { BookOpenCheckIcon, BotIcon, CandlestickChartIcon, ClockIcon, WalletIcon } from "lucide-react";
 
-export type ShellHubKey = "terminal" | "macro" | "portfolio" | "model-lab" | "ai";
+export type ShellHubKey = "terminal" | "macro" | "portfolio" | "playbook" | "ai";
 export type ShellHubItem = {
   key: ShellHubKey;
   href: string;
@@ -35,8 +35,8 @@ export const SHELL_HUBS: ShellHubItem[] = [
     icon: WalletIcon,
   },
   {
-    key: "model-lab",
-    href: "/model-lab",
+    key: "playbook",
+    href: "/playbook",
     labelVi: "Playbook",
     labelEn: "Playbook",
     icon: BookOpenCheckIcon,
@@ -63,11 +63,11 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   "/": [
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
-  "/model-lab": [
-    { id: "funnel", href: "/model-lab", labelVi: "8 Bước Thực Chiến", labelEn: "8-Step PA Funnel", shortLabelVi: "8 Bước", shortLabelEn: "Funnel" },
-    { id: "scorecard", href: "/model-lab?tab=scorecard", labelVi: "Chấm Điểm A+ (9đ)", labelEn: "9-Point A+ Grader", shortLabelVi: "Chấm A+", shortLabelEn: "A+ Grade" },
-    { id: "sizing", href: "/model-lab?tab=sizing", labelVi: "Tính Lot & Bẫy DCA", labelEn: "Sizing & Anti-DCA", shortLabelVi: "Tính Lot", shortLabelEn: "Sizing" },
-    { id: "audit", href: "/model-lab?tab=audit", labelVi: "Kiểm Chứng 100 Lệnh", labelEn: "100-Trade Audit", shortLabelVi: "100 Lệnh", shortLabelEn: "Audit" },
+  "/playbook": [
+    { id: "funnel", href: "/playbook", labelVi: "8 Bước Thực Chiến", labelEn: "8-Step PA Funnel", shortLabelVi: "8 Bước", shortLabelEn: "Funnel" },
+    { id: "scorecard", href: "/playbook?tab=scorecard", labelVi: "Chấm Điểm A+ (9đ)", labelEn: "9-Point A+ Grader", shortLabelVi: "Chấm A+", shortLabelEn: "A+ Grade" },
+    { id: "sizing", href: "/playbook?tab=sizing", labelVi: "Tính Lot & Bẫy DCA", labelEn: "Sizing & Anti-DCA", shortLabelVi: "Tính Lot", shortLabelEn: "Sizing" },
+    { id: "audit", href: "/playbook?tab=audit", labelVi: "Kiểm Chứng 100 Lệnh", labelEn: "100-Trade Audit", shortLabelVi: "100 Lệnh", shortLabelEn: "Audit" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
@@ -103,7 +103,7 @@ export function isSubtabActive(
     }
     return currentTab === tabItem.id;
   }
-  if (pathname === "/model-lab") {
+  if (pathname === "/playbook") {
     if (tabItem.id === "funnel") return !currentTab || currentTab === "funnel";
     return currentTab === tabItem.id;
   }

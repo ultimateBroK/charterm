@@ -78,4 +78,18 @@ describe("ChartTemplateButton Component", () => {
     );
     expect(customHtml).toContain("Tùy biến");
   });
+
+  it("renders a click-only Popover trigger when openOnHover is false", () => {
+    const html = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.smc_pro}
+        onIndicatorsChange={() => {}}
+        openOnHover={false}
+      />
+    );
+
+    expect(html).toContain("SMC Pro");
+    expect(html).toContain("data-slot=\"popover-trigger\"");
+    expect(html).not.toContain("data-slot=\"hover-card-trigger\"");
+  });
 });

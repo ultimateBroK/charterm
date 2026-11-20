@@ -36,18 +36,18 @@ export function DeskCard({
       {(title || action) && (
         <header
           className={cn(
-            "flex flex-col gap-2 border-b border-border sm:flex-row sm:items-center sm:justify-between sm:gap-3",
+            "flex flex-row items-center justify-between gap-2 border-b border-border sm:gap-3",
             flush ? "px-3 py-2 sm:px-3.5" : "px-3 py-2.5 sm:px-4 sm:py-3",
           )}
         >
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             {title ? (
               <h3 className="text-[13px] font-semibold tracking-tight">
                 {title}
               </h3>
             ) : null}
             {description ? (
-              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground sm:truncate">
                 {description}
               </p>
             ) : null}
