@@ -1,15 +1,70 @@
-import { buildDeskCalendar, buildDeskSeries } from "@/lib/desk";
+import { buildDeskCalendar } from "@/lib/desk";
 import { parseDeskRequestOptions } from "@/lib/desk/route-helpers";
 import { apiError } from "@/lib/api/response";
 import { runPlaybookPipeline, type PlaybookTelemetryReport } from "@/lib/playbook";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { cacheGet, cacheSet } from "@/lib/forex/cache";
 import { queryHistoricalCandles } from "@/lib/forex/candle-storage";
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { NewsEventLite } from "@/lib/signals/news-window";
 import {
   listTrackedSignals,
   syncPlaybookSignalLifecycle,
 } from "@/lib/signals/signal-repository";
+
+const CALENDAR_FRESH_TTL_MS = 5 * 60 * 1000;
+const CALENDAR_STALE_TTL_MS = 30 * 60 * 1000;
+const CALENDAR_COLD_TIMEOUT_MS = 400;
+const PLAYBOOK_RESPONSE_TTL_MS = 10_000;
+
+let cachedCalendarEvents: NewsEventLite[] | null = null;
+let cachedCalendarAt = 0;
+let calendarRefreshPromise: Promise<NewsEventLite[]> | null = null;
+
+function refreshCalendarInBackground(): Promise<NewsEventLite[]> {
+  if (calendarRefreshPromise) return calendarRefreshPromise;
+  calendarRefreshPromise = buildDeskCalendar({
+    scope: "next_24h",
+    minImpact: "high",
+  })
+    .then((cal) => {
+      const mapped: NewsEventLite[] = (cal?.events ?? []).map((event) => ({
+        title: event.title,
+        currency: event.currency,
+        impact: event.impact,
+        at: event.at,
+      }));
+      cachedCalendarEvents = mapped;
+      cachedCalendarAt = Date.now();
+      return mapped;
+    })
+    .catch(() => cachedCalendarEvents ?? [])
+    .finally(() => {
+      calendarRefreshPromise = null;
+    });
+  return calendarRefreshPromise;
+}
+
+async function getPlaybookCalendarEvents(): Promise<NewsEventLite[]> {
+  const now = Date.now();
+  if (cachedCalendarEvents !== null) {
+    const age = now - cachedCalendarAt;
+    if (age < CALENDAR_FRESH_TTL_MS) {
+      return cachedCalendarEvents;
+    }
+    if (age < CALENDAR_STALE_TTL_MS) {
+      void refreshCalendarInBackground();
+      return cachedCalendarEvents;
+    }
+  }
+  // Cold or expired cache: race against a tight 400ms budget so slow external calendar APIs never stall Playbook.
+  const refresh = refreshCalendarInBackground();
+  const timeout = new Promise<NewsEventLite[]>((resolve) =>
+    setTimeout(() => resolve(cachedCalendarEvents ?? []), CALENDAR_COLD_TIMEOUT_MS),
+  );
+  return Promise.race([refresh, timeout]);
+}
 
 function mergeBarsChronological(historical: OhlcBar[], live: OhlcBar[], maxBars: number): OhlcBar[] {
   if (historical.length === 0) return live.slice(-maxBars);
@@ -22,17 +77,6 @@ function mergeBarsChronological(historical: OhlcBar[], live: OhlcBar[], maxBars:
     .slice(-maxBars);
 }
 
-function toBars(candles: Array<{ timestamp?: number; time?: number; open: number; high: number; low: number; close: number }> | undefined): OhlcBar[] {
-  if (!candles?.length) return [];
-  return candles.map((c) => ({
-    timestamp: c.timestamp ?? (c.time ? c.time * 1000 : Date.now()),
-    open: c.open,
-    high: c.high,
-    low: c.low,
-    close: c.close,
-  }));
-}
-
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
@@ -40,7 +84,7 @@ export async function GET(req: Request) {
       defaultSymbol: "XAUUSD",
       defaultTf: "m5",
     });
-    const htf = (url.searchParams.get("htf") || url.searchParams.get("htfTimeframe") || "h1").toLowerCase();
+    const htf = (url.searchParams.get("htf") || url.searchParams.get("htfTimeframe") || "h1").toLowerCase() as ForexTimeframe;
     const execRaw = url.searchParams.get("executionModel") || url.searchParams.get("model") || "limit_ce";
     const executionModel: ExecutionModel =
       execRaw === "confirmation" || execRaw === "retest" || execRaw === "limit_ce" ? execRaw : "limit_ce";
@@ -49,50 +93,42 @@ export async function GET(req: Request) {
     const accountBalance = Number.isFinite(balanceRaw) && balanceRaw > 0 ? balanceRaw : 10_000;
     const riskPercent = Number.isFinite(riskRaw) && riskRaw > 0 ? riskRaw : 0.5;
 
-    let ltfBars: OhlcBar[] = [];
-    let htfBars: OhlcBar[] | undefined;
-    let calendarEvents: NewsEventLite[] = [];
-
-    try {
-      const ltf = await buildDeskSeries({
-        symbol: opts.symbol,
-        timeframe: opts.timeframe,
-        source: opts.source,
-        bypassCache: opts.bypassCache,
-      });
-      ltfBars = toBars(ltf?.candle?.data).slice(-250);
-    } catch {
-      ltfBars = [];
+    const cacheKey = `playbook_v2:${opts.symbol}:${opts.timeframe}:${htf}:${executionModel}:${accountBalance}:${riskPercent}:${opts.source ?? "default"}`;
+    if (!opts.bypassCache) {
+      const cached = cacheGet<PlaybookTelemetryReport>(cacheKey);
+      if (cached) {
+        return Response.json({ success: true, data: cached });
+      }
     }
 
-    try {
-      const htfData = await buildDeskSeries({
+    // Fetch LTF, HTF, and Calendar concurrently — direct fetchForexSeries avoids
+    // buildDeskSeries's 5-timeframe + full indicator pack overhead.
+    const [ltfRes, htfRes, calendarEvents] = await Promise.all([
+      fetchForexSeries({
+        symbol: opts.symbol,
+        timeframe: opts.timeframe as ForexTimeframe,
+        lookbackDays: 7,
+        maxChartBars: 250,
+        source: opts.source,
+        bypassCache: opts.bypassCache,
+      }).catch(() => ({ error: "ltf fetch failed" })),
+      fetchForexSeries({
         symbol: opts.symbol,
         timeframe: htf,
+        lookbackDays: 14,
+        maxChartBars: 120,
         source: opts.source,
         bypassCache: opts.bypassCache,
-      });
-      const mapped = toBars(htfData?.candle?.data).slice(-120);
-      htfBars = mapped.length ? mapped : undefined;
-    } catch {
-      htfBars = undefined;
-    }
+      }).catch(() => ({ error: "htf fetch failed" })),
+      getPlaybookCalendarEvents(),
+    ]);
 
-    try {
-      const cal = await buildDeskCalendar({
-        scope: "next_24h",
-        minImpact: "high",
-        bypassCache: opts.bypassCache,
-      });
-      calendarEvents = (cal?.events ?? []).map((event) => ({
-        title: event.title,
-        currency: event.currency,
-        impact: event.impact,
-        at: event.at,
-      }));
-    } catch {
-      calendarEvents = [];
-    }
+    const ltfBars: OhlcBar[] =
+      "bars" in ltfRes && Array.isArray(ltfRes.bars) ? ltfRes.bars.slice(-250) : [];
+    const htfBars: OhlcBar[] | undefined =
+      "bars" in htfRes && Array.isArray(htfRes.bars) && htfRes.bars.length > 0
+        ? htfRes.bars.slice(-120)
+        : undefined;
 
     let backtestLtfBars: OhlcBar[] | undefined;
     let backtestHtfBars: OhlcBar[] | undefined;
@@ -148,12 +184,10 @@ export async function GET(req: Request) {
       data.trackedSignal = null;
     }
 
-    return Response.json(
-      { success: true, data },
-      { headers: opts.headers },
-    );
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Playbook pipeline failed";
-    return apiError(message, "UPSTREAM", 500);
+    cacheSet(cacheKey, data, PLAYBOOK_RESPONSE_TTL_MS);
+
+    return Response.json({ success: true, data });
+  } catch (error: unknown) {
+    return apiError(error instanceof Error ? error.message : "Playbook pipeline failed", "PLAYBOOK_ERROR", 500);
   }
 }

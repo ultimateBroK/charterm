@@ -34,6 +34,8 @@ export async function GET(req: Request) {
     const timeframe = url.searchParams.get("timeframe") || url.searchParams.get("tf") || "all";
     const setup = url.searchParams.get("setup") || "all";
     const executionModel = url.searchParams.get("executionModel") || url.searchParams.get("model") || "all";
+    const sourceRaw = url.searchParams.get("source");
+    const source = sourceRaw === "shadow" || sourceRaw === "all" ? sourceRaw : "live";
     const statusGroupRaw = url.searchParams.get("statusGroup") || "all";
     const statusGroup =
       statusGroupRaw === "open" || statusGroupRaw === "closed" || statusGroupRaw === "invalidated"
@@ -48,6 +50,7 @@ export async function GET(req: Request) {
       timeframe,
       setup,
       executionModel,
+      source,
       statusGroup,
       status: statusRaw as TrackedSignalStatus | "ALL",
       limit,
