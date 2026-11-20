@@ -9,7 +9,7 @@ import {
   buildPlaybookChartOverlays,
   buildTrackedSignalChartOverlays,
 } from "@/components/desk/playbook/playbook-chart-overlays";
-import { toPlaybookTradingCandles } from "@/components/desk/playbook/format";
+import { mergePlaybookLiveCandles, toPlaybookTradingCandles } from "@/components/desk/playbook/format";
 import { GET } from "@/app/api/desk/playbook/route";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { buildDcaHazardTable, runPlaybookPipeline, type PlaybookTelemetryReport } from "./index";
@@ -505,5 +505,97 @@ describe("Playbook page SSR", () => {
     expect(btOverlays.boxes).toHaveLength(1);
     expect(btOverlays.levels).toHaveLength(4);
     expect(btOverlays.markers).toHaveLength(2);
+  });
+
+  it("preserves intermediate streamed bars and flags gaps instead of gluing discontinuous candles", () => {
+    const stepMs = 5 * 60 * 1000;
+    const t0 = Date.UTC(2026, 10, 20, 14, 10, 0);
+    const base: OhlcBar[] = [
+      { timestamp: t0, open: 3570, high: 3580, low: 3568, close: 3579 },
+      { timestamp: t0 + stepMs, open: 3579, high: 3581, low: 3575, close: 3581 },
+    ];
+    const buffer = new Map<number, OhlcBar>();
+
+    // Bar +2 arrives while report.recentCandles is still at bar +1
+    const first = mergePlaybookLiveCandles({
+      baseCandles: base,
+      incoming: [
+        {
+          symbol: "XAUUSD",
+          timeframe: "m5",
+          source: "mt5",
+          time: (t0 + 2 * stepMs) / 1000,
+          timestamp: t0 + 2 * stepMs,
+          open: 3581,
+          high: 3581.5,
+          low: 3575,
+          close: 3576,
+          volume: 100,
+          isClosed: true,
+        },
+      ],
+      buffer,
+      symbol: "XAUUSD",
+      stepMs,
+    });
+    expect(first.hasGap).toBe(false);
+    expect(first.candles).toHaveLength(3);
+
+    // Bar +3 arrives before server reload finishes: bar +2 must remain intact
+    const second = mergePlaybookLiveCandles({
+      baseCandles: base,
+      incoming: [
+        {
+          symbol: "XAUUSD",
+          timeframe: "m5",
+          source: "mt5",
+          time: (t0 + 3 * stepMs) / 1000,
+          timestamp: t0 + 3 * stepMs,
+          open: 3576,
+          high: 3577,
+          low: 3568,
+          close: 3571,
+          volume: 50,
+          isClosed: false,
+        },
+      ],
+      buffer,
+      symbol: "XAUUSD",
+      stepMs,
+    });
+    expect(second.hasGap).toBe(false);
+    expect(second.candles).toHaveLength(4);
+    expect(second.candles.map((c) => c.timestamp)).toEqual([
+      t0,
+      t0 + stepMs,
+      t0 + 2 * stepMs,
+      t0 + 3 * stepMs,
+    ]);
+
+    // Missing intermediate bar (jump from +1 to +3 on fresh buffer) flags gap instead of gluing
+    const freshBuffer = new Map<number, OhlcBar>();
+    const gapped = mergePlaybookLiveCandles({
+      baseCandles: base,
+      incoming: [
+        {
+          symbol: "XAUUSD",
+          timeframe: "m5",
+          source: "mt5",
+          time: (t0 + 3 * stepMs) / 1000,
+          timestamp: t0 + 3 * stepMs,
+          open: 3576,
+          high: 3577,
+          low: 3568,
+          close: 3571,
+          volume: 50,
+          isClosed: false,
+        },
+      ],
+      buffer: freshBuffer,
+      symbol: "XAUUSD",
+      stepMs,
+    });
+    expect(gapped.hasGap).toBe(true);
+    expect(gapped.candles).toHaveLength(2);
   });
 });

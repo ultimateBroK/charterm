@@ -267,17 +267,17 @@ export function PlaybookScorecardView({
                 title={isVi ? "Mười luật treo cạnh màn hình" : "Ten rules beside the screen"}
                 description={isVi ? "Đọc nhanh trước khi vào lệnh." : "Quick discipline check before execution."}
               />
-              <Sheet.Body>
-                <Frame variant="plain">
-                  <Frame.Panel className="rounded-xl">
+              <Sheet.Body className="overflow-x-hidden">
+                <Frame variant="plain" className="min-w-0">
+                  <Frame.Panel className="rounded-xl min-w-0">
                     {report.stage6Scorecard.screenRules.map((rule) => (
-                      <Frame.Row key={rule.index} className="px-3 py-2.5">
-                        <span className="font-mono text-xs text-muted-foreground">{rule.index}.</span>
-                        <Frame.Content>
-                          <Frame.Title className="text-xs font-normal whitespace-normal">
-                            {isVi ? rule.ruleVi : rule.ruleEn}
-                          </Frame.Title>
-                        </Frame.Content>
+                      <Frame.Row key={rule.index} className="items-start gap-2.5 px-3 py-2.5 min-w-0">
+                        <span className="font-mono text-xs text-muted-foreground w-5 shrink-0 text-right tabular-nums pt-0.5">
+                          {rule.index}.
+                        </span>
+                        <p className="min-w-0 flex-1 text-xs leading-relaxed text-foreground whitespace-normal break-words">
+                          {isVi ? rule.ruleVi : rule.ruleEn}
+                        </p>
                       </Frame.Row>
                     ))}
                   </Frame.Panel>

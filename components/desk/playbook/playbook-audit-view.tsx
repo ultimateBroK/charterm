@@ -6,6 +6,7 @@ import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import type { BacktestTrade } from "@/lib/signals/price-action-backtester";
 import {
   computeFixedLotForBalance,
+  getAPlusRiskProfile,
   SETUP_METADATA,
   type ExecutionModel,
   type PriceActionSetupType,
@@ -75,6 +76,7 @@ export function PlaybookAuditView({
   const [setupFilter, setSetupFilter] = useState<"all" | Exclude<PriceActionSetupType, "none">>("all");
   const [modelFilter, setModelFilter] = useState<"all" | ExecutionModel>("all");
   const [statusGroup, setStatusGroup] = useState<StatusGroupFilter>("all");
+  const [sourceFilter, setSourceFilter] = useState<"live" | "shadow" | "all">("live");
   const [liveSignals, setLiveSignals] = useState<TrackedSignalView[]>([]);
   const [liveStats, setLiveStats] = useState<SignalStatsSummary | null>(report.liveStats ?? null);
   const [loadingLive, setLoadingLive] = useState(false);
@@ -94,6 +96,7 @@ export function PlaybookAuditView({
         setup: setupFilter,
         executionModel: modelFilter,
         statusGroup,
+        source: sourceFilter,
         limit: "100",
       });
       const res = await fetch(`/api/desk/playbook/signals?${params.toString()}`, {
@@ -109,7 +112,7 @@ export function PlaybookAuditView({
     } finally {
       setLoadingLive(false);
     }
-  }, [modelFilter, report.symbol, report.timeframe, scope, setupFilter, statusGroup]);
+  }, [modelFilter, report.symbol, report.timeframe, scope, setupFilter, sourceFilter, statusGroup]);
 
   useEffect(() => {
     if (sourceMode !== "live") return;
@@ -250,6 +253,17 @@ export function PlaybookAuditView({
                 </MiniPill>
                 <MiniPill active={scope === "all"} onClick={() => setScope("all")}>
                   {isVi ? "Tất cả 5 cặp" : "All 5 pairs"}
+                </MiniPill>
+              </div>
+              <div className="flex flex-wrap items-center gap-0.5 max-w-full rounded-lg border border-border/60 bg-muted/40 p-0.5">
+                <MiniPill active={sourceFilter === "live"} onClick={() => setSourceFilter("live")}>
+                  Live
+                </MiniPill>
+                <MiniPill active={sourceFilter === "shadow"} onClick={() => setSourceFilter("shadow")}>
+                  {isVi ? "Shadow (thua xếp hạng)" : "Shadow (lost ranking)"}
+                </MiniPill>
+                <MiniPill active={sourceFilter === "all"} onClick={() => setSourceFilter("all")}>
+                  {isVi ? "Gộp" : "Both"}
                 </MiniPill>
               </div>
               <div className="flex flex-wrap items-center gap-0.5 max-w-full rounded-lg border border-border/60 bg-muted/40 p-0.5">
@@ -565,31 +579,60 @@ function LiveTrackerSection({
         />
       </Kpi.Group>
 
-      {total > 0 ? (
-        <div className="shrink-0 min-w-0 rounded-xl border border-border bg-card px-3 py-2 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-            <span className="font-medium text-foreground">
-              {isVi ? "Phân bổ kết quả kèo thực tế" : "Live signal outcome distribution"}
-            </span>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs">
-              <span className="text-bull">TP2: {s?.tp2HitCount ?? 0}</span>
-              <span className="text-primary">TP1+BE: {s?.beHitCount ?? 0}</span>
-              <span className="text-warn">{isVi ? "Đang mở" : "Open"}: {s?.openCount ?? 0}</span>
-              <span className="text-bear">SL: {s?.slHitCount ?? 0}</span>
-              <span className="text-muted-foreground">
-                {isVi ? "Hủy/Đuổi/Hết hạn" : "Void/Chased/Exp"}: {voidTotal}
-              </span>
-            </div>
+      <div className="shrink-0 grid grid-cols-1 gap-2 min-w-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
+              {total > 0 ? (
+                <div className="shrink-0 min-w-0 rounded-xl border border-border bg-card px-3 py-2 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <span className="font-medium text-foreground">
+                      {isVi ? "Phân bổ kết quả kèo thực tế" : "Live signal outcome distribution"}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs">
+                      <span className="text-bull">TP2: {s?.tp2HitCount ?? 0}</span>
+                      <span className="text-primary">TP1+BE: {s?.beHitCount ?? 0}</span>
+                      <span className="text-warn">{isVi ? "Đang mở" : "Open"}: {s?.openCount ?? 0}</span>
+                      <span className="text-bear">SL: {s?.slHitCount ?? 0}</span>
+                      <span className="text-muted-foreground">
+                        {isVi ? "Hủy/Đuổi/Hết hạn" : "Void/Chased/Exp"}: {voidTotal}
+                      </span>
+                    </div>
+                  </div>
+                  <Progress
+                    value={total}
+                    maxValue={total}
+                    size="xs"
+                    segments={outcomeSegments}
+                    aria-label={isVi ? "Tỷ trọng TP2, TP1+BE, SL và hủy" : "Distribution of TP2, TP1+BE, SL, and void signals"}
+                  />
+                </div>
+              ) : null}
+        {s && s.symbolBreakdown.length > 0 ? (
+          <div className="grid grid-cols-2 gap-1.5 min-w-0 sm:grid-cols-3 xl:grid-cols-5">
+            {s.symbolBreakdown.map((sym) => (
+              <div
+                key={sym.symbol}
+                className="min-w-0 rounded-lg border border-border bg-card px-2.5 py-1.5 font-mono tabular-nums"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-foreground">{sym.symbol}</span>
+                  <span
+                    className={cn(
+                      "text-[13px] font-semibold",
+                      sym.totalPnlR > 0 ? "text-bull" : sym.totalPnlR < 0 ? "text-bear" : "text-muted-foreground",
+                    )}
+                  >
+                    {sym.closedCount === 0 ? "—" : formatSignedR(sym.totalPnlR)}
+                  </span>
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {sym.openCount} {isVi ? "mở" : "open"} · {sym.closedCount} {isVi ? "đóng" : "cls"} ·{" "}
+                  {sym.closedCount === 0 ? "—" : `${sym.winRatePct.toFixed(0)}% WR`}
+                </div>
+              </div>
+            ))}
           </div>
-          <Progress
-            value={total}
-            maxValue={total}
-            size="xs"
-            segments={outcomeSegments}
-            aria-label={isVi ? "Tỷ trọng TP2, TP1+BE, SL và hủy" : "Distribution of TP2, TP1+BE, SL, and void signals"}
-          />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
+
 
       <div className="grid grid-cols-1 gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
         <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:h-full lg:min-h-0 flex flex-col rounded-2xl shadow-none">
@@ -640,37 +683,6 @@ function LiveTrackerSection({
               </TableBody>
             </Table>
 
-            {s && s.symbolBreakdown.length > 0 ? (
-              <div className="space-y-1">
-                <div className="text-[13px] font-medium text-muted-foreground">
-                  {isVi ? "Theo cặp tiền" : "By symbol"}
-                </div>
-                <Table density="compact" striped className="min-w-[22rem] text-[13px]">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Cặp" : "Pair"}</TableHead>
-                      <TableHead align="end" className="h-6 py-1 pr-2 font-medium">{isVi ? "Mở" : "Open"}</TableHead>
-                      <TableHead align="end" className="h-6 py-1 pr-2 font-medium">{isVi ? "Đóng" : "Cls"}</TableHead>
-                      <TableHead align="end" className="h-6 py-1 pr-2 font-medium">WR</TableHead>
-                      <TableHead align="end" className="h-6 py-1 font-medium">Net R</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {s.symbolBreakdown.map((sym) => (
-                      <TableRow key={sym.symbol} className="font-mono">
-                        <TableCell className="py-1 pr-2 font-semibold">{sym.symbol}</TableCell>
-                        <TableCell align="end" className="py-1 pr-2">{sym.openCount}</TableCell>
-                        <TableCell align="end" className="py-1 pr-2">{sym.closedCount}</TableCell>
-                        <TableCell align="end" className="py-1 pr-2">{sym.winRatePct.toFixed(0)}%</TableCell>
-                        <TableCell align="end" className={cn("py-1", sym.totalPnlR > 0 ? "text-bull" : sym.totalPnlR < 0 ? "text-bear" : "text-foreground")}>
-                          {formatSignedR(sym.totalPnlR)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : null}
           </Card.Content>
         </Card>
 
@@ -799,15 +811,11 @@ function BacktestAuditSection({
   const [exitFilter, setExitFilter] = useState<BacktestExitFilter>("all");
   const [setupFilter, setSetupFilter] = useState<"all" | Exclude<PriceActionSetupType, "none">>("all");
 
-  const isXau = report.symbol.toUpperCase().includes("XAU");
+  const profile = getAPlusRiskProfile(report.symbol);
   const fixedLot = computeFixedLotForBalance(report.accountBalance);
-  const profileLabel = isXau
-    ? isVi
-      ? `SL 10 giá · TP1 20 giá (50% + BE) · TP2 30 giá · ${fixedLot} lot`
-      : `SL 10 pts · TP1 20 pts (50% + BE) · TP2 30 pts · ${fixedLot} lot`
-    : isVi
-      ? `SL 100 pip · TP1 200 pip (50% + BE) · TP2 300 pip · ${fixedLot} lot`
-      : `SL 100p · TP1 200p (50% + BE) · TP2 300p · ${fixedLot} lot`;
+  const unit = isVi ? profile.unitVi : profile.unitEn;
+  const sep = unit === "p" ? "" : " ";
+  const profileLabel = `SL ${profile.displaySl}${sep}${unit} · TP1 ${profile.displayTp1}${sep}${unit} (50% + BE) · TP2 ${profile.displayTp2}${sep}${unit} · ${fixedLot} lot`;
 
   const periodRange =
     audit.periodStartMs && audit.periodEndMs
