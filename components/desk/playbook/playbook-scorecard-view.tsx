@@ -21,9 +21,31 @@ const GRADE_COPY = {
   C: { vi: "Hạng C: đóng chart. Không nhìn lại trong phiên này.", en: "Grade C: close the chart. Do not revisit it this session." },
 } as const;
 
-function shortenAxisLabel(label: string): string {
+const RADAR_SHORT_LABELS: Record<string, string> = {
+  htf_structure: "HTF Bias",
+  zone_freshness: "Fresh POI",
+  signal_candle: "Candle",
+  liquidity_logic: "Liquidity",
+  killzone_session: "Killzone",
+  news_filter: "News",
+  risk_reward: "R:R ≥ 2:1",
+};
+
+const RADAR_SHORT_LABELS_VI: Record<string, string> = {
+  htf_structure: "Cấu trúc",
+  zone_freshness: "POI tươi",
+  signal_candle: "Nến tín",
+  liquidity_logic: "Thanh khoản",
+  killzone_session: "Killzone",
+  news_filter: "Tin đỏ",
+  risk_reward: "R:R ≥ 2:1",
+};
+
+function shortenAxisLabel(id: string, label: string, isVi: boolean): string {
+  const mapped = isVi ? RADAR_SHORT_LABELS_VI[id] : RADAR_SHORT_LABELS[id];
+  if (mapped) return mapped;
   const clean = label.replace(/^\d+\.\s*/, "");
-  return clean.length > 14 ? `${clean.slice(0, 13)}…` : clean;
+  return clean.length > 12 ? `${clean.slice(0, 11)}…` : clean;
 }
 
 export function PlaybookScorecardView({
@@ -54,7 +76,7 @@ export function PlaybookScorecardView({
         const manualVal = scores[item.id] ?? item.score;
         const manualPct = item.maxScore > 0 ? Math.round((manualVal / item.maxScore) * 100) : 0;
         return {
-          pillar: shortenAxisLabel(isVi ? item.nameVi : item.name),
+          pillar: shortenAxisLabel(item.id, isVi ? item.nameVi : item.name, isVi),
           engine: enginePct,
           ...(manual ? { manual: manualPct } : {}),
         };
@@ -186,12 +208,12 @@ export function PlaybookScorecardView({
             return (
               <Frame.Row key={item.id} className="flex-col items-stretch gap-1.5 px-3 py-2 sm:flex-row sm:items-center">
                 <Frame.Content>
-                  <Frame.Title className="text-xs whitespace-normal leading-tight">
+                  <p className="text-xs font-medium text-foreground whitespace-normal leading-tight">
                     {isVi ? item.nameVi : item.name}
-                  </Frame.Title>
-                  <Frame.Description className="text-[13px] whitespace-normal leading-snug">
+                  </p>
+                  <p className="text-[12.5px] text-muted-foreground whitespace-normal leading-snug">
                     {isVi ? item.reasonVi : item.reason}
-                  </Frame.Description>
+                  </p>
                 </Frame.Content>
                 <Frame.Actions className="justify-between sm:justify-end">
                   {manual ? (
@@ -233,16 +255,16 @@ export function PlaybookScorecardView({
         </Frame.Header>
         <Frame.Panel className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin rounded-t-xl">
           {report.stage6Scorecard.sopChecklist.map((question) => (
-            <Frame.Row key={question.index} className="px-3 py-1.5">
+            <Frame.Row key={question.index} className="px-3 py-1.5 items-start">
               <Frame.Content>
-                <Frame.Title className="text-[13px] font-normal whitespace-normal leading-snug">
+                <p className="text-[13px] font-normal text-foreground whitespace-normal leading-snug">
                   <span className="font-mono text-muted-foreground">{question.index}. </span>
                   {isVi ? question.questionVi : question.questionEn}
-                </Frame.Title>
+                </p>
                 {!question.passed ? (
-                  <Frame.Description className="text-xs whitespace-normal text-warn leading-snug">
+                  <p className="text-xs whitespace-normal text-warn leading-snug">
                     {isVi ? question.ifNoActionVi : question.ifNoActionEn}
-                  </Frame.Description>
+                  </p>
                 ) : null}
               </Frame.Content>
               <Frame.Actions>

@@ -1038,15 +1038,15 @@ function BacktestAuditSection({
               A: {audit.gradeDistribution.gradeA} · B/C: {audit.gradeDistribution.skippedTrades}
             </Card.Action>
           </Card.Header>
-          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="min-w-[22rem] text-[13px]">
+          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 overflow-auto scrollbar-thin px-3 pb-2">
+            <Table density="compact" striped className="w-full text-[12.5px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">{isVi ? "Lệnh" : "Tr"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">WR</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">E(R)</TableHead>
-                  <TableHead align="end" className="h-6 py-1 font-medium">PF</TableHead>
+                  <TableHead className="h-6 py-1 pr-1.5 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
+                  <TableHead align="end" className="h-6 py-1 px-1.5 font-medium">{isVi ? "Lệnh" : "Tr"}</TableHead>
+                  <TableHead align="end" className="h-6 py-1 px-1.5 font-medium">WR</TableHead>
+                  <TableHead align="end" className="h-6 py-1 px-1.5 font-medium">E(R)</TableHead>
+                  <TableHead align="end" className="h-6 py-1 pl-1.5 font-medium">PF</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1056,15 +1056,15 @@ function BacktestAuditSection({
                   const exp = stat?.expectancyR ?? 0;
                   return (
                     <TableRow key={setup}>
-                      <TableCell className="py-1 pr-2 truncate max-w-[11rem]" title={isVi ? meta.vi : meta.en}>
+                      <TableCell className="py-1 pr-1.5 truncate max-w-[8.5rem]" title={isVi ? meta.vi : meta.en}>
                         {isVi ? meta.vi : meta.en}
                       </TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono">{stat?.tradesCount ?? 0}</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono">{(stat?.winRate ?? 0).toFixed(1)}%</TableCell>
-                      <TableCell align="end" className={cn("py-1 pr-2 font-mono", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
+                      <TableCell align="end" className="py-1 px-1.5 font-mono tabular-nums">{stat?.tradesCount ?? 0}</TableCell>
+                      <TableCell align="end" className="py-1 px-1.5 font-mono tabular-nums">{(stat?.winRate ?? 0).toFixed(1)}%</TableCell>
+                      <TableCell align="end" className={cn("py-1 px-1.5 font-mono tabular-nums", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
                         {exp.toFixed(2)}
                       </TableCell>
-                      <TableCell align="end" className="py-1 font-mono">{(stat?.profitFactor ?? 0).toFixed(2)}</TableCell>
+                      <TableCell align="end" className="py-1 pl-1.5 font-mono tabular-nums">{(stat?.profitFactor ?? 0).toFixed(2)}</TableCell>
                     </TableRow>
                   );
                 })}

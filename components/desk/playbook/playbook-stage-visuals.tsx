@@ -232,7 +232,7 @@ function Stage1StructureVisual({ report, isVi }: { report: PlaybookTelemetryRepo
 
           {/* Equilibrium 50% line */}
           <line x1="20" y1="86" x2="144" y2="86" className="stroke-foreground/45" strokeWidth="1" strokeDasharray="3 2.5" />
-          <text x="148" y="89" className="fill-muted-foreground font-mono text-[9px]">
+          <text x="148" y="96" className="fill-muted-foreground font-mono text-[9px]">
             EQ {formatPlaybookPrice(s.equilibrium, dec)}
           </text>
 
@@ -245,7 +245,7 @@ function Stage1StructureVisual({ report, isVi }: { report: PlaybookTelemetryRepo
           </text>
 
           {/* HTF Direction Vector on right */}
-          <g transform="translate(194, 34)">
+          <g transform="translate(194, 22)">
             <rect x="-26" y="-10" width="52" height="44" rx="8" className="fill-muted/30 stroke-border/70" strokeWidth="1" />
             {s.htfBias === "bullish" ? (
               <path d="M-10 18 L0 2 L10 18 M0 2 L0 24" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={biasStroke} />
@@ -254,7 +254,7 @@ function Stage1StructureVisual({ report, isVi }: { report: PlaybookTelemetryRepo
             ) : (
               <path d="M-12 12 L12 12" fill="none" strokeWidth="2.2" strokeLinecap="round" className={biasStroke} />
             )}
-            <text x="0" y="47" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px] uppercase">
+            <text x="0" y="44" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px] uppercase">
               {s.htfTimeframe} · {s.lastBreakType}
             </text>
           </g>
