@@ -108,13 +108,24 @@ export function splitRollingPieces(
   return pieces;
 }
 
-function createDigitColumn(durationMs: number): {
+interface DigitColumn {
   root: HTMLSpanElement;
-  strip: HTMLSpanElement;
+  cells: HTMLSpanElement[];
   currentDigit: number;
-} {
+}
+
+function applyColumnDigit(col: DigitColumn, activeDigit: number): void {
+  col.currentDigit = activeDigit;
+  col.root.setAttribute("data-digit", String(activeDigit));
+  for (let i = 0; i < col.cells.length; i++) {
+    col.cells[i]!.style.transform = `translateY(${(i - activeDigit) * 100}%)`;
+  }
+}
+
+function createDigitColumn(durationMs: number, initialDigit = 0): DigitColumn {
   const column = document.createElement("span");
   column.setAttribute("aria-hidden", "true");
+  column.setAttribute("data-digit", String(initialDigit));
   column.className = "inline-grid h-[1lh] shrink-0 leading-none";
 
   const spacer = document.createElement("span");
@@ -122,35 +133,31 @@ function createDigitColumn(durationMs: number): {
   spacer.textContent = "0";
 
   const win = document.createElement("span");
-  win.className = "col-start-1 row-start-1 h-[1lh] overflow-clip leading-none";
+  win.className = "col-start-1 row-start-1 grid h-[1lh] overflow-clip leading-none";
 
-  const strip = document.createElement("span");
-  strip.className = "block leading-none transition-transform motion-reduce:transition-none";
-  strip.style.transitionTimingFunction = STRIP_EASING;
-  strip.style.transitionDuration = `${durationMs}ms`;
-  strip.style.transform = "translateY(calc(0 * 1lh))";
-
-  for (const d of DIGITS) {
+  const cells: HTMLSpanElement[] = [];
+  for (let i = 0; i < DIGITS.length; i++) {
     const cell = document.createElement("span");
-    cell.className = "block h-[1lh] w-full shrink-0 text-center leading-none";
-    cell.textContent = d;
-    strip.appendChild(cell);
+    cell.className =
+      "col-start-1 row-start-1 block h-[1lh] w-full text-center leading-none transition-transform motion-reduce:transition-none";
+    cell.style.transitionTimingFunction = STRIP_EASING;
+    cell.style.transitionDuration = `${durationMs}ms`;
+    cell.style.transform = `translateY(${(i - initialDigit) * 100}%)`;
+    cell.textContent = DIGITS[i]!;
+    win.appendChild(cell);
+    cells.push(cell);
   }
 
-  win.appendChild(strip);
   column.appendChild(spacer);
   column.appendChild(win);
 
-  return { root: column, strip, currentDigit: 0 };
+  return { root: column, cells, currentDigit: initialDigit };
 }
 
 export class RollingTextController {
   private root: HTMLElement;
   private durationMs: number;
-  private columns = new Map<
-    string,
-    { root: HTMLSpanElement; strip: HTMLSpanElement; currentDigit: number }
-  >();
+  private columns = new Map<string, DigitColumn>();
   private staticNodes = new Map<string, HTMLSpanElement>();
   private srNode: HTMLSpanElement | null = null;
   private lastKeys: string[] = [];
@@ -174,7 +181,9 @@ export class RollingTextController {
     this.durationMs = durationMs;
     const dur = `${durationMs}ms`;
     for (const col of this.columns.values()) {
-      col.strip.style.transitionDuration = dur;
+      for (const cell of col.cells) {
+        cell.style.transitionDuration = dur;
+      }
     }
   }
 
@@ -204,8 +213,7 @@ export class RollingTextController {
         if (piece.digit !== null) {
           const col = this.columns.get(piece.key);
           if (col && col.currentDigit !== piece.digit) {
-            col.currentDigit = piece.digit;
-            col.strip.style.transform = `translateY(calc(${-piece.digit} * 1lh))`;
+            applyColumnDigit(col, piece.digit);
           }
         } else {
           const st = this.staticNodes.get(piece.key);
@@ -229,13 +237,10 @@ export class RollingTextController {
         usedCols.add(piece.key);
         let col = this.columns.get(piece.key);
         if (!col) {
-          col = createDigitColumn(this.durationMs);
-          col.currentDigit = piece.digit;
-          col.strip.style.transform = `translateY(calc(${-piece.digit} * 1lh))`;
+          col = createDigitColumn(this.durationMs, piece.digit);
           this.columns.set(piece.key, col);
         } else if (col.currentDigit !== piece.digit) {
-          col.currentDigit = piece.digit;
-          col.strip.style.transform = `translateY(calc(${-piece.digit} * 1lh))`;
+          applyColumnDigit(col, piece.digit);
         }
         fragment.appendChild(col.root);
       } else {

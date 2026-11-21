@@ -23,7 +23,10 @@ describe("RollingNumber", () => {
     expect(html).not.toContain("will-change-transform");
     expect(html).toContain("transition-transform");
     expect(html).toContain("motion-reduce:transition-none");
-    expect(html).toContain("translateY(calc(-5 * 1lh))");
+    expect(html).toContain('data-digit="5"');
+    expect(html).toContain("transform:translateY(0%)");
+    expect(html).toContain("transform:translateY(-500%)");
+    expect(html).not.toContain("translateY(calc(");
     expect(html).toContain("transition-duration:600ms");
   });
 

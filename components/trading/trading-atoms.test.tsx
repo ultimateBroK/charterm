@@ -88,7 +88,8 @@ describe("Trading Atoms", () => {
       const html = renderToString(<PnlDisplay value={124.5} animated />);
       expect(html).toContain("+$124.50");
       expect(html).toContain("sr-only");
-      expect(html).toContain("translateY(calc(-2 * 1lh))");
+      expect(html).toContain('data-digit="2"');
+      expect(html).toContain("transform:translateY(0%)");
     });
   });
 

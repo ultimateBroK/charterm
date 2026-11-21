@@ -11,8 +11,10 @@ describe("TimeFlow & DurationFlow", () => {
     expect(html).toContain("items-center");
     expect(html).not.toContain("items-baseline");
     expect(html).toContain("leading-none");
-    expect(html).toContain("translateY(calc(-9 * 1lh))");
-    expect(html).toContain("translateY(calc(-4 * 1lh))");
+    expect(html).toContain('data-digit="9"');
+    expect(html).toContain('data-digit="4"');
+    expect(html).toContain("transform:translateY(0%)");
+    expect(html).not.toContain("translateY(calc(");
     expect(html).toContain("lining-nums");
     expect(html).not.toContain("py-px");
   });

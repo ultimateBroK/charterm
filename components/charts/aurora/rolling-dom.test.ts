@@ -66,8 +66,11 @@ function createMockNode(tagName: string): MockNode {
           const styleStr = Object.entries(c.style)
             .map(([k, v]) => `${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}:${v}`)
             .join(";");
+          const attrStr = Object.entries(c.attrs)
+            .map(([k, v]) => ` ${k}="${v}"`)
+            .join("");
           const inner = c.children.length > 0 ? c.innerHTML : (c.textContent ?? "");
-          return `<${c.tagName} class="${c.className}" style="${styleStr}">${inner}</${c.tagName}>`;
+          return `<${c.tagName} class="${c.className}"${attrStr} style="${styleStr}">${inner}</${c.tagName}>`;
         })
         .join("");
     },
@@ -139,7 +142,10 @@ describe("RollingTextController", () => {
     ctrl.setValue("2645.50", "number");
     expect(root.querySelector(".sr-only")?.textContent).toBe("2645.50");
     const firstHtml = root.innerHTML;
-    expect(firstHtml).toContain("translateY(calc(-6 * 1lh))");
+    expect(firstHtml).toContain('data-digit="6"');
+    expect(firstHtml).toContain("transform:translateY(0%)");
+    expect(firstHtml).toContain("transform:translateY(-600%)");
+    expect(firstHtml).not.toContain("translateY(calc(");
     expect(firstHtml).toContain("transition-duration:240ms");
 
     // Same digit count reuses column nodes without recreating DOM
@@ -148,8 +154,9 @@ describe("RollingTextController", () => {
     const colAfter = root.children[1];
     expect(colAfter).toBe(colBefore);
     expect(root.querySelector(".sr-only")?.textContent).toBe("2648.90");
-    expect(root.innerHTML).toContain("translateY(calc(-8 * 1lh))");
-    expect(root.innerHTML).toContain("translateY(calc(-9 * 1lh))");
+    expect(root.innerHTML).toContain('data-digit="8"');
+    expect(root.innerHTML).toContain('data-digit="9"');
+    expect(root.innerHTML).toContain("transform:translateY(-900%)");
 
     ctrl.clear();
     expect(root.children.length).toBe(0);
@@ -161,12 +168,12 @@ describe("RollingTextController", () => {
 
     ctrl.setValue("00:42", "time");
     expect(root.querySelector(".sr-only")?.textContent).toBe("00:42");
-    expect(root.innerHTML).toContain("translateY(calc(-4 * 1lh))");
-    expect(root.innerHTML).toContain("translateY(calc(-2 * 1lh))");
+    expect(root.innerHTML).toContain('data-digit="4"');
+    expect(root.innerHTML).toContain('data-digit="2"');
 
     ctrl.setValue("00:41", "time");
     expect(root.querySelector(".sr-only")?.textContent).toBe("00:41");
-    expect(root.innerHTML).toContain("translateY(calc(-1 * 1lh))");
+    expect(root.innerHTML).toContain('data-digit="1"');
   });
 
   it("enforces leading-none, font-mono, items-center, and tabular-nums without fractional line-height", () => {

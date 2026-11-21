@@ -8,12 +8,15 @@
  * <RollingNumber value={balance} format={{ style: 'currency', currency: 'USD' }} />
  * ```
  *
- * Every digit is a column of ten rows, each exactly one line (`1lh`) tall.
- * Nothing is measured: a hidden `0` in the same grid cell gives the column the
- * width of a tabular digit, the clip window is that same line, and
- * `translateY(calc(-3 * 1lh))` lands on the 3. Percentage heights are not used,
- * because a window a couple of pixels taller than one row lets the next digit
- * show underneath.
+ * Every digit sits in the same single-line (`1lh`) grid cell inside the clip
+ * window and moves only via `transform: translateY((index - active) * 100%)`.
+ * Because the active digit always rests at layout offset `0` with
+ * `translateY(0%)` — rather than stacking ten `1lh` blocks in normal flow and
+ * pulling them back with `translateY(calc(-digit * 1lh))` — Chromium/Blink
+ * cannot introduce ±1px subpixel drift between layout-snapped siblings and
+ * floating-point transforms at fractional DPR or browser zoom (e.g. 110%).
+ * A hidden `0` in the same grid cell gives the column the width of a tabular
+ * digit.
  *
  * The face is inherited. Forcing a monospace face makes `.` and `,` a full
  * digit wide, so a rolling number no longer lines up with the same digits
@@ -38,10 +41,9 @@ const rollingNumberVariants = tv({
     // The typeface is inherited so punctuation keeps the width it has beside this number.
     root: 'inline-flex items-center leading-none tabular-nums lining-nums',
     column: 'inline-grid h-[1lh] shrink-0 leading-none',
-    window: 'col-start-1 row-start-1 h-[1lh] overflow-clip leading-none',
-    strip:
-      'block leading-none transition-transform ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
-    digit: 'block h-[1lh] w-full shrink-0 text-center leading-none',
+    window: 'col-start-1 row-start-1 grid h-[1lh] overflow-clip leading-none',
+    digit:
+      'col-start-1 row-start-1 block h-[1lh] w-full text-center leading-none transition-transform ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
   },
 });
 
@@ -147,22 +149,26 @@ export function RollingNumber({
                   {piece.text}
                 </span>
               ) : (
-                <span key={piece.key} aria-hidden="true" className={slots.column()}>
+                <span
+                  key={piece.key}
+                  aria-hidden="true"
+                  data-digit={piece.digit}
+                  className={slots.column()}
+                >
                   <span className="invisible col-start-1 row-start-1 block leading-none">0</span>
                   <span className={slots.window()}>
-                    <span
-                      className={slots.strip()}
-                      style={{
-                        transform: `translateY(calc(${-piece.digit} * 1lh))`,
-                        transitionDuration: `${duration}ms`,
-                      }}
-                    >
-                      {DIGITS.map((digit) => (
-                        <span key={digit} className={slots.digit()}>
-                          {digit}
-                        </span>
-                      ))}
-                    </span>
+                    {DIGITS.map((digit, index) => (
+                      <span
+                        key={digit}
+                        className={slots.digit()}
+                        style={{
+                          transform: `translateY(${(index - piece.digit!) * 100}%)`,
+                          transitionDuration: `${duration}ms`,
+                        }}
+                      >
+                        {digit}
+                      </span>
+                    ))}
                   </span>
                 </span>
               )
