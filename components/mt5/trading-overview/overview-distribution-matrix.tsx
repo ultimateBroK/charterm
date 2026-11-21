@@ -87,7 +87,7 @@ export const OverviewDistributionMatrix: React.FC<
                 </div>
                 {sess.timeRangeUtc7 && (
                   <span className="text-[11px] text-bull font-mono font-bold shrink-0">
-                    {sess.timeRangeUtc7}
+                    {sess.timeRangeUtc7 === "Khác" && !isVi ? "Other" : sess.timeRangeUtc7}
                   </span>
                 )}
               </div>

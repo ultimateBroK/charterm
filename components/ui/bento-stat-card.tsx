@@ -129,7 +129,7 @@ export function BentoStatCard({
 
       {/* 4. Footer */}
       {footer && (
-        <div className={cn("mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
+        <div className={cn("mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs border-t border-border/25 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
           {footer}
         </div>
       )}

@@ -145,7 +145,7 @@ export function RollingNumber({
             <span className="sr-only">{label}</span>
             {pieces.map((piece) =>
               piece.digit === null ? (
-                <span key={piece.key} aria-hidden="true" className="inline-block h-[1lh] leading-none">
+                <span key={piece.key} aria-hidden="true" className="inline-block h-[1lh] leading-none select-none">
                   {piece.text}
                 </span>
               ) : (
@@ -153,7 +153,7 @@ export function RollingNumber({
                   key={piece.key}
                   aria-hidden="true"
                   data-digit={piece.digit}
-                  className={slots.column()}
+                  className={`${slots.column()} select-none`}
                 >
                   <span className="invisible col-start-1 row-start-1 block leading-none">0</span>
                   <span className={slots.window()}>

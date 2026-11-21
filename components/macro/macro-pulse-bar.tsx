@@ -195,7 +195,7 @@ export function MacroPulseBar({
             <span
               title={closedReason ?? undefined}
               className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 max-w-[140px] sm:max-w-[200px] truncate",
+                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 max-w-[210px] sm:max-w-[280px] truncate",
                 isClosed
                   ? "border-warn/40 bg-warn/10 text-warn"
                   : "border-primary/40 bg-primary/10 text-primary",
@@ -214,20 +214,22 @@ export function MacroPulseBar({
               </span>
             </span>
 
-            {/* Active Session & Killzone (single neutral chip) */}
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground truncate min-w-0">
-              <ClockIcon className="size-3 text-muted-foreground shrink-0 hidden sm:inline" />
-              <span className="truncate">
-                <span className="sm:hidden">{mobileSessionSummary}</span>
-                <span className="hidden sm:inline">{sessionSummary}</span>
-                {ictState.killzone ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {ictState.killzone}
-                  </span>
-                ) : null}
+            {/* Active Session & Killzone (omitted when market is closed so closed status isn't duplicated) */}
+            {(!isClosed || ictState.sessions.length > 0) && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground truncate min-w-0">
+                <ClockIcon className="size-3 text-muted-foreground shrink-0 hidden sm:inline" />
+                <span className="truncate">
+                  <span className="sm:hidden">{mobileSessionSummary}</span>
+                  <span className="hidden sm:inline">{sessionSummary}</span>
+                  {ictState.killzone ? (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {ictState.killzone}
+                    </span>
+                  ) : null}
+                </span>
               </span>
-            </span>
+            )}
           </div>
 
           {/* Mobile Row 1 Refresh button */}

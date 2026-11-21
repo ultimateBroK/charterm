@@ -353,9 +353,11 @@ export function Mt5Dashboard() {
 
       {activeTab === "overview" && (
         <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-          <div className="shrink-0">
-            <AccountSummaryCards account={account} history={history} positions={positions} compact />
-          </div>
+          {!shared && (
+            <div className="shrink-0">
+              <AccountSummaryCards account={account} history={history} positions={positions} compact />
+            </div>
+          )}
           <TradingOverviewCard
             account={account}
             positions={positions}

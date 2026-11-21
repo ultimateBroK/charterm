@@ -364,7 +364,7 @@ function Track({
                 : isActive
                   ? "border border-primary/70 bg-primary/20 text-primary font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
                   : "border border-border/60 bg-muted/30 text-muted-foreground",
-              isClosed && "opacity-35 grayscale",
+              isClosed && "opacity-65 grayscale",
             )}
             style={{
               left: `${seg.leftPct}%`,

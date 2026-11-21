@@ -711,7 +711,11 @@ function buildAgendaColumns(
       currH = 0;
     }
 
-    curr.push(item);
+    const placed =
+      curr.length === 0 && item.kind === "event" && !item.showTime
+        ? { ...item, showTime: true }
+        : item;
+    curr.push(placed);
     currH += item.height;
   }
   if (curr.length > 0) columns.push(curr);

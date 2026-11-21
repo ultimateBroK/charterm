@@ -1263,9 +1263,9 @@ export function TerminalCanvas({
 
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
-            {/* On-Chart Position HUD Overlay (Top-10 Left-3 để không đè lên OHLC legend tại Top-2) */}
+            {/* On-Chart Position HUD Overlay (bottom-left on mobile, below OHLC legend on sm+) */}
             {tradeOverlayConfig.showPositionHud && currentSymbolPositions.length > 0 && (
-              <div className="absolute top-10 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:top-10 sm:left-3 sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
+              <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-14 sm:left-3 sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];
                   const isBuy = pos.type === "BUY";
