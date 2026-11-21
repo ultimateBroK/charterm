@@ -108,6 +108,8 @@ export const Thread: FC<ThreadProps> = ({ components = EMPTY_COMPONENTS }) => {
 
 const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
 
   return (
     <ThreadPrimitive.Root
@@ -158,8 +160,10 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         <ThreadScrollToBottom />
         <ThreadFollowupSuggestions />
         <Composer />
-        <p className="text-muted-foreground select-none text-center text-[10px] leading-none pt-0.5">
-          AI Assistant can make mistakes. Verify important information.
+        <p className="text-muted-foreground select-none text-center text-[11px] leading-none pt-0.5">
+          {isVi
+            ? "Trợ lý AI có thể mắc lỗi. Hãy kiểm chứng thông tin quan trọng."
+            : "AI Assistant can make mistakes. Verify important information."}
         </p>
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Root>

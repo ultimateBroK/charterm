@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   createContext,
   useContext,
@@ -67,6 +68,8 @@ export function DeskProviders({
   }));
   const [activeSymbol, setActiveSymbol] = useState("XAUUSD");
   const [activeTimeframe, setActiveTimeframe] = useState("m15");
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   useEffect(() => {
     // Client-side hydration sync: load full client settings from localStorage/navigator
@@ -81,20 +84,28 @@ export function DeskProviders({
       ) {
         return prev;
       }
-      return { ...prev, ...local };
+      const merged = { ...prev, ...local };
+      settingsRef.current = merged;
+      return merged;
     });
     persistLocale(local.locale);
   }, []);
   useEffect(() => {
-    // Sync with server prefs for market data provider
+    // Sync with server prefs for market data provider outside React state updaters
+    // so saveLabSettings event dispatches never mutate sibling components mid-render.
+    let cancelled = false;
     void fetchServerDataSource().then((dataSource) => {
-      setSettings((prev) => {
-        if (prev.dataSource === dataSource) return prev;
-        const next = { ...prev, dataSource };
-        saveLabSettings(next);
-        return next;
-      });
+      if (cancelled) return;
+      const current = settingsRef.current;
+      if (current.dataSource === dataSource) return;
+      const next = { ...current, dataSource };
+      settingsRef.current = next;
+      setSettings(next);
+      saveLabSettings(next);
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
   useEffect(() => {
     if (typeof window === "undefined") return;

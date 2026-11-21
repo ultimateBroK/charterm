@@ -220,7 +220,7 @@ export function DeskShell({
   return (
     <div
       className={cn(
-        "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground select-none pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
+        "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
         className
       )}
     >

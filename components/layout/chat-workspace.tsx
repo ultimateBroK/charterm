@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FC } from "react";
+import { useEffect, useMemo, useRef, useState, type FC } from "react";
 import {
   AssistantRuntimeProvider,
   AuiProvider,
@@ -490,15 +490,17 @@ function ChatInner({
         <ThreadTitle />
       </div>
       <div className="flex items-center gap-1">
-        <TooltipIconButton
+        <ThreadListNew
           variant="ghost"
           size="icon-sm"
+          fullWidth={false}
+          aria-label={t.chat.newChat}
+          title={t.chat.newChat}
           className="size-7 rounded-md p-0 justify-center"
-          render={<ThreadListNew />}
         >
           <PlusIcon className="size-3.5 shrink-0 text-primary" />
           <span className="sr-only">{t.chat.newChat}</span>
-        </TooltipIconButton>
+        </ThreadListNew>
       </div>
     </div>
   ) : null;
@@ -560,15 +562,17 @@ function ChatInner({
             )}
           />
         </TooltipIconButton>
-        <TooltipIconButton
+        <ThreadListNew
           variant="ghost"
           size="icon-sm"
+          fullWidth={false}
+          aria-label={t.chat.newChat}
+          title={t.chat.newChat}
           className="hidden size-7 rounded-md md:flex p-0 justify-center"
-          render={<ThreadListNew />}
         >
           <PlusIcon className="size-3.5 shrink-0 text-primary" />
           <span className="sr-only">{t.chat.newChat}</span>
-        </TooltipIconButton>
+        </ThreadListNew>
         <ThreadTitle />
         <ButtonGroup
           aria-label={locale === "vi" ? "Chế độ AI Copilot" : "AI Copilot mode"}
@@ -665,6 +669,8 @@ export function ChatWorkspace({
         ? parentI18n.locale
         : DEFAULT_LAB_SETTINGS.locale,
   }));
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   useEffect(() => {
     try {
@@ -679,24 +685,31 @@ export function ChatWorkspace({
         ) {
           return prev;
         }
-        return { ...prev, ...local };
+        const merged = { ...prev, ...local };
+        settingsRef.current = merged;
+        return merged;
       });
     } catch {
       /* ignore */
     }
   }, []);
 
-  // fetchServerDataSource is async so we still need a useEffect for it,
-  // but it only triggers a re-render when dataSource actually differs.
+  // fetchServerDataSource is async; persist outside the state updater so event
+  // dispatches never trigger sibling setState calls during React's render phase.
   useEffect(() => {
+    let cancelled = false;
     void fetchServerDataSource().then((dataSource) => {
-      setSettings((prev) => {
-        if (prev.dataSource === dataSource) return prev;
-        const next = { ...prev, dataSource };
-        saveLabSettings(next);
-        return next;
-      });
+      if (cancelled) return;
+      const current = settingsRef.current;
+      if (current.dataSource === dataSource) return;
+      const next = { ...current, dataSource };
+      settingsRef.current = next;
+      setSettings(next);
+      saveLabSettings(next);
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
   useEffect(() => {
     if (parentI18n?.locale && parentI18n.locale !== settings.locale) {
