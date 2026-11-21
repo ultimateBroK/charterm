@@ -164,7 +164,10 @@ async function fetchChartBarsUncached(
   // 1. If MT5 Terminal is connected, fetch direct broker candles
   if (isMt5Connected()) {
     try {
-      const mtBars = await fetchMt5Klines(cleanSymbol, targetTf.toUpperCase(), 500);
+      let mtBars = await fetchMt5Klines(symbol, targetTf.toUpperCase(), 500).catch(() => null);
+      if (!mtBars || mtBars.length < minBarsThreshold) {
+        mtBars = await fetchMt5Klines(cleanSymbol, targetTf.toUpperCase(), 500).catch(() => null);
+      }
       if (mtBars && mtBars.length >= minBarsThreshold) {
         let matchingBars = mtBars;
         if (range) {

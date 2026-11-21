@@ -4,6 +4,7 @@ import {
   buildPositionChartSvg,
   computeChartRange,
   findEntryBarIndex,
+  parseMt5OpenTimeToUtcMs,
   inferPriceDigits,
   CHART_WIDTH,
   CHART_HEIGHT,
@@ -287,6 +288,46 @@ describe("findEntryBarIndex & parseMt5OpenTimeToUtcMs", () => {
       openTime: String(epochSec),
     });
     assert.equal(idx, 3);
+  });
+
+  it("handles Vietnam localized date format DD/MM/YYYY HH:mm:ss (UTC+7)", () => {
+    const targetIdx = 4;
+    const targetBarTs = bars[targetIdx].timestamp;
+    // Format timestamp in UTC+7 as DD/MM/YYYY HH:mm:ss (UTC+7)
+    const d = new Date(targetBarTs + 10 * 60 * 1000 + 7 * 3600 * 1000);
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    const mon = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const yr = d.getUTCFullYear();
+    const hh = String(d.getUTCHours()).padStart(2, "0");
+    const mm = String(d.getUTCMinutes()).padStart(2, "0");
+    const ss = String(d.getUTCSeconds()).padStart(2, "0");
+    const formatted = `${day}/${mon}/${yr} ${hh}:${mm}:${ss} (UTC+7)`;
+
+    const parsedUtc = parseMt5OpenTimeToUtcMs(formatted, bars, 1.3870);
+    assert.ok(parsedUtc !== null, "Should successfully parse DD/MM/YYYY HH:mm:ss (UTC+7)");
+
+    const idx = findEntryBarIndex(bars, {
+      type: "BUY",
+      openPrice: 1.3870,
+      openTime: formatted,
+    });
+    assert.equal(idx, targetIdx, "Should locate candle #4 accurately from localized time string");
+  });
+
+  it("renders connecting links when anti-collision offsets text labels from horizontal lines", () => {
+    const collidingSvg = buildPositionChartSvg({
+      bars,
+      symbol: "EURUSD",
+      position: {
+        type: "BUY",
+        openPrice: 1.3870,
+        currentPrice: 1.38702, // very close to openPrice, triggers label offset
+        sl: 1.3850,
+        tp: 1.3910,
+      },
+    });
+
+    assert.ok(collidingSvg.includes("stroke-dasharray=\"3 3\""), "Should render dashed connector link for offset labels");
   });
 });
 

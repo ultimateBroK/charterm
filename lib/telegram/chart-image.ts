@@ -108,6 +108,18 @@ export function parseMt5OpenTimeToUtcMs(
     if (!isNaN(ts)) return ts;
   }
 
+  // String format DD/MM/YYYY HH:mm:ss or DD-MM-YYYY HH:mm:ss (e.g. "20/11/2026 21:40:19 (UTC+7)" or "20/11/2026, 21:40:19")
+  const dmyMatch = trimmed.match(
+    /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})[\sT,]+(\d{1,2}):(\d{1,2}):(\d{1,2})/
+  );
+  if (dmyMatch) {
+    const [, d, m, y, hh, mm, ss] = dmyMatch.map((v) => parseInt(v, 10));
+    // Check if timezone is specified in string, e.g. (UTC+7) or +07:00
+    const tzMatch = trimmed.match(/UTC([+-]\d{1,2})(?::(\d{2}))?/i) || trimmed.match(/([+-]\d{2}):?(\d{2})/);
+    const offsetHours = tzMatch ? parseInt(tzMatch[1], 10) : 7; // Default to UTC+7 for Vietnam formatted time
+    return Date.UTC(y, m - 1, d, hh, mm, ss) - offsetHours * 3600 * 1000;
+  }
+
   // String format YYYY.MM.DD HH:mm:ss or YYYY-MM-DD HH:mm:ss without timezone
   const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
   if (match) {
@@ -117,6 +129,7 @@ export function parseMt5OpenTimeToUtcMs(
     if (bars && bars.length > 0) {
       const minBarTs = bars[0]!.timestamp;
       const maxBarTs = bars[bars.length - 1]!.timestamp + 60 * 60 * 1000;
+      const nowUtcMs = Date.now();
 
       // Candidate offsets in hours:
       // +3: MT5 EEST (Summer) / Broker Server Time (ICMarkets, Exness, RoboForex, XM)
@@ -126,27 +139,29 @@ export function parseMt5OpenTimeToUtcMs(
       // -5: EST (New York)
       const candidateOffsets = [3, 2, 0, 7, 1, -5];
 
-      // If openPrice is provided, look for the candidate offset whose candle covers openPrice
+      // If openPrice is provided, look for the candidate offset whose candle covers openPrice within tolerance
       if (openPrice !== undefined && openPrice > 0) {
+        const priceTolerance = Math.max(0.5, openPrice * 0.002);
         for (const offH of candidateOffsets) {
           const candUtc = naiveUtc - offH * 3600 * 1000;
+          if (candUtc > nowUtcMs + 60_000) continue; // Never select future timestamp
           if (candUtc >= minBarTs - 30 * 60 * 1000 && candUtc <= maxBarTs) {
             const bar = bars.find(
               (b, idx) =>
                 candUtc >= b.timestamp &&
                 (idx === bars.length - 1 || candUtc < bars[idx + 1]!.timestamp)
             );
-            if (bar && openPrice >= bar.low && openPrice <= bar.high) {
+            if (bar && openPrice >= bar.low - priceTolerance && openPrice <= bar.high + priceTolerance) {
               return candUtc;
             }
           }
         }
       }
 
-      // If no exact price match, pick the standard MT5 server offset (+3) if within bounds
-      for (const offH of candidateOffsets) {
+      // If no price match within tolerance, pick standard MT5 server offset (+3 or +2) that is valid and <= now
+      for (const offH of [3, 2, 0, 7]) {
         const candUtc = naiveUtc - offH * 3600 * 1000;
-        if (candUtc >= minBarTs && candUtc <= maxBarTs) {
+        if (candUtc <= nowUtcMs + 60_000 && candUtc >= minBarTs && candUtc <= maxBarTs) {
           return candUtc;
         }
       }
@@ -648,12 +663,19 @@ export function buildPositionChartSvg(
     const dashAttr = lvl.dash ? ` stroke-dasharray="${lvl.dash}"` : "";
     const startLineX = lvl.startX !== undefined ? lvl.startX : earliestEntryX;
 
-    // 1. Straight horizontal level line from startX to right lineEndX (always straight, NEVER diagonal)
+    // 1. Straight horizontal level line from startX to right lineEndX
     parts.push(
       `<line x1="${startLineX.toFixed(1)}" y1="${lvl.rawY.toFixed(1)}" x2="${lineEndX.toFixed(1)}" y2="${lvl.rawY.toFixed(1)}" stroke="${lvl.color}" stroke-width="2.5"${dashAttr} opacity="0.95"/>`
     );
 
-    // 2. Crisp, uncluttered text label on pure black background (NO diagonal connector line)
+    // If label text was shifted vertically by anti-collision, draw a connecting link from lineEndX to text label
+    if (Math.abs(lvl.rawY - lvl.labelY) >= 2) {
+      parts.push(
+        `<line x1="${lineEndX.toFixed(1)}" y1="${lvl.rawY.toFixed(1)}" x2="${(labelColX - 6).toFixed(1)}" y2="${(lvl.labelY + 2).toFixed(1)}" stroke="${lvl.color}" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.6"/>`
+      );
+    }
+
+    // 2. Crisp, uncluttered text label on pure black background
     parts.push(
       `<text x="${labelColX}" y="${(lvl.labelY + 7).toFixed(1)}" text-anchor="start" font-family="${CHART_FONT}" font-size="22" font-weight="bold" fill="${lvl.color}">${esc(lvl.labelStr)}</text>`
     );
