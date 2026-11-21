@@ -77,7 +77,7 @@ import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
 import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
-import { FOREX_PAIRS } from "@/lib/forex/instruments";
+import { FOREX_PAIRS, classifySymbol, type AssetClass } from "@/lib/forex/instruments";
 import {
   CandlestickChartIcon,
   CheckIcon,
@@ -146,26 +146,20 @@ const PANEL_IDS = ["chart", "bottom"];
 const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:${PANEL_IDS.join(":")}`;
 const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 68, bottom: 32 };
 
-const INSTRUMENT_CATEGORIES: Record<string, string> = {
-  XAUUSD: "Metals",
-  XAGUSD: "Metals",
-  BTCUSD: "Crypto",
-  ETHUSD: "Crypto",
-  NAS100: "Indices",
-  US30: "Indices",
-  US500: "Indices",
-  GER40: "Indices",
-  UK100: "Indices",
-  JPN225: "Indices",
-  USIDX: "Indices",
-  XTIUSD: "Commodities",
-  XBRUSD: "Commodities",
+const ASSET_CLASS_ORDER: AssetClass[] = ["metal", "forex", "index", "commodity", "crypto"];
+
+const ASSET_CLASS_LABELS: Record<AssetClass, { vi: string; en: string }> = {
+  metal: { vi: "Kim loại", en: "Metals" },
+  forex: { vi: "Forex", en: "Forex" },
+  index: { vi: "Chỉ số", en: "Indices" },
+  commodity: { vi: "Hàng hóa", en: "Commodities" },
+  crypto: { vi: "Crypto", en: "Crypto" },
 };
 
 const ALL_SYMBOLS = Object.values(FOREX_PAIRS).map((p) => ({
   symbol: p.symbol,
   name: p.label,
-  cat: INSTRUMENT_CATEGORIES[p.symbol] ?? "Forex",
+  assetClass: classifySymbol(p.symbol).assetClass,
 }));
 
 export function TerminalCanvas({
@@ -199,6 +193,7 @@ export function TerminalCanvas({
   const [symbolPopoverOpen, setSymbolPopoverOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [symbolSearch, setSymbolSearch] = useState("");
+  const [symbolAssetFilter, setSymbolAssetFilter] = useState<"all" | AssetClass>("all");
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
 
@@ -220,16 +215,26 @@ export function TerminalCanvas({
     saveTradeOverlayPrefs(nextConfig);
   }, []);
 
-  const filteredSymbols = useMemo(() => {
+  const groupedSymbols = useMemo(() => {
     const q = symbolSearch.trim().toLowerCase();
-    if (!q) return ALL_SYMBOLS;
-    return ALL_SYMBOLS.filter(
-      (s) =>
-        s.symbol.toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q) ||
-        s.cat.toLowerCase().includes(q)
-    );
-  }, [symbolSearch]);
+    const byClass = new Map<AssetClass, typeof ALL_SYMBOLS>();
+    for (const cat of ASSET_CLASS_ORDER) byClass.set(cat, []);
+
+    for (const item of ALL_SYMBOLS) {
+      if (symbolAssetFilter !== "all" && item.assetClass !== symbolAssetFilter) continue;
+      if (q) {
+        const meta = ASSET_CLASS_LABELS[item.assetClass];
+        const hay = `${item.symbol} ${item.name} ${meta.vi} ${meta.en}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      byClass.get(item.assetClass)?.push(item);
+    }
+
+    return ASSET_CLASS_ORDER.map((cat) => ({
+      assetClass: cat,
+      items: byClass.get(cat) ?? [],
+    })).filter((g) => g.items.length > 0);
+  }, [symbolAssetFilter, symbolSearch]);
 
   const handleSymbolChange = (newSymbol: string) => {
     navigate({
@@ -904,66 +909,118 @@ export function TerminalCanvas({
                   </PopoverTrigger>
                   <PopoverContent
                     align="start"
-                    className="w-64 sm:w-72 p-2 rounded-xl border border-border/60 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-50"
+                    className="w-[min(24.5rem,calc(100dvw-1rem))] p-0 overflow-hidden rounded-xl border border-border/80 bg-popover z-50"
                   >
                     {/* Search Input Bar */}
-                    <div className="relative flex items-center mb-2 px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/30 transition-all">
-                      <SearchIcon className="size-3.5 text-muted-foreground shrink-0 mr-1.5" />
+                    <div className="flex items-center gap-2 border-b border-border/55 px-3 py-2">
+                      <SearchIcon className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                       <input
                         type="text"
                         value={symbolSearch}
                         onChange={(e) => setSymbolSearch(e.target.value)}
-                        placeholder={isVi ? "Tìm cặp (XAU, EUR, BTC...)" : "Search pair (XAU, EUR, BTC...)"}
-                        className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                        placeholder={isVi ? "Tìm mã (XAUUSD, EURUSD, BTC...)" : "Search symbol (XAUUSD, EURUSD, BTC...)"}
+                        className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground/75 outline-none"
                         autoFocus
                       />
-                      {symbolSearch && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
+                      {symbolSearch ? (
+                        <button
+                          type="button"
                           onClick={() => setSymbolSearch("")}
-                          className="size-auto text-muted-foreground hover:not-disabled:text-foreground text-[10px] px-1 py-0.5 rounded"
+                          className="text-[10px] font-mono text-muted-foreground hover:text-foreground"
                           title={isVi ? "Xóa tìm kiếm" : "Clear search"}
                         >
-                          ✕
-                        </Button>
-                      )}
+                          ESC
+                        </button>
+                      ) : null}
                     </div>
 
-                    <div className="flex items-center justify-between pb-1 px-1 border-b border-border/50 mb-1 text-[11px] font-semibold text-muted-foreground">
-                      <span>{isVi ? `Danh sách cặp (${filteredSymbols.length})` : `Pairs (${filteredSymbols.length})`}</span>
-                      <span className="text-[10px] font-mono">{isVi ? "Cuộn để xem thêm" : "Scroll for more"}</span>
-                    </div>
-
-                    {/* Scrollable Symbol List */}
-                    <div className="flex flex-col gap-0.5 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
-                      {filteredSymbols.length > 0 ? (
-                        filteredSymbols.map((item) => (
-                          <Button
-                            key={item.symbol}
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleSymbolChange(item.symbol)}
+                    {/* Asset Class Filter Tabs */}
+                    <div
+                      role="tablist"
+                      aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
+                      className="flex items-center gap-1 overflow-x-auto border-b border-border/55 bg-background/40 px-2.5 py-1.5"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={symbolAssetFilter === "all"}
+                        onClick={() => setSymbolAssetFilter("all")}
+                        className={cn(
+                          "shrink-0 rounded-md px-2 py-1 font-mono text-[10px] transition-colors",
+                          symbolAssetFilter === "all"
+                            ? "bg-primary/18 text-primary font-semibold border border-primary/40"
+                            : "text-muted-foreground hover:text-foreground border border-transparent",
+                        )}
+                      >
+                        {isVi ? "Tất cả" : "All"}
+                      </button>
+                      {ASSET_CLASS_ORDER.map((cat) => {
+                        const active = symbolAssetFilter === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setSymbolAssetFilter(cat)}
                             className={cn(
-                              "w-full h-auto justify-between px-2.5 py-1.5 rounded-lg text-xs text-left font-normal",
-                              item.symbol === symbol
-                                ? "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                                : "text-foreground hover:not-disabled:bg-muted/60"
+                              "shrink-0 rounded-md px-2 py-1 font-mono text-[10px] transition-colors",
+                              active
+                                ? "bg-primary/18 text-primary font-semibold border border-primary/40"
+                                : "text-muted-foreground hover:text-foreground border border-transparent",
                             )}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-mono font-semibold">{item.symbol}</span>
-                              <span className="text-[10px] text-muted-foreground truncate">{item.name}</span>
-                            </div>
-                            <span className="text-[10px] font-mono text-muted-foreground/80 shrink-0 bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
-                              {item.cat}
-                            </span>
-                          </Button>
-                        ))
-                      ) : (
+                            {isVi ? ASSET_CLASS_LABELS[cat].vi : ASSET_CLASS_LABELS[cat].en}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Scrollable Grouped Symbol List */}
+                    <div className="max-h-[320px] overflow-y-auto p-2 space-y-2.5 scrollbar-thin">
+                      {groupedSymbols.length === 0 ? (
                         <div className="py-6 text-center text-xs text-muted-foreground">
-                          {isVi ? `Không tìm thấy cặp "${symbolSearch}"` : `No pairs found for "${symbolSearch}"`}
+                          {isVi ? `Không tìm thấy mã "${symbolSearch}"` : `No symbols found for "${symbolSearch}"`}
                         </div>
+                      ) : (
+                        groupedSymbols.map((group) => (
+                          <div key={group.assetClass} className="space-y-1">
+                            <div className="flex items-center justify-between px-1.5 text-[9.5px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+                              <span>{isVi ? ASSET_CLASS_LABELS[group.assetClass].vi : ASSET_CLASS_LABELS[group.assetClass].en}</span>
+                              <span className="tabular-nums opacity-70">{group.items.length}</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1">
+                              {group.items.map((item) => {
+                                const isSelected = item.symbol === symbol;
+                                return (
+                                  <button
+                                    key={item.symbol}
+                                    type="button"
+                                    onClick={() => handleSymbolChange(item.symbol)}
+                                    className={cn(
+                                      "flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-colors min-w-0",
+                                      isSelected
+                                        ? "border-primary/50 bg-primary/12 text-primary"
+                                        : "border-border/45 bg-background/45 text-foreground hover:border-border hover:bg-muted/35",
+                                    )}
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <div className="font-mono text-[11px] font-semibold leading-tight truncate">
+                                        {item.symbol}
+                                      </div>
+                                      <div className="text-[9.5px] text-muted-foreground truncate">
+                                        {item.name}
+                                      </div>
+                                    </div>
+                                    {isSelected ? (
+                                      <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                                    ) : null}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))
                       )}
                     </div>
 
@@ -978,7 +1035,7 @@ export function TerminalCanvas({
                           new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
                         );
                       }}
-                      className="w-full h-auto mt-2 pt-1.5 border-t border-border/60 rounded-none gap-1.5 text-[11px] text-primary"
+                      className="w-full h-auto py-2 border-t border-border/55 bg-background/40 rounded-none gap-1.5 text-[11px] text-primary"
                     >
                       <SearchIcon className="size-3" />
                       <span>{isVi ? "Mở Command Palette (⌘K)" : "Open Command Palette (⌘K)"}</span>
