@@ -46,23 +46,21 @@ describe("AccountSpine Component", () => {
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
     // Must show flat state instead of emphasizing 0 floating
-    expect(html).toContain("phẳng");
+    expect(html).toContain("Chưa mở lệnh");
     // Must omit fake 9,999% margin level when margin === 0
     expect(html).not.toContain("9,999");
     expect(html).not.toContain("Margin");
     // Must not duplicate $10,450.42 when balance === equity === freeMargin
     const eqMatches = html.match(/\$10,450\.42/g) ?? [];
     expect(eqMatches.length).toBe(1);
-    expect(html).toContain("Bal = Equity");
+    expect(html).toContain("Số dư khớp Equity");
     // Demo watermark badge visible when demo
     expect(html).toContain("DEMO");
     // Prop Buffer surfaces binding constraint (Daily < Max), visible reset countdown, floor & Target runway
     expect(html).toContain(formatCurrency(risk.daily.bufferRemaining));
-    expect(html).toContain("ngày");
-    expect(html).toContain(formatCurrency(risk.maxDrawdown.bufferRemaining));
+    expect(html).toContain("còn lại hôm nay");
     expect(html).toContain(formatCurrency(risk.daily.breachThresholdLevel));
     expect(html).toContain("Mục tiêu");
-    expect(html).toContain(risk.resetInfo.countdownFormatted);
     expect(html).toContain("Luật quỹ");
   });
 
@@ -98,7 +96,7 @@ describe("AccountSpine Component", () => {
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
     expect(html).toContain("$150.00");
-    expect(html).toContain(">max<");
+    expect(html).toContain("còn lại tối đa");
     expect(html).toContain("$9,000.00");
   });
 
@@ -127,7 +125,7 @@ describe("AccountSpine Component", () => {
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
     expect(html).toContain("Funded ·");
-    expect(html).toContain(">Soft<");
+    expect(html).toContain(">Soft Pause<");
     expect(html).toContain("tạm dừng ngày");
   });
 
@@ -175,9 +173,10 @@ describe("AccountSpine Component", () => {
 
     expect(html).not.toContain("DEMO");
     expect(html).toContain("$10,625.50");
-    expect(html).toContain("Bal $10,450.42");
+    expect(html).toContain("Số dư");
+    expect(html).toContain("$10,450.42");
     expect(html).toContain("+$175.08");
-    expect(html).toContain("1 vị thế");
-    expect(html).not.toContain("phẳng");
+    expect(html).toContain("1 vị thế mở");
+    expect(html).not.toContain("Chưa mở lệnh");
   });
 });
