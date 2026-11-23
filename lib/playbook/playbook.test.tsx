@@ -836,4 +836,39 @@ describe("Playbook page SSR", () => {
     expect(stage7Html).toContain("3579.18");
     expect(stage7Html).toContain("0.05 lot");
   });
+
+  it("formats live-tick vs bar-replay timestamps, durations, and scorecard summaries for the Signal Ledger", async () => {
+    const {
+      formatSignalDuration,
+      formatSignalTimestampDetailed,
+      parseScorecardSummary,
+    } = await import("@/components/desk/playbook/signal-status");
+
+    const barOpenMs = Date.UTC(2026, 10, 23, 14, 55, 0);
+    const liveTickMs = Date.UTC(2026, 10, 23, 14, 57, 14);
+
+    const barFmt = formatSignalTimestampDetailed(barOpenMs, { timeframe: "m5" });
+    expect(barFmt.isLiveTick).toBe(false);
+    expect(barFmt.text.startsWith("~")).toBe(true);
+
+    const liveFmt = formatSignalTimestampDetailed(liveTickMs, { timeframe: "m5" });
+    expect(liveFmt.isLiveTick).toBe(true);
+    expect(liveFmt.text).toContain(":14");
+    expect(liveFmt.text.startsWith("~")).toBe(false);
+
+    expect(formatSignalDuration(barOpenMs, barOpenMs + 45 * 60_000)).toBe("45m");
+    expect(formatSignalDuration(barOpenMs, barOpenMs + 100 * 60_000)).toBe("1h40m");
+
+    const parsed = parseScorecardSummary(
+      JSON.stringify({
+        htfBias: "bearish",
+        items: [
+          { id: "htf_structure", name: "HTF", nameVi: "HTF", maxScore: 2, score: 0, reason: "Counter", reasonVi: "Ngược" },
+        ],
+      }),
+    );
+    expect(parsed.htfBias).toBe("bearish");
+    expect(parsed.htfScore).toBe(0);
+    expect(parsed.items).toHaveLength(1);
+  });
 });

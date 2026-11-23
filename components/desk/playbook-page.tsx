@@ -334,13 +334,18 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
       nextTracked.symbol.toUpperCase() === symbol.toUpperCase() &&
       nextTracked.timeframe.toLowerCase() === timeframe.toLowerCase()
     ) {
-      const advanced = advanceSignalLifecycle(nextTracked, [], {
-        timestamp: liveTsMs,
-        open: liveCandle.open,
-        high: liveCandle.high,
-        low: liveCandle.low,
-        close: liveCandle.close,
-      });
+      const advanced = advanceSignalLifecycle(
+        nextTracked,
+        [],
+        {
+          timestamp: liveTsMs,
+          open: liveCandle.open,
+          high: liveCandle.high,
+          low: liveCandle.low,
+          close: liveCandle.close,
+        },
+        liveClockMs ?? Date.now(),
+      );
       nextTracked = decorateTrackedSignal(advanced, {
         awaitingNewSetup: isTerminalSignalStatus(advanced.status),
       });
@@ -400,6 +405,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         id: baseTracked.id,
         symbol,
         timeframe,
+        eventTimeMs: Date.now(),
         liveBar: {
           timestamp: normalizeTimestampMs(liveCandle.time),
           open: liveCandle.open,

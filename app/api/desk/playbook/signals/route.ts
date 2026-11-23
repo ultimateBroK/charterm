@@ -1,15 +1,45 @@
 import { buildDeskCalendar, buildDeskSeries } from "@/lib/desk";
 import { apiError } from "@/lib/api/response";
+import type { TradingCandle } from "@/lib/charts/types";
 import { runPlaybookPipeline } from "@/lib/playbook";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { NewsEventLite } from "@/lib/signals/news-window";
-import type { LiveBarLike, TrackedSignalStatus } from "@/lib/signals/signal-lifecycle";
+import {
+  computeSignalRMultiples,
+  isTerminalSignalStatus,
+  type LiveBarLike,
+  type TrackedSignalRecord,
+  type TrackedSignalStatus,
+} from "@/lib/signals/signal-lifecycle";
+import {
+  buildMilestoneSnapshot,
+  fromCompactCandleTuples,
+  getTimeframeMs,
+  mergeSnapshotIntoBundle,
+  ohlcBarsToTradingCandles,
+  parseSnapshotBundle,
+  resampleOhlcBars,
+  selectPanoramicTimeframe,
+  slicePanoramicWindow,
+  SNAPSHOT_MAX_AUTO_BARS,
+  SNAPSHOT_MAX_MANUAL_BARS,
+  SNAPSHOT_MILESTONE_ORDER,
+  SNAPSHOT_POST_BARS,
+  SNAPSHOT_PRE_BARS,
+  type SignalSnapshotBundle,
+  type SnapshotMilestone,
+} from "@/lib/signals/signal-snapshot";
 import {
   cancelPendingSignalInDb,
   evaluateLiveSignalInDb,
+  getTrackedSignalById,
   listTrackedSignals,
+  resolveCandlesForSignalSnapshot,
   syncPlaybookSignalLifecycle,
+  updateSignalSnapshotInDb,
 } from "@/lib/signals/signal-repository";
 
 const PLAYBOOK_SYMBOLS = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"] as const;
@@ -27,9 +57,279 @@ function toBars(
   }));
 }
 
+async function resolveSnapshotCandlesWithFallback(params: {
+  signal: TrackedSignalRecord;
+  targetTimeframe: string;
+  anchorStartMs: number;
+  anchorEndMs: number;
+}): Promise<TradingCandle[]> {
+  const { signal, targetTimeframe, anchorStartMs, anchorEndMs } = params;
+  const refEntry = signal.entryFilledPrice ?? signal.entryPrice;
+  const localCandles = resolveCandlesForSignalSnapshot({
+    symbol: signal.symbol,
+    baseTimeframe: signal.timeframe,
+    targetTimeframe,
+    anchorStartMs,
+    anchorEndMs,
+    referenceEntryPrice: refEntry,
+  });
+
+  const tfMs = getTimeframeMs(targetTimeframe);
+  const hasStartCoverage =
+    localCandles.length > 0 && localCandles[0]!.time * 1000 <= anchorStartMs + tfMs;
+  const hasEndCoverage =
+    localCandles.length > 0 &&
+    localCandles[localCandles.length - 1]!.time * 1000 >= anchorEndMs - tfMs * 2;
+
+  if (localCandles.length >= 16 && hasStartCoverage && hasEndCoverage) {
+    return localCandles;
+  }
+
+  // Fallback to upstream series fetcher when local SQLite lacks history for older trades or higher TFs
+  const beforeTs =
+    Date.now() - anchorEndMs > 12 * tfMs
+      ? anchorEndMs + (SNAPSHOT_POST_BARS + 6) * tfMs
+      : undefined;
+  const spanDays = Math.max(
+    4,
+    Math.min(60, Math.ceil((Date.now() - anchorStartMs) / 86_400_000) + 3),
+  );
+
+  try {
+    const fetched = await fetchForexSeries({
+      symbol: signal.symbol,
+      timeframe: targetTimeframe as ForexTimeframe,
+      lookbackDays: spanDays,
+      maxChartBars: 180,
+      beforeTs,
+    });
+    if ("bars" in fetched && Array.isArray(fetched.bars) && fetched.bars.length > 0) {
+      const mergedMap = new Map<number, TradingCandle>();
+      for (const c of localCandles) mergedMap.set(c.time, c);
+      for (const c of ohlcBarsToTradingCandles(fetched.bars, refEntry)) {
+        mergedMap.set(c.time, c);
+      }
+      return Array.from(mergedMap.values()).sort((a, b) => a.time - b.time);
+    }
+  } catch {
+    /* try resampling from base timeframe if target TF fetch failed */
+  }
+
+  if (normalizeTimeframe(targetTimeframe) !== normalizeTimeframe(signal.timeframe)) {
+    try {
+      const fetchedBase = await fetchForexSeries({
+        symbol: signal.symbol,
+        timeframe: signal.timeframe as ForexTimeframe,
+        lookbackDays: spanDays,
+        maxChartBars: 250,
+        beforeTs,
+      });
+      if ("bars" in fetchedBase && Array.isArray(fetchedBase.bars) && fetchedBase.bars.length > 0) {
+        const resampled = resampleOhlcBars(fetchedBase.bars, targetTimeframe, signal.symbol);
+        return ohlcBarsToTradingCandles(resampled, refEntry);
+      }
+    } catch {
+      /* keep localCandles */
+    }
+  }
+
+  return localCandles;
+}
+
+async function handleSnapshotGet(url: URL): Promise<Response> {
+  const id = (url.searchParams.get("id") || "").trim();
+  if (!id) {
+    return apiError("Missing signal id", "VALIDATION", 400);
+  }
+  const signal = getTrackedSignalById(id);
+  if (!signal) {
+    return apiError("Signal not found", "NOT_FOUND", 404);
+  }
+
+  const requestedTfRaw = (url.searchParams.get("timeframe") || "auto").trim().toLowerCase();
+  const requestedMilestoneRaw = (url.searchParams.get("milestone") || "auto").trim();
+  const nowMs = Date.now();
+  const refEntry = signal.entryFilledPrice ?? signal.entryPrice;
+  const holdStartMs = signal.entryFilledAt ?? signal.confirmedBarTime;
+  const { rrTp1 } = computeSignalRMultiples(signal);
+
+  let bundle: SignalSnapshotBundle | null = parseSnapshotBundle(signal.snapshotJson);
+  let didBackfill = false;
+
+  // Lazy backfill milestone captures for signals created before snapshot persistence existed
+  const missingMilestones: Array<{
+    milestone: SnapshotMilestone;
+    capturedAt: number;
+    milestonePrice: number;
+    realizedRr: number;
+    postBars: number;
+  }> = [];
+
+  if (signal.tp1HitAt != null && !bundle?.captures.TP1_HIT) {
+    missingMilestones.push({
+      milestone: "TP1_HIT",
+      capturedAt: signal.tp1HitAt,
+      milestonePrice: signal.takeProfit1,
+      realizedRr: rrTp1,
+      postBars: signal.status === "TP1_HIT" ? 0 : 2,
+    });
+  }
+  if (
+    (signal.status === "TP2_HIT" || signal.status === "BE_HIT" || signal.status === "SL_HIT") &&
+    !bundle?.captures[signal.status]
+  ) {
+    const parsedHit = signal.hitTime ? Date.parse(signal.hitTime) : NaN;
+    const hitMs = Number.isFinite(parsedHit) && parsedHit > 0 ? parsedHit : nowMs;
+    const fallbackPrice =
+      signal.status === "TP2_HIT"
+        ? signal.takeProfit2
+        : signal.status === "BE_HIT"
+          ? refEntry
+          : signal.stopLoss;
+    missingMilestones.push({
+      milestone: signal.status,
+      capturedAt: hitMs,
+      milestonePrice: signal.hitPrice ?? fallbackPrice,
+      realizedRr: signal.realizedRr ?? (signal.status === "SL_HIT" ? -1 : 0),
+      postBars: SNAPSHOT_POST_BARS,
+    });
+  }
+
+  for (const target of missingMilestones) {
+    const panoramic = selectPanoramicTimeframe(
+      signal.timeframe,
+      signal.confirmedBarTime,
+      target.capturedAt,
+    );
+    const candles = await resolveSnapshotCandlesWithFallback({
+      signal,
+      targetTimeframe: panoramic.timeframe,
+      anchorStartMs: signal.confirmedBarTime,
+      anchorEndMs: target.capturedAt,
+    });
+    if (candles.length === 0) continue;
+    const capture = buildMilestoneSnapshot({
+      milestone: target.milestone,
+      capturedAt: target.capturedAt,
+      baseTimeframe: signal.timeframe,
+      timeframe: panoramic.timeframe,
+      autoUpgraded: panoramic.autoUpgraded,
+      anchorStartMs: signal.confirmedBarTime,
+      holdStartMs,
+      milestonePrice: target.milestonePrice,
+      realizedRr: target.realizedRr,
+      candles,
+      postBars: target.postBars,
+    });
+    if (capture) {
+      bundle = mergeSnapshotIntoBundle(bundle, capture);
+      didBackfill = true;
+    }
+  }
+
+  if (didBackfill && bundle) {
+    try {
+      updateSignalSnapshotInDb(signal.id, JSON.stringify(bundle));
+    } catch {
+      /* non-fatal backfill persistence error */
+    }
+  }
+
+  const isExplicitLive = requestedMilestoneRaw.toLowerCase() === "live";
+  const requestedMilestone = SNAPSHOT_MILESTONE_ORDER.includes(
+    requestedMilestoneRaw as SnapshotMilestone,
+  )
+    ? (requestedMilestoneRaw as SnapshotMilestone)
+    : null;
+
+  const activeMilestone: SnapshotMilestone | null = isExplicitLive
+    ? null
+    : requestedMilestone && bundle?.captures[requestedMilestone]
+      ? requestedMilestone
+      : (bundle?.latestMilestone ?? null);
+
+  const activeCapture = activeMilestone ? (bundle?.captures[activeMilestone] ?? null) : null;
+  const hitMs = signal.hitTime ? Date.parse(signal.hitTime) : NaN;
+  const anchorEndMs = activeCapture
+    ? activeCapture.capturedAt
+    : isTerminalSignalStatus(signal.status) && Number.isFinite(hitMs) && hitMs > 0
+      ? hitMs
+      : nowMs;
+
+  const panoramic = selectPanoramicTimeframe(
+    signal.timeframe,
+    signal.confirmedBarTime,
+    anchorEndMs,
+  );
+  const isManualTf = requestedTfRaw !== "" && requestedTfRaw !== "auto";
+  const resolvedTf = isManualTf ? normalizeTimeframe(requestedTfRaw) : panoramic.timeframe;
+
+  // Fast path: serve exact frozen persisted capture without hitting candle DB or broker
+  if (activeCapture && (!isManualTf || resolvedTf === activeCapture.timeframe)) {
+    const frozenCandles = fromCompactCandleTuples(activeCapture.bars);
+    return Response.json({
+      success: true,
+      data: {
+        signalId: signal.id,
+        symbol: signal.symbol,
+        baseTimeframe: panoramic.baseTimeframe,
+        timeframe: activeCapture.timeframe,
+        autoTimeframe: panoramic.timeframe,
+        autoUpgraded: activeCapture.autoUpgraded,
+        availableTimeframes: panoramic.availableTimeframes,
+        activeMilestone,
+        isLiveView: false,
+        isPersistedCapture: true,
+        truncatedStart: false,
+        candles: frozenCandles,
+        bundle,
+      },
+    });
+  }
+
+  // Custom timeframe override, live runner view, or non-milestone signal (PENDING/ACTIVE/VOID)
+  const rawCandles = await resolveSnapshotCandlesWithFallback({
+    signal,
+    targetTimeframe: resolvedTf,
+    anchorStartMs: signal.confirmedBarTime,
+    anchorEndMs,
+  });
+
+  const isFrozenEnd = Boolean(activeCapture) || isTerminalSignalStatus(signal.status);
+  const sliced = slicePanoramicWindow(rawCandles, signal.confirmedBarTime, anchorEndMs, {
+    isFrozenEnd,
+    timeframe: resolvedTf,
+    preBars: SNAPSHOT_PRE_BARS,
+    postBars: activeMilestone === "TP1_HIT" ? 2 : SNAPSHOT_POST_BARS,
+    maxBars: isManualTf ? SNAPSHOT_MAX_MANUAL_BARS : SNAPSHOT_MAX_AUTO_BARS,
+  });
+
+  return Response.json({
+    success: true,
+    data: {
+      signalId: signal.id,
+      symbol: signal.symbol,
+      baseTimeframe: panoramic.baseTimeframe,
+      timeframe: resolvedTf,
+      autoTimeframe: panoramic.timeframe,
+      autoUpgraded: !isManualTf && panoramic.autoUpgraded,
+      availableTimeframes: panoramic.availableTimeframes,
+      activeMilestone,
+      isLiveView: !isFrozenEnd,
+      isPersistedCapture: false,
+      truncatedStart: sliced.truncatedStart,
+      candles: sliced.candles,
+      bundle,
+    },
+  });
+}
+
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
+    if (url.searchParams.get("action") === "snapshot") {
+      return await handleSnapshotGet(url);
+    }
     const symbol = url.searchParams.get("symbol") || "ALL";
     const timeframe = url.searchParams.get("timeframe") || url.searchParams.get("tf") || "all";
     const setup = url.searchParams.get("setup") || "all";
@@ -106,7 +406,11 @@ export async function POST(req: Request) {
       const id = typeof body.id === "string" ? body.id : undefined;
       const symbol = typeof body.symbol === "string" ? body.symbol : undefined;
       const timeframe = typeof body.timeframe === "string" ? body.timeframe : undefined;
-      const updated = evaluateLiveSignalInDb({ id, symbol, timeframe, liveBar });
+      const eventTimeMs =
+        typeof body.eventTimeMs === "number" && Number.isFinite(body.eventTimeMs) && body.eventTimeMs > 0
+          ? body.eventTimeMs
+          : Date.now();
+      const updated = evaluateLiveSignalInDb({ id, symbol, timeframe, liveBar, nowMs: eventTimeMs });
       const statsScope = listTrackedSignals({
         symbol: symbol ?? "ALL",
         timeframe: timeframe ?? "all",

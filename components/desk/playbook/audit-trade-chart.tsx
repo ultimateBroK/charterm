@@ -1,35 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CameraIcon, Loader2Icon } from "lucide-react";
-import { Badge } from "@/components/panelui/badge";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
-  CandlestickChart,
-  type CandlestickChartColor,
-  type CandlestickChartDatum,
-} from "@/components/panelui/candlestick-chart";
+  AlertCircleIcon,
+  ArrowRightIcon,
+  CameraIcon,
+  CheckCircle2Icon,
+  Loader2Icon,
+  Maximize2Icon,
+  RadioIcon,
+  SparklesIcon,
+} from "lucide-react";
+import { Badge } from "@/components/panelui/badge";
+import { Button } from "@/components/panelui/button";
+import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
 import type { BacktestTrade } from "@/lib/signals/price-action-backtester";
-import { isPlausibleBarForEntry, type TrackedSignalView } from "@/lib/signals/signal-lifecycle";
-import { formatPlaybookPrice, toPlaybookTradingCandles } from "./format";
-import { formatSignalClock } from "./signal-status";
-
-const TIMEFRAME_MS: Record<string, number> = {
-  m1: 60_000,
-  m5: 5 * 60_000,
-  m15: 15 * 60_000,
-  m30: 30 * 60_000,
-  h1: 60 * 60_000,
-  h4: 4 * 60 * 60_000,
-  d1: 24 * 60 * 60_000,
-};
-
-const SNAPSHOT_PRE_BARS = 14;
-const SNAPSHOT_POST_BARS = 10;
-const SNAPSHOT_MAX_BARS = 64;
+import {
+  computeSignalRMultiples,
+  isPlausibleBarForEntry,
+  type TrackedSignalView,
+} from "@/lib/signals/signal-lifecycle";
+import {
+  findBarIndexForTimestamp,
+  getTimeframeMs,
+  ohlcBarsToTradingCandles,
+  resampleOhlcBars,
+  selectPanoramicTimeframe,
+  slicePanoramicWindow,
+  SNAPSHOT_MAX_AUTO_BARS,
+  SNAPSHOT_MAX_MANUAL_BARS,
+  SNAPSHOT_MILESTONE_ORDER,
+  SNAPSHOT_POST_BARS,
+  SNAPSHOT_PRE_BARS,
+  type SignalSnapshotBundle,
+  type SnapshotMilestone,
+} from "@/lib/signals/signal-snapshot";
+import { cn } from "@/lib/utils";
+import { formatPlaybookPrice } from "./format";
+import { formatSignalClock, formatSignalDuration, formatSignedR } from "./signal-status";
+import {
+  TradeSnapshotSvg,
+  type SnapshotEventNode,
+  type SnapshotLevelDef,
+  type SnapshotPositionBox,
+} from "./trade-snapshot-svg";
 
 interface AuditTradeChartProps {
   symbol: string;
@@ -44,43 +62,44 @@ interface AuditTradeChartProps {
   initialCandles?: OhlcBar[];
   trackedSignal?: TrackedSignalView;
   backtestTrade?: BacktestTrade;
+  /** Chart plot height in pixels, or "auto" to stretch vertically inside a flex container. */
+  chartHeight?: number | "auto";
+  /** CSS height/minHeight style applied to the chart slot when chartHeight="auto". */
+  autoHeightCss?: string;
+  /** Show bottom 3-cell telemetry strip (omit when parent displays dedicated Bento widgets). */
+  showFooterStrip?: boolean;
+  className?: string;
 }
 
-interface SnapshotLevel {
-  id: string;
-  y: number;
-  color: CandlestickChartColor;
-  dashArray?: string;
-  label: string;
+interface SnapshotApiData {
+  signalId: string;
+  symbol: string;
+  baseTimeframe: string;
+  timeframe: string;
+  autoTimeframe: string;
+  autoUpgraded: boolean;
+  availableTimeframes: string[];
+  activeMilestone: SnapshotMilestone | null;
+  isLiveView: boolean;
+  isPersistedCapture: boolean;
+  truncatedStart: boolean;
+  candles: TradingCandle[];
+  bundle: SignalSnapshotBundle | null;
 }
 
-interface SnapshotBand {
-  id: string;
-  top: number;
-  bottom: number;
-  color: CandlestickChartColor;
-  opacity: number;
-}
+type MilestoneSelection = "auto" | "live" | SnapshotMilestone;
 
-interface SnapshotMarker {
-  id: string;
-  index: number;
-  color: CandlestickChartColor;
-  dashArray?: string;
-  label: string;
-}
-
-function parseSeriesCandles(raw: unknown): TradingCandle[] {
+function parseSeriesCandles(raw: unknown): OhlcBar[] {
   if (!Array.isArray(raw)) return [];
-  const out: TradingCandle[] = [];
+  const out: OhlcBar[] = [];
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const row = item as Record<string, unknown>;
     const rawTime =
-      typeof row.time === "number"
-        ? row.time
-        : typeof row.timestamp === "number"
-          ? row.timestamp
+      typeof row.timestamp === "number"
+        ? row.timestamp
+        : typeof row.time === "number"
+          ? row.time
           : NaN;
     const open = Number(row.open);
     const high = Number(row.high);
@@ -90,7 +109,7 @@ function parseSeriesCandles(raw: unknown): TradingCandle[] {
     const clean = sanitizeOhlcValues(open, high, low, close);
     if (!clean) continue;
     out.push({
-      time: toUnixSeconds(rawTime),
+      timestamp: rawTime < 1e11 ? rawTime * 1000 : rawTime,
       open: clean.open,
       high: clean.high,
       low: clean.low,
@@ -100,92 +119,31 @@ function parseSeriesCandles(raw: unknown): TradingCandle[] {
   return out;
 }
 
-function findNearestBarIndex(candles: TradingCandle[], rawTs: number | string | null | undefined): number {
-  if (rawTs == null || candles.length === 0) return -1;
-  const ms = typeof rawTs === "number" ? rawTs : Date.parse(rawTs);
-  if (!Number.isFinite(ms) || ms <= 0) return -1;
-  const targetSec = toUnixSeconds(ms);
-  if (targetSec < candles[0]!.time) return -1;
-  if (targetSec >= candles[candles.length - 1]!.time) return candles.length - 1;
-
-  let bestIdx = 0;
-  let bestDiff = Math.abs(candles[0]!.time - targetSec);
-  for (let i = 1; i < candles.length; i++) {
-    const diff = Math.abs(candles[i]!.time - targetSec);
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      bestIdx = i;
-    }
+function milestoneShortLabel(m: SnapshotMilestone, isVi: boolean): string {
+  switch (m) {
+    case "TP1_HIT":
+      return "TP1";
+    case "TP2_HIT":
+      return "TP2";
+    case "BE_HIT":
+      return "BE";
+    case "SL_HIT":
+      return isVi ? "SL" : "SL";
   }
-  return bestIdx;
+}
+
+function parseTimestampMs(raw: number | string | null | undefined): number | null {
+  if (raw == null) return null;
+  const ms = typeof raw === "number" ? (raw < 1e11 ? raw * 1000 : raw) : Date.parse(raw);
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
 }
 
 /**
- * Slices a frozen, trade-centered snapshot window around [anchorStartMs, anchorEndMs].
- * For terminal trades, freezes right after exit (+10 bars) instead of showing live candles.
- */
-function sliceSnapshotWindow(
-  candles: TradingCandle[],
-  anchorStartMs: number,
-  anchorEndMs: number | null | undefined,
-  isTerminal: boolean,
-): TradingCandle[] {
-  if (candles.length === 0) return [];
-  const startSec = toUnixSeconds(anchorStartMs);
-  let startIdx = candles.findIndex((bar) => bar.time >= startSec);
-  if (startIdx < 0) startIdx = Math.max(0, candles.length - 30);
-
-  let endExclusive = candles.length;
-  if (isTerminal && anchorEndMs && Number.isFinite(anchorEndMs) && anchorEndMs > 0) {
-    const endSec = toUnixSeconds(anchorEndMs);
-    const exitIdx = candles.findIndex((bar) => bar.time >= endSec);
-    if (exitIdx >= 0) {
-      endExclusive = Math.min(candles.length, exitIdx + 1 + SNAPSHOT_POST_BARS);
-    }
-  }
-
-  let windowStart = Math.max(0, startIdx - SNAPSHOT_PRE_BARS);
-  if (endExclusive - windowStart > SNAPSHOT_MAX_BARS) {
-    windowStart = Math.max(0, endExclusive - SNAPSHOT_MAX_BARS);
-  }
-  if (endExclusive - windowStart < 16 && endExclusive >= 16) {
-    windowStart = Math.max(0, endExclusive - 24);
-  }
-
-  return candles.slice(windowStart, endExclusive);
-}
-
-function formatBarShortTime(sec: number): string {
-  const ms = sec < 1e11 ? sec * 1000 : sec;
-  try {
-    return new Intl.DateTimeFormat("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date(ms));
-  } catch {
-    return new Date(ms).toISOString().slice(11, 16);
-  }
-}
-
-function formatBarFullTime(sec: number): string {
-  const ms = sec < 1e11 ? sec * 1000 : sec;
-  try {
-    return new Intl.DateTimeFormat("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date(ms));
-  } catch {
-    return new Date(ms).toISOString().slice(5, 16).replace("T", " ");
-  }
-}
-
-/**
- * Frozen trade snapshot rendered with PanelUI CandlestickChart.
- * Captures the candle window once when a trade is selected so candles never drift/tick live.
+ * Institutional trade snapshot card with:
+ * - Auto panoramic higher-timeframe upgrade when hold duration is long + manual TF override
+ * - Persisted SQLite milestone snapshots (TP1_HIT -> updated on TP2_HIT / BE_HIT / SL_HIT)
+ * - Collision-free right price rail, x-bounded Risk/Reward position box, trajectory & event pins
+ * - Expandable fullscreen inspection modal
  */
 export function AuditTradeChart({
   symbol,
@@ -200,61 +158,161 @@ export function AuditTradeChart({
   initialCandles,
   trackedSignal,
   backtestTrade,
+  chartHeight = 240,
+  autoHeightCss,
+  showFooterStrip = false,
+  className,
 }: AuditTradeChartProps) {
-  const tfKey = timeframe.toLowerCase();
-  const tfMs = TIMEFRAME_MS[tfKey] ?? 5 * 60_000;
+  const baseTfKey = timeframe.toLowerCase();
 
-  const snapshotKey = trackedSignal
-    ? `live:${trackedSignal.id}:${trackedSignal.status}:${trackedSignal.hitTime ?? ""}`
+  // Identity key resets user TF/milestone overrides when opening a different signal/trade
+  const tradeIdentity = trackedSignal
+    ? `live:${trackedSignal.id}`
     : backtestTrade
-      ? `bt:${symbol.toUpperCase()}:${tfKey}:${backtestTrade.id}`
-      : `snap:${symbol.toUpperCase()}:${tfKey}:${anchorStartMs}:${anchorEndMs ?? ""}`;
+      ? `bt:${symbol.toUpperCase()}:${baseTfKey}:${backtestTrade.id}`
+      : `snap:${symbol.toUpperCase()}:${baseTfKey}:${anchorStartMs}`;
 
-  // Keep latest initialCandles in a ref so live SSE updates never trigger re-snapshotting.
-  const initialCandlesRef = useRef(initialCandles);
-  initialCandlesRef.current = initialCandles;
+  // Lifecycle revision key refreshes snapshot automatically when an open signal hits TP1/TP2/BE/SL
+  const lifecycleRev = trackedSignal
+    ? `${trackedSignal.status}:${trackedSignal.tp1HitAt ?? ""}:${trackedSignal.hitTime ?? ""}:${trackedSignal.snapshotSummary?.updatedAt ?? ""}`
+    : `${anchorEndMs ?? ""}`;
 
-  const [snapshotCandles, setSnapshotCandles] = useState<TradingCandle[]>([]);
+  const [selectedTf, setSelectedTf] = useState<string>("auto");
+  const [selectedMilestone, setSelectedMilestone] = useState<MilestoneSelection>("auto");
+  const [expanded, setExpanded] = useState(false);
+
+  const [candles, setCandles] = useState<TradingCandle[]>([]);
+  const [activeTf, setActiveTf] = useState<string>(baseTfKey);
+  const [autoTf, setAutoTf] = useState<string>(baseTfKey);
+  const [autoUpgraded, setAutoUpgraded] = useState(false);
+  const [availableTfs, setAvailableTfs] = useState<string[]>(() =>
+    selectPanoramicTimeframe(baseTfKey, anchorStartMs, anchorEndMs).availableTimeframes,
+  );
+  const [bundle, setBundle] = useState<SignalSnapshotBundle | null>(null);
+  const [activeMilestone, setActiveMilestone] = useState<SnapshotMilestone | null>(null);
+  const [isLiveView, setIsLiveView] = useState(false);
+  const [isPersistedCapture, setIsPersistedCapture] = useState(false);
+  const [truncatedStart, setTruncatedStart] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Reset overrides when switching to another trade
+  useEffect(() => {
+    setSelectedTf("auto");
+    setSelectedMilestone("auto");
+    setExpanded(false);
+  }, [tradeIdentity]);
+
+  // Keep latest initialCandles in a ref so live SSE ticks never cause unwanted re-fetches
+  const initialCandlesRef = useRef(initialCandles);
+  initialCandlesRef.current = initialCandles;
 
   const referenceEntryPrice =
     trackedSignal?.entryFilledPrice ?? trackedSignal?.entryPrice ?? backtestTrade?.entryPrice ?? null;
 
+  // Fetch / resolve snapshot data
   useEffect(() => {
-    const localRaw = initialCandlesRef.current;
-    const localPlausible =
-      Boolean(localRaw?.length) &&
-      (referenceEntryPrice == null ||
-        isPlausibleBarForEntry(localRaw![localRaw!.length - 1]!, referenceEntryPrice));
-    const canUseLocal =
-      localPlausible &&
-      reportSymbol?.toUpperCase() === symbol.toUpperCase() &&
-      reportTimeframe?.toLowerCase() === tfKey &&
-      anchorStartMs >= localRaw![0]!.timestamp &&
-      (!isTerminal || !anchorEndMs || anchorEndMs <= localRaw![localRaw!.length - 1]!.timestamp + tfMs);
+    const controller = new AbortController();
 
-    if (canUseLocal && localRaw) {
-      const converted = toPlaybookTradingCandles(localRaw);
-      const frozen = sliceSnapshotWindow(converted, anchorStartMs, anchorEndMs, isTerminal);
-      setSnapshotCandles(frozen);
+    if (trackedSignal) {
+      setLoading(true);
+      setError(null);
+
+      const params = new URLSearchParams({
+        action: "snapshot",
+        id: trackedSignal.id,
+        timeframe: selectedTf,
+        milestone: selectedMilestone,
+      });
+
+      fetch(`/api/desk/playbook/signals?${params.toString()}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      })
+        .then((res) => res.json())
+        .then((json) => {
+          if (controller.signal.aborted) return;
+          if (!json?.success || !json.data) {
+            setError(json?.error || (isVi ? "Không tải được snapshot kèo." : "Failed to load trade snapshot."));
+            setCandles([]);
+            return;
+          }
+          const data = json.data as SnapshotApiData;
+          setCandles(data.candles ?? []);
+          setActiveTf(data.timeframe || baseTfKey);
+          setAutoTf(data.autoTimeframe || baseTfKey);
+          setAutoUpgraded(Boolean(data.autoUpgraded));
+          setAvailableTfs(data.availableTimeframes?.length ? data.availableTimeframes : [baseTfKey]);
+          setBundle(data.bundle ?? null);
+          setActiveMilestone(data.activeMilestone ?? null);
+          setIsLiveView(Boolean(data.isLiveView));
+          setIsPersistedCapture(Boolean(data.isPersistedCapture));
+          setTruncatedStart(Boolean(data.truncatedStart));
+          if (!data.candles?.length) {
+            setError(isVi ? "Chưa có dữ liệu nến cho kèo này." : "No candle bars available for this trade.");
+          }
+        })
+        .catch((err: unknown) => {
+          if (controller.signal.aborted) return;
+          setError(err instanceof Error ? err.message : "Failed to load snapshot");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+
+      return () => controller.abort();
+    }
+
+    // Backtest / generic trade snapshot with panoramic TF & local OHLC resampling
+    const effectiveEndMs = anchorEndMs ?? Date.now();
+    const panoramic = selectPanoramicTimeframe(baseTfKey, anchorStartMs, effectiveEndMs);
+    const isManual = selectedTf !== "auto";
+    const resolvedTf = isManual ? selectedTf.toLowerCase() : panoramic.timeframe;
+    const resolvedTfMs = getTimeframeMs(resolvedTf);
+
+    setAutoTf(panoramic.timeframe);
+    setAvailableTfs(panoramic.availableTimeframes);
+    setActiveTf(resolvedTf);
+    setAutoUpgraded(!isManual && panoramic.autoUpgraded);
+    setBundle(null);
+    setActiveMilestone(null);
+    setIsLiveView(!isTerminal);
+    setIsPersistedCapture(false);
+
+    const localRaw = initialCandlesRef.current;
+    const localMatches =
+      Boolean(localRaw?.length) &&
+      reportSymbol?.toUpperCase() === symbol.toUpperCase() &&
+      reportTimeframe?.toLowerCase() === baseTfKey &&
+      anchorStartMs >= localRaw![0]!.timestamp - resolvedTfMs &&
+      (!isTerminal || !anchorEndMs || anchorEndMs <= localRaw![localRaw!.length - 1]!.timestamp + resolvedTfMs);
+
+    if (localMatches && localRaw) {
+      const bars = resolvedTf === baseTfKey ? localRaw : resampleOhlcBars(localRaw, resolvedTf, symbol);
+      const converted = ohlcBarsToTradingCandles(bars, referenceEntryPrice);
+      const sliced = slicePanoramicWindow(converted, anchorStartMs, anchorEndMs, {
+        isFrozenEnd: isTerminal,
+        timeframe: resolvedTf,
+        preBars: SNAPSHOT_PRE_BARS,
+        postBars: SNAPSHOT_POST_BARS,
+        maxBars: isManual ? SNAPSHOT_MAX_MANUAL_BARS : SNAPSHOT_MAX_AUTO_BARS,
+      });
+      setCandles(sliced.candles);
+      setTruncatedStart(sliced.truncatedStart);
       setLoading(false);
       setError(null);
       return;
     }
 
-    const controller = new AbortController();
     setLoading(true);
     setError(null);
-    setSnapshotCandles([]);
-
     const params = new URLSearchParams({
       symbol: symbol.toUpperCase(),
-      timeframe: tfKey,
-      limit: "140",
+      timeframe: resolvedTf,
+      limit: "160",
     });
-    if (isTerminal && anchorEndMs && Date.now() - anchorEndMs > 20 * tfMs) {
-      params.set("beforeTs", String(anchorEndMs + (SNAPSHOT_POST_BARS + 4) * tfMs));
+    if (isTerminal && anchorEndMs && Date.now() - anchorEndMs > 12 * resolvedTfMs) {
+      params.set("beforeTs", String(anchorEndMs + (SNAPSHOT_POST_BARS + 6) * resolvedTfMs));
     }
 
     fetch(`/api/desk/series?${params.toString()}`, {
@@ -264,14 +322,21 @@ export function AuditTradeChart({
       .then((res) => res.json())
       .then((json) => {
         if (controller.signal.aborted) return;
-        const parsed = parseSeriesCandles(json?.candle?.data).filter(
+        const parsedBars = parseSeriesCandles(json?.candle?.data).filter(
           (bar) => referenceEntryPrice == null || isPlausibleBarForEntry(bar, referenceEntryPrice),
         );
-        const frozen = sliceSnapshotWindow(parsed, anchorStartMs, anchorEndMs, isTerminal);
-        if (frozen.length === 0) {
+        const converted = ohlcBarsToTradingCandles(parsedBars, referenceEntryPrice);
+        const sliced = slicePanoramicWindow(converted, anchorStartMs, anchorEndMs, {
+          isFrozenEnd: isTerminal,
+          timeframe: resolvedTf,
+          preBars: SNAPSHOT_PRE_BARS,
+          postBars: SNAPSHOT_POST_BARS,
+          maxBars: isManual ? SNAPSHOT_MAX_MANUAL_BARS : SNAPSHOT_MAX_AUTO_BARS,
+        });
+        setCandles(sliced.candles);
+        setTruncatedStart(sliced.truncatedStart);
+        if (sliced.candles.length === 0) {
           setError(isVi ? "Chưa có dữ liệu nến cho kèo này." : "No candle bars available for this trade.");
-        } else {
-          setSnapshotCandles(frozen);
         }
       })
       .catch((err: unknown) => {
@@ -283,138 +348,167 @@ export function AuditTradeChart({
       });
 
     return () => controller.abort();
-  }, [snapshotKey, anchorEndMs, anchorStartMs, isTerminal, isVi, referenceEntryPrice, reportSymbol, reportTimeframe, symbol, tfKey, tfMs]);
+  }, [
+    anchorEndMs,
+    anchorStartMs,
+    baseTfKey,
+    isTerminal,
+    isVi,
+    lifecycleRev,
+    referenceEntryPrice,
+    reportSymbol,
+    reportTimeframe,
+    selectedMilestone,
+    selectedTf,
+    symbol,
+    trackedSignal?.id,
+  ]);
 
-  const chartData = useMemo<CandlestickChartDatum[]>(
-    () =>
-      snapshotCandles.map((bar) => ({
-        label: formatBarShortTime(bar.time),
-        fullTime: formatBarFullTime(bar.time),
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-      })),
-    [snapshotCandles],
-  );
+  // Build semantic levels, x-bounded position box, event pins, and active highlight span
+  const visualModel = useMemo(() => {
+    const levels: SnapshotLevelDef[] = [];
+    const events: SnapshotEventNode[] = [];
+    let positionBox: SnapshotPositionBox | null = null;
+    let activeSpan: { startIndex: number; endIndex: number } | null = null;
+    let riskDist: number | null = null;
+    let stance: "buy" | "sell" | undefined;
 
-  const annotations = useMemo(() => {
-    const rawLevels: SnapshotLevel[] = [];
-    const rawBands: SnapshotBand[] = [];
-    const rawMarkers: SnapshotMarker[] = [];
-
-    if (snapshotCandles.length === 0) {
-      return {
-        levels: rawLevels,
-        bands: rawBands,
-        markers: rawMarkers,
-        yDomain: undefined as [number, number] | undefined,
-      };
+    if (candles.length === 0) {
+      return { levels, events, positionBox, activeSpan, riskDist, stance };
     }
 
+    const activeCap = activeMilestone ? bundle?.captures[activeMilestone] ?? null : null;
+    const isViewingTp1Only = activeMilestone === "TP1_HIT";
+
     if (trackedSignal) {
+      stance = trackedSignal.stance;
       const entry = trackedSignal.entryFilledPrice ?? trackedSignal.entryPrice;
-      const beActive = Boolean(trackedSignal.tp1HitAt) || trackedSignal.status === "TP1_HIT" || trackedSignal.status === "BE_HIT";
-      const activeSl = trackedSignal.activeStopLoss;
+      const { riskDist: rd, rrTp1, rrTp2 } = computeSignalRMultiples(trackedSignal);
+      riskDist = rd;
 
-      if (Number.isFinite(entry) && Number.isFinite(trackedSignal.stopLoss)) {
-        rawBands.push({
-          id: "risk-zone",
-          top: Math.max(entry, trackedSignal.stopLoss),
-          bottom: Math.min(entry, trackedSignal.stopLoss),
-          color: "destructive",
-          opacity: 0.08,
-        });
-      }
-      if (Number.isFinite(entry) && Number.isFinite(trackedSignal.takeProfit2)) {
-        rawBands.push({
-          id: "reward-zone",
-          top: Math.max(entry, trackedSignal.takeProfit2),
-          bottom: Math.min(entry, trackedSignal.takeProfit2),
-          color: "success",
-          opacity: 0.08,
-        });
-      }
+      const beActive =
+        isViewingTp1Only ||
+        Boolean(trackedSignal.tp1HitAt) ||
+        trackedSignal.status === "TP1_HIT" ||
+        trackedSignal.status === "BE_HIT";
+      const activeSl = isViewingTp1Only ? entry : trackedSignal.activeStopLoss;
+      const entryEqualsBe = beActive && Math.abs(activeSl - entry) <= Math.pow(10, -decimals) * 1.5;
 
-      if (Number.isFinite(entry)) {
-        rawLevels.push({
+      // Merge Entry & BE pill cleanly when SL has moved to Entry (prevents duplicate overlapping pills)
+      if (entryEqualsBe) {
+        levels.push({
+          id: "entry-be",
+          price: entry,
+          tag: "E/BE",
+          color: "warning",
+          dashArray: "5 3",
+          priority: 10,
+        });
+        if (Math.abs(trackedSignal.stopLoss - entry) > Math.pow(10, -decimals)) {
+          levels.push({
+            id: "orig-sl",
+            price: trackedSignal.stopLoss,
+            tag: "SL0",
+            color: "muted",
+            dashArray: "2 4",
+            priority: 2,
+            subdued: true,
+          });
+        }
+      } else {
+        levels.push({
           id: "entry",
-          y: entry,
+          price: entry,
+          tag: "E",
           color: "info",
           dashArray: "4 3",
-          label: `E ${formatPlaybookPrice(entry, decimals)}`,
+          priority: 9,
         });
-      }
-      if (Number.isFinite(activeSl)) {
-        rawLevels.push({
+        levels.push({
           id: "sl",
-          y: activeSl,
-          color: beActive ? "warning" : "destructive",
+          price: activeSl,
+          tag: beActive ? "BE" : "SL",
+          color: beActive ? "warning" : "bear",
           dashArray: "4 3",
-          label: `${beActive ? "BE" : "SL"} ${formatPlaybookPrice(activeSl, decimals)}`,
-        });
-      }
-      if (Number.isFinite(trackedSignal.takeProfit1)) {
-        rawLevels.push({
-          id: "tp1",
-          y: trackedSignal.takeProfit1,
-          color: "success",
-          dashArray: "2 3",
-          label: `TP1 ${formatPlaybookPrice(trackedSignal.takeProfit1, decimals)}`,
-        });
-      }
-      if (Number.isFinite(trackedSignal.takeProfit2)) {
-        rawLevels.push({
-          id: "tp2",
-          y: trackedSignal.takeProfit2,
-          color: "success",
-          dashArray: "6 2",
-          label: `TP2 ${formatPlaybookPrice(trackedSignal.takeProfit2, decimals)}`,
+          priority: 8,
         });
       }
 
-      const confirmIdx = findNearestBarIndex(snapshotCandles, trackedSignal.confirmedBarTime);
-      if (confirmIdx >= 0) {
-        rawMarkers.push({
+      levels.push({
+        id: "tp1",
+        price: trackedSignal.takeProfit1,
+        tag: "TP1",
+        color: "bull",
+        dashArray: "2 3",
+        priority: 7,
+      });
+      levels.push({
+        id: "tp2",
+        price: trackedSignal.takeProfit2,
+        tag: "TP2",
+        color: "bull",
+        dashArray: "6 2",
+        priority: 8,
+      });
+
+      const confirmIdx = findBarIndexForTimestamp(candles, trackedSignal.confirmedBarTime, activeTf);
+      const fillIdx = findBarIndexForTimestamp(candles, trackedSignal.entryFilledAt, activeTf);
+      const tp1Idx = findBarIndexForTimestamp(candles, trackedSignal.tp1HitAt, activeTf);
+      const hitIdx = !isViewingTp1Only
+        ? findBarIndexForTimestamp(candles, trackedSignal.hitTime, activeTf)
+        : -1;
+
+      if (confirmIdx >= 0 && confirmIdx !== fillIdx) {
+        events.push({
           id: "confirm",
           index: confirmIdx,
+          price: trackedSignal.entryPrice,
+          kind: "confirm",
+          label: "",
           color: "info",
-          dashArray: "3 3",
-          label: `${trackedSignal.stance.toUpperCase()} ${formatSignalClock(trackedSignal.confirmedBarTime)}`,
+          direction: trackedSignal.stance,
         });
       }
 
-      const fillIdx = findNearestBarIndex(snapshotCandles, trackedSignal.entryFilledAt);
-      if (fillIdx >= 0 && fillIdx !== confirmIdx) {
-        rawMarkers.push({
-          id: "fill",
-          index: fillIdx,
-          color: "primary",
-          dashArray: "2 3",
-          label: isVi ? "Khớp" : "Fill",
+      const effectiveEntryIdx = fillIdx >= 0 ? fillIdx : confirmIdx;
+      if (effectiveEntryIdx >= 0) {
+        events.push({
+          id: "entry",
+          index: effectiveEntryIdx,
+          price: entry,
+          kind: "entry",
+          label: trackedSignal.stance === "buy" ? "▲ BUY" : "▼ SELL",
+          sublabel: formatSignalClock(trackedSignal.entryFilledAt ?? trackedSignal.confirmedBarTime),
+          color: "info",
+          direction: trackedSignal.stance,
         });
       }
 
-      const tp1Idx = findNearestBarIndex(snapshotCandles, trackedSignal.tp1HitAt);
       if (tp1Idx >= 0) {
-        rawMarkers.push({
+        events.push({
           id: "tp1-hit",
           index: tp1Idx,
-          color: "success",
-          dashArray: "2 3",
+          price: trackedSignal.takeProfit1,
+          kind: "tp1",
           label: "TP1",
+          sublabel: isViewingTp1Only ? `${formatSignedR(activeCap?.realizedRr ?? rrTp1)}` : undefined,
+          color: "bull",
+          direction: trackedSignal.stance,
         });
       }
 
-      const exitIdx = findNearestBarIndex(snapshotCandles, trackedSignal.hitTime);
-      if (exitIdx >= 0 && trackedSignal.isTerminal) {
-        const exitColor: CandlestickChartColor =
-          trackedSignal.status === "TP2_HIT" || trackedSignal.status === "BE_HIT"
-            ? "success"
-            : trackedSignal.status === "SL_HIT" || trackedSignal.status === "INVALIDATED"
-              ? "destructive"
-              : "warning";
-        const exitLabel =
+      if (!isViewingTp1Only && hitIdx >= 0 && trackedSignal.isTerminal) {
+        const isWin = trackedSignal.status === "TP2_HIT" || trackedSignal.status === "BE_HIT";
+        const isSl = trackedSignal.status === "SL_HIT" || trackedSignal.status === "INVALIDATED";
+        const kind =
+          trackedSignal.status === "TP2_HIT"
+            ? "tp2"
+            : trackedSignal.status === "BE_HIT"
+              ? "be"
+              : trackedSignal.status === "SL_HIT"
+                ? "sl"
+                : "void";
+        const exitTag =
           trackedSignal.status === "TP2_HIT"
             ? "TP2"
             : trackedSignal.status === "BE_HIT"
@@ -422,238 +516,584 @@ export function AuditTradeChart({
               : trackedSignal.status === "SL_HIT"
                 ? "SL"
                 : trackedSignal.status;
-        rawMarkers.push({
+        const exitPrice =
+          trackedSignal.hitPrice ??
+          (trackedSignal.status === "TP2_HIT"
+            ? trackedSignal.takeProfit2
+            : trackedSignal.status === "BE_HIT"
+              ? entry
+              : trackedSignal.stopLoss);
+
+        events.push({
           id: "exit",
-          index: exitIdx,
-          color: exitColor,
-          dashArray: "4 2",
-          label: `${exitLabel} ${formatSignalClock(trackedSignal.hitTime)}`,
+          index: hitIdx,
+          price: exitPrice,
+          kind,
+          label: exitTag,
+          sublabel:
+            trackedSignal.status === "TP2_HIT" ||
+            trackedSignal.status === "BE_HIT" ||
+            trackedSignal.status === "SL_HIT"
+              ? formatSignedR(trackedSignal.realizedRr ?? trackedSignal.floatingRr)
+              : undefined,
+          color: isWin ? "bull" : isSl ? "bear" : "warning",
+          direction: trackedSignal.stance,
         });
       }
-    } else if (backtestTrade) {
-      rawBands.push({
-        id: "bt-risk",
-        top: Math.max(backtestTrade.entryPrice, backtestTrade.stopLoss),
-        bottom: Math.min(backtestTrade.entryPrice, backtestTrade.stopLoss),
-        color: "destructive",
-        opacity: 0.08,
-      });
-      rawBands.push({
-        id: "bt-reward",
-        top: Math.max(backtestTrade.entryPrice, backtestTrade.takeProfit2),
-        bottom: Math.min(backtestTrade.entryPrice, backtestTrade.takeProfit2),
-        color: "success",
-        opacity: 0.08,
-      });
 
-      rawLevels.push(
+      const boxStart = effectiveEntryIdx >= 0 ? effectiveEntryIdx : 0;
+      const boxEnd = isViewingTp1Only
+        ? tp1Idx >= 0
+          ? tp1Idx
+          : candles.length - 1
+        : hitIdx >= 0 && trackedSignal.isTerminal
+          ? hitIdx
+          : candles.length - 1;
+
+      positionBox = {
+        startIndex: boxStart,
+        endIndex: Math.max(boxStart, boxEnd),
+        entryPrice: entry,
+        stopLoss: activeSl,
+        originalStopLoss: trackedSignal.stopLoss,
+        beActive,
+        takeProfit1: trackedSignal.takeProfit1,
+        takeProfit2: trackedSignal.takeProfit2,
+        rrTp1,
+        rrTp2,
+        direction: trackedSignal.stance,
+      };
+      activeSpan = { startIndex: boxStart, endIndex: Math.max(boxStart, boxEnd) };
+    } else if (backtestTrade) {
+      stance = backtestTrade.direction;
+      riskDist = Math.abs(backtestTrade.entryPrice - backtestTrade.stopLoss);
+      const rrTp1 =
+        riskDist > 0 ? Math.abs(backtestTrade.takeProfit1 - backtestTrade.entryPrice) / riskDist : 1;
+      const rrTp2 =
+        riskDist > 0 ? Math.abs(backtestTrade.takeProfit2 - backtestTrade.entryPrice) / riskDist : 2;
+      const beActive = Boolean(backtestTrade.tp1Hit) || backtestTrade.exitReason === "be_after_tp1";
+
+      levels.push(
         {
           id: "bt-entry",
-          y: backtestTrade.entryPrice,
-          color: "info",
+          price: backtestTrade.entryPrice,
+          tag: beActive ? "E/BE" : "E",
+          color: beActive ? "warning" : "info",
           dashArray: "4 3",
-          label: `E ${formatPlaybookPrice(backtestTrade.entryPrice, decimals)}`,
+          priority: 9,
         },
         {
           id: "bt-sl",
-          y: backtestTrade.stopLoss,
-          color: "destructive",
+          price: backtestTrade.stopLoss,
+          tag: beActive ? "SL0" : "SL",
+          color: beActive ? "muted" : "bear",
           dashArray: "4 3",
-          label: `SL ${formatPlaybookPrice(backtestTrade.stopLoss, decimals)}`,
+          priority: beActive ? 3 : 8,
+          subdued: beActive,
         },
         {
           id: "bt-tp1",
-          y: backtestTrade.takeProfit1,
-          color: "success",
+          price: backtestTrade.takeProfit1,
+          tag: "TP1",
+          color: "bull",
           dashArray: "2 3",
-          label: `TP1 ${formatPlaybookPrice(backtestTrade.takeProfit1, decimals)}`,
+          priority: 7,
         },
         {
           id: "bt-tp2",
-          y: backtestTrade.takeProfit2,
-          color: "success",
+          price: backtestTrade.takeProfit2,
+          tag: "TP2",
+          color: "bull",
           dashArray: "6 2",
-          label: `TP2 ${formatPlaybookPrice(backtestTrade.takeProfit2, decimals)}`,
+          priority: 8,
         },
       );
 
-      const entryIdx = findNearestBarIndex(snapshotCandles, backtestTrade.entryTimestamp);
+      const entryIdx = findBarIndexForTimestamp(candles, backtestTrade.entryTimestamp, activeTf);
+      const exitIdx = findBarIndexForTimestamp(candles, backtestTrade.exitTimestamp, activeTf);
       if (entryIdx >= 0) {
-        rawMarkers.push({
-          id: "bt-entry-marker",
+        events.push({
+          id: "bt-entry",
           index: entryIdx,
+          price: backtestTrade.entryPrice,
+          kind: "entry",
+          label: backtestTrade.direction === "buy" ? "▲ BUY" : "▼ SELL",
+          sublabel: formatSignalClock(backtestTrade.entryTimestamp),
           color: "info",
-          dashArray: "3 3",
-          label: `${backtestTrade.direction.toUpperCase()} ${formatSignalClock(backtestTrade.entryTimestamp)}`,
+          direction: backtestTrade.direction,
         });
       }
-      const exitIdx = findNearestBarIndex(snapshotCandles, backtestTrade.exitTimestamp);
       if (exitIdx >= 0) {
         const isWin = backtestTrade.pnlR >= 0;
-        rawMarkers.push({
-          id: "bt-exit-marker",
+        const exitLabel =
+          backtestTrade.exitReason === "tp2_hit"
+            ? "TP2"
+            : backtestTrade.exitReason === "be_after_tp1"
+              ? "BE"
+              : backtestTrade.exitReason === "stop_loss"
+                ? "SL"
+                : "TP1";
+        events.push({
+          id: "bt-exit",
           index: exitIdx,
-          color: isWin ? "success" : "destructive",
-          dashArray: "4 2",
-          label: `${isWin ? "TP" : "SL"} ${formatSignalClock(backtestTrade.exitTimestamp)}`,
+          price: backtestTrade.exitPrice,
+          kind: backtestTrade.exitReason === "stop_loss" ? "sl" : "tp2",
+          label: exitLabel,
+          sublabel: formatSignedR(backtestTrade.pnlR),
+          color: isWin ? "bull" : "bear",
+          direction: backtestTrade.direction,
         });
       }
+
+      const boxStart = entryIdx >= 0 ? entryIdx : 0;
+      const boxEnd = exitIdx >= 0 ? exitIdx : candles.length - 1;
+      positionBox = {
+        startIndex: boxStart,
+        endIndex: Math.max(boxStart, boxEnd),
+        entryPrice: backtestTrade.entryPrice,
+        stopLoss: backtestTrade.stopLoss,
+        originalStopLoss: backtestTrade.stopLoss,
+        beActive,
+        takeProfit1: backtestTrade.takeProfit1,
+        takeProfit2: backtestTrade.takeProfit2,
+        rrTp1,
+        rrTp2,
+        direction: backtestTrade.direction,
+      };
+      activeSpan = { startIndex: boxStart, endIndex: Math.max(boxStart, boxEnd) };
     }
 
-    // Smart Y-axis framing: keep candles crisp (at least ~33% of vertical plot)
-    // instead of letting far-away TP2/SL crush M5 candles into a flat line.
-    let candleMin = Infinity;
-    let candleMax = -Infinity;
-    for (const bar of snapshotCandles) {
-      if (bar.low < candleMin) candleMin = bar.low;
-      if (bar.high > candleMax) candleMax = bar.high;
-    }
-    const candleSpan = Math.max(candleMax - candleMin, Math.abs(candleMax) * 0.0005 || 1e-5);
-    const maxAllowedSpan = candleSpan * 3.0;
+    return { levels, events, positionBox, activeSpan, riskDist, stance };
+  }, [activeMilestone, activeTf, backtestTrade, bundle, candles, decimals, trackedSignal]);
 
-    let domainMin = candleMin;
-    let domainMax = candleMax;
-    for (const lvl of rawLevels) {
-      const nextMin = Math.min(domainMin, lvl.y);
-      const nextMax = Math.max(domainMax, lvl.y);
-      if (nextMax - nextMin <= maxAllowedSpan) {
-        domainMin = nextMin;
-        domainMax = nextMax;
-      }
-    }
-    const pad = (domainMax - domainMin) * 0.1;
-    const yDomain: [number, number] = [domainMin - pad, domainMax + pad];
-
-    // Only draw levels inside the visible yDomain and clamp bands to yDomain
-    const levels = rawLevels.filter((lvl) => lvl.y >= yDomain[0] && lvl.y <= yDomain[1]);
-    const bands = rawBands
-      .map((band) => ({
-        ...band,
-        top: Math.min(yDomain[1], band.top),
-        bottom: Math.max(yDomain[0], band.bottom),
-      }))
-      .filter((band) => band.top > band.bottom);
-
-    // Space marker labels so adjacent bars (e.g. BUY + Fill) never overlap text
-    const markers: SnapshotMarker[] = [];
-    let lastLabelledIdx = -999;
-    for (const marker of [...rawMarkers].sort((a, b) => a.index - b.index)) {
-      const tooClose = marker.index - lastLabelledIdx < 6;
-      markers.push({
-        ...marker,
-        label: tooClose ? "" : marker.label,
+  // Available milestone tabs from persisted bundle (+ Live runner tab when trade is still open at TP1)
+  const milestoneTabs = useMemo(() => {
+    if (!trackedSignal || !bundle) return [];
+    const tabs: Array<{
+      id: MilestoneSelection;
+      label: string;
+      clock: string;
+      rr: number | null;
+      tf: string;
+      isLive?: boolean;
+    }> = [];
+    for (const m of SNAPSHOT_MILESTONE_ORDER) {
+      const cap = bundle.captures[m];
+      if (!cap) continue;
+      tabs.push({
+        id: m,
+        label: milestoneShortLabel(m, isVi),
+        clock: formatSignalClock(cap.capturedAt),
+        rr: cap.realizedRr,
+        tf: cap.timeframe.toUpperCase(),
       });
-      if (!tooClose && marker.label) {
-        lastLabelledIdx = marker.index;
-      }
     }
+    if (!trackedSignal.isTerminal && tabs.length > 0) {
+      tabs.push({
+        id: "live",
+        label: "Live",
+        clock: "",
+        rr: trackedSignal.floatingRr,
+        tf: autoTf.toUpperCase(),
+        isLive: true,
+      });
+    }
+    return tabs;
+  }, [autoTf, bundle, isVi, trackedSignal]);
 
-    return { levels, bands, markers, yDomain };
-  }, [backtestTrade, decimals, isVi, snapshotCandles, trackedSignal]);
+  const currentTabId: MilestoneSelection = isLiveView
+    ? "live"
+    : activeMilestone ?? (selectedMilestone === "live" ? "live" : "auto");
 
-  const formatPrice = useCallback(
-    (value: number) => formatPlaybookPrice(value, decimals),
-    [decimals],
+  const handleMilestoneTabKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLDivElement>) => {
+      if (milestoneTabs.length < 2) return;
+      const idx = milestoneTabs.findIndex((t) => t.id === currentTabId);
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const next = milestoneTabs[(idx + 1) % milestoneTabs.length]!;
+        setSelectedMilestone(next.id);
+        setSelectedTf("auto");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const next = milestoneTabs[(idx - 1 + milestoneTabs.length) % milestoneTabs.length]!;
+        setSelectedMilestone(next.id);
+        setSelectedTf("auto");
+      }
+    },
+    [currentTabId, milestoneTabs],
   );
 
-  const formatTooltipX = useCallback(
-    (datum: CandlestickChartDatum) => String(datum.fullTime ?? datum.label ?? ""),
-    [],
-  );
+  // Compute summary metrics for header & footer strip
+  const direction = trackedSignal?.stance ?? backtestTrade?.direction ?? null;
+  const resultR = trackedSignal
+    ? activeMilestone && bundle?.captures[activeMilestone]
+      ? bundle.captures[activeMilestone]!.realizedRr
+      : trackedSignal.floatingRr
+    : backtestTrade?.pnlR ?? null;
 
-  return (
-    <Frame variant="band" data-testid="audit-trade-chart" className="overflow-hidden rounded-xl">
-      <Frame.Header className="py-1.5 px-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <CameraIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-          <Frame.Title className="text-[13px] font-semibold">
-            {symbol.toUpperCase()} · {timeframe.toUpperCase()}
-          </Frame.Title>
-          <Badge variant="outline" size="sm" className="font-mono text-[10px]">
-            {isVi ? "Snapshot" : "Snapshot"}
-          </Badge>
-        </div>
-        <Frame.Action className="font-mono text-xs text-muted-foreground">
-          {loading
-            ? isVi
-              ? "Đang chụp nến..."
-              : "Capturing snapshot..."
-            : snapshotCandles.length > 0
-              ? `${snapshotCandles.length} ${isVi ? "nến" : "bars"}`
-              : null}
-        </Frame.Action>
-      </Frame.Header>
+  const holdEndForDisplay =
+    activeMilestone && bundle?.captures[activeMilestone]
+      ? bundle.captures[activeMilestone]!.capturedAt
+      : parseTimestampMs(trackedSignal?.hitTime) ?? parseTimestampMs(backtestTrade?.exitTimestamp) ?? Date.now();
+  const holdStartForDisplay =
+    trackedSignal?.entryFilledAt ?? trackedSignal?.confirmedBarTime ?? backtestTrade?.entryTimestamp ?? anchorStartMs;
+  const holdDurationText = formatSignalDuration(holdStartForDisplay, holdEndForDisplay);
 
-      <Frame.Panel
-        className="h-[248px] relative overflow-hidden px-2 py-1.5 bg-background"
-        onTouchStart={(e) => e.stopPropagation()}
-      >
-        {loading && chartData.length === 0 ? (
-          <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
+  const captureStatusText = useMemo(() => {
+    if (backtestTrade) {
+      return isVi ? `Backtest · ${activeTf.toUpperCase()}` : `Backtest · ${activeTf.toUpperCase()}`;
+    }
+    if (!bundle) {
+      return isLiveView
+        ? isVi
+          ? "Trực tiếp · chưa chạm TP"
+          : "Live · awaiting TP"
+        : isVi
+          ? `Đã đóng · ${activeTf.toUpperCase()}`
+          : `Closed · ${activeTf.toUpperCase()}`;
+    }
+    const captured = SNAPSHOT_MILESTONE_ORDER.filter((m) => Boolean(bundle.captures[m]));
+    if (captured.length >= 2) {
+      const chain = captured.map((m) => milestoneShortLabel(m, isVi)).join(" → ");
+      return isVi ? `Đã cập nhật: ${chain}` : `Updated: ${chain}`;
+    }
+    const only = captured[0]!;
+    return isVi
+      ? `Chụp mốc ${milestoneShortLabel(only, isVi)} (${formatSignalClock(bundle.captures[only]!.capturedAt)})`
+      : `Captured ${milestoneShortLabel(only, isVi)} (${formatSignalClock(bundle.captures[only]!.capturedAt)})`;
+  }, [activeTf, backtestTrade, bundle, isLiveView, isVi]);
+
+  const chartAriaLabel = `${symbol.toUpperCase()} ${activeTf.toUpperCase()} ${direction?.toUpperCase() ?? ""} trade snapshot`;
+
+  const renderChartBody = (slotHeight: number | "auto", slotCss?: string) => {
+    const isAuto = slotHeight === "auto";
+    const boxStyle = isAuto
+      ? slotCss
+        ? { height: slotCss, minHeight: 190 }
+        : { minHeight: 190 }
+      : { height: slotHeight };
+    return (
+      <>
+        {loading && candles.length === 0 ? (
+          <div
+            style={boxStyle}
+            className={cn(
+              "flex items-center justify-center gap-2 text-xs text-muted-foreground",
+              isAuto && "flex-1 min-h-0",
+            )}
+          >
             <Loader2Icon className="size-4 animate-spin text-primary" aria-hidden="true" />
-            <span>{isVi ? "Đang tải snapshot biểu đồ..." : "Loading chart snapshot..."}</span>
+            <span>{isVi ? "Đang dựng snapshot toàn cảnh..." : "Building panoramic snapshot..."}</span>
           </div>
-        ) : error && chartData.length === 0 ? (
-          <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">
+        ) : error && candles.length === 0 ? (
+          <div
+            style={boxStyle}
+            className={cn(
+              "flex items-center justify-center px-4 text-center text-xs text-muted-foreground",
+              isAuto && "flex-1 min-h-0",
+            )}
+          >
             {error}
           </div>
-        ) : chartData.length > 0 ? (
-          <CandlestickChart
-            data={chartData}
-            xDataKey="label"
-            height={232}
-            yDomain={annotations.yDomain}
-            fitOverlays={false}
-            animationDuration={220}
-            label={`${symbol.toUpperCase()} ${timeframe.toUpperCase()} trade snapshot`}
+        ) : candles.length > 0 ? (
+          <div
+            style={isAuto ? boxStyle : undefined}
+            className={isAuto ? "relative flex flex-1 min-h-0 flex-col" : "relative"}
           >
-            <CandlestickChart.Grid rows={4} opacity={0.5} />
-
-            {annotations.bands.map((band) => (
-              <CandlestickChart.Band
-                key={band.id}
-                top={band.top}
-                bottom={band.bottom}
-                color={band.color}
-                opacity={band.opacity}
-              />
-            ))}
-
-            <CandlestickChart.Candles
-              risingColor="success"
-              fallingColor="destructive"
+            {loading ? (
+              <div className="pointer-events-none absolute right-2 top-1.5 z-20 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/90 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <Loader2Icon className="size-3 animate-spin text-primary" aria-hidden="true" />
+                {activeTf.toUpperCase()}
+              </div>
+            ) : null}
+            <TradeSnapshotSvg
+              candles={candles}
+              decimals={decimals}
+              height={slotHeight}
+              minHeight={190}
+              isVi={isVi}
+              symbol={symbol}
+              timeframe={activeTf}
+              levels={visualModel.levels}
+              positionBox={visualModel.positionBox}
+              events={visualModel.events}
+              activeSpan={visualModel.activeSpan}
+              referenceEntryPrice={referenceEntryPrice}
+              referenceRiskDist={visualModel.riskDist}
+              stance={visualModel.stance}
+              ariaLabel={chartAriaLabel}
             />
-
-            {annotations.levels.map((lvl) => (
-              <CandlestickChart.ReferenceLine
-                key={lvl.id}
-                y={lvl.y}
-                color={lvl.color}
-                dashArray={lvl.dashArray}
-                label={lvl.label}
-              />
-            ))}
-
-            {annotations.markers.map((marker) => (
-              <CandlestickChart.Marker
-                key={marker.id}
-                index={marker.index}
-                color={marker.color}
-                dashArray={marker.dashArray}
-                label={marker.label}
-              />
-            ))}
-
-            <CandlestickChart.XAxis ticks={5} />
-            <CandlestickChart.YAxis ticks={4} format={formatPrice} />
-            <CandlestickChart.Tooltip
-              formatValue={formatPrice}
-              formatX={formatTooltipX}
-              showChange
-            />
-          </CandlestickChart>
+          </div>
         ) : null}
-      </Frame.Panel>
-    </Frame>
+      </>
+    );
+  };
+
+  const renderTfSwitcher = () => (
+    <div
+      role="group"
+      aria-label={isVi ? "Chọn khung thời gian snapshot" : "Snapshot timeframe"}
+      className="flex items-center gap-0.5 overflow-x-auto rounded-lg border border-border/70 bg-muted/40 p-0.5"
+    >
+      <button
+        type="button"
+        aria-pressed={selectedTf === "auto"}
+        onClick={() => setSelectedTf("auto")}
+        title={
+          isVi
+            ? `Tự động chọn khung toàn cảnh (${autoTf.toUpperCase()})`
+            : `Auto panoramic timeframe (${autoTf.toUpperCase()})`
+        }
+        className={cn(
+          "relative min-h-6 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
+          selectedTf === "auto"
+            ? "bg-background text-primary font-semibold after:absolute after:inset-x-1.5 after:bottom-0 after:border-b-2 after:border-primary"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        Auto
+      </button>
+      {availableTfs.map((tf) => {
+        const isSelected = selectedTf !== "auto" && selectedTf.toLowerCase() === tf.toLowerCase();
+        const isAutoMatch = selectedTf === "auto" && activeTf.toLowerCase() === tf.toLowerCase();
+        return (
+          <button
+            key={tf}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => setSelectedTf(tf)}
+            className={cn(
+              "relative min-h-6 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
+              isSelected
+                ? "bg-background text-foreground font-semibold after:absolute after:inset-x-1.5 after:bottom-0 after:border-b-2 after:border-primary"
+                : isAutoMatch
+                  ? "text-primary/90 font-medium"
+                  : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {tf.toUpperCase()}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderMilestoneBar = () => {
+    if (milestoneTabs.length === 0) return null;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 bg-muted/20 px-2.5 py-1">
+        <div
+          role="tablist"
+          aria-label={isVi ? "Các mốc snapshot đã chụp" : "Captured milestone snapshots"}
+          onKeyDown={handleMilestoneTabKeyDown}
+          className="flex items-center gap-1 overflow-x-auto"
+        >
+          {milestoneTabs.map((tab) => {
+            const isSelected = currentTabId === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setSelectedMilestone(tab.id);
+                  setSelectedTf("auto");
+                }}
+                className={cn(
+                  "relative inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
+                  isSelected
+                    ? "border-primary/50 bg-primary/15 text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-primary"
+                    : "border-border/60 bg-background/60 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {tab.isLive ? (
+                  <RadioIcon className="size-2.5 text-bull animate-pulse" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2Icon className="size-2.5 text-bull" aria-hidden="true" />
+                )}
+                <span>{tab.label}</span>
+                {tab.clock ? <span className="text-[10px] text-muted-foreground">{tab.clock}</span> : null}
+                {tab.rr != null && Number.isFinite(tab.rr) ? (
+                  <span className={cn("text-[10px]", tab.rr >= 0 ? "text-bull" : "text-bear")}>
+                    {formatSignedR(tab.rr)}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="font-mono text-[10px] text-muted-foreground whitespace-nowrap">
+          {isPersistedCapture ? (isVi ? "Lưu SQLite" : "Saved") : isLiveView ? "Live" : activeTf.toUpperCase()}
+        </span>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <Frame
+        variant="band"
+        data-testid="audit-trade-chart"
+        className={cn(
+          "overflow-hidden rounded-xl p-1",
+          chartHeight === "auto" && "flex flex-1 min-h-0 flex-col",
+          className,
+        )}
+      >
+        {/* Compact single-row toolbar: panoramic TF tag + TF switcher + bar count + Expand */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <CameraIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+            {autoUpgraded ? (
+              <Badge
+                variant="secondary"
+                size="sm"
+                title={
+                  isVi
+                    ? `Tự động nâng từ ${baseTfKey.toUpperCase()} lên ${activeTf.toUpperCase()} để chụp toàn cảnh lệnh hold lâu`
+                    : `Auto-upgraded from ${baseTfKey.toUpperCase()} to ${activeTf.toUpperCase()} for full trade panorama`
+                }
+                className="font-mono text-[10px] gap-0.5 px-1.5 py-0 text-primary border border-primary/30 bg-primary/10"
+              >
+                <SparklesIcon className="size-2.5 shrink-0" aria-hidden="true" />
+                <span>{baseTfKey.toUpperCase()}</span>
+                <ArrowRightIcon className="size-2.5 shrink-0" aria-hidden="true" />
+                <span>{activeTf.toUpperCase()}</span>
+              </Badge>
+            ) : (
+              <Badge variant="outline" size="sm" className="font-mono text-[10px] px-1.5 py-0">
+                {activeTf.toUpperCase()}
+              </Badge>
+            )}
+            {candles.length > 0 ? (
+              <span className="font-mono text-[10px] text-muted-foreground whitespace-nowrap">
+                {candles.length} {isVi ? "nến" : "bars"}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-1 min-w-0">
+            {renderTfSwitcher()}
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-label={isVi ? "Mở rộng snapshot toàn màn hình" : "Expand trade snapshot"}
+              title={isVi ? "Mở rộng snapshot" : "Expand snapshot"}
+              className="size-6 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <Maximize2Icon className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+
+        <Frame.Panel
+          className={cn(
+            "relative overflow-hidden rounded-lg bg-background p-0",
+            chartHeight === "auto" && "flex flex-1 min-h-0 flex-col",
+          )}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          {renderMilestoneBar()}
+
+          {/* Hint banner when user forced a small TF that truncates the trade's Entry */}
+          {truncatedStart && selectedTf !== "auto" && autoTf !== activeTf ? (
+            <div className="flex items-center justify-between gap-2 border-b border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] text-warning">
+              <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                <AlertCircleIcon className="size-3 shrink-0" aria-hidden="true" />
+                {isVi
+                  ? `Lệnh giữ lâu hơn 140 nến ${activeTf.toUpperCase()} — phần Entry bị khuất.`
+                  : `Hold exceeds 140 ${activeTf.toUpperCase()} bars — entry cropped.`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedTf("auto")}
+                className="shrink-0 rounded border border-warning/40 bg-warning/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold hover:bg-warning/25 cursor-pointer"
+              >
+                {isVi ? `Toàn cảnh ${autoTf.toUpperCase()}` : `Fit ${autoTf.toUpperCase()}`}
+              </button>
+            </div>
+          ) : null}
+
+          <div className={chartHeight === "auto" ? "flex flex-1 min-h-0 flex-col px-1 py-1" : "px-1 py-1"}>
+            {renderChartBody(chartHeight, autoHeightCss)}
+          </div>
+
+          {showFooterStrip ? (
+            <div className="grid grid-cols-3 divide-x divide-border/60 border-t border-border/60 bg-muted/20 font-mono text-[10.5px] tabular-nums">
+              <div className="px-2.5 py-1 min-w-0">
+                <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Thời gian giữ" : "Hold span"}
+                </div>
+                <div className="truncate font-semibold text-foreground">
+                  {holdDurationText || "—"} · {activeTf.toUpperCase()}
+                </div>
+              </div>
+              <div className="px-2.5 py-1 min-w-0">
+                <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">MFE / MAE</div>
+                <div className="truncate font-semibold">
+                  {trackedSignal ? (
+                    <>
+                      <span className="text-bull">+{(trackedSignal.maxFavorablePips ?? 0).toFixed(1)}p</span>
+                      <span className="text-muted-foreground"> / </span>
+                      <span className="text-bear">-{(trackedSignal.maxAdversePips ?? 0).toFixed(1)}p</span>
+                    </>
+                  ) : backtestTrade ? (
+                    <>
+                      <span className="text-bull">+{formatPlaybookPrice(backtestTrade.mfePoints, decimals)}</span>
+                      <span className="text-muted-foreground"> / </span>
+                      <span className="text-bear">-{formatPlaybookPrice(backtestTrade.maePoints, decimals)}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </div>
+              </div>
+              <div className="px-2.5 py-1 min-w-0">
+                <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Mốc Snapshot" : "Capture"}
+                </div>
+                <div className="truncate font-semibold text-foreground" title={captureStatusText}>
+                  {captureStatusText}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </Frame.Panel>
+      </Frame>
+
+      {/* Fullscreen / Wide Inspection Dialog */}
+      <Dialog open={expanded} onOpenChange={setExpanded}>
+        <Dialog.Content variant="plain" size="lg" className="max-w-[min(94vw,980px)]">
+          <Dialog.Header
+            title={`${symbol.toUpperCase()} · ${activeTf.toUpperCase()} ${direction ? `(${direction.toUpperCase()})` : ""}`}
+            description={`${captureStatusText}${holdDurationText ? ` · ${isVi ? "Giữ lệnh" : "Hold"} ${holdDurationText}` : ""}`}
+          >
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              {renderTfSwitcher()}
+              {resultR != null && Number.isFinite(resultR) ? (
+                <Badge
+                  variant={resultR > 0 ? "success" : resultR < 0 ? "destructive" : "outline"}
+                  size="sm"
+                  className="font-mono tabular-nums"
+                >
+                  {formatSignedR(resultR)}
+                </Badge>
+              ) : null}
+            </div>
+          </Dialog.Header>
+          <Dialog.Body className="gap-2 pt-0">
+            <div className="overflow-hidden rounded-xl border border-border/70 bg-background">
+              {renderMilestoneBar()}
+              <div className="p-2">{renderChartBody(420)}</div>
+            </div>
+          </Dialog.Body>
+        </Dialog.Content>
+      </Dialog>
+    </>
   );
 }
