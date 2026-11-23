@@ -97,6 +97,8 @@ import {
   MoonIcon,
   EllipsisIcon,
   NewspaperIcon,
+  ZapIcon,
+  ShieldAlertIcon,
 } from "lucide-react";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { Button } from "@/components/panelui/button";
@@ -755,10 +757,14 @@ export function TerminalCanvas({
   }, [brokerDelta, chartLastPrice]);
   const serverOffsetHours = mt5Data?.serverOffsetHours;
 
+  const isLiveBarUnclosed = !barReplay.isReplayActive && Boolean(liveCandle && !liveCandle.isClosed);
+
   // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
   const {
     indicatorCandles,
     currentPrice,
+    liquiditySweeps,
+    slWarnings,
     chartLines,
     chartBoxes,
     chartLevels,
@@ -784,6 +790,7 @@ export function TerminalCanvas({
     locale,
     isDark,
     brokerOffsetHours: serverOffsetHours,
+    isLiveBarUnclosed,
   });
 
   const chartCountdownTarget = useMemo(
@@ -1263,9 +1270,9 @@ export function TerminalCanvas({
 
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
-            {/* On-Chart Position HUD Overlay (bottom-left on mobile, below OHLC legend on sm+) */}
+            {/* On-Chart Position HUD Overlay (bottom-left on mobile, top-right next to price scale on sm+) */}
             {tradeOverlayConfig.showPositionHud && currentSymbolPositions.length > 0 && (
-              <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-14 sm:left-3 sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
+              <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];
                   const isBuy = pos.type === "BUY";
@@ -1514,6 +1521,48 @@ export function TerminalCanvas({
                   onSelectTimeframe={handleTimeframeChange}
                   className=""
                 />
+
+                {/* Live Liquidity Sweep & MT5 SL Danger Pills */}
+                {((indicators.liq && liquiditySweeps && liquiditySweeps.liveSweeps.length > 0) || slWarnings.length > 0) && (
+                  <div
+                    className={cn(
+                      "absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none flex flex-wrap items-center justify-center gap-1.5 max-w-[calc(100%-2rem)]",
+                      barReplay.isReplayActive ? "top-22" : "top-2"
+                    )}
+                  >
+                    {indicators.liq &&
+                      liquiditySweeps?.liveSweeps.slice(0, 2).map((live) => {
+                        const sideLabel = live.side === "buy_side" ? "BSL" : "SSL";
+                        return (
+                          <div
+                            key={`live-sweep-pill-${live.id}`}
+                            className="inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full border border-amber-500/50 bg-amber-500/15 dark:bg-black/85 backdrop-blur-md text-amber-400 font-mono text-[10px] font-bold shadow-lg"
+                          >
+                            <ZapIcon className="size-3 shrink-0 animate-pulse" />
+                            <span>
+                              {isVi
+                                ? `Đang quét ${sideLabel} @ ${live.level.toFixed(decimals)} — Chờ đóng nến`
+                                : `Sweeping ${sideLabel} @ ${live.level.toFixed(decimals)} — Wait close`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    {slWarnings.slice(0, 1).map((warn) => (
+                      <div
+                        key={`sl-warn-pill-${warn.ticket}`}
+                        title={isVi ? warn.reasonVi : warn.reasonEn}
+                        className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full border border-rose-500/50 bg-rose-500/15 dark:bg-black/85 backdrop-blur-md text-rose-400 font-mono text-[10px] font-bold shadow-lg"
+                      >
+                        <ShieldAlertIcon className="size-3 shrink-0" />
+                        <span>
+                          {isVi
+                            ? `SL #${warn.ticket} sát vùng ${warn.side === "BUY" ? "SSL" : "BSL"} (${warn.poolLevel.toFixed(decimals)}) → Nên dời ${warn.suggestedSafeSl.toFixed(decimals)}`
+                            : `SL #${warn.ticket} near ${warn.side === "BUY" ? "SSL" : "BSL"} (${warn.poolLevel.toFixed(decimals)}) → Safe ${warn.suggestedSafeSl.toFixed(decimals)}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Vela Replay Toolbar (Docked top-center) */}
                 {barReplay.isReplayActive && (

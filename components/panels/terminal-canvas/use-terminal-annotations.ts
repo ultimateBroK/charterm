@@ -22,6 +22,7 @@ import {
 } from "@/lib/desk/chart-cleaner";
 import {
   buildTradeOverlays,
+  isMatchingSymbol,
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
@@ -29,10 +30,15 @@ import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
 import {
+  checkPositionSlExposure,
   computeAnchoredVwap,
   computeEmaPack,
+  computeHtfLevels,
   computeIctKillzones,
+  computeLiquiditySweeps,
   computeSmcOrderBlocks,
+  type LiquiditySweepResult,
+  type SlExposureWarning,
   type SuiteBar,
 } from "@/lib/forex/indicators/suite-engine";
 
@@ -50,6 +56,7 @@ export interface UseTerminalAnnotationsOptions {
   locale: string;
   isDark: boolean;
   brokerOffsetHours?: number;
+  isLiveBarUnclosed?: boolean;
 }
 
 export function isIndicatorDatasetChanged(
@@ -82,6 +89,7 @@ export function useTerminalAnnotations({
   locale,
   isDark,
   brokerOffsetHours,
+  isLiveBarUnclosed,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
   // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
@@ -278,6 +286,57 @@ export function useTerminalAnnotations({
 
   const atrValue = seriesData?.indicators?.atr?.value ?? undefined;
 
+  const liquiditySweeps: LiquiditySweepResult | null = useMemo(() => {
+    if (!indicators.liq || indicatorCandles.length < 6) return null;
+    const suiteBars: SuiteBar[] = indicatorCandles.map((c) => ({
+      time: toUnixSeconds(c.time),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      volume: c.volume,
+    }));
+    const kz =
+      effectiveSuite?.killzones && effectiveSuite.killzones.length > 0
+        ? effectiveSuite.killzones
+        : computeIctKillzones(suiteBars, { maxSessions: 12 });
+    const htf = effectiveSuite?.htf ?? computeHtfLevels(suiteBars);
+    const liveUnclosed =
+      typeof isLiveBarUnclosed === "boolean"
+        ? isLiveBarUnclosed
+        : Boolean(liveCandle && !liveCandle.isClosed);
+
+    return computeLiquiditySweeps(suiteBars, {
+      timeframe,
+      decimals,
+      atrValue,
+      killzones: kz,
+      htf,
+      isLiveBarUnclosed: liveUnclosed,
+    });
+  }, [
+    indicators.liq,
+    indicatorCandles,
+    effectiveSuite?.killzones,
+    effectiveSuite?.htf,
+    timeframe,
+    decimals,
+    atrValue,
+    isLiveBarUnclosed,
+    liveCandle,
+  ]);
+
+  const slWarnings: SlExposureWarning[] = useMemo(() => {
+    if (!indicators.liq || !liquiditySweeps || positions.length === 0) return [];
+    const matching = positions.filter((p) => isMatchingSymbol(p.symbol, symbol));
+    if (matching.length === 0) return [];
+    return checkPositionSlExposure({
+      positions: matching,
+      sweeps: liquiditySweeps,
+      decimals,
+    });
+  }, [indicators.liq, liquiditySweeps, positions, symbol, decimals]);
+
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
       suite: effectiveSuite,
@@ -317,8 +376,10 @@ export function useTerminalAnnotations({
       suite: effectiveSuite,
       indicators,
       candleData: indicatorCandles,
+      liquiditySweeps,
+      locale: locale as "vi" | "en",
     });
-  }, [effectiveSuite, indicators, indicatorCandles]);
+  }, [effectiveSuite, indicators, indicatorCandles, liquiditySweeps, locale]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
@@ -329,6 +390,8 @@ export function useTerminalAnnotations({
       currentPrice,
       atrValue,
       decimals,
+      liquiditySweeps,
+      locale: locale as "vi" | "en",
     });
   }, [
     effectiveSuite,
@@ -338,6 +401,8 @@ export function useTerminalAnnotations({
     currentPrice,
     atrValue,
     decimals,
+    liquiditySweeps,
+    locale,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {
@@ -385,6 +450,8 @@ export function useTerminalAnnotations({
   return {
     indicatorCandles,
     currentPrice,
+    liquiditySweeps,
+    slWarnings,
     chartLines,
     chartBoxes,
     chartLevels,

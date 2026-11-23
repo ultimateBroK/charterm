@@ -40,6 +40,8 @@ export type UsePriceActionStrategyProps = {
   decimals?: number;
   livePrice?: number | null;
   isLiveBarUnclosed?: boolean;
+  isReplayActive?: boolean;
+  defaultShowHistorical?: boolean;
 };
 
 export type UsePriceActionStrategyReturn = {
@@ -95,6 +97,8 @@ export function usePriceActionStrategy({
   decimals: userDecimals,
   livePrice,
   isLiveBarUnclosed,
+  isReplayActive = false,
+  defaultShowHistorical = true,
 }: UsePriceActionStrategyProps): UsePriceActionStrategyReturn {
   // Strategy toggle state with localStorage fallback
   const [internalIsEnabled, setInternalIsEnabled] = useState<boolean>(() => {
@@ -141,12 +145,12 @@ export function usePriceActionStrategy({
 
   // Show historical signal markers
   const [showHistoricalSignals, setShowHistoricalSignalsState] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
+    if (typeof window === "undefined") return defaultShowHistorical;
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SHOW_HISTORICAL);
-      return saved !== null ? saved === "true" : true;
+      return saved !== null ? saved === "true" : defaultShowHistorical;
     } catch {
-      return true;
+      return defaultShowHistorical;
     }
   });
 
@@ -241,6 +245,11 @@ export function usePriceActionStrategy({
         ? livePrice
         : ltfBars[ltfBars.length - 1]?.close;
 
+    const effectiveNow =
+      isReplayActive && ltfBars.length > 0
+        ? ltfBars[ltfBars.length - 1]!.timestamp
+        : Date.now();
+
     return generatePriceActionSignal({
       symbol,
       ltfBars,
@@ -251,11 +260,12 @@ export function usePriceActionStrategy({
       riskPercent,
       executionModel,
       calendarEvents,
-      now: Date.now(),
+      now: effectiveNow,
       decimals,
       livePrice: currentPrice,
-      isLiveBarUnclosed:
-        typeof isLiveBarUnclosed === "boolean"
+      isLiveBarUnclosed: isReplayActive
+        ? false
+        : typeof isLiveBarUnclosed === "boolean"
           ? isLiveBarUnclosed
           : typeof livePrice === "number" && !Number.isNaN(livePrice),
     });
@@ -273,6 +283,7 @@ export function usePriceActionStrategy({
     decimals,
     livePrice,
     isLiveBarUnclosed,
+    isReplayActive,
   ]);
 
   // 4. Compute Historical signals via Backtester (last 150 bars)
@@ -346,11 +357,12 @@ export function usePriceActionStrategy({
     });
 
     // Stop Loss Ray (Red solid)
+    const riskUsdFmt = signal.riskUsd.toFixed(2);
     result.push({
       price: signal.stopLoss,
       title: isSlHit
         ? `SL HIT: ${signal.stopLoss.toFixed(decimals)} (-1.0R)`
-        : `PA SL: ${signal.stopLoss.toFixed(decimals)} (-1R / $${signal.riskUsd})`,
+        : `PA SL: ${signal.stopLoss.toFixed(decimals)} (-1R / $${riskUsdFmt})`,
       color: "#f43f5e",
       dashed: false,
       textColor: isSlHit ? "#ff4d6a" : "#fda4af",
@@ -405,7 +417,7 @@ export function usePriceActionStrategy({
           position,
           shape,
           color,
-          text: `PA ${t.setup.replace(/_/g, " ").slice(0, 8)} ${isWin ? `+${t.pnlR.toFixed(1)}R` : `${t.pnlR.toFixed(1)}R`}`,
+          text: `PA ${t.direction.toUpperCase()} ${isWin ? `+${t.pnlR.toFixed(1)}R` : `${t.pnlR.toFixed(1)}R`}`,
           price: t.entryPrice,
         });
 
@@ -534,7 +546,8 @@ export function usePriceActionStrategy({
     const isTp1Hit = signal.executionStatus === "in_profit";
     const isSlHit = signal.executionStatus === "invalidated";
 
-    // Reward projection box (Emerald green)
+    // Reward projection box (Emerald green — subtle AMOLED glass)
+    const riskUsdFmt = signal.riskUsd.toFixed(2);
     result.push({
       id: `pa-box-profit-${signal.timestamp}`,
       top: Math.max(signal.entryPrice, signal.takeProfit1),
@@ -542,25 +555,25 @@ export function usePriceActionStrategy({
       startTime: triggerTimeSec,
       extendRight: true,
       color: isTp1Hit
-        ? "rgba(0, 200, 150, 0.18)"
+        ? "rgba(0, 200, 150, 0.14)"
         : isSlHit
-          ? "rgba(0, 200, 150, 0.04)"
-          : "rgba(0, 200, 150, 0.08)",
+          ? "rgba(0, 200, 150, 0.03)"
+          : "rgba(0, 200, 150, 0.05)",
       borderColor: isTp1Hit
-        ? "rgba(0, 200, 150, 0.8)"
+        ? "rgba(0, 200, 150, 0.72)"
         : isSlHit
-          ? "rgba(0, 200, 150, 0.2)"
-          : "rgba(0, 200, 150, 0.4)",
+          ? "rgba(0, 200, 150, 0.16)"
+          : "rgba(0, 200, 150, 0.30)",
       borderStyle: isTp1Hit ? "solid" : "dashed",
-      borderWidth: isTp1Hit ? 2 : 1,
+      borderWidth: isTp1Hit ? 1.5 : 1,
       label: isTp1Hit
         ? `+${signal.rrRatio.toFixed(1)}R TP TARGET REACHED`
-        : `+${signal.rrRatio.toFixed(1)}R TP TARGET`,
+        : `+${signal.rrRatio.toFixed(1)}R TP`,
       labelAlign: "top-right",
-      labelColor: isTp1Hit ? "#00ffb4" : "#00c896",
+      labelColor: isTp1Hit ? "#00ffb4" : "#34d399",
     });
 
-    // Risk zone box (Rose red)
+    // Risk zone box (Rose red — subtle AMOLED glass)
     result.push({
       id: `pa-box-risk-${signal.timestamp}`,
       top: Math.max(signal.entryPrice, signal.stopLoss),
@@ -568,22 +581,22 @@ export function usePriceActionStrategy({
       startTime: triggerTimeSec,
       extendRight: true,
       color: isSlHit
-        ? "rgba(244, 63, 94, 0.18)"
+        ? "rgba(244, 63, 94, 0.14)"
         : isTp1Hit
-          ? "rgba(244, 63, 94, 0.04)"
-          : "rgba(244, 63, 94, 0.08)",
+          ? "rgba(244, 63, 94, 0.03)"
+          : "rgba(244, 63, 94, 0.05)",
       borderColor: isSlHit
-        ? "rgba(244, 63, 94, 0.8)"
+        ? "rgba(244, 63, 94, 0.72)"
         : isTp1Hit
-          ? "rgba(244, 63, 94, 0.2)"
-          : "rgba(244, 63, 94, 0.4)",
+          ? "rgba(244, 63, 94, 0.16)"
+          : "rgba(244, 63, 94, 0.30)",
       borderStyle: isSlHit ? "solid" : "dashed",
-      borderWidth: isSlHit ? 2 : 1,
+      borderWidth: isSlHit ? 1.5 : 1,
       label: isSlHit
         ? "-1.0R STOPPED OUT"
-        : `-1.0R RISK ZONE ($${signal.riskUsd})`,
+        : `-1R ($${riskUsdFmt})`,
       labelAlign: "bottom-right",
-      labelColor: isSlHit ? "#ff4d6a" : "#f43f5e",
+      labelColor: isSlHit ? "#ff4d6a" : "#fb7185",
     });
 
     // POI zone box (if entryMin and entryMax exist)

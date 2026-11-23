@@ -123,9 +123,15 @@ describe("useTerminalAnnotations", () => {
 
     expect(captured).not.toBeNull();
     const ray = captured!.combinedSegments.find((s) => s.id === "pos-ray-888");
+    const slRay = captured!.combinedSegments.find((s) => s.id === "pos-sl-888");
+    const tpRay = captured!.combinedSegments.find((s) => s.id === "pos-tp-888");
     expect(ray).toBeDefined();
     expect(ray?.extend).toBe("right");
-    expect(captured!.combinedLevels.length).toBe(2);
+    expect(slRay?.extend).toBe("right");
+    expect(slRay?.labelPosition).toBe("right");
+    expect(tpRay?.extend).toBe("right");
+    expect(tpRay?.labelPosition).toBe("right");
+    expect(captured!.combinedLevels.length).toBe(0);
   });
 
   it("backfills EMA, VWAP, Killzones, and Pivot history across prepended historical candles", () => {
@@ -256,5 +262,60 @@ describe("useTerminalAnnotations", () => {
     // Backfilled older pivot periods beyond the single server period
     const pivotSegs = captured!.combinedSegments.filter((s) => s.id.startsWith("pp-"));
     expect(pivotSegs.length).toBeGreaterThan(11);
+  });
+
+  it("exposes liquidity sweep segments, markers, and MT5 SL exposure warnings when liq indicator is active", () => {
+    const base = 1710000000;
+    const step = 900;
+    const sweepCandles: TradingCandle[] = [
+      { time: base + step * 0, open: 2012, high: 2016, low: 2008, close: 2010 },
+      { time: base + step * 1, open: 2010, high: 2014, low: 2006, close: 2009 },
+      { time: base + step * 2, open: 2009, high: 2013, low: 2004, close: 2007 },
+      { time: base + step * 3, open: 2007, high: 2010, low: 2001, close: 2004 },
+      { time: base + step * 4, open: 2004, high: 2007, low: 1998, close: 2001 },
+      // Swing low @ 1990 (with 5 bars on each side)
+      { time: base + step * 5, open: 2001, high: 2003, low: 1990, close: 1997 },
+      { time: base + step * 6, open: 1997, high: 2004, low: 1995, close: 2002 },
+      { time: base + step * 7, open: 2002, high: 2007, low: 1999, close: 2005 },
+      { time: base + step * 8, open: 2005, high: 2009, low: 2001, close: 2007 },
+      { time: base + step * 9, open: 2007, high: 2011, low: 2003, close: 2009 },
+      { time: base + step * 10, open: 2009, high: 2013, low: 2005, close: 2010 },
+      { time: base + step * 11, open: 2010, high: 2014, low: 2006, close: 2012 },
+    ];
+    const positions: Mt5Position[] = [
+      {
+        ticket: 999,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.2,
+        openPrice: 2006,
+        sl: 1991,
+        tp: 2030,
+        currentPrice: 2010,
+        profit: 80,
+        swap: 0,
+        commission: 0,
+        openTime: new Date(base * 1000).toISOString(),
+      },
+    ];
+
+    let captured: ReturnType<typeof useTerminalAnnotations> | null = null;
+    renderToString(
+      <AnnotationsTestConsumer
+        candles={sweepCandles}
+        positions={positions}
+        symbol="XAUUSD"
+        timeframe="m15"
+        onCapture={(res) => {
+          captured = res;
+        }}
+      />,
+    );
+
+    expect(captured).not.toBeNull();
+    expect(captured!.liquiditySweeps?.unsweptSsl.some((p) => p.level === 1990)).toBe(true);
+    expect(captured!.combinedSegments.some((s) => s.kind === "liquidity")).toBe(true);
+    expect(captured!.slWarnings.length).toBe(1);
+    expect(captured!.slWarnings[0]?.ticket).toBe(999);
   });
 });
