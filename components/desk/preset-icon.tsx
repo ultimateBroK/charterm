@@ -12,6 +12,7 @@ import {
   CalendarOffIcon,
   CrosshairIcon,
   CompassIcon,
+  MagnetIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { IndicatorPresetId, IndicatorKey } from "@/lib/desk/indicator-profiles";
@@ -45,6 +46,8 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
   switch (key) {
     case "ob":
       return <BoxesIcon className={className} />;
+    case "liq":
+      return <MagnetIcon className={className} />;
     case "htf":
       return <TargetIcon className={className} />;
     case "kz":

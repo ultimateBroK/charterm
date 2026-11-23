@@ -86,6 +86,14 @@ const INDICATOR_DETAILS: Array<{
     color: "#10B981",
   },
   {
+    key: "liq",
+    labelVi: "Vùng Thanh Khoản & Quét SL (BSL/SSL)",
+    labelEn: "Liquidity Pools & Stop-Hunt Sweeps",
+    descVi: "Hiển thị vùng thanh khoản EQH/EQL, Asia H/L, PDH/PDL và cảnh báo nến săn SL (Sweep)",
+    descEn: "Display resting BSL/SSL pools (EQH/EQL, Asia H/L, PDH/PDL) and live/confirmed sweep alerts",
+    color: "#F59E0B",
+  },
+  {
     key: "htf",
     labelVi: "Khung Lớn HTF Key Levels",
     labelEn: "HTF Key Levels",

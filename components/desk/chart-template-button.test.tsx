@@ -68,6 +68,7 @@ describe("ChartTemplateButton Component", () => {
           ema: false,
           vwap: true,
           ob: false,
+          liq: false,
           htf: false,
           kz: true,
           breaks: false,

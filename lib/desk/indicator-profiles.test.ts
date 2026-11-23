@@ -50,12 +50,14 @@ describe("Indicator presets & constants", () => {
     assert.ok(INDICATOR_KEYS.includes("htf"));
     assert.ok(INDICATOR_KEYS.includes("kz"));
     assert.ok(INDICATOR_KEYS.includes("ob"));
+    assert.ok(INDICATOR_KEYS.includes("liq"));
     assert.ok(INDICATOR_KEYS.includes("breaks"));
     assert.ok(INDICATOR_KEYS.includes("pp"));
     assert.ok(!INDICATOR_KEYS.includes("of" as any));
     assert.ok(!INDICATOR_KEYS.includes("signals" as any));
 
     assert.equal(DEFAULT_INDICATORS.ob, true);
+    assert.equal(DEFAULT_INDICATORS.liq, true);
     assert.equal(DEFAULT_INDICATORS.mtf_dash, false);
     assert.equal(DEFAULT_INDICATORS.ema, false);
     assert.equal(DEFAULT_INDICATORS.vwap, false);

@@ -18,6 +18,7 @@ export type IndicatorKey =
   | "ema"
   | "vwap"
   | "ob"
+  | "liq"
   | "htf"
   | "kz"
   | "breaks"
@@ -40,6 +41,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "ema",
   "vwap",
   "ob",
+  "liq",
   "htf",
   "kz",
   "breaks",
@@ -65,6 +67,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ema: true,
     vwap: false,
     ob: false,
+    liq: false,
     htf: false,
     kz: false,
     breaks: true,
@@ -76,6 +79,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ema: false,
     vwap: true,
     ob: false,
+    liq: false,
     htf: false,
     kz: false,
     breaks: true,
@@ -87,6 +91,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ema: false,
     vwap: false,
     ob: false,
+    liq: true,
     htf: true,
     kz: true,
     breaks: true,
@@ -98,17 +103,19 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ema: false,
     vwap: false,
     ob: true,
+    liq: true,
     htf: false,
     kz: false,
     breaks: true,
     pp: false,
   },
-  /** 5. SMC Pro (OB & BB, HTF, Killzones, EMA 89, Breaks, Pivot MTF) */
+  /** 5. SMC Pro (OB & BB, Liquidity Sweeps, HTF, Killzones, EMA 89, Breaks, Pivot MTF) */
   smc_pro: {
     mtf_dash: false,
     ema: true,
     vwap: false,
     ob: true,
+    liq: true,
     htf: true,
     kz: true,
     breaks: true,
@@ -120,6 +127,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ema: false,
     vwap: false,
     ob: false,
+    liq: false,
     htf: false,
     kz: false,
     breaks: true,
