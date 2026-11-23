@@ -116,11 +116,14 @@ export function PlaybookFunnelView({
         className="min-w-0 w-full lg:h-full lg:min-h-0 flex flex-col rounded-2xl border border-border/80 bg-background overflow-hidden"
       >
         <div className="relative flex flex-col lg:flex-1 lg:min-h-0 overflow-hidden bg-background">
-          {/* Mobile header strip (< sm) prevents Telemetry Pill and Layer Switcher from colliding over candles; sm+ floats at top */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/50 bg-background/95 px-2 py-1.5 sm:pointer-events-none sm:absolute sm:inset-x-2 sm:top-2 sm:z-10 sm:flex-nowrap sm:border-0 sm:bg-transparent sm:p-0">
-            {/* Top-left Floating Telemetry Pill */}
-            <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-background/78 backdrop-blur-sm px-2 py-1 min-w-0">
-              <span className="font-mono text-[11px] font-bold tracking-tight text-foreground">
+          {/* Dedicated slim chart header strip prevents Telemetry Pill & Layer Switcher from overlapping AuroraChart's OHLC HUD */}
+          <div
+            data-testid="playbook-chart-toolbar"
+            className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 border-b border-border/55 bg-card/55 px-2.5 py-1.5"
+          >
+            {/* Top-left Telemetry Pill */}
+            <div className="inline-flex flex-wrap items-center gap-1 min-w-0">
+              <span className="font-mono text-[11px] font-bold tracking-tight text-foreground mr-0.5">
                 {report.symbol}·{report.timeframe.toUpperCase()}
               </span>
               <Badge variant={biasBadgeVariant} size="sm" className="font-mono text-[10px] px-1.5 py-0">
@@ -146,12 +149,12 @@ export function PlaybookFunnelView({
               ) : null}
             </div>
 
-            {/* Top-right Floating Layer Switcher + Expand Button */}
+            {/* Top-right Layer Switcher + Expand Button */}
             <div className="flex items-center gap-1 shrink-0">
               <div
                 role="group"
                 aria-label={isVi ? "Lớp biểu đồ Playbook" : "Playbook chart overlays"}
-                className="pointer-events-auto flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/78 backdrop-blur-sm p-0.5"
+                className="flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/80 p-0.5"
               >
                 {LAYER_OPTIONS.map((option) => {
                   const active = layer === option.id;
@@ -199,7 +202,7 @@ export function PlaybookFunnelView({
                       : "Expand chart"
                 }
                 onClick={() => setChartExpanded((prev) => !prev)}
-                className="pointer-events-auto hidden lg:inline-flex size-7 bg-background/78 backdrop-blur-sm border-border/60 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
+                className="hidden lg:inline-flex size-7 bg-background/80 border-border/60 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
               >
                 {chartExpanded ? (
                   <Minimize2Icon className="size-3.5" aria-hidden="true" />
@@ -210,11 +213,13 @@ export function PlaybookFunnelView({
             </div>
           </div>
 
-          <div className="relative h-[280px] sm:h-[380px] lg:h-full lg:flex-1 lg:min-h-0">
+          <div className="relative h-[280px] sm:h-[380px] lg:flex-1 lg:min-h-0">
 
           {tradingCandles.length > 0 ? (
             <AuroraChart
               candles={tradingCandles}
+              symbol={report.symbol}
+              timeframe={report.timeframe}
               boxes={overlays.boxes}
               bands={overlays.bands}
               levels={overlays.levels}

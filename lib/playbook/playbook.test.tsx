@@ -190,6 +190,8 @@ describe("Playbook page SSR", () => {
     const funnelVi = await renderAt("/playbook", "vi");
     const funnelEn = await renderAt("/playbook", "en");
     expect(funnelVi).toContain('data-testid="playbook-chart-panel"');
+    expect(funnelVi).toContain('data-testid="playbook-chart-toolbar"');
+    expect(funnelVi).not.toContain("sm:absolute");
     expect(funnelVi).toContain("Mở rộng biểu đồ");
     expect(funnelEn).toContain("Expand chart");
     expect(funnelVi).toContain("H1 → M5");
