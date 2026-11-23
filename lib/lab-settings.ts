@@ -35,8 +35,8 @@ export type PlaybookSoundSettings = {
 
 export const DEFAULT_PLAYBOOK_SOUND_SETTINGS: PlaybookSoundSettings = {
   enabled: true,
-  volume: 0.7,
-  pack: "studio",
+  volume: 1,
+  pack: "meme",
   onSignal: true,
   onFill: true,
   onTp1: true,
@@ -54,7 +54,7 @@ export function sanitizePlaybookSoundSettings(
     typeof raw.volume === "number" && Number.isFinite(raw.volume)
       ? Math.max(0, Math.min(1, Number(raw.volume.toFixed(2))))
       : DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume;
-  const pack: PlaybookSoundPack = raw.pack === "meme" ? "meme" : "studio";
+  const pack: PlaybookSoundPack = raw.pack === "studio" ? "studio" : "meme";
   return {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : DEFAULT_PLAYBOOK_SOUND_SETTINGS.enabled,
     volume: vol,

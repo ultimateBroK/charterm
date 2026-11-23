@@ -52,6 +52,7 @@
     "ansi-to-react": "^6.2.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cn": "^0.5.2",
     "d3-shape": "^3.2.1",
     "drizzle-orm": "^0.45.4",
     "grammy": "^1.46.0",

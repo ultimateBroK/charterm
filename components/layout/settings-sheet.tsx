@@ -370,7 +370,7 @@ function PlaybookSoundSection({
   const sound = sanitizePlaybookSoundSettings(
     settings.playbookSounds ?? DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   );
-  const pack: PlaybookSoundPack = sound.pack ?? "studio";
+  const pack: PlaybookSoundPack = sound.pack ?? "meme";
   const volumePct = Math.round(sound.volume * 100);
   const [customClips, setCustomClips] = useState<Partial<Record<PlaybookSoundEventKind, string>>>({});
 

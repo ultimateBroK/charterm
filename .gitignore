@@ -33,6 +33,7 @@ codedb.snapshot
 /.cache
 /indi-pine/1.pine
 .agents/
+skills-lock.json
 .codedbrc
 .opencode/
 graphify-out/
