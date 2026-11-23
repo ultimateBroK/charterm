@@ -90,6 +90,7 @@ export type PortfolioMt5ContextValue = {
   positions: Mt5Position[];
   history: Mt5HistoryTrade[];
   source: string;
+  serverOffsetHours?: number;
   connected: boolean;
   isLiveConnected: boolean;
   loading: boolean;
@@ -119,6 +120,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [source, setSource] = useState<string>("demo");
+  const [serverOffsetHours, setServerOffsetHours] = useState<number | undefined>(undefined);
   const [connected, setConnected] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [consecutiveErrors, setConsecutiveErrors] = useState<number>(0);
@@ -210,6 +212,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         setAccount((prev) => (isSameAccount(prev, data.account) ? prev : data.account));
         setPositions((prev) => (isSamePositions(prev, nextPositions) ? prev : nextPositions));
         setHistory((prev) => (isSameHistory(prev, nextHistory) ? prev : nextHistory));
+        if (typeof data.serverOffsetHours === "number" && Number.isFinite(data.serverOffsetHours)) {
+          setServerOffsetHours((prev) => (prev === data.serverOffsetHours ? prev : data.serverOffsetHours));
+        }
         setConnected((prev) => (prev === Boolean(data.connected) ? prev : Boolean(data.connected)));
         const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
         setSource((prev) => (prev === nextSource ? prev : nextSource));
@@ -280,8 +285,8 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   const biasReport = useMemo(() => {
     const activeTrades = history.length > 0 ? history : SAMPLE_BEHAVIORAL_TRADES;
     const activeEntries = history.length > 0 ? journalEntries : SAMPLE_BEHAVIORAL_JOURNAL;
-    return analyzeBehavioralBiases(activeTrades, activeEntries, counterfactualMap);
-  }, [history, journalEntries, counterfactualMap]);
+    return analyzeBehavioralBiases(activeTrades, activeEntries, counterfactualMap, serverOffsetHours);
+  }, [history, journalEntries, counterfactualMap, serverOffsetHours]);
 
   const isLiveConnected = source === "mt5-mcp" || source === "live";
 
@@ -291,6 +296,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       positions,
       history,
       source,
+      serverOffsetHours,
       connected,
       isLiveConnected,
       loading,
@@ -310,6 +316,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       positions,
       history,
       source,
+      serverOffsetHours,
       connected,
       isLiveConnected,
       loading,

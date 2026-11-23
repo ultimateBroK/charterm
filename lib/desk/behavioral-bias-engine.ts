@@ -1,4 +1,5 @@
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
+import { parseTradeDate } from "@/lib/mt5/prop-firm-reset";
 import type { TradeJournalEntry } from "./trade-journal-storage";
 import type { MarketCounterfactualOutcome } from "./market-counterfactual";
 export type BiasSeverity = "low" | "moderate" | "severe";
@@ -77,21 +78,15 @@ export type BehavioralAuditReport = {
 };
 
 /**
- * Robust date parser supporting ISO strings, MT5 formats, and timestamps
+ * Robust date parser supporting ISO strings, MT5 broker server strings, and epoch timestamps.
+ * Bare MT5 strings (without Z or offset) are converted from broker server time to UTC ms.
  */
-export function parseDateMs(dateStr: string | number | undefined): number {
-  if (!dateStr) return 0;
-  if (typeof dateStr === "number") {
-    return dateStr < 1e11 ? dateStr * 1000 : dateStr;
-  }
-  const trimmed = String(dateStr).trim();
-  if (!trimmed) return 0;
-  if (/^\d{9,13}$/.test(trimmed)) {
-    const val = Number(trimmed);
-    return val < 1e11 ? val * 1000 : val;
-  }
-  const parsed = new Date(trimmed).getTime();
-  return isNaN(parsed) ? 0 : parsed;
+export function parseDateMs(
+  dateStr: string | number | undefined,
+  serverOffsetHours?: number
+): number {
+  const parsed = parseTradeDate(dateStr, serverOffsetHours);
+  return parsed ? parsed.getTime() : 0;
 }
 
 export function getNetTradePnl(trade: Mt5HistoryTrade): number {
@@ -101,9 +96,12 @@ export function getNetTradePnl(trade: Mt5HistoryTrade): number {
 /**
  * Computes trade duration in minutes
  */
-export function getTradeDurationMinutes(trade: Mt5HistoryTrade): number {
-  const openMs = parseDateMs(trade.openTime);
-  const closeMs = parseDateMs(trade.closeTime);
+export function getTradeDurationMinutes(
+  trade: Mt5HistoryTrade,
+  serverOffsetHours?: number
+): number {
+  const openMs = parseDateMs(trade.openTime, serverOffsetHours);
+  const closeMs = parseDateMs(trade.closeTime, serverOffsetHours);
   if (!openMs || !closeMs || closeMs <= openMs) {
     return 1; // Minimum 1 minute fallback
   }
@@ -116,7 +114,8 @@ export function getTradeDurationMinutes(trade: Mt5HistoryTrade): number {
 export function analyzeBehavioralBiases(
   trades: Mt5HistoryTrade[] = [],
   journalEntries: Record<number, TradeJournalEntry> = {},
-  counterfactualMap: Record<number, MarketCounterfactualOutcome> = {}
+  counterfactualMap: Record<number, MarketCounterfactualOutcome> = {},
+  serverOffsetHours?: number
 ): BehavioralAuditReport {
   if (!trades || trades.length === 0) {
     return createEmptyReport();
@@ -124,8 +123,8 @@ export function analyzeBehavioralBiases(
 
   // Sort trades chronologically by openTime (fallback closeTime)
   const sortedTrades = [...trades].sort((a, b) => {
-    const aTime = parseDateMs(a.openTime || a.closeTime);
-    const bTime = parseDateMs(b.openTime || b.closeTime);
+    const aTime = parseDateMs(a.openTime || a.closeTime, serverOffsetHours);
+    const bTime = parseDateMs(b.openTime || b.closeTime, serverOffsetHours);
     return aTime - bTime;
   });
 
@@ -137,7 +136,7 @@ export function analyzeBehavioralBiases(
 
   for (const t of sortedTrades) {
     const pnl = getNetTradePnl(t);
-    const dur = getTradeDurationMinutes(t);
+    const dur = getTradeDurationMinutes(t, serverOffsetHours);
     if (pnl > 0.01) {
       winDurations.push(dur);
       totalWinPnl += pnl;
@@ -186,14 +185,14 @@ export function analyzeBehavioralBiases(
     let lotScaled = false;
 
     // Check against the most recently closed losing trade prior to current open time
-    const currOpenMs = parseDateMs(current.openTime || current.closeTime);
+    const currOpenMs = parseDateMs(current.openTime || current.closeTime, serverOffsetHours);
     let mostRecentLossTrade: Mt5HistoryTrade | null = null;
     let mostRecentLossCloseMs = 0;
 
     for (let j = 0; j < sortedTrades.length; j++) {
       const prev = sortedTrades[j];
       if (prev.ticket === current.ticket) continue;
-      const prevCloseMs = parseDateMs(prev.closeTime);
+      const prevCloseMs = parseDateMs(prev.closeTime, serverOffsetHours);
       if (prevCloseMs > 0 && currOpenMs >= prevCloseMs) {
         const prevPnl = getNetTradePnl(prev);
         if (prevPnl < -0.01) {
@@ -237,7 +236,7 @@ export function analyzeBehavioralBiases(
   for (const t of sortedTrades) {
     const journal = journalEntries[t.ticket];
     const explicitFomo = journal?.emotion === "FOMO" || journal?.emotion === "Chased";
-    const dur = getTradeDurationMinutes(t);
+    const dur = getTradeDurationMinutes(t, serverOffsetHours);
     const pnl = getNetTradePnl(t);
     
     // Quick panic loss under 3 minutes with negative PnL or tagged
@@ -258,7 +257,7 @@ export function analyzeBehavioralBiases(
   const anchoringTickets = new Set<number>();
 
   for (const t of sortedTrades) {
-    const dur = getTradeDurationMinutes(t);
+    const dur = getTradeDurationMinutes(t, serverOffsetHours);
     const pnl = getNetTradePnl(t);
     const journal = journalEntries[t.ticket];
     // Holding a losing trade > 2.5x the average win duration without TP/SL hit
@@ -286,7 +285,7 @@ export function analyzeBehavioralBiases(
 
   for (const t of sortedTrades) {
     const actualPnl = Number(getNetTradePnl(t).toFixed(2));
-    const dur = getTradeDurationMinutes(t);
+    const dur = getTradeDurationMinutes(t, serverOffsetHours);
     const journal = journalEntries[t.ticket];
     const isRevenge = revengeTickets.has(t.ticket);
     const revInfo = revengeMeta.get(t.ticket);

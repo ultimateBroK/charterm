@@ -206,7 +206,10 @@ export function isDst(date: Date, timeZone: string): boolean {
  * For bare local datetime strings, subtracting 7 hours yields the exact local datetime in America/New_York,
  * which is then converted into exact UTC milliseconds via zonedDateTimeToUtcMs.
  */
-export function parseTradeDate(tradeTime?: string | number | Date | null): Date | null {
+export function parseTradeDate(
+  tradeTime?: string | number | Date | null,
+  serverOffsetHours?: number
+): Date | null {
   if (tradeTime == null) return null;
   if (tradeTime instanceof Date) {
     return isNaN(tradeTime.getTime()) ? null : tradeTime;
@@ -223,7 +226,7 @@ export function parseTradeDate(tradeTime?: string | number | Date | null): Date 
     return new Date(val < 1e11 ? val * 1000 : val);
   }
 
-  if (trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+  if (/[zZ]$/.test(trimmed) || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
     const d = new Date(trimmed);
     return isNaN(d.getTime()) ? null : d;
   }
@@ -231,9 +234,12 @@ export function parseTradeDate(tradeTime?: string | number | Date | null): Date 
   const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
   if (match) {
     const [, y, m, d, hh, mm, ss] = match;
+    const rawServerMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
+    if (typeof serverOffsetHours === "number" && Number.isFinite(serverOffsetHours)) {
+      return new Date(rawServerMs - serverOffsetHours * 3600 * 1000);
+    }
     // MT5 broker server time runs on standard MetaQuotes Forex time (EET/EEST = America/New_York + 7h).
     // Subtracting 7 hours yields the exact local date/time in America/New_York.
-    const rawServerMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
     const nyDate = new Date(rawServerMs - 7 * 3600 * 1000);
     const nyMs = zonedDateTimeToUtcMs(
       nyDate.getUTCFullYear(),

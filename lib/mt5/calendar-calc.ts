@@ -86,10 +86,11 @@ export function getTradePnl(trade: Mt5HistoryTrade): number {
 }
 
 
-export function toDateKey(date: Date): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(date.getUTCDate()).padStart(2, "0");
+export function toDateKey(date: Date, offsetHours = 0): string {
+  const shifted = offsetHours !== 0 ? new Date(date.getTime() + offsetHours * 3600 * 1000) : date;
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
@@ -120,16 +121,21 @@ export function calculateCalendarMonth(
   account: Mt5AccountSummary,
   year: number,
   month: number,
-  referenceDate = new Date()
+  referenceDate = new Date(),
+  options?: {
+    timeZoneOffsetHours?: number;
+    serverOffsetHours?: number;
+  }
 ): CalendarMonthData {
   const initialBase = account.initialBalance || account.balance || 100000;
+  const tzOffsetHours = options?.timeZoneOffsetHours ?? 0;
 
   // Group trades by date key (YYYY-MM-DD)
   const tradesByDate: Record<string, Mt5HistoryTrade[]> = {};
   for (const trade of history || []) {
-    const date = parseTradeDate(trade.closeTime || trade.openTime);
+    const date = parseTradeDate(trade.closeTime || trade.openTime, options?.serverOffsetHours);
     if (!date) continue;
-    const key = toDateKey(date);
+    const key = toDateKey(date, tzOffsetHours);
     if (!tradesByDate[key]) tradesByDate[key] = [];
     tradesByDate[key].push(trade);
   }
@@ -139,7 +145,7 @@ export function calculateCalendarMonth(
   // Monday-first offset: 0 for Mon, 1 for Tue, ..., 6 for Sun
   const leadingEmptyDays = (firstDow + 6) % 7;
 
-  const todayKey = toDateKey(referenceDate);
+  const todayKey = toDateKey(referenceDate, tzOffsetHours);
 
   const days: DayTradeData[] = [];
   for (let d = 1; d <= daysInMonth; d++) {
