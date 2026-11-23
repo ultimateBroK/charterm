@@ -73,6 +73,7 @@ export const tradingSignals = sqliteTable(
     dispatchedToMt5: integer("dispatched_to_mt5", { mode: "boolean" }).notNull().default(false),
     mt5Ticket: integer("mt5_ticket"),
     notesVi: text("notes_vi"), // JSON string array
+    snapshotJson: text("snapshot_json"), // JSON SignalSnapshotBundle captured at TP1/TP2/BE/SL milestones
     createdAt: text("created_at").notNull(),
     evaluatedAt: text("evaluated_at"),
   },
