@@ -15,6 +15,13 @@ import {
   getNetTradePnl,
   parseDateMs,
 } from "@/lib/desk/behavioral-bias-engine";
+import {
+  JOURNAL_DISPLAY_OFFSET_HOURS,
+  formatJournalShortTime,
+  getJournalTradeDateKey,
+  getJournalTradeTimeStr,
+  formatJournalDayGroupLabel,
+} from "@/lib/desk/trade-journal-time";
 import { calculateCalendarMonth, toDateKey } from "@/lib/mt5/calendar-calc";
 import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
 import { calculatePipDifference } from "@/lib/forex/instruments";
@@ -92,35 +99,6 @@ type SavedJournalView = {
 
 const SAVED_VIEWS_KEY = "charterm:journal-saved-views";
 
-function formatShortTime(tsStr: string | undefined): string {
-  if (!tsStr) return "—";
-  const ms = parseDateMs(tsStr);
-  if (!ms) return tsStr.slice(11, 16) || "—";
-  const d = new Date(ms);
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
-}
-
-function getTradeDateKey(trade: Mt5HistoryTrade | Mt5Position): string {
-  const tsStr = ("closeTime" in trade && trade.closeTime) ? trade.closeTime : trade.openTime;
-  const ms = parseDateMs(tsStr);
-  if (!ms) return "unknown";
-  return toDateKey(new Date(ms));
-}
-
-function formatDayGroupLabel(dateKey: string, isVi: boolean): string {
-  if (dateKey === "unknown") return isVi ? "Chưa rõ ngày" : "Unknown date";
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
-  const dayNamesVi = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-  const dayNamesEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const wd = dt.getUTCDay();
-  const dd = String(d).padStart(2, "0");
-  const mm = String(m).padStart(2, "0");
-  return `${isVi ? dayNamesVi[wd] : dayNamesEn[wd]} ${dd}/${mm}`;
-}
-
 function computeRMultiple(trade: Mt5HistoryTrade | Mt5Position, _entry?: TradeJournalEntry): number | null {
   const sl = trade.sl;
   const exitPrice = "closePrice" in trade ? trade.closePrice : trade.currentPrice;
@@ -142,6 +120,7 @@ export function TradeJournalPage() {
   const [localAccount, setLocalAccount] = useState<Mt5AccountSummary | null>(null);
   const [localPositions, setLocalPositions] = useState<Mt5Position[]>([]);
   const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>([]);
+  const [localServerOffsetHours, setLocalServerOffsetHours] = useState<number | undefined>(undefined);
   const [localLoading, setLocalLoading] = useState<boolean>(true);
   const [localEntries, setLocalEntries] = useState<Record<number, TradeJournalEntry>>({});
 
@@ -169,6 +148,9 @@ export function TradeJournalPage() {
           if (data.account) setLocalAccount(data.account);
           if (Array.isArray(data.positions)) setLocalPositions(data.positions);
           if (Array.isArray(data.history)) setLocalHistory(data.history);
+          if (typeof data.serverOffsetHours === "number" && Number.isFinite(data.serverOffsetHours)) {
+            setLocalServerOffsetHours(data.serverOffsetHours);
+          }
         }
       } catch {
         // ignore transient network errors
@@ -191,6 +173,7 @@ export function TradeJournalPage() {
   const account = shared ? shared.account : localAccount;
   const positions = shared ? shared.positions : localPositions;
   const history = shared ? shared.history : localHistory;
+  const serverOffsetHours = shared ? shared.serverOffsetHours : localServerOffsetHours;
   const loading = shared ? shared.loading : localLoading;
   const journalEntries = shared ? shared.journalEntries : localEntries;
 
@@ -237,10 +220,14 @@ export function TradeJournalPage() {
     }
   }, []);
 
-  // Calendar Month State
+  // Calendar Month State (in UTC+7)
   const now = useMemo(() => new Date(), []);
-  const [calYear, setCalYear] = useState<number>(() => now.getFullYear());
-  const [calMonth, setCalMonth] = useState<number>(() => now.getMonth());
+  const [calYear, setCalYear] = useState<number>(() =>
+    new Date(now.getTime() + JOURNAL_DISPLAY_OFFSET_HOURS * 3600 * 1000).getUTCFullYear()
+  );
+  const [calMonth, setCalMonth] = useState<number>(() =>
+    new Date(now.getTime() + JOURNAL_DISPLAY_OFFSET_HOURS * 3600 * 1000).getUTCMonth()
+  );
 
   // Unique symbols
   const availableSymbols = useMemo(() => {
@@ -255,6 +242,7 @@ export function TradeJournalPage() {
   // Filtered trades list
   const filteredTrades = useMemo(() => {
     const nowMs = Date.now();
+    const todayKey = toDateKey(new Date(nowMs), JOURNAL_DISPLAY_OFFSET_HOURS);
     const query = searchQuery.trim().toLowerCase();
 
     const list: Array<(Mt5HistoryTrade | Mt5Position) & { isClosedTrade: boolean }> = [];
@@ -272,12 +260,12 @@ export function TradeJournalPage() {
         if (outcomeFilter === "win" && trade.profit <= 0) return false;
         if (outcomeFilter === "loss" && trade.profit >= 0) return false;
 
-        if (dayFilter && getTradeDateKey(trade) !== dayFilter) return false;
+        if (dayFilter && getJournalTradeDateKey(trade, serverOffsetHours) !== dayFilter) return false;
 
-        const tradeTimeStr = ("closeTime" in trade && trade.closeTime) ? trade.closeTime : trade.openTime;
+        const tradeTimeStr = getJournalTradeTimeStr(trade);
         if (timeFilter !== "all" && tradeTimeStr) {
-          const tradeTs = parseDateMs(tradeTimeStr);
-          if (timeFilter === "today" && nowMs - tradeTs > 24 * 3600 * 1000) return false;
+          const tradeTs = parseDateMs(tradeTimeStr, serverOffsetHours);
+          if (timeFilter === "today" && getJournalTradeDateKey(trade, serverOffsetHours) !== todayKey) return false;
           if (timeFilter === "7d" && nowMs - tradeTs > 7 * 24 * 3600 * 1000) return false;
           if (timeFilter === "month" && nowMs - tradeTs > 30 * 24 * 3600 * 1000) return false;
         }
@@ -297,8 +285,8 @@ export function TradeJournalPage() {
         return true;
       })
       .sort((a, b) => {
-        const timeA = parseDateMs(("closeTime" in a && a.closeTime) ? a.closeTime : a.openTime);
-        const timeB = parseDateMs(("closeTime" in b && b.closeTime) ? b.closeTime : b.openTime);
+        const timeA = parseDateMs(getJournalTradeTimeStr(a), serverOffsetHours);
+        const timeB = parseDateMs(getJournalTradeTimeStr(b), serverOffsetHours);
         return timeB - timeA;
       });
   }, [
@@ -313,6 +301,7 @@ export function TradeJournalPage() {
     tagFilter,
     searchQuery,
     journalEntries,
+    serverOffsetHours,
   ]);
 
   const hasAnyTagsInView = useMemo(
@@ -336,7 +325,7 @@ export function TradeJournalPage() {
     >();
 
     for (const trade of filteredTrades) {
-      const key = getTradeDateKey(trade);
+      const key = getJournalTradeDateKey(trade, serverOffsetHours);
       const existing = map.get(key) || { dateKey: key, trades: [], dayPnl: 0 };
       const net = trade.isClosedTrade ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
       existing.trades.push(trade);
@@ -353,27 +342,30 @@ export function TradeJournalPage() {
     });
 
     return withCum.reverse();
-  }, [filteredTrades]);
+  }, [filteredTrades, serverOffsetHours]);
 
   // Calendar 4-state data (links P&L with rule violations per §6.7)
   const calendarData = useMemo(() => {
     if (!account) return null;
-    const monthModel = calculateCalendarMonth(history, account, calYear, calMonth, now);
-    const bias = analyzeBehavioralBiases(history, journalEntries);
+    const monthModel = calculateCalendarMonth(history, account, calYear, calMonth, now, {
+      timeZoneOffsetHours: JOURNAL_DISPLAY_OFFSET_HOURS,
+      serverOffsetHours,
+    });
+    const bias = analyzeBehavioralBiases(history, journalEntries, undefined, serverOffsetHours);
     const violationsByDay = new Map<string, number>();
 
     for (const c of bias.comparisons) {
       if (c.ruleViolated && c.ruleViolated !== "ProtectiveExit") {
-        const ms = parseDateMs(c.closeTime || c.openTime);
+        const ms = parseDateMs(c.closeTime || c.openTime, serverOffsetHours);
         if (ms) {
-          const dk = toDateKey(new Date(ms));
+          const dk = toDateKey(new Date(ms), JOURNAL_DISPLAY_OFFSET_HOURS);
           violationsByDay.set(dk, (violationsByDay.get(dk) || 0) + 1);
         }
       }
     }
 
     return { monthModel, violationsByDay };
-  }, [account, history, journalEntries, calYear, calMonth, now]);
+  }, [account, history, journalEntries, calYear, calMonth, now, serverOffsetHours]);
 
   const handleOpenTradeReview = (trade: Mt5HistoryTrade | Mt5Position) => {
     setSelectedTrade(trade);
@@ -929,7 +921,7 @@ export function TradeJournalPage() {
             <div key={group.dateKey} className="space-y-1.5">
               <div className="sticky top-0 z-10 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/90 backdrop-blur-sm border border-border/50 text-[11px] font-mono">
                 <span className="font-semibold text-foreground">
-                  {formatDayGroupLabel(group.dateKey, isVi)} · {group.trades.length} {isVi ? "lệnh" : "tr"}
+                  {formatJournalDayGroupLabel(group.dateKey, isVi)} · {group.trades.length} {isVi ? "lệnh" : "tr"}
                 </span>
                 <span className={cn("font-bold", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
                   {fmtUsd(group.dayPnl, true)}
@@ -948,8 +940,9 @@ export function TradeJournalPage() {
                     : trade.openPrice - (exitPrice ?? trade.openPrice);
                 const pips = calculatePipDifference(diff, trade.symbol);
                 const netPnl = isClosed ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
-                const timeStr = formatShortTime(
-                  isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime
+                const timeStr = formatJournalShortTime(
+                  isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime,
+                  serverOffsetHours
                 );
 
                 return (
@@ -1023,8 +1016,11 @@ export function TradeJournalPage() {
           >
             <TableHeader className="sticky top-0 z-30! bg-card! text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="sticky left-0 top-0 z-40! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
-                  {isVi ? "Giờ" : "Time"}
+                <TableHead
+                  className="sticky left-0 top-0 z-40! bg-card! border-b border-border/70 px-3 whitespace-nowrap"
+                  title="UTC+7 (Asia/Ho_Chi_Minh)"
+                >
+                  {isVi ? "Giờ (UTC+7)" : "Time (UTC+7)"}
                 </TableHead>
                 <TableHead className="sticky top-0 z-30! bg-card! border-b border-border/70 px-3 whitespace-nowrap">
                   {isVi ? "Chiều · lot" : "Side · lot"}
@@ -1063,6 +1059,7 @@ export function TradeJournalPage() {
                   showSymbolColumn={showSymbolColumn}
                   hasAnyTagsInView={hasAnyTagsInView}
                   journalEntries={journalEntries}
+                  serverOffsetHours={serverOffsetHours}
                   isVi={isVi}
                   fmtUsd={fmtUsd}
                   onRowClick={handleOpenTradeReview}
@@ -1096,6 +1093,7 @@ function DayGroupRows({
   showSymbolColumn,
   hasAnyTagsInView,
   journalEntries,
+  serverOffsetHours,
   isVi,
   fmtUsd,
   onRowClick,
@@ -1110,6 +1108,7 @@ function DayGroupRows({
   showSymbolColumn: boolean;
   hasAnyTagsInView: boolean;
   journalEntries: Record<number, TradeJournalEntry>;
+  serverOffsetHours?: number;
   isVi: boolean;
   fmtUsd: (v: number, showSign?: boolean) => string;
   onRowClick: (trade: Mt5HistoryTrade | Mt5Position) => void;
@@ -1120,7 +1119,7 @@ function DayGroupRows({
         <TableCell colSpan={colSpan} className="sticky top-8 z-20 bg-muted border-y border-border/50 py-1.5 px-3">
           <div className="flex items-center justify-between gap-3 text-[11px]">
             <span className="font-sans font-semibold text-foreground">
-              {formatDayGroupLabel(group.dateKey, isVi)} · {group.trades.length}{" "}
+              {formatJournalDayGroupLabel(group.dateKey, isVi)} · {group.trades.length}{" "}
               {isVi ? "lệnh" : "trades"}
             </span>
             <div className="flex items-center gap-3 font-mono tabular-nums">
@@ -1157,9 +1156,17 @@ function DayGroupRows({
         const pips = calculatePipDifference(diff, trade.symbol);
         const netPnl = isClosed ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
         const rMult = computeRMultiple(trade, entry);
-        const timeStr = formatShortTime(
-          isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime
+        const closeTimeStr = isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined;
+        const timeStr = formatJournalShortTime(
+          closeTimeStr || trade.openTime,
+          serverOffsetHours
         );
+        const openTimeStr = trade.openTime
+          ? formatJournalShortTime(trade.openTime, serverOffsetHours)
+          : undefined;
+        const timeTooltip = isClosed && openTimeStr && closeTimeStr
+          ? `${openTimeStr} → ${timeStr} (UTC+7)`
+          : `${timeStr} (UTC+7)`;
 
         return (
           <TableRow
@@ -1168,7 +1175,10 @@ function DayGroupRows({
             onClick={() => onRowClick(trade)}
             className="[&>td]:border-b [&>td]:border-border/40 hover:bg-muted/35 cursor-pointer transition-colors"
           >
-            <TableCell className="sticky left-0 z-10 bg-card py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
+            <TableCell
+              className="sticky left-0 z-10 bg-card py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap"
+              title={timeTooltip}
+            >
               {timeStr}
             </TableCell>
             <TableCell className="py-1.5 px-3 whitespace-nowrap">

@@ -38,6 +38,7 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { formatTradeDuration } from "@/lib/telegram/formatters";
 import { cn } from "@/lib/utils";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
@@ -149,6 +150,8 @@ export function TradeChartReviewDialog({
 }: TradeChartReviewDialogProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const sharedMt5 = useOptionalPortfolioMt5Data();
+  const serverOffsetHours = sharedMt5?.serverOffsetHours;
 
   const [loading, setLoading] = useState(false);
   const [svgContent, setSvgContent] = useState<string | null>(null);
@@ -364,12 +367,13 @@ export function TradeChartReviewDialog({
       formatTradeDuration(
         trade.openTime,
         isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined,
-        isVi
+        isVi,
+        serverOffsetHours
       ) ||
       stats?.duration ||
       "-"
     );
-  }, [trade, isClosed, isVi, stats?.duration]);
+  }, [trade, isClosed, isVi, serverOffsetHours, stats?.duration]);
 
   const customTags = useMemo(
     () => tags.filter((t) => !COMMON_SMC_TAGS.includes(t as (typeof COMMON_SMC_TAGS)[number])),
