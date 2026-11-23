@@ -33,6 +33,12 @@ import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/s
 import { ICT_KILLZONES, isInSessionWindow } from "@/lib/forex/sessions";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
+import {
+  computeHtfLevels,
+  computeIctKillzones,
+  computeLiquiditySweeps,
+  type SuiteBar,
+} from "@/lib/forex/indicators/suite-engine";
 
 import {
   DEFAULT_PRICE_ACTION_STRATEGIES,
@@ -503,13 +509,34 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const activeBullObs = ltfSmc.orderBlocks.filter((o) => o.status === "active" && o.direction === "bull");
   const activeBearObs = ltfSmc.orderBlocks.filter((o) => o.status === "active" && o.direction === "bear");
 
-  // Multi-bar sweep detection across recent 15 bars
+  // Multi-bar sweep detection across recent 15 bars + Suite Liquidity Sweeps (Asia H/L, PDH/PDL, EQH/EQL, 2-bar Reclaim)
+  const suiteConfirmedBars: SuiteBar[] = confirmedBars.map((b) => ({
+    time: Math.floor(b.timestamp / 1000),
+    open: b.open,
+    high: b.high,
+    low: b.low,
+    close: b.close,
+    volume: b.volume,
+  }));
+  const suiteKillzones = computeIctKillzones(suiteConfirmedBars, { maxSessions: 12 });
+  const suiteHtf = computeHtfLevels(suiteConfirmedBars);
+  const suiteSweeps = computeLiquiditySweeps(suiteConfirmedBars, {
+    timeframe,
+    decimals,
+    atrValue: atr,
+    killzones: suiteKillzones,
+    htf: suiteHtf,
+    isLiveBarUnclosed: false,
+  });
+
   let hasLowSweep =
     ltfPa.sweeps.some((s) => s.type === "sweep_low") ||
-    ltfSmc.liquidity.some((l) => l.side === "sell_side" && l.swept);
+    ltfSmc.liquidity.some((l) => l.side === "sell_side" && l.swept) ||
+    suiteSweeps.hasRecentLowSweep;
   let hasHighSweep =
     ltfPa.sweeps.some((s) => s.type === "sweep_high") ||
-    ltfSmc.liquidity.some((l) => l.side === "buy_side" && l.swept);
+    ltfSmc.liquidity.some((l) => l.side === "buy_side" && l.swept) ||
+    suiteSweeps.hasRecentHighSweep;
 
   const sweepWindow = confirmedBars.slice(-15);
   for (let i = 2; i < sweepWindow.length - 1; i++) {
@@ -562,6 +589,8 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     activeBearObs,
     hasLowSweep,
     hasHighSweep,
+    recentLowSweepLevel: suiteSweeps.latestLowSweepExtreme,
+    recentHighSweepLevel: suiteSweeps.latestHighSweepExtreme,
     hasBullMss,
     hasBearMss,
     ltfPa,

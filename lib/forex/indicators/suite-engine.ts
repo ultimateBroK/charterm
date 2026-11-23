@@ -46,6 +46,17 @@ export {
 } from "./suite/smc/order-blocks";
 
 export {
+  type LiquidityPoolSource,
+  type LiquiditySweepStatus,
+  type LiquiditySweepEvent,
+  type LiquiditySweepResult,
+  type SlExposureWarning,
+  type ComputeLiquiditySweepsOptions,
+  computeLiquiditySweeps,
+  checkPositionSlExposure,
+} from "./suite/smc/liquidity-sweeps";
+
+export {
   type HtfLevels,
   computeHtfLevels,
 } from "./suite/levels/htf-levels";

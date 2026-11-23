@@ -47,7 +47,11 @@ export class LiquiditySweepStrategy implements PriceActionSetupStrategy {
         ltfPa.lastCandle.closeThird === "top_third" ||
         hasLongLowerWick)
     ) {
-      const sweepLow = Math.min(signalCandle.low, prevBar.low);
+      const sweepLow = Math.min(
+        signalCandle.low,
+        prevBar.low,
+        context.recentLowSweepLevel ?? Infinity,
+      );
       let entry = signalCandle.close;
       if (executionModel === "limit_ce")
         entry =
@@ -103,7 +107,11 @@ export class LiquiditySweepStrategy implements PriceActionSetupStrategy {
         ltfPa.lastCandle.closeThird === "bottom_third" ||
         hasLongUpperWick)
     ) {
-      const sweepHigh = Math.max(signalCandle.high, prevBar.high);
+      const sweepHigh = Math.max(
+        signalCandle.high,
+        prevBar.high,
+        context.recentHighSweepLevel ?? -Infinity,
+      );
       let entry = signalCandle.close;
       if (executionModel === "limit_ce")
         entry =

@@ -50,6 +50,8 @@ export type PriceActionSetupContext = {
   activeBearObs: any[];
   hasLowSweep: boolean;
   hasHighSweep: boolean;
+  recentLowSweepLevel?: number;
+  recentHighSweepLevel?: number;
   hasBullMss: boolean;
   hasBearMss: boolean;
   ltfPa: PriceActionAnalysis;
