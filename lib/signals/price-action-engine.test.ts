@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeAdaptiveAPlusLevels,
   computeFixedAPlusLevels,
   computeFixedLotForBalance,
   generatePriceActionSignal,
@@ -457,11 +458,20 @@ test("Price Action Engine: Real-Time executionStatus transitions (in_zone, pendi
   assert.equal(inZoneSig.stance, "buy");
   assert.equal(inZoneSig.executable, true);
 
-  // 2. Pending: current price < entryMin (waiting for pullback) but > sl
-  const pendingPrice = Number((sl + (entryMin - sl) * 0.5).toFixed(2));
+  // 2. Pending (limit_ce): current price > entryMax (waiting for pullback DOWN into BUY zone)
+  const limitBase = generatePriceActionSignal({
+    symbol: "XAUUSD",
+    ltfBars: confirmedBars,
+    executionModel: "limit_ce",
+    isKillzone: true,
+    isLiveBarUnclosed: false,
+  });
+  const limitTpDist = Math.abs(limitBase.takeProfit1 - limitBase.entryPrice);
+  const pendingPrice = Number((limitBase.entryMax + limitTpDist * 0.2).toFixed(2));
   const pendingSig = generatePriceActionSignal({
     symbol: "XAUUSD",
     ltfBars: makeLiveBars(pendingPrice),
+    executionModel: "limit_ce",
     isKillzone: true,
     isLiveBarUnclosed: true,
     livePrice: pendingPrice,
@@ -578,4 +588,66 @@ test("Price Action Engine: Per-instrument A+ Risk/Target Profile (1R : 2R : 3R) 
   assert.equal(computeFixedLotForBalance(25_000), 0.125);
   assert.equal(computeFixedLotForBalance(50_000), 0.25);
   assert.equal(computeFixedLotForBalance(100_000), 0.5);
+});
+
+test("Price Action Engine: Structural/ATR-Adaptive 1R:2R:3R clamps stops to [1.8x, 3.0x] ATR and blocks counter-trend Grade A", () => {
+  // 1. XAUUSD M5 (ATR = 7.80): tight structural SL ($3) gets widened to >= 1.8x ATR ($14.04)
+  const xau = computeAdaptiveAPlusLevels({
+    symbol: "XAUUSD",
+    direction: "buy",
+    entryPrice: 3650,
+    structuralStopLoss: 3647,
+    atr: 7.8,
+    decimals: 2,
+  });
+  assert.ok(xau.slDist >= 7.8 * 1.8 - 0.02, `Expected SL >= 1.8x ATR, got ${xau.slDist}`);
+  assert.equal(Number(((xau.takeProfit1 - 3650) / (3650 - xau.stopLoss)).toFixed(2)), 2.0);
+  assert.equal(Number(((xau.takeProfit2 - 3650) / (3650 - xau.stopLoss)).toFixed(2)), 3.0);
+
+  // 2. EURUSD M5 (ATR = 0.00037): wide structural SL (0.0020) gets capped at 3.0x ATR (0.00111)
+  const eur = computeAdaptiveAPlusLevels({
+    symbol: "EURUSD",
+    direction: "sell",
+    entryPrice: 1.1,
+    structuralStopLoss: 1.102,
+    atr: 0.00037,
+    decimals: 5,
+  });
+  assert.ok(eur.slDist <= 0.00037 * 3.0 + 0.00002, `Expected SL <= 3.0x ATR, got ${eur.slDist}`);
+  assert.equal(Number(((1.1 - eur.takeProfit1) / (eur.stopLoss - 1.1)).toFixed(2)), 2.0);
+
+  // 3. Counter-trend BUY against strongly bearish HTF must NOT be executable Grade A
+  const ltfSpecs: Array<[number, number, number, number]> = [
+    [2005, 2008, 2003, 2006],
+    [2006, 2007, 2002, 2004],
+    [2004, 2006, 2001, 2003],
+    [2003, 2005, 2000, 2002],
+    [2002, 2004, 2001, 2003],
+    [2003, 2005, 2001, 2004],
+    [2004, 2006, 2002, 2005],
+    [2005, 2007, 2003, 2006],
+    [2006, 2008, 2004, 2005],
+    [2005, 2006, 2002, 2003],
+    [2003, 2004, 1996, 2002],
+    [2002, 2015, 2002, 2014],
+    [2014, 2014, 2006, 2007],
+    [2007, 2012, 2006, 2011],
+  ];
+  const bearishHtf = makeBars([
+    [2120, 2125, 2100, 2105],
+    [2105, 2110, 2085, 2090],
+    [2090, 2095, 2070, 2075],
+    [2075, 2080, 2050, 2055],
+    [2055, 2060, 2030, 2035],
+    [2035, 2040, 2010, 2015],
+  ]);
+  const counterSig = generatePriceActionSignal({
+    symbol: "XAUUSD",
+    ltfBars: makeBars(ltfSpecs),
+    htfBars: bearishHtf,
+    isKillzone: true,
+    isLiveBarUnclosed: false,
+  });
+  assert.equal(counterSig.executable, false, "Counter-trend signal against bearish HTF must not be executable");
+  assert.equal(counterSig.stance, "wait");
 });

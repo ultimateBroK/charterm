@@ -181,6 +181,52 @@ export function computeFixedAPlusLevels(
   };
 }
 
+/**
+ * Structural / ATR-Adaptive 1R : 2R : 3R Risk/Target Profile.
+ * Anchors stop loss to the setup's structural invalidation level (POI/sweep extreme),
+ * clamped to [1.8x ATR, 3.0x ATR] for the active timeframe so stops neither get whipsawed
+ * by 1-bar noise (e.g. XAUUSD M5) nor demand unreachable 6-8x ATR targets (e.g. EURUSD/GBPUSD M5).
+ */
+export function computeAdaptiveAPlusLevels(params: {
+  symbol: string;
+  direction: "buy" | "sell";
+  entryPrice: number;
+  structuralStopLoss: number;
+  atr: number;
+  decimals: number;
+}): {
+  stopLoss: number;
+  takeProfit1: number;
+  takeProfit2: number;
+  slDist: number;
+  tp1Dist: number;
+  tp2Dist: number;
+} {
+  const pipSize = getPipSize(params.symbol);
+  const safeAtr = Number.isFinite(params.atr) && params.atr > 0 ? params.atr : 5 * pipSize;
+  const rawStructuralDist =
+    params.direction === "buy"
+      ? params.entryPrice - params.structuralStopLoss
+      : params.structuralStopLoss - params.entryPrice;
+  const minSlDist = Math.max(safeAtr * 1.8, 4 * pipSize);
+  const maxSlDist = Math.max(safeAtr * 3.0, minSlDist);
+  const slDist =
+    Number.isFinite(rawStructuralDist) && rawStructuralDist > 0
+      ? Math.min(maxSlDist, Math.max(minSlDist, rawStructuralDist))
+      : Math.max(safeAtr * 2.0, 5 * pipSize);
+  const tp1Dist = slDist * 2.0;
+  const tp2Dist = slDist * 3.0;
+  const isBuy = params.direction === "buy";
+  return {
+    stopLoss: Number((isBuy ? params.entryPrice - slDist : params.entryPrice + slDist).toFixed(params.decimals)),
+    takeProfit1: Number((isBuy ? params.entryPrice + tp1Dist : params.entryPrice - tp1Dist).toFixed(params.decimals)),
+    takeProfit2: Number((isBuy ? params.entryPrice + tp2Dist : params.entryPrice - tp2Dist).toFixed(params.decimals)),
+    slDist,
+    tp1Dist,
+    tp2Dist,
+  };
+}
+
 export function computeFixedLotForBalance(accountBalance: number): number {
   const safeBalance = Number.isFinite(accountBalance) && accountBalance > 0 ? accountBalance : 10_000;
   return Number(Math.max(0.01, Math.round((safeBalance / 10_000) * FIXED_LOT_PER_10K * 1000) / 1000).toFixed(3));
@@ -539,36 +585,76 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     suiteSweeps.hasRecentHighSweep;
 
   const sweepWindow = confirmedBars.slice(-15);
+  const minSweepDepth = atr * 0.15;
+  const recentSweepStart = Math.max(1, sweepWindow.length - 5);
   for (let i = 2; i < sweepWindow.length - 1; i++) {
     const b = sweepWindow[i]!;
-    const isLocalLow = b.low <= sweepWindow[i - 1]!.low && b.low <= sweepWindow[i - 2]!.low;
-    if (isLocalLow) {
-      for (let j = i + 1; j < sweepWindow.length; j++) {
+    const isPivotLow =
+      b.low <= sweepWindow[i - 1]!.low &&
+      b.low <= sweepWindow[i - 2]!.low &&
+      b.low <= sweepWindow[i + 1]!.low;
+    if (isPivotLow) {
+      const scanFrom = Math.max(i + 1, recentSweepStart);
+      for (let j = scanFrom; j < sweepWindow.length; j++) {
         const sw = sweepWindow[j]!;
-        if (sw.low < b.low && (sw.close > b.low - atr * 0.3 || sweepWindow.slice(j + 1).some((nb) => nb.close > b.low))) {
+        const nextBar = sweepWindow[j + 1];
+        if (
+          sw.low <= b.low - minSweepDepth &&
+          (sw.close > b.low || (nextBar != null && nextBar.close > b.low))
+        ) {
           hasLowSweep = true;
         }
       }
     }
-    const isLocalHigh = b.high >= sweepWindow[i - 1]!.high && b.high >= sweepWindow[i - 2]!.high;
-    if (isLocalHigh) {
-      for (let j = i + 1; j < sweepWindow.length; j++) {
+    const isPivotHigh =
+      b.high >= sweepWindow[i - 1]!.high &&
+      b.high >= sweepWindow[i - 2]!.high &&
+      b.high >= sweepWindow[i + 1]!.high;
+    if (isPivotHigh) {
+      const scanFrom = Math.max(i + 1, recentSweepStart);
+      for (let j = scanFrom; j < sweepWindow.length; j++) {
         const sw = sweepWindow[j]!;
-        if (sw.high > b.high && (sw.close < b.high + atr * 0.3 || sweepWindow.slice(j + 1).some((nb) => nb.close < b.high))) {
+        const nextBar = sweepWindow[j + 1];
+        if (
+          sw.high >= b.high + minSweepDepth &&
+          (sw.close < b.high || (nextBar != null && nextBar.close < b.high))
+        ) {
           hasHighSweep = true;
         }
       }
     }
   }
 
-  // Recent MSS/CHoCH in SMC structure or displacement break
-  const recentStructures = ltfSmc.structure.slice(-3);
+  // Recent MSS/CHoCH in SMC structure (within last 10 bars) or genuine swing-breaking displacement
+  const recentBarFloor = Math.max(0, confirmedBars.length - 10);
+  const recentStructures = ltfSmc.structure
+    .slice(-4)
+    .filter((s) => s.brokenIndex >= recentBarFloor);
+  let hasBullDispBreak = false;
+  let hasBearDispBreak = false;
+  if (hasLowSweep || hasHighSweep) {
+    const startIdx = Math.max(3, sweepWindow.length - 4);
+    for (let k = startIdx; k < sweepWindow.length; k++) {
+      const b = sweepWindow[k]!;
+      const prevSlice = sweepWindow.slice(Math.max(0, k - 4), k);
+      const prevHigh = Math.max(...prevSlice.map((p) => p.high));
+      const prevLow = Math.min(...prevSlice.map((p) => p.low));
+      if (hasLowSweep && b.close - b.open >= atr * 0.9 && b.close > prevHigh) {
+        hasBullDispBreak = true;
+      }
+      if (hasHighSweep && b.open - b.close >= atr * 0.9 && b.close < prevLow) {
+        hasBearDispBreak = true;
+      }
+    }
+  }
   const hasBullMss =
-    recentStructures.some((s) => s.direction === "bull" && (s.type === "choch" || s.type === "mss" || s.type === "bos")) ||
-    (hasLowSweep && sweepWindow.slice(-5).some((b) => (b.high - b.low) >= atr * 1.0 && b.close > b.open));
+    recentStructures.some(
+      (s) => s.direction === "bull" && (s.type === "choch" || s.type === "mss" || s.type === "bos"),
+    ) || hasBullDispBreak;
   const hasBearMss =
-    recentStructures.some((s) => s.direction === "bear" && (s.type === "choch" || s.type === "mss" || s.type === "bos")) ||
-    (hasHighSweep && sweepWindow.slice(-5).some((b) => (b.high - b.low) >= atr * 1.0 && b.close < b.open));
+    recentStructures.some(
+      (s) => s.direction === "bear" && (s.type === "choch" || s.type === "mss" || s.type === "bos"),
+    ) || hasBearDispBreak;
 
   const setupContext: PriceActionSetupContext = {
     signalCandle,
@@ -627,14 +713,25 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     none: 0,
   };
 
-  // Evaluate all candidates, select the one with highest score and best R:R
+  // Evaluate all candidates using actual ATR-adaptive 1R:2R:3R levels BEFORE scoring
+  // Rank order: (1) HTF-aligned Grade A -> (2) Total Score -> (3) HTF Alignment -> (4) R:R -> (5) Setup Priority tiebreaker
   let bestCandidate: Candidate | null = null;
   let bestScorecard: PriceActionScorecardResult | null = null;
+  let bestLevels: ReturnType<typeof computeAdaptiveAPlusLevels> | null = null;
   let bestRr = 0;
+  let bestHtfScore = 0;
 
   for (const c of candidates) {
-    const slDist = Math.abs(c.entryPrice - c.stopLoss);
-    const tpDist = Math.abs(c.takeProfit1 - c.entryPrice);
+    const levels = computeAdaptiveAPlusLevels({
+      symbol,
+      direction: c.direction,
+      entryPrice: c.entryPrice,
+      structuralStopLoss: c.stopLoss,
+      atr,
+      decimals,
+    });
+    const slDist = Math.abs(c.entryPrice - levels.stopLoss);
+    const tpDist = Math.abs(levels.takeProfit1 - c.entryPrice);
     const rr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
 
     const scorecard = scorePriceActionSetup({
@@ -647,73 +744,93 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
       hasHighImpactNewsSoon,
       riskRewardRatio: rr,
     });
+    const htfScore = scorecard.items.find((item) => item.id === "htf_structure")?.score ?? 0;
 
-    if (!bestCandidate || !bestScorecard) {
+    if (!bestCandidate || !bestScorecard || !bestLevels) {
       bestCandidate = c;
       bestScorecard = scorecard;
+      bestLevels = levels;
       bestRr = rr;
+      bestHtfScore = htfScore;
       continue;
     }
 
-    // 1. Grade A priority
-    const isCurrentA = scorecard.grade === "A" && rr >= 1.95;
-    const isBestA = bestScorecard.grade === "A" && bestRr >= 1.95;
+    // 1. Qualified Grade A (requires HTF aligned or neutral — blocks strictly counter-trend)
+    const isCurrentA = scorecard.grade === "A" && rr >= 1.95 && htfScore >= 1;
+    const isBestA = bestScorecard.grade === "A" && bestRr >= 1.95 && bestHtfScore >= 1;
     if (isCurrentA && !isBestA) {
       bestCandidate = c;
       bestScorecard = scorecard;
+      bestLevels = levels;
       bestRr = rr;
+      bestHtfScore = htfScore;
       continue;
     }
     if (!isCurrentA && isBestA) {
       continue;
     }
 
-    // 2. Setup Priority (6.6 > 6.3 > 6.1 > 6.5 > 6.2 > 6.4)
+    // 2. Scorecard total score (quality wins over arbitrary setup priority)
+    if (scorecard.totalScore > bestScorecard.totalScore) {
+      bestCandidate = c;
+      bestScorecard = scorecard;
+      bestLevels = levels;
+      bestRr = rr;
+      bestHtfScore = htfScore;
+      continue;
+    }
+    if (scorecard.totalScore < bestScorecard.totalScore) {
+      continue;
+    }
+
+    // 3. HTF Alignment (aligned 2 > neutral 1 > counter 0)
+    if (htfScore > bestHtfScore) {
+      bestCandidate = c;
+      bestScorecard = scorecard;
+      bestLevels = levels;
+      bestRr = rr;
+      bestHtfScore = htfScore;
+      continue;
+    }
+    if (htfScore < bestHtfScore) {
+      continue;
+    }
+
+    // 4. R:R ratio
+    if (rr > bestRr) {
+      bestCandidate = c;
+      bestScorecard = scorecard;
+      bestLevels = levels;
+      bestRr = rr;
+      bestHtfScore = htfScore;
+      continue;
+    }
+    if (rr < bestRr) {
+      continue;
+    }
+
+    // 5. Setup Priority tiebreaker (6.6 > 6.3 > 6.1 > 6.5 > 6.2 > 6.4)
     const currentPrio = SETUP_PRIORITY[c.setup] ?? 0;
     const bestPrio = SETUP_PRIORITY[bestCandidate.setup] ?? 0;
     if (currentPrio > bestPrio) {
       bestCandidate = c;
       bestScorecard = scorecard;
+      bestLevels = levels;
       bestRr = rr;
-      continue;
-    }
-    if (currentPrio < bestPrio) {
-      continue;
-    }
-
-    // 3. Scorecard total score
-    if (scorecard.totalScore > bestScorecard.totalScore) {
-      bestCandidate = c;
-      bestScorecard = scorecard;
-      bestRr = rr;
-      continue;
-    }
-
-    // 4. R:R ratio
-    if (scorecard.totalScore === bestScorecard.totalScore && rr > bestRr) {
-      bestCandidate = c;
-      bestScorecard = scorecard;
-      bestRr = rr;
+      bestHtfScore = htfScore;
     }
   }
 
-  if (!bestCandidate || !bestScorecard) {
+  if (!bestCandidate || !bestScorecard || !bestLevels) {
     return emptySignal("Không chọn được setup phù hợp", "Unable to select a valid setup", htfBias);
   }
 
-  // 7. Apply fixed A+ Risk/Target Profile (SL 10 giá / 100 pip, TP1 20 giá / 200 pip = 2R, TP2 30 giá / 300 pip = 3R)
-  //    and fixed balance-scaled volume (0.05 lot per $10k account).
-  const fixedLevels = computeFixedAPlusLevels(
-    symbol,
-    bestCandidate.direction,
-    bestCandidate.entryPrice,
-    decimals,
-  );
+  // 7. Apply verified structural/ATR-adaptive 1R : 2R : 3R levels and balance-scaled volume
   const direction = bestCandidate.direction;
   const entryPrice = bestCandidate.entryPrice;
-  const stopLoss = fixedLevels.stopLoss;
-  const tp1 = fixedLevels.takeProfit1;
-  const tp2 = fixedLevels.takeProfit2;
+  const stopLoss = bestLevels.stopLoss;
+  const tp1 = bestLevels.takeProfit1;
+  const tp2 = bestLevels.takeProfit2;
   const entryMin =
     direction === "buy"
       ? Number(Math.max(stopLoss, Math.min(bestCandidate.entryMin, entryPrice)).toFixed(decimals))
@@ -731,9 +848,11 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const lotSize = computeFixedLotForBalance(accountBalance);
 
   // 8. Gatekeeper & real-time execution status evaluation (Section 7.1, 8.2, 9.2)
+  // Blocks strictly counter-trend signals (htfScore === 0) from becoming executable Grade A
   const isAQualified =
     bestScorecard.grade === "A" &&
     bestScorecard.totalScore >= 7 &&
+    bestHtfScore >= 1 &&
     actualRr >= 1.95 &&
     !hasHighImpactNewsSoon;
 
@@ -762,7 +881,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
         executionStatus = "chased";
         statusReasonVi = "Không đuổi giá: nến đã chạy quá 65% quãng đường tới TP1 per Playbook 7.1";
         statusReasonEn = "No chasing: price moved > 65% of the distance to TP1 per Playbook 7.1";
-      } else if (currentPrice < entryMin) {
+      } else if (executionModel !== "confirmation" && currentPrice > entryMax) {
         executionStatus = "pending";
         statusReasonVi = "Đang chờ giá hồi về vùng Limit/Retest";
         statusReasonEn = "Pending price pullback to Limit/Retest zone";
@@ -785,7 +904,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
         executionStatus = "chased";
         statusReasonVi = "Không đuổi giá: nến đã chạy quá 65% quãng đường tới TP1 per Playbook 7.1";
         statusReasonEn = "No chasing: price moved > 65% of the distance to TP1 per Playbook 7.1";
-      } else if (currentPrice > entryMax) {
+      } else if (executionModel !== "confirmation" && currentPrice < entryMin) {
         executionStatus = "pending";
         statusReasonVi = "Đang chờ giá hồi về vùng Limit/Retest";
         statusReasonEn = "Pending price pullback to Limit/Retest zone";
