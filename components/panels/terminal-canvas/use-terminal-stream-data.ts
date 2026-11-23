@@ -7,7 +7,6 @@ import { sanitizeOhlcValues, toUnixSeconds, toUnixMillis } from "@/lib/forex/can
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
-  anchorConsecutiveOpen,
   fillCandleGaps,
   isCanonicalSessionBar,
   normalizeTimeframe,
@@ -22,6 +21,14 @@ export interface UseTerminalStreamDataOptions {
   dataSource: ForexDataSource;
 }
 
+export function getSourceFamily(source?: string | null): "mt5" | "gate" | null {
+  if (!source) return null;
+  const s = source.trim().toLowerCase();
+  if (s === "mt5") return "mt5";
+  if (s === "gate" || s === "gate-ws" || s === "gate-tradfi-ws") return "gate";
+  return null;
+}
+
 function mergeSameBarOverlay(
   prev: LiveCandle | null,
   candle: LiveCandle,
@@ -31,7 +38,7 @@ function mergeSameBarOverlay(
   return {
     ...candle,
     time,
-    open: prev ? prev.open : clean.open,
+    open: clean.open,
     high: prev ? Math.max(prev.high, clean.high, clean.close) : clean.high,
     low: prev ? Math.min(prev.low, clean.low, clean.close) : clean.low,
     close: clean.close,
@@ -108,21 +115,6 @@ export function normalizeBaseCandles(
       }
     }
   }
-  for (let i = 1; i < dedupedByStep.length; i++) {
-    const prev = dedupedByStep[i - 1]!;
-    const curr = dedupedByStep[i]!;
-    const anchored = anchorConsecutiveOpen(
-      prev.time,
-      prev.close,
-      curr.time,
-      stepSec,
-      curr,
-      symbol,
-    );
-    if (anchored !== curr) {
-      dedupedByStep[i] = { ...curr, ...anchored };
-    }
-  }
   return dedupedByStep;
 }
 
@@ -137,6 +129,7 @@ export function reconcileLiveStreamCandles(params: {
   chartLoading: boolean;
   liveCandle: LiveCandle | null;
   liveSource: string | null;
+  baseSource?: string | null;
   nowSec?: number;
 }): { candles: TradingCandle[]; nextSameBarOverlay: SameBarOverlayState } {
   const {
@@ -150,6 +143,7 @@ export function reconcileLiveStreamCandles(params: {
     chartLoading,
     liveCandle,
     liveSource,
+    baseSource,
     nowSec = Math.floor(Date.now() / 1000) + 60,
   } = params;
 
@@ -171,11 +165,16 @@ export function reconcileLiveStreamCandles(params: {
     return { candles: [], nextSameBarOverlay: null };
   }
 
+  const baseFamily = getSourceFamily(baseSource);
+  const liveFamily = getSourceFamily(liveSource ?? liveCandle?.source ?? incoming[0]?.source);
+  if (baseFamily && liveFamily && baseFamily !== liveFamily) {
+    buffer.clear();
+    return { candles: baseCandles, nextSameBarOverlay: null };
+  }
+
   const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
   const lastHistoricalTime = toUnixSeconds(lastHistoricalBar.time);
   const canonTf = normalizeTimeframe(timeframe);
-  const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
-  const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
   if (isMarketClosed) {
     buffer.clear();
@@ -218,6 +217,8 @@ export function reconcileLiveStreamCandles(params: {
   for (const candle of incoming) {
     const clean = sanitizeOhlcValues(candle.open, candle.high, candle.low, candle.close);
     if (!clean) continue;
+    const candleFamily = getSourceFamily(candle.source);
+    if (baseFamily && candleFamily && baseFamily !== candleFamily) continue;
     const liveTime = toUnixSeconds(candle.time);
     if (liveTime > nowSec) continue;
     if (liveTime === lastHistoricalTime) {
@@ -247,29 +248,13 @@ export function reconcileLiveStreamCandles(params: {
           ...(isClosed ? { isClosed: true } : {}),
         });
       } else {
-        let latestPriorTime = lastHistoricalTime;
-        let latestPriorClose = sameBarOverlay ? sameBarOverlay.close : lastHistoricalBar.close;
-        for (const [t, b] of buffer.entries()) {
-          if (t < liveTime && t > latestPriorTime) {
-            latestPriorTime = t;
-            latestPriorClose = b.close;
-          }
-        }
-        const anchored = anchorConsecutiveOpen(
-          latestPriorTime,
-          latestPriorClose,
-          liveTime,
-          stepSec,
-          clean,
-          symbol,
-        );
         buffer.set(liveTime, {
           symbol,
           time: liveTime,
-          open: anchored.open,
-          high: anchored.high,
-          low: anchored.low,
-          close: anchored.close,
+          open: clean.open,
+          high: clean.high,
+          low: clean.low,
+          close: clean.close,
           volume: candle.volume,
           ...(isClosed ? { isClosed: true } : {}),
         });
@@ -500,11 +485,27 @@ export function useTerminalStreamData({
 
   const liveStreamBufferRef = useRef<Map<number, BufferedLiveCandle>>(new Map());
   const sameBarOverlayRef = useRef<SameBarOverlayState>(null);
+  const prevLiveFamilyRef = useRef<"mt5" | "gate" | null>(null);
+  const liveSourceFamily = getSourceFamily(liveSource);
 
   useEffect(() => {
     liveStreamBufferRef.current.clear();
     sameBarOverlayRef.current = null;
+    prevLiveFamilyRef.current = null;
   }, [symbol, timeframe, dataSource]);
+
+  useEffect(() => {
+    if (!liveSourceFamily) return;
+    if (prevLiveFamilyRef.current && prevLiveFamilyRef.current !== liveSourceFamily) {
+      liveStreamBufferRef.current.clear();
+      sameBarOverlayRef.current = null;
+    }
+    prevLiveFamilyRef.current = liveSourceFamily;
+    const seriesFamily = getSourceFamily(seriesData?.source);
+    if (seriesFamily && seriesFamily !== liveSourceFamily) {
+      triggerSeriesRefetch(true);
+    }
+  }, [liveSourceFamily, seriesData?.source, triggerSeriesRefetch]);
 
   const candles = useMemo((): TradingCandle[] => {
     const incoming =
@@ -524,10 +525,11 @@ export function useTerminalStreamData({
       chartLoading,
       liveCandle,
       liveSource,
+      baseSource: seriesData?.source ?? null,
     });
     sameBarOverlayRef.current = result.nextSameBarOverlay;
     return result.candles;
-  }, [baseCandles, liveCandle, liveBatch, timeframe, symbol, isMarketClosed, chartLoading, liveSource]);
+  }, [baseCandles, liveCandle, liveBatch, timeframe, symbol, isMarketClosed, chartLoading, liveSource, seriesData?.source]);
 
   useEffect(() => {
     if (isMarketClosed || !liveCandle || !baseCandles.length) return;

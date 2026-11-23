@@ -12,7 +12,7 @@ describe("use-terminal-stream-data candle continuity", () => {
   const t1519 = t1518 + 60;
   const nowSec = t1519 + 120;
 
-  it("normalizeBaseCandles anchors consecutive open-market bars to prior close while preserving closed-market gaps", () => {
+  it("normalizeBaseCandles preserves original broker OHLC without fabricating opens or wicks", () => {
     const fridayClose = Math.floor(Date.UTC(2026, 10, 13, 21, 0, 0) / 1000);
     const sundayOpen = Math.floor(Date.UTC(2026, 10, 15, 23, 0, 0) / 1000);
 
@@ -21,7 +21,7 @@ describe("use-terminal-stream-data candle continuity", () => {
         { time: fridayClose, open: 3740, high: 3745, low: 3738, close: 3742 },
         // Weekend gap -> must preserve gap open
         { time: sundayOpen, open: 3755, high: 3760, low: 3754, close: 3758 },
-        // Consecutive active bar with slipped open -> must anchor to 3758
+        // Consecutive active bar with true tick open 3762.08 -> must preserve true OHLC
         { time: sundayOpen + 60, open: 3762.08, high: 3762.08, low: 3761.5, close: 3762.08 },
       ],
       "m1",
@@ -31,13 +31,13 @@ describe("use-terminal-stream-data candle continuity", () => {
 
     expect(normalized.length).toBe(3);
     expect(normalized[1]!.open).toBe(3755);
-    expect(normalized[2]!.open).toBe(3758);
-    expect(normalized[2]!.low).toBe(3758);
+    expect(normalized[2]!.open).toBe(3762.08);
+    expect(normalized[2]!.low).toBe(3761.5);
     expect(normalized[2]!.high).toBe(3762.08);
     expect(normalized[2]!.close).toBe(3762.08);
   });
 
-  it("reconcileLiveStreamCandles persists sameBarOverlay across minute rollover and anchors new bar to live close", () => {
+  it("reconcileLiveStreamCandles persists sameBarOverlay across minute rollover without inventing wicks on new bar", () => {
     const baseCandles = normalizeBaseCandles(
       [{ time: t1518, open: 3761.2, high: 3761.4, low: 3760.7, close: 3761.0 }],
       "m1",
@@ -72,12 +72,13 @@ describe("use-terminal-stream-data candle continuity", () => {
       chartLoading: false,
       liveCandle: tick1518,
       liveSource: "mt5",
+      baseSource: "mt5",
       nowSec,
     });
     prevOverlay = r1.nextSameBarOverlay;
     expect(r1.candles[0]!.close).toBe(3761.6);
 
-    // Frame 2 (15:19:01): only 15:19 arrives with slipped open 3762.08 (15:18 is NOT in incoming)
+    // Frame 2 (15:19:01): only 15:19 arrives with true open 3762.08 (15:18 is NOT in incoming)
     const tick1519: LiveCandle = {
       symbol: "XAUUSD",
       timeframe: "m1",
@@ -102,19 +103,20 @@ describe("use-terminal-stream-data candle continuity", () => {
       chartLoading: false,
       liveCandle: tick1519,
       liveSource: "mt5",
+      baseSource: "mt5",
       nowSec,
     });
 
     expect(r2.candles.length).toBe(2);
     // 15:18 must retain its live 3761.60 close instead of snapping back to 3761.0
     expect(r2.candles[0]!.close).toBe(3761.6);
-    // 15:19 must open at 3761.60 instead of detaching at 3762.08
-    expect(r2.candles[1]!.open).toBe(3761.6);
-    expect(r2.candles[1]!.low).toBe(3761.6);
+    // 15:19 must preserve its real OHLC instead of stretching open/low down to 3761.60
+    expect(r2.candles[1]!.open).toBe(3762.08);
+    expect(r2.candles[1]!.low).toBe(3761.8);
     expect(r2.candles[1]!.high).toBe(3762.08);
     expect(r2.candles[1]!.close).toBe(3762.08);
 
-    // Frame 3 (15:19:05): series refetches with 15:19 now in baseCandles (slipped open 3762.08)
+    // Frame 3 (15:19:05): series refetches with 15:19 now in baseCandles
     const refetchedBase = normalizeBaseCandles(
       [
         { time: t1518, open: 3761.2, high: 3761.6, low: 3760.7, close: 3761.6 },
@@ -135,12 +137,55 @@ describe("use-terminal-stream-data candle continuity", () => {
       chartLoading: false,
       liveCandle: tick1519,
       liveSource: "mt5",
+      baseSource: "mt5",
       nowSec,
     });
 
     expect(r3.candles.length).toBe(2);
-    expect(r3.candles[1]!.open).toBe(3761.6);
-    expect(r3.candles[1]!.low).toBe(3761.6);
+    expect(r3.candles[1]!.open).toBe(3762.08);
+    expect(r3.candles[1]!.low).toBe(3761.8);
     expect(r3.candles[1]!.high).toBe(3762.08);
+  });
+
+  it("reconcileLiveStreamCandles ignores cross-source live ticks (e.g. Gate vs MT5) so wicks are never combined", () => {
+    const baseCandles = normalizeBaseCandles(
+      [{ time: t1518, open: 3633.6, high: 3637.1, low: 3632.8, close: 3635.5 }],
+      "m5",
+      "XAUUSD",
+      nowSec,
+    );
+    const buffer = new Map<number, BufferedLiveCandle>();
+    const mt5Tick: LiveCandle = {
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      time: t1518,
+      open: 3633.4,
+      high: 3636.8,
+      low: 3631.5, // Lower MT5 quote must NOT stretch Gate base bar low
+      close: 3634.0,
+      volume: 10,
+      isClosed: false,
+      timestamp: t1518 * 1000 + 30000,
+      source: "mt5",
+    };
+
+    const res = reconcileLiveStreamCandles({
+      baseCandles,
+      incoming: [mt5Tick],
+      buffer,
+      prevSameBarOverlay: null,
+      timeframe: "m5",
+      symbol: "XAUUSD",
+      isMarketClosed: false,
+      chartLoading: false,
+      liveCandle: mt5Tick,
+      liveSource: "mt5",
+      baseSource: "gate",
+      nowSec,
+    });
+
+    expect(res.candles[0]!.low).toBe(3632.8);
+    expect(res.candles[0]!.close).toBe(3635.5);
+    expect(res.nextSameBarOverlay).toBeNull();
   });
 });

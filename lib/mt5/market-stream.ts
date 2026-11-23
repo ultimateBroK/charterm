@@ -10,7 +10,6 @@ import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
 import {
   TIMEFRAME_MS,
   TIMEFRAME_SECONDS,
-  anchorConsecutiveOpen,
   getBucketTimes,
   normalizeTimeframe,
   type M1Bar,
@@ -56,6 +55,9 @@ type ActiveCandleInfo = {
   open: number;
   high: number;
   low: number;
+  liveHigh: number;
+  liveLow: number;
+  hasAuthoritativeBase: boolean;
   lastClose: number;
   lastResult: Mt5LiveCandleResult;
 };
@@ -63,7 +65,7 @@ type ActiveCandleInfo = {
 const activeCandleCache = new Map<string, ActiveCandleInfo>();
 const baseBarCache = new Map<
   string,
-  { bucketSec: number; baseBar: BaseBarInfo | null; prevBaseBar: BaseBarInfo | null; fetchedAt: number }
+  { bucketSec: number; baseBar: BaseBarInfo | null; fetchedAt: number }
 >();
 
 export function clearActiveCandleCache(symbol?: string): void {
@@ -530,7 +532,6 @@ export async function fetchMt5LiveCandle(
     const cacheKey = `${cleanSymbol}:${mt5Period}`;
     const cachedBase = baseBarCache.get(cacheKey);
     let baseBar: BaseBarInfo | null = null;
-    let prevBaseBar: BaseBarInfo | null = null;
 
     const hasCurrentBase = cachedBase?.baseBar != null && cachedBase.baseBar.time === bucketSec;
     const needChartHistory =
@@ -542,7 +543,6 @@ export async function fetchMt5LiveCandle(
 
     if (!needChartHistory && cachedBase) {
       baseBar = cachedBase.baseBar;
-      prevBaseBar = cachedBase.prevBaseBar;
     } else {
       try {
         const offsetSec = await getMt5TradeServerOffsetSec(options);
@@ -575,17 +575,13 @@ export async function fetchMt5LiveCandle(
             volume: Number(b.tick_volume ?? b.volume ?? 0),
           });
           const parsedBars = bars.map(toBaseInfo).sort((a, b) => a.time - b.time);
-          const currentBar = parsedBars.find((b) => b.time === bucketSec) ?? null;
-          const priorClosed = [...parsedBars].reverse().find((b) => b.time < bucketSec) ?? null;
-          baseBar = currentBar ?? parsedBars[parsedBars.length - 1] ?? null;
-          prevBaseBar = currentBar ? priorClosed : (parsedBars.length >= 2 ? parsedBars[parsedBars.length - 2]! : null);
+          baseBar = parsedBars.find((b) => b.time === bucketSec) ?? parsedBars[parsedBars.length - 1] ?? null;
         }
       } catch {}
 
       baseBarCache.set(cacheKey, {
         bucketSec,
         baseBar,
-        prevBaseBar,
         fetchedAt: now,
       });
     }
@@ -594,26 +590,22 @@ export async function fetchMt5LiveCandle(
       return null;
     }
 
-    // Determine whether baseBar is for the CURRENT bucket or the IMMEDIATE previous closed bar
+    // Only treat baseBar as authoritative OHLC when it belongs to the CURRENT bucket.
+    // Before get_chart_history creates the new bucket bar, track live ticks cleanly from closePrice
+    // without anchoring to a stale prior close or stretching wicks artificially.
     const isCurrentBucket = baseBar !== null && baseBar.time === bucketSec;
-    const isImmediatePrevBucket =
-      baseBar !== null && baseBar.time < bucketSec && baseBar.time >= bucketSec - tfSec * 1.5;
 
-    const rawInitialOpen =
-      isCurrentBucket && baseBar && baseBar.open > 0
-        ? baseBar.open
-        : isImmediatePrevBucket && baseBar && baseBar.close > 0
-          ? baseBar.close
-          : closePrice;
+    const initialOpen =
+      isCurrentBucket && baseBar && baseBar.open > 0 ? baseBar.open : closePrice;
 
     let initialHigh =
       isCurrentBucket && baseBar && baseBar.high > 0
         ? Math.max(baseBar.high, closePrice)
-        : Math.max(rawInitialOpen, closePrice);
+        : Math.max(initialOpen, closePrice);
     let initialLow =
       isCurrentBucket && baseBar && baseBar.low > 0
         ? Math.min(baseBar.low, closePrice)
-        : Math.min(rawInitialOpen, closePrice);
+        : Math.min(initialOpen, closePrice);
 
     if (livePrice != null) {
       initialHigh = Math.max(initialHigh, livePrice);
@@ -623,33 +615,16 @@ export async function fetchMt5LiveCandle(
 
     const active = activeCandleCache.get(cacheKey);
     if (!active || active.bucketSec !== bucketSec) {
-      const priorRef =
-        active && active.bucketSec < bucketSec && active.lastClose > 0
-          ? { time: active.bucketSec, close: active.lastClose }
-          : isCurrentBucket && prevBaseBar && prevBaseBar.close > 0
-            ? { time: prevBaseBar.time, close: prevBaseBar.close }
-            : null;
-      const anchored = priorRef
-        ? anchorConsecutiveOpen(
-            priorRef.time,
-            priorRef.close,
-            bucketSec,
-            tfSec,
-            { open: rawInitialOpen, high: initialHigh, low: initialLow, close: closePrice },
-            cleanSymbol,
-          )
-        : { open: rawInitialOpen, high: initialHigh, low: initialLow, close: closePrice };
-
       const result: Mt5LiveCandleResult = {
         symbol: cleanSymbol,
         brokerSymbol,
         price: closePrice,
         candle: {
           time: bucketSec,
-          open: anchored.open,
-          high: anchored.high,
-          low: anchored.low,
-          close: anchored.close,
+          open: initialOpen,
+          high: initialHigh,
+          low: initialLow,
+          close: closePrice,
           volume,
           source: "mt5",
         },
@@ -657,17 +632,23 @@ export async function fetchMt5LiveCandle(
       };
       activeCandleCache.set(cacheKey, {
         bucketSec,
-        open: anchored.open,
-        high: anchored.high,
-        low: anchored.low,
-        lastClose: anchored.close,
+        open: initialOpen,
+        high: initialHigh,
+        low: initialLow,
+        liveHigh: closePrice,
+        liveLow: closePrice,
+        hasAuthoritativeBase: isCurrentBucket,
+        lastClose: closePrice,
         lastResult: result,
       });
       return result;
     }
 
+    const becameAuthoritative = isCurrentBucket && !active.hasAuthoritativeBase;
+
     // Fast-path: if price & bounds are identical between micro-poll cycles (50ms), return cached result reference
     if (
+      !becameAuthoritative &&
       closePrice === active.lastClose &&
       initialHigh <= active.high &&
       initialLow >= active.low &&
@@ -676,8 +657,20 @@ export async function fetchMt5LiveCandle(
       return active.lastResult;
     }
 
-    active.high = Math.max(active.high, initialHigh);
-    active.low = Math.min(active.low, initialLow);
+    active.liveHigh = Math.max(active.liveHigh, closePrice);
+    active.liveLow = Math.min(active.liveLow, closePrice);
+
+    if (becameAuthoritative) {
+      // Reconcile provisional open/high/low with MT5's authoritative base bar + live ticks seen in this bucket
+      active.open = initialOpen;
+      active.high = Math.max(initialHigh, active.liveHigh);
+      active.low = Math.min(initialLow, active.liveLow);
+      active.hasAuthoritativeBase = true;
+    } else {
+      active.high = Math.max(active.high, initialHigh);
+      active.low = Math.min(active.low, initialLow);
+    }
+
     active.lastClose = closePrice;
     active.lastResult = {
       symbol: cleanSymbol,

@@ -134,9 +134,9 @@ describe("candle-aggregator", () => {
       expect(result.closed!.time).toBe(Math.floor(baseMs / 60000) * 60);
 
       expect(result.current.isClosed).toBe(false);
-      expect(result.current.open).toBe(1.085);
+      expect(result.current.open).toBe(1.088);
       expect(result.current.high).toBe(1.088);
-      expect(result.current.low).toBe(1.085);
+      expect(result.current.low).toBe(1.088);
       expect(result.current.close).toBe(1.088);
       expect(result.current.time).toBe(Math.floor(nextTickTime / 60000) * 60);
     });
@@ -654,7 +654,7 @@ describe("candle-aggregator", () => {
       expect(bad.current.time).toBe(tsSec);
     });
 
-    it("aggregateM1Bar anchors new consecutive higher-timeframe bar open to prior bar close (preventing flat doji detachment)", () => {
+    it("aggregateM1Bar preserves true OHLC of consecutive higher-timeframe bar without inventing wicks", () => {
       const startSec = Math.floor(Date.UTC(2026, 10, 17, 15, 0, 0) / 1000);
       // 15:00 M5 candle closes at 3857.93
       const m5Prev = aggregateM1Bar(
@@ -671,30 +671,30 @@ describe("candle-aggregator", () => {
         "m5",
       ).current;
 
-      // First M1 update for 15:05 bucket arrives with o=h=l=c=3858.18
+      // First M1 update for 15:05 bucket arrives with o=3858.18, h=3858.50, l=3858.18, c=3858.40
       const m5Next = aggregateM1Bar(
         m5Prev,
         "XAUUSD",
         {
           time: startSec + 300,
           open: 3858.18,
-          high: 3858.18,
+          high: 3858.50,
           low: 3858.18,
-          close: 3858.18,
+          close: 3858.40,
           source: "gate-tradfi-ws",
         },
         "m5",
       );
 
       expect(m5Next.closed?.close).toBe(3857.93);
-      // New M5 bar open must anchor to prior close (3857.93), NOT 3858.18!
-      expect(m5Next.current.open).toBe(3857.93);
-      expect(m5Next.current.low).toBe(3857.93);
-      expect(m5Next.current.high).toBe(3858.18);
-      expect(m5Next.current.close).toBe(3858.18);
+      // Must preserve true open/low instead of stretching low down to 3857.93
+      expect(m5Next.current.open).toBe(3858.18);
+      expect(m5Next.current.low).toBe(3858.18);
+      expect(m5Next.current.high).toBe(3858.50);
+      expect(m5Next.current.close).toBe(3858.40);
     });
 
-    it("fillCandleGaps anchors consecutive new bar open to prior close (preventing slippage detachment)", () => {
+    it("fillCandleGaps preserves live bar open/high/low without stretching wicks to prior close", () => {
       const t1518 = Math.floor(Date.UTC(2026, 10, 18, 8, 18, 0) / 1000);
       const t1519 = t1518 + 60;
       const base: TradingCandle[] = [
@@ -716,8 +716,8 @@ describe("candle-aggregator", () => {
 
       const res = fillCandleGaps(base, live, "m1");
       expect(res.length).toBe(2);
-      expect(res[1]!.open).toBe(3761.1);
-      expect(res[1]!.low).toBe(3761.1);
+      expect(res[1]!.open).toBe(3762.08);
+      expect(res[1]!.low).toBe(3761.5);
       expect(res[1]!.high).toBe(3762.08);
       expect(res[1]!.close).toBe(3762.08);
     });

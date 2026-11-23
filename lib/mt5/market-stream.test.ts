@@ -360,7 +360,7 @@ describe("mt5 market-stream", () => {
       }
     });
 
-    it("anchors new M1 candle open to prior candle close even when get_chart_history opens with slippage", async () => {
+    it("preserves true MT5 M1 candle open/high/low from get_chart_history without stretching wicks to prior close", async () => {
       const originalFetch = globalThis.fetch;
       const openWeekday = new Date("2026-03-25T14:01:10Z");
       const bucketSec = Math.floor(openWeekday.getTime() / 60000) * 60;
@@ -414,10 +414,82 @@ describe("mt5 market-stream", () => {
         });
         expect(res).not.toBeNull();
         expect(res?.candle.time).toBe(bucketSec);
-        expect(res?.candle.open).toBe(3761.1);
-        expect(res?.candle.low).toBe(3761.1);
+        expect(res?.candle.open).toBe(3762.08);
+        expect(res?.candle.low).toBe(3761.5);
         expect(res?.candle.high).toBe(3762.08);
         expect(res?.candle.close).toBe(3762.08);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("does not inherit stale prevBaseBar close as fake wick and reconciles open once current baseBar appears", async () => {
+      const originalFetch = globalThis.fetch;
+      const t0 = new Date("2026-03-25T14:02:00.100Z").getTime();
+      const bucketSec = Math.floor(t0 / 60000) * 60;
+      const prevBucketSec = bucketSec - 60;
+      let hasNewBarInHistory = false;
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-reconcile-base" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: hasNewBarInHistory ? 3765.4 : 3765.2, ask: 3765.6 }]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          const bars = hasNewBarInHistory
+            ? [
+                { time: prevBucketSec, open: 3760.0, high: 3765.0, low: 3759.8, close: 3764.9, tick_volume: 40 },
+                { time: bucketSec, open: 3765.0, high: 3765.5, low: 3764.95, close: 3765.4, tick_volume: 8 },
+              ]
+            : [
+                // Prev bar was cached earlier at 3760.5 close
+                { time: prevBucketSec, open: 3760.0, high: 3761.0, low: 3759.8, close: 3760.5, tick_volume: 10 },
+              ];
+          return new Response(
+            JSON.stringify({
+              result: { content: [{ type: "text", text: JSON.stringify(bars) }] },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        // Poll 1: history only has prev bar (close 3760.5) while live bid is 3765.2
+        const res1 = await fetchMt5LiveCandle("XAUUSD", "M1", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: t0,
+        });
+        expect(res1?.candle.open).toBe(3765.2);
+        expect(res1?.candle.low).toBe(3765.2); // Must NOT stretch down to 3760.5!
+        expect(res1?.candle.high).toBe(3765.2);
+
+        // Poll 2 (2.5s later): MT5 history now exposes the authoritative current bucket bar
+        hasNewBarInHistory = true;
+        const res2 = await fetchMt5LiveCandle("XAUUSD", "M1", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: t0 + 2500,
+        });
+        expect(res2?.candle.open).toBe(3765.0);
+        expect(res2?.candle.low).toBe(3764.95);
+        expect(res2?.candle.high).toBe(3765.5);
+        expect(res2?.candle.close).toBe(3765.4);
       } finally {
         globalThis.fetch = originalFetch;
       }

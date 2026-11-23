@@ -22,6 +22,7 @@ import {
 import { isCryptoSymbol, getGateSpotWsClient } from "./gate-ws";
 import { getGateTradFiWsClient } from "./gate-tradfi-ws";
 import {
+  clearActiveCandleCache,
   fetchMt5LiveCandle,
   isMt5StreamAvailable,
   getMt5ConsecutiveFailures,
@@ -274,6 +275,9 @@ export class MarketFeedHub {
     if (active) {
       active.cleanup();
       this.activeSources.delete(symbol);
+      if (active.type === "mt5" || nextSourceType === "mt5") {
+        clearActiveCandleCache(symbol);
+      }
       // Clear forming candle state when switching broker feeds (MT5 <-> Gate) so quotes never mix
       if (nextSourceType) {
         const prevFamily = active.type === "mt5" ? "mt5" : "gate";
