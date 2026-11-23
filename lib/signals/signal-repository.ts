@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { getCachedStatement, getDb } from "@/lib/db/sqlite";
+import type { TradingCandle } from "@/lib/charts/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { normalizeTimeframe, TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
+import { queryHistoricalCandles } from "@/lib/forex/candle-storage";
 import {
   SETUP_METADATA,
   type ExecutionModel,
@@ -10,6 +13,7 @@ import {
 } from "./price-action-engine";
 import {
   advanceSignalLifecycle,
+  computeSignalRMultiples,
   computeSignalStats,
   decorateTrackedSignal,
   DEFAULT_MAX_PENDING_BARS,
@@ -25,6 +29,19 @@ import {
   type TrackedSignalStatus,
   type TrackedSignalView,
 } from "./signal-lifecycle";
+import {
+  buildMilestoneSnapshot,
+  getTimeframeMs,
+  mergeSnapshotIntoBundle,
+  ohlcBarsToTradingCandles,
+  parseSnapshotBundle,
+  resampleOhlcBars,
+  selectPanoramicTimeframe,
+  SNAPSHOT_POST_BARS,
+  SNAPSHOT_PRE_BARS,
+  type SignalSnapshotBundle,
+  type SnapshotMilestone,
+} from "./signal-snapshot";
 
 type RawSignalRow = {
   id: string;
@@ -71,6 +88,7 @@ type RawSignalRow = {
   dispatched_to_mt5: number;
   mt5_ticket: number | null;
   notes_vi: string | null;
+  snapshot_json?: string | null;
   created_at: string;
   evaluated_at: string | null;
 };
@@ -143,6 +161,7 @@ function mapRow(row: RawSignalRow): TrackedSignalRecord {
     dispatchedToMt5: Boolean(row.dispatched_to_mt5),
     mt5Ticket: row.mt5_ticket ?? null,
     notesVi,
+    snapshotJson: row.snapshot_json ?? null,
     createdAt: row.created_at,
     evaluatedAt: row.evaluated_at ?? null,
   };
@@ -166,6 +185,7 @@ function persistSignalUpdate(db: DatabaseSync, rec: TrackedSignalRecord): void {
          realized_rr = ?,
          max_favorable_pips = ?,
          max_adverse_pips = ?,
+         snapshot_json = ?,
          evaluated_at = ?
      WHERE id = ?`,
   ).run(
@@ -183,9 +203,21 @@ function persistSignalUpdate(db: DatabaseSync, rec: TrackedSignalRecord): void {
     rec.realizedRr,
     rec.maxFavorablePips,
     rec.maxAdversePips,
+    rec.snapshotJson ?? null,
     rec.evaluatedAt,
     rec.id,
   );
+}
+
+export function updateSignalSnapshotInDb(
+  id: string,
+  snapshotJson: string,
+  db: DatabaseSync = getDb(),
+): void {
+  getCachedStatement(
+    db,
+    `UPDATE trading_signals SET snapshot_json = ? WHERE id = ?`,
+  ).run(snapshotJson, id);
 }
 
 function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boolean {
@@ -202,7 +234,7 @@ function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boole
       current_price, hit_price, hit_time, pnl_pips, realized_rr,
       max_favorable_pips, max_adverse_pips,
       dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
-      notes_vi, created_at, evaluated_at, source
+      notes_vi, snapshot_json, created_at, evaluated_at, source
     ) VALUES (
       ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
@@ -214,7 +246,7 @@ function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boole
       ?, ?, ?, ?, ?,
       ?, ?,
       ?, ?, ?,
-      ?, ?, ?, ?
+      ?, ?, ?, ?, ?
     )`,
   ).run(
     rec.id,
@@ -260,6 +292,7 @@ function insertSignalIfAbsent(db: DatabaseSync, rec: TrackedSignalRecord): boole
     rec.dispatchedToMt5 ? 1 : 0,
     rec.mt5Ticket,
     JSON.stringify(rec.notesVi),
+    rec.snapshotJson ?? null,
     rec.createdAt,
     rec.evaluatedAt,
     rec.source ?? "live",
@@ -368,8 +401,227 @@ function buildRecordFromSignal(
     dispatchedToMt5: false,
     mt5Ticket: null,
     notesVi: signal.notesVi ?? [],
+    snapshotJson: null,
     createdAt: nowIso,
     evaluatedAt: nowIso,
+  };
+}
+
+function mergeOhlcSources(
+  historical: readonly OhlcBar[],
+  extra: readonly OhlcBar[],
+  liveBar?: LiveBarLike | null,
+  referencePrice?: number | null,
+): OhlcBar[] {
+  const byTs = new Map<number, OhlcBar>();
+  for (const b of historical) {
+    const ts = normalizeTimestampMs(b.timestamp);
+    if (ts > 0 && isPlausibleBarForEntry(b, referencePrice)) {
+      byTs.set(ts, { ...b, timestamp: ts });
+    }
+  }
+  for (const b of extra) {
+    const ts = normalizeTimestampMs(b.timestamp);
+    if (ts > 0 && isPlausibleBarForEntry(b, referencePrice)) {
+      byTs.set(ts, { ...b, timestamp: ts });
+    }
+  }
+  if (liveBar && isPlausibleBarForEntry(liveBar, referencePrice)) {
+    const ts = normalizeTimestampMs(liveBar.timestamp ?? liveBar.time ?? Date.now());
+    if (ts > 0) {
+      const prev = byTs.get(ts);
+      byTs.set(ts, {
+        timestamp: ts,
+        open: prev ? prev.open : liveBar.open,
+        high: prev ? Math.max(prev.high, liveBar.high) : liveBar.high,
+        low: prev ? Math.min(prev.low, liveBar.low) : liveBar.low,
+        close: liveBar.close,
+      });
+    }
+  }
+  return Array.from(byTs.values()).sort((a, b) => a.timestamp - b.timestamp);
+}
+
+/**
+ * Resolves candles for a signal snapshot at `targetTimeframe`, combining SQLite
+ * historical_candles, in-memory ltfBars/liveBar, and exact OHLC resampling when
+ * upgrading to a higher timeframe.
+ */
+export function resolveCandlesForSignalSnapshot(params: {
+  symbol: string;
+  baseTimeframe: string;
+  targetTimeframe: string;
+  anchorStartMs: number;
+  anchorEndMs: number;
+  referenceEntryPrice?: number | null;
+  ltfBars?: readonly OhlcBar[];
+  liveBar?: LiveBarLike | null;
+  candleDb?: DatabaseSync;
+}): TradingCandle[] {
+  const symbol = params.symbol.toUpperCase();
+  const baseTf = normalizeTimeframe(params.baseTimeframe);
+  const targetTf = normalizeTimeframe(params.targetTimeframe);
+  const targetMs = getTimeframeMs(targetTf);
+  const fromTs = Math.max(0, params.anchorStartMs - (SNAPSHOT_PRE_BARS + 8) * targetMs);
+  const toTs = params.anchorEndMs + (SNAPSHOT_POST_BARS + 6) * targetMs;
+
+  let historicalBase: OhlcBar[] = [];
+  let historicalTarget: OhlcBar[] = [];
+  try {
+    historicalBase = queryHistoricalCandles(
+      { symbol, timeframe: baseTf, fromTs, toTs },
+      params.candleDb,
+    );
+    if (targetTf !== baseTf) {
+      historicalTarget = queryHistoricalCandles(
+        { symbol, timeframe: targetTf, fromTs, toTs },
+        params.candleDb,
+      );
+    }
+  } catch {
+    /* candle DB unavailable — rely on in-memory bars */
+  }
+
+  const combinedBase = mergeOhlcSources(
+    historicalBase,
+    params.ltfBars ?? [],
+    params.liveBar,
+    params.referenceEntryPrice,
+  );
+
+  if (targetTf === baseTf) {
+    return ohlcBarsToTradingCandles(combinedBase, params.referenceEntryPrice);
+  }
+
+  const resampled = resampleOhlcBars(combinedBase, targetTf, symbol);
+  // Overlay resampled bars onto native higher-TF historical bars so older context
+  // is preserved while the triggering/live bars maintain exact LTF price fidelity.
+  const mergedHigher = mergeOhlcSources(
+    historicalTarget,
+    resampled,
+    null,
+    params.referenceEntryPrice,
+  );
+  return ohlcBarsToTradingCandles(mergedHigher, params.referenceEntryPrice);
+}
+
+/**
+ * Captures a frozen panoramic snapshot at TP1_HIT and updates the snapshot bundle
+ * when subsequent milestones (TP2_HIT, BE_HIT, SL_HIT) are reached.
+ */
+function captureMilestoneSnapshotsIfNeeded(
+  prev: TrackedSignalRecord | null,
+  next: TrackedSignalRecord,
+  context: {
+    ltfBars?: readonly OhlcBar[];
+    liveBar?: LiveBarLike | null;
+    nowMs: number;
+    candleDb?: DatabaseSync;
+  },
+): TrackedSignalRecord {
+  if (next.source === "shadow") return next;
+
+  let bundle: SignalSnapshotBundle | null = parseSnapshotBundle(
+    next.snapshotJson ?? prev?.snapshotJson,
+  );
+  let changed = false;
+
+  const refEntry = next.entryFilledPrice ?? next.entryPrice;
+  const holdStartMs = next.entryFilledAt ?? next.confirmedBarTime;
+  const { rrTp1 } = computeSignalRMultiples(next);
+
+  const milestonesToCapture: Array<{
+    milestone: SnapshotMilestone;
+    capturedAt: number;
+    milestonePrice: number;
+    realizedRr: number;
+    postBars: number;
+  }> = [];
+
+  if (next.tp1HitAt != null && !bundle?.captures.TP1_HIT) {
+    milestonesToCapture.push({
+      milestone: "TP1_HIT",
+      capturedAt: next.tp1HitAt,
+      milestonePrice: next.takeProfit1,
+      realizedRr: rrTp1,
+      postBars: next.status === "TP1_HIT" ? 0 : 2,
+    });
+  }
+
+  if (
+    (next.status === "TP2_HIT" || next.status === "BE_HIT" || next.status === "SL_HIT") &&
+    !bundle?.captures[next.status]
+  ) {
+    const parsedHit = next.hitTime ? Date.parse(next.hitTime) : NaN;
+    const hitMs = Number.isFinite(parsedHit) && parsedHit > 0 ? parsedHit : context.nowMs;
+    const fallbackPrice =
+      next.status === "TP2_HIT"
+        ? next.takeProfit2
+        : next.status === "BE_HIT"
+          ? refEntry
+          : next.stopLoss;
+    milestonesToCapture.push({
+      milestone: next.status,
+      capturedAt: hitMs,
+      milestonePrice: next.hitPrice ?? fallbackPrice,
+      realizedRr: next.realizedRr ?? (next.status === "SL_HIT" ? -1 : 0),
+      postBars: SNAPSHOT_POST_BARS,
+    });
+  }
+
+  for (const target of milestonesToCapture) {
+    try {
+      const panoramic = selectPanoramicTimeframe(
+        next.timeframe,
+        next.confirmedBarTime,
+        target.capturedAt,
+      );
+      const candles = resolveCandlesForSignalSnapshot({
+        symbol: next.symbol,
+        baseTimeframe: next.timeframe,
+        targetTimeframe: panoramic.timeframe,
+        anchorStartMs: next.confirmedBarTime,
+        anchorEndMs: target.capturedAt,
+        referenceEntryPrice: refEntry,
+        ltfBars: context.ltfBars,
+        liveBar: context.liveBar,
+        candleDb: context.candleDb,
+      });
+      if (candles.length === 0) continue;
+
+      const capture = buildMilestoneSnapshot({
+        milestone: target.milestone,
+        capturedAt: target.capturedAt,
+        baseTimeframe: next.timeframe,
+        timeframe: panoramic.timeframe,
+        autoUpgraded: panoramic.autoUpgraded,
+        anchorStartMs: next.confirmedBarTime,
+        holdStartMs,
+        milestonePrice: target.milestonePrice,
+        realizedRr: target.realizedRr,
+        candles,
+        postBars: target.postBars,
+      });
+      if (capture) {
+        bundle = mergeSnapshotIntoBundle(bundle, capture);
+        changed = true;
+      }
+    } catch {
+      /* snapshot capture must never block signal lifecycle persistence */
+    }
+  }
+
+  if (!changed || !bundle) return next;
+  return {
+    ...next,
+    snapshotJson: JSON.stringify(bundle),
+  };
+}
+
+function stripRawSnapshotForView(view: TrackedSignalView): TrackedSignalView {
+  return {
+    ...view,
+    snapshotJson: null,
   };
 }
 
@@ -433,6 +685,37 @@ export interface SyncPlaybookSignalResult {
   created: boolean;
 }
 
+const POI_REENTRY_COOLDOWN_BARS = 12;
+
+/**
+ * Prevents spamming duplicate signals at the exact same exhausted POI price
+ * after an EXPIRED / INVALIDATED / SL_HIT outcome within the cooldown window.
+ */
+function hasRecentExhaustedSamePoi(
+  db: DatabaseSync,
+  symbol: string,
+  timeframe: string,
+  stance: "buy" | "sell",
+  entryPrice: number,
+  riskDist: number,
+  confirmedBarTime: number,
+): boolean {
+  const tfMs = TIMEFRAME_MS[timeframe.toLowerCase()] ?? 15 * 60 * 1000;
+  const minConfirmedTime = confirmedBarTime - POI_REENTRY_COOLDOWN_BARS * tfMs;
+  const rows = getCachedStatement(
+    db,
+    `SELECT entry_price FROM trading_signals
+     WHERE symbol = ? AND timeframe = ? AND source = 'live' AND stance = ?
+       AND status IN ('EXPIRED', 'INVALIDATED', 'SL_HIT')
+       AND confirmed_bar_time >= ? AND confirmed_bar_time < ?
+     ORDER BY confirmed_bar_time DESC
+     LIMIT 6`,
+  ).all(symbol, timeframe, stance, minConfirmedTime, confirmedBarTime) as Array<{ entry_price: number }>;
+
+  const tolerance = Math.max(riskDist * 0.15, entryPrice * 0.0001);
+  return rows.some((row) => Math.abs(row.entry_price - entryPrice) <= tolerance);
+}
+
 /**
  * Synchronizes SQLite `trading_signals` with the latest closed-bar Playbook evaluation:
  * 1. Advances any open signal (PENDING / ACTIVE / TP1_HIT) for (symbol, timeframe) against ltfBars + liveBar.
@@ -447,11 +730,7 @@ export function syncPlaybookSignalLifecycle(
   const db = input.db ?? getDb();
   const symbol = input.symbol.toUpperCase();
   const timeframe = input.timeframe.toLowerCase();
-  const nowMs =
-    input.nowMs ??
-    (input.ltfBars.length > 0
-      ? normalizeTimestampMs(input.ltfBars[input.ltfBars.length - 1]!.timestamp)
-      : Date.now());
+  const nowMs = input.nowMs ?? Date.now();
   const latestPrice =
     input.liveBar?.close ??
     (input.ltfBars.length > 0 ? input.ltfBars[input.ltfBars.length - 1]!.close : input.signal.entryPrice);
@@ -459,7 +738,12 @@ export function syncPlaybookSignalLifecycle(
   // 1. Advance existing open signal if present
   let openSignal = getOpenSignalForPair(symbol, timeframe, db);
   if (openSignal) {
-    const advanced = advanceSignalLifecycle(openSignal, input.ltfBars, input.liveBar, nowMs);
+    const advancedRaw = advanceSignalLifecycle(openSignal, input.ltfBars, input.liveBar, nowMs);
+    const advanced = captureMilestoneSnapshotsIfNeeded(openSignal, advancedRaw, {
+      ltfBars: input.ltfBars,
+      liveBar: input.liveBar,
+      nowMs,
+    });
     persistSignalUpdate(db, advanced);
     openSignal = isOpenSignalStatus(advanced.status) ? advanced : null;
   }
@@ -492,14 +776,32 @@ export function syncPlaybookSignalLifecycle(
     sig.stopLoss > 0;
 
   if (!openSignal && isGradeAExecutable) {
-    const candidate = buildRecordFromSignal(sig, latestPrice, nowMs);
-    const inserted = insertSignalIfAbsent(db, candidate);
-    if (inserted) {
-      created = true;
-      const advanced = advanceSignalLifecycle(candidate, input.ltfBars, input.liveBar, nowMs);
-      persistSignalUpdate(db, advanced);
-      if (isOpenSignalStatus(advanced.status)) {
-        openSignal = advanced;
+    const confirmedMs = normalizeTimestampMs(sig.confirmedBarTime ?? sig.timestamp ?? nowMs);
+    const riskDist = Math.abs(sig.entryPrice - sig.stopLoss);
+    const isDuplicateExhaustedPoi = hasRecentExhaustedSamePoi(
+      db,
+      symbol,
+      timeframe,
+      sig.stance as "buy" | "sell",
+      sig.entryPrice,
+      riskDist,
+      confirmedMs,
+    );
+    if (!isDuplicateExhaustedPoi) {
+      const candidate = buildRecordFromSignal(sig, latestPrice, nowMs);
+      const inserted = insertSignalIfAbsent(db, candidate);
+      if (inserted) {
+        created = true;
+        const advancedRaw = advanceSignalLifecycle(candidate, input.ltfBars, input.liveBar, nowMs);
+        const advanced = captureMilestoneSnapshotsIfNeeded(candidate, advancedRaw, {
+          ltfBars: input.ltfBars,
+          liveBar: input.liveBar,
+          nowMs,
+        });
+        persistSignalUpdate(db, advanced);
+        if (isOpenSignalStatus(advanced.status)) {
+          openSignal = advanced;
+        }
       }
     }
   }
@@ -508,7 +810,9 @@ export function syncPlaybookSignalLifecycle(
 
   if (openSignal) {
     return {
-      displaySignal: decorateTrackedSignal(openSignal, { awaitingNewSetup: false }),
+      displaySignal: stripRawSnapshotForView(
+        decorateTrackedSignal(openSignal, { awaitingNewSetup: false }),
+      ),
       openSignal,
       created,
     };
@@ -529,7 +833,9 @@ export function syncPlaybookSignalLifecycle(
         currentPrice: latestPrice,
       };
       return {
-        displaySignal: decorateTrackedSignal(updatedSnapshot, { awaitingNewSetup: true }),
+        displaySignal: stripRawSnapshotForView(
+          decorateTrackedSignal(updatedSnapshot, { awaitingNewSetup: true }),
+        ),
         openSignal: null,
         created,
       };
@@ -584,11 +890,18 @@ export function evaluateLiveSignalInDb(params: {
     );
   }
 
-  const advanced = advanceSignalLifecycle(existing, [], params.liveBar, params.nowMs ?? Date.now());
-  persistSignalUpdate(db, advanced);
-  return decorateTrackedSignal(advanced, {
-    awaitingNewSetup: isTerminalSignalStatus(advanced.status),
+  const evalNow = params.nowMs ?? Date.now();
+  const advancedRaw = advanceSignalLifecycle(existing, [], params.liveBar, evalNow);
+  const advanced = captureMilestoneSnapshotsIfNeeded(existing, advancedRaw, {
+    liveBar: params.liveBar,
+    nowMs: evalNow,
   });
+  persistSignalUpdate(db, advanced);
+  return stripRawSnapshotForView(
+    decorateTrackedSignal(advanced, {
+      awaitingNewSetup: isTerminalSignalStatus(advanced.status),
+    }),
+  );
 }
 
 export function cancelPendingSignalInDb(
@@ -694,7 +1007,9 @@ export function listTrackedSignals(filter: ListTrackedSignalsFilter = {}): {
 
   const limit = Math.min(200, Math.max(1, filter.limit ?? 100));
   const views = filtered.slice(0, limit).map((rec) =>
-    decorateTrackedSignal(rec, { awaitingNewSetup: isTerminalSignalStatus(rec.status) }),
+    stripRawSnapshotForView(
+      decorateTrackedSignal(rec, { awaitingNewSetup: isTerminalSignalStatus(rec.status) }),
+    ),
   );
 
   return { signals: views, stats };

@@ -268,4 +268,53 @@ describe("signal-lifecycle state machine", () => {
     expect(stats.expectancyR).toBe(0.5);
     expect(stats.profitFactor).toBe(2.0); // 4.0 gross win / 2.0 gross loss
   });
+
+  it("stamps exact live-tick seconds when filling or closing on an active liveBar", () => {
+    const rec = makeRecord({ timeframe: "m5" });
+    const M5 = 5 * 60 * 1000;
+    const fillBarOpen = T0 + M5;
+    const fillTickMs = fillBarOpen + 134_000; // +2m 14s inside bar
+    const slTickMs = fillBarOpen + 227_000; // +3m 47s inside SAME bar!
+
+    const afterFill = advanceSignalLifecycle(
+      rec,
+      [],
+      { timestamp: fillBarOpen, open: 2003, high: 2004, low: 1999.8, close: 2001 },
+      fillTickMs,
+    );
+    expect(afterFill.status).toBe("ACTIVE");
+    expect(afterFill.entryFilledAt).toBe(fillTickMs);
+
+    // Subsequent live tick on the SAME candle breaches SL -> MUST transition immediately (no next-bar delay)
+    const afterSameBarSl = advanceSignalLifecycle(
+      afterFill,
+      [],
+      { timestamp: fillBarOpen, open: 2003, high: 2004, low: 1989.5, close: 1990 },
+      slTickMs,
+    );
+    expect(afterSameBarSl.status).toBe("SL_HIT");
+    expect(afterSameBarSl.hitTime).toBe(new Date(slTickMs).toISOString());
+    expect(afterSameBarSl.realizedRr).toBe(-1.0);
+  });
+
+  it("expires PENDING orders across a weekend / multi-hour wall-clock gap instead of filling 48h later", () => {
+    const rec = makeRecord({ timeframe: "m5", maxPendingBars: 10 });
+    const sundayOpenTs = T0 + 48 * 60 * 60 * 1000; // 48 hours later
+    const bars: OhlcBar[] = [
+      { timestamp: sundayOpenTs, open: 2001, high: 2002, low: 1999, close: 2000 },
+    ];
+    const res = advanceSignalLifecycle(rec, bars);
+    expect(res.status).toBe("EXPIRED");
+    expect(res.entryFilledAt).toBeNull();
+  });
+
+  it("invalidates PENDING limit order when bar opens gapped >50% toward SL past entry", () => {
+    const rec = makeRecord(); // BUY entry=2000, SL=1990 (riskDist=10, 50% = 5 -> open < 1995 invalidates)
+    const bars: OhlcBar[] = [
+      bar(1, 1994, 1996, 1993, 1995),
+    ];
+    const res = advanceSignalLifecycle(rec, bars);
+    expect(res.status).toBe("INVALIDATED");
+    expect(res.entryFilledAt).toBeNull();
+  });
 });

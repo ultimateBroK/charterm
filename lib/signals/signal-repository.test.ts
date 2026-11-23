@@ -6,9 +6,11 @@ import type { PriceActionSignal } from "./price-action-engine";
 import {
   cancelPendingSignalInDb,
   evaluateLiveSignalInDb,
+  getTrackedSignalById,
   listTrackedSignals,
   syncPlaybookSignalLifecycle,
 } from "./signal-repository";
+import { parseSnapshotBundle } from "./signal-snapshot";
 
 const T0 = Date.UTC(2026, 10, 10, 14, 0, 0);
 const M15 = 15 * 60 * 1000;
@@ -228,5 +230,169 @@ describe("SQLite trading_signals repository", () => {
       db,
     });
     expect(offScale?.status).toBe("PENDING");
+  });
+
+  it("blocks duplicate re-entry at the exact same exhausted POI after SL_HIT within cooldown", () => {
+    const db = createMemoryDb();
+    const bars0: OhlcBar[] = [{ timestamp: T0, open: 1.0986, high: 1.0992, low: 1.0985, close: 1.099 }];
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "EURUSD",
+        timeframe: "m5",
+        entryPrice: 1.0984,
+        entryMin: 1.0983,
+        entryMax: 1.0985,
+        stopLoss: 1.0972,
+        takeProfit1: 1.1008,
+        takeProfit2: 1.102,
+      }),
+      ltfBars: bars0,
+      nowMs: T0 + 23_000,
+      db,
+    });
+    expect(sync1.created).toBe(true);
+    // createdAt should preserve non-round wall-clock nowMs
+    expect(sync1.displaySignal?.createdAt).toBe(new Date(T0 + 23_000).toISOString());
+
+    // Fill and hit SL
+    const M5 = 5 * 60 * 1000;
+    syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 2 * M5, { symbol: "EURUSD", timeframe: "m5", executable: false, stance: "wait" }),
+      ltfBars: [
+        ...bars0,
+        { timestamp: T0 + M5, open: 1.099, high: 1.0992, low: 1.0983, close: 1.0986 },
+        { timestamp: T0 + 2 * M5, open: 1.0986, high: 1.0987, low: 1.097, close: 1.0971 },
+      ],
+      nowMs: T0 + 2 * M5 + 15_000,
+      db,
+    });
+
+    // Attempt to re-emit at exact same POI price 3 bars later -> must be blocked by cooldown
+    const dup = syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 3 * M5, {
+        symbol: "EURUSD",
+        timeframe: "m5",
+        entryPrice: 1.0984,
+        entryMin: 1.0983,
+        entryMax: 1.0985,
+        stopLoss: 1.0972,
+        takeProfit1: 1.1008,
+        takeProfit2: 1.102,
+      }),
+      ltfBars: [{ timestamp: T0 + 3 * M5, open: 1.099, high: 1.0995, low: 1.0988, close: 1.0992 }],
+      nowMs: T0 + 3 * M5 + 12_000,
+      db,
+    });
+    expect(dup.created).toBe(false);
+    expect(listTrackedSignals({ symbol: "EURUSD", db }).signals).toHaveLength(1);
+  });
+
+  it("captures snapshot on TP1_HIT and updates snapshot with panoramic TF when TP2_HIT occurs later", () => {
+    const db = createMemoryDb();
+    const M5 = 5 * 60 * 1000;
+    const baseBars: OhlcBar[] = [];
+    for (let i = -12; i <= 0; i++) {
+      baseBars.push({
+        timestamp: T0 + i * M5,
+        open: 3670,
+        high: 3674,
+        low: 3668,
+        close: 3671,
+      });
+    }
+
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        stance: "sell",
+        entryPrice: 3672,
+        entryMin: 3671,
+        entryMax: 3673,
+        stopLoss: 3682,
+        takeProfit1: 3652,
+        takeProfit2: 3642,
+      }),
+      ltfBars: baseBars,
+      nowMs: T0,
+      db,
+    });
+    const id = sync1.displaySignal!.id;
+    expect(sync1.displaySignal?.snapshotSummary).toBeNull();
+
+    // Fill at bar +1, then hit TP1 at bar +20 (~1h40m -> stays M5)
+    const tp1Bars: OhlcBar[] = [...baseBars];
+    tp1Bars.push({ timestamp: T0 + M5, open: 3671, high: 3673, low: 3668, close: 3669 });
+    for (let i = 2; i < 20; i++) {
+      tp1Bars.push({
+        timestamp: T0 + i * M5,
+        open: 3668 - i * 0.5,
+        high: 3670 - i * 0.5,
+        low: 3664 - i * 0.5,
+        close: 3666 - i * 0.5,
+      });
+    }
+    tp1Bars.push({ timestamp: T0 + 20 * M5, open: 3656, high: 3657, low: 3651, close: 3653 });
+
+    const syncTp1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 20 * M5, { symbol: "XAUUSD", timeframe: "m5", executable: false, stance: "wait" }),
+      ltfBars: tp1Bars,
+      nowMs: T0 + 20 * M5,
+      db,
+    });
+    expect(syncTp1.displaySignal?.status).toBe("TP1_HIT");
+    expect(syncTp1.displaySignal?.snapshotSummary?.latestMilestone).toBe("TP1_HIT");
+    expect(syncTp1.displaySignal?.snapshotSummary?.timeframe).toBe("m5");
+    expect(syncTp1.displaySignal?.snapshotSummary?.autoUpgraded).toBe(false);
+
+    // Continue holding until bar +58 (4h50m > 48 M5 bars -> auto upgrades to M15) and hit TP2
+    const tp2Bars: OhlcBar[] = [...tp1Bars];
+    for (let i = 21; i < 58; i++) {
+      tp2Bars.push({
+        timestamp: T0 + i * M5,
+        open: 3652,
+        high: 3655,
+        low: 3648,
+        close: 3650,
+      });
+    }
+    tp2Bars.push({ timestamp: T0 + 58 * M5, open: 3649, high: 3650, low: 3641, close: 3642 });
+
+    const syncTp2 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 58 * M5, { symbol: "XAUUSD", timeframe: "m5", executable: false, stance: "wait" }),
+      ltfBars: tp2Bars,
+      nowMs: T0 + 58 * M5,
+      db,
+    });
+    expect(syncTp2.displaySignal?.status).toBe("TP2_HIT");
+    expect(syncTp2.displaySignal?.snapshotSummary?.latestMilestone).toBe("TP2_HIT");
+    expect(syncTp2.displaySignal?.snapshotSummary?.capturedMilestones).toEqual(["TP1_HIT", "TP2_HIT"]);
+    expect(syncTp2.displaySignal?.snapshotSummary?.timeframe).toBe("m15");
+    expect(syncTp2.displaySignal?.snapshotSummary?.autoUpgraded).toBe(true);
+
+    // Persisted raw bundle in SQLite preserves BOTH TP1_HIT and TP2_HIT captures
+    const rawRec = getTrackedSignalById(id, db);
+    const bundle = parseSnapshotBundle(rawRec?.snapshotJson);
+    expect(bundle?.latestMilestone).toBe("TP2_HIT");
+    expect(bundle?.captures.TP1_HIT?.timeframe).toBe("m5");
+    expect(bundle?.captures.TP2_HIT?.timeframe).toBe("m15");
+    expect((bundle?.captures.TP2_HIT?.bars.length ?? 0)).toBeGreaterThan(15);
+
+    // List endpoint strips raw snapshotJson but exposes lightweight snapshotSummary
+    const listed = listTrackedSignals({ symbol: "XAUUSD", db });
+    expect(listed.signals[0]?.snapshotJson).toBeNull();
+    expect(listed.signals[0]?.snapshotSummary?.latestMilestone).toBe("TP2_HIT");
   });
 });

@@ -6,6 +6,7 @@ import {
   type ExecutionModel,
   type PriceActionSetupType,
 } from "./price-action-engine";
+import { summarizeSnapshotBundle, type SignalSnapshotSummary } from "./signal-snapshot";
 
 export type TrackedSignalStatus =
   | "PENDING"
@@ -66,11 +67,13 @@ export interface TrackedSignalRecord {
   dispatchedToMt5: boolean;
   mt5Ticket: number | null;
   notesVi: string[];
+  snapshotJson?: string | null;
   createdAt: string;
   evaluatedAt: string | null;
 }
 
 export interface TrackedSignalView extends TrackedSignalRecord {
+  snapshotSummary?: SignalSnapshotSummary | null;
   isValid: boolean;
   isFilled: boolean;
   isTerminal: boolean;
@@ -336,7 +339,8 @@ export function advanceSignalLifecycle(
   const confirmedTs = normalizeTimestampMs(record.confirmedBarTime);
   const latestBar = normalizedBars[normalizedBars.length - 1];
   const latestClose = latestBar?.close ?? record.currentPrice ?? record.entryPrice;
-  const evaluatedIso = new Date(nowMs ?? latestBar?.timestamp ?? Date.now()).toISOString();
+  const evaluatedMs = nowMs ?? latestBar?.timestamp ?? Date.now();
+  const evaluatedIso = new Date(evaluatedMs).toISOString();
 
   // Terminal signals never reactivate — only keep snapshot intact.
   if (isTerminalSignalStatus(record.status)) {
@@ -351,6 +355,29 @@ export function advanceSignalLifecycle(
   const isBuy = record.stance === "buy";
   const maxPending = record.maxPendingBars > 0 ? record.maxPendingBars : DEFAULT_MAX_PENDING_BARS;
   const tfMs = TIMEFRAME_MS[record.timeframe.toLowerCase()] ?? 15 * 60 * 1000;
+  const liveBarTs =
+    liveBar && isPlausibleBarForEntry(liveBar, record.entryPrice)
+      ? normalizeTimestampMs(liveBar.timestamp ?? liveBar.time ?? evaluatedMs)
+      : null;
+
+  /**
+   * When an event triggers on the actively forming liveBar during SSE evaluation,
+   * stamp exact wall-clock time (e.g. 21:57:14) rather than truncating to the round
+   * candle open (21:55:00). Historical closed-bar replays keep bar.timestamp.
+   */
+  const eventTsFor = (bar: OhlcBar): number => {
+    if (
+      liveBarTs != null &&
+      bar.timestamp === liveBarTs &&
+      nowMs != null &&
+      Number.isFinite(nowMs) &&
+      nowMs >= bar.timestamp &&
+      nowMs < bar.timestamp + tfMs
+    ) {
+      return Math.round(nowMs);
+    }
+    return bar.timestamp;
+  };
 
   let status: TrackedSignalStatus = record.status;
   let entryFilledAt = record.entryFilledAt;
@@ -393,37 +420,51 @@ export function advanceSignalLifecycle(
     ? record.entryPrice + tp1Dist * CHASE_THRESHOLD_RATIO
     : record.entryPrice - tp1Dist * CHASE_THRESHOLD_RATIO;
 
+  const maxPendingWallMs = maxPending * tfMs * 2;
+
   for (let i = 0; i < relevantBars.length; i++) {
     const bar = relevantBars[i]!;
     const barNumberAfterConfirm = i + 1;
+    const eventTs = eventTsFor(bar);
 
     // Skip bars already accounted for before current milestone if signal was loaded mid-flight
     if (status === "PENDING") {
-      if (barNumberAfterConfirm > maxPending) {
+      const wallElapsedMs = bar.timestamp - confirmedTs;
+      if (barNumberAfterConfirm > maxPending || wallElapsedMs > maxPendingWallMs) {
         status = "EXPIRED";
-        hitTime = new Date(bar.timestamp).toISOString();
+        hitTime = new Date(eventTs).toISOString();
         realizedRr = 0;
         pnlPips = 0;
-        invalidationReason = `Quá ${maxPending} nến (${record.timeframe.toUpperCase()}) không hồi về khớp Entry`;
+        invalidationReason =
+          wallElapsedMs > maxPendingWallMs
+            ? "Quá thời gian chờ hiệu lực (gap phiên/cuối tuần) — hủy lệnh chờ"
+            : `Quá ${maxPending} nến (${record.timeframe.toUpperCase()}) không hồi về khớp Entry`;
         break;
       }
 
       if (isBuy) {
-        // 1. Gap / flash through SL without ever filling entry
-        if (bar.open <= record.stopLoss || (bar.high < record.entryPrice && bar.low <= record.stopLoss)) {
+        // 1. Gap / flash through SL or >50% past entry toward SL before clean fill
+        if (
+          bar.open <= record.stopLoss ||
+          (bar.high < record.entryPrice && bar.low <= record.stopLoss) ||
+          (bar.open < record.entryPrice && riskDist > 0 && record.entryPrice - bar.open > riskDist * 0.5)
+        ) {
           status = "INVALIDATED";
-          hitPrice = record.stopLoss;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitPrice = bar.open < record.entryPrice ? bar.open : record.stopLoss;
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = 0;
           pnlPips = 0;
-          invalidationReason = "Giá phá xuống chạm SL trước khi khớp lệnh chờ";
+          invalidationReason =
+            bar.open < record.entryPrice && bar.open > record.stopLoss
+              ? "Giá mở cửa gap xuyên quá 50% quãng SL trước khi khớp lệnh chờ"
+              : "Giá phá xuống chạm SL trước khi khớp lệnh chờ";
           break;
         }
         // 2. Price ran >= 65% to TP1 without ever pulling back to exact entryPrice
         if (bar.low > record.entryPrice && bar.high >= chaseLevel) {
           status = "CHASED";
           hitPrice = bar.high;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = 0;
           pnlPips = 0;
           invalidationReason = "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón — bỏ kèo";
@@ -433,7 +474,7 @@ export function advanceSignalLifecycle(
         const filled = bar.low <= record.entryPrice && bar.high >= record.stopLoss;
         if (filled) {
           status = "ACTIVE";
-          entryFilledAt = bar.timestamp;
+          entryFilledAt = eventTs;
           entryFilledPrice = Math.min(bar.open, record.entryPrice);
           activeStopLoss = record.stopLoss;
           updateExcursions(bar, entryFilledPrice);
@@ -442,19 +483,19 @@ export function advanceSignalLifecycle(
           if (bar.low <= record.stopLoss) {
             status = "SL_HIT";
             hitPrice = record.stopLoss;
-            hitTime = new Date(bar.timestamp).toISOString();
+            hitTime = new Date(eventTs).toISOString();
             realizedRr = -1.0;
             pnlPips = round1((record.stopLoss - entryFilledPrice) * pipMultiplier);
             invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
             break;
           }
           if (bar.high >= record.takeProfit1) {
-            tp1HitAt = bar.timestamp;
+            tp1HitAt = eventTs;
             activeStopLoss = entryFilledPrice;
             if (bar.high >= record.takeProfit2) {
               status = "TP2_HIT";
               hitPrice = record.takeProfit2;
-              hitTime = new Date(bar.timestamp).toISOString();
+              hitTime = new Date(eventTs).toISOString();
               realizedRr = round2(0.5 * rrTp1 + 0.5 * rrTp2);
               pnlPips = round1(
                 (0.5 * (record.takeProfit1 - entryFilledPrice) +
@@ -468,19 +509,26 @@ export function advanceSignalLifecycle(
         }
       } else {
         // SELL pending
-        if (bar.open >= record.stopLoss || (bar.low > record.entryPrice && bar.high >= record.stopLoss)) {
+        if (
+          bar.open >= record.stopLoss ||
+          (bar.low > record.entryPrice && bar.high >= record.stopLoss) ||
+          (bar.open > record.entryPrice && riskDist > 0 && bar.open - record.entryPrice > riskDist * 0.5)
+        ) {
           status = "INVALIDATED";
-          hitPrice = record.stopLoss;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitPrice = bar.open > record.entryPrice ? bar.open : record.stopLoss;
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = 0;
           pnlPips = 0;
-          invalidationReason = "Giá phá lên chạm SL trước khi khớp lệnh chờ";
+          invalidationReason =
+            bar.open > record.entryPrice && bar.open < record.stopLoss
+              ? "Giá mở cửa gap xuyên quá 50% quãng SL trước khi khớp lệnh chờ"
+              : "Giá phá lên chạm SL trước khi khớp lệnh chờ";
           break;
         }
         if (bar.high < record.entryPrice && bar.low <= chaseLevel) {
           status = "CHASED";
           hitPrice = bar.low;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = 0;
           pnlPips = 0;
           invalidationReason = "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón — bỏ kèo";
@@ -490,7 +538,7 @@ export function advanceSignalLifecycle(
         const filled = bar.high >= record.entryPrice && bar.low <= record.stopLoss;
         if (filled) {
           status = "ACTIVE";
-          entryFilledAt = bar.timestamp;
+          entryFilledAt = eventTs;
           entryFilledPrice = Math.max(bar.open, record.entryPrice);
           activeStopLoss = record.stopLoss;
           updateExcursions(bar, entryFilledPrice);
@@ -498,19 +546,19 @@ export function advanceSignalLifecycle(
           if (bar.high >= record.stopLoss) {
             status = "SL_HIT";
             hitPrice = record.stopLoss;
-            hitTime = new Date(bar.timestamp).toISOString();
+            hitTime = new Date(eventTs).toISOString();
             realizedRr = -1.0;
             pnlPips = round1((entryFilledPrice - record.stopLoss) * pipMultiplier);
             invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
             break;
           }
           if (bar.low <= record.takeProfit1) {
-            tp1HitAt = bar.timestamp;
+            tp1HitAt = eventTs;
             activeStopLoss = entryFilledPrice;
             if (bar.low <= record.takeProfit2) {
               status = "TP2_HIT";
               hitPrice = record.takeProfit2;
-              hitTime = new Date(bar.timestamp).toISOString();
+              hitTime = new Date(eventTs).toISOString();
               realizedRr = round2(0.5 * rrTp1 + 0.5 * rrTp2);
               pnlPips = round1(
                 (0.5 * (entryFilledPrice - record.takeProfit1) +
@@ -526,37 +574,33 @@ export function advanceSignalLifecycle(
       continue;
     }
 
-    // Ignore historical bars strictly before entryFilledAt
-    if (entryFilledAt != null && bar.timestamp < entryFilledAt) {
+    // Ignore historical bars strictly completed before entryFilledAt (supports live mid-bar timestamps)
+    if (entryFilledAt != null && bar.timestamp + tfMs <= entryFilledAt) {
       continue;
     }
 
     const refEntry = entryFilledPrice ?? record.entryPrice;
 
     if (status === "ACTIVE") {
-      // Do not double-evaluate fill bar if entry filled on this exact timestamp
-      if (entryFilledAt != null && bar.timestamp === entryFilledAt && record.executionModel !== "confirmation") {
-        continue;
-      }
       updateExcursions(bar, refEntry);
 
       if (isBuy) {
         if (bar.low <= record.stopLoss) {
           status = "SL_HIT";
           hitPrice = record.stopLoss;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = -1.0;
           pnlPips = round1((record.stopLoss - refEntry) * pipMultiplier);
           invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
           break;
         }
         if (bar.high >= record.takeProfit1) {
-          tp1HitAt = bar.timestamp;
+          tp1HitAt = eventTs;
           activeStopLoss = refEntry;
           if (bar.high >= record.takeProfit2) {
             status = "TP2_HIT";
             hitPrice = record.takeProfit2;
-            hitTime = new Date(bar.timestamp).toISOString();
+            hitTime = new Date(eventTs).toISOString();
             realizedRr = round2(0.5 * rrTp1 + 0.5 * rrTp2);
             pnlPips = round1(
               (0.5 * (record.takeProfit1 - refEntry) + 0.5 * (record.takeProfit2 - refEntry)) *
@@ -570,19 +614,19 @@ export function advanceSignalLifecycle(
         if (bar.high >= record.stopLoss) {
           status = "SL_HIT";
           hitPrice = record.stopLoss;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = -1.0;
           pnlPips = round1((refEntry - record.stopLoss) * pipMultiplier);
           invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
           break;
         }
         if (bar.low <= record.takeProfit1) {
-          tp1HitAt = bar.timestamp;
+          tp1HitAt = eventTs;
           activeStopLoss = refEntry;
           if (bar.low <= record.takeProfit2) {
             status = "TP2_HIT";
             hitPrice = record.takeProfit2;
-            hitTime = new Date(bar.timestamp).toISOString();
+            hitTime = new Date(eventTs).toISOString();
             realizedRr = round2(0.5 * rrTp1 + 0.5 * rrTp2);
             pnlPips = round1(
               (0.5 * (refEntry - record.takeProfit1) + 0.5 * (refEntry - record.takeProfit2)) *
@@ -609,7 +653,7 @@ export function advanceSignalLifecycle(
         if (bar.low <= beLevel) {
           status = "BE_HIT";
           hitPrice = beLevel;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = round2(0.5 * rrTp1);
           pnlPips = round1(0.5 * (record.takeProfit1 - refEntry) * pipMultiplier);
           break;
@@ -617,7 +661,7 @@ export function advanceSignalLifecycle(
         if (bar.high >= record.takeProfit2) {
           status = "TP2_HIT";
           hitPrice = record.takeProfit2;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = round2(0.5 * rrTp1 + 0.5 * rrTp2);
           pnlPips = round1(
             (0.5 * (record.takeProfit1 - refEntry) + 0.5 * (record.takeProfit2 - refEntry)) *
@@ -629,7 +673,7 @@ export function advanceSignalLifecycle(
         if (bar.high >= beLevel) {
           status = "BE_HIT";
           hitPrice = beLevel;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = round2(0.5 * rrTp1);
           pnlPips = round1(0.5 * (refEntry - record.takeProfit1) * pipMultiplier);
           break;
@@ -637,7 +681,7 @@ export function advanceSignalLifecycle(
         if (bar.low <= record.takeProfit2) {
           status = "TP2_HIT";
           hitPrice = record.takeProfit2;
-          hitTime = new Date(bar.timestamp).toISOString();
+          hitTime = new Date(eventTs).toISOString();
           realizedRr = round2(0.5 * rrTp1 + 0.5 * rrTp2);
           pnlPips = round1(
             (0.5 * (refEntry - record.takeProfit1) + 0.5 * (refEntry - record.takeProfit2)) *
@@ -738,6 +782,7 @@ export function decorateTrackedSignal(
 
   return {
     ...record,
+    snapshotSummary: summarizeSnapshotBundle(record.snapshotJson),
     isValid,
     isFilled,
     isTerminal,
