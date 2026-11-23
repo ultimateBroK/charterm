@@ -1431,7 +1431,7 @@ export function renderSegments(
             ? "rgba(8, 10, 14, 0.86)"
             : seg.labelBgColor ||
               (isDark ? "rgba(8, 10, 14, 0.82)" : "rgba(248, 250, 252, 0.92)");
-        const labelPriority = seg.id?.startsWith("pos-ray-")
+        const labelPriority = seg.id?.startsWith("pos-")
           ? LABEL_PRIORITY.position
           : LABEL_PRIORITY.segment;
         const segProx = seg.proximity ?? 1;
@@ -1802,26 +1802,40 @@ export function renderMarkers(
 
     if (m.text) {
       ctx.font = `700 10px ${LABEL_FONT_FAMILY}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
       const textMetrics = ctx.measureText(m.text);
       const textWidth = Math.ceil(textMetrics.width);
       const textHeight = 14;
       const ix = Math.round(x);
       const textY = Math.round(m.position === "aboveBar" ? y - 14 : y + 14);
+      const boxX = ix - Math.floor(textWidth / 2) - 4;
+      const boxY = textY - textHeight / 2;
+      const boxW = textWidth + 8;
+      const labelText = m.text;
+      const labelColor = m.color;
+      const bgFill = isDark ? "rgba(10, 14, 23, 0.88)" : "rgba(255, 255, 255, 0.94)";
+      const borderStroke = colorToRgba(m.color, isDark ? 0.5 : 0.75);
 
-      // Draw pill background
-      ctx.fillStyle = isDark ? "rgba(10, 14, 23, 0.92)" : "rgba(255, 255, 255, 0.96)";
-      ctx.strokeStyle = colorToRgba(m.color, isDark ? 0.6 : 0.8);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      safeRoundRect(ctx, ix - Math.floor(textWidth / 2) - 4, textY - textHeight / 2, textWidth + 8, textHeight, 3);
-      ctx.fill();
-      ctx.stroke();
-
-      // Draw text
-      ctx.fillStyle = m.color;
-      ctx.fillText(m.text, ix, textY);
+      submitLabel(
+        ctx,
+        { x: boxX, y: boxY, w: boxW, h: textHeight },
+        LABEL_PRIORITY.swing,
+        (c) => {
+          c.save();
+          c.font = `700 10px ${LABEL_FONT_FAMILY}`;
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillStyle = bgFill;
+          c.strokeStyle = borderStroke;
+          c.lineWidth = 1;
+          c.beginPath();
+          safeRoundRect(c, boxX, boxY, boxW, textHeight, 3);
+          c.fill();
+          c.stroke();
+          c.fillStyle = labelColor;
+          c.fillText(labelText, ix, textY);
+          c.restore();
+        },
+      );
     }
 
     ctx.restore();

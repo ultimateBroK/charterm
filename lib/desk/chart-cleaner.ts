@@ -19,6 +19,10 @@ import {
 import { getPipMetrics } from "@/lib/common/formatting";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import type {
+  LiquidityPoolSource,
+  LiquiditySweepResult,
+} from "@/lib/forex/indicators/suite-engine";
 
 // 1. Clean levels builder
 
@@ -927,23 +931,51 @@ export type CleanMarkersOptions = {
   suite?: DeskIndicatorSuite;
   indicators: IndicatorVisibility;
   candleData?: TradingCandle[];
+  liquiditySweeps?: LiquiditySweepResult | null;
+  locale?: "vi" | "en";
 };
 
 /**
- * Builds indicator suite markers according to indicator.pine:
- * - Buy labels (#00BCD4, arrowUp, belowBar)
- * - Sell labels (#E91E63, arrowDown, aboveBar)
- * - Target hit markers (TP1, TP2, TP3 in #00E676, BE in #00BCD4, SL in #EF4444, Rev Exit in #FFA726)
+ * Builds indicator suite markers:
+ * - Confirmed Liquidity Sweeps (SWEEP BSL / SWEEP SSL)
+ * - Live intra-bar liquidity raid warning (⚡ QUÉT LIVE)
  */
 export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[] {
-  const { suite, indicators } = options;
+  const { indicators, liquiditySweeps, locale = "vi" } = options;
   const markers: TradingMarker[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
     return [];
   }
 
-  // Signals & Target Hit Markers removed
+  if (indicators.liq && liquiditySweeps) {
+    for (const ev of liquiditySweeps.recentSweeps) {
+      if (ev.sweepTime == null) continue;
+      const isBsl = ev.side === "buy_side";
+      markers.push({
+        time: ev.sweepTime,
+        position: isBsl ? "aboveBar" : "belowBar",
+        color: isBsl ? "#FB7185" : "#34D399",
+        shape: isBsl ? "arrowDown" : "arrowUp",
+        text: isBsl ? "⚡ BSL" : "⚡ SSL",
+        price: ev.sweepExtreme ?? ev.level,
+      });
+    }
+
+    for (const ev of liquiditySweeps.liveSweeps) {
+      if (ev.sweepTime == null) continue;
+      const isBsl = ev.side === "buy_side";
+      markers.push({
+        time: ev.sweepTime,
+        position: isBsl ? "aboveBar" : "belowBar",
+        color: "#F59E0B",
+        shape: "circle",
+        text: isBsl ? "⚡ BSL..." : "⚡ SSL...",
+        price: ev.sweepExtreme ?? ev.level,
+      });
+    }
+  }
+
   return markers;
 }
 
@@ -1037,7 +1069,30 @@ export type CleanSegmentsOptions = {
   timeframe?: string;
   structureEvents?: unknown;
   liquidity?: unknown;
+  liquiditySweeps?: LiquiditySweepResult | null;
+  locale?: "vi" | "en";
 };
+
+function formatSweepSourceTag(source: LiquidityPoolSource): string {
+  switch (source) {
+    case "eqh":
+      return "EQH";
+    case "eql":
+      return "EQL";
+    case "asia_high":
+      return "Asia H";
+    case "asia_low":
+      return "Asia L";
+    case "pdh":
+      return "PDH";
+    case "pdl":
+      return "PDL";
+    case "swing_high":
+      return "High";
+    case "swing_low":
+      return "Low";
+  }
+}
 
 export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegment[] {
   if (!options || !options.indicators) return [];
@@ -1218,6 +1273,96 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           kind: "ray",
         });
       }
+    }
+  }
+
+  // Liquidity Pools (Unswept BSL/SSL SL-Trap rays) & Confirmed/Live Sweeps
+  if (indicators.liq && options.liquiditySweeps) {
+    const { unsweptBsl, unsweptSsl, liveSweeps, recentSweeps } = options.liquiditySweeps;
+    const isEn = options.locale === "en";
+    const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
+    const candleStep =
+      candles && candles.length >= 2
+        ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+        : 300;
+    const rayStartFloor = lastCandle ? lastCandle.time - candleStep * 48 : 0;
+    const rayEndTs = (lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000)) + candleStep * 3;
+
+    for (const pool of [...unsweptBsl, ...unsweptSsl]) {
+      const isBsl = pool.side === "buy_side";
+      const prox = proxScale ? computePriceProximity(pool.level, pool.level, proxScale) : 0.75;
+      const isHot = prox >= 0.8;
+      const color = isHot ? "#F59E0B" : isBsl ? "#FB7185" : "#2DD4BF";
+      const sideTag = isBsl ? "BSL" : "SSL";
+      const sourceTag = formatSweepSourceTag(pool.source);
+      const compactTag =
+        pool.source === "swing_high" || pool.source === "swing_low"
+          ? sideTag
+          : `${sideTag} ${sourceTag}`;
+
+      segments.push({
+        id: pool.id,
+        t1: rayStartFloor > 0 ? Math.max(pool.originTime, rayStartFloor) : pool.originTime,
+        t2: rayEndTs,
+        y1: pool.level,
+        y2: pool.level,
+        color,
+        lineWidth: isHot ? 1.25 : 1,
+        lineStyle: "dashed",
+        opacity: Number((0.24 + 0.56 * prox).toFixed(2)),
+        fadeStart: true,
+        glow: isHot,
+        proximity: prox,
+        label: `${compactTag} ${formatPivotPrice(pool.level, options.decimals)}`,
+        labelPosition: "right",
+        labelColor: color,
+        labelBgColor: "rgba(19, 23, 34, 0.86)",
+        glassBorderColor: isHot ? "rgba(245, 158, 11, 0.4)" : "rgba(255, 255, 255, 0.10)",
+        kind: "liquidity",
+      });
+    }
+
+    for (const live of liveSweeps) {
+      const isBsl = live.side === "buy_side";
+      const sideTag = isBsl ? "BSL" : "SSL";
+      segments.push({
+        id: `${live.id}-live`,
+        t1: live.originTime,
+        t2: rayEndTs,
+        y1: live.level,
+        y2: live.level,
+        color: "#F59E0B",
+        lineWidth: 1.75,
+        lineStyle: "solid",
+        opacity: 0.95,
+        glow: true,
+        label: isEn
+          ? `⚡ SWEEPING ${sideTag} — WAIT CLOSE`
+          : `⚡ ĐANG QUÉT ${sideTag} — CHỜ ĐÓNG NẾN`,
+        labelPosition: "right",
+        labelColor: "#FBBF24",
+        labelBgColor: "rgba(19, 23, 34, 0.94)",
+        glassBorderColor: "rgba(245, 158, 11, 0.6)",
+        kind: "liquidity",
+      });
+    }
+
+    for (const swept of recentSweeps.slice(0, 6)) {
+      if (swept.sweepTime == null) continue;
+      const isBsl = swept.side === "buy_side";
+      segments.push({
+        id: `${swept.id}-swept`,
+        t1: swept.originTime,
+        t2: swept.sweepTime,
+        y1: swept.level,
+        y2: swept.level,
+        color: isBsl ? "#FB7185" : "#10B981",
+        lineWidth: 1,
+        lineStyle: "dotted",
+        opacity: 0.5,
+        endpoint: "circle",
+        kind: "liquidity",
+      });
     }
   }
 

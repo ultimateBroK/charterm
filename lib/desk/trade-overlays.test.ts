@@ -196,30 +196,23 @@ describe("buildTradeOverlays - Open Positions", () => {
     },
   ];
 
-  it("filters positions by symbol (case-insensitive) and creates levels based on entryStyle", () => {
-    // Default entryStyle is "ray" -> SL and TP levels only (2 levels)
+  it("filters positions by symbol (case-insensitive) and creates right-anchored SL/TP/Entry rays", () => {
+    // Default entryStyle is "ray" -> Entry, SL, TP as right-anchored segments
     const resRay = buildTradeOverlays({
       positions,
       symbol: "xauusd",
       candles: mockCandles,
     });
     expect(resRay.openPositionsCount).toBe(1);
-    expect(resRay.levels.length).toBe(2);
-    expect(resRay.levels[0].title).toBe("SL (-10.50 pts)");
-    expect(resRay.levels[1].title).toBe("TP (+24.50 pts)");
-    // entryStyle "full" -> Entry, SL, TP levels (3 levels)
-    const resFull = buildTradeOverlays({
-      positions,
-      symbol: "xauusd",
-      candles: mockCandles,
-      config: { entryStyle: "full" },
-    });
-    expect(resFull.levels.length).toBe(3);
-    expect(resFull.levels[0].price).toBe(2905.5);
-    expect(resFull.levels[0].title).toContain("BUY");
-    expect(resFull.levels[0].title).toContain("+$475.00");
-    expect(resFull.levels[1].title).toBe("SL (-10.50 pts)");
-    expect(resFull.levels[2].title).toBe("TP (+24.50 pts)");
+    expect(resRay.levels.length).toBe(0);
+    const slSeg = resRay.segments.find((s) => s.id === "pos-sl-101");
+    const tpSeg = resRay.segments.find((s) => s.id === "pos-tp-101");
+    expect(slSeg?.label).toBe("SL (-10.50 pts)");
+    expect(slSeg?.extend).toBe("right");
+    expect(slSeg?.labelPosition).toBe("right");
+    expect(tpSeg?.label).toBe("TP (+24.50 pts)");
+    expect(tpSeg?.extend).toBe("right");
+    expect(tpSeg?.labelPosition).toBe("right");
 
     // Detailed mode includes ticket and exact SL/TP prices
     const resDetailed = buildTradeOverlays({
@@ -228,8 +221,12 @@ describe("buildTradeOverlays - Open Positions", () => {
       candles: mockCandles,
       config: { density: "detailed" },
     });
-    expect(resDetailed.levels[0].title).toContain("SL #101 @2895.00 (-10.50 pts)");
-    expect(resDetailed.levels[1].title).toContain("TP #101 @2930.00 (+24.50 pts)");
+    expect(resDetailed.segments.find((s) => s.id === "pos-sl-101")?.label).toContain(
+      "SL #101 @2895.00 (-10.50 pts)",
+    );
+    expect(resDetailed.segments.find((s) => s.id === "pos-tp-101")?.label).toContain(
+      "TP #101 @2930.00 (+24.50 pts)",
+    );
   });
 
   it("generates entry marker and running ray segment for open position", () => {
@@ -254,18 +251,21 @@ describe("buildTradeOverlays - Open Positions", () => {
     });
     expect(resDetailed.markers[0].text).toBe("BUY 0.5L");
 
-    expect(res.segments.length).toBe(1);
-    const seg = res.segments[0];
-    expect(seg.id).toBe("pos-ray-101");
+    expect(res.segments.length).toBe(3);
+    const seg = res.segments.find((s) => s.id === "pos-ray-101")!;
+    expect(seg).toBeDefined();
     expect(seg.t1).toBe(baseTime + 300);
     expect(seg.t2).toBe(mockCandles[mockCandles.length - 1].time);
     expect(seg.y1).toBe(2905.5);
     expect(seg.y2).toBe(2905.5);
     expect(seg.lineStyle).toBe("dashed");
     expect(seg.endpoint).toBe("circle");
+    expect(seg.extend).toBe("right");
     expect(seg.labelPosition).toBe("right");
     expect(seg.label).toBe("BUY 0.5L • +$475.00");
-    expect(resDetailed.segments[0].label).toContain("BUY #101 (0.5L) @ 2905.50 (+$475.00)");
+    expect(
+      resDetailed.segments.find((s) => s.id === "pos-ray-101")?.label,
+    ).toContain("BUY #101 (0.5L) @ 2905.50 (+$475.00)");
   });
 
   it("respects showSlTp configuration", () => {
@@ -276,6 +276,8 @@ describe("buildTradeOverlays - Open Positions", () => {
       config: { showSlTp: false },
     });
     expect(resNoSlTp.levels.length).toBe(0);
+    expect(resNoSlTp.segments.some((s) => s.id.startsWith("pos-sl-"))).toBe(false);
+    expect(resNoSlTp.segments.some((s) => s.id.startsWith("pos-tp-"))).toBe(false);
   });
 
   it("handles compact density with clean markers and labels", () => {
@@ -286,12 +288,12 @@ describe("buildTradeOverlays - Open Positions", () => {
       config: { density: "compact" },
     });
     expect(resCompact.markers[0].text).toBeUndefined();
-    expect(resCompact.segments[0].label).toBeUndefined();
-    expect(resCompact.levels[0].title).toBe("SL");
-    expect(resCompact.levels[1].title).toBe("TP");
+    expect(resCompact.segments.find((s) => s.id === "pos-ray-101")?.label).toBeUndefined();
+    expect(resCompact.segments.find((s) => s.id === "pos-sl-101")?.label).toBe("SL");
+    expect(resCompact.segments.find((s) => s.id === "pos-tp-101")?.label).toBe("TP");
   });
 
-  it("handles position opened before first candle by extending ray left", () => {
+  it("handles position opened before first candle by extending ray both left and right", () => {
     const earlyPos: Mt5Position[] = [
       {
         ticket: 99,
@@ -317,10 +319,11 @@ describe("buildTradeOverlays - Open Positions", () => {
 
     // Marker on bar cannot be placed before chart start, so markers is 0
     expect(res.markers.length).toBe(0);
-    // But segment extends left
-    expect(res.segments.length).toBe(1);
-    expect(res.segments[0].extend).toBe("left");
-    expect(res.segments[0].t1).toBe(mockCandles[0].time);
+    // Entry ray extends both left (origin before chart) and right (badge pinned right)
+    expect(res.segments.length).toBe(3);
+    const entryRay = res.segments.find((s) => s.id === "pos-ray-99")!;
+    expect(entryRay.extend).toBe("both");
+    expect(entryRay.t1).toBe(mockCandles[0].time);
   });
 
   it("omits positions when showPositions is false", () => {

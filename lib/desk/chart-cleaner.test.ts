@@ -891,4 +891,91 @@ describe("Chart Cleaner Suite", () => {
       assert.ok((farPwh!.opacity ?? 1) < 0.3);
     });
   });
+
+  describe("Liquidity Pools & Stop-Hunt Sweep Overlays (indicators.liq)", () => {
+    it("renders BSL/SSL liquidity segments and SWEEP markers when indicators.liq is enabled", () => {
+      const mockLiquiditySweeps = {
+        unsweptBsl: [
+          {
+            id: "liq-eqh-1",
+            side: "buy_side" as const,
+            source: "eqh" as const,
+            level: 2182,
+            originTime: 1710000000,
+            originBarIndex: 0,
+            status: "unswept" as const,
+            members: 2,
+          },
+        ],
+        unsweptSsl: [],
+        liveSweeps: [
+          {
+            id: "liq-asia_low-2",
+            side: "sell_side" as const,
+            source: "asia_low" as const,
+            level: 2146,
+            originTime: 1710000000,
+            originBarIndex: 0,
+            status: "sweeping_live" as const,
+            sweepTime: 1710000240,
+            sweepBarIndex: 4,
+            sweepExtreme: 2144,
+            members: 1,
+          },
+        ],
+        recentSweeps: [
+          {
+            id: "liq-swing_low-3",
+            side: "sell_side" as const,
+            source: "swing_low" as const,
+            level: 2148,
+            originTime: 1710000000,
+            originBarIndex: 0,
+            status: "swept" as const,
+            sweepTime: 1710000180,
+            sweepBarIndex: 3,
+            sweepMode: "wick_1bar" as const,
+            sweepExtreme: 2145,
+            members: 1,
+          },
+        ],
+        hasRecentLowSweep: true,
+        hasRecentHighSweep: false,
+        latestLowSweepExtreme: 2145,
+        atr: 6,
+      };
+
+      const segments = buildCleanSegments({
+        indicators: PRESETS.smc_blocks,
+        candles: sampleCandles,
+        currentPrice: 2172,
+        atrValue: 6,
+        decimals: 2,
+        liquiditySweeps: mockLiquiditySweeps,
+        locale: "vi",
+      });
+
+      const liqSegments = segments.filter((s) => s.kind === "liquidity");
+      assert.equal(liqSegments.length, 3);
+      assert.ok(liqSegments.some((s) => s.label?.includes("BSL EQH")));
+      assert.ok(liqSegments.some((s) => s.label?.includes("ĐANG QUÉT SSL")));
+
+      const markers = buildCleanMarkers({
+        indicators: PRESETS.smc_blocks,
+        candleData: sampleCandles,
+        liquiditySweeps: mockLiquiditySweeps,
+        locale: "vi",
+      });
+      assert.equal(markers.length, 2);
+      assert.ok(markers.some((m) => m.text === "⚡ SSL"));
+      assert.ok(markers.some((m) => m.text === "⚡ SSL..."));
+
+      const disabledMarkers = buildCleanMarkers({
+        indicators: PRESETS.clean,
+        candleData: sampleCandles,
+        liquiditySweeps: mockLiquiditySweeps,
+      });
+      assert.equal(disabledMarkers.length, 0);
+    });
+  });
 });

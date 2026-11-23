@@ -708,7 +708,7 @@ export function buildTradeOverlays(
           ? `+$${pos.profit.toFixed(2)}`
           : `-$${Math.abs(pos.profit).toFixed(2)}`;
 
-      // 1.1 Horizontal Levels: Entry (only if entryStyle === "full"), SL, TP
+      // 1.1 Horizontal Entry Level when user explicitly selects entryStyle === "full"; SL/TP are right-anchored rays when candles exist
       if (config.entryStyle === "full") {
         levels.push({
           price: pos.openPrice,
@@ -722,7 +722,7 @@ export function buildTradeOverlays(
         });
       }
 
-      if (config.showSlTp) {
+      if (config.showSlTp && (!hasCandles || !lastCandle)) {
         if (pos.sl && pos.sl > 0) {
           const slPts = Math.abs(pos.openPrice - pos.sl).toFixed(decimals > 2 ? 1 : 2);
           const slTitle =
@@ -758,9 +758,16 @@ export function buildTradeOverlays(
         }
       }
 
-      // 1.2 Entry Marker & Running Ray Segment
+      // 1.2 Entry Marker & Right-Anchored Running Rays (Entry, SL, TP all aligned on the right)
       if (hasCandles && lastCandle) {
         const entryMatch = findMatchingCandle(pos.openTime, candles, pos.openPrice, brokerOffsetHours, symbol);
+        const anchorT1 = entryMatch
+          ? entryMatch.isBeforeChart
+            ? candles[0].time
+            : entryMatch.candle.time
+          : candles[0].time;
+        const t2 = lastCandle.time;
+
         // Marker on candle
         if (entryMatch && !entryMatch.isBeforeChart) {
           markers.push({
@@ -773,18 +780,9 @@ export function buildTradeOverlays(
           });
         }
 
-        // Ray from entry candle to latest candle
+        // Entry Ray extending right to the price scale
         if (entryMatch && config.entryStyle !== "none") {
-          const t1 = entryMatch.isBeforeChart ? candles[0].time : entryMatch.candle.time;
-          const t2 = lastCandle.time;
-          const isSameBarOrFuture = t1 >= t2;
-          const extend = entryMatch.isBeforeChart
-            ? isSameBarOrFuture
-              ? "both"
-              : "left"
-            : isSameBarOrFuture
-              ? "right"
-              : "none";
+          const extend = entryMatch.isBeforeChart ? "both" : "right";
 
           const rayLabel =
             config.density === "detailed"
@@ -793,7 +791,7 @@ export function buildTradeOverlays(
 
           segments.push({
             id: `pos-ray-${pos.ticket}`,
-            t1,
+            t1: anchorT1,
             y1: pos.openPrice,
             t2,
             y2: pos.openPrice,
@@ -806,9 +804,71 @@ export function buildTradeOverlays(
             labelPosition: "right",
             labelBgColor: posPnlBgColor,
             labelBorderColor: posPnlBorderColor,
+            glassBorderColor: posPnlBorderColor,
             labelColor: posPnlColor,
             kind: "ray",
           });
+        }
+
+        // Right-anchored SL & TP rays (labels pinned cleanly on the right edge)
+        if (config.showSlTp) {
+          if (pos.sl && pos.sl > 0) {
+            const slPts = Math.abs(pos.openPrice - pos.sl).toFixed(decimals > 2 ? 1 : 2);
+            const slTitle =
+              config.density === "compact"
+                ? "SL"
+                : config.density === "detailed"
+                ? `SL #${pos.ticket} @${pos.sl.toFixed(decimals)} (-${slPts} pts)`
+                : `SL (-${slPts} pts)`;
+
+            segments.push({
+              id: `pos-sl-${pos.ticket}`,
+              t1: anchorT1,
+              y1: pos.sl,
+              t2,
+              y2: pos.sl,
+              color: slColor,
+              lineWidth: 1,
+              lineStyle: "dashed",
+              opacity: 0.85,
+              extend: "right",
+              label: slTitle,
+              labelPosition: "right",
+              labelColor: isDark ? "#fda4af" : "#b91c1c",
+              labelBgColor: isDark ? "rgba(136, 19, 55, 0.85)" : "rgba(255, 241, 242, 0.95)",
+              glassBorderColor: isDark ? "rgba(244, 63, 94, 0.45)" : "rgba(220, 38, 38, 0.4)",
+              kind: "ray",
+            });
+          }
+
+          if (pos.tp && pos.tp > 0) {
+            const tpPts = Math.abs(pos.tp - pos.openPrice).toFixed(decimals > 2 ? 1 : 2);
+            const tpTitle =
+              config.density === "compact"
+                ? "TP"
+                : config.density === "detailed"
+                ? `TP #${pos.ticket} @${pos.tp.toFixed(decimals)} (+${tpPts} pts)`
+                : `TP (+${tpPts} pts)`;
+
+            segments.push({
+              id: `pos-tp-${pos.ticket}`,
+              t1: anchorT1,
+              y1: pos.tp,
+              t2,
+              y2: pos.tp,
+              color: tpColor,
+              lineWidth: 1,
+              lineStyle: "dashed",
+              opacity: 0.85,
+              extend: "right",
+              label: tpTitle,
+              labelPosition: "right",
+              labelColor: isDark ? "#6ee7b7" : "#047857",
+              labelBgColor: isDark ? "rgba(6, 78, 59, 0.85)" : "rgba(240, 253, 244, 0.95)",
+              glassBorderColor: isDark ? "rgba(16, 185, 129, 0.45)" : "rgba(5, 150, 105, 0.4)",
+              kind: "ray",
+            });
+          }
         }
       }
     }
