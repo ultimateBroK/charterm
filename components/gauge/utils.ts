@@ -1,9 +1,3 @@
-/**
- * Shared vocabulary and pure helpers for the gauge primitives: stroke and
- * font options, zones, and the formatters that turn a value into a label.
- * Everything here is framework-free so it can be used in generated code.
- */
-
 export type StrokeCap = "round" | "butt"
 export type FontFamily = "sans" | "rounded" | "mono"
 export type FontWeight = "regular" | "medium" | "semibold" | "bold"
@@ -21,6 +15,8 @@ export type TextAnchor = "start" | "middle" | "end"
 export type Zone = {
   /** Upper cutoff of the zone in domain units. Ignored for the last zone. */
   to: number
+  /** Any SVG paint. `"none"` leaves the zone undrawn, so a band can cover
+      only part of the domain: a redline past the shift point alone. */
   color: string
 }
 
