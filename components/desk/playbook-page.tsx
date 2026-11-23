@@ -53,7 +53,11 @@ import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
 import { PlaybookAuditView } from "./playbook/playbook-audit-view";
 import { PlaybookScoreRing } from "./playbook/playbook-stage-visuals";
 import { PlaybookSymbolPicker } from "./playbook/playbook-symbol-picker";
-import { formatPlaybookPrice, mergePlaybookLiveCandles } from "./playbook/format";
+import {
+  applyLivePlaybookState,
+  formatPlaybookPrice,
+  mergePlaybookLiveCandles,
+} from "./playbook/format";
 import {
   formatSignalClock,
   formatSignalTimestamp,
@@ -111,6 +115,15 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [soundSettings, setSoundSettings] = useState<PlaybookSoundSettings>(DEFAULT_PLAYBOOK_SOUND_SETTINGS);
+  const [liveClockMs, setLiveClockMs] = useState<number | null>(() => initialReport?.stage4Timing.timestamp ?? null);
+
+  useEffect(() => {
+    setLiveClockMs(Date.now());
+    const timer = setInterval(() => {
+      setLiveClockMs(Date.now());
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const { liveCandle, batch: liveBatch, isConnected: isStreamConnected } = useCandleStream(symbol, timeframe);
   const persistedTransitionRef = useRef<string | null>(null);
@@ -284,7 +297,13 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           ? [liveCandle]
           : [];
     if (incoming.length === 0 && liveBarsBufferRef.current.size === 0) {
-      return { effectiveReport: report, hasCandleGap: false };
+      return {
+        effectiveReport:
+          liveClockMs != null
+            ? applyLivePlaybookState({ report, nowMs: liveClockMs })
+            : report,
+        hasCandleGap: false,
+      };
     }
 
     const stepMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 5 * 60 * 1000;
@@ -299,10 +318,11 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
     if (!liveCandle) {
       return {
-        effectiveReport: {
-          ...report,
+        effectiveReport: applyLivePlaybookState({
+          report,
           recentCandles: nextCandles,
-        },
+          nowMs: liveClockMs ?? undefined,
+        }),
         hasCandleGap: hasGap,
       };
     }
@@ -328,14 +348,17 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
     return {
       effectiveReport: {
-        ...report,
-        currentPrice: liveCandle.close,
-        recentCandles: nextCandles,
+        ...applyLivePlaybookState({
+          report,
+          liveCandle,
+          recentCandles: nextCandles,
+          nowMs: liveClockMs ?? undefined,
+        }),
         trackedSignal: nextTracked,
       },
       hasCandleGap: hasGap,
     };
-  }, [liveBatch, liveCandle, report, symbol, timeframe]);
+  }, [liveBatch, liveCandle, liveClockMs, report, symbol, timeframe]);
 
   // Immediately backfill if live stream detects a missing-bar gap against server history
   useEffect(() => {
@@ -495,7 +518,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         if (oldest) playedSoundKeysRef.current.delete(oldest);
       }
       const vol = soundSettings.volume;
-      const pack = soundSettings.pack ?? "studio";
+      const pack = soundSettings.pack ?? "meme";
       if (delayMs === 0) {
         playPlaybookSound(evt.kind, vol, pack);
       } else {
@@ -520,7 +543,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     saveLabSettings({ ...current, playbookSounds: nextSound });
     setSoundSettings(nextSound);
     if (nextSound.enabled) {
-      playPlaybookSound("signal", Math.max(0.25, nextSound.volume), nextSound.pack ?? "studio");
+      playPlaybookSound("signal", Math.max(0.25, nextSound.volume), nextSound.pack ?? "meme");
     }
   }, []);
   const verdict = displayReport?.topVerdict;
@@ -856,7 +879,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             />
           ) : null}
           {tab !== "scorecard" && tab !== "sizing" && tab !== "audit" ? (
-            <PlaybookFunnelView report={displayReport} isVi={isVi} />
+            <PlaybookFunnelView report={displayReport} isVi={isVi} isLive={isStreamConnected} />
           ) : null}
         </div>
       ) : null}

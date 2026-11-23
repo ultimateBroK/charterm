@@ -3,12 +3,20 @@
 import { useMemo, useState } from "react";
 import { ScrollTextIcon } from "lucide-react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
+import {
+  GaugeArc,
+  GaugeDot,
+  GaugeMarks,
+  GaugeTickFill,
+  GaugeTickLabels,
+  GaugeZones,
+  LinearGauge,
+} from "@/components/gauge";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
-import { Progress, type ProgressSegment } from "@/components/panelui/progress";
 import { RadarChart, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Sheet } from "@/components/panelui/sheet";
@@ -84,17 +92,7 @@ export function PlaybookScorecardView({
     [isVi, items, manual, scores],
   );
 
-  const segments = useMemo<ProgressSegment[]>(() => {
-    const totalMax = items.reduce((sum, item) => sum + item.maxScore, 0) || 9;
-    return items.map((item) => {
-      const value = manual ? (scores[item.id] ?? 0) : item.score;
-      return {
-        value: (value / totalMax) * 100,
-        color: value >= item.maxScore ? "success" : value > 0 ? "warning" : "muted",
-        label: isVi ? item.nameVi : item.name,
-      };
-    });
-  }, [isVi, items, manual, scores]);
+  const gradeColor = grade === "A" ? "var(--bull)" : grade === "B" ? "var(--warn)" : "var(--bear)";
 
   return (
     <div className="grid grid-cols-1 gap-2 min-w-0 md:grid-cols-2 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.2fr)_minmax(16rem,0.95fr)]">
@@ -147,13 +145,47 @@ export function PlaybookScorecardView({
                 {isVi ? `Hạng ${grade}` : `Grade ${grade}`}
               </Badge>
             </Stat>
-            <Progress
+            <LinearGauge
               value={total}
-              maxValue={9}
-              size="xs"
-              segments={segments}
+              min={0}
+              max={9}
+              orientation="horizontal"
+              length={240}
+              padding={{ top: 10, right: 10, bottom: 20, left: 10 }}
+              transition={{ type: "spring", visualDuration: 0.4, bounce: 0.14 }}
               aria-label={isVi ? "Phân bổ điểm A+" : "A+ score breakdown"}
-            />
+            >
+              <GaugeZones
+                zones={[
+                  { to: 5, color: "var(--bear)" },
+                  { to: 7, color: "var(--warn)" },
+                  { to: 9, color: "var(--bull)" },
+                ]}
+                width={7}
+                opacity={0.22}
+                gap={3}
+                cap="round"
+              />
+              <GaugeTickFill
+                count={9}
+                offset={-11}
+                length={4}
+                litLength={6.5}
+                width={2}
+                color={gradeColor}
+                dimColor="rgba(161, 161, 170, 0.25)"
+              />
+              <GaugeArc width={7} color={gradeColor} cap="round" />
+              <GaugeMarks values={[7]} length={12} width={2} color="var(--foreground)" opacity={0.85} />
+              <GaugeDot radius={4.5} color={gradeColor} halo={3} haloColor="var(--card)" />
+              <GaugeTickLabels
+                count={3}
+                offset={-19}
+                fontSize={9}
+                font="mono"
+                color="var(--muted-foreground)"
+              />
+            </LinearGauge>
           </Card.Content>
         </Card>
 

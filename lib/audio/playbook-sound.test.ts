@@ -99,8 +99,13 @@ describe("Playbook Sound Notifications", () => {
       pack: "meme",
       onFill: false,
     });
+    expect(DEFAULT_PLAYBOOK_SOUND_SETTINGS.pack).toBe("meme");
+    expect(DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume).toBe(1);
+    expect(
+      sanitizePlaybookSoundSettings({ pack: "studio" }).pack,
+    ).toBe("studio");
     expect(
       sanitizePlaybookSoundSettings({ pack: "invalid" as unknown as "studio" }).pack,
-    ).toBe("studio");
+    ).toBe("meme");
   });
 });

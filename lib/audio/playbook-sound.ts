@@ -264,11 +264,11 @@ export function unlockPlaybookAudio(): void {
  */
 export function playPlaybookSound(
   kind: PlaybookSoundEventKind,
-  volume = 0.7,
-  pack: PlaybookSoundPack = "studio",
+  volume = 1,
+  pack: PlaybookSoundPack = "meme",
 ): boolean {
   if (typeof window === "undefined") return false;
-  const clampedVol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.7));
+  const clampedVol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
   if (clampedVol <= 0.005) return false;
 
   // Prefer user-uploaded custom meme audio clip if set for this event

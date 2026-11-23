@@ -9,7 +9,8 @@ import {
   buildPlaybookChartOverlays,
   buildTrackedSignalChartOverlays,
 } from "@/components/desk/playbook/playbook-chart-overlays";
-import { mergePlaybookLiveCandles, toPlaybookTradingCandles } from "@/components/desk/playbook/format";
+import { PlaybookStageQuickStrip, PlaybookStageVisual } from "@/components/desk/playbook/playbook-stage-visuals";
+import { applyLivePlaybookState, mergePlaybookLiveCandles, toPlaybookTradingCandles } from "@/components/desk/playbook/format";
 import { GET } from "@/app/api/desk/playbook/route";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { buildDcaHazardTable, runPlaybookPipeline, type PlaybookTelemetryReport } from "./index";
@@ -597,5 +598,240 @@ describe("Playbook page SSR", () => {
     });
     expect(gapped.hasGap).toBe(true);
     expect(gapped.candles).toHaveLength(2);
+  });
+
+  it("renders Stage 2 POI schematic with non-overlapping stacked cards and unobstructed sweep arrow", () => {
+    const synthetic: PlaybookTelemetryReport = {
+      ...fixture,
+      currentPrice: 3610.9,
+      stage2Poi: {
+        ...fixture.stage2Poi,
+        bslTarget: 3611.85,
+        sslTarget: 3502.84,
+        hasLiquiditySweep: true,
+        sweepType: "sweep_low",
+        activeZones: [
+          {
+            id: "z1",
+            kind: "LIQUIDITY_POOL",
+            direction: "bear",
+            labelVi: "Liquidity Pool",
+            labelEn: "Liquidity Pool",
+            low: 3610.57,
+            high: 3610.57,
+            midpoint: 3610.57,
+            freshness: "tested_once",
+            freshnessScore: 1,
+            freshnessLabelVi: "Đã test",
+            freshnessLabelEn: "Tested",
+            distancePoints: 0.3,
+            noteVi: "",
+            noteEn: "",
+          },
+          {
+            id: "z2",
+            kind: "FVG",
+            direction: "bull",
+            labelVi: "FVG",
+            labelEn: "FVG",
+            low: 3599.5,
+            high: 3600.6,
+            midpoint: 3600.07,
+            freshness: "tested_once",
+            freshnessScore: 1,
+            freshnessLabelVi: "Đã test",
+            freshnessLabelEn: "Tested",
+            distancePoints: 10.8,
+            noteVi: "",
+            noteEn: "",
+          },
+          {
+            id: "z3",
+            kind: "ROUND_NUMBER",
+            direction: "bear",
+            labelVi: "Round Number",
+            labelEn: "Round Number",
+            low: 3600.0,
+            high: 3600.0,
+            midpoint: 3600.0,
+            freshness: "tested_once",
+            freshnessScore: 1,
+            freshnessLabelVi: "Đã test",
+            freshnessLabelEn: "Tested",
+            distancePoints: 10.9,
+            noteVi: "",
+            noteEn: "",
+          },
+          {
+            id: "z4",
+            kind: "LIQUIDITY_POOL",
+            direction: "bear",
+            labelVi: "Liquidity Pool",
+            labelEn: "Liquidity Pool",
+            low: 3590.47,
+            high: 3590.47,
+            midpoint: 3590.47,
+            freshness: "tested_once",
+            freshnessScore: 1,
+            freshnessLabelVi: "Đã test",
+            freshnessLabelEn: "Tested",
+            distancePoints: 20.4,
+            noteVi: "",
+            noteEn: "",
+          },
+        ],
+      },
+    };
+
+    const html = renderToString(<PlaybookStageVisual report={synthetic} stageNumber={2} isVi={false} />);
+    expect(html).toContain("LIQ POOL");
+    expect(html).toContain("ROUND");
+    expect(html).toContain("FVG");
+    expect(html).toContain("SWEEP LOW");
+    expect(html).toContain("NOW");
+
+    // Verify all 4 POI backdrop rects have distinct Y positions spaced >= 24px apart (19px height + 5px gap)
+    const ys = Array.from(html.matchAll(/<rect x="10" y="([\d.]+)" width="150" height="19"/g))
+      .map((m) => Number(m[1]))
+      .filter((v, idx, arr) => arr.indexOf(v) === idx);
+    expect(ys).toHaveLength(4);
+    for (let i = 1; i < ys.length; i++) {
+      expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(24 - 1e-6);
+    }
+  });
+
+  it("updates stages 1-4 live via applyLivePlaybookState without mutating closed-bar signal anchors", () => {
+    const baseBsl = fixture.stage2Poi.bslTarget;
+    const baseSsl = fixture.stage2Poi.sslTarget;
+    const atr = Math.max(fixture.stage3Candle.atr14, 1);
+    const liveCandle = {
+      symbol: fixture.symbol,
+      timeframe: fixture.timeframe,
+      source: "mt5" as const,
+      time: Math.floor(Date.UTC(2026, 10, 23, 7, 30) / 1000), // 14:30 VN (London Killzone)
+      timestamp: Date.UTC(2026, 10, 23, 7, 30),
+      open: baseSsl + 0.5,
+      high: baseSsl + 0.5 + atr * 1.5,
+      low: baseSsl - 1.2, // pierces SSL
+      close: baseSsl + atr * 1.4, // closes back above SSL in top third
+      volume: 120,
+      isClosed: false,
+    };
+
+    const updated = applyLivePlaybookState({
+      report: {
+        ...fixture,
+        stage2Poi: {
+          ...fixture.stage2Poi,
+          hasLiquiditySweep: false,
+          sweepType: "none",
+        },
+      },
+      liveCandle,
+      nowMs: Date.UTC(2026, 10, 23, 7, 30),
+    });
+
+    // Closed-bar signal anchors must remain untouched
+    expect(updated.confirmedBarTime).toBe(fixture.confirmedBarTime);
+    expect(updated.signal).toBe(fixture.signal);
+
+    // Live price & candle anatomy updated
+    expect(updated.currentPrice).toBe(liveCandle.close);
+    expect(updated.stage2Poi.hasLiquiditySweep).toBe(true);
+    expect(updated.stage2Poi.sweepType).toBe("sweep_low");
+    expect(updated.stage3Candle.regime).toBe("displacement");
+    expect(updated.stage3Candle.closeThird).toBe("top_third");
+    expect(updated.stage4Timing.vnTimeFormatted).toBe("14:30");
+    expect(updated.stage4Timing.isInKillzone).toBe(true);
+  });
+
+  it("renders all 8 stages with completion pills and untruncated Stage 6 scorecard rows", () => {
+    for (let stage = 1; stage <= 8; stage++) {
+      const visualHtml = renderToString(
+        <PlaybookStageVisual report={fixture} stageNumber={stage} isVi={false} isLive={true} />,
+      );
+      expect(visualHtml.length).toBeGreaterThan(100);
+    }
+
+    const stage6Strip = renderToString(
+      <PlaybookStageQuickStrip report={fixture} stageNumber={6} isVi={false} />,
+    );
+    expect(stage6Strip).not.toContain("grid-cols-2");
+    expect(stage6Strip).not.toContain("truncate");
+  });
+
+  it("syncs Stage 7 R:R ladder and metrics to active trackedSignal SELL trade geometry", () => {
+    const confirmedTs = fixture.recentCandles![fixture.recentCandles!.length - 2]!.timestamp;
+    const sellRecord: TrackedSignalRecord = {
+      id: "sig-sell-stage7",
+      symbol: fixture.symbol,
+      timeframe: fixture.timeframe,
+      htfTimeframe: fixture.htfTimeframe,
+      executionModel: "limit_ce",
+      setup: "smc_a_sequence",
+      setupNameVi: "SMC-A",
+      setupNameEn: "SMC-A",
+      stance: "sell",
+      confirmedBarTime: confirmedTs,
+      entryPrice: 3609.18,
+      entryMin: 3608.5,
+      entryMax: 3609.8,
+      stopLoss: 3619.18,
+      activeStopLoss: 3619.18,
+      takeProfit1: 3589.18,
+      takeProfit2: 3579.18,
+      rrRatio: 2.0,
+      lotSize: 0.05,
+      riskUsd: 50,
+      riskPercent: 0.5,
+      accountBalance: 10_000,
+      scoreTotal: 8,
+      scoreGrade: "A",
+      scorecardJson: "{}",
+      status: "ACTIVE",
+      entryFilledAt: confirmedTs + 5 * 60 * 1000,
+      entryFilledPrice: 3609.18,
+      tp1HitAt: null,
+      invalidationReason: null,
+      barsElapsed: 1,
+      maxPendingBars: 10,
+      currentPrice: 3606.18,
+      hitPrice: null,
+      hitTime: null,
+      pnlPips: null,
+      realizedRr: null,
+      maxFavorablePips: null,
+      maxAdversePips: null,
+      dispatchedToTelegram: false,
+      dispatchedToMt5: false,
+      mt5Ticket: null,
+      notesVi: [],
+      createdAt: new Date(confirmedTs).toISOString(),
+      evaluatedAt: null,
+    };
+    const trackedSell = decorateTrackedSignal(sellRecord);
+    const withTracked: PlaybookTelemetryReport = {
+      ...fixture,
+      currentPrice: 3606.18,
+      trackedSignal: trackedSell,
+    };
+
+    const updated = applyLivePlaybookState({ report: withTracked });
+    expect(updated.stage7Sizing.direction).toBe("sell");
+    expect(updated.stage7Sizing.entryPrice).toBe(3609.18);
+    expect(updated.stage7Sizing.stopLoss).toBe(3619.18);
+    expect(updated.stage7Sizing.takeProfit1).toBe(3589.18);
+    expect(updated.stage7Sizing.takeProfit2).toBe(3579.18);
+    expect(updated.stage7Sizing.recommendedLotSize).toBe(0.05);
+
+    const stage7Html = renderToString(
+      <PlaybookStageVisual report={updated} stageNumber={7} isVi={false} isLive={true} />,
+    );
+    expect(stage7Html).toContain("SELL");
+    expect(stage7Html).toContain("3609.18");
+    expect(stage7Html).toContain("3619.18");
+    expect(stage7Html).toContain("3589.18");
+    expect(stage7Html).toContain("3579.18");
+    expect(stage7Html).toContain("0.05 lot");
   });
 });

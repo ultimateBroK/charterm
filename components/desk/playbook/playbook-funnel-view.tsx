@@ -59,9 +59,11 @@ const GATE_META: Record<
 export function PlaybookFunnelView({
   report,
   isVi,
+  isLive = false,
 }: {
   report: PlaybookTelemetryReport;
   isVi: boolean;
+  isLive?: boolean;
 }) {
   const [selectedStageNumber, setSelectedStageNumber] = useState<number>(1);
   const [layer, setLayer] = useState<PlaybookChartLayer>("all");
@@ -105,7 +107,7 @@ export function PlaybookFunnelView({
         "grid grid-cols-1 gap-1.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden",
         chartExpanded
           ? "lg:grid-cols-1"
-          : "lg:grid-cols-[minmax(0,1fr)_18.75rem] xl:grid-cols-[minmax(0,1fr)_20rem]",
+          : "lg:grid-cols-[minmax(0,1fr)_19.5rem] xl:grid-cols-[minmax(0,1fr)_21rem]",
       )}
     >
       {/* Centerpiece: Full-bleed Interactive Price Action Canvas with Floating Edge HUD */}
@@ -329,30 +331,41 @@ export function PlaybookFunnelView({
               })}
             </div>
 
-            {/* Active Gate Title + Status Badge (strict min-w-0 so badge never clips) */}
-            <div className="flex items-start justify-between gap-2 min-w-0">
-              <div className="min-w-0 flex-1">
+            {/* Active Gate Title + Status Badge (untruncated wrapping, zero clipping) */}
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <ActiveGateIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   <span className="font-mono text-[10px] font-bold text-primary shrink-0">
                     0{activeStage.stageNumber}
                   </span>
-                  <h2 className="text-xs font-semibold text-foreground truncate">
-                    {isVi ? activeStage.titleVi : activeStage.titleEn}
-                  </h2>
+                  <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground shrink-0">
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        isLive ? "bg-bull motion-safe:animate-pulse" : "bg-primary/70",
+                      )}
+                      aria-hidden="true"
+                    />
+                    {isLive ? "LIVE" : activeStage.playbookSection}
+                  </span>
                 </div>
-                <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground truncate" title={isVi ? activeStage.questionVi : activeStage.questionEn}>
-                  {isVi ? activeStage.questionVi : activeStage.questionEn}
-                </p>
+
+                <Badge
+                  variant={statusToBadgeVariant(activeStage.status)}
+                  size="sm"
+                  className="font-mono text-[9.5px] shrink-0"
+                >
+                  {isVi ? activeStage.statusLabelVi : activeStage.statusLabelEn}
+                </Badge>
               </div>
 
-              <Badge
-                variant={statusToBadgeVariant(activeStage.status)}
-                size="sm"
-                className="font-mono text-[9.5px] shrink-0"
-              >
-                {isVi ? activeStage.statusLabelVi : activeStage.statusLabelEn}
-              </Badge>
+              <h2 className="text-[12.5px] font-semibold leading-snug text-foreground">
+                {isVi ? activeStage.titleVi : activeStage.titleEn}
+              </h2>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {isVi ? activeStage.questionVi : activeStage.questionEn}
+              </p>
             </div>
           </header>
 
@@ -363,6 +376,7 @@ export function PlaybookFunnelView({
               report={report}
               stageNumber={activeStage.stageNumber}
               isVi={isVi}
+              isLive={isLive}
             />
 
             {/* Flat Hairline Key-Value Telemetry Strip */}
@@ -376,7 +390,7 @@ export function PlaybookFunnelView({
                     arr.length === 3 && idx === 2 && "col-span-2",
                   )}
                 >
-                  <dt className="text-[9.5px] uppercase tracking-wider text-muted-foreground truncate">
+                  <dt className="text-[9.5px] uppercase tracking-wider text-muted-foreground leading-tight">
                     {isVi ? item.labelVi : item.labelEn}
                   </dt>
                   <dd

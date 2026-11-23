@@ -1,6 +1,20 @@
 "use client";
 
-import type { PlaybookTelemetryReport } from "@/lib/playbook";
+import { useId } from "react";
+import { CheckCircle2Icon, Clock3Icon, XCircleIcon } from "lucide-react";
+import {
+  Gauge,
+  GaugeArc,
+  GaugeDot,
+  GaugeMarks,
+  GaugeText,
+  GaugeTickFill,
+  GaugeTrack,
+  GaugeValue,
+  GaugeZones,
+  LinearGaugeInset,
+} from "@/components/gauge";
+import type { PlaybookPoiZoneItem, PlaybookTelemetryReport } from "@/lib/playbook";
 import type { PriceActionSetupType } from "@/lib/signals/price-action-engine";
 import { cn } from "@/lib/utils";
 import { formatPlaybookPrice } from "./format";
@@ -149,45 +163,99 @@ export function DealingRangeMiniRibbon({
   );
 }
 
+type CheckTone = "pass" | "warn" | "fail";
+
+interface StageCheckChip {
+  label: string;
+  tone: CheckTone;
+}
+
+/** Crisp, wrap-safe completion pill strip showing what passed vs waiting in each stage. */
+function StageCheckStrip({ items }: { items: StageCheckChip[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2 py-1.5 font-mono text-[10px]">
+      {items.map((item) => {
+        const Icon =
+          item.tone === "pass"
+            ? CheckCircle2Icon
+            : item.tone === "fail"
+              ? XCircleIcon
+              : Clock3Icon;
+        return (
+          <span
+            key={item.label}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 leading-tight",
+              item.tone === "pass"
+                ? "border-bull/35 bg-bull/12 text-bull"
+                : item.tone === "fail"
+                  ? "border-bear/35 bg-bear/12 text-bear"
+                  : "border-warn/35 bg-warn/10 text-warn",
+            )}
+          >
+            <Icon className="size-3 shrink-0" aria-hidden="true" />
+            <span>{item.label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Master switcher rendering the bespoke live SVG schematic for each of the 8 Playbook stages. */
 export function PlaybookStageVisual({
   report,
   stageNumber,
   isVi,
+  isLive = false,
 }: {
   report: PlaybookTelemetryReport;
   stageNumber: number;
   isVi: boolean;
+  isLive?: boolean;
 }) {
   switch (stageNumber) {
     case 1:
-      return <Stage1StructureVisual report={report} isVi={isVi} />;
+      return <Stage1StructureVisual report={report} isVi={isVi} isLive={isLive} />;
     case 2:
-      return <Stage2PoiVisual report={report} isVi={isVi} />;
+      return <Stage2PoiVisual report={report} isVi={isVi} isLive={isLive} />;
     case 3:
-      return <Stage3CandleVisual report={report} isVi={isVi} />;
+      return <Stage3CandleVisual report={report} isVi={isVi} isLive={isLive} />;
     case 4:
-      return <Stage4KillzoneVisual report={report} isVi={isVi} />;
+      return <Stage4KillzoneVisual report={report} isVi={isVi} isLive={isLive} />;
     case 5:
-      return <Stage5SetupsVisual report={report} isVi={isVi} />;
+      return <Stage5SetupsVisual report={report} isVi={isVi} isLive={isLive} />;
     case 6:
       return <Stage6ScorecardVisual report={report} isVi={isVi} />;
     case 7:
-      return <Stage7SizingVisual report={report} isVi={isVi} />;
+      return <Stage7SizingVisual report={report} isVi={isVi} isLive={isLive} />;
     case 8:
       return <Stage8AuditVisual report={report} isVi={isVi} />;
     default:
-      return <Stage1StructureVisual report={report} isVi={isVi} />;
+      return <Stage1StructureVisual report={report} isVi={isVi} isLive={isLive} />;
   }
 }
 
 /* ============================================================================
  * STAGE 1: Vertical Dealing Range + OTE Band + 5-Dot Structure Checklist
  * ========================================================================== */
-function Stage1StructureVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
+function Stage1StructureVisual({
+  report,
+  isVi,
+  isLive,
+}: {
+  report: PlaybookTelemetryReport;
+  isVi: boolean;
+  isLive: boolean;
+}) {
+  const uid = useId().replace(/:/g, "");
   const s = report.stage1Structure;
   const dec = report.decimals;
-  const priceY = 148 - (clamp(s.positionInRangePct, 0, 100) / 100) * 124;
+  const topY = 26;
+  const botY = 150;
+  const spanY = botY - topY; // 124
+  const eqY = topY + spanY / 2; // 88
+  const priceY = clamp(botY - (clamp(s.positionInRangePct, 0, 100) / 100) * spanY, topY + 2, botY - 2);
   const oteTopPct = Math.max(
     pctOfRange(s.ote618, s.dealingRangeLow, s.dealingRangeHigh),
     pctOfRange(s.ote79, s.dealingRangeLow, s.dealingRangeHigh),
@@ -196,97 +264,166 @@ function Stage1StructureVisual({ report, isVi }: { report: PlaybookTelemetryRepo
     pctOfRange(s.ote618, s.dealingRangeLow, s.dealingRangeHigh),
     pctOfRange(s.ote79, s.dealingRangeLow, s.dealingRangeHigh),
   );
-  const oteY = 148 - (oteTopPct / 100) * 124;
-  const oteH = Math.max(10, ((oteTopPct - oteBotPct) / 100) * 124);
+  const oteY = botY - (oteTopPct / 100) * spanY;
+  const oteH = Math.max(12, ((oteTopPct - oteBotPct) / 100) * spanY);
 
-  const biasTone =
-    s.htfBias === "bullish" ? "text-bull" : s.htfBias === "bearish" ? "text-bear" : "text-muted-foreground";
   const biasStroke =
     s.htfBias === "bullish" ? "stroke-bull" : s.htfBias === "bearish" ? "stroke-bear" : "stroke-muted-foreground";
+  const biasFill =
+    s.htfBias === "bullish" ? "fill-bull" : s.htfBias === "bearish" ? "fill-bear" : "fill-muted-foreground";
+  const biasTone =
+    s.htfBias === "bullish" ? "text-bull" : s.htfBias === "bearish" ? "text-bear" : "text-muted-foreground";
+
+  const zonePreferred =
+    (s.htfBias === "bullish" && s.zone === "discount") ||
+    (s.htfBias === "bearish" && s.zone === "premium") ||
+    s.inOteZone;
+
+  const chips: StageCheckChip[] = [
+    {
+      label:
+        s.htfBias === "neutral"
+          ? isVi
+            ? `${s.htfTimeframe.toUpperCase()} Đi ngang`
+            : `${s.htfTimeframe.toUpperCase()} Neutral`
+          : `${s.htfTimeframe.toUpperCase()} ${s.htfBias === "bullish" ? "BULL" : "BEAR"}`,
+      tone: s.htfBias === "neutral" ? "warn" : "pass",
+    },
+    {
+      label: s.inOteZone
+        ? "OTE 0.62–0.79"
+        : s.zone === "discount"
+          ? "Discount"
+          : s.zone === "premium"
+            ? "Premium"
+            : "Equilibrium",
+      tone: zonePreferred ? "pass" : "warn",
+    },
+    {
+      label: `${isVi ? "Cấu trúc" : "Break"} ${s.structureChecklistScore}/${s.structureChecklist.length}`,
+      tone: s.structureChecklistScore >= 3 ? "pass" : "warn",
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-2 min-h-0">
       <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 164" className="w-full h-[212px]" role="img" aria-label="Dealing range and OTE schematic">
-          {/* Premium half */}
-          <rect x="24" y="24" width="116" height="62" rx="4" className="fill-bear/10 stroke-bear/25" strokeWidth="1" />
-          {/* Discount half */}
-          <rect x="24" y="86" width="116" height="62" rx="4" className="fill-bull/10 stroke-bull/25" strokeWidth="1" />
+        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="Dealing range and OTE schematic">
+          <defs>
+            <linearGradient id={`${uid}-prem`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--bear)" stopOpacity="0.03" />
+            </linearGradient>
+            <linearGradient id={`${uid}-disc`} x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="var(--bull)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--bull)" stopOpacity="0.03" />
+            </linearGradient>
+          </defs>
+
+          {/* HI / LO boundary pills */}
+          <rect x="12" y="7" width="22" height="13" rx="3" className="fill-bear/16 stroke-bear/45" strokeWidth="0.75" />
+          <text x="23" y="16" textAnchor="middle" className="fill-bear font-mono text-[7.5px] font-bold">HI</text>
+          <text x="39" y="16.5" className="fill-bear font-mono text-[8.5px] font-semibold tabular-nums">
+            {formatPlaybookPrice(s.dealingRangeHigh, dec)}
+          </text>
+
+          <rect x="12" y="156" width="22" height="13" rx="3" className="fill-bull/16 stroke-bull/45" strokeWidth="0.75" />
+          <text x="23" y="165" textAnchor="middle" className="fill-bull font-mono text-[7.5px] font-bold">LO</text>
+          <text x="39" y="165.5" className="fill-bull font-mono text-[8.5px] font-semibold tabular-nums">
+            {formatPlaybookPrice(s.dealingRangeLow, dec)}
+          </text>
+
+          {/* Premium & Discount dealing range container */}
+          <rect x="12" y={topY} width="128" height={spanY / 2} rx="4" fill={`url(#${uid}-prem)`} className="stroke-bear/30" strokeWidth="0.9" />
+          <rect x="12" y={eqY} width="128" height={spanY / 2} rx="4" fill={`url(#${uid}-disc)`} className="stroke-bull/30" strokeWidth="0.9" />
+
+          <text x="18" y={topY + 12} className="fill-bear/75 font-mono text-[7.5px] font-semibold uppercase tracking-wider">
+            PREMIUM
+          </text>
+          <text x="18" y={botY - 6} className="fill-bull/75 font-mono text-[7.5px] font-semibold uppercase tracking-wider">
+            DISCOUNT
+          </text>
+
           {/* OTE Highlight Band */}
           <rect
-            x="24"
+            x="14"
             y={oteY}
-            width="116"
+            width="124"
             height={oteH}
-            rx="3"
-            className={s.inOteZone ? "fill-bull/28 stroke-bull/80" : "fill-warn/20 stroke-warn/65"}
+            rx="3.5"
+            className={s.inOteZone ? "fill-bull/26 stroke-bull/85" : "fill-warn/18 stroke-warn/65"}
             strokeWidth="1"
           />
           <text
-            x="30"
-            y={oteY + Math.min(oteH / 2 + 3, 12)}
-            className={cn("font-mono text-[8.5px] font-semibold", s.inOteZone ? "fill-bull" : "fill-warn")}
+            x="20"
+            y={oteY + oteH / 2 + 3}
+            className={cn("font-mono text-[8px] font-bold", s.inOteZone ? "fill-bull" : "fill-warn")}
           >
             OTE 0.62–0.79
           </text>
 
           {/* Equilibrium 50% line */}
-          <line x1="20" y1="86" x2="144" y2="86" className="stroke-foreground/45" strokeWidth="1" strokeDasharray="3 2.5" />
-          <text x="148" y="96" className="fill-muted-foreground font-mono text-[9px]">
-            EQ {formatPlaybookPrice(s.equilibrium, dec)}
+          <line x1="10" y1={eqY} x2="144" y2={eqY} className="stroke-foreground/45" strokeWidth="1" strokeDasharray="3 2.5" />
+          <text x="148" y={eqY + 3} className="fill-muted-foreground font-mono text-[8px] tabular-nums">
+            50% {formatPlaybookPrice(s.equilibrium, dec)}
           </text>
 
-          {/* High & Low labels */}
-          <text x="24" y="16" className="fill-bear font-mono text-[9px] font-medium">
-            HI {formatPlaybookPrice(s.dealingRangeHigh, dec)}
-          </text>
-          <text x="24" y="160" className="fill-bull font-mono text-[9px] font-medium">
-            LO {formatPlaybookPrice(s.dealingRangeLow, dec)}
+          {/* Live price rail + NOW % pill (clears EQ label at 50% by sitting in its own tag) */}
+          <line x1="10" y1={priceY} x2="144" y2={priceY} className="stroke-foreground/85" strokeWidth="1.2" />
+          {isLive ? (
+            <circle cx="140" cy={priceY} r="6.5" className="fill-foreground/20 motion-safe:animate-ping" />
+          ) : null}
+          <circle cx="140" cy={priceY} r="3.4" className="fill-foreground stroke-background" strokeWidth="1.2" />
+          <rect x="147" y={priceY - 7} width="34" height="14" rx="3.5" className="fill-foreground stroke-background" strokeWidth="0.8" />
+          <text x="164" y={priceY + 2.8} textAnchor="middle" className="fill-background font-mono text-[8px] font-bold tabular-nums">
+            {s.positionInRangePct.toFixed(0)}%
           </text>
 
-          {/* HTF Direction Vector on right */}
-          <g transform="translate(194, 22)">
-            <rect x="-26" y="-10" width="52" height="44" rx="8" className="fill-muted/30 stroke-border/70" strokeWidth="1" />
+          {/* HTF Direction Vector Card on right (x: 192..254) */}
+          <g transform="translate(222, 58)">
+            <rect x="-30" y="-32" width="60" height="72" rx="8" className="fill-muted/25 stroke-border/70" strokeWidth="1" />
+            <text x="0" y="-17" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase tracking-wider">
+              {s.htfTimeframe} BIAS
+            </text>
             {s.htfBias === "bullish" ? (
-              <path d="M-10 18 L0 2 L10 18 M0 2 L0 24" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={biasStroke} />
+              <path d="M-9 10 L0 -5 L9 10 M0 -5 L0 16" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={biasStroke} />
             ) : s.htfBias === "bearish" ? (
-              <path d="M-10 6 L0 22 L10 6 M0 22 L0 0" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={biasStroke} />
+              <path d="M-9 -2 L0 13 L9 -2 M0 13 L0 -8" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={biasStroke} />
             ) : (
-              <path d="M-12 12 L12 12" fill="none" strokeWidth="2.2" strokeLinecap="round" className={biasStroke} />
+              <path d="M-12 4 L12 4" fill="none" strokeWidth="2.2" strokeLinecap="round" className={biasStroke} />
             )}
-            <text x="0" y="44" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px] uppercase">
-              {s.htfTimeframe} · {s.lastBreakType}
+            <text x="0" y="30" textAnchor="middle" className={cn("font-mono text-[8px] font-bold uppercase", biasFill)}>
+              {s.lastBreakType}
             </text>
           </g>
 
-          {/* Live Price Line & Dot */}
-          <line x1="20" y1={priceY} x2="144" y2={priceY} className="stroke-foreground/85" strokeWidth="1.2" />
-          <circle cx="140" cy={priceY} r="4" className="fill-foreground stroke-background" strokeWidth="1.5" />
-          <text x="148" y={priceY + 3} className="fill-foreground font-mono text-[9.5px] font-bold">
-            {s.positionInRangePct.toFixed(0)}%
-          </text>
+          {/* 5-dot break checklist summary inside right bottom */}
+          <g transform="translate(192, 114)">
+            <text x="30" y="10" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase">
+              {isVi ? "PHÁ CẤU TRÚC" : "BREAK CHECKS"}
+            </text>
+            {s.structureChecklist.map((item, idx) => (
+              <circle
+                key={item.id}
+                cx={8 + idx * 11}
+                cy="24"
+                r="3.5"
+                className={item.passed ? "fill-bull" : "fill-muted stroke-border"}
+                strokeWidth={item.passed ? 0 : 1}
+              >
+                <title>{`${idx + 1}. ${isVi ? item.questionVi : item.questionEn}`}</title>
+              </circle>
+            ))}
+          </g>
         </svg>
       </div>
 
-      {/* 5-dot visual checklist bar (zero scrolling) */}
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5">
-        <span className={cn("font-mono text-[10px] font-semibold uppercase tracking-wide", biasTone)}>
-          {isVi ? "Phá vỡ cấu trúc" : "Break checks"} {s.structureChecklistScore}/{s.structureChecklist.length}
+      <StageCheckStrip items={chips} />
+      <div className="flex items-center justify-between gap-2 px-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className={cn("font-semibold uppercase", biasTone)}>
+          {isVi ? "Checklist phá cấu trúc" : "Break checks"} {s.structureChecklistScore}/{s.structureChecklist.length}
         </span>
-        <div className="flex items-center gap-1.5">
-          {s.structureChecklist.map((item, idx) => (
-            <span
-              key={item.id}
-              title={`${idx + 1}. ${isVi ? item.questionVi : item.questionEn} → ${item.passed ? "YES" : "NO"}`}
-              className={cn(
-                "size-3 rounded-full border transition-transform hover:scale-125 cursor-help",
-                item.passed
-                  ? "bg-bull/85 border-bull"
-                  : "bg-muted border-border/80",
-              )}
-            />
-          ))}
-        </div>
+        <span className="tabular-nums">{formatPlaybookPrice(s.currentPrice, dec)}</span>
       </div>
     </div>
   );
@@ -295,108 +432,422 @@ function Stage1StructureVisual({ report, isVi }: { report: PlaybookTelemetryRepo
 /* ============================================================================
  * STAGE 2: POI & Liquidity Stack Diagram
  * ========================================================================== */
-function Stage2PoiVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
+const POI_SHORT_KIND: Record<PlaybookPoiZoneItem["kind"], string> = {
+  OB_FVG_CONFLUENCE: "OB+FVG",
+  LIQUIDITY_POOL: "LIQ POOL",
+  ROUND_NUMBER: "ROUND",
+  PDH_PDL: "PDH/PDL",
+  OB: "OB",
+  FVG: "FVG",
+};
+
+interface PlacedPoiZone {
+  zone: PlaybookPoiZoneItem;
+  y: number;
+}
+
+/**
+ * Places up to 4 POI cards in descending price order inside [trackTop, trackBottom - boxH]
+ * while preserving proportional spacing when separated and guaranteeing zero overlap.
+ */
+function layoutPoiZones(
+  zones: PlaybookPoiZoneItem[],
+  minP: number,
+  maxP: number,
+  trackTop: number,
+  trackBottom: number,
+  boxH: number,
+  minGap: number,
+): PlacedPoiZone[] {
+  if (zones.length === 0) return [];
+  const sorted = [...zones].sort((a, b) => b.midpoint - a.midpoint);
+  const maxY = trackBottom - boxH;
+  const span = Math.max(1, maxY - trackTop);
+
+  const ys = sorted.map((z) => {
+    const pct = pctOfRange(z.midpoint, minP, maxP) / 100;
+    return clamp(maxY - pct * span, trackTop, maxY);
+  });
+
+  // Forward pass: push overlapping lower cards downward
+  for (let i = 1; i < ys.length; i++) {
+    ys[i] = Math.max(ys[i]!, ys[i - 1]! + boxH + minGap);
+  }
+  // Backward pass: keep bottom card inside track and pull upper cards up if needed
+  ys[ys.length - 1] = Math.min(ys[ys.length - 1]!, maxY);
+  for (let i = ys.length - 2; i >= 0; i--) {
+    ys[i] = Math.min(ys[i]!, ys[i + 1]! - boxH - minGap);
+  }
+  // Final clamp safety
+  for (let i = 0; i < ys.length; i++) {
+    ys[i] = clamp(ys[i]!, trackTop, maxY);
+  }
+
+  return sorted.map((zone, idx) => ({ zone, y: ys[idx]! }));
+}
+
+/** Interpolates current price Y smoothly against BSL, placed POI cards, and SSL. */
+function interpolatePriceY(
+  price: number,
+  maxP: number,
+  minP: number,
+  placed: PlacedPoiZone[],
+  bslY: number,
+  sslY: number,
+  boxH: number,
+): number {
+  const anchors: Array<{ p: number; y: number }> = [{ p: maxP, y: bslY + 4 }];
+  for (const item of placed) {
+    anchors.push({ p: item.zone.midpoint, y: item.y + boxH / 2 });
+  }
+  anchors.push({ p: minP, y: sslY - 4 });
+
+  // Ensure strictly monotonic order from highest price to lowest price
+  anchors.sort((a, b) => b.p - a.p);
+  if (price >= anchors[0]!.p) return anchors[0]!.y;
+  const last = anchors[anchors.length - 1]!;
+  if (price <= last.p) return last.y;
+
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const hi = anchors[i]!;
+    const lo = anchors[i + 1]!;
+    if (price <= hi.p && price >= lo.p) {
+      const denom = hi.p - lo.p;
+      if (denom <= 1e-9) return (hi.y + lo.y) / 2;
+      const t = (hi.p - price) / denom;
+      return hi.y + t * (lo.y - hi.y);
+    }
+  }
+  return (bslY + sslY) / 2;
+}
+
+/** Computes a crisp chevron arrowhead aligned to the tangent from (fromX, fromY) to (tipX, tipY). */
+function arrowHeadPath(tipX: number, tipY: number, fromX: number, fromY: number, size = 6.5): string {
+  const angle = Math.atan2(tipY - fromY, tipX - fromX);
+  const spread = 0.5;
+  const x1 = tipX - size * Math.cos(angle - spread);
+  const y1 = tipY - size * Math.sin(angle - spread);
+  const x2 = tipX - size * Math.cos(angle + spread);
+  const y2 = tipY - size * Math.sin(angle + spread);
+  return `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${tipX.toFixed(1)} ${tipY.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+
+function Stage2PoiVisual({
+  report,
+  isVi,
+  isLive,
+}: {
+  report: PlaybookTelemetryReport;
+  isVi: boolean;
+  isLive: boolean;
+}) {
+  const uid = useId().replace(/:/g, "");
   const poi = report.stage2Poi;
   const dec = report.decimals;
   const topZones = poi.activeZones.slice(0, 4);
+
+  const BSL_Y = 26;
+  const SSL_Y = 150;
+  const BOX_H = 19;
+  const TRACK_TOP = 35;
+  const TRACK_BOT = 141;
+
   const allPrices = [
     poi.bslTarget,
     poi.sslTarget,
     report.currentPrice,
-    ...topZones.flatMap((z) => [z.low, z.high]),
+    ...topZones.flatMap((z) => [z.low, z.high, z.midpoint]),
   ].filter((v) => Number.isFinite(v) && v > 0);
   const minP = allPrices.length ? Math.min(...allPrices) : report.currentPrice - 1;
   const maxP = allPrices.length ? Math.max(...allPrices) : report.currentPrice + 1;
-  const mapY = (p: number) => 144 - (pctOfRange(p, minP, maxP) / 100) * 116;
-  const curY = mapY(report.currentPrice);
+
+  const placed = layoutPoiZones(topZones, minP, maxP, TRACK_TOP, TRACK_BOT, BOX_H, 5);
+  const curY = clamp(
+    interpolatePriceY(report.currentPrice, maxP, minP, placed, BSL_Y, SSL_Y, BOX_H),
+    BSL_Y + 5,
+    SSL_Y - 5,
+  );
+
+  const effectiveSweepType: "sweep_high" | "sweep_low" | "none" = !poi.hasLiquiditySweep
+    ? "none"
+    : poi.sweepType !== "none"
+      ? poi.sweepType
+      : Math.abs(report.currentPrice - poi.bslTarget) <= Math.abs(report.currentPrice - poi.sslTarget)
+        ? "sweep_high"
+        : "sweep_low";
+
+  // Dedicated Sweep Lane (x: 204..252) so the sweep curve & arrowhead are never clipped or obscured
+  const sweepCurve =
+    effectiveSweepType === "sweep_high"
+      ? "M 208 52 C 214 28, 218 12, 225 12 C 232 12, 238 32, 246 56"
+      : "M 208 124 C 214 148, 218 164, 225 164 C 232 164, 238 144, 246 120";
+  const sweepHead =
+    effectiveSweepType === "sweep_high"
+      ? arrowHeadPath(246, 56, 238, 32, 6.5)
+      : arrowHeadPath(246, 120, 238, 144, 6.5);
 
   return (
     <div className="flex flex-col gap-2 min-h-0">
       <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 164" className="w-full h-[212px]" role="img" aria-label="POI and liquidity stack">
-          {/* BSL / PDH top liquidity line */}
-          <line x1="16" y1="22" x2="156" y2="22" className="stroke-bear/70" strokeWidth="1" strokeDasharray="3 2" />
-          <text x="162" y="25" className="fill-bear font-mono text-[8.5px]">
-            BSL {formatPlaybookPrice(poi.bslTarget, dec)}
+        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="POI and liquidity stack">
+          <defs>
+            <linearGradient id={`${uid}-bsl`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--bear)" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id={`${uid}-ssl`} x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="var(--bull)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--bull)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle liquidity zone bands above BSL / below SSL */}
+          <rect x="10" y="6" width="244" height="20" rx="4" fill={`url(#${uid}-bsl)`} />
+          <rect x="10" y="150" width="244" height="20" rx="4" fill={`url(#${uid}-ssl)`} />
+
+          {/* Vertical price spine separating POI stack (left) from NOW & Sweep lanes (right) */}
+          <line x1="166" y1={BSL_Y} x2="166" y2={SSL_Y} className="stroke-border/55" strokeWidth="1" />
+
+          {/* BSL / PDH top liquidity rail + header pill */}
+          <line x1="10" y1={BSL_Y} x2="166" y2={BSL_Y} className="stroke-bear/80" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <line x1="166" y1={BSL_Y} x2="252" y2={BSL_Y} className="stroke-bear/35" strokeWidth="1" strokeDasharray="2.5 2.5" />
+          <rect x="10" y="8" width="24" height="13" rx="3" className="fill-bear/18 stroke-bear/50" strokeWidth="0.75" />
+          <text x="22" y="17" textAnchor="middle" className="fill-bear font-mono text-[7.5px] font-bold">
+            BSL
+          </text>
+          <text x="39" y="17.5" className="fill-bear font-mono text-[8.5px] font-semibold tabular-nums">
+            {formatPlaybookPrice(poi.bslTarget, dec)}
           </text>
 
-          {/* SSL / PDL bottom liquidity line */}
-          <line x1="16" y1="148" x2="156" y2="148" className="stroke-bull/70" strokeWidth="1" strokeDasharray="3 2" />
-          <text x="162" y="151" className="fill-bull font-mono text-[8.5px]">
-            SSL {formatPlaybookPrice(poi.sslTarget, dec)}
+          {/* SSL / PDL bottom liquidity rail + footer pill */}
+          <line x1="10" y1={SSL_Y} x2="166" y2={SSL_Y} className="stroke-bull/80" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <line x1="166" y1={SSL_Y} x2="252" y2={SSL_Y} className="stroke-bull/35" strokeWidth="1" strokeDasharray="2.5 2.5" />
+          <rect x="10" y="155" width="24" height="13" rx="3" className="fill-bull/18 stroke-bull/50" strokeWidth="0.75" />
+          <text x="22" y="164" textAnchor="middle" className="fill-bull font-mono text-[7.5px] font-bold">
+            SSL
+          </text>
+          <text x="39" y="164.5" className="fill-bull font-mono text-[8.5px] font-semibold tabular-nums">
+            {formatPlaybookPrice(poi.sslTarget, dec)}
           </text>
 
-          {/* Active POI blocks */}
-          {topZones.map((z, idx) => {
-            const y1 = mapY(z.high);
-            const y2 = mapY(z.low);
-            const h = Math.max(12, y2 - y1);
-            const isBull = z.direction === "bull";
-            const fresh = z.freshnessScore >= 2;
-            return (
-              <g key={z.id}>
-                <rect
-                  x={20 + idx * 4}
-                  y={clamp(y1, 26, 132)}
-                  width={132 - idx * 4}
-                  height={Math.min(h, 24)}
-                  rx="3"
-                  className={cn(
-                    isBull
-                      ? fresh
-                        ? "fill-bull/28 stroke-bull/85"
-                        : "fill-bull/12 stroke-bull/40"
-                      : fresh
-                        ? "fill-bear/28 stroke-bear/85"
-                        : "fill-bear/12 stroke-bear/40",
-                  )}
-                  strokeWidth="1"
-                  strokeDasharray={fresh ? undefined : "2.5 2"}
-                />
-                <text
-                  x={26 + idx * 4}
-                  y={clamp(y1, 26, 132) + 9}
-                  className={cn("font-mono text-[8px] font-semibold", isBull ? "fill-bull" : "fill-bear")}
-                >
-                  {z.kind.replace("_CONFLUENCE", "")} · {formatPlaybookPrice(z.midpoint, dec)}
-                </text>
-              </g>
-            );
-          })}
+          {/* Current price reference line (drawn behind POI cards so card labels stay crisp) */}
+          <line
+            x1="10"
+            y1={curY}
+            x2="166"
+            y2={curY}
+            className="stroke-foreground/55"
+            strokeWidth="1"
+            strokeDasharray="2 2"
+          />
 
-          {/* Current price crosshair */}
-          <line x1="12" y1={curY} x2="160" y2={curY} className="stroke-foreground" strokeWidth="1.2" />
-          <circle cx="16" cy={curY} r="3" className="fill-foreground" />
-          <text x="164" y={curY + 3} className="fill-foreground font-mono text-[9px] font-bold">
+          {/* Active POI cards (anti-collision stacked, clean left accent + right price) */}
+          {placed.length > 0 ? (
+            placed.map(({ zone: z, y }) => {
+              const isBull = z.direction === "bull";
+              const isNeutral = z.direction === "neutral";
+              const fresh = z.freshnessScore >= 2;
+              const shortKind = POI_SHORT_KIND[z.kind] ?? z.kind;
+              const toneFill = isNeutral
+                ? "fill-muted/35"
+                : isBull
+                  ? fresh
+                    ? "fill-bull/18"
+                    : "fill-bull/10"
+                  : fresh
+                    ? "fill-bear/18"
+                    : "fill-bear/10";
+              const toneStroke = isNeutral
+                ? "stroke-border"
+                : isBull
+                  ? fresh
+                    ? "stroke-bull/85"
+                    : "stroke-bull/45"
+                  : fresh
+                    ? "stroke-bear/85"
+                    : "stroke-bear/45";
+              const toneAccent = isNeutral ? "fill-muted-foreground" : isBull ? "fill-bull" : "fill-bear";
+              const toneText = isNeutral ? "fill-foreground" : isBull ? "fill-bull" : "fill-bear";
+
+              return (
+                <g key={z.id}>
+                  <title>{`${isVi ? z.labelVi : z.labelEn} · ${formatPlaybookPrice(z.midpoint, dec)} (${isVi ? z.freshnessLabelVi : z.freshnessLabelEn})`}</title>
+                  {/* Connector tick to right price spine */}
+                  <line x1="160" y1={y + BOX_H / 2} x2="166" y2={y + BOX_H / 2} className={toneStroke} strokeWidth="0.9" />
+                  <circle cx="166" cy={y + BOX_H / 2} r="1.6" className={toneAccent} />
+
+                  {/* Solid backdrop prevents dashed NOW line from bleeding through card text */}
+                  <rect x="10" y={y} width="150" height={BOX_H} rx="4" className="fill-background/95" />
+                  <rect
+                    x="10"
+                    y={y}
+                    width="150"
+                    height={BOX_H}
+                    rx="4"
+                    className={cn(toneFill, toneStroke)}
+                    strokeWidth="0.9"
+                    strokeDasharray={fresh ? undefined : "2.5 2"}
+                  />
+                  {/* Left 2.5px direction accent bar */}
+                  <rect x="10" y={y} width="3" height={BOX_H} rx="1.5" className={toneAccent} />
+                  {/* Freshness indicator dot */}
+                  <circle
+                    cx="20"
+                    cy={y + BOX_H / 2}
+                    r="2"
+                    className={fresh ? toneAccent : cn("fill-background", toneStroke)}
+                    strokeWidth={fresh ? 0 : 1}
+                  />
+                  <text x="26" y={y + 12.5} className={cn("font-mono text-[8px] font-semibold tracking-tight", toneText)}>
+                    {shortKind}
+                  </text>
+                  <text
+                    x="154"
+                    y={y + 12.5}
+                    textAnchor="end"
+                    className="fill-foreground/90 font-mono text-[8px] font-medium tabular-nums"
+                  >
+                    {formatPlaybookPrice(z.midpoint, dec)}
+                  </text>
+                </g>
+              );
+            })
+          ) : (
+            <text x="85" y="91" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px]">
+              {isVi ? "Chưa có POI gần giá" : "No active POI zones"}
+            </text>
+          )}
+
+          {/* Current price NOW marker & pill in its own clear column (x: 166..199) */}
+          {isLive ? (
+            <circle cx="166" cy={curY} r="5.5" className="fill-foreground/25 motion-safe:animate-ping" />
+          ) : null}
+          <circle cx="166" cy={curY} r="2.6" className="fill-foreground stroke-background" strokeWidth="1" />
+          <line x1="166" y1={curY} x2="171" y2={curY} className="stroke-foreground" strokeWidth="1.2" />
+          <rect
+            x="171"
+            y={curY - 6.5}
+            width="28"
+            height="13"
+            rx="3.5"
+            className="fill-foreground stroke-background"
+            strokeWidth="0.8"
+          />
+          <text
+            x="185"
+            y={curY + 2.7}
+            textAnchor="middle"
+            className="fill-background font-mono text-[7.5px] font-bold tracking-tight"
+          >
             NOW
           </text>
 
-          {/* Sweep indicator arc if swept */}
-          {poi.hasLiquiditySweep ? (
-            <path
-              d={poi.sweepType === "sweep_high" ? "M138 38 Q154 12 138 22" : "M138 132 Q154 158 138 148"}
-              fill="none"
-              strokeWidth="1.8"
-              className="stroke-warn"
-            />
-          ) : null}
+          {/* Dedicated Sweep Lane (x: 204..254) — completely unobstructed, haloed arrow */}
+          {effectiveSweepType !== "none" ? (
+            <g>
+              {/* Soft glow at the liquidity pierce extreme */}
+              <circle
+                cx="225"
+                cy={effectiveSweepType === "sweep_high" ? 12 : 164}
+                r="7"
+                className="fill-warn/18"
+              />
+              {/* Background halo under curve & arrowhead so dashed BSL/SSL line never obscures arrow */}
+              <path
+                d={sweepCurve}
+                fill="none"
+                strokeWidth="4.8"
+                strokeLinecap="round"
+                className="stroke-background"
+              />
+              <path
+                d={sweepHead}
+                fill="none"
+                strokeWidth="4.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="stroke-background"
+              />
+              {/* Main sweep curve + crisp arrowhead */}
+              <path
+                d={sweepCurve}
+                fill="none"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="stroke-warn"
+              />
+              <path
+                d={sweepHead}
+                fill="none"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="stroke-warn"
+              />
+              {/* Sweep turning point dot */}
+              {isLive ? (
+                <circle
+                  cx="225"
+                  cy={effectiveSweepType === "sweep_high" ? 12 : 164}
+                  r="5"
+                  className="fill-warn/30 motion-safe:animate-ping"
+                />
+              ) : null}
+              <circle
+                cx="225"
+                cy={effectiveSweepType === "sweep_high" ? 12 : 164}
+                r="2.4"
+                className="fill-warn stroke-background"
+                strokeWidth="0.9"
+              />
+              <text
+                x="228"
+                y={effectiveSweepType === "sweep_high" ? 70 : 109}
+                textAnchor="middle"
+                className="fill-warn font-mono text-[7px] font-bold tracking-wider"
+              >
+                SWEEP
+              </text>
+            </g>
+          ) : (
+            <g opacity="0.55">
+              <line x1="228" y1={BSL_Y + 6} x2="228" y2={SSL_Y - 6} className="stroke-border" strokeWidth="1" strokeDasharray="2 2.5" />
+              <circle cx="228" cy={BSL_Y} r="2.2" className="fill-background stroke-bear/70" strokeWidth="1" />
+              <circle cx="228" cy={SSL_Y} r="2.2" className="fill-background stroke-bull/70" strokeWidth="1" />
+              <rect x="210" y="81" width="36" height="14" rx="3" className="fill-muted/50 stroke-border/60" strokeWidth="0.75" />
+              <text x="228" y="90.5" textAnchor="middle" className="fill-muted-foreground font-mono text-[7px] font-medium">
+                {isVi ? "CHỜ" : "WAIT"}
+              </text>
+            </g>
+          )}
         </svg>
       </div>
 
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
-        <span className="text-muted-foreground">
-          {isVi ? "Vùng tươi" : "Fresh POI"}: <strong className="text-foreground">{poi.activeZones.length}</strong>
-        </span>
-        <span className={poi.hasLiquiditySweep ? "text-warn font-semibold" : "text-muted-foreground"}>
-          {poi.hasLiquiditySweep
-            ? poi.sweepType === "sweep_high"
-              ? "SWEEP HIGH"
-              : "SWEEP LOW"
-            : isVi
-              ? "Chưa quét"
-              : "No sweep"}
-        </span>
-      </div>
+      <StageCheckStrip
+        items={[
+          {
+            label: isVi
+              ? `POI giữ lại: ${poi.activeZones.length}`
+              : `POI kept: ${poi.activeZones.length}`,
+            tone: poi.activeZones.length > 0 ? "pass" : "fail",
+          },
+          {
+            label:
+              effectiveSweepType === "sweep_high"
+                ? isVi
+                  ? "Sweep BSL xong"
+                  : "SWEEP HIGH"
+                : effectiveSweepType === "sweep_low"
+                  ? isVi
+                    ? "Sweep SSL xong"
+                    : "SWEEP LOW"
+                  : isVi
+                    ? "Chưa sweep"
+                    : "No sweep yet",
+            tone: effectiveSweepType !== "none" ? "pass" : "warn",
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -404,124 +855,198 @@ function Stage2PoiVisual({ report, isVi }: { report: PlaybookTelemetryReport; is
 /* ============================================================================
  * STAGE 3: Live Magnified Candlestick Anatomy SVG
  * ========================================================================== */
-function Stage3CandleVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
+function Stage3CandleVisual({
+  report,
+  isVi,
+  isLive,
+}: {
+  report: PlaybookTelemetryReport;
+  isVi: boolean;
+  isLive: boolean;
+}) {
+  const uid = useId().replace(/:/g, "");
   const c = report.stage3Candle;
   const isBull = c.close >= c.open;
-  const totalH = 120;
-  const topY = 20;
+  const totalH = 126;
+  const topY = 24;
   const range = Math.max(c.high - c.low, 1e-9);
   const bodyTopVal = Math.max(c.open, c.close);
   const bodyBotVal = Math.min(c.open, c.close);
   const bodyTopY = topY + ((c.high - bodyTopVal) / range) * totalH;
   const bodyBotY = topY + ((c.high - bodyBotVal) / range) * totalH;
-  const bodyH = Math.max(5, bodyBotY - bodyTopY);
-  const closeY = topY + ((c.high - c.close) / range) * totalH;
-  const atrFill = clamp((c.rangeToAtr / 2.2) * 100, 8, 100);
+  const bodyH = Math.max(6, bodyBotY - bodyTopY);
+  const closeY = clamp(topY + ((c.high - c.close) / range) * totalH, topY + 2, topY + totalH - 2);
+  const openY = clamp(topY + ((c.high - c.open) / range) * totalH, topY + 2, topY + totalH - 2);
+  const atrFill = clamp((c.rangeToAtr / 2.2) * 100, 6, 100);
+  const atrThresholdX = 136 + (1.2 / 2.2) * 114; // 1.2x displacement gate tick
+
+  const closeShort =
+    c.closeThird === "top_third"
+      ? isVi
+        ? "Đóng 1/3 trên"
+        : "Close Top 1/3"
+      : c.closeThird === "bottom_third"
+        ? isVi
+          ? "Đóng 1/3 dưới"
+          : "Close Bot 1/3"
+        : isVi
+          ? "Đóng 1/3 giữa"
+          : "Close Mid 1/3";
+
+  const chips: StageCheckChip[] = [
+    {
+      label:
+        c.regime === "displacement"
+          ? isVi
+            ? "Xung lực ≥1.2×"
+            : "Impulse ≥1.2×"
+          : c.regime === "compression"
+            ? isVi
+              ? `Nén ${c.rangeToAtr.toFixed(2)}× (chờ)`
+              : `Compress ${c.rangeToAtr.toFixed(2)}×`
+            : isVi
+              ? `Biên độ ${c.rangeToAtr.toFixed(2)}×`
+              : `Normal ${c.rangeToAtr.toFixed(2)}×`,
+      tone: c.regime === "displacement" ? "pass" : "warn",
+    },
+    {
+      label: closeShort,
+      tone: c.closeThird === "middle_third" ? "warn" : "pass",
+    },
+    ...(c.isPinbarRejection
+      ? [{ label: "Pinbar ≥67%", tone: "pass" as CheckTone }]
+      : c.leavesFvgImbalance
+        ? [{ label: "FVG", tone: "pass" as CheckTone }]
+        : []),
+  ];
 
   return (
     <div className="flex flex-col gap-2 min-h-0">
       <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 164" className="w-full h-[212px]" role="img" aria-label="Candle anatomy schematic">
-          {/* Thirds background bands */}
-          <rect
-            x="24"
-            y="20"
-            width="92"
-            height="40"
-            className={c.closeThird === "top_third" ? "fill-bull/14" : "fill-muted/12"}
-          />
-          <rect
-            x="24"
-            y="60"
-            width="92"
-            height="40"
-            className={c.closeThird === "middle_third" ? "fill-warn/12" : "fill-muted/6"}
-          />
-          <rect
-            x="24"
-            y="100"
-            width="92"
-            height="40"
-            className={c.closeThird === "bottom_third" ? "fill-bear/14" : "fill-muted/12"}
-          />
-          <line x1="24" y1="60" x2="116" y2="60" className="stroke-border/50" strokeDasharray="2 2" />
-          <line x1="24" y1="100" x2="116" y2="100" className="stroke-border/50" strokeDasharray="2 2" />
+        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="Candle anatomy schematic">
+          <defs>
+            <linearGradient id={`${uid}-body`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={isBull ? "var(--bull)" : "var(--bear)"} stopOpacity="0.92" />
+              <stop offset="100%" stopColor={isBull ? "var(--bull)" : "var(--bear)"} stopOpacity="0.58" />
+            </linearGradient>
+          </defs>
+
+          {/* Outer candle chamber + thirds bands */}
+          <rect x="12" y="24" width="108" height="42" rx="3" className={c.closeThird === "top_third" ? "fill-bull/14" : "fill-muted/10"} />
+          <rect x="12" y="66" width="108" height="42" className={c.closeThird === "middle_third" ? "fill-warn/12" : "fill-muted/5"} />
+          <rect x="12" y="108" width="108" height="42" rx="3" className={c.closeThird === "bottom_third" ? "fill-bear/14" : "fill-muted/10"} />
+          <rect x="12" y="24" width="108" height="126" rx="6" fill="none" className="stroke-border/55" strokeWidth="0.9" />
+          <line x1="12" y1="66" x2="120" y2="66" className="stroke-border/50" strokeDasharray="2.5 2" />
+          <line x1="12" y1="108" x2="120" y2="108" className="stroke-border/50" strokeDasharray="2.5 2" />
+
+          {/* Thirds micro-labels */}
+          <text x="17" y="34" className="fill-muted-foreground/80 font-mono text-[7px]">1/3</text>
+          <text x="17" y="76" className="fill-muted-foreground/80 font-mono text-[7px]">2/3</text>
+          <text x="17" y="118" className="fill-muted-foreground/80 font-mono text-[7px]">3/3</text>
 
           {/* Magnified Wick */}
           <line
-            x1="70"
-            y1={topY}
-            x2="70"
-            y2={topY + totalH}
-            strokeWidth="2.5"
+            x1="68"
+            y1={topY + 2}
+            x2="68"
+            y2={topY + totalH - 2}
+            strokeWidth="2.4"
+            strokeLinecap="round"
             className={isBull ? "stroke-bull" : "stroke-bear"}
           />
           {/* Magnified Body */}
           <rect
-            x="52"
+            x="51"
             y={bodyTopY}
-            width="36"
+            width="34"
             height={bodyH}
-            rx="3"
-            className={isBull ? "fill-bull/85 stroke-bull" : "fill-bear/85 stroke-bear"}
+            rx="3.5"
+            fill={`url(#${uid}-body)`}
+            className={isBull ? "stroke-bull" : "stroke-bear"}
             strokeWidth="1.2"
           />
-          {/* Close pointer */}
-          <circle cx="96" cy={closeY} r="3" className="fill-foreground" />
-          <line x1="90" y1={closeY} x2="116" y2={closeY} className="stroke-foreground/70" strokeWidth="1" />
 
-          {/* Right side telemetry callouts */}
-          <text x="128" y="34" className="fill-muted-foreground font-mono text-[8.5px]">
+          {/* Open tick on left + live Close pointer on right */}
+          <line x1="41" y1={openY} x2="51" y2={openY} className="stroke-muted-foreground" strokeWidth="1" />
+          <text x="38" y={openY + 2.5} textAnchor="end" className="fill-muted-foreground font-mono text-[7px]">O</text>
+
+          <line x1="85" y1={closeY} x2="118" y2={closeY} className="stroke-foreground/80" strokeWidth="1.1" />
+          {isLive ? (
+            <circle cx="98" cy={closeY} r="5.5" className="fill-foreground/25 motion-safe:animate-ping" />
+          ) : null}
+          <circle cx="98" cy={closeY} r="2.8" className="fill-foreground stroke-background" strokeWidth="1" />
+          <text x="115" y={closeY - 4} textAnchor="end" className="fill-foreground font-mono text-[7px] font-bold">C</text>
+
+          {/* Top status caption */}
+          <text x="12" y="15" className="fill-muted-foreground font-mono text-[8px] uppercase tracking-wider">
+            {isBull ? (isVi ? "NẾN TĂNG" : "BULL CANDLE") : isVi ? "NẾN GIẢM" : "BEAR CANDLE"}
+          </text>
+
+          {/* Right side telemetry callouts (x: 136..252) */}
+          <text x="136" y="34" className="fill-muted-foreground font-mono text-[8px]">
             {isVi ? "Râu trên" : "Upper wick"}
           </text>
-          <text x="128" y="48" className="fill-foreground font-mono text-[11px] font-bold">
+          <text x="250" y="34" textAnchor="end" className="fill-foreground font-mono text-[10px] font-bold tabular-nums">
             {c.upperWickPct.toFixed(0)}%
           </text>
+          <rect x="136" y="40" width="114" height="4.5" rx="2.25" className="fill-muted/60" />
+          <rect
+            x="136"
+            y="40"
+            width={(clamp(c.upperWickPct, 0, 100) / 100) * 114}
+            height="4.5"
+            rx="2.25"
+            className={c.upperWickPct >= 66.7 ? "fill-warn" : "fill-foreground/75"}
+          />
 
-          <text x="128" y="74" className="fill-muted-foreground font-mono text-[8.5px]">
+          <text x="136" y="76" className="fill-muted-foreground font-mono text-[8px]">
             Range / ATR
           </text>
           <text
-            x="128"
-            y="88"
+            x="250"
+            y="76"
+            textAnchor="end"
             className={cn(
-              "font-mono text-[11px] font-bold",
+              "font-mono text-[10.5px] font-bold tabular-nums",
               c.regime === "displacement" ? "fill-bull" : c.regime === "compression" ? "fill-warn" : "fill-foreground",
             )}
           >
             {c.rangeToAtr.toFixed(2)}×
           </text>
-          <rect x="128" y="94" width="104" height="5" rx="2.5" className="fill-muted/70" />
+          <rect x="136" y="83" width="114" height="6" rx="3" className="fill-muted/65" />
           <rect
-            x="128"
-            y="94"
-            width={(atrFill / 100) * 104}
-            height="5"
-            rx="2.5"
+            x="136"
+            y="83"
+            width={(atrFill / 100) * 114}
+            height="6"
+            rx="3"
             className={c.regime === "displacement" ? "fill-bull" : c.regime === "compression" ? "fill-warn" : "fill-primary"}
           />
+          {/* 1.2x Displacement threshold tick */}
+          <line x1={atrThresholdX} y1="80" x2={atrThresholdX} y2="92" className="stroke-bull/85" strokeWidth="1.2" />
+          <text x={atrThresholdX} y="101" textAnchor="middle" className="fill-muted-foreground font-mono text-[7px]">
+            1.2×
+          </text>
 
-          <text x="128" y="122" className="fill-muted-foreground font-mono text-[8.5px]">
+          <text x="136" y="128" className="fill-muted-foreground font-mono text-[8px]">
             {isVi ? "Râu dưới" : "Lower wick"}
           </text>
-          <text x="128" y="136" className="fill-foreground font-mono text-[11px] font-bold">
+          <text x="250" y="128" textAnchor="end" className="fill-foreground font-mono text-[10px] font-bold tabular-nums">
             {c.lowerWickPct.toFixed(0)}%
           </text>
+          <rect x="136" y="134" width="114" height="4.5" rx="2.25" className="fill-muted/60" />
+          <rect
+            x="136"
+            y="134"
+            width={(clamp(c.lowerWickPct, 0, 100) / 100) * 114}
+            height="4.5"
+            rx="2.25"
+            className={c.lowerWickPct >= 66.7 ? "fill-warn" : "fill-foreground/75"}
+          />
         </svg>
       </div>
 
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
-        <span className="uppercase text-foreground font-semibold">
-          {isVi ? c.regimeLabelVi : c.regimeLabelEn}
-        </span>
-        <div className="flex items-center gap-1">
-          {c.isPinbarRejection ? <span className="px-1.5 py-0.5 rounded bg-warn/15 text-warn">PINBAR</span> : null}
-          {c.leavesFvgImbalance ? <span className="px-1.5 py-0.5 rounded bg-bull/15 text-bull">FVG</span> : null}
-          {!c.isPinbarRejection && !c.leavesFvgImbalance ? (
-            <span className="text-muted-foreground">{c.closeThird.replace("_third", "").toUpperCase()}</span>
-          ) : null}
-        </div>
-      </div>
+      <StageCheckStrip items={chips} />
     </div>
   );
 }
@@ -529,14 +1054,21 @@ function Stage3CandleVisual({ report, isVi }: { report: PlaybookTelemetryReport;
 /* ============================================================================
  * STAGE 4: 24h Killzone Radial Clock + News Shield
  * ========================================================================== */
-function Stage4KillzoneVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
+function Stage4KillzoneVisual({
+  report,
+  isVi,
+  isLive,
+}: {
+  report: PlaybookTelemetryReport;
+  isVi: boolean;
+  isLive: boolean;
+}) {
   const t = report.stage4Timing;
-  // Parse VN HH:MM to angle on 24h dial
   const match = t.vnTimeFormatted.match(/(\d{1,2}):(\d{2})/);
   const vnHours = match ? Number(match[1]) + Number(match[2]) / 60 : 12;
   const handAngle = ((vnHours / 24) * 360 - 90) * (Math.PI / 180);
-  const cx = 76;
-  const cy = 80;
+  const cx = 78;
+  const cy = 88;
   const handX = cx + Math.cos(handAngle) * 44;
   const handY = cy + Math.sin(handAngle) * 44;
 
@@ -551,78 +1083,123 @@ function Stage4KillzoneVisual({ report, isVi }: { report: PlaybookTelemetryRepor
     return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
   };
 
+  const chips: StageCheckChip[] = [
+    {
+      label: t.isInKillzone
+        ? t.activeKillzoneLabel ?? "Killzone"
+        : isVi
+          ? "Ngoài Killzone"
+          : "Outside KZ",
+      tone: t.isInKillzone ? "pass" : "warn",
+    },
+    {
+      label: t.hasHighImpactNewsSoon
+        ? isVi
+          ? `Tin đỏ T-${t.minutesToNews ?? 30}m`
+          : `News T-${t.minutesToNews ?? 30}m`
+        : isVi
+          ? "Tin sạch ±30p"
+          : "News clear ±30m",
+      tone: t.hasHighImpactNewsSoon ? "fail" : "pass",
+    },
+    ...(t.isInSilverBullet ? [{ label: "Silver Bullet", tone: "pass" as CheckTone }] : []),
+  ];
+
   return (
     <div className="flex flex-col gap-2 min-h-0">
       <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 164" className="w-full h-[212px]" role="img" aria-label="24-hour killzone clock">
-          {/* Outer clock ring */}
-          <circle cx={cx} cy={cy} r="54" fill="none" strokeWidth="6" className="stroke-muted/40" />
+        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="24-hour killzone clock">
+          {/* Outer clock ring + subtle inner dial */}
+          <circle cx={cx} cy={cy} r="56" fill="none" strokeWidth="6.5" className="stroke-muted/35" />
+          <circle cx={cx} cy={cy} r="44" fill="none" strokeWidth="0.75" className="stroke-border/40" strokeDasharray="2 3" />
+
           {/* Asian 07-11 VN */}
-          <path d={arcPath(7, 11, 54)} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-primary/45" />
+          <path d={arcPath(7, 11, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-primary/45" />
           {/* London 13-16 VN */}
-          <path d={arcPath(13, 16, 54)} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-bull/75" />
+          <path d={arcPath(13, 16, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-bull/80" />
           {/* NY AM 19-22 VN */}
-          <path d={arcPath(19, 22, 54)} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-warn/80" />
+          <path d={arcPath(19, 22, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-warn/85" />
           {/* NY PM 00.5-03 VN */}
-          <path d={arcPath(0.5, 3, 54)} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-bull/55" />
+          <path d={arcPath(0.5, 3, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-bull/55" />
 
           {/* Cardinal 24h ticks */}
-          <text x={cx} y="18" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">00</text>
-          <text x={cx + 64} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">06</text>
-          <text x={cx} y="150" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">12</text>
-          <text x={cx - 64} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">18</text>
+          <text x={cx} y="20" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">00</text>
+          <text x={cx + 68} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">06</text>
+          <text x={cx} y="160" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">12</text>
+          <text x={cx - 68} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">18</text>
 
           {/* Live time hand */}
           <line x1={cx} y1={cy} x2={handX} y2={handY} strokeWidth="2" strokeLinecap="round" className="stroke-foreground" />
+          {isLive ? (
+            <circle cx={handX} cy={handY} r="5" className={cn("motion-safe:animate-ping", t.isInKillzone ? "fill-bull/35" : "fill-foreground/25")} />
+          ) : null}
+          <circle cx={handX} cy={handY} r="2.4" className={t.isInKillzone ? "fill-bull" : "fill-foreground"} />
           <circle cx={cx} cy={cy} r="3.5" className={t.isInKillzone ? "fill-bull" : "fill-foreground"} />
 
-          {/* Right side Session + News indicators */}
-          <g transform="translate(152, 24)">
-            <text x="0" y="10" className="fill-muted-foreground font-mono text-[8.5px]">VN / NY</text>
-            <text x="0" y="25" className="fill-foreground font-mono text-[11px] font-bold">
+          {/* Right side Live Clocks + Session Gate + News Shield (x: 158..254) */}
+          <g transform="translate(158, 18)">
+            <text x="0" y="9" className="fill-muted-foreground font-mono text-[8px] uppercase tracking-wider">
+              {isVi ? "GIỜ VN / NY" : "VN / NY TIME"}
+            </text>
+            <text x="0" y="25" className="fill-foreground font-mono text-[13px] font-bold tabular-nums">
               {t.vnTimeFormatted}
             </text>
-            <text x="0" y="39" className="fill-muted-foreground font-mono text-[10px]">
+            <text x="52" y="24" className="fill-muted-foreground font-mono text-[9.5px] tabular-nums">
               NY {t.nyTimeFormatted}
             </text>
 
-            {/* News Shield box */}
+            {/* Killzone status card */}
             <rect
               x="0"
-              y="56"
-              width="86"
+              y="36"
+              width="96"
+              height="40"
+              rx="7"
+              className={t.isInKillzone ? "fill-bull/12 stroke-bull/55" : "fill-muted/25 stroke-border/70"}
+              strokeWidth="0.9"
+            />
+            <text x="48" y="52" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase">
+              KILLZONE
+            </text>
+            <text
+              x="48"
+              y="66"
+              textAnchor="middle"
+              className={cn("font-mono text-[9.5px] font-bold", t.isInKillzone ? "fill-bull" : "fill-warn")}
+            >
+              {t.isInKillzone ? (t.activeKillzoneLabel ?? "ACTIVE") : isVi ? "NGOÀI GIỜ" : "OUTSIDE"}
+            </text>
+
+            {/* News Shield card */}
+            <rect
+              x="0"
+              y="84"
+              width="96"
               height="48"
-              rx="8"
+              rx="7"
               className={
                 t.hasHighImpactNewsSoon
-                  ? "fill-bear/14 stroke-bear/60"
-                  : "fill-bull/10 stroke-bull/40"
+                  ? "fill-bear/14 stroke-bear/65"
+                  : "fill-bull/10 stroke-bull/45"
               }
-              strokeWidth="1"
+              strokeWidth="0.9"
             />
             <text
-              x="43"
-              y="76"
+              x="48"
+              y="104"
               textAnchor="middle"
               className={cn("font-mono text-[9.5px] font-bold", t.hasHighImpactNewsSoon ? "fill-bear" : "fill-bull")}
             >
               {t.hasHighImpactNewsSoon ? (isVi ? "TIN MẠNH" : "NEWS RISK") : isVi ? "TIN SẠCH" : "NEWS CLEAR"}
             </text>
-            <text x="43" y="92" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px]">
+            <text x="48" y="120" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px] tabular-nums">
               {t.minutesToNews != null ? `T-${t.minutesToNews}m` : "±30m OK"}
             </text>
           </g>
         </svg>
       </div>
 
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
-        <span className={t.isInKillzone ? "text-bull font-semibold" : "text-muted-foreground"}>
-          {t.activeKillzoneLabel ?? (isVi ? "Ngoài Killzone" : "Outside KZ")}
-        </span>
-        <span className={t.isInSilverBullet ? "text-warn font-semibold" : "text-muted-foreground"}>
-          {t.isInSilverBullet ? "SILVER BULLET" : `SL Buf ${t.slSpreadBuffer.toFixed(2)}`}
-        </span>
-      </div>
+      <StageCheckStrip items={chips} />
     </div>
   );
 }
@@ -630,13 +1207,16 @@ function Stage4KillzoneVisual({ report, isVi }: { report: PlaybookTelemetryRepor
 /* ============================================================================
  * STAGE 5: 6 Core Setups Pictogram Grid (2x3 SVG Price-Path Mini Cards)
  * ========================================================================== */
-const SETUP_PATHS: Record<Exclude<PriceActionSetupType, "none">, string> = {
-  trend_pullback: "M4 20 L14 8 L20 14 L34 4",
-  breakout_retest: "M4 18 L14 18 L19 7 L25 14 L36 4",
-  liquidity_sweep_reversal: "M4 10 L14 18 L20 22 L24 12 L36 5",
-  range_fade: "M4 6 L13 19 L22 7 L31 19 L36 12",
-  false_breakout: "M4 14 L14 14 L19 4 L24 16 L36 21",
-  smc_a_sequence: "M4 12 L11 20 L17 7 L23 14 L36 4",
+const SETUP_TIPS: Record<
+  Exclude<PriceActionSetupType, "none">,
+  { path: string; levelY: number; entryX: number; entryY: number; tip: [number, number]; from: [number, number] }
+> = {
+  trend_pullback: { path: "M4 20 L14 8 L20 14 L35 4", levelY: 14, entryX: 20, entryY: 14, tip: [35, 4], from: [20, 14] },
+  breakout_retest: { path: "M4 18 L12 18 L18 7 L24 13 L35 4", levelY: 13, entryX: 24, entryY: 13, tip: [35, 4], from: [24, 13] },
+  liquidity_sweep_reversal: { path: "M4 10 L13 17 L19 22 L24 12 L35 5", levelY: 17, entryX: 24, entryY: 12, tip: [35, 5], from: [24, 12] },
+  range_fade: { path: "M4 6 L13 19 L22 7 L30 19 L36 11", levelY: 19, entryX: 30, entryY: 19, tip: [36, 11], from: [30, 19] },
+  false_breakout: { path: "M4 13 L13 13 L19 4 L24 15 L35 20", levelY: 13, entryX: 24, entryY: 15, tip: [35, 20], from: [24, 15] },
+  smc_a_sequence: { path: "M4 12 L11 20 L17 7 L23 14 L35 4", levelY: 14, entryX: 23, entryY: 14, tip: [35, 4], from: [23, 14] },
 };
 
 const SETUP_SHORT: Record<Exclude<PriceActionSetupType, "none">, { vi: string; en: string }> = {
@@ -648,271 +1228,607 @@ const SETUP_SHORT: Record<Exclude<PriceActionSetupType, "none">, { vi: string; e
   smc_a_sequence: { vi: "SMC-A", en: "SMC-A" },
 };
 
-function Stage5SetupsVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
+function Stage5SetupsVisual({
+  report,
+  isVi,
+  isLive,
+}: {
+  report: PlaybookTelemetryReport;
+  isVi: boolean;
+  isLive: boolean;
+}) {
   const s5 = report.stage5Setups;
+  const matchedSetup = s5.setups.find((r) => r.matched);
+
+  const chips: StageCheckChip[] = [
+    {
+      label: matchedSetup
+        ? `${isVi ? "Khớp" : "Match"}: ${isVi ? SETUP_SHORT[matchedSetup.setup].vi : SETUP_SHORT[matchedSetup.setup].en}`
+        : isVi
+          ? "Chưa khớp setup"
+          : "No setup matched",
+      tone: matchedSetup ? "pass" : "warn",
+    },
+    {
+      label: s5.isChased
+        ? isVi
+          ? `Đuổi giá ${s5.chasedProgressPct.toFixed(0)}% (>65%)`
+          : `Chased ${s5.chasedProgressPct.toFixed(0)}%`
+        : isVi
+          ? `Tiến độ ${s5.chasedProgressPct.toFixed(0)}% (<65%)`
+          : `Run ${s5.chasedProgressPct.toFixed(0)}% (<65%)`,
+      tone: s5.isChased ? "fail" : "pass",
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-2 gap-1.5">
-      {s5.setups.map((row) => {
-        const path = SETUP_PATHS[row.setup];
-        const label = isVi ? SETUP_SHORT[row.setup].vi : SETUP_SHORT[row.setup].en;
-        return (
-          <div
-            key={row.setup}
-            title={`${isVi ? row.nameVi : row.nameEn} — ${isVi ? row.reasonVi : row.reasonEn}`}
-            className={cn(
-              "rounded-xl border p-2 flex flex-col gap-1 transition-colors",
-              row.matched
-                ? "border-bull/55 bg-bull/10"
-                : "border-border/55 bg-background/60 opacity-75",
-            )}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="font-mono text-[10px] font-semibold text-foreground truncate">
-                {label}
-              </span>
-              <span
-                className={cn(
-                  "font-mono text-[9px] font-bold px-1 rounded",
-                  row.matched
-                    ? "bg-bull/20 text-bull"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {row.grade} {row.score}
-              </span>
+    <div className="flex flex-col gap-2 min-h-0">
+      <div className="grid grid-cols-2 gap-1.5">
+        {s5.setups.map((row) => {
+          const cfg = SETUP_TIPS[row.setup];
+          const label = isVi ? SETUP_SHORT[row.setup].vi : SETUP_SHORT[row.setup].en;
+          const head = arrowHeadPath(cfg.tip[0], cfg.tip[1], cfg.from[0], cfg.from[1], 3.4);
+          return (
+            <div
+              key={row.setup}
+              title={`${isVi ? row.nameVi : row.nameEn} — ${isVi ? row.reasonVi : row.reasonEn}`}
+              className={cn(
+                "rounded-xl border p-2 flex flex-col gap-1 transition-colors",
+                row.matched
+                  ? "border-bull/65 bg-bull/12"
+                  : "border-border/55 bg-background/70 opacity-80",
+              )}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-mono text-[10px] font-semibold text-foreground">
+                  {label}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded",
+                    row.matched
+                      ? "bg-bull/20 text-bull"
+                      : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {row.grade} {row.score}
+                </span>
+              </div>
+              <svg viewBox="0 0 40 24" className="w-full h-9" aria-hidden="true">
+                <line x1="2" y1={cfg.levelY} x2="38" y2={cfg.levelY} className="stroke-border/60" strokeWidth="0.6" strokeDasharray="1.8 1.8" />
+                <path
+                  d={cfg.path}
+                  fill="none"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={row.matched ? "stroke-bull" : "stroke-muted-foreground/75"}
+                />
+                <path
+                  d={head}
+                  fill="none"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={row.matched ? "stroke-bull" : "stroke-muted-foreground/75"}
+                />
+                {row.matched && isLive ? (
+                  <circle cx={cfg.entryX} cy={cfg.entryY} r="3.4" className="fill-bull/30 motion-safe:animate-ping" />
+                ) : null}
+                <circle
+                  cx={cfg.entryX}
+                  cy={cfg.entryY}
+                  r="1.7"
+                  className={row.matched ? "fill-bull stroke-background" : "fill-muted-foreground/80"}
+                  strokeWidth={row.matched ? 0.6 : 0}
+                />
+              </svg>
             </div>
-            <svg viewBox="0 0 40 24" className="w-full h-9" aria-hidden="true">
-              <path
-                d={path}
-                fill="none"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={row.matched ? "stroke-bull" : "stroke-muted-foreground/70"}
-              />
-            </svg>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+
+      <StageCheckStrip items={chips} />
     </div>
   );
 }
 
 /* ============================================================================
- * STAGE 6: 9-Point A+ Segmented Radial Arc
+ * STAGE 6: 9-Point A+ Composable Gauge UI Dial + Nested SOP 10.2 Linear Gauge
  * ========================================================================== */
 function Stage6ScorecardVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
   const sc = report.stage6Scorecard.scorecard;
-  const items = sc.items;
-  const cx = 124;
-  const cy = 84;
-  const r = 56;
-  const totalSlots = items.length || 7;
-  const spanDeg = 250;
-  const startDeg = 145;
-  const step = spanDeg / totalSlots;
+  const maxScore = Math.max(1, sc.maxPossibleScore || 9);
+  const sopPassed = report.stage6Scorecard.sopPassedCount;
+  const sopTotal = Math.max(1, report.stage6Scorecard.sopChecklist.length || 9);
 
   const gradeColor =
-    sc.grade === "A" ? "text-bull" : sc.grade === "B" ? "text-warn" : "text-bear";
+    sc.grade === "A" ? "var(--bull)" : sc.grade === "B" ? "var(--warn)" : "var(--bear)";
+  const gradeTag =
+    sc.grade === "A"
+      ? isVi
+        ? "HẠNG A · ĐƯỢC VÀO"
+        : "GRADE A · EXECUTE"
+      : sc.grade === "B"
+        ? isVi
+          ? "HẠNG B · BỎ QUA"
+          : "GRADE B · STAND ASIDE"
+        : isVi
+          ? "HẠNG C · ĐÓNG CHART"
+          : "GRADE C · CLOSE CHART";
+
+  const chips: StageCheckChip[] = [
+    {
+      label:
+        sc.totalScore >= 7
+          ? isVi
+            ? `Đủ điểm (${sc.totalScore}/${maxScore} ≥ 7)`
+            : `Qualified (${sc.totalScore}/${maxScore} ≥ 7)`
+          : isVi
+            ? `Chưa đủ (${sc.totalScore}/${maxScore} < 7)`
+            : `Below gate (${sc.totalScore}/${maxScore} < 7)`,
+      tone: sc.totalScore >= 7 ? "pass" : sc.totalScore >= 5 ? "warn" : "fail",
+    },
+    {
+      label: `SOP ${sopPassed}/${sopTotal}`,
+      tone: sopPassed >= 7 ? "pass" : "warn",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-2 min-h-0">
+      <div className="rounded-xl border border-border/60 bg-background/80 p-3 flex items-center justify-center">
+        <Gauge
+          value={sc.totalScore}
+          min={0}
+          max={maxScore}
+          startAngle={48}
+          endAngle={312}
+          radius={156}
+          padding={34}
+          fit="content"
+          transition={{ type: "spring", visualDuration: 0.45, bounce: 0.15 }}
+          className="max-w-[232px]"
+          role="img"
+          aria-label="9-point A+ radial scorecard"
+        >
+          {/* Grade C (0-5), B (5-7), A (7-9) zone bands */}
+          <GaugeZones
+            zones={[
+              { to: 5, color: "var(--bear)" },
+              { to: 7, color: "var(--warn)" },
+              { to: maxScore, color: "var(--bull)" },
+            ]}
+            width={14}
+            opacity={0.22}
+            gap={2}
+            cap="round"
+          />
+
+          {/* 9 discrete criterion ticks lit up to current score */}
+          <GaugeTickFill
+            count={maxScore}
+            offset={-18}
+            length={9}
+            litLength={14}
+            width={3}
+            color={gradeColor}
+            dimColor="rgba(161, 161, 170, 0.22)"
+          />
+
+          {/* Active spring-animated progress arc */}
+          <GaugeArc width={14} color={gradeColor} cap="round" />
+
+          {/* Clean 7/9 execution threshold notch on outer rim */}
+          <GaugeMarks
+            values={[Math.min(7, maxScore)]}
+            length={20}
+            width={2.5}
+            offset={3}
+            color="var(--foreground)"
+            opacity={0.9}
+          />
+
+          {/* Leading indicator dot */}
+          <GaugeDot radius={6.5} color={gradeColor} halo={4} haloColor="var(--background)" />
+
+          {/* Center score & verdict (sits cleanly inside r=156 with wide margins) */}
+          <GaugeValue
+            y={-24}
+            fontSize={70}
+            font="mono"
+            weight="bold"
+            color="var(--foreground)"
+            format={(v) => `${Math.round(v)}/${maxScore}`}
+          />
+          <GaugeText
+            y={24}
+            fontSize={18}
+            font="mono"
+            weight="semibold"
+            color={gradeColor}
+          >
+            {gradeTag}
+          </GaugeText>
+
+          {/* Nested SOP 10.2 horizontal progress bar inside the bottom opening */}
+          <LinearGaugeInset
+            value={sopPassed}
+            min={0}
+            max={sopTotal}
+            orientation="horizontal"
+            length={156}
+            x={0}
+            y={104}
+            transition={{ type: "spring", visualDuration: 0.45, bounce: 0.12 }}
+          >
+            <GaugeText y={-18} fontSize={15} font="mono" weight="medium" color="var(--muted-foreground)">
+              SOP {sopPassed}/{sopTotal}
+            </GaugeText>
+            <GaugeTrack width={8} color="var(--muted-foreground)" opacity={0.22} cap="round" />
+            <GaugeArc
+              width={8}
+              color={sopPassed >= 7 ? "var(--bull)" : "var(--warn)"}
+              cap="round"
+            />
+            <GaugeMarks
+              values={[Math.min(7, sopTotal)]}
+              length={12}
+              width={2}
+              color="var(--foreground)"
+              opacity={0.75}
+            />
+          </LinearGaugeInset>
+        </Gauge>
+      </div>
+
+      <StageCheckStrip items={chips} />
+    </div>
+  );
+}
+
+/* ============================================================================
+ * STAGE 7: Trade Geometry R:R Ladder SVG (synced to active trackedSignal when present)
+ * ========================================================================== */
+function Stage7SizingVisual({
+  report,
+  isVi,
+  isLive,
+}: {
+  report: PlaybookTelemetryReport;
+  isVi: boolean;
+  isLive: boolean;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const s7 = report.stage7Sizing;
+  const tracked = report.trackedSignal;
+  const useTracked = Boolean(tracked && tracked.entryPrice > 0 && tracked.stopLoss > 0);
+
+  const direction = useTracked ? tracked!.stance : s7.direction;
+  const entryPrice = useTracked ? tracked!.entryPrice : s7.entryPrice;
+  const stopLoss = useTracked
+    ? tracked!.status === "TP1_HIT"
+      ? tracked!.activeStopLoss
+      : tracked!.stopLoss
+    : s7.stopLoss;
+  const takeProfit1 = useTracked ? tracked!.takeProfit1 : s7.takeProfit1;
+  const takeProfit2 = useTracked ? tracked!.takeProfit2 : s7.takeProfit2;
+  const rrRatio = useTracked
+    ? tracked!.status === "TP1_HIT"
+      ? tracked!.rrTp2
+      : tracked!.rrTp1
+    : s7.rrRatio;
+  const lotSize = useTracked ? tracked!.lotSize : s7.recommendedLotSize;
+  const riskPercent = useTracked ? tracked!.riskPercent : s7.riskPercent;
+  const riskUsd = useTracked ? (report.accountBalance * riskPercent) / 100 : s7.riskUsd;
+  const stopDistance = Math.abs(entryPrice - stopLoss);
+
+  const dec = report.decimals;
+  const isBuy = direction === "buy";
+  const rrOk = stopDistance > 0 && rrRatio >= 1.95;
+
+  // Proper SELL vs BUY ladder geometry: BUY has Reward on top; SELL has Risk on top and Reward below
+  const rewardY = isBuy ? 22 : 74;
+  const rewardH = 84;
+  const riskY = isBuy ? 106 : 22;
+  const riskH = 52;
+  const entryY = isBuy ? 106 : 74;
+  const tp1Y = isBuy ? 64 : 116;
+  const tp2Y = isBuy ? 24 : 156;
+  const slY = isBuy ? 156 : 24;
+
+  // Map live currentPrice onto ladder Y between SL and TP2
+  let nowY: number | null = null;
+  if (Number.isFinite(report.currentPrice) && entryPrice > 0 && takeProfit2 > 0 && stopLoss > 0) {
+    const p = report.currentPrice;
+    const isInProfit = isBuy ? p >= entryPrice : p <= entryPrice;
+    if (isInProfit && Math.abs(takeProfit2 - entryPrice) > 1e-9) {
+      const t = clamp(Math.abs(p - entryPrice) / Math.abs(takeProfit2 - entryPrice), 0, 1);
+      nowY = entryY + t * (tp2Y - entryY);
+    } else if (!isInProfit && Math.abs(stopLoss - entryPrice) > 1e-9) {
+      const t = clamp(Math.abs(p - entryPrice) / Math.abs(stopLoss - entryPrice), 0, 1);
+      nowY = entryY + t * (slY - entryY);
+    }
+  }
+
+  const tp2R =
+    stopDistance > 0 && takeProfit2 > 0
+      ? Math.abs(takeProfit2 - entryPrice) / stopDistance
+      : rrRatio;
+
+  const chips: StageCheckChip[] = [
+    ...(useTracked
+      ? [
+          {
+            label: `${direction.toUpperCase()} · ${isVi ? tracked!.statusLabelVi : tracked!.statusLabelEn}`,
+            tone: (tracked!.status === "SL_HIT" ? "fail" : "pass") as CheckTone,
+          },
+        ]
+      : []),
+    {
+      label: rrOk ? `R:R ${rrRatio.toFixed(1)} ≥ 2.0` : `R:R ${rrRatio.toFixed(1)} < 2.0`,
+      tone: rrOk ? "pass" : "warn",
+    },
+    {
+      label: `${lotSize.toFixed(2)} lot · ${riskPercent}% ($${riskUsd.toFixed(0)})`,
+      tone: stopDistance > 0 || useTracked ? "pass" : "fail",
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-2 min-h-0">
       <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 156" className="w-full h-[208px]" role="img" aria-label="9-point A+ radial scorecard">
-          {items.map((item, idx) => {
-            const a1 = ((startDeg + idx * step + 3) * Math.PI) / 180;
-            const a2 = ((startDeg + (idx + 1) * step - 3) * Math.PI) / 180;
-            const x1 = cx + Math.cos(a1) * r;
-            const y1 = cy + Math.sin(a1) * r;
-            const x2 = cx + Math.cos(a2) * r;
-            const y2 = cy + Math.sin(a2) * r;
-            const full = item.score >= item.maxScore;
-            const partial = item.score > 0 && !full;
-            return (
-              <path
-                key={item.id}
-                d={`M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`}
-                fill="none"
-                strokeWidth="10"
-                strokeLinecap="round"
-                className={full ? "stroke-bull" : partial ? "stroke-warn" : "stroke-muted/50"}
-              >
-                <title>{`${isVi ? item.nameVi : item.name}: ${item.score}/${item.maxScore}`}</title>
-              </path>
-            );
-          })}
-          <text x={cx} y={cy - 4} textAnchor="middle" className="fill-foreground font-mono text-[24px] font-bold">
-            {sc.totalScore}
-            <tspan className="fill-muted-foreground text-[12px] font-normal">/{sc.maxPossibleScore}</tspan>
+        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="Risk reward ladder">
+          <defs>
+            <linearGradient id={`${uid}-rew`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--bull)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--bull)" stopOpacity="0.08" />
+            </linearGradient>
+            <linearGradient id={`${uid}-rsk`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--bear)" stopOpacity="0.08" />
+            </linearGradient>
+          </defs>
+
+          {/* Direction pill top-left */}
+          <rect
+            x="16"
+            y="4"
+            width="42"
+            height="13"
+            rx="3"
+            className={isBuy ? "fill-bull/18 stroke-bull/50" : "fill-bear/18 stroke-bear/50"}
+            strokeWidth="0.75"
+          />
+          <text
+            x="37"
+            y="13"
+            textAnchor="middle"
+            className={cn("font-mono text-[7.5px] font-bold uppercase", isBuy ? "fill-bull" : "fill-bear")}
+          >
+            {direction}
+          </text>
+          {useTracked ? (
+            <text x="64" y="13" className="fill-muted-foreground font-mono text-[7.5px] tabular-nums">
+              {tracked!.floatingRr >= 0 ? "+" : ""}
+              {tracked!.floatingRr.toFixed(2)}R
+            </text>
+          ) : null}
+
+          {/* Reward block */}
+          <rect
+            x="16"
+            y={rewardY}
+            width="108"
+            height={rewardH}
+            rx="5"
+            fill={`url(#${uid}-rew)`}
+            className="stroke-bull/70"
+            strokeWidth="1"
+          />
+          {/* Risk block */}
+          <rect
+            x="16"
+            y={riskY}
+            width="108"
+            height={riskH}
+            rx="5"
+            fill={`url(#${uid}-rsk)`}
+            className="stroke-bear/70"
+            strokeWidth="1"
+          />
+
+          {/* TP1 dashed midpoint */}
+          <line x1="18" y1={tp1Y} x2="122" y2={tp1Y} className="stroke-bull/55" strokeWidth="1" strokeDasharray="2.5 2" />
+          {/* Entry rail */}
+          <line x1="12" y1={entryY} x2="128" y2={entryY} className="stroke-primary" strokeWidth="2" />
+          <circle cx="124" cy={entryY} r="2.6" className="fill-primary stroke-background" strokeWidth="1" />
+
+          {/* Direction arrow inside reward block */}
+          <path
+            d={isBuy ? `M 30 ${entryY - 12} L 30 ${tp2Y + 6}` : `M 30 ${entryY + 12} L 30 ${tp2Y - 6}`}
+            fill="none"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            className="stroke-bull"
+          />
+          <path
+            d={
+              isBuy
+                ? arrowHeadPath(30, tp2Y + 6, 30, entryY - 12, 5)
+                : arrowHeadPath(30, tp2Y - 6, 30, entryY + 12, 5)
+            }
+            fill="none"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="stroke-bull"
+          />
+
+          {/* Live current price tick on ladder */}
+          {nowY != null ? (
+            <g>
+              <line x1="14" y1={nowY} x2="126" y2={nowY} className="stroke-foreground/85" strokeWidth="1" strokeDasharray="2 1.5" />
+              {isLive ? <circle cx="124" cy={nowY} r="4.5" className="fill-foreground/25 motion-safe:animate-ping" /> : null}
+              <circle cx="124" cy={nowY} r="2.2" className="fill-foreground stroke-background" strokeWidth="0.9" />
+            </g>
+          ) : null}
+
+          {/* Center R:R badges */}
+          <text
+            x="76"
+            y={isBuy ? tp1Y - 14 : tp1Y + 24}
+            textAnchor="middle"
+            className="fill-bull font-mono text-[12.5px] font-bold tabular-nums"
+          >
+            +{tp2R.toFixed(1)}R
           </text>
           <text
-            x={cx}
-            y={cy + 16}
+            x="76"
+            y={isBuy ? entryY + 30 : entryY - 22}
             textAnchor="middle"
-            className={cn(
-              "font-mono text-[11px] font-bold uppercase",
-              sc.grade === "A" ? "fill-bull" : sc.grade === "B" ? "fill-warn" : "fill-bear",
-            )}
+            className="fill-bear font-mono text-[11px] font-bold tabular-nums"
           >
-            {isVi ? `HẠNG ${sc.grade}` : `GRADE ${sc.grade}`}
-          </text>
-          <text x={cx} y="144" textAnchor="middle" className="fill-muted-foreground font-mono text-[9px]">
-            SOP {report.stage6Scorecard.sopPassedCount}/{report.stage6Scorecard.sopChecklist.length}
-          </text>
-        </svg>
-      </div>
-      <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
-        <span className="text-muted-foreground">{isVi ? "Ngưỡng thực thi" : "Threshold"}: ≥7/9</span>
-        <span className={cn("font-bold", gradeColor)}>
-          {sc.totalScore >= 7 ? (isVi ? "ĐƯỢC VÀO" : "EXECUTABLE") : isVi ? "ĐỨNG NGOÀI" : "STAND ASIDE"}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================================
- * STAGE 7: Trade Geometry R:R Ladder SVG
- * ========================================================================== */
-function Stage7SizingVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
-  const s7 = report.stage7Sizing;
-  const dec = report.decimals;
-  const isBuy = s7.direction === "buy";
-
-  return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 164" className="w-full h-[212px]" role="img" aria-label="Risk reward ladder">
-          {/* Reward block TP2 -> Entry */}
-          <rect
-            x="24"
-            y={isBuy ? 18 : 96}
-            width="88"
-            height={isBuy ? 78 : 50}
-            rx="4"
-            className="fill-bull/18 stroke-bull/65"
-            strokeWidth="1"
-          />
-          {/* Risk block Entry -> SL */}
-          <rect
-            x="24"
-            y={isBuy ? 96 : 18}
-            width="88"
-            height={isBuy ? 50 : 78}
-            rx="4"
-            className="fill-bear/18 stroke-bear/65"
-            strokeWidth="1"
-          />
-          {/* Entry line */}
-          <line x1="18" y1="96" x2="118" y2="96" className="stroke-primary" strokeWidth="2" />
-
-          {/* Labels on right */}
-          <text x="124" y={isBuy ? 28 : 142} className="fill-bull font-mono text-[9.5px] font-semibold">
-            TP2 {formatPlaybookPrice(s7.takeProfit2, dec)}
-          </text>
-          <text x="124" y={isBuy ? 60 : 120} className="fill-bull/85 font-mono text-[9px]">
-            TP1 {formatPlaybookPrice(s7.takeProfit1, dec)}
-          </text>
-          <text x="124" y="99" className="fill-primary font-mono text-[9.5px] font-bold">
-            E {formatPlaybookPrice(s7.entryPrice, dec)}
-          </text>
-          <text x="124" y={isBuy ? 142 : 28} className="fill-bear font-mono text-[9.5px] font-semibold">
-            SL {formatPlaybookPrice(s7.stopLoss, dec)}
-          </text>
-
-          {/* Center R:R & Lot stamp */}
-          <text x="68" y={isBuy ? 62 : 125} textAnchor="middle" className="fill-bull font-mono text-[13px] font-bold">
-            {s7.rrRatio.toFixed(1)}R
-          </text>
-          <text x="68" y={isBuy ? 125 : 62} textAnchor="middle" className="fill-bear font-mono text-[11px] font-bold">
             -1.0R
           </text>
+
+          {/* Right side price labels ordered top-to-bottom naturally */}
+          {isBuy ? (
+            <>
+              <text x="136" y={tp2Y + 3} className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
+                TP2 {formatPlaybookPrice(takeProfit2, dec)}
+              </text>
+              <text x="136" y={tp1Y + 3} className="fill-bull/85 font-mono text-[9px] tabular-nums">
+                TP1 {formatPlaybookPrice(takeProfit1, dec)}
+              </text>
+              <text x="136" y={entryY + 3} className="fill-primary font-mono text-[9.5px] font-bold tabular-nums">
+                E {formatPlaybookPrice(entryPrice, dec)}
+              </text>
+              <text x="136" y={slY + 3} className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
+                SL {formatPlaybookPrice(stopLoss, dec)}
+              </text>
+            </>
+          ) : (
+            <>
+              <text x="136" y={slY + 3} className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
+                SL {formatPlaybookPrice(stopLoss, dec)}
+              </text>
+              <text x="136" y={entryY + 3} className="fill-primary font-mono text-[9.5px] font-bold tabular-nums">
+                E {formatPlaybookPrice(entryPrice, dec)}
+              </text>
+              <text x="136" y={tp1Y + 3} className="fill-bull/85 font-mono text-[9px] tabular-nums">
+                TP1 {formatPlaybookPrice(takeProfit1, dec)}
+              </text>
+              <text x="136" y={tp2Y + 3} className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
+                TP2 {formatPlaybookPrice(takeProfit2, dec)}
+              </text>
+            </>
+          )}
         </svg>
       </div>
-      <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
-        <span className="text-foreground font-bold">{s7.recommendedLotSize.toFixed(2)} lot</span>
-        <span className="text-muted-foreground">
-          {isVi ? "Rủi ro" : "Risk"} {s7.riskPercent}% (${s7.riskUsd.toFixed(0)})
-        </span>
-      </div>
+
+      <StageCheckStrip items={chips} />
     </div>
   );
 }
 
 /* ============================================================================
- * STAGE 8: MAE vs MFE Butterfly Bar + Outcome Donut
+ * STAGE 8: MAE vs MFE Butterfly Bar + Outcome Mix
  * ========================================================================== */
 function Stage8AuditVisual({ report, isVi }: { report: PlaybookTelemetryReport; isVi: boolean }) {
   const a = report.stage8Audit;
   const ob = a.outcomeBreakdown;
-  const maePct = clamp(a.maeToStopRatio * 100, 5, 100);
-  const mfePct = clamp(a.mfeToTpRatio * 100, 5, 100);
+  const maePct = clamp(a.maeToStopRatio * 100, 4, 100);
+  const mfePct = clamp(a.mfeToTpRatio * 100, 4, 100);
+  const sampleOk = a.totalTrades >= 20;
+
+  const chips: StageCheckChip[] = [
+    {
+      label: sampleOk
+        ? isVi
+          ? `Mẫu ${a.totalTrades} lệnh (≥20)`
+          : `Sample ${a.totalTrades} (≥20)`
+        : isVi
+          ? `Mẫu ${a.totalTrades}/20 lệnh`
+          : `Sample ${a.totalTrades}/20`,
+      tone: sampleOk ? "pass" : "warn",
+    },
+    {
+      label: `PF ${a.profitFactor.toFixed(2)} · DD ${a.maxDrawdownPct.toFixed(1)}%`,
+      tone: a.profitFactor >= 1.3 ? "pass" : "warn",
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-2 min-h-0">
       <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="8 0 232 164" className="w-full h-[212px]" role="img" aria-label="MAE MFE and outcome breakdown">
-          {/* Top KPI pair */}
-          <text x="16" y="24" className="fill-muted-foreground font-mono text-[8.5px]">WINRATE ({a.totalTrades})</text>
-          <text x="16" y="42" className="fill-bull font-mono text-[18px] font-bold">
+        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="MAE MFE and outcome breakdown">
+          {/* Top KPI cards */}
+          <rect x="12" y="12" width="114" height="44" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
+          <text x="20" y="26" className="fill-muted-foreground font-mono text-[8px]">WINRATE ({a.totalTrades})</text>
+          <text x="20" y="47" className="fill-bull font-mono text-[17px] font-bold tabular-nums">
             {a.winRatePct.toFixed(0)}%
           </text>
 
-          <text x="132" y="24" className="fill-muted-foreground font-mono text-[8.5px]">EXPECTANCY</text>
+          <rect x="138" y="12" width="114" height="44" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
+          <text x="146" y="26" className="fill-muted-foreground font-mono text-[8px]">EXPECTANCY</text>
           <text
-            x="132"
-            y="42"
-            className={cn("font-mono text-[18px] font-bold", a.expectancyR >= 0 ? "fill-bull" : "fill-bear")}
+            x="146"
+            y="47"
+            className={cn("font-mono text-[17px] font-bold tabular-nums", a.expectancyR >= 0 ? "fill-bull" : "fill-bear")}
           >
             {a.expectancyR >= 0 ? "+" : ""}
             {a.expectancyR.toFixed(2)}R
           </text>
 
           {/* Butterfly MAE vs MFE */}
-          <text x="16" y="72" className="fill-bear font-mono text-[8.5px]">MAE {(a.maeToStopRatio * 100).toFixed(0)}% SL</text>
-          <text x="232" y="72" textAnchor="end" className="fill-bull font-mono text-[8.5px]">MFE {(a.mfeToTpRatio * 100).toFixed(0)}% TP</text>
+          <text x="12" y="78" className="fill-bear font-mono text-[8.5px] font-medium tabular-nums">
+            MAE {(a.maeToStopRatio * 100).toFixed(0)}% SL
+          </text>
+          <text x="252" y="78" textAnchor="end" className="fill-bull font-mono text-[8.5px] font-medium tabular-nums">
+            MFE {(a.mfeToTpRatio * 100).toFixed(0)}% TP
+          </text>
 
-          <rect x="16" y="78" width="106" height="10" rx="3" className="fill-muted/40" />
-          <rect x={122 - (maePct / 100) * 106} y="78" width={(maePct / 100) * 106} height="10" rx="3" className="fill-bear/75" />
+          <rect x="12" y="84" width="116" height="11" rx="3" className="fill-muted/40" />
+          <rect x={128 - (maePct / 100) * 116} y="84" width={(maePct / 100) * 116} height="11" rx="3" className="fill-bear/80" />
 
-          <rect x="126" y="78" width="106" height="10" rx="3" className="fill-muted/40" />
-          <rect x="126" y="78" width={(mfePct / 100) * 106} height="10" rx="3" className="fill-bull/75" />
+          <rect x="136" y="84" width="116" height="11" rx="3" className="fill-muted/40" />
+          <rect x="136" y="84" width={(mfePct / 100) * 116} height="11" rx="3" className="fill-bull/80" />
+          <line x1="132" y1="81" x2="132" y2="98" className="stroke-border" strokeWidth="1" />
 
           {/* Outcome stacked bar TP2 / BE / SL */}
-          <text x="16" y="114" className="fill-muted-foreground font-mono text-[8.5px]">
+          <text x="12" y="122" className="fill-muted-foreground font-mono text-[8.5px] uppercase tracking-wider">
             {isVi ? "PHÂN BỔ KẾT QUẢ" : "OUTCOME MIX"}
           </text>
-          <rect x="16" y="120" width="216" height="10" rx="5" className="fill-muted/40" />
-          <rect x="16" y="120" width={(clamp(ob.tp2HitRatePct, 0, 100) / 100) * 216} height="10" rx="5" className="fill-bull" />
+          <rect x="12" y="128" width="240" height="11" rx="5.5" className="fill-muted/40" />
+          <rect x="12" y="128" width={(clamp(ob.tp2HitRatePct, 0, 100) / 100) * 240} height="11" rx="5.5" className="fill-bull" />
           <rect
-            x={16 + (clamp(ob.tp2HitRatePct, 0, 100) / 100) * 216}
-            y="120"
-            width={(clamp(ob.beHitRatePct, 0, 100) / 100) * 216}
-            height="10"
+            x={12 + (clamp(ob.tp2HitRatePct, 0, 100) / 100) * 240}
+            y="128"
+            width={(clamp(ob.beHitRatePct, 0, 100) / 100) * 240}
+            height="11"
             className="fill-warn"
           />
           <rect
-            x={16 + (clamp(ob.tp2HitRatePct + ob.beHitRatePct, 0, 100) / 100) * 216}
-            y="120"
-            width={(clamp(ob.slHitRatePct, 0, 100) / 100) * 216}
-            height="10"
-            rx="5"
+            x={12 + (clamp(ob.tp2HitRatePct + ob.beHitRatePct, 0, 100) / 100) * 240}
+            y="128"
+            width={(clamp(ob.slHitRatePct, 0, 100) / 100) * 240}
+            height="11"
+            rx="5.5"
             className="fill-bear"
           />
-          <text x="16" y="146" className="fill-bull font-mono text-[8.5px]">TP2 {ob.tp2HitRatePct.toFixed(0)}%</text>
-          <text x="124" y="146" textAnchor="middle" className="fill-warn font-mono text-[8.5px]">BE {ob.beHitRatePct.toFixed(0)}%</text>
-          <text x="232" y="146" textAnchor="end" className="fill-bear font-mono text-[8.5px]">SL {ob.slHitRatePct.toFixed(0)}%</text>
+          <text x="12" y="156" className="fill-bull font-mono text-[8.5px] tabular-nums">TP2 {ob.tp2HitRatePct.toFixed(0)}%</text>
+          <text x="132" y="156" textAnchor="middle" className="fill-warn font-mono text-[8.5px] tabular-nums">BE {ob.beHitRatePct.toFixed(0)}%</text>
+          <text x="252" y="156" textAnchor="end" className="fill-bear font-mono text-[8.5px] tabular-nums">SL {ob.slHitRatePct.toFixed(0)}%</text>
         </svg>
       </div>
-      <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px]">
-        <span className="text-muted-foreground">PF <strong className="text-foreground">{a.profitFactor.toFixed(2)}</strong></span>
-        <span className="text-bear">DD {a.maxDrawdownPct.toFixed(1)}%</span>
-      </div>
+
+      <StageCheckStrip items={chips} />
     </div>
   );
 }
 
-/** Compact visual micro-list for the second Inspector section so the right panel has balanced visual density and zero dead void. */
+/** Compact visual micro-list for the second Inspector section so the right panel has balanced visual density and zero truncation. */
 export function PlaybookStageQuickStrip({
   report,
   stageNumber,
@@ -930,15 +1846,15 @@ export function PlaybookStageQuickStrip({
         {report.stage1Structure.structureChecklist.map((item, idx) => (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-2 py-1.5 text-[10.5px] min-w-0"
+            className="flex items-start justify-between gap-2 py-1.5 text-[10.5px] leading-snug min-w-0"
           >
-            <span className="truncate min-w-0 text-muted-foreground" title={isVi ? item.questionVi : item.questionEn}>
+            <span className="min-w-0 text-muted-foreground">
               <span className="font-mono text-[9.5px] text-foreground/55 me-1.5">0{idx + 1}</span>
               {isVi ? item.questionVi : item.questionEn}
             </span>
             <span
               className={cn(
-                "size-1.5 rounded-full shrink-0",
+                "mt-1 size-1.5 rounded-full shrink-0",
                 item.passed ? "bg-bull" : "bg-warn/75",
               )}
               aria-label={item.passed ? "Yes" : "No"}
@@ -965,14 +1881,14 @@ export function PlaybookStageQuickStrip({
             key={z.id}
             className="flex items-center justify-between gap-2 py-1.5 font-mono text-[10px] min-w-0"
           >
-            <span className={cn("font-semibold truncate min-w-0", z.direction === "bull" ? "text-bull" : "text-bear")}>
-              {z.kind.replace("_CONFLUENCE", "")}
+            <span className={cn("font-semibold min-w-0", z.direction === "bull" ? "text-bull" : z.direction === "bear" ? "text-bear" : "text-foreground")}>
+              {POI_SHORT_KIND[z.kind] ?? z.kind}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-foreground tabular-nums">{formatPlaybookPrice(z.midpoint, dec)}</span>
               <span
                 className={cn(
-                  "px-1 rounded text-[9px]",
+                  "px-1.5 py-0.5 rounded text-[9px]",
                   z.freshnessScore >= 2 ? "bg-bull/15 text-bull" : "bg-muted text-muted-foreground",
                 )}
               >
@@ -1000,7 +1916,7 @@ export function PlaybookStageQuickStrip({
             className="flex items-center justify-between gap-2 py-1.5 font-mono text-[10px] min-w-0"
           >
             <span className="text-muted-foreground shrink-0">{r.k}</span>
-            <span className="text-foreground font-semibold tabular-nums truncate">{r.v}</span>
+            <span className="text-foreground font-semibold tabular-nums text-right">{r.v}</span>
           </div>
         ))}
       </div>
@@ -1016,7 +1932,14 @@ export function PlaybookStageQuickStrip({
             key={kz.id}
             className="flex items-center justify-between gap-2 py-1.5 font-mono text-[10px] min-w-0"
           >
-            <span className={cn("truncate min-w-0", kz.active ? "text-bull font-semibold" : "text-muted-foreground")}>
+            <span className={cn("inline-flex items-center gap-1.5 min-w-0", kz.active ? "text-bull font-semibold" : "text-muted-foreground")}>
+              <span
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  kz.active ? "bg-bull motion-safe:animate-pulse" : "bg-border",
+                )}
+                aria-hidden="true"
+              />
               {kz.label}
             </span>
             <span className="text-foreground/80 tabular-nums shrink-0">{kz.vnHours}</span>
@@ -1037,7 +1960,7 @@ export function PlaybookStageQuickStrip({
               m.recommended && "text-primary",
             )}
           >
-            <span className={cn("font-medium truncate min-w-0", m.recommended ? "text-primary" : "text-foreground")}>
+            <span className={cn("font-medium min-w-0 leading-snug", m.recommended ? "text-primary" : "text-foreground")}>
               {isVi ? m.nameVi : m.nameEn}
             </span>
             <span className="text-bull font-semibold tabular-nums shrink-0">1:{m.rrRatio.toFixed(1)}</span>
@@ -1049,23 +1972,36 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 6) {
     return (
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-        {report.stage6Scorecard.scorecard.items.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between gap-1 border-b border-border/30 py-1 font-mono text-[9.5px] min-w-0"
-          >
-            <span className="truncate min-w-0 text-muted-foreground">{(isVi ? item.nameVi : item.name).replace(/^\d+\.\s*/, "")}</span>
-            <span
-              className={cn(
-                "font-bold shrink-0 tabular-nums",
-                item.score >= item.maxScore ? "text-bull" : item.score > 0 ? "text-warn" : "text-muted-foreground",
-              )}
+      <div className="divide-y divide-border/35">
+        {report.stage6Scorecard.scorecard.items.map((item) => {
+          const full = item.score >= item.maxScore;
+          const partial = item.score > 0 && !full;
+          return (
+            <div
+              key={item.id}
+              className="flex items-center justify-between gap-2 py-1.5 font-mono text-[10px] leading-snug min-w-0"
             >
-              {item.score}/{item.maxScore}
-            </span>
-          </div>
-        ))}
+              <span className="inline-flex items-center gap-1.5 min-w-0 text-muted-foreground">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    full ? "bg-bull" : partial ? "bg-warn" : "bg-muted-foreground/35",
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{(isVi ? item.nameVi : item.name).replace(/^\d+\.\s*/, "")}</span>
+              </span>
+              <span
+                className={cn(
+                  "font-bold shrink-0 tabular-nums",
+                  full ? "text-bull" : partial ? "text-warn" : "text-muted-foreground",
+                )}
+              >
+                {item.score}/{item.maxScore}
+              </span>
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -1076,9 +2012,9 @@ export function PlaybookStageQuickStrip({
         {report.stage7Sizing.stopPlacementOptions.slice(0, 4).map((opt) => (
           <div
             key={opt.id}
-            className="flex items-center justify-between gap-2 py-1.5 font-mono text-[10px] min-w-0"
+            className="flex items-center justify-between gap-2 py-1.5 font-mono text-[10px] leading-snug min-w-0"
           >
-            <span className="text-muted-foreground truncate min-w-0">{isVi ? opt.nameVi : opt.nameEn}</span>
+            <span className="text-muted-foreground min-w-0">{isVi ? opt.nameVi : opt.nameEn}</span>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-foreground font-semibold tabular-nums">{opt.lotSize.toFixed(2)}L</span>
               <span className="text-bull tabular-nums">1:{opt.rrToTp1.toFixed(1)}</span>
