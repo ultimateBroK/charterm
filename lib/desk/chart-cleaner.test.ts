@@ -8,6 +8,7 @@ import {
   buildCleanLines,
   buildCleanSegments,
   detectHistoricalPivotZones,
+  isKillzoneVisibleTimeframe,
 } from "./chart-cleaner";
 import { PRESETS } from "./indicator-profiles";
 import type { TradingCandle } from "@/lib/charts/types";
@@ -231,6 +232,61 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(obs.some((b) => b.top === 2090), false);
     });
 
+    it("keeps OB bright (not dimmed/dotted) when current price is inside the OB zone even after MT touch", () => {
+      const lastT = sampleCandles[sampleCandles.length - 1]!.time;
+      const activePriceSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        smc: {
+          bullObs: [
+            {
+              top: 2174,
+              bottom: 2168,
+              mid: 2171,
+              startTime: sampleCandles[0]!.time,
+              endTime: lastT,
+              isBull: true,
+              isBreaker: false,
+              mitigated: true,
+            },
+            {
+              top: 2138,
+              bottom: 2133,
+              mid: 2135.5,
+              startTime: sampleCandles[1]!.time,
+              endTime: lastT,
+              isBull: true,
+              isBreaker: false,
+              mitigated: true,
+            },
+          ],
+          bearObs: [],
+          bullBbs: [],
+          bearBbs: [],
+        },
+      };
+
+      const boxes = buildCleanBoxes({
+        suite: activePriceSuite,
+        indicators: PRESETS.smc_blocks,
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 5,
+      });
+
+      const inZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2174);
+      const outOfZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2138);
+      assert.ok(inZoneOb && outOfZoneOb);
+      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.16)");
+      assert.equal(inZoneOb.borderColor, "rgba(52, 211, 153, 0.88)");
+      assert.equal(inZoneOb.borderStyle, undefined);
+      assert.equal(inZoneOb.borderWidth, 1.25);
+      assert.equal(inZoneOb.proximity, 1);
+
+      assert.equal(outOfZoneOb.color, "rgba(16, 185, 129, 0.08)");
+      assert.equal(outOfZoneOb.borderColor, "rgba(52, 211, 153, 0.45)");
+      assert.equal(outOfZoneOb.borderStyle, "dotted");
+    });
+
     it("renders ICT Killzone box in key_levels preset", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
@@ -243,6 +299,41 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(kz.top, 2175);
       assert.equal(kz.bottom, 2150);
       assert.ok(kz.label?.includes("London"));
+    });
+
+    it("caps ICT Killzone boxes at max M30 timeframe and hides on H1+", () => {
+      assert.equal(isKillzoneVisibleTimeframe("m1"), true);
+      assert.equal(isKillzoneVisibleTimeframe("m15"), true);
+      assert.equal(isKillzoneVisibleTimeframe("m30"), true);
+      assert.equal(isKillzoneVisibleTimeframe("30m"), true);
+      assert.equal(isKillzoneVisibleTimeframe("M30"), true);
+      assert.equal(isKillzoneVisibleTimeframe("m45"), false);
+      assert.equal(isKillzoneVisibleTimeframe("h1"), false);
+      assert.equal(isKillzoneVisibleTimeframe("1h"), false);
+      assert.equal(isKillzoneVisibleTimeframe("h4"), false);
+      assert.equal(isKillzoneVisibleTimeframe("d1"), false);
+      assert.equal(isKillzoneVisibleTimeframe("w1"), false);
+      assert.equal(isKillzoneVisibleTimeframe("mn"), false);
+
+      for (const tf of ["m1", "m5", "m15", "m30"]) {
+        const boxes = buildCleanBoxes({
+          suite: mockSuiteData,
+          indicators: PRESETS.key_levels,
+          candles: sampleCandles,
+          timeframe: tf,
+        });
+        assert.ok(boxes.some((b) => b.subKind === "killzone"), `expected killzone on ${tf}`);
+      }
+
+      for (const tf of ["m45", "h1", "h4", "d1", "w1", "mn"]) {
+        const boxes = buildCleanBoxes({
+          suite: mockSuiteData,
+          indicators: PRESETS.key_levels,
+          candles: sampleCandles,
+          timeframe: tf,
+        });
+        assert.equal(boxes.some((b) => b.subKind === "killzone"), false, `unexpected killzone on ${tf}`);
+      }
     });
 
     it("renders market break boxes when breaks indicator is enabled with symbol", () => {

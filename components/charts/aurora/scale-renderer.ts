@@ -88,20 +88,60 @@ export function generatePriceTicks(
   targetTicks = 6,
 ): PriceTick[] {
   const span = priceRange.max - priceRange.min;
-  if (span <= 0 || !Number.isFinite(span)) return [];
+  if (span <= 0 || !Number.isFinite(span) || plotHeight <= 0) return [];
+
+  const ticks: PriceTick[] = [];
+  const minGapPx = 22;
+
+  if (priceRange.isLog && priceRange.min > 0 && priceRange.max > priceRange.min) {
+    const logMin = Math.log10(priceRange.min);
+    const logMax = Math.log10(priceRange.max);
+    const minExp = Math.floor(logMin);
+    const maxExp = Math.ceil(logMax);
+    const mults = [1, 1.5, 2, 3, 5, 7];
+    const candidates: number[] = [];
+
+    for (let exp = minExp - 1; exp <= maxExp + 1; exp++) {
+      const pow10 = Math.pow(10, exp);
+      for (const m of mults) {
+        const p = m * pow10;
+        if (p >= priceRange.min && p <= priceRange.max) {
+          candidates.push(p);
+        }
+      }
+    }
+
+    if (candidates.length >= 2) {
+      let lastY = priceRange.inverted ? -Infinity : Infinity;
+      for (const p of candidates) {
+        const y = priceToScreenY(p, priceRange, plotHeight);
+        if (y >= 8 && y <= plotHeight - 8 && Math.abs(y - lastY) >= minGapPx) {
+          ticks.push({
+            price: p,
+            y: Math.floor(y) + 0.5,
+            text: formatPrice(p, decimals),
+          });
+          lastY = y;
+        }
+      }
+      if (ticks.length >= 2) return ticks;
+      ticks.length = 0;
+    }
+  }
 
   const step = getNiceTickStep(span, targetTicks);
   const firstTick = Math.ceil(priceRange.min / step) * step;
-  const ticks: PriceTick[] = [];
+  let lastY = priceRange.inverted ? -Infinity : Infinity;
 
   for (let p = firstTick; p <= priceRange.max; p += step) {
     const y = priceToScreenY(p, priceRange, plotHeight);
-    if (y >= 8 && y <= plotHeight - 8) {
+    if (y >= 8 && y <= plotHeight - 8 && Math.abs(y - lastY) >= minGapPx) {
       ticks.push({
         price: p,
         y: Math.floor(y) + 0.5,
         text: formatPrice(p, decimals),
       });
+      lastY = y;
     }
   }
 

@@ -52,9 +52,13 @@ export class GestureKinematicsController {
   private hasTouchMoved: boolean = false;
   private isTouchScrubbing: boolean = false;
 
-  // Interactive right price-scale vertical zoom
+  // Interactive right price-scale vertical zoom & manual vertical pan
   private isScalingPrice: boolean = false;
+  private isScalingTime: boolean = false;
+  private isPanPaused: boolean = false;
   private manualPriceZoom: number = 1;
+  private manualPriceOffset: number = 0;
+  private lastTimeScaleAnchor: number = 0.75;
   private priceScaleConfig: Required<TradingPriceScaleConfig> = {
     ...DEFAULT_PRICE_SCALE_CONFIG,
   };
@@ -218,7 +222,33 @@ export class GestureKinematicsController {
   }
 
   public isManualScaled(): boolean {
-    return this.manualPriceZoom !== 1 || this.priceScaleConfig.autoScale === false;
+    return (
+      this.manualPriceZoom !== 1 ||
+      this.manualPriceOffset !== 0 ||
+      this.priceScaleConfig.autoScale === false
+    );
+  }
+
+  public setPanPaused(paused: boolean): void {
+    this.isPanPaused = paused;
+    if (paused) {
+      this.isDragging = false;
+      this.isFlinging = false;
+      this.velocityX = 0;
+      this.dragDeltaBars = 0;
+    }
+  }
+
+  public getInteractionZone(relX: number, relY: number): "plot" | "price-scale" | "time-scale" {
+    const plotW = this.getPlotWidth();
+    const totalPlotH = this.height - this.timeScaleHeight;
+    if (relX >= plotW && relX <= this.width && relY >= 0 && relY <= totalPlotH) {
+      return "price-scale";
+    }
+    if (relX >= 0 && relX < plotW && relY > totalPlotH && relY <= this.height) {
+      return "time-scale";
+    }
+    return "plot";
   }
 
   public panByBars(deltaBars: number): void {
@@ -247,6 +277,7 @@ export class GestureKinematicsController {
 
   public resetPriceScale(): void {
     this.manualPriceZoom = 1;
+    this.manualPriceOffset = 0;
     this.priceScaleConfig.autoScale = true;
     this.updateTargetPriceRange();
     this.needsRender = true;
@@ -276,8 +307,10 @@ export class GestureKinematicsController {
         const rect = this.element.getBoundingClientRect();
         const relX = e.clientX - rect.left;
         const relY = e.clientY - rect.top;
-        if (relX >= this.getPlotWidth() && relX <= this.width && relY >= 0 && relY <= this.getPlotHeight()) {
+        const zone = this.getInteractionZone(relX, relY);
+        if (zone === "price-scale") {
           this.isScalingPrice = true;
+          this.isScalingTime = false;
           this.isDragging = false;
           this.isFlinging = false;
           this.lastPointerY = e.clientY;
@@ -286,6 +319,24 @@ export class GestureKinematicsController {
           this.wakeUp();
           return;
         }
+        if (zone === "time-scale") {
+          this.isScalingTime = true;
+          this.isScalingPrice = false;
+          this.isDragging = false;
+          this.isFlinging = false;
+          this.lastPointerX = e.clientX;
+          this.velocityX = 0;
+          // Anchor near right edge if latest candle is visible, otherwise center
+          this.lastTimeScaleAnchor =
+            this.candleCount > 0 && this.logicalRange.to >= this.candleCount - 4 ? 0.88 : 0.5;
+          this.clearTouchHoldTimer();
+          this.wakeUp();
+          return;
+        }
+      }
+
+      if (this.isPanPaused || e.shiftKey) {
+        return;
       }
 
       this.isDragging = true;
@@ -355,6 +406,23 @@ export class GestureKinematicsController {
       return;
     }
 
+    if (this.isScalingTime) {
+      const dx = e.clientX - this.lastPointerX;
+      this.lastPointerX = e.clientX;
+      const factor = Math.exp(-dx * 0.005);
+      const currentSpan = this.logicalRange.to - this.logicalRange.from;
+      const newSpan = Math.max(6, Math.min(3000, currentSpan * factor));
+      const anchor = this.lastTimeScaleAnchor;
+      const anchorLogical = this.logicalRange.from + anchor * currentSpan;
+      this.logicalRange.from = anchorLogical - anchor * newSpan;
+      this.logicalRange.to = anchorLogical + (1 - anchor) * newSpan;
+      this.targetLogicalRange = { ...this.logicalRange };
+      this.updateTargetPriceRange();
+      this.needsRender = true;
+      this.wakeUp();
+      return;
+    }
+
     if (e.pointerType === "touch") {
       if (this.activePointers.size === 1 && !this.isTouchScrubbing && !this.hasTouchMoved) {
         if (Math.hypot(e.clientX - this.touchDownX, e.clientY - this.touchDownY) >= 8) {
@@ -409,6 +477,7 @@ export class GestureKinematicsController {
     const now = performance.now();
     const dt = Math.max(1, now - this.lastPointerTime) / 1000;
     const dx = e.clientX - this.lastPointerX;
+    const dy = e.clientY - this.lastPointerY;
 
     const plotWidth = this.getPlotWidth();
     const span = this.logicalRange.to - this.logicalRange.from;
@@ -417,6 +486,26 @@ export class GestureKinematicsController {
     // Accumulate drag delta for RAF step
     const deltaBars = -dx * barsPerPx;
     this.dragDeltaBars += deltaBars;
+
+    // Vertical price panning when Y-scale is manually unlocked/zoomed
+    if (this.isManualScaled() && dy !== 0) {
+      const plotH = this.getPlotHeight();
+      const sign = this.priceScaleConfig.invertScale ? -1 : 1;
+      if (this.priceScaleConfig.autoScale === false) {
+        const pSpan = Math.max(1e-8, this.priceRange.max - this.priceRange.min);
+        const dp = sign * (dy / Math.max(10, plotH)) * pSpan;
+        if (!this.priceScaleConfig.mode || this.priceScaleConfig.mode !== "logarithmic" || this.priceRange.min + dp > 0) {
+          this.priceRange.min += dp;
+          this.priceRange.max += dp;
+          this.targetPriceRange.min = this.priceRange.min;
+          this.targetPriceRange.max = this.priceRange.max;
+        }
+      } else {
+        const pSpan = Math.max(1e-8, this.priceRange.max - this.priceRange.min);
+        this.manualPriceOffset += sign * (dy / Math.max(10, plotH)) * pSpan;
+      }
+    }
+
     this.needsRender = true;
     // EMA Velocity calculation: v = 0.55 * v_old + 0.45 * v_instant (px/s)
     const instantVelocity = dx / dt;
@@ -434,8 +523,9 @@ export class GestureKinematicsController {
     this.activePointers.delete(e.pointerId);
     this.clearTouchHoldTimer();
 
-    if (this.isScalingPrice && this.activePointers.size === 0) {
+    if ((this.isScalingPrice || this.isScalingTime) && this.activePointers.size === 0) {
       this.isScalingPrice = false;
+      this.isScalingTime = false;
       return;
     }
 
@@ -537,10 +627,17 @@ export class GestureKinematicsController {
     this.wakeUp();
   };
   private applyManualPriceZoom(range: PriceRange): PriceRange {
-    if (this.manualPriceZoom === 1) return range;
+    if (this.manualPriceZoom === 1 && this.manualPriceOffset === 0) return range;
     const mid = (range.min + range.max) / 2;
     const half = ((range.max - range.min) / 2) * this.manualPriceZoom;
-    return { min: mid - half, max: mid + half };
+    let nextMin = mid - half + this.manualPriceOffset;
+    let nextMax = mid + half + this.manualPriceOffset;
+    if (this.priceScaleConfig.mode === "logarithmic" && nextMin <= 0) {
+      const shift = Math.max(1e-6, range.min * 0.1) - nextMin;
+      nextMin += shift;
+      nextMax += shift;
+    }
+    return { min: nextMin, max: nextMax };
   }
 
   private updateTargetPriceRange(): void {

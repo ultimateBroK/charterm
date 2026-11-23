@@ -10,6 +10,9 @@ import {
   ChevronsRightIcon,
   CameraIcon,
   CopyIcon,
+  CheckIcon,
+  HistoryIcon,
+  Trash2Icon,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
@@ -30,10 +33,37 @@ import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
-import { getEstimatedBarStep, priceToScreenY, screenYToPrice } from "./aurora/spatial-math";
+import {
+  getEstimatedBarStep,
+  logicalToScreenX,
+  priceToScreenY,
+  screenXToLogical,
+  screenYToPrice,
+  timeToLogical,
+} from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
 import { beginLabelFrame, flushLabels, reserveLabelRect } from "./aurora/label-layer";
 import { RollingTextController } from "./aurora/rolling-dom";
+import {
+  applyAngleLock,
+  applyDrawingHandleDrag,
+  createDefaultRiskRewardLevels,
+  drawingsToPrimitives,
+  getDrawingStorageKey,
+  hitTestDrawings,
+  loadChartDrawings,
+  renderDrawingHud,
+  saveChartDrawings,
+  screenPointToChartCoords,
+  snapToCandleBuffer,
+  type ChartDrawing,
+  type ChartDrawingTool,
+  type DrawingDraftState,
+  type DrawingHandleKind,
+  type MagnetMode,
+} from "./aurora/drawings";
+import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
+import type { TradingPriceScaleConfig } from "@/lib/charts/types";
 import {
   colorToRgba,
   renderBands,
@@ -181,6 +211,13 @@ export function AuroraChart({
   isLoadingOlder = false,
   isDark: propIsDark,
   theme: propTheme,
+  symbol,
+  timeframe,
+  enableDrawingTools = true,
+  drawingStorageKey,
+  onPriceScaleChange,
+  onReplayFromTime,
+  showLatestOhlcLegend = true,
 }: AuroraChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = propIsDark !== undefined ? propIsDark : (resolvedTheme !== "light");
@@ -210,11 +247,104 @@ export function AuroraChart({
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const [isAwayFromLive, setIsAwayFromLive] = useState(false);
   const [isManualYScale, setIsManualYScale] = useState(false);
+  const [localPriceScale, setLocalPriceScale] = useState<TradingPriceScaleConfig>({});
+  const effectivePriceScale = useMemo<TradingPriceScaleConfig>(
+    () => ({ ...priceScale, ...localPriceScale }),
+    [priceScale, localPriceScale],
+  );
+  const updatePriceScale = useCallback(
+    (patch: Partial<TradingPriceScaleConfig>) => {
+      setLocalPriceScale((prev) => {
+        const merged = { ...priceScale, ...prev, ...patch };
+        onPriceScaleChange?.(merged);
+        return { ...prev, ...patch };
+      });
+    },
+    [priceScale, onPriceScaleChange],
+  );
+
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
     price: number | null;
+    timeSec: number | null;
+    barIndex: number;
   } | null>(null);
+
+  // Interactive Drawing, Measure & Magnet State
+  const resolvedDrawingKey = useMemo(
+    () => drawingStorageKey ?? getDrawingStorageKey(symbol ? symbol.toUpperCase() : paneId),
+    [drawingStorageKey, symbol, paneId],
+  );
+  const [drawingToolbarOpen, setDrawingToolbarOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<ChartDrawingTool>("cursor");
+  const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
+  const [drawings, setDrawings] = useState<ChartDrawing[]>(() => loadChartDrawings(resolvedDrawingKey));
+  const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
+  const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const announceStatus = useCallback((msg: string) => {
+    setStatusMessage("");
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    requestAnimationFrame(() => setStatusMessage(msg));
+    statusTimerRef.current = setTimeout(() => setStatusMessage(""), 2400);
+  }, []);
+
+  useEffect(() => {
+    setDrawings(loadChartDrawings(resolvedDrawingKey));
+    setDrawingHistory([]);
+    setSelectedDrawingId(null);
+  }, [resolvedDrawingKey]);
+
+  useEffect(() => {
+    saveChartDrawings(resolvedDrawingKey, drawings);
+  }, [resolvedDrawingKey, drawings]);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    };
+  }, []);
+
+  const drawingsRef = useRef(drawings);
+  drawingsRef.current = drawings;
+  const selectedDrawingIdRef = useRef(selectedDrawingId);
+  selectedDrawingIdRef.current = selectedDrawingId;
+  const activeToolRef = useRef(activeTool);
+  activeToolRef.current = activeTool;
+  const magnetModeRef = useRef(magnetMode);
+  magnetModeRef.current = magnetMode;
+  const draftRef = useRef<DrawingDraftState | null>(null);
+  const draftDownTimeRef = useRef<number>(0);
+  const measurePreviewRef = useRef<{ t1: number; p1: number; t2: number; p2: number } | null>(null);
+  const isShiftMeasuringRef = useRef(false);
+  const snapIndicatorRef = useRef<{ x: number; y: number } | null>(null);
+  const draggingHandleRef = useRef<{
+    drawingId: string;
+    handle: DrawingHandleKind;
+    anchorStart?: { t: number; p: number; original: ChartDrawing };
+    snapshotBefore: ChartDrawing[];
+    moved: boolean;
+  } | null>(null);
+
+  const userPrimitives = useMemo(
+    () => drawingsToPrimitives(drawings, decimals),
+    [drawings, decimals],
+  );
+  const effectiveBoxes = useMemo(
+    () => (userPrimitives.boxes.length > 0 ? [...boxes, ...userPrimitives.boxes] : boxes),
+    [boxes, userPrimitives.boxes],
+  );
+  const effectiveSegments = useMemo(
+    () => (userPrimitives.segments.length > 0 ? [...segments, ...userPrimitives.segments] : segments),
+    [segments, userPrimitives.segments],
+  );
+  const effectiveLevels = useMemo(
+    () => (userPrimitives.levels.length > 0 ? [...levels, ...userPrimitives.levels] : levels),
+    [levels, userPrimitives.levels],
+  );
 
   const getBgCtx = () => {
     if (!bgCtxRef.current && backgroundCanvasRef.current) {
@@ -355,12 +485,12 @@ export function AuroraChart({
     countdownRef.current = countdown;
   }
   const renderStateRef = useRef({
-    boxes,
-    segments,
+    boxes: effectiveBoxes,
+    segments: effectiveSegments,
     polylines,
     bands,
     lines,
-    levels,
+    levels: effectiveLevels,
     markers,
     marks,
     panes,
@@ -370,12 +500,12 @@ export function AuroraChart({
     countdown,
   });
   renderStateRef.current = {
-    boxes,
-    segments,
+    boxes: effectiveBoxes,
+    segments: effectiveSegments,
     polylines,
     bands,
     lines,
-    levels,
+    levels: effectiveLevels,
     markers,
     panes,
     marks,
@@ -779,6 +909,18 @@ export function AuroraChart({
           boxes,
           totalPlotH,
         );
+        renderDrawingHud(ctx, {
+          viewport: vp,
+          times: layout.times,
+          plotHeight: totalPlotH,
+          decimals,
+          theme,
+          drawings: drawingsRef.current,
+          selectedDrawingId: selectedDrawingIdRef.current,
+          draft: draftRef.current,
+          measurePreview: measurePreviewRef.current,
+          snapIndicator: snapIndicatorRef.current,
+        });
         ctx.restore();
       }
     }
@@ -791,7 +933,7 @@ export function AuroraChart({
   // (`candles` updates are handled separately with O(1) same-bar fast path below)
   useEffect(() => {
     drawFrame();
-  }, [boxes, lines, levels, markers, segments, polylines, bands, panes, marks, theme, decimals, priceScale, drawFrame]);
+  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, polylines, bands, panes, marks, theme, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -829,6 +971,18 @@ export function AuroraChart({
         currentBoxes,
         totalPlotH,
       );
+      renderDrawingHud(ctx, {
+        viewport: vp,
+        times: layout.times,
+        plotHeight: totalPlotH,
+        decimals: currentDecimals,
+        theme: currentTheme,
+        drawings: drawingsRef.current,
+        selectedDrawingId: selectedDrawingIdRef.current,
+        draft: draftRef.current,
+        measurePreview: measurePreviewRef.current,
+        snapIndicator: snapIndicatorRef.current,
+      });
       ctx.restore();
     }
 
@@ -1018,9 +1172,31 @@ export function AuroraChart({
     };
   }, [countdown, countdownTf, countdownSym, countdownDisabled, drawCountdownOnly]);
   // Direct DOM legend update (Zero React component re-renders)
-  const updateDomLegend = useCallback((hover: HoverData | null) => {
-    if (hover) {
-      if (legendTitleRef.current) legendTitleRef.current.style.display = "none";
+  const updateDomLegend = useCallback((pointerHover: HoverData | null) => {
+    let resolvedHover = pointerHover;
+    if (!resolvedHover && showLatestOhlcLegend && bufferRef.current.count > 0) {
+      const last = bufferRef.current.getCandle(bufferRef.current.count - 1);
+      if (last) {
+        const d = new Date(toUnixSeconds(last.time) * 1000);
+        const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        const chg = last.close - last.open;
+        const pct = last.open !== 0 ? (chg / last.open) * 100 : 0;
+        const prefix = symbol ? `${symbol}${timeframe ? ` · ${timeframe.toUpperCase()}` : ""} · ` : "";
+        resolvedHover = {
+          timeStr: `${prefix}${timeStr}`,
+          timeSec: last.time,
+          open: last.open.toFixed(decimals),
+          high: last.high.toFixed(decimals),
+          low: last.low.toFixed(decimals),
+          close: last.close.toFixed(decimals),
+          changeStr: `${chg >= 0 ? "+" : ""}${chg.toFixed(decimals)} (${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%)`,
+          isUp: last.close >= last.open,
+        };
+      }
+    }
+    if (resolvedHover) {
+      const hover = resolvedHover;
+      if (legendTitleRef.current) legendTitleRef.current.style.display = pointerHover ? "none" : "none";
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "flex";
       if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
       if (legendOpenRef.current) {
@@ -1063,7 +1239,7 @@ export function AuroraChart({
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
       if (legendTitleRef.current) legendTitleRef.current.style.display = "";
     }
-  }, []);
+  }, [decimals, showLatestOhlcLegend, symbol, timeframe]);
 
   // Handle data updates
   useEffect(() => {
@@ -1401,10 +1577,19 @@ export function AuroraChart({
     };
   }, [paneId, syncCrosshair, decimals, updateDomLegend]);
 
-  // Sync external priceScale configuration without tearing down kinematics
+  // Sync priceScale configuration and drawing pan-pause without tearing down kinematics
   useEffect(() => {
-    kinematicsRef.current?.setPriceScaleConfig(priceScale);
-  }, [priceScale]);
+    kinematicsRef.current?.setPriceScaleConfig(effectivePriceScale);
+    drawFrameRef.current();
+  }, [effectivePriceScale]);
+
+  useEffect(() => {
+    kinematicsRef.current?.setPanPaused(activeTool !== "cursor");
+  }, [activeTool]);
+
+  useEffect(() => {
+    updateDomLegend(hudControllerRef.current?.getHoverData() ?? null);
+  }, [candles, updateDomLegend]);
 
   // Setup WebGL2 Pipeline (self-recovers if StrictMode/remount encounters a previously lost canvas context)
   useEffect(() => {
@@ -1779,15 +1964,17 @@ export function AuroraChart({
 
   const handleResetAutoYOnly = useCallback(() => {
     kinematicsRef.current?.resetPriceScale();
-  }, []);
+    setLocalPriceScale((prev) => ({ ...prev, autoScale: true }));
+    onPriceScaleChange?.({ ...effectivePriceScale, autoScale: true });
+    announceStatus("Đã bật Auto-Scale trục giá");
+  }, [announceStatus, effectivePriceScale, onPriceScaleChange]);
 
-  const handleDownloadSnapshot = useCallback(() => {
+  const captureSnapshotCanvas = useCallback((): HTMLCanvasElement | null => {
     const w = dimensionsRef.current.width;
     const h = dimensionsRef.current.height;
     const dpr = backingDprRef.current;
-    if (w <= 0 || h <= 0) return;
-    // Re-draw synchronously so WebGL2 canvas holds its freshly rendered backbuffer
-    // and scalesCanvas includes the live price & countdown pills for PNG export
+    if (w <= 0 || h <= 0) return null;
+
     drawFrameRef.current(true);
 
     const exportCanvas = document.createElement("canvas");
@@ -1796,7 +1983,7 @@ export function AuroraChart({
     const eCtx = exportCanvas.getContext("2d");
     if (!eCtx) {
       drawFrameRef.current(false);
-      return;
+      return null;
     }
 
     eCtx.fillStyle = theme.background;
@@ -1816,18 +2003,125 @@ export function AuroraChart({
     }
 
     drawFrameRef.current(false);
+    return exportCanvas;
+  }, [isWebGLSupported, theme.background]);
 
+  const handleDownloadSnapshot = useCallback(() => {
+    const exportCanvas = captureSnapshotCanvas();
+    if (!exportCanvas) return;
     const link = document.createElement("a");
-    link.download = `aurora-chart-${Date.now()}.png`;
+    const slug = symbol ? `${symbol.toLowerCase()}-${timeframe || "chart"}` : "aurora-chart";
+    link.download = `${slug}-${Date.now()}.png`;
     link.href = exportCanvas.toDataURL("image/png");
     link.click();
-  }, [isWebGLSupported, theme.background]);
+    announceStatus("Đã tải ảnh biểu đồ PNG");
+  }, [announceStatus, captureSnapshotCanvas, symbol, timeframe]);
+
+  const handleCopySnapshot = useCallback(async () => {
+    const exportCanvas = captureSnapshotCanvas();
+    if (!exportCanvas) return;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          exportCanvas.toBlob((b) => resolve(b), "image/png"),
+        );
+        if (blob) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          announceStatus("Đã sao chép ảnh biểu đồ vào clipboard");
+          return;
+        }
+      }
+      handleDownloadSnapshot();
+    } catch {
+      handleDownloadSnapshot();
+    }
+  }, [announceStatus, captureSnapshotCanvas, handleDownloadSnapshot]);
+
+  const pushDrawing = useCallback(
+    (nextDrawing: ChartDrawing, msg: string) => {
+      setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
+      setDrawings((prev) => [...prev, nextDrawing]);
+      setSelectedDrawingId(nextDrawing.id);
+      announceStatus(msg);
+    },
+    [announceStatus],
+  );
+
+  const handleUndoDrawing = useCallback(() => {
+    if (drawingHistory.length === 0) return;
+    const prev = drawingHistory[drawingHistory.length - 1]!;
+    setDrawingHistory((h) => h.slice(0, -1));
+    setDrawings(prev);
+    setSelectedDrawingId(null);
+    announceStatus("Đã hoàn tác hình vẽ");
+  }, [announceStatus, drawingHistory]);
+
+  const handleDeleteSelectedDrawing = useCallback(() => {
+    if (!selectedDrawingId) return;
+    setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
+    setDrawings((prev) => prev.filter((d) => d.id !== selectedDrawingId));
+    setSelectedDrawingId(null);
+    announceStatus("Đã xóa hình vẽ");
+  }, [announceStatus, selectedDrawingId]);
+
+  const handleClearDrawings = useCallback(() => {
+    if (drawingsRef.current.length === 0) return;
+    setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
+    setDrawings([]);
+    setSelectedDrawingId(null);
+    draftRef.current = null;
+    measurePreviewRef.current = null;
+    announceStatus("Đã xóa toàn bộ hình vẽ");
+  }, [announceStatus]);
+
+  const handleCycleMagnet = useCallback(() => {
+    setMagnetMode((prev) => {
+      const next: MagnetMode = prev === "off" ? "weak" : prev === "weak" ? "strong" : "off";
+      announceStatus(`Hút nến OHLC: ${next}`);
+      return next;
+    });
+  }, [announceStatus]);
 
   const handleContainerKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
         setContextMenu(null);
         setSelectedMarkCluster(null);
+        if (draftRef.current || measurePreviewRef.current) {
+          draftRef.current = null;
+          measurePreviewRef.current = null;
+          isShiftMeasuringRef.current = false;
+          drawHudOnlyRef.current();
+          return;
+        }
+        if (activeTool !== "cursor") {
+          setActiveTool("cursor");
+          return;
+        }
+        if (selectedDrawingId) {
+          setSelectedDrawingId(null);
+          return;
+        }
+        return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedDrawingId) {
+        e.preventDefault();
+        handleDeleteSelectedDrawing();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        handleUndoDrawing();
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "d" && enableDrawingTools) {
+        e.preventDefault();
+        setDrawingToolbarOpen((v) => !v);
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        handleCycleMagnet();
         return;
       }
       const ctrl = kinematicsRef.current;
@@ -1852,13 +2146,356 @@ export function AuroraChart({
         handleJumpToLive();
       }
     },
-    [handleJumpToLive, handleResetScale],
+    [
+      activeTool,
+      enableDrawingTools,
+      handleCycleMagnet,
+      handleDeleteSelectedDrawing,
+      handleJumpToLive,
+      handleResetScale,
+      handleUndoDrawing,
+      selectedDrawingId,
+    ],
   );
 
-  const handleContainerPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
-    setContextMenu(null);
-  }, []);
+  const resolveSnappedChartPoint = useCallback(
+    (relX: number, relY: number, forceStrongMagnet = false) => {
+      const vp = viewportRef.current;
+      if (!vp) return null;
+      const layout = bufferRef.current.getLayout();
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
+      const raw = screenPointToChartCoords(relX, relY, vp, layout.times, plotH);
+      const snapRes = snapToCandleBuffer(
+        raw.time,
+        raw.price,
+        relY,
+        bufferRef.current,
+        vp,
+        plotH,
+        magnetModeRef.current,
+        forceStrongMagnet,
+      );
+      if (snapRes.snapped && snapRes.snapX != null && snapRes.snapY != null) {
+        snapIndicatorRef.current = { x: snapRes.snapX, y: snapRes.snapY };
+      } else {
+        snapIndicatorRef.current = null;
+      }
+      return {
+        time: snapRes.time,
+        price: snapRes.price,
+        logical: raw.logical,
+        vp,
+        plotH,
+        layout,
+      };
+    },
+    [getMainPlotHeight],
+  );
+
+  const finalizeDraft = useCallback(
+    (draft: DrawingDraftState) => {
+      const vp = viewportRef.current;
+      if (!vp) return;
+      if (draft.tool === "measure") {
+        measurePreviewRef.current = {
+          t1: draft.t1,
+          p1: draft.p1,
+          t2: draft.t2,
+          p2: draft.p2,
+        };
+        draftRef.current = null;
+        setActiveTool("cursor");
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      const id = `${draft.tool}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      if (draft.tool === "position_long" || draft.tool === "position_short") {
+        const span = Math.abs(vp.priceRange.max - vp.priceRange.min);
+        const { stopPrice, targetPrice } = createDefaultRiskRewardLevels(
+          draft.tool,
+          draft.p1,
+          draft.p2,
+          span,
+        );
+        pushDrawing(
+          {
+            id,
+            type: draft.tool,
+            t1: draft.t1,
+            p1: draft.p1,
+            t2: draft.t2 === draft.t1 ? draft.t1 + 3600 : draft.t2,
+            p2: draft.p2,
+            stopPrice,
+            targetPrice,
+          },
+          draft.tool === "position_long" ? "Đã tạo kế hoạch Long" : "Đã tạo kế hoạch Short",
+        );
+      } else {
+        pushDrawing(
+          {
+            id,
+            type: draft.tool,
+            t1: draft.t1,
+            p1: draft.p1,
+            t2: draft.t2,
+            p2: draft.p2,
+            extendRight: draft.tool === "ray",
+          },
+          "Đã thêm hình vẽ",
+        );
+      }
+
+      draftRef.current = null;
+      snapIndicatorRef.current = null;
+      setActiveTool("cursor");
+      drawHudOnlyRef.current();
+    },
+    [pushDrawing],
+  );
+
+  const handleContainerPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+      setContextMenu(null);
+      if (e.button !== 0 || !containerRef.current || !viewportRef.current) return;
+
+      const rect = containerRef.current.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+      const vp = viewportRef.current;
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
+
+      // Ignore clicks outside main plot (scales handle their own drag/double-click)
+      if (relX < 0 || relX >= vp.dimensions.plotWidth || relY < 0 || relY > plotH) {
+        return;
+      }
+
+      // Skip if clicking a timeline mark
+      for (const h of timelineMarkHitsRef.current) {
+        if (Math.hypot(relX - h.x, relY - h.y) <= h.radius + 6) {
+          return;
+        }
+      }
+
+      const resolved = resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
+      if (!resolved) return;
+
+      // 1. Shift+Drag instant measure while in cursor mode
+      if (activeToolRef.current === "cursor" && e.shiftKey) {
+        isShiftMeasuringRef.current = true;
+        measurePreviewRef.current = {
+          t1: resolved.time,
+          p1: resolved.price,
+          t2: resolved.time,
+          p2: resolved.price,
+        };
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      // 2. Active drawing / measure tool placement
+      if (activeToolRef.current !== "cursor") {
+        const tool = activeToolRef.current;
+        if (tool === "horizontal") {
+          pushDrawing(
+            {
+              id: `h-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              type: "horizontal",
+              t1: resolved.time,
+              p1: resolved.price,
+            },
+            `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`,
+          );
+          snapIndicatorRef.current = null;
+          setActiveTool("cursor");
+          return;
+        }
+
+        if (!draftRef.current) {
+          measurePreviewRef.current = null;
+          draftRef.current = {
+            tool,
+            t1: resolved.time,
+            p1: resolved.price,
+            t2: resolved.time,
+            p2: resolved.price,
+          };
+          draftDownTimeRef.current = performance.now();
+          drawHudOnlyRef.current();
+        } else {
+          draftRef.current.t2 = resolved.time;
+          draftRef.current.p2 = resolved.price;
+          finalizeDraft(draftRef.current);
+        }
+        return;
+      }
+
+      // 3. Cursor mode: hit-test existing drawings for selection / handle drag
+      const hit = hitTestDrawings(
+        relX,
+        relY,
+        drawingsRef.current,
+        vp,
+        resolved.layout.times,
+        plotH,
+      );
+      if (hit) {
+        const targetDrawing = drawingsRef.current.find((d) => d.id === hit.drawingId);
+        setSelectedDrawingId(hit.drawingId);
+        if (targetDrawing) {
+          draggingHandleRef.current = {
+            drawingId: hit.drawingId,
+            handle: hit.handle,
+            anchorStart:
+              hit.handle === "body"
+                ? { t: resolved.time, p: resolved.price, original: { ...targetDrawing } }
+                : undefined,
+            snapshotBefore: drawingsRef.current,
+            moved: false,
+          };
+          kinematicsRef.current?.setPanPaused(true);
+        }
+        return;
+      }
+
+      if (measurePreviewRef.current) {
+        measurePreviewRef.current = null;
+        drawHudOnlyRef.current();
+      }
+      if (selectedDrawingIdRef.current) {
+        setSelectedDrawingId(null);
+      }
+    },
+    [decimals, finalizeDraft, getMainPlotHeight, pushDrawing, resolveSnappedChartPoint],
+  );
+
+  const handleContainerPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!containerRef.current || !viewportRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+
+      // Update adaptive pointer cursor for axes & plot
+      const zone = kinematicsRef.current?.getInteractionZone(relX, relY) ?? "plot";
+      if (zone === "price-scale") {
+        containerRef.current.style.cursor = "ns-resize";
+      } else if (zone === "time-scale") {
+        containerRef.current.style.cursor = "ew-resize";
+      } else if (draggingHandleRef.current) {
+        containerRef.current.style.cursor = "grabbing";
+      } else {
+        containerRef.current.style.cursor = "crosshair";
+      }
+
+      const shouldSnap =
+        activeToolRef.current !== "cursor" || Boolean(draggingHandleRef.current) || isShiftMeasuringRef.current;
+
+      if (!shouldSnap) {
+        if (snapIndicatorRef.current) {
+          snapIndicatorRef.current = null;
+          drawHudOnlyRef.current();
+        }
+        return;
+      }
+
+      const resolved = resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
+      if (!resolved) return;
+
+      if (isShiftMeasuringRef.current && measurePreviewRef.current) {
+        measurePreviewRef.current = {
+          ...measurePreviewRef.current,
+          t2: resolved.time,
+          p2: resolved.price,
+        };
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      if (draftRef.current) {
+        let nextTime = resolved.time;
+        let nextPrice = resolved.price;
+        if (
+          e.shiftKey &&
+          (draftRef.current.tool === "trendline" || draftRef.current.tool === "ray")
+        ) {
+          const t1Logical = timeToLogical(draftRef.current.t1, resolved.layout.times);
+          const sx1 = logicalToScreenX(
+            t1Logical,
+            resolved.vp.logicalRange,
+            resolved.vp.dimensions.plotWidth,
+          );
+          const sy1 = priceToScreenY(draftRef.current.p1, resolved.vp.priceRange, resolved.plotH);
+          const locked = applyAngleLock(sx1, sy1, relX, relY);
+          const lockedCoords = screenPointToChartCoords(
+            locked.x,
+            locked.y,
+            resolved.vp,
+            resolved.layout.times,
+            resolved.plotH,
+          );
+          nextTime = lockedCoords.time;
+          nextPrice = lockedCoords.price;
+        }
+        draftRef.current.t2 = nextTime;
+        draftRef.current.p2 = nextPrice;
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      if (draggingHandleRef.current) {
+        const drag = draggingHandleRef.current;
+        drag.moved = true;
+        setDrawings((prev) =>
+          prev.map((d) =>
+            d.id === drag.drawingId
+              ? applyDrawingHandleDrag(d, drag.handle, resolved.time, resolved.price, drag.anchorStart)
+              : d,
+          ),
+        );
+        return;
+      }
+
+      drawHudOnlyRef.current();
+    },
+    [resolveSnappedChartPoint],
+  );
+
+  const handleContainerPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isShiftMeasuringRef.current) {
+        isShiftMeasuringRef.current = false;
+        snapIndicatorRef.current = null;
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      if (draggingHandleRef.current) {
+        const drag = draggingHandleRef.current;
+        draggingHandleRef.current = null;
+        snapIndicatorRef.current = null;
+        kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
+        if (drag.moved) {
+          setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
+        }
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      if (draftRef.current && pointerDownPosRef.current) {
+        const dist = Math.hypot(
+          e.clientX - pointerDownPosRef.current.x,
+          e.clientY - pointerDownPosRef.current.y,
+        );
+        // Support both click-click and drag-release workflows
+        if (dist >= 10) {
+          finalizeDraft(draftRef.current);
+        }
+      }
+    },
+    [finalizeDraft],
+  );
 
   const handleContainerContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current) return;
@@ -1867,25 +2504,42 @@ export function AuroraChart({
     const relX = e.clientX - rect.left;
     const relY = e.clientY - rect.top;
     const vp = viewportRef.current;
+    const plotH = getMainPlotHeight(dimensionsRef.current.height);
+    const layout = bufferRef.current.getLayout();
     const cursorPrice =
-      relY >= 0 && relY <= vp.dimensions.plotHeight
-        ? screenYToPrice(relY, vp.priceRange, vp.dimensions.plotHeight)
+      relY >= 0 && relY <= plotH
+        ? screenYToPrice(relY, vp.priceRange, plotH)
         : null;
+    let timeSec: number | null = null;
+    let barIndex = -1;
+    if (relX >= 0 && relX <= vp.dimensions.plotWidth && layout.count > 0) {
+      const logical = screenXToLogical(relX, vp.logicalRange, vp.dimensions.plotWidth);
+      const idx = Math.max(0, Math.min(layout.count - 1, Math.round(logical)));
+      barIndex = idx;
+      timeSec = layout.times[idx] ?? null;
+    }
     setContextMenu({
-      x: Math.min(Math.max(8, relX), Math.max(8, vp.dimensions.width - 196)),
-      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 170)),
+      x: Math.min(Math.max(8, relX), Math.max(8, vp.dimensions.width - 224)),
+      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 320)),
       price: cursorPrice,
+      timeSec,
+      barIndex,
     });
-  }, []);
+  }, [getMainPlotHeight]);
 
   const handleContainerDoubleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current || !kinematicsRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
-    if (clickX >= viewportRef.current.dimensions.plotWidth) {
+    const clickY = e.clientY - rect.top;
+    const zone = kinematicsRef.current.getInteractionZone(clickX, clickY);
+    if (zone === "price-scale") {
       kinematicsRef.current.resetPriceScale();
+      setLocalPriceScale((prev) => ({ ...prev, autoScale: true }));
+    } else if (zone === "time-scale") {
+      handleResetScale();
     }
-  }, []);
+  }, [handleResetScale]);
   // Handle click on chart elements (Timeline Marks, Pointer clicks with drag guard)
   const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current) return;
@@ -1925,6 +2579,8 @@ export function AuroraChart({
       ref={containerRef}
       tabIndex={0}
       onPointerDown={handleContainerPointerDown}
+      onPointerMove={handleContainerPointerMove}
+      onPointerUp={handleContainerPointerUp}
       onClick={handleContainerClick}
       onDoubleClick={handleContainerDoubleClick}
       onContextMenu={handleContainerContextMenu}
@@ -2537,10 +3193,38 @@ export function AuroraChart({
         })() : null}
       </Dialog>
 
+      {/* Interactive Drawing & Measurement Toolbar (z-12..15) */}
+      {enableDrawingTools && (
+        <AuroraDrawingToolbar
+          isOpen={drawingToolbarOpen}
+          onToggleOpen={() => setDrawingToolbarOpen((v) => !v)}
+          activeTool={activeTool}
+          onSelectTool={(tool) => {
+            draftRef.current = null;
+            measurePreviewRef.current = null;
+            snapIndicatorRef.current = null;
+            setActiveTool(tool);
+            drawHudOnlyRef.current();
+          }}
+          magnetMode={magnetMode}
+          onCycleMagnet={handleCycleMagnet}
+          canUndo={drawingHistory.length > 0}
+          onUndo={handleUndoDrawing}
+          hasDrawings={drawings.length > 0}
+          onClearDrawings={handleClearDrawings}
+          selectedDrawingId={selectedDrawingId}
+          onDeleteSelected={handleDeleteSelectedDrawing}
+          drawingCount={drawings.length}
+          statusMessage={statusMessage}
+        />
+      )}
+
       {/* Right-Click Context Menu (z-30) */}
       {contextMenu && (
         <div
-          className="absolute z-[30] flex w-48 flex-col rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl p-1 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]"
+          role="menu"
+          aria-label="Menu tùy chọn biểu đồ"
+          className="absolute z-[30] flex w-56 flex-col rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl p-1 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -2551,6 +3235,7 @@ export function AuroraChart({
               onClick={() => {
                 if (typeof navigator !== "undefined" && navigator.clipboard) {
                   void navigator.clipboard.writeText(contextMenu.price!.toFixed(decimals));
+                  announceStatus(`Đã sao chép giá ${contextMenu.price!.toFixed(decimals)}`);
                 }
                 setContextMenu(null);
               }}
@@ -2560,6 +3245,22 @@ export function AuroraChart({
               <span>Copy {contextMenu.price.toFixed(decimals)}</span>
             </Button>
           )}
+          {onReplayFromTime && contextMenu.timeSec != null && contextMenu.barIndex >= 1 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onReplayFromTime(contextMenu.timeSec!, contextMenu.barIndex);
+                setContextMenu(null);
+                announceStatus("Đã kích hoạt tua nến từ vị trí chọn");
+              }}
+              className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-amber-400"
+            >
+              <HistoryIcon className="size-3.5" />
+              <span>Tua nến từ đây (Replay)</span>
+            </Button>
+          )}
+          <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
           <Button
             variant="ghost"
             size="sm"
@@ -2567,11 +3268,53 @@ export function AuroraChart({
               handleResetAutoYOnly();
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
-            <RotateCcwIcon className="size-3.5 text-muted-foreground" />
-            <span>Auto Price Scale</span>
+            <span className="inline-flex items-center gap-2">
+              <RotateCcwIcon className="size-3.5 text-muted-foreground" />
+              <span>Auto Price Scale</span>
+            </span>
+            {!isManualYScale && <CheckIcon className="size-3.5 text-primary" />}
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              const nextMode = effectivePriceScale.mode === "logarithmic" ? "normal" : "logarithmic";
+              updatePriceScale({ mode: nextMode });
+              setContextMenu(null);
+            }}
+            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <span>Logarithmic (Log)</span>
+            {effectivePriceScale.mode === "logarithmic" && <CheckIcon className="size-3.5 text-primary" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              const nextMode = effectivePriceScale.mode === "percentage" ? "normal" : "percentage";
+              updatePriceScale({ mode: nextMode });
+              setContextMenu(null);
+            }}
+            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <span>Percentage (%)</span>
+            {effectivePriceScale.mode === "percentage" && <CheckIcon className="size-3.5 text-primary" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              updatePriceScale({ invertScale: !effectivePriceScale.invertScale });
+              setContextMenu(null);
+            }}
+            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <span>Invert Price Scale</span>
+            {effectivePriceScale.invertScale && <CheckIcon className="size-3.5 text-primary" />}
+          </Button>
+          <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
           <Button
             variant="ghost"
             size="sm"
@@ -2596,6 +3339,19 @@ export function AuroraChart({
             <RotateCcwIcon className="size-3.5 text-muted-foreground" />
             <span>Reset View (R)</span>
           </Button>
+          <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setContextMenu(null);
+              void handleCopySnapshot();
+            }}
+            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+          >
+            <CopyIcon className="size-3.5 text-muted-foreground" />
+            <span>Copy Snapshot (PNG)</span>
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -2608,17 +3364,87 @@ export function AuroraChart({
             <CameraIcon className="size-3.5 text-muted-foreground" />
             <span>Save Snapshot (PNG)</span>
           </Button>
+          {drawings.length > 0 && (
+            <>
+              <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  handleClearDrawings();
+                  setContextMenu(null);
+                }}
+                className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-rose-400"
+              >
+                <Trash2Icon className="size-3.5" />
+                <span>Xóa hình vẽ ({drawings.length})</span>
+              </Button>
+            </>
+          )}
         </div>
       )}
 
-      {/* Smart Viewport Controls: Auto Y-Scale, Jump to Live, Reset View (z-10) */}
+      {/* Smart Viewport Controls: % / Log / Auto Y-Scale / Jump to Live / Reset View (z-10) */}
       {showScaleReset && (
         <div
           className={cn(
-            "absolute right-[64px] sm:right-[72px] z-[10] flex items-center gap-1.5",
+            "absolute right-[64px] sm:right-[72px] z-[10] flex items-center gap-1",
             marks.length > 0 ? "bottom-[56px] sm:bottom-[58px]" : "bottom-8 sm:bottom-9",
           )}
         >
+          <Button
+            variant="outline"
+            size="xs"
+            aria-pressed={effectivePriceScale.mode === "percentage"}
+            onClick={() =>
+              updatePriceScale({
+                mode: effectivePriceScale.mode === "percentage" ? "normal" : "percentage",
+              })
+            }
+            title="Chuyển trục giá Phần trăm (%)"
+            aria-label="Chuyển trục giá Phần trăm"
+            className={cn(
+              "hidden sm:inline-flex px-1.5 font-mono text-[10px] shadow-sm touch-manipulation",
+              effectivePriceScale.mode === "percentage"
+                ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                : "bg-background/95 text-muted-foreground",
+            )}
+          >
+            %
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
+            aria-pressed={effectivePriceScale.mode === "logarithmic"}
+            onClick={() =>
+              updatePriceScale({
+                mode: effectivePriceScale.mode === "logarithmic" ? "normal" : "logarithmic",
+              })
+            }
+            title="Chuyển trục giá Logarit (Log)"
+            aria-label="Chuyển trục giá Logarit"
+            className={cn(
+              "hidden sm:inline-flex px-1.5 font-mono text-[10px] shadow-sm touch-manipulation",
+              effectivePriceScale.mode === "logarithmic"
+                ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                : "bg-background/95 text-muted-foreground",
+            )}
+          >
+            Log
+          </Button>
+          {effectivePriceScale.invertScale && (
+            <Button
+              variant="outline"
+              size="xs"
+              aria-pressed={true}
+              onClick={() => updatePriceScale({ invertScale: false })}
+              title="Đảo ngược trục giá đang bật (Nhấn để tắt)"
+              aria-label="Tắt đảo ngược trục giá"
+              className="px-1.5 font-mono text-[10px] font-bold border-amber-500/50 bg-amber-500/15 text-amber-400 shadow-sm touch-manipulation"
+            >
+              Inv
+            </Button>
+          )}
           {isManualYScale && (
             <Button
               variant="outline"

@@ -195,6 +195,20 @@ export type AuroraChartProps = {
   isDark?: boolean;
   /** Optional custom AuroraTheme override */
   theme?: AuroraTheme;
+  /** Instrument symbol (used for OHLC legend, snapshot name, and per-symbol drawing persistence) */
+  symbol?: string;
+  /** Active timeframe (used for snapshot name & legend context) */
+  timeframe?: string;
+  /** Enable interactive drawing & measurement toolbar (default: true) */
+  enableDrawingTools?: boolean;
+  /** Optional storage scope key for user drawings */
+  drawingStorageKey?: string;
+  /** Callback when user toggles price scale settings (Auto/Log/%/Invert) from chart UI */
+  onPriceScaleChange?: (config: TradingPriceScaleConfig) => void;
+  /** Optional callback to launch Bar Replay starting from a specific candle */
+  onReplayFromTime?: (timeSec: number, barIndex: number) => void;
+  /** Show latest bar OHLC strip in legend when not hovering (default: true) */
+  showLatestOhlcLegend?: boolean;
 };
 
 export type TradingChartProps = AuroraChartProps;

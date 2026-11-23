@@ -18,6 +18,7 @@ import {
   buildCleanMarkers,
   buildCleanPolylines,
   buildCleanSegments,
+  isKillzoneVisibleTimeframe,
 } from "@/lib/desk/chart-cleaner";
 import {
   buildTradeOverlays,
@@ -144,7 +145,10 @@ export function useTerminalAnnotations({
 
     const needsEma = Boolean(indicators.ema) && (hasPrependedHistory || emaFirstSec > earliestCandleSec + 60);
     const needsVwap = Boolean(indicators.vwap) && (hasPrependedHistory || vwapFirstSec > earliestCandleSec + 60);
-    const needsKz = Boolean(indicators.kz) && (hasPrependedHistory || kzFirstSec > earliestCandleSec + 60);
+    const needsKz =
+      isKillzoneVisibleTimeframe(timeframe) &&
+      Boolean(indicators.kz) &&
+      (hasPrependedHistory || kzFirstSec > earliestCandleSec + 60);
     const needsOb = Boolean(indicators.ob) && hasPrependedHistory;
 
     if (!needsEma && !needsVwap && !needsKz && !needsOb) {

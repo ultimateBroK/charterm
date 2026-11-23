@@ -1483,6 +1483,9 @@ export function TerminalCanvas({
               <>
                 <AuroraChart
                   candles={candles}
+                  symbol={symbol}
+                  timeframe={timeframe}
+                  enableDrawingTools={true}
                   lines={effectiveChartOverlays.lines}
                   boxes={effectiveChartOverlays.boxes}
                   segments={effectiveChartOverlays.segments}
@@ -1499,6 +1502,9 @@ export function TerminalCanvas({
                   countdownTarget={chartCountdownTarget}
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
+                  onReplayFromTime={(_timeSec, barIndex) => {
+                    barReplay.startReplay(barIndex);
+                  }}
                   isDark={isDark}
                 />
                 <PerformanceHud

@@ -97,8 +97,8 @@ const INDICATOR_DETAILS: Array<{
     key: "kz",
     labelVi: "Phiên ICT Killzones",
     labelEn: "ICT Killzone Sessions",
-    descVi: "Khung giờ mở cửa biến động cao: Á, London, NY Open",
-    descEn: "High-volatility opening sessions: Asian, London, NY Open",
+    descVi: "Khung giờ mở cửa biến động cao: Á, London, NY Open (tối đa đến khung M30)",
+    descEn: "High-volatility opening sessions: Asian, London, NY Open (max M30 timeframe)",
     color: "#A855F7",
   },
   {

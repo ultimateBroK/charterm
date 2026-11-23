@@ -18,6 +18,7 @@ import {
 } from "@/lib/forex/market-schedule";
 import { getPipMetrics } from "@/lib/common/formatting";
 import { toUnixSeconds } from "@/lib/forex/candle";
+import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 
 // 1. Clean levels builder
 
@@ -227,6 +228,18 @@ function isDailyTimeframe(timeframe?: string): boolean {
   return tf === "d1" || tf === "1d" || tf === "d" || tf === "day";
 }
 
+const MAX_KILLZONE_TIMEFRAME_SEC = 1800; // M30
+
+/**
+ * ICT Killzone session boxes are shown on intraday charts up to M30 (<= 1800s) only.
+ */
+export function isKillzoneVisibleTimeframe(timeframe?: string): boolean {
+  if (!timeframe) return true;
+  const canon = normalizeTimeframe(timeframe);
+  const sec = TIMEFRAME_SECONDS[canon];
+  return typeof sec === "number" && sec <= MAX_KILLZONE_TIMEFRAME_SEC;
+}
+
 type SmcTaggedBlock = {
   top: number;
   bottom: number;
@@ -244,15 +257,33 @@ function blocksOverlapVertically(a: SmcTaggedBlock, b: SmcTaggedBlock): boolean 
   return gap >= 0 && gap <= minSpan * 0.15;
 }
 
+function isBlockInPriceZone(
+  bottom: number,
+  top: number,
+  currentPrice?: number,
+  lastCandle?: TradingCandle,
+): boolean {
+  const lo = Math.min(bottom, top);
+  const hi = Math.max(bottom, top);
+  if (typeof currentPrice === "number" && Number.isFinite(currentPrice)) {
+    if (currentPrice >= lo && currentPrice <= hi) return true;
+  }
+  if (lastCandle && lastCandle.low <= hi && lastCandle.high >= lo) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Deduplicates same-side OB/BB zones whose price bands overlap or sit nearly flush,
- * prioritizing active unmitigated zones and blocks closest to currentPrice / most recent,
+ * prioritizing active unmitigated zones (and zones currently containing price) closest to currentPrice / most recent,
  * and caps visual density per side (<= 3 OBs, <= 2 BBs).
  */
 function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
   obs: T[],
   bbs: T[],
   proxScale?: ProximityScale | null,
+  lastCandle?: TradingCandle,
   maxObs = 3,
   maxBbs = 2,
 ): { obs: T[]; bbs: T[] } {
@@ -264,12 +295,18 @@ function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
     return Math.min(Math.abs(proxScale.currentPrice - hi), Math.abs(proxScale.currentPrice - lo));
   };
 
+  const isEffectiveMitigated = (block: T) =>
+    Boolean(block.mitigated) &&
+    !isBlockInPriceZone(block.bottom, block.top, proxScale?.currentPrice, lastCandle);
+
   const entries = [
     ...obs.map((block, index) => ({ block, isBreaker: false, index })),
     ...bbs.map((block, index) => ({ block, isBreaker: true, index })),
   ].sort((a, b) => {
-    if (a.block.mitigated !== b.block.mitigated) {
-      return a.block.mitigated ? 1 : -1;
+    const aMit = isEffectiveMitigated(a.block);
+    const bMit = isEffectiveMitigated(b.block);
+    if (aMit !== bMit) {
+      return aMit ? 1 : -1;
     }
     if (a.isBreaker !== b.isBreaker) {
       return a.isBreaker ? 1 : -1;
@@ -531,16 +568,19 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       return block.endTime;
     };
 
-    const bullDedup = deduplicateSameSideSmc(suite.smc.bullObs, suite.smc.bullBbs, proxScale);
-    const bearDedup = deduplicateSameSideSmc(suite.smc.bearObs, suite.smc.bearBbs, proxScale);
+    const bullDedup = deduplicateSameSideSmc(suite.smc.bullObs, suite.smc.bullBbs, proxScale, lastCandle);
+    const bearDedup = deduplicateSameSideSmc(suite.smc.bearObs, suite.smc.bearBbs, proxScale, lastCandle);
     const bullObs = bullDedup.obs;
     const bullBbs = bullDedup.bbs;
     const bearObs = bearDedup.obs;
     const bearBbs = bearDedup.bbs;
+    const isDimmedSmc = (block: SmcTaggedBlock) =>
+      Boolean(block.mitigated) &&
+      !isBlockInPriceZone(block.bottom, block.top, options.currentPrice, lastCandle);
 
     // Bullish OB (+OB Cầu)
     bullObs.forEach((ob, idx) => {
-      const isMit = Boolean(ob.mitigated);
+      const isMit = isDimmedSmc(ob);
       boxes.push({
         id: `smc-bull-ob-${idx}`,
         top: ob.top,
@@ -567,7 +607,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bearish OB (-OB Cung)
     bearObs.forEach((ob, idx) => {
-      const isMit = Boolean(ob.mitigated);
+      const isMit = isDimmedSmc(ob);
       boxes.push({
         id: `smc-bear-ob-${idx}`,
         top: ob.top,
@@ -594,7 +634,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bullish Breakers (+BB Đỡ)
     bullBbs.forEach((bb, idx) => {
-      const isMit = Boolean(bb.mitigated);
+      const isMit = isDimmedSmc(bb);
       boxes.push({
         id: `smc-bull-bb-${idx}`,
         top: bb.top,
@@ -621,7 +661,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
     // Bearish Breakers (-BB Cản)
     bearBbs.forEach((bb, idx) => {
-      const isMit = Boolean(bb.mitigated);
+      const isMit = isDimmedSmc(bb);
       boxes.push({
         id: `smc-bear-bb-${idx}`,
         top: bb.top,
@@ -647,8 +687,8 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     });
   }
 
-  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window)
-  if (indicators.kz && suite?.killzones) {
+  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
+  if (indicators.kz && suite?.killzones && isKillzoneVisibleTimeframe(options.timeframe)) {
     for (const kz of suite.killzones) {
       let col = "rgba(59, 130, 246, 0.12)";
       let borderCol = "rgba(96, 165, 250, 0.72)";
