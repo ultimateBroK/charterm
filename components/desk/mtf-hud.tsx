@@ -119,7 +119,7 @@ function MtfHudImpl({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-xl border border-border/60 dark:border-white/[0.1] bg-background/90 dark:bg-black/92 shadow-[0_20px_56px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
+        "pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-xl border border-border-strong bg-background/90 dark:bg-black/92 shadow-[0_20px_56px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
         dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-10",
         forcedOpen === true && "w-[min(19.5rem,calc(100vw-1.25rem))]",
         forcedOpen === false && "w-auto",
@@ -137,7 +137,7 @@ function MtfHudImpl({
       />
 
       {/* Row 1: Compact Header (No overlapping controls) */}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/40 dark:border-white/[0.07]">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border-subtle">
         <div className="flex items-center gap-1.5 min-w-0">
           <ActivityIcon className="size-3.5 shrink-0" style={{ color: accentColor }} />
           <span className="font-mono text-[11px] font-bold tracking-wider uppercase text-foreground truncate">
@@ -150,7 +150,7 @@ function MtfHudImpl({
           {(forcedOpen === false || forcedOpen === null) && (
             <span
               className={cn(
-                "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none inline-flex items-center gap-1 border border-white/[0.08]",
+                "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none inline-flex items-center gap-1 border border-border-subtle",
                 forcedOpen === null && "md:hidden",
               )}
               style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
@@ -210,7 +210,7 @@ function MtfHudImpl({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide border border-white/[0.08]"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide border border-border-subtle"
               style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
             >
               <span
@@ -245,7 +245,7 @@ function MtfHudImpl({
         </div>
 
         {/* 2x5 Timeframe Matrix (Flat Obsidian Glass Tiles — No Nested Boxes) */}
-        <div className="grid grid-cols-5 gap-1.5 pt-1 border-t border-border/40 dark:border-white/[0.06]">
+        <div className="grid grid-cols-5 gap-1.5 pt-1 border-t border-border-subtle">
           {mtf.timeframes.map((t) => {
             const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
             const targetTf = mapScaleToTimeframe(t.tf, t.name);
@@ -263,7 +263,7 @@ function MtfHudImpl({
                   t.isBull
                     ? "bg-emerald-500/[0.08] border-emerald-500/25 text-emerald-300 hover:not-disabled:bg-emerald-500/[0.16] hover:not-disabled:border-emerald-400/45"
                     : "bg-rose-500/[0.08] border-rose-500/25 text-rose-300 hover:not-disabled:bg-rose-500/[0.16] hover:not-disabled:border-rose-400/45",
-                  isActive && "border-white/55 dark:border-white/60 bg-white/[0.09] shadow-[0_0_12px_rgba(255,255,255,0.12)]"
+                  isActive && "border-foreground/55 bg-foreground/[0.09] shadow-xs"
                 )}
               >
                 {isActive && (
@@ -337,7 +337,7 @@ function MtfHudImpl({
 
         {/* Compact Telemetry Footer: EMA 89 + ICT Session */}
         {(ema89 || currentKz) && (
-          <div className="flex flex-col gap-1.5 pt-2 border-t border-border/40 dark:border-white/[0.07] font-mono text-[10px]">
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-border-subtle font-mono text-[10px]">
             {ema89 && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground truncate">

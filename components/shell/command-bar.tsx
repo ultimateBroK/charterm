@@ -113,7 +113,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "flex items-center gap-1.5 sm:gap-2 h-[calc(2.25rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-2.5 border-b border-border/60 bg-background shrink-0 select-none z-20",
+        "flex items-center gap-1.5 sm:gap-2 h-[calc(2.25rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-2.5 border-b border-border-subtle bg-background shrink-0 select-none z-20",
         className
       )}
     >
@@ -180,13 +180,13 @@ export function CommandBar({
           <>
             <span
               aria-hidden="true"
-              className="hidden lg:block w-px h-4 bg-border/80 mx-1 shrink-0"
+              className="hidden lg:block w-px h-4 bg-border-subtle mx-1 shrink-0"
             />
             <NavigationMenu
               variant="bar"
               aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
               className="w-fit min-w-0 max-w-full"
-              barClassName="h-8 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/70 px-0.5 ring-1 ring-border/50"
+              barClassName="h-8 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/70 px-0.5 ring-1 ring-border-subtle"
             >
               <NavigationMenu.List className="m-0 p-0 gap-0.5">
                 {activeSubtabs.map((tab) => {

@@ -2704,7 +2704,7 @@ export function AuroraChart({
       <div className="pointer-events-none absolute left-1.5 top-1.5 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
         <span
           ref={legendTitleRef}
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-background/80 px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase text-muted-foreground backdrop-blur-md shadow-xs dark:border-white/[0.08] dark:bg-black/70"
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-background/80 px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase text-muted-foreground backdrop-blur-md shadow-xs dark:bg-black/70"
         >
           <span
             className={cn(
@@ -2715,14 +2715,14 @@ export function AuroraChart({
           <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
         </span>
         {isLoadingOlder ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-background/85 px-2 py-0.5 text-[11px] text-amber-500 font-medium font-mono animate-pulse backdrop-blur-md shadow-xs dark:border-white/[0.08] dark:bg-black/75">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background/85 px-2 py-0.5 text-[11px] text-amber-500 font-medium font-mono animate-pulse backdrop-blur-md shadow-xs dark:bg-black/75">
             <Loader2Icon className="size-3 animate-spin" />
             <span>Đang tải nến lịch sử…</span>
           </span>
         ) : null}
         <div
           ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/50 bg-background/90 px-2.5 py-0.5 font-mono leading-none text-[11px] backdrop-blur-md shadow-xs sm:flex-nowrap sm:gap-2.5 dark:border-white/[0.08] dark:bg-black/75"
+          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border bg-background/90 px-2.5 py-0.5 font-mono leading-none text-[11px] backdrop-blur-md shadow-xs sm:flex-nowrap sm:gap-2.5 dark:bg-black/75"
         >
           <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0 leading-none" />
           <span className="inline-flex items-center shrink-0 leading-none">
@@ -2766,7 +2766,7 @@ export function AuroraChart({
         return (
           <div
             className={cn(
-              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-mono text-muted-foreground px-2.5 py-1 rounded-md bg-background/85 dark:bg-black/75 backdrop-blur-md border border-border/50 dark:border-white/[0.08] shadow-xs",
+              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-mono text-muted-foreground px-2.5 py-1 rounded-md bg-background/85 dark:bg-black/75 backdrop-blur-md border border-border shadow-xs",
               marks.length > 0 ? "bottom-[56px]" : "bottom-8",
             )}
           >
@@ -2829,7 +2829,7 @@ export function AuroraChart({
               top: Math.max(82, hoveredMarkInfo.y - 12),
             }}
           >
-            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl px-3 py-2.5 text-xs shadow-lg dark:shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
+            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border-strong bg-background/95 dark:bg-black/95 backdrop-blur-xl px-3 py-2.5 text-xs shadow-lg dark:shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
               {newsItems.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
@@ -2840,7 +2840,7 @@ export function AuroraChart({
                     const imp = String(m.data?.impact ?? "").toUpperCase();
                     const accent = m.glyph?.color || (isDark ? "#ff4660" : "#dc2626");
                     return (
-                      <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1.5 border border-border/40 dark:border-white/[0.06]">
+                      <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1.5 border border-border-subtle">
                         <div className="flex items-center gap-1.5">
                           <span
                             className="inline-block size-2 rounded-full shrink-0"
@@ -2873,7 +2873,7 @@ export function AuroraChart({
               )}
 
               {tradeItems.length > 0 && (
-                <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border/50 dark:border-white/[0.08]")}>
+                <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border-subtle")}>
                   <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                     <span>Lịch sử lệnh ({tradeItems.length})</span>
                     <span className="text-emerald-600 dark:text-emerald-400">MT5</span>
@@ -2882,7 +2882,7 @@ export function AuroraChart({
                     const pnlStr = m.data?.profit ? String(m.data.profit) : "";
                     const isLoss = pnlStr.startsWith("-");
                     return (
-                      <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1 border border-border/40 dark:border-white/[0.06] text-[11px] font-mono">
+                      <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1 border border-border-subtle text-[11px] font-mono">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className="inline-block size-1.5 rounded-full shrink-0"
@@ -2905,7 +2905,7 @@ export function AuroraChart({
               )}
 
               {otherItems.map((m) => (
-                <div key={m.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border/40 dark:border-white/[0.06]">
+                <div key={m.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border-subtle">
                   <span className="inline-block size-1.5 rounded-full shrink-0" style={{ background: m.glyph?.color || "#a855f7" }} />
                   <span className="truncate text-foreground/90">{m.title}</span>
                 </div>
@@ -2962,7 +2962,7 @@ export function AuroraChart({
             <Dialog.Content
               variant="plain"
               className={cn(
-                "dark:bg-black dark:border-white/[0.10] shadow-2xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]",
+                "dark:bg-black border-border-strong shadow-2xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]",
                 hasBothColumns ? "sm:max-w-3xl" : "sm:max-w-lg",
               )}
             >
@@ -2973,7 +2973,7 @@ export function AuroraChart({
                   background: `linear-gradient(90deg, transparent 0%, ${leadColor} 50%, transparent 100%)`,
                 }}
               />
-              <Dialog.Header className="border-b border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405] px-5 py-3.5">
+              <Dialog.Header className="border-b border-border-subtle bg-muted/20 dark:bg-[#030405] px-5 py-3.5">
                 <div className="flex items-center justify-between gap-3 pr-8">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
@@ -3023,7 +3023,7 @@ export function AuroraChart({
                           return (
                             <div
                               key={m.id}
-                              className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
+                              className="rounded-xl border border-border-subtle bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
@@ -3055,7 +3055,7 @@ export function AuroraChart({
                                 </span>
                               </div>
 
-                              <div className="grid grid-cols-3 gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06] p-2 font-mono text-[11px]">
+                              <div className="grid grid-cols-3 gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border-subtle p-2 font-mono text-[11px]">
                                 <div className="flex flex-col">
                                   <span className="text-[9px] uppercase text-muted-foreground">Thực tế</span>
                                   <span
@@ -3114,7 +3114,7 @@ export function AuroraChart({
                           return (
                             <div
                               key={m.id}
-                              className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
+                              className="rounded-xl border border-border-subtle bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 font-mono min-w-0">
@@ -3145,7 +3145,7 @@ export function AuroraChart({
                               </div>
 
                               {openNum != null ? (
-                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06] px-2.5 py-2 font-mono">
+                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border-subtle px-2.5 py-2 font-mono">
                                   <div className="flex flex-col">
                                     <span className="text-[9px] uppercase text-muted-foreground">Giá vào</span>
                                     <span className="text-xs font-bold text-foreground tabular-nums">
@@ -3173,7 +3173,7 @@ export function AuroraChart({
                                   </div>
                                 </div>
                               ) : m.detail ? (
-                                <div className="rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06] px-2.5 py-2 text-[11px] font-mono text-muted-foreground whitespace-pre-wrap">
+                                <div className="rounded-lg bg-background/50 dark:bg-black/50 border border-border-subtle px-2.5 py-2 text-[11px] font-mono text-muted-foreground whitespace-pre-wrap">
                                   {m.detail}
                                 </div>
                               ) : null}
@@ -3191,7 +3191,7 @@ export function AuroraChart({
                     {otherList.map((m) => (
                       <div
                         key={m.id}
-                        className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-white/[0.03] px-3 py-2.5 flex items-start gap-2.5"
+                        className="rounded-xl border border-border-subtle bg-muted/25 dark:bg-white/[0.03] px-3 py-2.5 flex items-start gap-2.5"
                       >
                         <span
                           className="mt-1 size-2 rounded-full shrink-0"
@@ -3211,13 +3211,13 @@ export function AuroraChart({
                 )}
               </Dialog.Body>
 
-              <Dialog.Footer className="border-t border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405] px-4 py-2.5 justify-end">
+              <Dialog.Footer className="border-t border-border-subtle bg-muted/20 dark:bg-[#030405] px-4 py-2.5 justify-end">
                 <Dialog.Close
                   render={
                     <Button
                       variant="outline"
                       size="sm"
-                      className="rounded-lg border-border/60 dark:border-white/[0.12] bg-background/60 dark:bg-white/[0.04] font-mono text-xs"
+                      className="rounded-lg border-border bg-card font-mono text-xs"
                     />
                   }
                 >

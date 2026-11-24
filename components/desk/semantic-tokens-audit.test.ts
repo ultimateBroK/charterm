@@ -137,4 +137,14 @@ describe("PanelUI migration static regression guards", () => {
       expect(forbidden.test(src), `Clobbered/duplicate utility found in ${rel}`).toBe(false);
     }
   });
+
+  it("has zero hardcoded border-white/* overrides across components/ and src/", () => {
+    const borderWhiteRe = /\b(?:dark:)?border-white\/(?:\[\d*\.?\d+\]|\d+)\b/;
+    const offenders: string[] = [];
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      if (borderWhiteRe.test(src)) offenders.push(relative(process.cwd(), file));
+    }
+    expect(offenders).toEqual([]);
+  });
 });

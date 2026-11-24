@@ -228,7 +228,7 @@ export function SessionCockpitCard({
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
           {isClosed ? (
-            <div className="p-2 rounded-md bg-muted/20 border border-border/30 text-[11px] text-muted-foreground/90 leading-snug">
+            <div className="p-2 rounded-lg bg-muted/25 border border-border-subtle text-[11px] text-muted-foreground/90 leading-snug">
               <span>
                 {closedReason ||
                   (isVi
@@ -253,8 +253,8 @@ export function SessionCockpitCard({
                       className={cn(
                         "flex flex-col p-1.5 rounded-lg border text-center transition-all",
                         active
-                          ? "bg-bull/15 border-bull/40 text-bull shadow-[0_0_8px_rgba(16,185,129,0.12)]"
-                          : "bg-muted/20 border-border/30 text-muted-foreground hover:bg-muted/30",
+                          ? "bg-bull/12 border-bull/35 text-bull"
+                          : "bg-muted/25 border-border-subtle text-muted-foreground hover:bg-muted/35",
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
                     >
@@ -278,7 +278,7 @@ export function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone Radar */}
-              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[11px]">
+              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/25 border border-border-subtle text-[11px]">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-muted-foreground font-medium flex items-center gap-1.5 whitespace-nowrap">
                     <ZapIcon className="w-3.5 h-3.5 text-warn shrink-0" />
@@ -320,7 +320,7 @@ export function SessionCockpitCard({
                 </div>
 
                 {/* Overlap & Liquidity Peaks */}
-                <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border/25 text-[10px]">
+                <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border-subtle text-[10px]">
                   <span className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
                     <FlameIcon className="w-3.5 h-3.5 text-bear shrink-0" />
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
@@ -341,7 +341,7 @@ export function SessionCockpitCard({
 
                 {/* Active Silver Bullet Window */}
                 {activeSb && (
-                  <div className="flex items-center justify-between pt-1 border-t border-border/25 text-[10px] text-primary font-mono">
+                  <div className="flex items-center justify-between pt-1 border-t border-border-subtle text-[10px] text-primary font-mono">
                     <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
                       <RadioIcon className="w-3 h-3 animate-spin shrink-0" />
                       <span>Silver Bullet:</span>

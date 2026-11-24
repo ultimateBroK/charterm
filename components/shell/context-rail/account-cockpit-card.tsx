@@ -293,7 +293,7 @@ export function AccountCockpitCard({
                 ? "text-bull bg-bull/15 border-bull/30"
                 : floating < 0
                   ? "text-bear bg-bear/15 border-bear/30"
-                  : "text-muted-foreground bg-muted/20 border-border/30",
+                  : "text-muted-foreground bg-muted/25 border-border-subtle",
             )}
             title={
               isVi
@@ -329,7 +329,7 @@ export function AccountCockpitCard({
       </div>
 
       {/* Prop Firm Phase & Model Recognition Strip with Quick Switcher */}
-      <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-muted/20 border border-border/30">
+      <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-muted/25 border border-border-subtle">
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
@@ -354,7 +354,7 @@ export function AccountCockpitCard({
         </div>
 
         {/* Phase Quick Switch Buttons */}
-        <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/25">
+        <div className="flex items-center justify-between gap-1 pt-1 border-t border-border-subtle">
           <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
             {isVi ? "Chuyển Phase:" : "Phase:"}
           </span>
@@ -392,10 +392,10 @@ export function AccountCockpitCard({
       </div>
 
       {!isCollapsed && (
-        <div className="flex flex-col gap-2 pt-1 border-t border-border/40 animate-in fade-in-50 duration-200">
+        <div className="flex flex-col gap-2 pt-1 border-t border-border-subtle animate-in fade-in-50 duration-200">
           {/* Secondary Metrics: 2x2 Clean Grid */}
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
               <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Số dư (Balance)" : "Balance"}
               </span>
@@ -404,7 +404,7 @@ export function AccountCockpitCard({
               </span>
             </div>
 
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
               <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
               </span>
@@ -413,7 +413,7 @@ export function AccountCockpitCard({
               </span>
             </div>
 
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
               <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
               </span>
@@ -421,7 +421,7 @@ export function AccountCockpitCard({
                 <RollingNumber value={freeMargin} format={{ style: "currency", currency: "USD" }} />
               </span>
             </div>
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
               <span className="text-muted-foreground text-[10px] whitespace-nowrap">
                 {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
               </span>

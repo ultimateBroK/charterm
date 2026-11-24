@@ -507,7 +507,7 @@ export function RiskGuardCard({
                             className={cn(
                               "h-auto w-full justify-between px-2.5 py-1.5 rounded-md text-left text-xs font-normal whitespace-normal",
                               isSelectedModel
-                                ? "bg-primary/10 text-foreground border-primary/30 font-bold shadow-2xs dark:bg-white/15 dark:text-white dark:border-white/30 hover:not-disabled:bg-primary/15"
+                                ? "bg-primary/10 text-foreground border-primary/35 font-bold shadow-2xs hover:not-disabled:bg-primary/15"
                                 : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 dark:text-white/70 dark:hover:not-disabled:text-white dark:hover:not-disabled:bg-white/5 shadow-none"
                             )}
                           >
@@ -685,7 +685,7 @@ export function RiskGuardCard({
                         initialBalance: Number(e.target.value) || 0,
                       })
                     }
-                    className="h-8 font-mono text-xs mt-1 bg-background dark:bg-white/[0.05] border-input dark:border-white/10 text-foreground dark:text-white"
+                    className="h-8 font-mono text-xs mt-1 bg-background border-input text-foreground"
                   />
                 </div>
 
@@ -707,7 +707,7 @@ export function RiskGuardCard({
                           maxDailyLossPercent: Number(e.target.value) || 0,
                         })
                       }
-                      className="h-8 font-mono text-xs mt-1 bg-background dark:bg-white/[0.05] border-input dark:border-white/10 text-foreground dark:text-white"
+                      className="h-8 font-mono text-xs mt-1 bg-background border-input text-foreground"
                     />
                   </div>
                   <div>
@@ -727,7 +727,7 @@ export function RiskGuardCard({
                           maxTotalLossPercent: Number(e.target.value) || 0,
                         })
                       }
-                      className="h-8 font-mono text-xs mt-1 bg-background dark:bg-white/[0.05] border-input dark:border-white/10 text-foreground dark:text-white"
+                      className="h-8 font-mono text-xs mt-1 bg-background border-input text-foreground"
                     />
                   </div>
                 </div>
@@ -750,7 +750,7 @@ export function RiskGuardCard({
                           profitTargetPercent: Number(e.target.value) || 0,
                         })
                       }
-                      className="h-8 font-mono text-xs mt-1 bg-background dark:bg-white/[0.05] border-input dark:border-white/10 text-foreground dark:text-white"
+                      className="h-8 font-mono text-xs mt-1 bg-background border-input text-foreground"
                     />
                   </div>
                   <div>
@@ -770,13 +770,13 @@ export function RiskGuardCard({
                           oneRAmount: Number(e.target.value) || 0,
                         })
                       }
-                      className="h-8 font-mono text-xs mt-1 bg-background dark:bg-white/[0.05] border-input dark:border-white/10 text-foreground dark:text-white"
+                      className="h-8 font-mono text-xs mt-1 bg-background border-input text-foreground"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-border/80 dark:border-white/10">
+              <div className="pt-2 flex justify-end gap-2 border-t border-border-subtle">
                 <Button
                   variant="ghost"
                   size="xs"

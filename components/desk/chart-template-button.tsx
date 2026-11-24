@@ -85,7 +85,7 @@ export function ChartTemplateButton({
       // Prevent HoverCardTrigger from auto-opening the template list on focus (e.g. Tab or Popover auto-focus)
       onFocus={openOnHover ? (e) => e.preventDefault() : undefined}
       className={cn(
-        `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] font-mono text-xs touch-manipulation`,
+        `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border-border bg-card font-mono text-xs touch-manipulation`,
         open && "border-primary/50 bg-accent text-primary",
         className
       )}

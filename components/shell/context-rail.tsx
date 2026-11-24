@@ -159,13 +159,13 @@ export function ContextRail({
   return (
     <div
       className={cn(
-        "relative flex flex-col w-full h-full max-h-full rounded-2xl overflow-hidden select-none z-20 bg-muted/50 border border-border",
+        "relative flex flex-col w-full h-full max-h-full rounded-xl overflow-hidden select-none z-20 bg-background border border-border",
         className,
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Fixed Pinned Cockpit Header with Collapse Button */}
-      <div className="flex items-center justify-between h-9 px-3 border-b border-border shrink-0 bg-card">
+      <div className="flex items-center justify-between h-9 px-3 border-b border-border-subtle shrink-0 bg-card">
         <div className="flex items-center gap-1.5 text-foreground font-sans font-semibold text-xs uppercase tracking-wider">
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span>{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>

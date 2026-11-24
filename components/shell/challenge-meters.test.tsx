@@ -96,9 +96,17 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     // Accordion rule
     expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
 
-    // 3 Gauge SVG primitives are present (Hero + 2 Mini Dials)
-    const gaugeViewBoxMatches = html.match(/viewBox="-224 -224 448 248"/g);
-    expect(gaugeViewBoxMatches?.length).toBe(3);
+    // 3 Gauge SVG primitives are present (1 Hero 230° calibrated dial + 2 Twin Shield 230° dials)
+    const heroViewBoxMatches = html.match(/viewBox="-242 -242 484 368\.524"/g);
+    const shieldViewBoxMatches = html.match(/viewBox="-234 -234 468 352\.524"/g);
+    expect(heroViewBoxMatches?.length).toBe(1);
+    expect(shieldViewBoxMatches?.length).toBe(2);
+
+    // Both shield R-readouts align at identical y="-14" and render 3-zone survival bands
+    expect(html).toContain('y="-14"');
+    expect(html).toContain("var(--bear)");
+    expect(html).toContain("var(--warn)");
+    expect(html).toContain("var(--bull)");
   });
 
   it("renders danger state with hard stop lock banner", () => {

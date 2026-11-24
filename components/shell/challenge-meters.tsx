@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect, useMemo } from "react";
+import { useCallback, useId, useState, useEffect, useMemo } from "react";
 import {
   AlertOctagonIcon,
   CalendarDaysIcon,
@@ -17,8 +17,11 @@ import {
   GaugeArc,
   GaugeDot,
   GaugeText,
+  GaugeTicks,
+  GaugeTooltip,
   GaugeTrack,
   GaugeValue,
+  GaugeZones,
 } from "@/components/gauge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
@@ -37,6 +40,12 @@ type ChallengeMetersProps = {
   defaultCollapsed?: boolean;
 };
 
+const RISK_SHIELD_ZONES = [
+  { to: 30, color: "var(--bear)" },
+  { to: 60, color: "var(--warn)" },
+  { to: 100, color: "var(--bull)" },
+];
+
 export function ChallengeMeters({
   risk,
   className,
@@ -44,6 +53,9 @@ export function ChallengeMeters({
 }: ChallengeMetersProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const uid = useId().replace(/:/g, "");
+  const heroGradId = `cockpit-hero-grad-${uid}`;
+  const heroGlowId = `cockpit-hero-glow-${uid}`;
   const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
 
   useEffect(() => {
@@ -200,7 +212,7 @@ export function ChallengeMeters({
           </span>
           {risk.accountAgeDays > 0 && (
             <span
-              className="font-mono font-bold px-1.5 py-0.5 rounded text-[10px] border border-border/40 bg-muted/40 text-muted-foreground leading-none tracking-tight whitespace-nowrap"
+              className="font-mono font-bold px-1.5 py-0.5 rounded text-[10px] border border-border-subtle bg-muted/40 text-muted-foreground leading-none tracking-tight whitespace-nowrap"
               title={risk.firstTradeDate ? (isVi ? `Hoạt động ${risk.accountAgeDays} ngày (kể từ lệnh đầu: ${risk.firstTradeDate})` : `Active for ${risk.accountAgeDays} days (first trade: ${risk.firstTradeDate})`) : undefined}
             >
               {isVi ? `${risk.accountAgeDays} ngày` : `${risk.accountAgeDays}d`}
@@ -242,7 +254,7 @@ export function ChallengeMeters({
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
           {/* Model & Target Summary Banner */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md bg-muted/20 border border-border/30 text-[11px]">
+          <div className="flex items-center justify-between px-2 py-1 rounded-lg bg-muted/25 border border-border-subtle text-[11px]">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="font-semibold text-foreground truncate" title={modelDisplayName}>
                 {modelDisplayName}
@@ -269,168 +281,320 @@ export function ChallengeMeters({
             </div>
           </div>
 
-          {/* 1. Hero Semi-Arc: Mục Tiêu (Profit Target) hoặc Lợi Nhuận Ròng (Funded) */}
-          <div className="p-2 rounded-lg bg-muted/20 border border-border/40 flex flex-col items-center">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
-              <TargetIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span>
-                {isFunded
-                  ? (isVi ? "Lợi Nhuận Ròng" : "Net Profit & Loss")
-                  : (isVi ? "Mục Tiêu" : "Profit Target")}
-              </span>
-            </div>
-            <div className="w-[148px] h-[86px] relative flex items-center justify-center">
-              <Gauge
-                value={isFunded ? (risk.profitTarget.currentProfit >= 0 ? 100 : 0) : targetPct}
-                min={0}
-                max={100}
-                startAngle={90}
-                endAngle={270}
-                fit="content"
-                padding={24}
-                transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
-                className="w-full h-full"
-              >
-                <GaugeTrack width={18} color="var(--muted)" opacity={0.35} cap="round" />
-                <GaugeArc
-                  width={18}
-                  color={
-                    isFunded
-                      ? risk.profitTarget.currentProfit >= 0
-                        ? "var(--bull)"
-                        : "var(--bear)"
-                      : "var(--primary)"
-                  }
-                  cap="round"
-                />
-                <GaugeDot
-                  radius={10}
-                  color={
-                    isFunded
-                      ? risk.profitTarget.currentProfit >= 0
-                        ? "var(--bull)"
-                        : "var(--bear)"
-                      : "var(--primary)"
-                  }
-                  halo={3}
-                  haloColor="var(--background)"
-                />
-                <GaugeValue
-                  y={-65}
-                  fontSize={isFunded ? 40 : 52}
-                  weight="bold"
-                  font="mono"
-                  className={cn(
-                    "font-bold tracking-tight",
-                    isFunded
-                      ? risk.profitTarget.currentProfit >= 0
-                        ? "fill-bull"
-                        : "fill-bear"
-                      : "fill-foreground"
-                  )}
-                  format={(v) => {
-                    if (isFunded) {
-                      return risk.profitTarget.currentProfit >= 0
-                        ? `+${fmtMoney(risk.profitTarget.currentProfit)}`
-                        : `-${fmtMoney(risk.profitTarget.currentProfit)}`;
-                    }
-                    return `${v.toFixed(1)}%`;
-                  }}
-                />
-                <GaugeText
-                  y={-12}
-                  fontSize={26}
-                  font="mono"
-                  className="fill-muted-foreground font-medium"
-                >
-                  {isFunded
-                    ? (isVi ? "Tài khoản thật · Không áp target" : "Live Account · No Target")
-                    : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`}
-                </GaugeText>
-              </Gauge>
-            </div>
+          {/* 1. Hero Cockpit Instrument: Mục Tiêu (Profit Target) hoặc Lợi Nhuận Ròng (Funded) */}
+          {(() => {
+            const heroAccent = isFunded
+              ? risk.profitTarget.currentProfit >= 0
+                ? "var(--bull)"
+                : "var(--bear)"
+              : "var(--primary)";
+            const heroStartColor = isFunded
+              ? risk.profitTarget.currentProfit >= 0
+                ? "color-mix(in oklab, var(--bull) 62%, var(--info))"
+                : "color-mix(in oklab, var(--bear) 68%, var(--warn))"
+              : "color-mix(in oklab, var(--primary) 65%, var(--info))";
 
-            <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono px-2 py-1.5 rounded-lg bg-muted/25 border border-border/30 w-full mt-1.5">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                  {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
-                </span>
-                <span
-                  className={cn(
-                    "font-bold tabular-nums text-xs truncate",
-                    risk.profitTarget.currentProfit < 0 ? "text-bear" : "text-bull"
+            return (
+              <div className="px-2.5 pt-2.5 pb-2 rounded-lg bg-muted/20 border border-border-subtle flex flex-col items-center">
+                <div className="flex items-center justify-between w-full mb-0.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    <TargetIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+                    <span>
+                      {isFunded
+                        ? (isVi ? "Lợi Nhuận Ròng" : "Net Profit & Loss")
+                        : (isVi ? "Mục Tiêu" : "Profit Target")}
+                    </span>
+                  </div>
+                  {!isFunded && (
+                    <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                      {`${risk.profitTarget.targetPercent}% · ${fmtMoney(risk.profitTarget.targetAmount)}`}
+                    </span>
                   )}
-                >
-                  <RollingNumber
-                    value={risk.profitTarget.currentProfit}
-                    format={{
-                      style: "currency",
-                      currency: "USD",
-                      signDisplay: "exceptZero",
-                      ...moneyFormat(risk.profitTarget.currentProfit),
-                    }}
-                    className="font-mono"
-                  />
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 min-w-0 text-right border-l border-border/30 pl-2">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                  {isFunded ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
-                </span>
-                <span
-                  className={cn(
-                    "font-bold tabular-nums text-xs truncate",
-                    isFunded ? "text-bull font-semibold" : "text-foreground"
-                  )}
-                >
-                  {isFunded ? (
-                    isVi ? "Tài khoản thật" : "Live Account"
-                  ) : (
-                    <RollingNumber
-                      value={Math.abs(risk.profitTarget.remainingAmount)}
-                      format={{
-                        style: "currency",
-                        currency: "USD",
-                        ...moneyFormat(risk.profitTarget.remainingAmount),
-                      }}
-                      className="font-mono"
+                </div>
+
+                <div className="w-[192px] h-[142px] relative flex items-center justify-center my-0.5">
+                  <Gauge
+                    value={isFunded ? (risk.profitTarget.currentProfit >= 0 ? 100 : 0) : targetPct}
+                    min={0}
+                    max={100}
+                    startAngle={65}
+                    endAngle={295}
+                    fit="content"
+                    padding={42}
+                    transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
+                    className="w-full h-full"
+                    aria-label={isFunded ? (isVi ? "Lợi nhuận ròng" : "Net P&L") : (isVi ? "Tiến độ mục tiêu lợi nhuận" : "Profit target progress")}
+                  >
+                    <defs>
+                      <linearGradient id={heroGradId} x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor={heroStartColor} />
+                        <stop offset="100%" stopColor={heroAccent} />
+                      </linearGradient>
+                      <filter id={heroGlowId} x="-25%" y="-25%" width="150%" height="150%">
+                        <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+                        <feComponentTransfer in="blur" result="softGlow">
+                          <feFuncA type="linear" slope="0.38" />
+                        </feComponentTransfer>
+                        <feMerge>
+                          <feMergeNode in="softGlow" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    {/* Outer precision calibration ticks */}
+                    <GaugeTicks
+                      count={20}
+                      length={7}
+                      width={2.2}
+                      offset={24}
+                      color="var(--muted-foreground)"
+                      opacity={0.22}
                     />
-                  )}
-                </span>
-              </div>
-            </div>
-          </div>
+                    <GaugeTicks
+                      count={4}
+                      length={12}
+                      width={3.2}
+                      offset={25}
+                      color="var(--muted-foreground)"
+                      opacity={0.52}
+                    />
 
-          {/* 2. Twin Mini Dials: Khiên Ngày & Khiên Tổng */}
+                    {/* Subtle inner reticle hairline */}
+                    <GaugeTrack
+                      width={2}
+                      offset={-18}
+                      color="var(--foreground)"
+                      opacity={0.07}
+                      cap="round"
+                    />
+
+                    {/* Legible base track & active gradient arc */}
+                    <GaugeTrack
+                      width={16}
+                      color="var(--foreground)"
+                      opacity={0.11}
+                      cap="round"
+                    />
+                    <GaugeArc
+                      width={16}
+                      color={`url(#${heroGradId})`}
+                      cap="round"
+                      filter={`url(#${heroGlowId})`}
+                    />
+                    <GaugeDot
+                      radius={6.5}
+                      color="var(--foreground)"
+                      halo={3.5}
+                      haloColor={heroAccent}
+                    />
+
+                    {/* Center telemetry readout */}
+                    <GaugeValue
+                      y={-18}
+                      fontSize={isFunded ? 44 : 62}
+                      weight="bold"
+                      font="mono"
+                      className={cn(
+                        "font-bold tracking-tight",
+                        isFunded
+                          ? risk.profitTarget.currentProfit >= 0
+                            ? "fill-bull"
+                            : "fill-bear"
+                          : "fill-foreground"
+                      )}
+                      format={(v) => {
+                        if (isFunded) {
+                          return risk.profitTarget.currentProfit >= 0
+                            ? `+${fmtMoney(risk.profitTarget.currentProfit)}`
+                            : `-${fmtMoney(risk.profitTarget.currentProfit)}`;
+                        }
+                        return `${v.toFixed(1)}%`;
+                      }}
+                    />
+                    <GaugeText
+                      y={34}
+                      fontSize={25}
+                      font="mono"
+                      className="fill-muted-foreground font-medium"
+                    >
+                      {isFunded
+                        ? (isVi ? "Tài khoản thật · Không áp target" : "Live Account · No Target")
+                        : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`}
+                    </GaugeText>
+
+                    {!isFunded && (
+                      <>
+                        <GaugeText
+                          x={-166}
+                          y={104}
+                          fontSize={18}
+                          font="mono"
+                          className="fill-muted-foreground opacity-65"
+                        >
+                          0%
+                        </GaugeText>
+                        <GaugeText
+                          x={166}
+                          y={104}
+                          fontSize={18}
+                          font="mono"
+                          className="fill-muted-foreground opacity-65"
+                        >
+                          100%
+                        </GaugeText>
+                      </>
+                    )}
+
+                    <GaugeTooltip
+                      position="value"
+                      className="rounded-lg border border-border-strong bg-popover text-popover-foreground shadow-lg px-2.5 py-1.5"
+                    >
+                      {() => (
+                        <div className="flex flex-col gap-0.5 font-mono text-[11px]">
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                            {isFunded
+                              ? (isVi ? "Lợi nhuận ròng" : "Net P&L")
+                              : (isVi ? "Mục tiêu lợi nhuận" : "Profit Target")}
+                          </span>
+                          <span className="font-semibold tabular-nums">
+                            {isFunded
+                              ? `${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)}`
+                              : `${targetPct.toFixed(1)}% · ${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)} / ${fmtMoney(risk.profitTarget.targetAmount)}`}
+                          </span>
+                        </div>
+                      )}
+                    </GaugeTooltip>
+                  </Gauge>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono px-2 py-1.5 rounded-lg bg-background/50 border border-border-subtle w-full mt-1">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                      {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-bold tabular-nums text-xs truncate",
+                        risk.profitTarget.currentProfit < 0 ? "text-bear" : "text-bull"
+                      )}
+                    >
+                      <RollingNumber
+                        value={risk.profitTarget.currentProfit}
+                        format={{
+                          style: "currency",
+                          currency: "USD",
+                          signDisplay: "exceptZero",
+                          ...moneyFormat(risk.profitTarget.currentProfit),
+                        }}
+                        className="font-mono"
+                      />
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5 min-w-0 text-right border-l border-border-subtle pl-2">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                      {isFunded ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-bold tabular-nums text-xs truncate",
+                        isFunded ? "text-bull font-semibold" : "text-foreground"
+                      )}
+                    >
+                      {isFunded ? (
+                        isVi ? "Tài khoản thật" : "Live Account"
+                      ) : (
+                        <RollingNumber
+                          value={Math.abs(risk.profitTarget.remainingAmount)}
+                          format={{
+                            style: "currency",
+                            currency: "USD",
+                            ...moneyFormat(risk.profitTarget.remainingAmount),
+                          }}
+                          className="font-mono"
+                        />
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* 2. Twin Risk Shield Instruments: Khiên Ngày & Khiên Tổng */}
           <div className="grid grid-cols-2 gap-1.5 mt-0.5">
             {/* Dial 3A: Khiên Ngày */}
-            <div className="p-1.5 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
-              <div className="w-[84px] h-[50px] relative flex items-center justify-center">
+            <div className="p-2 rounded-lg bg-muted/20 border border-border-subtle flex flex-col items-center min-w-0">
+              <div className="w-[118px] h-[88px] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
                   min={0}
                   max={100}
-                  startAngle={90}
-                  endAngle={270}
+                  startAngle={65}
+                  endAngle={295}
                   fit="content"
-                  padding={24}
+                  padding={34}
                   transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
                   className="w-full h-full"
+                  aria-label={isVi ? "Khiên Ngày" : "Daily Shield"}
                 >
-                  <GaugeTrack width={20} color="var(--muted)" opacity={0.35} cap="round" />
-                  <GaugeArc width={20} color={dailyColor} cap="round" />
-                  <GaugeDot radius={9} color={dailyColor} halo={3} haloColor="var(--background)" />
+                  <GaugeZones
+                    zones={RISK_SHIELD_ZONES}
+                    width={4.5}
+                    offset={20}
+                    gap={5}
+                    opacity={0.5}
+                    endCap="round"
+                  />
+                  <GaugeTicks
+                    count={10}
+                    length={5}
+                    width={2}
+                    offset={-16}
+                    color="var(--muted-foreground)"
+                    opacity={0.2}
+                  />
+                  <GaugeTrack width={15} color="var(--foreground)" opacity={0.11} cap="round" />
+                  <GaugeArc width={15} color={dailyColor} cap="round" />
+                  <GaugeDot radius={5.5} color="var(--foreground)" halo={3} haloColor={dailyColor} />
                   <GaugeText
-                    fontSize={60}
+                    y={-14}
+                    fontSize={68}
                     weight="bold"
                     font="mono"
                     className="fill-foreground font-bold"
                   >
                     {`${risk.daily.remainingInR.toFixed(1)}R`}
                   </GaugeText>
+                  <GaugeText
+                    y={42}
+                    fontSize={27}
+                    font="mono"
+                    className="fill-muted-foreground font-medium"
+                  >
+                    {`${Math.round(dailyBufferPct)}%`}
+                  </GaugeText>
+                  <GaugeTooltip
+                    position="top"
+                    className="rounded-lg border border-border-strong bg-popover text-popover-foreground shadow-lg px-2.5 py-1.5"
+                  >
+                    {() => (
+                      <div className="flex flex-col gap-0.5 font-mono text-[11px]">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {isVi ? "Khiên Ngày" : "Daily Shield"}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {`${isVi ? "Đệm" : "Buffer"}: ${fmtMoney(risk.daily.bufferRemaining)} (${Math.round(dailyBufferPct)}%)`}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground tabular-nums">
+                          {`${isVi ? "Sàn vi phạm" : "Floor"}: ${fmtMoney(risk.daily.breachThresholdLevel)}`}
+                        </span>
+                      </div>
+                    )}
+                  </GaugeTooltip>
                 </Gauge>
               </div>
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
+              <span className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wider mt-0.5 whitespace-nowrap">
                 {isVi ? "Khiên Ngày" : "Daily Shield"}
               </span>
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
@@ -450,7 +614,7 @@ export function ChallengeMeters({
 
               {/* Prop Firm Reset Countdown badge — compact countdown display, full details on hover */}
               <div
-                className="flex items-center justify-center gap-1.5 text-[10px] font-mono w-full px-2 py-0.5 rounded bg-muted/25 border border-border/25 text-muted-foreground mt-1 cursor-default hover:bg-muted/40 transition-colors"
+                className="flex items-center justify-center gap-1.5 text-[10px] font-mono w-full px-2 py-0.5 rounded-md bg-background/50 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/40 transition-colors"
                 title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", " VN") || "05:00 VN"}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${risk.resetInfo?.ruleExplanationVi || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
                 <ClockIcon className="size-2.5 shrink-0 text-warn" />
@@ -478,7 +642,7 @@ export function ChallengeMeters({
                 </Badge>
               )}
 
-              <div className="text-[10px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1 border-t border-border/30">
+              <div className="text-[10px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1 border-t border-border-subtle">
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span className="whitespace-nowrap">{isVi ? "Hạn mức:" : "Limit:"}</span>
                   <span className="font-medium text-foreground tabular-nums whitespace-nowrap">
@@ -512,34 +676,77 @@ export function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div className="p-1.5 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
-              <div className="w-[84px] h-[50px] relative flex items-center justify-center">
+            <div className="p-2 rounded-lg bg-muted/20 border border-border-subtle flex flex-col items-center min-w-0">
+              <div className="w-[118px] h-[88px] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}
                   min={0}
                   max={100}
-                  startAngle={90}
-                  endAngle={270}
+                  startAngle={65}
+                  endAngle={295}
                   fit="content"
-                  padding={24}
+                  padding={34}
                   transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
                   className="w-full h-full"
+                  aria-label={isVi ? "Khiên Tổng" : "Max DD Shield"}
                 >
-                  <GaugeTrack width={20} color="var(--muted)" opacity={0.35} cap="round" />
-                  <GaugeArc width={20} color={maxDdColor} cap="round" />
-                  <GaugeDot radius={9} color={maxDdColor} halo={3} haloColor="var(--background)" />
+                  <GaugeZones
+                    zones={RISK_SHIELD_ZONES}
+                    width={4.5}
+                    offset={20}
+                    gap={5}
+                    opacity={0.5}
+                    endCap="round"
+                  />
+                  <GaugeTicks
+                    count={10}
+                    length={5}
+                    width={2}
+                    offset={-16}
+                    color="var(--muted-foreground)"
+                    opacity={0.2}
+                  />
+                  <GaugeTrack width={15} color="var(--foreground)" opacity={0.11} cap="round" />
+                  <GaugeArc width={15} color={maxDdColor} cap="round" />
+                  <GaugeDot radius={5.5} color="var(--foreground)" halo={3} haloColor={maxDdColor} />
                   <GaugeText
-                    y={-40}
-                    fontSize={60}
+                    y={-14}
+                    fontSize={68}
                     weight="bold"
                     font="mono"
                     className="fill-foreground font-bold"
                   >
                     {`${risk.maxDrawdown.remainingInR.toFixed(1)}R`}
                   </GaugeText>
+                  <GaugeText
+                    y={42}
+                    fontSize={27}
+                    font="mono"
+                    className="fill-muted-foreground font-medium"
+                  >
+                    {`${Math.round(maxDdBufferPct)}%`}
+                  </GaugeText>
+                  <GaugeTooltip
+                    position="top"
+                    className="rounded-lg border border-border-strong bg-popover text-popover-foreground shadow-lg px-2.5 py-1.5"
+                  >
+                    {() => (
+                      <div className="flex flex-col gap-0.5 font-mono text-[11px]">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {isVi ? "Khiên Tổng" : "Max DD Shield"}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {`${isVi ? "Đệm" : "Buffer"}: ${fmtMoney(risk.maxDrawdown.bufferRemaining)} (${Math.round(maxDdBufferPct)}%)`}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground tabular-nums">
+                          {`${isVi ? "Sàn vi phạm" : "Floor"}: ${fmtMoney(risk.maxDrawdown.breachThresholdLevel)}`}
+                        </span>
+                      </div>
+                    )}
+                  </GaugeTooltip>
                 </Gauge>
               </div>
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
+              <span className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wider mt-0.5 whitespace-nowrap">
                 {isVi ? "Khiên Tổng" : "Max DD Shield"}
               </span>
               <div className="flex items-center gap-1 font-mono text-xs mt-0.5">
@@ -556,7 +763,7 @@ export function ChallengeMeters({
                   />
                 </span>
               </div>
-              <div className="text-[10px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1 border-t border-border/30">
+              <div className="text-[10px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-auto border-t border-border-subtle">
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span className="whitespace-nowrap">Max DD:</span>
                   <span className="font-medium text-foreground tabular-nums whitespace-nowrap">
@@ -573,7 +780,7 @@ export function ChallengeMeters({
             </div>
           </div>
           {/* 3B. Account Age / Days count from first trade */}
-          <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/35 flex items-center justify-between text-[11px] font-sans">
+          <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-between text-[11px] font-sans">
             <div className="flex items-center gap-1.5 text-muted-foreground min-w-0">
               <CalendarDaysIcon className="size-3 text-primary shrink-0" />
               <span className="whitespace-nowrap">{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>
@@ -619,7 +826,7 @@ export function ChallengeMeters({
               </Alert>
             )
           ) : (
-            <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/35 flex items-center justify-between text-[11px] font-sans">
+            <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-between text-[11px] font-sans">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <ShieldCheckIcon className="size-3.5 text-bull shrink-0" />
                 <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>

@@ -852,7 +852,7 @@ export function TerminalCanvas({
   return (
     <div
       className={cn(
-        "bg-card h-full w-full overflow-hidden flex flex-col rounded-xl border border-border/50 dark:border-white/[0.08]",
+        "bg-card h-full w-full overflow-hidden flex flex-col rounded-xl border border-border",
         className
       )}
     >
@@ -875,7 +875,7 @@ export function TerminalCanvas({
           )}
         >
           {/* Unified adaptive chart toolbar: single row on wide containers, segmented second row on narrow containers */}
-          <div className="@container/toolbar flex flex-col shrink-0 border-b border-border/50 dark:border-white/[0.07] bg-card/30 dark:bg-black/75">
+          <div className="@container/toolbar flex flex-col shrink-0 border-b border-border-subtle bg-card/30 dark:bg-black/75">
             <div
               role="toolbar"
               aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
@@ -899,7 +899,7 @@ export function TerminalCanvas({
                     <Button
                       variant="outline"
                       size="xs"
-                      className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] font-mono touch-manipulation shrink-0`}
+                      className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-md border-border bg-card font-mono touch-manipulation shrink-0`}
                       title={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
                     >
                       <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -1080,7 +1080,7 @@ export function TerminalCanvas({
                 <span
                   role="separator"
                   aria-orientation="vertical"
-                  className="hidden @[960px]/toolbar:block h-4 w-px bg-border/50 dark:bg-white/[0.08] shrink-0"
+                  className="hidden @[960px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
                 />
 
                 <div
@@ -1112,7 +1112,7 @@ export function TerminalCanvas({
                 <span
                   role="separator"
                   aria-orientation="vertical"
-                  className="hidden @[520px]/toolbar:block h-4 w-px bg-border/50 dark:bg-white/[0.08] shrink-0"
+                  className="hidden @[520px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
                 />
 
                 <div
@@ -1125,7 +1125,7 @@ export function TerminalCanvas({
                       <Button
                         variant="outline"
                         size="icon-xs"
-                        className={`@[520px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`}
+                        className={`@[520px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border bg-card touch-manipulation`}
                         aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
                         title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
                       >
@@ -1343,7 +1343,7 @@ export function TerminalCanvas({
             </div>
 
             {/* Compact Secondary Row for narrow containers / mobile / tablet split */}
-            <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border/30 dark:border-white/[0.05]">
+            <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border-subtle">
               <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
                 <TimeframeBar
                   timeframe={timeframe}
@@ -1383,7 +1383,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-md text-xs font-mono select-none"
+                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border-strong bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-md text-xs font-mono select-none"
                     >
                       <span
                         className={cn(
@@ -1455,7 +1455,7 @@ export function TerminalCanvas({
                   return (
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
-                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-md text-xs font-mono select-none">
+                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border-strong bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-md text-xs font-mono select-none">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30 inline-flex items-baseline gap-1">
                           <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
                           <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
@@ -1685,7 +1685,7 @@ export function TerminalCanvas({
         </ResizablePanel>
 
         {/* HANDLE PHÂN CHIA CO GIÃN */}
-        <ResizableHandle withHandle className="bg-border/60 hover:bg-primary transition-colors" />
+        <ResizableHandle withHandle className="bg-border-subtle hover:bg-primary transition-colors" />
 
         {/* TẦNG 2: PANEL PHỤ (VỊ THẾ / WATCHLIST / INSIGHT) */}
         <ResizablePanel
@@ -1705,14 +1705,14 @@ export function TerminalCanvas({
         >
           <div className="flex flex-col h-full w-full min-h-0">
           {/* Unified Pro Dock Header (32px desktop / 44px touch) */}
-          <div className="flex flex-col border-b border-border/50 dark:border-white/[0.07] shrink-0 bg-card/30 dark:bg-black/75 backdrop-blur-md text-xs select-none">
+          <div className="flex flex-col border-b border-border-subtle shrink-0 bg-card/30 dark:bg-black/75 backdrop-blur-md text-xs select-none">
           <div className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-8 ${PHONE_CHROME_H} gap-1.5 sm:gap-2`}>
             {/* Left: Segmented Tab Switcher & Desktop Inline Telemetry */}
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <div
                 role="group"
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
-                className="inline-flex items-center gap-0.5 rounded-[7px] border border-border/50 bg-muted/20 p-0.5 min-w-0 max-w-full overflow-x-auto scrollbar-none"
+                className="inline-flex items-center gap-0.5 rounded-[7px] border border-border-subtle bg-muted/20 p-0.5 min-w-0 max-w-full overflow-x-auto scrollbar-none"
               >
                 {(
                   [
@@ -1784,7 +1784,7 @@ export function TerminalCanvas({
               </div>
 
               {/* Vertical divider */}
-              <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
+              <div className="hidden sm:block h-3.5 w-px bg-border-subtle shrink-0" />
 
               {/* Live Inline Metrics according to active tab (Desktop) */}
               {activeBottomTab === "news" ? (
@@ -1924,7 +1924,7 @@ export function TerminalCanvas({
                   <Button
                     variant="outline"
                     size="xs"
-                    className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-[6px] border-border/50 dark:border-white/[0.08] bg-background/60 dark:bg-black/60 font-mono text-[11px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
+                    className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-[6px] border-border bg-card font-mono text-[11px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
                     title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                   >
                     <span
@@ -1961,9 +1961,9 @@ export function TerminalCanvas({
                 </PopoverTrigger>
                 <PopoverContent
                   align="end"
-                  className="w-72 p-3 rounded-xl border border-border/60 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-50 space-y-3 text-xs"
+                  className="w-72 p-3 rounded-xl border border-border-strong bg-background/95 dark:bg-black/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-50 space-y-3 text-xs"
                 >
-                  <div className="flex items-center justify-between border-b border-border/40 dark:border-white/[0.08] pb-2">
+                  <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                     <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-foreground">
                       {isVi ? "Hiển thị Lệnh & Tin Tức" : "Trades & News Filter"}
                     </span>
@@ -2036,7 +2036,7 @@ export function TerminalCanvas({
                               "h-7 gap-1 px-1.5 text-[11px] font-mono",
                               selected
                                 ? opt.activeCls
-                                : "border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground",
+                                : "border-border-subtle bg-muted/25 text-muted-foreground hover:text-foreground",
                             )}
                           >
                             <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
@@ -2048,7 +2048,7 @@ export function TerminalCanvas({
                   </div>
 
                   {/* Trade Toggles */}
-                  <div className="space-y-2 pt-2 border-t border-border/40 dark:border-white/[0.08]">
+                  <div className="space-y-2 pt-2 border-t border-border-subtle">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] text-foreground">
                         {isVi ? "Vị thế đang mở (MT5)" : "Open Positions"}
@@ -2106,7 +2106,7 @@ export function TerminalCanvas({
                   placeholder={locale === "vi" ? "Lọc mã / ticket..." : "Search..."}
                   value={dockSearchTerm}
                   onChange={(e) => setDockSearchTerm(e.target.value)}
-                  className="w-36 sm:w-44 h-8 pointer-fine:h-6 text-[11px] font-sans rounded-[6px] border border-border/50 bg-background/60 pl-6.5 pr-5.5 text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/50 transition-colors"
+                  className="w-36 sm:w-44 h-8 pointer-fine:h-6 text-[11px] font-sans rounded-[6px] border border-border bg-card pl-6.5 pr-5.5 text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/50 transition-colors"
                 />
                 {dockSearchTerm && (
                   <Button
@@ -2126,7 +2126,7 @@ export function TerminalCanvas({
                 variant="outline"
                 size="icon-xs"
                 onClick={toggleMaximizeChart}
-                className="size-9 pointer-fine:size-6 rounded-[6px] border-border/50 bg-background/60 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
+                className="size-9 pointer-fine:size-6 rounded-[6px] border-border bg-card text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
                 title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >
@@ -2148,7 +2148,7 @@ export function TerminalCanvas({
 
           {/* Mobile-only Compact Telemetry Strip (unclipped full width when dock is open) */}
           {!isChartMaximized && (
-            <div className="flex sm:hidden items-center justify-between gap-2 px-2.5 py-1 border-t border-border/35 dark:border-white/[0.05] bg-muted/15 text-[11px] font-mono text-muted-foreground">
+            <div className="flex sm:hidden items-center justify-between gap-2 px-2.5 py-1 border-t border-border-subtle bg-muted/15 text-[11px] font-mono text-muted-foreground">
               {activeBottomTab === "news" ? (
                 <>
                   <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
@@ -2317,7 +2317,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`${ev.currency}-${ev.title}-${ev.at}-${idx}`}
-                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-lg border border-border/50 dark:border-white/[0.07] bg-muted/20 dark:bg-white/[0.025] px-3 py-2 text-xs hover:bg-muted/35 dark:hover:bg-white/[0.045] transition-colors"
+                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-muted/25 px-3 py-2 text-xs hover:bg-muted/35 transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase border shrink-0", accent)}>

@@ -158,7 +158,7 @@ const dialogVariants = tv({
       },
       plain: {
         shell:
-          'overflow-hidden rounded-[24px] border bg-popover shadow-xl dark:border-white/[0.10] dark:bg-black dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]',
+          'overflow-hidden rounded-[24px] border border-border-strong bg-popover shadow-xl dark:bg-black dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]',
         header: 'px-6 pb-4 pt-6',
         body: 'first:pt-6',
         bodyContent: 'px-6 pb-6',

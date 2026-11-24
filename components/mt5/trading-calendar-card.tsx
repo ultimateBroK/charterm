@@ -473,7 +473,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
           {monthData.weeks.slice(0, 5).map((w) => (
             <div
               key={w.weekIndex}
-              className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-2.5 sm:p-3 transition-all duration-200 hover:border-primary/40 text-center flex flex-col justify-between group"
+              className="bg-muted/20 border border-border-subtle rounded-xl p-2.5 sm:p-3 transition-all duration-200 hover:border-primary/40 text-center flex flex-col justify-between group"
             >
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none">
                 {w.label}
@@ -748,7 +748,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                     {formatMoney(inspectedDay.netPnl)}
                   </span>
                 </div>
-                <div className="flex flex-col border-x border-white/10 px-2.5">
+                <div className="flex flex-col border-x border-border-subtle px-2.5">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Trades</span>
                   <span className="text-sm sm:text-base font-black font-mono text-foreground tabular-nums">
                     {inspectedDay.tradesCount}
@@ -784,7 +784,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                 return (
                   <div
                     key={trade.ticket}
-                    className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-primary/40 transition-all space-y-2.5 text-xs"
+                    className="p-3.5 rounded-xl bg-muted/20 border border-border-subtle hover:border-primary/40 transition-all space-y-2.5 text-xs"
                   >
                     {/* Row 1: Badges + Symbol + Lots & Profit */}
                     <div className="flex items-center justify-between gap-2">
@@ -800,7 +800,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                           {trade.type}
                         </span>
                         <span className="font-bold text-sm font-mono text-foreground tracking-tight">{trade.symbol}</span>
-                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-muted-foreground border border-white/5 shrink-0">
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-muted/40 text-muted-foreground border border-border-subtle shrink-0">
                           {trade.volume.toFixed(2)} lots
                         </span>
                       </div>
@@ -853,7 +853,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                     )}
 
                     {trade.comment && (
-                      <div className="text-[11px] text-muted-foreground/80 italic bg-white/[0.03] px-2.5 py-1 rounded border border-white/5">
+                      <div className="text-[11px] text-muted-foreground/80 italic bg-muted/25 px-2.5 py-1 rounded border border-border-subtle">
                         "{trade.comment}"
                       </div>
                     )}

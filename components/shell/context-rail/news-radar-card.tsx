@@ -208,7 +208,7 @@ export function NewsRadarCard({
                       "flex flex-col gap-1 p-2 rounded-lg border transition-all",
                       isLockout
                         ? "bg-destructive/10 border-destructive/50"
-                        : "bg-muted/15 border-border/30 hover:bg-muted/25",
+                        : "bg-muted/25 border-border-subtle hover:bg-muted/35",
                     )}
                     title={
                       isVi
@@ -288,7 +288,7 @@ export function NewsRadarCard({
               })}
             </div>
           ) : (
-            <div className="py-2.5 px-2 rounded-md bg-muted/15 border border-border/25 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground font-mono">
+            <div className="py-2.5 px-2 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground font-mono">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-bull" />
               <span>
                 {isVi
@@ -306,7 +306,7 @@ export function NewsRadarCard({
           <Link
             to="/macro"
             search={{ tab: "calendar" }}
-            className="flex items-center justify-center gap-1 text-[10px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border/25 transition-colors"
+            className="flex items-center justify-center gap-1 text-[10px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border-subtle transition-colors"
           >
             <span>
               {isVi

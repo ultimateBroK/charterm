@@ -267,14 +267,14 @@ export function DeskShell({
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col rounded-none ring-0 bg-background",
             isTerminal
-              ? "overflow-hidden p-0"
+              ? "overflow-hidden p-1.5"
               : isChat
-                ? "overflow-hidden p-1"
+                ? "overflow-hidden p-1.5"
                 : isMacro
                   ? "overflow-y-auto md:overflow-hidden p-1.5 scrollbar-thin"
                   : isPortfolio || isPlaybook
                     ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
-                    : "overflow-y-auto p-1 scrollbar-thin"
+                    : "overflow-y-auto p-1.5 scrollbar-thin"
           )}
         >
           {children}
@@ -285,9 +285,9 @@ export function DeskShell({
           <motion.aside
             key="terminal-sidebar-container"
             initial={false}
-            animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 362 : 338) }}
+            animate={{ width: isSidebarCollapsed ? 40 : (is2xl ? 368 : 344) }}
             transition={mounted ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }}
-            className="hidden xl:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative"
+            className="hidden xl:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative py-1.5 pr-1.5"
             data-expanded={!isSidebarCollapsed}
           >
             {isSidebarCollapsed ? (
@@ -302,7 +302,7 @@ export function DeskShell({
                 onClick={toggleSidebar}
                 title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
                 aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
-                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-2xl border border-border bg-card hover:border-primary/50 hover:bg-muted transition-colors cursor-pointer select-none py-2.5 shrink-0"
+                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted transition-colors cursor-pointer select-none py-2.5 shrink-0"
               >
                 {/* Top Toggle Arrow */}
                 <div className="flex flex-col items-center gap-1.5 shrink-0">

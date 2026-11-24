@@ -13,6 +13,8 @@ type ArcStyleProps = {
   /** Offset from the scale's reference line: radial on a dial, across a
       bar. Positive moves outward, away from the centre or up from a bar. */
   offset?: number
+  /** Optional SVG filter attribute (e.g. `url(#glow)`). */
+  filter?: string
 }
 
 /** The whole scale as a background: a dial's full sweep, a bar's length. */
@@ -70,6 +72,7 @@ export const GaugeArc = ({
   opacity = 1,
   cap = "round",
   offset = 0,
+  filter,
   from,
   to,
   reverse = false,
@@ -111,6 +114,7 @@ export const GaugeArc = ({
       strokeOpacity={opacity}
       strokeWidth={width}
       strokeLinecap={cap}
+      filter={filter}
     />
   )
 }

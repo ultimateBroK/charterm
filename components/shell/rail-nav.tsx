@@ -31,7 +31,7 @@ export function RailNav({ className }: RailNavProps) {
       collapsedWidth="2.75rem"
       expandedWidth="13.5rem"
       className={cn(
-        "rounded-none border-r border-border/60 bg-background bg-none ring-0 p-1 z-20",
+        "rounded-none border-r border-border-subtle bg-background bg-none ring-0 p-1 z-20",
         className,
       )}
     >
@@ -119,7 +119,7 @@ export function MobileBottomNav({ className }: RailNavProps) {
       aria-label={isVi ? "Di động" : "Mobile"}
       data-shell-chrome="mobile-nav"
       className={cn(
-        "md:hidden w-full shrink-0 border-t border-border/60 bg-background pb-[env(safe-area-inset-bottom,0px)] select-none z-20",
+        "md:hidden w-full shrink-0 border-t border-border-subtle bg-background pb-[env(safe-area-inset-bottom,0px)] select-none z-20",
         className,
       )}
       barClassName="h-10 w-full justify-between gap-0 rounded-none bg-background px-0.5 py-0.5 shadow-none ring-0"

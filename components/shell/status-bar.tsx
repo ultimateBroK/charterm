@@ -61,7 +61,7 @@ export function StatusBar({
     <footer
       data-shell-chrome="status"
       className={cn(
-        "flex items-center gap-2 sm:gap-3 h-7 px-3 border-t border-border/60 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
+        "flex items-center gap-2 sm:gap-3 h-7 px-3 border-t border-border-subtle bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
         className,
       )}
     >
@@ -85,7 +85,7 @@ export function StatusBar({
         )}
       </div>
 
-      <span className="w-px h-3 bg-border/50 shrink-0" />
+      <span className="w-px h-3 bg-border-subtle shrink-0" />
 
       {/* Account Risk */}
       <div className="flex items-center gap-1.5 shrink-0">
@@ -94,7 +94,7 @@ export function StatusBar({
         <span className="font-mono tabular-nums text-muted-foreground hidden sm:inline">({displayMaxDailyRisk})</span>
       </div>
 
-      <span className="w-px h-3 bg-border/50 hidden md:inline shrink-0" />
+      <span className="w-px h-3 bg-border-subtle hidden md:inline shrink-0" />
 
       {/* Spread */}
       <div className="hidden md:flex items-center gap-1.5 shrink-0">
@@ -126,7 +126,7 @@ export function StatusBar({
             </span>
           </div>
         )}
-        <span className="w-px h-3 bg-border/50 hidden sm:inline shrink-0" />
+        <span className="w-px h-3 bg-border-subtle hidden sm:inline shrink-0" />
         <span className="font-mono text-[11px] text-muted-foreground/85">Terminal v2.4</span>
       </div>
     </footer>
