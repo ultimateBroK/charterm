@@ -95,7 +95,7 @@ Charterm's interface is standardized on **38 PanelUI Web primitives** built over
 
 ### 4.2 Vela Bar Replay, Docked Drawings & Logistic Gate
 - **Vela Bar Replay (`use-bar-replay.ts`)**: Strictly slices candle memory to `[0..T]` with zero lookahead (`0.5x`, `1x`, `2x`, `5x`).
-- **Docked Header Drawing Toolbar (`drawing-tools.ts`)**: Localized controls docked cleanly in the terminal header with `off | weak | strong` OHLC magnet snap (`snapToCandleOHLC`) and `Shift` angle lock (`applyShiftAngleSnap`).
+- **Docked Header Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`)**: Localized controls docked cleanly in the terminal header with `off | weak | strong` OHLC magnet snap (`snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), primitive conversion (`drawingsToPrimitives`), and 8 tools (`cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`).
 - **Strategy Dock & Logistic Gate (`lib/signals/gate/`)**: Evaluates 6 Pure Price Action setups across 3 execution models with an optional logistic meta-label filter (`models/signal-gate.json`, shadow mode default `SIGNAL_GATE_SHADOW !== "0"`).
 
 ---

@@ -51,7 +51,7 @@ docs/
 ├── 2-architecture/                    # Engineering specifications
 │   ├── system-spec.md                 # WebGL2 AuroraChart, 38 PanelUI primitives, Audio TTS, Rust FFI
 │   ├── tools-api.md                   # 17 AI tools, PtcRunner/TaskDag/GroundingGate, 34 REST APIs
-│   └── database.md                    # Dual SQLite, 38-col trading_signals (5-col unique), LRU cache
+│   └── database.md                    # Dual SQLite, 47-col trading_signals (5-col unique), LRU cache
 ├── 3-operations/                      # Ops & release runbooks
 │   ├── workflows.md                   # Pipelines A–O, MT5/Telegram/TTS checks, test suite, anti-patterns
 │   └── branding-packaging.md          # 6 brand presets, packaging CLI, Pixi, Docker/PWA, doc refresh
@@ -77,7 +77,7 @@ docs/
 ### 2. Architecture
 - **[System Spec](./2-architecture/system-spec.md)** — TanStack Start + React 19 topology, **PanelUI Web design language (38 primitives)**, 5-layer `AuroraChart`, Audio/Neural TTS engine, Rust FFI 3-tier fallback, `MarketFeedHub`, `prod-server.ts` gzip LRU, and SSR hydration rules.
 - **[17 AI Tools & 34 REST APIs](./2-architecture/tools-api.md)** — Verified Zod input schemas, `PtcRunner`/`TaskDag`/`GroundingGate`/`SwarmCommittee` flow, all **34 REST & SSE endpoints**, `MAX_TOOL_STEPS = 10`, KV-cache prefix stabilization, and LAN guard.
-- **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL), **38-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, `historical_candles`, and 200-statement LRU cache.
+- **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL), **47-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, `historical_candles`, and 200-statement LRU cache.
 
 ### 3. Operations
 - **[Workflows, Checks & Anti-Patterns](./3-operations/workflows.md)** — Pipelines `A–O`, MT5/Telegram/TTS health checks, verification suite (`1,653+ tests`), Top-Down format, and runtime limits.

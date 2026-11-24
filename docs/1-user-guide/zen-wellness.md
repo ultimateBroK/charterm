@@ -31,19 +31,17 @@ A dockable, collapsible multi-timeframe confluence HUD on `/` (exported as `MtfH
 
 ## 3. The 9-Point A+ Scorecard (`/playbook?tab=scorecard`)
 
-Implemented in `lib/forex/price-action-scorecard.ts`. **Grade A** requires **>= 7/9** criteria and **R:R >= 2.0:1** at **0.25%–0.50%** risk per trade:
+Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 points**). **Grade A** requires **>= 7/9** (`5–6` = Grade B wait; `< 5` = Grade C skip) with `R:R >= 2.0:1`:
 
-| # | Criterion | Pass Condition |
-| ---: | :--- | :--- |
-| 1 | **HTF Bias & DOL** | Higher-timeframe direction and Draw on Liquidity (`BSL`/`SSL`) are unambiguous |
-| 2 | **Key POI / Level** | Price has arrived at a marked structural POI or HTF level |
-| 3 | **Liquidity Sweep** | Resting stops swept prior to reversal or continuation trigger |
-| 4 | **Displacement Break** | Decisive `BOS` or `MSS` with candle body close |
-| 5 | **Fair Value Gap** | Clean 3-candle imbalance (`FVG`) left in the displacement leg |
-| 6 | **PD / OTE Location** | Entry sits in Discount (long) / Premium (short) or OTE (`61.8%–78.6%`) |
-| 7 | **Time Window** | Inside an active ICT Killzone or Silver Bullet window |
-| 8 | **News Clearance** | No imminent High-Impact macro release conflicting with the currency |
-| 9 | **Math & Sizing** | `R:R >= 2.0:1` with exact lot sizing within daily risk cap |
+| # | Criterion | Max Pts | Scoring Rule |
+| ---: | :--- | :---: | :--- |
+| 1 | **HTF Structure Alignment** (`D1`/`H4`) | **Max 2** | Aligned = `2` · Neutral/ranging = `1` · Counter-trend = `0` |
+| 2 | **POI Zone Freshness** | **Max 2** | Untested fresh zone = `2` · Tested once = `1` · Tested 3+ times = `0` |
+| 3 | **Signal Candle Quality** | **Max 1** | Range `>= 0.8 ATR` with close in trade direction = `1` |
+| 4 | **Liquidity Logic / Sweep** | **Max 1** | Confirmed BSL/SSL sweep or clean uncollected DOL = `1` |
+| 5 | **Trading Killzone Window** | **Max 1** | Inside active ICT Killzone or scheduled trading window = `1` |
+| 6 | **High-Impact News Filter** | **Max 1** | Clear of red news within 30 minutes = `1` |
+| 7 | **Risk:Reward Ratio (`>= 2.0R`)** | **Max 1** | Planned `R:R >= 2.0:1` = `1` · `< 2.0:1` = `0` |
 
 ---
 

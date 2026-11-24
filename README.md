@@ -54,7 +54,7 @@
 
 | Route | Hub | Built For |
 | :--- | :--- | :--- |
-| `/` | **Trading Terminal** | WebGL2 `AuroraChart` (SSR-prefetched `XAUUSD` `m15`), 8 indicator presets, docked header drawing toolbar, Vela Bar Replay, Strategy Dock, `MtfHud` (10-TF confluence + EMA 89), MT5 bottom tray, `ContextRail` with 230° `ChallengeMeters`, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
+| `/` | **Trading Terminal** | WebGL2 `AuroraChart` (SSR-prefetched `XAUUSD` `h1`), 8 indicator presets, docked header drawing toolbar, Vela Bar Replay, Strategy Dock, `MtfHud` (10-TF confluence + EMA 89), MT5 bottom tray, `ContextRail` with 230° `ChallengeMeters`, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
 | `/macro` | **Macro & Intelligence** | Live FX Sessions, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, UTC/UTC+7 dual timeline scrubber, Economic Calendar (`?tab=calendar`), and Pearson Log-Returns Correlation (`?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | Shared Account Spine, MT5 Live + Prop Firm Reset Guard (`goat`, `ftmo`, `the5ers`, `e8`, `custom`), multi-TF Strategy Fingerprint, Trade Journal & Backtest Lab (`?tab=backtest`), and **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + counterfactual equity curve). |
 | `/playbook` | **Price Action Playbook** | Live 8-stage Price Action funnel (`/api/desk/playbook`) across `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD` with tracked signal milestones, 9-pt A+ Grader (`?tab=scorecard`), Lot & Anti-DCA hazard table (`?tab=sizing`), and 100-trade MAE/MFE audit (`?tab=audit`). |
@@ -197,7 +197,7 @@ pixi run fetch-news                  # Scrape 20 forex news sources
 
 ## 17 Grounded AI Tools (`lib/tools/`)
 
-Every number, price level, lot size, and calendar event in AI Copilot responses is verified against live server tool output through `GroundingGate` (`MAX_TOOL_STEPS = 10`).
+AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 10`), backed by the programmatic claim-auditing module `GroundingGate` (`lib/ai/grounding-gate.ts`).
 
 <details>
 <summary><b>View all 17 AI tools grouped by workflow</b></summary>

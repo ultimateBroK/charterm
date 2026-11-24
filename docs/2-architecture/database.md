@@ -14,7 +14,7 @@ flowchart LR
     subgraph MainDB["1. Main App DB — data/charterm.sqlite (Drizzle ORM · WAL)"]
         KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
         MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
-        SIG["trading_signals (38 cols)<br/>5-Col No-Repaint Unique Index · Milestone Snapshots"]
+        SIG["trading_signals (47 cols)<br/>5-Col No-Repaint Unique Index · Milestone Snapshots"]
     end
 
     subgraph CandleDB["2. Dedicated Candle DB — data/market-history.sqlite (WAL)"]
@@ -36,7 +36,7 @@ flowchart LR
 ### 2.2 `trade_memories`
 - Columns: `id` (`TEXT PRIMARY KEY`), `symbol`, `timeframe`, `direction` (`BUY` | `SELL`), `entry_price`, `stop_loss`, `take_profit`, `status` (`PENDING` | `TP_HIT` | `SL_HIT` | `CANCELLED` | `EXPIRED`), `pnl_pips`, `pnl_rr`, `session`, `pattern`, `setup_reason`, `outcome_reason`, `lesson`, `created_at`, `evaluated_at`.
 
-### 2.3 `trading_signals` (38 Columns + Frozen Milestone Snapshots)
+### 2.3 `trading_signals` (47 Columns + Frozen Milestone Snapshots)
 
 ```mermaid
 stateDiagram-v2
@@ -68,7 +68,7 @@ stateDiagram-v2
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA page_size = 4096;
-PRAGMA cache_size = -16000;
+PRAGMA cache_size = -8000;
 
 CREATE TABLE IF NOT EXISTS historical_candles (
   symbol TEXT NOT NULL,

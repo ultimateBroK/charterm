@@ -8,6 +8,7 @@ Run via Pixi:
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import urllib.error
@@ -15,6 +16,7 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from playwright.sync_api import Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +30,10 @@ ERROR_MARKERS = (
     "Application error",
     "500 Internal Server Error",
     "This page could not be found",
+    "Nothing lives at this address",
+    "Không tìm thấy trang này",
+    "Mã lỗi 404",
+    "Error 404",
 )
 
 
@@ -36,7 +42,10 @@ def assert_server_reachable(base_url: str) -> None:
         with urllib.request.urlopen(f"{base_url}/api/desk/session", timeout=5) as resp:
             if resp.status >= 400:
                 raise RuntimeError(f"Server returned HTTP {resp.status}")
-    except (urllib.error.URLError, TimeoutError, RuntimeError) as exc:
+            payload = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(payload, dict) or not payload:
+                raise RuntimeError("Unexpected empty/non-JSON response from /api/desk/session")
+    except (urllib.error.URLError, TimeoutError, RuntimeError, json.JSONDecodeError) as exc:
         print(
             f"[capture-docs] ERROR: Charterm server unreachable at {base_url} ({exc}).\n"
             "Start it first with `bun dev` or `bun run start` in another terminal.",
@@ -61,30 +70,32 @@ def wait_for_stable_ui(page: Page, settle_ms: int = 2200) -> None:
             raise RuntimeError(f"Captured error shell containing {marker!r} at {page.url}")
 
 
-def assert_non_blank_png(path: Path, min_stddev: float = 8.0) -> None:
-    """Reject solid black/white captures (e.g. broken WebGL2 canvas)."""
-    from PIL import Image
-
+def assert_non_blank_png(
+    path: Path,
+    min_stddev: float = 8.0,
+    *,
+    chart_only: bool = False,
+) -> None:
+    """Reject solid black/white captures (e.g. broken WebGL2 AuroraChart canvas)."""
     img = Image.open(path).convert("RGB")
     arr = np.asarray(img, dtype=np.float32)
     h, w, _ = arr.shape
-    center = arr[int(h * 0.2) : int(h * 0.8), int(w * 0.15) : int(w * 0.85), :]
-    std = float(center.std())
+    if chart_only:
+        # Strictly inside AuroraChart plot region (excludes right ContextRail & MT5 bottom tray)
+        region = arr[int(h * 0.18) : int(h * 0.56), int(w * 0.08) : int(w * 0.68), :]
+        label = "chart plot"
+    else:
+        region = arr[int(h * 0.2) : int(h * 0.8), int(w * 0.15) : int(w * 0.85), :]
+        label = "center"
+    std = float(region.std())
     if std < min_stddev:
         raise RuntimeError(
-            f"Screenshot {path.name} appears blank (center RGB stddev={std:.2f} < {min_stddev})"
+            f"Screenshot {path.name} appears blank ({label} RGB stddev={std:.2f} < {min_stddev})"
         )
 
 
-def check_png_non_blank(path: Path) -> None:
-    try:
-        assert_non_blank_png(path)
-    except ImportError:
-        size = path.stat().st_size
-        if size < 45_000:
-            raise RuntimeError(
-                f"Screenshot {path.name} is suspiciously small ({size} bytes); canvas may be blank"
-            )
+def check_png_non_blank(path: Path, *, chart_only: bool = False) -> None:
+    assert_non_blank_png(path, chart_only=chart_only)
 
 
 def set_theme(page: Page, theme: str) -> None:
@@ -105,15 +116,30 @@ def set_theme(page: Page, theme: str) -> None:
     page.wait_for_timeout(400)
 
 
-def capture(page: Page, route: str, filename: str, *, theme: str = "dark", settle_ms: int = 2400) -> Path:
+def capture(
+    page: Page,
+    route: str,
+    filename: str,
+    *,
+    theme: str = "dark",
+    settle_ms: int = 2400,
+    chart_only: bool = False,
+) -> Path:
     url = f"{BASE_URL}{route}"
     print(f"[capture-docs] -> {filename} ({url}, theme={theme})")
-    page.goto(url, wait_until="domcontentloaded", timeout=25_000)
+    resp = page.goto(url, wait_until="domcontentloaded", timeout=25_000)
+    if resp is None or resp.status >= 400:
+        status = resp.status if resp is not None else "no response"
+        raise RuntimeError(f"Navigation failed for {url}: HTTP {status}")
     wait_for_stable_ui(page, settle_ms=settle_ms)
+    if chart_only:
+        has_webgl2 = page.evaluate('() => Boolean(document.createElement("canvas").getContext("webgl2"))')
+        if not has_webgl2:
+            raise RuntimeError(f"WebGL2 context unavailable in headless Chromium for {filename}")
     set_theme(page, theme)
     out = RAW_DIR / filename
     page.screenshot(path=str(out), full_page=False)
-    check_png_non_blank(out)
+    check_png_non_blank(out, chart_only=chart_only)
     print(f"[capture-docs]    saved {out.name} ({out.stat().st_size // 1024} KB)")
     return out
 
@@ -152,7 +178,7 @@ def main() -> None:
 
         # 1. Main Trading Terminal (AMOLED Obsidian Dark)
         if want("terminal-dark") or want("terminal-command-palette"):
-            capture(page, "/?symbol=XAUUSD&tf=m15", "terminal-dark.png", theme="dark", settle_ms=3200)
+            capture(page, "/?symbol=XAUUSD&tf=m15", "terminal-dark.png", theme="dark", settle_ms=3200, chart_only=True)
 
         # 2. PanelUI Command Palette (Ctrl+K) over Terminal
         if want("terminal-command-palette"):
@@ -176,7 +202,7 @@ def main() -> None:
             )
             light_ctx.add_init_script("localStorage.setItem('charterm-theme', 'light');")
             light_page = light_ctx.new_page()
-            capture(light_page, "/?symbol=XAUUSD&tf=m15", "terminal-light.png", theme="light", settle_ms=3000)
+            capture(light_page, "/?symbol=XAUUSD&tf=m15", "terminal-light.png", theme="light", settle_ms=3000, chart_only=True)
             light_ctx.close()
 
         # 4. Macro & Intelligence (Sessions + ICT Killzones)

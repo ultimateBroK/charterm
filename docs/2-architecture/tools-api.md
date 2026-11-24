@@ -16,15 +16,13 @@ sequenceDiagram
     participant C as Context Builder (KV-Cache Prefix)
     participant M as DeepSeek / LM Studio
     participant T as 17 Server Tools (PtcRunner · TaskDag)
-    participant G as GroundingGate
 
     U->>R: Messages + deskMode (solo | swarm)
     R->>C: Freeze immutable system prefix + append live UTC/UTC+7/MT5 context
     C->>M: streamText (MAX_TOOL_STEPS = 10)
     M->>T: Execute tool calls (parallel / DAG)
     T-->>M: Verified OHLC, SMC, MT5, Calendar, Memory JSON
-    M->>G: Validate figures against tool outputs
-    G-->>U: Streamed UI cards + grounded prose
+    M-->>U: Streamed UI tool cards + tool-grounded prose
 ```
 
 ---
@@ -68,7 +66,7 @@ sequenceDiagram
 #### Orchestration Subsystems (`lib/ai/`)
 - **`PtcRunner` (`lib/ai/workflow/ptc-runner.ts`)**: Plan-Then-Commit concurrent runner powering `batch_scan_workflow`.
 - **`TaskDag` (`lib/ai/swarm/task-dag.ts`)**: DAG scheduler resolving parallel tool dependencies.
-- **`GroundingGate` (`lib/ai/grounding-gate.ts`)**: Blocks unverified prices, dates, or claims absent from tool results.
+- **`GroundingGate` (`lib/ai/grounding-gate.ts`)**: Programmatic claim-auditing module (`auditFinancialClaims`) that cross-checks financial numbers against tool snapshots (available for audit/eval pipelines; `/api/chat` currently grounds replies via structured tool cards and strict prompt rules).
 - **`SwarmCommittee` (`lib/ai/prompts/swarm-committee.ts`)**: Multi-persona review when `deskMode === "swarm"`.
 
 </details>
@@ -97,17 +95,17 @@ All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.
 | `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Market profile, open/closed status, weekly schedule, holidays |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, Premium/Discount |
 | `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?`, `forcePython?` | Rust FFI / TS / Python SMC scan or backtest |
-| `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
-| `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
+| `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
+| `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
 | `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Live 8-stage Playbook funnel for `/playbook` |
 | `/api/desk/playbook/signals` | `GET`, `POST` | `GET`: filters or `?action=snapshot&id=...`<br>`POST`: `action` (`scan_all` \| `evaluate_live` \| `cancel`) | Tracked signal lifecycle CRUD, batch 5-pair scan, live bar evaluation, and frozen panoramic milestone snapshots (`TP1_HIT`, `TP2_HIT`, `BE_HIT`, `SL_HIT`) |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar with stale cache fallback |
-| `/api/desk/session` | `GET` | — | Active FX sessions, 5 ICT Killzones, 3 Silver Bullets |
+| `/api/desk/session` | `GET` | — | Active FX sessions, ICT Killzones, 3 Silver Bullets |
 | `/api/desk/correlation` | `GET` | `symbols` | Pearson log-returns correlation matrix |
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Watchlist OHLC summary + day change |
-| `/api/desk/cache` | `GET`, `POST` | action / key | Inspect or purge desk caches |
+| `/api/desk/cache` | `POST` | — | Clears desk caches (`cacheClearAll()`) |
 | `/api/desk/prefs` | `GET`, `PUT`, `POST` | `{ symbols?, dataSource? ('gate'\|'mt5') }` | Read/save watchlist & feed source in SQLite `kv` |
-| `/api/desk/interpret` | `POST` | `{ series, smc }` | Generates structured Desk Interpretation card |
+| `/api/desk/interpret` | `POST` | `{ symbol, timeframe, last, smc }` | Generates structured Desk Interpretation card |
 
 ### 3.3 MT5 & Quant APIs (8 Endpoints)
 
@@ -117,9 +115,9 @@ All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.
 | `/api/mt5/events` | `GET` | `sinceSeq?` | Live SSE trade event stream (`hello`, `trade`, 20s ping) with cursor replay |
 | `/api/mt5/price` | `GET` | `symbol` | Live bid/ask quote from MT5 |
 | `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | EA webhook fallback (`MT5_WEBHOOK_SECRET`) |
-| `/api/mt5/config` | `GET`, `POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Configure MT5 MCP ports (`22345–22350`) & server hydration |
+| `/api/mt5/config` | `GET`, `POST` | `{ mcpEndpoint?, apiKey?, mtMarketDataKey?, leverage?, portKeys?, telegramConfig? }` | Configure MT5 MCP endpoint, per-port keys, leverage, and Telegram alerts |
 | `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config and live DD status |
-| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `tf`, `format? ('png'\|'svg')` | Renders Sharp PNG or SVG trade review chart |
+| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `format? ('json'\|'png'\|'svg')`, `language?` | Renders `m30` trade review payload (`json` default) or Sharp PNG / SVG chart |
 | `/api/mt5/strategy-fingerprint` | `GET` | `symbol?` | Multi-TF (`m1`–`d1`) historical candle & execution strategy fingerprint |
 
 ### 3.4 Telegram Suite APIs (6 Endpoints)
