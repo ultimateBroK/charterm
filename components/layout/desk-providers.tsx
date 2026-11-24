@@ -1,16 +1,15 @@
 "use client";
 
 import {
-  Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   createContext,
   useContext,
   type ReactNode,
 } from "react";
-import { useLocation } from "@tanstack/react-router";
 
 import { I18nProvider, isLocale, persistLocale, type Locale } from "@/lib/i18n";
 import {
@@ -55,11 +54,6 @@ export function DeskProviders({
   children: ReactNode;
   initialLocale?: Locale;
 }) {
-  const location = useLocation();
-  const pathname = location.pathname || "/";
-  const isChatRoute = pathname.startsWith("/chat");
-  const fullViewportMode = isChatRoute;
-
   const [settings, setSettings] = useState<LabSettings>(() => ({
     ...DEFAULT_LAB_SETTINGS,
     locale:
@@ -127,29 +121,38 @@ export function DeskProviders({
 
 
   const onSettingsChange = useCallback((next: LabSettings) => {
+    settingsRef.current = next;
     setSettings(next);
     saveLabSettings(next);
   }, []);
 
+  const onLocaleChange = useCallback(
+    (locale: Locale) => {
+      onSettingsChange({ ...settingsRef.current, locale });
+    },
+    [onSettingsChange],
+  );
+
+  const deskContextValue = useMemo<DeskContextValue>(
+    () => ({
+      settings,
+      onSettingsChange,
+      activeSymbol,
+      setActiveSymbol,
+      activeTimeframe,
+      setActiveTimeframe,
+    }),
+    [settings, onSettingsChange, activeSymbol, activeTimeframe],
+  );
+
   return (
     <I18nProvider
       locale={settings.locale}
-      onLocaleChange={(locale) =>
-        onSettingsChange({ ...settings, locale })
-      }
+      onLocaleChange={onLocaleChange}
     >
       <Mt5AutoConnect />
       <TradingSoundMonitor settings={settings} />
-      <DeskContext.Provider
-        value={{
-          settings,
-          onSettingsChange,
-          activeSymbol,
-          setActiveSymbol,
-          activeTimeframe,
-          setActiveTimeframe,
-        }}
-      >
+      <DeskContext.Provider value={deskContextValue}>
         <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
           {children}
         </DeskShell>

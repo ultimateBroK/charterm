@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
@@ -9,7 +9,6 @@ import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { NavRail } from "@/components/panelui/nav-rail";
-import { CommandPalette } from "@/components/terminal/command-palette";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
@@ -17,6 +16,12 @@ import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+const LazyCommandPalette = lazy(() =>
+  import("@/components/terminal/command-palette").then((m) => ({
+    default: m.CommandPalette,
+  })),
+);
 
 const TERMINAL_SIDEBAR_COLLAPSED_KEY = "charterm:terminal-sidebar-collapsed";
 const LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
@@ -74,7 +79,7 @@ export function DeskShell({
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname || "/";
-  const searchParams = new URLSearchParams(location.searchStr);
+  const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const isTerminal = pathname === "/";
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
@@ -142,6 +147,18 @@ export function DeskShell({
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
   const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
+
+  // Global Command Palette shortcut (Ctrl+K / Cmd+K) kept lightweight here so CommandPalette chunk loads lazily
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · Playbook · AI).
   useEffect(() => {
@@ -393,14 +410,18 @@ export function DeskShell({
         </Sheet>
       )}
 
-      {/* Command Palette Modal */}
-      <CommandPalette
-        isOpen={commandPaletteOpen}
-        onClose={() => setCommandPaletteOpen(false)}
-        onOpen={() => setCommandPaletteOpen(true)}
-        onSelectSymbol={handleSelectSymbol}
-        onSelectTimeframe={handleSelectTimeframe}
-      />
+      {/* Command Palette Modal (lazy-loaded on first open) */}
+      {commandPaletteOpen && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette
+            isOpen={commandPaletteOpen}
+            onClose={() => setCommandPaletteOpen(false)}
+            onOpen={() => setCommandPaletteOpen(true)}
+            onSelectSymbol={handleSelectSymbol}
+            onSelectTimeframe={handleSelectTimeframe}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

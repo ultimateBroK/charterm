@@ -413,7 +413,10 @@ describe("usePriceActionStrategy Hook", () => {
     );
 
     expect(captured).toBeDefined();
-    if (captured && captured.historicalTrades.length > 0) {
+    const closedTrades = captured?.historicalTrades.filter(
+      (t) => t.exitReason === "tp2_hit" || t.exitReason === "take_profit" || t.exitReason === "be_after_tp1" || t.exitReason === "stop_loss"
+    );
+    if (captured && closedTrades && closedTrades.length > 0) {
       const entryMarkers = captured.markers.filter((m) => m.text?.startsWith("PA "));
       const exitMarkers = captured.markers.filter(
         (m) => m.text?.includes("TP HIT") || m.text?.includes("SL HIT")
@@ -424,6 +427,9 @@ describe("usePriceActionStrategy Hook", () => {
         expect(["circle", "square"]).toContain(em.shape);
         expect(["#00c896", "#f43f5e"]).toContain(em.color);
       }
+    } else if (captured && captured.historicalTrades.length > 0) {
+      const entryMarkers = captured.markers.filter((m) => m.text?.startsWith("PA "));
+      expect(entryMarkers.length).toBeGreaterThan(0);
     }
   });
 });

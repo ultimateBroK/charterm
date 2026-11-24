@@ -176,7 +176,10 @@ export function Mt5Dashboard() {
 
   useEffect(() => {
     if (shared || localAutoRefreshSec === 0) return;
-    const timer = setInterval(() => loadLocalMt5Data(true), refreshIntervalMs);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      loadLocalMt5Data(true);
+    }, refreshIntervalMs);
     return () => clearInterval(timer);
   }, [shared, localAutoRefreshSec, refreshIntervalMs, loadLocalMt5Data]);
 

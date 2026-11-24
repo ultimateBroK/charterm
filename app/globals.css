@@ -2,14 +2,13 @@
 @import "@fontsource-variable/inter/opsz-italic.css";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/geist-mono/wght-italic.css";
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
 
-/* Tailwind v4 source scan paths for components, app, and node_modules */
+/* Explicit Tailwind v4 scan paths — prevents scanning docs/, .impeccable/, lib/, tests */
 @source "../components/**/*.{ts,tsx}";
 @source "../src/**/*.{ts,tsx}";
 @source "../app/**/*.{ts,tsx}";
-@source "../lib/**/*.{ts,tsx}";
 @source "../node_modules/streamdown/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
@@ -356,25 +355,6 @@
   ::selection {
     background: color-mix(in oklab, var(--primary) 26%, transparent);
   }
-  /* Ensure Vaso liquid glass children always sit above the backdrop filter layer in the stacking context */
-  [data-vaso-root] > *:not([data-vaso]):not(svg) {
-    position: relative;
-    z-index: 1;
-  }
-  [data-vaso-root] {
-    border-radius: var(--radius-xl, 1rem);
-  }
-
-  /* 100% symmetric 4-sided balanced liquid glass rim */
-  [data-vaso] {
-    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
-                0 4px 16px rgba(0, 0, 0, 0.15) !important;
-  }
-  :root:not(.dark) [data-vaso] {
-    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8),
-                0 4px 16px rgba(0, 0, 0, 0.03) !important;
-  }
-
 }
 
 /* A tap focuses controls. The ring is for the keyboard, not the finger.

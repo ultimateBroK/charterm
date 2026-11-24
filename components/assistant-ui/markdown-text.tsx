@@ -9,9 +9,6 @@ import {
   escapeCurrencyDollars,
   useIsStreamdownCodeBlock,
 } from "@assistant-ui/react-streamdown";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
 import type { Components } from "react-markdown";
 import { type FC, Suspense, lazy, memo, useState } from "react";
 import {
@@ -132,19 +129,19 @@ function resolveLanguageLabel(raw: string | null | undefined): string | null {
   return LANG_DISPLAY[lower] ?? raw;
 }
 
-// MarkdownBlockRenderer for embedded blocks
+// MarkdownBlockRenderer for embedded blocks (lazy-loads react-markdown + remark-gfm + rehype-raw on demand)
+
+const LazyMarkdownEmbeddedBlock = lazy(() =>
+  import("@/components/assistant-ui/markdown-embedded-block").then((m) => ({
+    default: m.MarkdownEmbeddedBlock,
+  })),
+);
 
 const MarkdownBlockRenderer: FC<SyntaxHighlighterProps> = ({ code }) => {
   return (
-    <div className="aui-md-embedded-block my-1">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
-        components={defaultComponents}
-      >
-        {code}
-      </ReactMarkdown>
-    </div>
+    <Suspense fallback={<pre className="aui-md-pre text-xs">{code}</pre>}>
+      <LazyMarkdownEmbeddedBlock code={code} components={defaultComponents} />
+    </Suspense>
   );
 };
 
@@ -362,6 +359,28 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
 
 // MarkdownText implementation
 
+const STREAMDOWN_COMPONENTS_BY_LANGUAGE = {
+  mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
+  markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
+  md: { SyntaxHighlighter: MarkdownBlockRenderer },
+  "trading-desk": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+  tradingdesk: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+  "desk-swarm": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+  committee: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+};
+
+let cachedStreamdownComponents: StreamdownTextComponents | null = null;
+function getStreamdownComponents(): StreamdownTextComponents {
+  if (!cachedStreamdownComponents) {
+    cachedStreamdownComponents = {
+      ...defaultComponents,
+      SyntaxHighlighter: CustomSyntaxHighlighter,
+      CodeHeader,
+    } as StreamdownTextComponents;
+  }
+  return cachedStreamdownComponents;
+}
+
 const MarkdownTextImpl = () => {
   const aui = useAui();
   return (
@@ -369,20 +388,8 @@ const MarkdownTextImpl = () => {
       <StreamdownTextPrimitive
         containerClassName="aui-md"
         preprocess={escapeCurrencyDollars}
-        components={{
-          ...defaultComponents,
-          SyntaxHighlighter: CustomSyntaxHighlighter,
-          CodeHeader,
-        } as StreamdownTextComponents}
-        componentsByLanguage={{
-          mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
-          markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
-          md: { SyntaxHighlighter: MarkdownBlockRenderer },
-          "trading-desk": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-          tradingdesk: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-          "desk-swarm": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-          committee: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-        }}
+        components={getStreamdownComponents()}
+        componentsByLanguage={STREAMDOWN_COMPONENTS_BY_LANGUAGE}
         controls={false}
         caret="block"
         defer
