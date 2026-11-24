@@ -1,78 +1,100 @@
-# User Guide: Prompt Library (17 AI Tools)
+[Home](../../README.md) · [Docs Index](../README.md) · [← Discipline & Shadow Audit](./zen-wellness.md) · **Prompt Library** · [Next: Concepts →](./concepts.md)
 
-Prompt formula and copy-paste examples for all 17 tools.
-
----
-
-## 1. 4-Part Formula
-
-Include 4 pieces so AI picks exact tool and scope:
-
-| Piece | Meaning | Examples |
-|:---|:---|:---|
-| **1. Symbol** | Asset | `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`, `US30` |
-| **2. Timeframe** | Candle TF | `m5`, `m15`, `m30`, `h1`, `h4`, `d1` |
-| **3. Intent** | Analysis type | `overview`, `strategy`, `levels`, `SMC`, `risk sizing`, `evaluate plan`, `batch scan` |
-| **4. Window** | Lookback / session | `last 7 days`, `next 24h`, `today London/NY` |
+# User Guide: AI Copilot Prompt Library (17 Tools)
 
 > [!TIP]
-> **Good prompt:**
-> `"Analyze XAUUSD M15, last 7 days, SMC (FVG, OB, OTE, NY Silver Bullet), top-down [H1] [M15] [M5]."`
+> **TL;DR:** Give the AI Copilot four concrete anchors—**Symbol + Timeframe + Intent + Window**—so it selects the exact server tool, runs `GroundingGate`, and returns verifiable numbers instead of vague commentary.
+
+<p align="center">
+  <img src="../assets/screens/copilot.png" alt="Charterm AI Copilot hub with Solo/Swarm mode selector and slash command shortcuts" width="100%" />
+</p>
 
 ---
 
-## 2. Copy-Paste Prompts by Tool
+## 1. The 4-Part Prompt Formula
 
-### 2.1 Market & Levels (`analyze_forex`)
+| Piece | What to Specify | Examples |
+| :--- | :--- | :--- |
+| **1. Symbol** | Exact ticker | `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`, `US30` |
+| **2. Timeframe** | Execution or HTF candle | `m5`, `m15`, `m30`, `h1`, `h4`, `d1` |
+| **3. Intent** | Exact analysis or action | `overview`, `strategy`, `SMC`, `position size`, `evaluate plan`, `batch scan` |
+| **4. Window** | Lookback or session | `last 7 days`, `next 24h`, `today NY AM Killzone` |
+
+**Example high-signal prompt:**
+> `"Analyze XAUUSD M15, last 7 days, SMC (FVG, OB, OTE, NY Silver Bullet), top-down [H1] [M15] [M5] with next_24h news check."`
+
+*(You can also type `/` in the composer for quick slash commands like `/pn XAUUSD`, `/plan XAUUSD`, `/news today`, and `/session`, or toggle **Swarm** mode in the top bar for multi-persona committee review.)*
+
+---
+
+## 2. Copy-Paste Recipes by Scenario (All 17 Tools)
+
+<details open>
+<summary><b>A. Pre-Session Prep — Structure, Sessions, Calendar &amp; Macro (9 Tools)</b></summary>
+
+#### `analyze_forex` — Candles, ATR14, MTF Fib Pivots & Pattern S/R
 - `Overview XAUUSD H1 last 7 days: trend, ATR14, Fib pivots, S/R levels.`
-- `EURUSD M15 right now: last close, ATR14, Pattern S/R.`
-- `Analyze GBPUSD H1 14 days with modules atr, pivot_fib, sr and candle chart.`
+- `Analyze GBPUSD H1 last 14 days with modules atr, pivot_fib, sr and candle chart.`
 
-### 2.2 SMC & Sessions (`forex_smc`, `forex_session`, `forex_full`)
-- `Full ICT XAUUSD M15: run SMC, NY Killzones, and next 24h calendar.`
-- `XAUUSD M5: scan unmitigated FVG, Order Blocks, and NY AM Silver Bullet today.`
-- `GBPUSD H1 with HTF H4: BSL/SSL liquidity, Premium/Discount, OTE (61.8%–78.6%).`
-- `Session check today: when do NY AM Killzone and NY PM Silver Bullet start in UTC+7?`
+#### `forex_smc` · `forex_session` · `forex_full` — ICT / Smart Money & Killzones
+- `Full ICT XAUUSD M15 via forex_full: run SMC, NY Killzones, and next_24h calendar.`
+- `Run forex_smc on XAUUSD M5: unmitigated FVG, Order Blocks, BSL/SSL, and OTE.`
+- `Run forex_session for today: when do London Open, NY AM Killzone, and NY PM Silver Bullet start in UTC+7?`
 
-### 2.3 Position Sizing (`calculate_position_size`)
-- `Calculate lot size XAUUSD: balance 10000 USD, risk 0.5%, entry 2650.50, SL 2642.00.`
-- `Sell EURUSD at 1.0850, SL 1.0880, 50000 USD FTMO account, 0.5% risk. Exact lot and pip loss?`
+#### `forex_interpret` — Desk Score & Regime Readout
+- `Run forex_interpret on XAUUSD M15 to score confluence (0–100) and classify the current regime.`
 
-### 2.4 Plan Check (`evaluate_plan`, `show_plan`)
-- `Evaluate plan: buy XAUUSD M15 at 2645, SL 2638, TP 2665. Check outcome and PA.`
-- `Evaluate sell GBPUSD H1 at 1.3020, SL 1.3060, TP 1.2900.`
-- `Show step-by-step plan before running top-down XAUUSD H4 -> M5 analysis.`
+#### `economic_calendar` & `forex_web_analysis` — Catalysts & Curated Feeds
+- `Check economic_calendar upcoming_high for USD and EUR.`
+- `Scrape forex_web_analysis for XAUUSD technical and macro catalysts.`
 
-### 2.5 MT5 Risk & Analytics (`get_risk_exposure`, `get_trade_analytics`)
-- `Check total MT5 risk exposure across all open positions.`
-- `Check XAUUSD open exposure only.`
-- `Trade analytics this month: win rate, profit factor, realized R:R.`
+#### `forex_correlation` & `compare_forex` — Cross-Pair Alignment
+- `Compute forex_correlation Pearson matrix for XAUUSD, EURUSD, GBPUSD, USDJPY on H1.`
+- `Use compare_forex normalized base-100 chart for EURUSD and GBPUSD over the last 14 days.`
 
-### 2.6 Journal & Memory (`export_trade_journal`, `trade_memory`)
-- `Export MT5 trade journal for this week.`
-- `Record setup in trade_memory: BUY XAUUSD M15 at 2650, SL 2642, TP 2670, pattern NY_SILVER_BULLET, session NY_AM.`
-- `Lookup past trade_memory lessons for GBPUSD.`
-- `Check pattern_probabilities and asset_profile for XAUUSD.`
+</details>
 
-### 2.7 Calendar & Web News (`economic_calendar`, `forex_web_analysis`)
-- `Economic calendar upcoming_high for USD and EUR.`
-- `Any Fed speeches or NFP in next_24h?`
-- `Scrape forex_web_analysis for XAUUSD technical and fundamental news.`
+<details open>
+<summary><b>B. Execution Planning, Risk Sizing &amp; Multi-Pair Scanning (4 Tools)</b></summary>
 
-### 2.8 Correlation & Compare (`forex_correlation`, `compare_forex`)
-- `Pearson correlation matrix for XAUUSD, EURUSD, GBPUSD, USDJPY on H1.`
-- `Compare normalized base-100 chart for EURUSD and GBPUSD over last 14 days.`
+#### `show_plan` & `evaluate_plan` — Structured Chain & Plan Grading
+- `Call show_plan first, then run a top-down XAUUSD H4 -> M15 -> M5 analysis.`
+- `Use evaluate_plan: buy XAUUSD M15 at 3560, SL 3550, TP 3585. Grade structure and R:R.`
 
-### 2.9 Multi-Pair Scanner (`batch_scan_workflow`)
-- `Batch scan XAUUSD, EURUSD, GBPUSD on M15, minConfluence 65, sessionCheck true.`
-- `Scan EURUSD, GBPUSD, USDJPY, AUDUSD on H1 for top setups.`
+#### `calculate_position_size` — Exact Prop-Safe Lot Sizing
+- `Use calculate_position_size for XAUUSD: balance 10000 USD, risk 0.5%, entry 3572.19, SL 3589.92.`
+- `Sell EURUSD at 1.0850, SL 1.0880, 50000 USD FTMO account, 0.5% risk. Exact lot size and pip risk?`
+
+#### `batch_scan_workflow` — Concurrent Multi-Symbol Scanner (`PtcRunner`)
+- `Run batch_scan_workflow on XAUUSD, EURUSD, GBPUSD, USDJPY (M15), minConfluence 65, sessionCheck true.`
+
+</details>
+
+<details>
+<summary><b>C. Live MT5 Risk, Analytics, Journal &amp; Persistent Memory (4 Tools)</b></summary>
+
+#### `get_risk_exposure` & `get_trade_analytics`
+- `Run get_risk_exposure across all open MT5 positions (and check total floating DD).`
+- `Run get_trade_analytics for this_month: win rate, profit factor, realized R:R.`
+
+#### `export_trade_journal` & `trade_memory`
+- `Use export_trade_journal for this_week in clean Markdown.`
+- `Record in trade_memory: SELL XAUUSD M5 at 3572.19, SL 3589.92, TP 3536.73, pattern NY_SILVER_BULLET, session NY_PM.`
+- `Lookup past trade_memory lessons, pattern_probabilities, and asset_profile for XAUUSD.`
+
+</details>
 
 ---
 
-## 3. Response Verification Checklist
+## 3. Response Verification Checklist (`GroundingGate`)
 
-1. **TF tags present**: `[H1]`, `[M15]`, `[M5]` labeled cleanly.
-2. **R:R >= 2.0**: Skip setups under 1:2.
-3. **Risk 0.25%–0.50%**: Lot size matches prop/account DD rules.
-4. **Killzone & News**: Inside active window, clear of High Impact news.
-5. **Tool match**: Numbers in text match Generative UI card data (`GroundingGate`).
+Before acting on any AI analysis, verify these five checks:
+1. **Explicit timeframe tags**: `[H1]`, `[M15]`, and `[M5]` contexts are separated cleanly.
+2. **Minimum asymmetry**: Planned `R:R >= 2.0:1`.
+3. **Prop-safe sizing**: Risk stays within `0.25%–0.50%` equity and daily shield buffer.
+4. **Session & news hygiene**: Inside an active Killzone/Silver Bullet and clear of Tier-1 red news.
+5. **Card-to-prose match**: Every price and metric cited in text matches the rendered tool card.
+
+---
+
+**Next → [Forex, ICT & Pure Price Action Concepts](./concepts.md)**

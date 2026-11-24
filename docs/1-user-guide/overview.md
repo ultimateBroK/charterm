@@ -1,123 +1,136 @@
-# User Guide: Research Desk
+[Home](../../README.md) · [Docs Index](../README.md) · **User Guide: Overview** · [Next: MT5 & Telegram →](./mt5-telegram.md)
+
+# User Guide: Research Desk Overview
+
+> [!TIP]
+> **TL;DR:** Charterm splits your trading day across **5 dedicated hubs** (`/` Terminal, `/macro`, `/portfolio`, `/playbook`, `/chat`), pairs a GPU WebGL2 chart with **8 Pure Price Action presets**, and adds a live **Audio Desk** (9 Playbook sound packs + offline Kokoro/Piper neural voice callouts).
+
+<p align="center">
+  <img src="../assets/screens/terminal.png" alt="Charterm Trading Terminal showing WebGL2 AuroraChart, docked drawing toolbar, and Trading Cockpit" width="100%" />
+</p>
 
 > [!CAUTION]
-> Research and education only. Not financial advice.
+> Research and educational use only. Charterm does not place brokerage orders automatically and does not provide financial advice.
 
 ---
 
-## 1. 5 Hubs
+## 1. The 5 Hubs
 
-| Hub | Route | Subtabs | What inside |
-|:---|:---|:---|:---|
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | Default SSR `XAUUSD` `m15`. WebGL2 `AuroraChart`, 7 indicator presets, Vela Bar Replay, Drawing tools, Strategy Dock, MT5 bottom tray, `MtfHud`, Watchlist sidebar (`Ctrl+K`), Mobile Cockpit Drawer. |
-| **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | FX Sessions + ICT Killzones (DST-aware `America/New_York`, Silver Bullet, UTC/UTC+7 dual clock), Economic Calendar (Forex Factory / FXEmpire + stale cache fallback), Pearson Log-Returns Correlation (2–6 symbols). |
-| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | MT5 Live + Prop Firm Reset Guard (Goat, FTMO, The5ers, E8) + Telegram/MCP config; Trade Journal & Backtest Lab (SMC tags, CSV/Markdown export, `TradeChartReviewDialog`); Shadow Audit (6 behavioral biases + counterfactual equity). |
-| **Price Action Playbook** | `/playbook` | `/playbook`<br>`/playbook?tab=scorecard`<br>`/playbook?tab=sizing`<br>`/playbook?tab=audit` | Live 8-stage funnel (`/api/desk/playbook`) on `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`. 4 tabs: 8-step funnel, 9-pt A+ scorecard, Lot & Anti-DCA table, 100-trade MAE/MFE audit. |
-| **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), DeepSeek (`deepseek-flash` default, thinking ON) / LM Studio local, 17 server tools, `trade_memory`. |
+| Hub | Route | Sub-Views | What Lives Inside |
+| :--- | :--- | :--- | :--- |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `m15`. WebGL2 `AuroraChart`, **8 indicator presets**, docked header drawing toolbar, Vela Bar Replay, Strategy Dock, `MtfHud`, MT5 bottom tray, `ContextRail` with 230° `ChallengeMeters`, Watchlist sidebar, and Mobile Cockpit Drawer. |
+| **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | Live FX Sessions, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, interactive UTC/UTC+7 timeline scrubber, Economic Calendar (Forex Factory / FXEmpire with stale cache fallback), and Pearson Log-Returns Correlation (2–6 symbols). |
+| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Shared Account Spine, MT5 Live + Prop Firm Reset Guard (`goat`, `ftmo`, `the5ers`, `e8`, `custom`), multi-TF Strategy Fingerprint, Trade Journal & Backtest Lab (`TradeChartReviewDialog`, CSV/Markdown export), and **Shadow Audit** (6 behavioral biases + counterfactual equity). |
+| **Price Action Playbook** | `/playbook` | `/playbook`<br>`/playbook?tab=scorecard`<br>`/playbook?tab=sizing`<br>`/playbook?tab=audit` | Live 8-stage funnel (`/api/desk/playbook`) across `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`, tracked signal milestones (`/api/desk/playbook/signals`), 9-pt A+ Grader, Lot & Anti-DCA hazard table, and 100-trade MAE/MFE audit. |
+| **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), Solo or Swarm committee mode, DeepSeek (`deepseek-flash`, thinking ON) / LM Studio local, slash commands (`/pn`, `/plan`, `/news`, `/session`), 17 grounded server tools, and `trade_memory`. |
 
-> [!NOTE]
-> **308 Redirects (`src/routes/$.tsx`):**
-> - `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/knowledge`, `/blog`, `/academy` -> `/`
-> - `/sessions` -> `/macro` · `/calendar` -> `/macro?tab=calendar` · `/correlation` -> `/macro?tab=correlation`
-> - `/mt5` -> `/portfolio` · `/backtest`, `/journal` -> `/portfolio?tab=backtest`
+<details>
+<summary><b>Legacy 308 Redirects (<code>src/routes/$.tsx</code>)</b></summary>
 
----
+- `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/knowledge`, `/blog`, `/academy` → `/`
+- `/sessions` → `/macro` · `/calendar` → `/macro?tab=calendar` · `/correlation` → `/macro?tab=correlation`
+- `/mt5` → `/portfolio` · `/backtest`, `/journal` → `/portfolio?tab=backtest`
 
-## 2. Settings
-
-| Setting | Options | Details |
-|:---|:---|:---|
-| **Theme** | AMOLED Obsidian / Cool Paper | Dark (`#000000` canvas, mint accent) or light bone paper (teal ink). |
-| **Thinking Mode** | On / Off | Default **ON** for DeepSeek (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`). |
-| **AI Provider** | DeepSeek / LM Studio | DeepSeek Cloud (`deepseek-flash` default) or LM Studio OpenAI-compat (`http://localhost:1234/v1`, tool calling off). |
-| **Data Source** | `mt5` / `gate` | `MarketFeedHub` prefers MT5 Local MCP -> Gate Spot/TradFi WS -> Gate REST fallback. |
-| **Top Bar Clock** | Dual Clock | Live **UTC** + **UTC+7** (Vietnam). |
-| **PWA** | Auto | Installable via `public/sw.js` + `InstallPrompt`. Offline fallback `public/offline.html`. |
+</details>
 
 ---
 
-## 3. Trading Terminal (`/`)
+## 2. Trading Terminal (`/`)
 
-Terminal SSR prefetches `XAUUSD` `m15` from `gate` (`src/routes/_desk.index.tsx`).
+### 2.1 `AuroraChart` WebGL2 Engine (`components/charts/aurora/`)
+- **5-layer hybrid canvas stack**: Background 2D → WebGL2 instanced SDF candlesticks & volume (with automatic Canvas 2D fallback) → Primitives & single-pass collision labels (`label-layer.ts`, `primitives-renderer.ts`) → Price/Time scales → High-frequency crosshair HUD.
+- **Zero float jitter**: Timestamps live in `Float64Array` and render relative to the viewport origin `T0`.
+- **Zero-GC live ticks**: `CandleAnimator` uses exponential lerp (`easeRate = 26.0`, `pulseDecayRate = 3.5`) and snaps immediately when `prefers-reduced-motion` is active.
+- **Weekend & daily breaks**: Draws historical gap separators, live halt projections, and UTC+7 reopen countdowns on non-crypto markets.
 
-### 3.1 AuroraChart (`components/charts/aurora/`)
-- **Hybrid 5-layer stack**: Layer 0 Background 2D -> Layer 1 WebGL2 instanced candles/volume (Canvas 2D fallback) -> Layer 2 Primitives 2D (`label-layer.ts`, `primitives-renderer.ts`) -> Layer 3 Scales 2D -> Layer 4 HUD/Crosshairs 2D.
-- **No precision drift**: `Float64Array` timestamps, viewport-relative shader math.
-- **Zero-GC animation**: `CandleAnimator` exponential decay (`easeRate = 26.0`, `pulseDecayRate = 3.5`).
-- **Weekend breaks**: Shows gap separator, live halt projection, reopen countdown.
-- **Mobile Cockpit Drawer**: Compact mobile controls for pair/timeframe/MT5 without blocking chart.
+### 2.2 Keyboard Navigation & PanelUI Command Palette
 
-### 3.2 Shortcuts & Toolbar
-- **Watchlist Toggle**: Left sidebar `WatchlistSidebar` toggle.
-- **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump symbols and timeframes fast.
-- **Hub Shortcuts**: `Ctrl+1..4` switch hubs.
-- **Candle Countdown (`CandleCountdownBadge`)**: Time left to bar close.
+<p align="center">
+  <img src="../assets/screens/command-palette.png" alt="PanelUI Command Palette overlay on Trading Terminal" width="90%" />
+</p>
 
-### 3.3 7 Indicator Presets (`lib/desk/indicator-profiles.ts`)
-| Preset | What shows |
-|:---|:---|
-| `smc_blocks` *(default)* | Order Blocks (+OB/-OB), Breaker Blocks (+BB/-BB), 50% Mean Threshold, structure breaks |
-| `trend_mtf` | EMA 89 trend filter + `MtfHud` 10-TF dashboard + structure breaks |
-| `vwap` | Session Anchored VWAP + StdDev bands + breaks |
-| `key_levels` | HTF levels (PDH/PDL, PWH/PWL) + ICT Killzones + breaks |
-| `pivots` | Multi-TF Fibonacci Pivot Points (`P`, `R1–R5`, `S1–S5`) + breaks |
-| `clean` | Raw candles only |
-| `full` | All 8 indicator layers on |
+- **`Ctrl+K` / `Cmd+K`**: Opens the instant PanelUI `Command.Dialog` to switch symbols (`XAUUSD`, `EURUSD`, `GBPUSD`, `BTCUSD`), jump timeframes (`/1m`, `/5m`, `/15m`, `/1h`, `/4h`, `/1d`), or open `/playbook`.
+- **`Ctrl+1` .. `Ctrl+4`**: Jump directly between core hubs.
+- **Watchlist Sidebar**: Toggle left watchlist panel or open full multi-pair view at `/?tab=watchlist` (edits persist to SQLite `kv` key `desk:watchlist:symbols`, max 8 symbols; reset via `bun run db:clean`).
+- **Candle Countdown (`CandleCountdownBadge`)**: Live timer to current bar close.
 
-### 3.4 MTF Fibonacci Pivots
-When `pp` (Pivot Points) is enabled (`lib/forex/indicators/pivot-points.ts`):
-- Auto-adapts anchor by chart timeframe (D1 / W1 / M1 sessions).
-- Plots central Pivot `P`, resistance `R1–R5`, support `S1–S5`.
+### 2.3 All 8 Indicator Presets (`lib/desk/indicator-profiles.ts`)
 
-### 3.5 `MtfHud` (`components/desk/mtf-hud.tsx`)
-Floating MTF confluence HUD on Terminal (alias `PerformanceHud`):
-- Shows **10 Timeframes** (`1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `1d`) with Bull/Bear count; click badge to switch TF.
-- Shows **EMA 89** context on active TF (`Above EMA (+Bullish)` / `Below EMA (-Bearish)`).
-- Shows **Conflict Warning** + 1-click **Sync HTF** button when active TF fights HTF bias.
-- Shows active **ICT Killzone**. Collapsible, dockable left/right.
+Presets toggle visibility across **9 overlay keys** (`mtf_dash`, `ema`, `vwap`, `ob`, `liq`, `htf`, `kz`, `breaks`, `pp`) stored in local preferences:
 
-### 3.6 Vela Bar Replay (`use-bar-replay.ts`, `replay-toolbar.tsx`)
-- **No-lookahead**: Slices bars to `[0..T]`. All structure/overlay math runs only on visible bars.
-- **Controls**: Play/Pause, Step Forward/Backward, Scrubber slider, Speeds `0.5x` (2000ms), `1x` (1000ms), `2x` (500ms), `5x` (200ms).
+| Preset ID | Display Focus | Enabled Overlays |
+| :--- | :--- | :--- |
+| `trend_mtf` | Trend & MTF Confluence | `EMA 89` trend filter + `MtfHud` 10-TF dashboard + structure breaks |
+| `vwap` | Session VWAP | Session Anchored VWAP + StdDev bands + structure breaks |
+| `key_levels` | Key Levels & Sessions | HTF levels (`PDH/PDL`, `2D H/L`, `PWH/PWL`) + ICT Killzones + breaks |
+| `smc_blocks` | SMC Blocks *(terminal default)* | Order Blocks (`+OB`/`-OB`), Breaker Blocks (`+BB`/`-BB`), 50% Mean Threshold, breaks |
+| `smc_pro` | Full SMC Pro Desk | OB & BB + HTF Levels + Killzones + EMA 89 + MTF Fib Pivots + breaks |
+| `pivots` | MTF Fibonacci Pivots | Auto-adapted D1/W1/M1 Fibonacci Pivots (`P`, `R1–R5`, `S1–S5`) + breaks |
+| `clean` | Naked Price Action | Raw candlesticks only (all 9 overlays off) |
+| `full` | All Layers | All 9 indicator layers enabled simultaneously |
 
-### 3.7 Drawing Toolbar (`drawing-tools.ts`, `drawing-toolbar.tsx`)
-- **Magnet Mode**: `off` -> `weak` -> `strong` (`snapToCandleOHLC`). Shift key locks angle (`applyShiftAngleSnap`).
-- **Tools**: `cursor`, `trendline`, `horizontal`, `fvg_box`, `position_long`, `position_short`, `measure`.
-
-### 3.8 Strategy Dock (`price-action-strategy-dock.tsx`)
-- **6 Setups**: `trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, `smc_a_sequence`.
-- **3 Execution Models**: `confirmation`, `retest`, `limit_ce`.
-- **9-Pt Scorecard**: Grade A requires score >= 7/9 and R:R >= 2.0:1.
-
-### 3.9 MT5 Bottom Tray
-Drag tray at bottom of Terminal for live Open Positions and History Trades. Click trade to inspect Entry/SL/TP on chart.
+### 2.4 Docked Drawing Toolbar, Vela Bar Replay & Strategy Dock
+- **Docked Drawing Toolbar (`drawing-tools.ts`, terminal header)**: Localized labels, OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleOHLC`), `Shift` angle lock (`applyShiftAngleSnap`), and 7 tools: `cursor`, `trendline`, `horizontal`, `fvg_box`, `position_long`, `position_short`, `measure`.
+- **Vela Bar Replay (`use-bar-replay.ts`, `replay-toolbar.tsx`)**: Strict no-lookahead slicing (`[0..T]`)—every structure break and overlay recalculates exclusively on visible candles. Playback speeds: `0.5x` (2000 ms), `1x` (1000 ms), `2x` (500 ms), `5x` (200 ms).
+- **Strategy Dock (`price-action-strategy-dock.tsx`)**: Evaluates **6 Pure Price Action setups** (`trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, `smc_a_sequence`) across **3 execution models** (`confirmation`, `retest`, `limit_ce`) with live 9-point A+ grading (`>= 7/9` & `R:R >= 2.0:1`).
+- **MT5 Bottom Tray**: Resizable bottom dock displaying live Open Positions and Trade History; click any closed or active ticket to project Entry/SL/TP directly onto `AuroraChart`.
 
 ---
 
-## 4. Watchlist (`/?tab=watchlist`)
+## 3. Price Action Playbook (`/playbook`)
 
-1. Quick view in left `WatchlistSidebar`.
-2. Full view at `/?tab=watchlist` (H1 candles, spread, day change).
-3. Edit symbols/order -> **Save** writes to SQLite `kv` table key `desk:watchlist:symbols` (`PUT /api/desk/prefs`, max 8 symbols).
-4. Reset DB + default watchlist (`XAUUSD`):
-   ```bash
-   bun run db:clean
-   ```
+<p align="center">
+  <img src="../assets/screens/playbook.png" alt="Price Action Playbook live 8-stage funnel with A+ SELL execution card" width="100%" />
+</p>
 
----
-
-## 5. Trading Playbooks (`docs/trading-guide/`)
-
-3 playbooks + self-contained offline HTML versions (no server needed):
-- `docs/trading-guide/price-action-playbook-2026.md` + `.html` (14 chapters; live-synced at `/playbook`)
-- `docs/trading-guide/prop-firm-playbook-2026.md` + `.html` (Goat, FTMO, The5ers, E8 rules, DD, sizing)
-- `docs/trading-guide/vest-markets-guide-2026.md` + `.html` (15 chapters + 3 appendices: perp, cross margin, funding, Vest Capital)
+The `/playbook` hub turns [`docs/trading-guide/price-action-playbook-2026.md`](../trading-guide/price-action-playbook-2026.md) into a live 8-stage execution funnel across `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, and `BTCUSD`:
+- **8-Step PA Funnel (`/playbook`)**: Walks live price through HTF dealing range, Premium/Discount & OTE (`0.618–0.786`), liquidity sweep, MSS/displacement, FVG/OB entry, and live R-multiple tracking (`PENDING → ACTIVE → TP1_HIT → TP2_HIT | BE_HIT | SL_HIT`).
+- **9-Point A+ Grader (`?tab=scorecard`)**: Interactive checklist enforcing `>= 7/9` confluence before risk is approved.
+- **Sizing & Anti-DCA (`?tab=sizing`)**: Exact lot calculator paired with an Anti-DCA hazard table showing why averaging down breaks prop firm daily limits.
+- **100-Trade Audit (`?tab=audit`)**: MAE/MFE distribution and frozen panoramic milestone snapshots stored in SQLite.
 
 ---
 
-## 6. Shadow Audit (`/portfolio?tab=shadow`)
+## 4. Audio Desk & Neural Voice Callouts (`/api/audio/tts`)
 
-`lib/desk/behavioral-bias-engine.ts` audits closed MT5 trades + journal against plan:
-- **6 Biases**: `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit`.
-- **Counterfactual Equity Curve**: Actual Equity vs Ideal Equity (if zero rule breaks). `Delta = Ideal - Actual`.
-- **`ShadowTradeInspectionDialog`**: Click any flagged trade to inspect candles, exit gap, and save lesson to `trade_memories`.
+Charterm plays sequential audio cues and optional local AI voice callouts for both **MT5 live trade events** (`/api/mt5/events`) and **Playbook signal milestones** (`signal`, `fill`, `tp1`, `tp2`, `sl`) without overlapping sounds. Configure packs, test demo sequences, or toggle voice callouts inside **Settings** (`lib/audio/sound-packs.ts`, `lib/audio/playbook-sound.ts`).
+
+| Pack ID | Name | Style | Available In |
+| :--- | :--- | :--- | :--- |
+| `tos` | Thinkorswim | Metal service bell, 2.2s coin-win chime, deep bass SL | Trading & Playbook |
+| `mt5` | MetaTrader 4/5 | Classic Forex desktop chimes (1.3s–2.1s) | Trading & Playbook |
+| `ctrader` | cTrader Desk | Natural resonant announcement ding & crystal bells | Trading & Playbook |
+| `bloomberg` | Bloomberg | Composed institutional studio cues for long sessions | Trading & Playbook |
+| `binance` | Binance / Bybit | Crisp high-tempo coin cascades for fast volatility | Trading & Playbook |
+| `robinhood` | Robinhood Soft | Warm win chimes & calm SL cue to defuse revenge tilt | Trading & Playbook |
+| `voice` | IBKR / Ninja Voice | Short studio pre-chime + local neural voice callout | Trading & Playbook |
+| `studio` | Studio Pro | Clean resonant studio crystal chimes | Playbook |
+| `meme` | Meme Pack | Retro 8-bit cues (Alert `!`, Mario Coin, Level Up, Airhorn, Sad Trombone) | Playbook |
+
+**Local Neural TTS Voices (`/api/audio/tts` via `scripts/tts_worker.py`):**
+- **English (`kokoro-onnx`)**: `af_heart` (US F), `am_michael` (US M), `bm_george` (UK M), `af_bella` (US F).
+- **Vietnamese (`piper-tts`, offline)**: `vi_VN-vais1000-medium` (VN F).
+
+---
+
+## 5. Themes, Settings & Offline Playbooks
+
+<p align="center">
+  <img src="../assets/theme-split.png" alt="AMOLED Obsidian Dark vs Cool Paper Light split view" width="100%" />
+</p>
+
+| Setting | Options | Notes |
+| :--- | :--- | :--- |
+| **Theme** | AMOLED Obsidian / Cool Paper | True-black `#000000` canvas with mint accent, or warm Cool Paper light with deep teal ink (syncs PanelUI chrome + WebGL2 `AuroraChart`). |
+| **AI Provider & Thinking** | DeepSeek (`deepseek-flash`) / LM Studio | Thinking **ON** by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`). LM Studio runs locally with tool calling disabled. |
+| **Market Data Source** | `mt5` / `gate` | `MarketFeedHub` prefers MT5 Local MCP → Gate Spot/TradFi WS → Gate REST (`<= 2 req/s`). |
+| **Dual Clock & PWA** | UTC + UTC+7 · Installable | Live dual clock in status bar; offline PWA support via `public/sw.js` and `public/offline.html`. |
+
+**Offline Self-Contained HTML Playbooks (`docs/trading-guide/`):**
+- [Price Action Playbook 2026](../trading-guide/price-action-playbook-2026.md) ([HTML](../trading-guide/price-action-playbook-2026.html))
+- [Prop Firm Playbook 2026](../trading-guide/prop-firm-playbook-2026.md) ([HTML](../trading-guide/prop-firm-playbook-2026.html))
+- [Vest Markets Guide 2026](../trading-guide/vest-markets-guide-2026.md) ([HTML](../trading-guide/vest-markets-guide-2026.html))
+
+---
+
+**Next → [MT5 Native MCP, Risk Guard & Telegram](./mt5-telegram.md)**
