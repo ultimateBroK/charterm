@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -39,17 +39,25 @@ import {
 import type { LabSettings } from "@/lib/lab-settings";
 import {
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  DEFAULT_TRADING_SOUND_SETTINGS,
   sanitizePlaybookSoundSettings,
+  sanitizeTradingSoundSettings,
   type PlaybookSoundPack,
   type PlaybookSoundSettings,
 } from "@/lib/lab-settings";
 import {
   deleteCustomPlaybookClip,
+  getPlaybookSoundDuration,
+  PLAYBOOK_SOUND_PACK_META,
   playPlaybookSound,
   preloadCustomPlaybookClips,
+  preloadPlaybookSoundPack,
   saveCustomPlaybookClip,
+  stopAllPlaybookSounds,
+  unlockPlaybookAudio,
   type PlaybookSoundEventKind,
 } from "@/lib/audio/playbook-sound";
+import type { TtsPlaybackStatus } from "@/lib/audio/sound-packs";
 import {
   PROVIDERS,
   PROVIDER_IDS,
@@ -323,7 +331,10 @@ function AudioSettingsTabs({
 
 const PLAYBOOK_SOUND_ROWS: Array<{
   kind: PlaybookSoundEventKind;
-  key: keyof Omit<PlaybookSoundSettings, "enabled" | "volume" | "pack">;
+  key: keyof Pick<
+    PlaybookSoundSettings,
+    "onSignal" | "onFill" | "onTp1" | "onTp2" | "onSl"
+  >;
   vi: string;
   en: string;
   hintVi: string;
@@ -395,9 +406,16 @@ function PlaybookSoundSection({
   const sound = sanitizePlaybookSoundSettings(
     settings.playbookSounds ?? DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   );
+  const tradingVoice = sanitizeTradingSoundSettings(
+    settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
+  );
   const pack: PlaybookSoundPack = sound.pack ?? "meme";
   const volumePct = Math.round(sound.volume * 100);
   const [customClips, setCustomClips] = useState<Partial<Record<PlaybookSoundEventKind, string>>>({});
+  const [demoPlaying, setDemoPlaying] = useState(false);
+  const [activeKind, setActiveKind] = useState<PlaybookSoundEventKind | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<TtsPlaybackStatus>("idle");
+  const demoCancelRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -406,8 +424,13 @@ function PlaybookSoundSection({
     });
     return () => {
       active = false;
+      demoCancelRef.current = true;
     };
   }, []);
+
+  useEffect(() => {
+    preloadPlaybookSoundPack(pack);
+  }, [pack]);
 
   const updateSound = (patch: Partial<PlaybookSoundSettings>) => {
     onChange({
@@ -416,12 +439,89 @@ function PlaybookSoundSection({
     });
   };
 
+  const buildPreviewCtx = (overrides?: Partial<PlaybookSoundSettings>) => {
+    const merged = overrides ? { ...sound, ...overrides } : sound;
+    const voiceLang = tradingVoice.voiceLang;
+    return {
+      symbol: "XAUUSD",
+      stance: "buy" as const,
+      entry: 2650.5,
+      sl: 2640,
+      tp1: 2670,
+      tp2: 2690,
+      scoreGrade: "A" as const,
+      voiceAfterSound: merged.voiceAfterSound,
+      ttsEngine: tradingVoice.ttsEngine,
+      voiceLang,
+      ttsVoice: voiceLang === "vi" ? tradingVoice.ttsVoiceVi : tradingVoice.ttsVoiceEn,
+      ttsSpeed: tradingVoice.ttsSpeed,
+      voiceIncludePrice: tradingVoice.voiceIncludePrice,
+      interrupt: true,
+      onVoiceStatusChange: setVoiceStatus,
+    };
+  };
+
+  const stopDemo = () => {
+    demoCancelRef.current = true;
+    setDemoPlaying(false);
+    setActiveKind(null);
+    setVoiceStatus("idle");
+    stopAllPlaybookSounds();
+  };
+
+  const previewPlaybook = (
+    kind: PlaybookSoundEventKind,
+    overridePack?: PlaybookSoundPack,
+    overridePatch?: Partial<PlaybookSoundSettings>,
+    ignoreCustomClip = false,
+  ) => {
+    unlockPlaybookAudio();
+    demoCancelRef.current = true;
+    setDemoPlaying(false);
+    setActiveKind(kind);
+    const targetPack = overridePack ?? pack;
+    void playPlaybookSound(kind, Math.max(0.25, sound.volume), targetPack, {
+      ...buildPreviewCtx(overridePatch),
+      ignoreCustomClip,
+    }).finally(() => {
+      setActiveKind((cur) => (cur === kind ? null : cur));
+    });
+  };
+
+  const handleDemoSequence = async () => {
+    if (demoPlaying) {
+      stopDemo();
+      return;
+    }
+    unlockPlaybookAudio();
+    stopAllPlaybookSounds();
+    demoCancelRef.current = false;
+    setDemoPlaying(true);
+
+    const sequence: PlaybookSoundEventKind[] = ["signal", "fill", "tp1", "tp2"];
+    for (const kind of sequence) {
+      if (demoCancelRef.current) break;
+      setActiveKind(kind);
+      await playPlaybookSound(kind, Math.max(0.25, sound.volume), pack, {
+        ...buildPreviewCtx(),
+        interrupt: false,
+      });
+      if (demoCancelRef.current) break;
+      await new Promise<void>((r) => window.setTimeout(r, 220));
+    }
+    if (!demoCancelRef.current) {
+      setDemoPlaying(false);
+      setActiveKind(null);
+      setVoiceStatus("idle");
+    }
+  };
+
   const handleUploadClip = async (kind: PlaybookSoundEventKind, file: File | undefined) => {
     if (!file) return;
     try {
       const savedName = await saveCustomPlaybookClip(kind, file);
       setCustomClips((prev) => ({ ...prev, [kind]: savedName }));
-      playPlaybookSound(kind, Math.max(0.25, sound.volume), pack);
+      previewPlaybook(kind);
     } catch {
       /* ignore */
     }
@@ -435,6 +535,9 @@ function PlaybookSoundSection({
       return next;
     });
   };
+
+  const activePackMeta =
+    PLAYBOOK_SOUND_PACK_META.find((p) => p.id === pack) ?? PLAYBOOK_SOUND_PACK_META[0];
 
   return (
     <section
@@ -454,15 +557,19 @@ function PlaybookSoundSection({
             </Label>
             <p className="text-[11px] text-muted-foreground leading-tight">
               {isVi
-                ? "Báo âm thanh khi có kèo, khớp lệnh, TP1/2, SL"
-                : "Audio chimes for setups, fills, TP1/2 & SL"}
+                ? "Báo âm thanh + giọng AI khi có kèo, khớp lệnh, TP1/2, SL"
+                : "Real chimes + AI voice for setups, fills, TP1/2 & SL"}
             </p>
           </div>
         </div>
         <Switch
           id="playbook-sound-master"
           checked={sound.enabled}
-          onCheckedChange={(enabled) => updateSound({ enabled })}
+          onCheckedChange={(enabled) => {
+            if (enabled) unlockPlaybookAudio();
+            else stopDemo();
+            updateSound({ enabled });
+          }}
         />
       </div>
 
@@ -472,40 +579,106 @@ function PlaybookSoundSection({
           !sound.enabled && "opacity-55",
         )}
       >
-        <div className="space-y-1">
-          <Label className="text-[11px] font-medium text-muted-foreground">
-            {isVi ? "Gói âm thanh" : "Sound Pack"}
-          </Label>
-          <ButtonGroup
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-[11px] font-medium text-muted-foreground">
+              {isVi ? "Gói âm thanh (9 gói)" : "Sound Pack (9 packs)"}
+            </Label>
+            <div className="flex items-center gap-1.5">
+              {voiceStatus !== "idle" && (
+                <span className="text-[10px] font-mono text-primary">
+                  {voiceStatus === "loading"
+                    ? isVi
+                      ? "Đang tạo giọng..."
+                      : "Generating..."
+                    : isVi
+                      ? "Đang đọc"
+                      : "Speaking"}
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={!sound.enabled}
+                onClick={() => void handleDemoSequence()}
+                className="h-6 px-2 text-[10px] font-medium text-muted-foreground hover:text-primary gap-1"
+              >
+                <PlayIcon className="size-2.5" aria-hidden="true" />
+                <span>{demoPlaying ? (isVi ? "Dừng" : "Stop") : isVi ? "Demo chuỗi" : "Demo"}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div
             role="radiogroup"
             aria-label={isVi ? "Gói âm thanh Playbook" : "Playbook Sound Pack"}
-            className="w-full *:flex-1"
+            className="grid grid-cols-2 gap-1.5"
           >
-            {(["studio", "meme"] as const).map((p) => {
-              const active = pack === p;
+            {PLAYBOOK_SOUND_PACK_META.map((meta) => {
+              const active = pack === meta.id;
               return (
-                <Button
-                  key={p}
+                <button
+                  key={meta.id}
                   type="button"
-                  variant="ghost"
-                  size="sm"
                   role="radio"
                   aria-checked={active}
-                  data-active={active || undefined}
                   disabled={!sound.enabled}
-                  onClick={() => updateSound({ pack: p })}
-                  className="text-xs font-medium touch-manipulation"
+                  onClick={() => {
+                    preloadPlaybookSoundPack(meta.id);
+                    updateSound({ pack: meta.id });
+                    previewPlaybook("signal", meta.id, { pack: meta.id }, true);
+                  }}
+                  className={cn(
+                    "flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors touch-manipulation cursor-pointer",
+                    active
+                      ? "border-primary bg-primary/10 text-foreground"
+                      : "border-border/60 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground",
+                  )}
                 >
-                  {p === "studio"
-                    ? "Studio Pro"
-                    : isVi
-                      ? "Meme Pack"
-                      : "Meme Pack"}
-                </Button>
+                  <span className="text-[11px] font-medium truncate">{meta.name}</span>
+                  <span className="font-mono text-[9px] uppercase opacity-75 shrink-0">
+                    {meta.tag}
+                  </span>
+                </button>
               );
             })}
-          </ButtonGroup>
+          </div>
+
+          <p className="text-[10px] text-muted-foreground leading-snug">
+            {isVi ? activePackMeta.descVi : activePackMeta.descEn}
+          </p>
         </div>
+
+        {/* Optional Local AI Voice after Playbook chime (reuses MT5 Live TTS config) */}
+        {pack !== "voice" && (
+          <div className="rounded-lg border border-border/50 bg-background/30 px-2.5 py-2 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <Label
+                htmlFor="playbook-sound-voice-after"
+                className="text-[11px] font-medium leading-none block"
+              >
+                {isVi ? "Đọc giọng AI sau âm thanh" : "AI voice callout after sound"}
+              </Label>
+              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+                {isVi
+                  ? `Dùng chung giọng tab MT5 Live (${tradingVoice.ttsEngine === "kokoro" ? "Local AI" : "Browser"} · ${tradingVoice.voiceLang.toUpperCase()} · ${tradingVoice.ttsSpeed.toFixed(1)}x)`
+                  : `Shares MT5 Live voice (${tradingVoice.ttsEngine === "kokoro" ? "Local AI" : "Browser"} · ${tradingVoice.voiceLang.toUpperCase()} · ${tradingVoice.ttsSpeed.toFixed(1)}x)`}
+              </p>
+            </div>
+            <Switch
+              id="playbook-sound-voice-after"
+              checked={Boolean(sound.voiceAfterSound)}
+              disabled={!sound.enabled}
+              onCheckedChange={(voiceAfterSound) => {
+                updateSound({ voiceAfterSound });
+                if (voiceAfterSound) {
+                  previewPlaybook("signal", pack, { voiceAfterSound: true });
+                }
+              }}
+            />
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="playbook-sound-volume" className="text-[11px] font-medium text-muted-foreground">
@@ -546,6 +719,7 @@ function PlaybookSoundSection({
                   ? row.hintVi
                   : row.hintEn;
             const inputId = `playbook-sound-upload-${row.kind}`;
+            const durSec = getPlaybookSoundDuration(pack, row.kind);
             return (
               <div
                 key={row.kind}
@@ -592,7 +766,7 @@ function PlaybookSoundSection({
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => document.getElementById(inputId)?.click()}
-                      title={isVi ? "Tải file meme (.mp3/.wav) riêng" : "Upload custom meme audio (.mp3/.wav)"}
+                      title={isVi ? "Tải file (.mp3/.wav) riêng" : "Upload custom audio (.mp3/.wav)"}
                       aria-label={isVi ? `Tải âm thanh ${row.vi}` : `Upload ${row.en} audio`}
                       className="size-6 text-muted-foreground hover:text-foreground"
                     >
@@ -602,13 +776,21 @@ function PlaybookSoundSection({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon-xs"
-                    onClick={() => playPlaybookSound(row.kind, Math.max(0.25, sound.volume), pack)}
+                    size="xs"
+                    onClick={() => previewPlaybook(row.kind)}
                     title={isVi ? `Nghe thử: ${row.vi}` : `Preview: ${row.en}`}
                     aria-label={isVi ? `Nghe thử ${row.vi}` : `Preview ${row.en}`}
-                    className="size-6 text-muted-foreground hover:text-primary"
+                    className={cn(
+                      "h-6 px-1.5 gap-1",
+                      activeKind === row.kind
+                        ? "text-primary"
+                        : "text-muted-foreground hover:text-primary",
+                    )}
                   >
                     <PlayIcon className="size-3" aria-hidden="true" />
+                    <span className="font-mono text-[9px] tabular-nums opacity-75">
+                      {durSec.toFixed(1)}s
+                    </span>
                   </Button>
                   <Switch
                     id={`playbook-sound-${row.kind}`}
