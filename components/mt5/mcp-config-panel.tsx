@@ -130,7 +130,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
       iconTone="primary"
       title={m.mcpTitle}
       badge={
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20 glass-chip shrink-0">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20 bg-muted/60 border border-border shrink-0">
           {m.mcpNativeBadge}
         </span>
       }

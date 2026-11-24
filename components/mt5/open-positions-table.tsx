@@ -375,13 +375,13 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   return (
     <div
       className={cn(
-        "glass-surface border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
+        "bg-card border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
         className,
       )}
     >
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b glass-hairline shrink-0">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="glass-chip rounded-xl p-1.5 sm:p-2 text-primary">
+          <div className="bg-muted/60 border border-border rounded-xl p-1.5 sm:p-2 text-primary">
             <LayersIcon className="size-4 sm:size-5" />
           </div>
           <div>
@@ -404,11 +404,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               placeholder={m.searchPlaceholder}
               value={effectiveSearchTerm}
               onChange={(e) => setInternalSearchTerm(e.target.value)}
-              className="glass-inset h-8 w-full sm:w-52 rounded-xl pl-8 pr-3 text-xs text-foreground focus:outline-none focus:glass-accent-ring"
+              className="bg-muted/50 border border-border h-8 w-full sm:w-52 rounded-xl pl-8 pr-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/35"
             />
           </div>
 
-          <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/80 shrink-0">
+          <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 bg-muted/60 border border-border bg-card/60 border-border/80 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
             <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
           </div>

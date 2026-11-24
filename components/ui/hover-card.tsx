@@ -50,7 +50,7 @@ function HoverCardContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-44 sm:w-48 origin-(--radix-hover-card-content-transform-origin) rounded-xl glass-dropdown p-1.5 text-popover-foreground outline-hidden",
+          "z-50 w-44 sm:w-48 origin-(--radix-hover-card-content-transform-origin) rounded-xl bg-popover border border-border shadow-lg p-1.5 text-popover-foreground outline-hidden",
           "data-[side=bottom]:slide-in-from-top-1.5 data-[side=left]:slide-in-from-right-1.5 data-[side=right]:slide-in-from-left-1.5 data-[side=top]:slide-in-from-bottom-1.5",
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-[180ms] data-[state=closed]:ease-[var(--ease-exit)]",
           "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-[240ms] data-[state=open]:ease-[var(--ease-standard)]",

@@ -714,7 +714,7 @@ function ProviderSection({
       </p>
 
       {/* Provider grid */}
-      <div className="glass-chip grid grid-cols-2 gap-1 rounded-xl p-1">
+      <div className="bg-muted/60 border border-border grid grid-cols-2 gap-1 rounded-xl p-1">
         {PROVIDER_IDS.map((pid) => {
           const p = PROVIDERS[pid];
           const active = settings.provider === pid;
@@ -843,7 +843,7 @@ function ProviderSection({
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="glass-elevated z-50 max-h-80 sm:max-h-96 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1 shadow-[var(--glass-shadow-elevated)]"
+              className="bg-popover border border-border shadow-md z-50 max-h-80 sm:max-h-96 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1 shadow-lg"
             >
               <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md px-2 py-1.5 mb-1 rounded-t-xl">
                 <div className="flex items-center gap-1.5 rounded-xl bg-muted/40 px-2 py-1">

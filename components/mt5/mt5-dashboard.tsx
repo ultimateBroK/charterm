@@ -27,15 +27,8 @@ import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { Menu } from "@/components/panelui/menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
@@ -238,61 +231,65 @@ export function Mt5Dashboard() {
           </span>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className={cn(
-                    "h-8 pointer-coarse:min-h-10 sm:h-7 text-[11px] font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-                    isLiveConnected
-                      ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
-                      : source === "disconnected"
-                      ? "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:text-bear"
-                      : "text-muted-foreground"
-                  )}
-                  title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
-                >
-                  {isLiveConnected ? (
-                    <span className="size-1.5 rounded-full bg-bull animate-pulse" />
-                  ) : source === "disconnected" ? (
-                    <WifiOffIcon className="size-3 text-bear" />
-                  ) : (
-                    <RadioIcon className="size-3" />
-                  )}
-                  <span className="font-semibold">
-                    {isLiveConnected ? "LIVE" : source === "disconnected" ? "OFFLINE" : "DEMO"}
-                    {autoRefreshSec > 0 ? ` · ${autoRefreshSec}s` : ""}
-                  </span>
-                  <ChevronDownIcon className="size-3 opacity-65" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 font-mono text-xs">
-                <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
-                  {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {AUTO_REFRESH_OPTIONS.map((sec) => (
-                  <DropdownMenuItem
-                    key={sec}
-                    onClick={() => handleUpdateRefreshSec(sec)}
+            <Menu>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="xs"
                     className={cn(
-                      "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
-                      autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
+                      "h-8 pointer-coarse:min-h-10 sm:h-7 text-[11px] font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                      isLiveConnected
+                        ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+                        : source === "disconnected"
+                        ? "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:text-bear"
+                        : "text-muted-foreground"
                     )}
-                  >
-                    <span>
-                      {sec === 0
-                        ? locale === "vi"
-                          ? "Tắt (Thủ công)"
-                          : "Off (Manual)"
-                        : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
-                    </span>
-                    {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
+                  />
+                }
+              >
+                {isLiveConnected ? (
+                  <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                ) : source === "disconnected" ? (
+                  <WifiOffIcon className="size-3 text-bear" />
+                ) : (
+                  <RadioIcon className="size-3" />
+                )}
+                <span className="font-semibold">
+                  {isLiveConnected ? "LIVE" : source === "disconnected" ? "OFFLINE" : "DEMO"}
+                  {autoRefreshSec > 0 ? ` · ${autoRefreshSec}s` : ""}
+                </span>
+                <ChevronDownIcon className="size-3 opacity-65" />
+              </Menu.Trigger>
+              <Menu.Content align="end" className="w-44 font-mono text-xs">
+                <Menu.Group>
+                  <Menu.GroupLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
+                    {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
+                  </Menu.GroupLabel>
+                  <Menu.Separator />
+                  {AUTO_REFRESH_OPTIONS.map((sec) => (
+                    <Menu.Item
+                      key={sec}
+                      onClick={() => handleUpdateRefreshSec(sec)}
+                      className={cn(
+                        "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
+                        autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
+                      )}
+                    >
+                      <span>
+                        {sec === 0
+                          ? locale === "vi"
+                            ? "Tắt (Thủ công)"
+                            : "Off (Manual)"
+                          : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
+                      </span>
+                      {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
+                    </Menu.Item>
+                  ))}
+                </Menu.Group>
+              </Menu.Content>
+            </Menu>
 
             <Button
               variant="outline"

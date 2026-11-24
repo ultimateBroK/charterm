@@ -65,25 +65,10 @@ function riskStatusToProgressColor(status: RiskStatusLevel): ProgressColor {
   if (status === "warning") return "warning";
   return "destructive";
 }
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectLabel,
-  SelectItem,
-} from "@/components/ui/select";
+import { Menu } from "@/components/panelui/menu";
+import { Select } from "@/components/panelui/select";
 import {
   Popover,
   PopoverTrigger,
@@ -364,12 +349,10 @@ export function RiskGuardCard({
   return (
     <div
       className={cn(
-        "glass-surface relative overflow-hidden rounded-2xl border border-border text-card-foreground p-4 sm:p-5 transition-all duration-300 hover:border-foreground/25",
+        "bg-card relative overflow-hidden rounded-2xl border border-border text-card-foreground p-4 sm:p-5 transition-all duration-300 hover:border-foreground/25",
         className
       )}
-      style={{
-        boxShadow: "var(--glass-hairline-specular), var(--glass-shadow)",
-      }}
+      style={{      }}
     >
       {/* Top Specular Hairline Accent */}
       <div
@@ -466,28 +449,32 @@ export function RiskGuardCard({
         {/* Right: Model Selector & Phase Toggle & Settings */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Account Model Selector Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="px-2.5 text-xs font-semibold gap-1.5"
-              >
-                <SparklesIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
-                <span className="font-bold">{theme.shortName}</span>
-                <span className="text-muted-foreground/60">·</span>
-                <span className="font-semibold truncate max-w-[120px] sm:max-w-[150px]">
-                  {risk.selectedModel?.name || (isVi ? "Chọn Model" : "Select Model")}
-                </span>
-                <ChevronDownIcon className="size-3 opacity-60 ml-0.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 max-h-[460px] overflow-y-auto text-xs font-sans bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl p-1.5 shadow-[var(--glass-shadow-elevated)]">
-              <DropdownMenuLabel className="text-[11px] text-muted-foreground dark:text-muted-foreground uppercase tracking-wider font-bold px-2 py-1 flex items-center justify-between">
-                <span>{isVi ? "Chọn Loại Tài Khoản (Model)" : "Select Account Model"}</span>
-                <span className="text-[11px] opacity-70 font-mono">Playbook 2026</span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-border dark:bg-white/10" />
+          <Menu>
+            <Menu.Trigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="px-2.5 text-xs font-semibold gap-1.5"
+                />
+              }
+            >
+              <SparklesIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
+              <span className="font-bold">{theme.shortName}</span>
+              <span className="text-muted-foreground/60">·</span>
+              <span className="font-semibold truncate max-w-[120px] sm:max-w-[150px]">
+                {risk.selectedModel?.name || (isVi ? "Chọn Model" : "Select Model")}
+              </span>
+              <ChevronDownIcon className="size-3 opacity-60 ml-0.5" />
+            </Menu.Trigger>
+            <Menu.Content align="end" className="w-80 max-h-[460px] overflow-y-auto text-xs font-sans bg-popover text-popover-foreground border-border p-1.5">
+              <Menu.Group>
+                <Menu.GroupLabel className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold px-2 py-1 flex items-center justify-between">
+                  <span>{isVi ? "Chọn Loại Tài Khoản (Model)" : "Select Account Model"}</span>
+                  <span className="text-[11px] opacity-70 font-mono">Playbook 2026</span>
+                </Menu.GroupLabel>
+              </Menu.Group>
+              <Menu.Separator />
 
               {/* Grouped by 4 Prop Firms */}
               {(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => {
@@ -548,11 +535,11 @@ export function RiskGuardCard({
                 );
               })}
 
-              <DropdownMenuSeparator className="bg-border dark:bg-white/10 my-1" />
+              <Menu.Separator className="my-1" />
 
               {/* Reset to Auto-detect option */}
               {autoDet.isAutoDetected && (
-                <DropdownMenuItem
+                <Menu.Item
                   onClick={handleResetToAutoDetect}
                   className="flex items-center justify-between px-2 py-1.5 cursor-pointer rounded-md text-[11px] text-warn hover:bg-warn/10"
                 >
@@ -563,10 +550,10 @@ export function RiskGuardCard({
                   <span className="text-[11px] font-mono opacity-70">
                     {autoDet.suggestedModelId}
                   </span>
-                </DropdownMenuItem>
+                </Menu.Item>
               )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </Menu.Content>
+          </Menu>
 
           {/* Phase Quick Toggle (P1 | P2 | P3? | Funded) */}
           <ButtonGroup aria-label={isVi ? "Giai đoạn tài khoản" : "Account phase"}>
@@ -610,7 +597,7 @@ export function RiskGuardCard({
                 <span className="hidden sm:inline">{isVi ? "Tùy biến" : "Config"}</span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-[var(--glass-shadow-elevated)]">
+            <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-lg">
               <div className="flex items-center justify-between pb-2 border-b border-border/40">
                 <span className="font-bold text-sm text-foreground">
                   {isVi ? "Cài đặt thông số rủi ro" : "Risk Parameters"}
@@ -634,6 +621,7 @@ export function RiskGuardCard({
                   <Select
                     value={tempConfig.modelId || ""}
                     onValueChange={(val) => {
+                      if (!val) return;
                       const m = PROP_FIRM_MODELS[val];
                       if (m) {
                         const targetPct =
@@ -658,23 +646,23 @@ export function RiskGuardCard({
                       }
                     }}
                   >
-                    <SelectTrigger className="w-full h-8 font-sans text-xs mt-1 bg-background border border-input rounded-md text-foreground px-2">
-                      <SelectValue placeholder={isVi ? "-- Chọn Model chính xác --" : "-- Select Model --"} />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60 bg-popover text-foreground border border-border rounded-xl">
+                    <Select.Trigger size="sm" className="w-full font-sans text-xs mt-1">
+                      <Select.Value placeholder={isVi ? "-- Chọn Model chính xác --" : "-- Select Model --"} />
+                    </Select.Trigger>
+                    <Select.Content className="max-h-60">
                       {(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => (
-                        <SelectGroup key={firmId}>
-                          <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2 py-1">
+                        <Select.Group key={firmId}>
+                          <Select.GroupLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2 py-1">
                             {FIRM_BRAND_THEMES[firmId].firmName}
-                          </SelectLabel>
+                          </Select.GroupLabel>
                           {getModelsForFirm(firmId).map((m) => (
-                            <SelectItem key={m.id} value={m.id} className="text-xs">
+                            <Select.Item key={m.id} value={m.id} className="text-xs">
                               {m.name} (Daily {m.maxDailyLossPercent}%, Max {m.maxTotalLossPercent}%)
-                            </SelectItem>
+                            </Select.Item>
                           ))}
-                        </SelectGroup>
+                        </Select.Group>
                       ))}
-                    </SelectContent>
+                    </Select.Content>
                   </Select>
                 </div>
 
@@ -943,7 +931,7 @@ export function RiskGuardCard({
       {/* 3. Metrics 4-column bento grid */}
       <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3">
         {/* Card 1: Khoảng đệm lỗ ngày (Daily Drawdown) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all shadow-[var(--glass-hairline-specular)] relative overflow-hidden group">
+        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all relative overflow-hidden group">
           <div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-foreground font-semibold flex items-center gap-2">
@@ -1093,7 +1081,7 @@ export function RiskGuardCard({
         </div>
 
         {/* Card 2: Khoảng đệm lỗ tối đa (Max Drawdown) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all shadow-[var(--glass-hairline-specular)] relative overflow-hidden group">
+        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all relative overflow-hidden group">
           <div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-foreground font-semibold flex items-center gap-2">
@@ -1166,7 +1154,7 @@ export function RiskGuardCard({
         </div>
 
         {/* Card 3: Tiến độ mục tiêu (Profit Target) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all shadow-[var(--glass-hairline-specular)] relative overflow-hidden group">
+        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all relative overflow-hidden group">
           <div>
             <div className="flex items-center justify-between text-xs gap-1">
               <div className="flex items-center gap-2 min-w-0">
@@ -1215,7 +1203,7 @@ export function RiskGuardCard({
                   </PopoverTrigger>
                   <PopoverContent
                     align="end"
-                    className="w-80 p-4 text-xs font-sans bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-[var(--glass-shadow-elevated)] rounded-xl space-y-3 z-50"
+                    className="w-80 p-4 text-xs font-sans bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-lg rounded-xl space-y-3 z-50"
                   >
                     <div className="flex items-center justify-between pb-2 border-b border-border/40">
                       <div className="flex items-center gap-1.5">
@@ -1370,7 +1358,7 @@ export function RiskGuardCard({
         </div>
 
         {/* Card 4: Ngày hợp lệ (Minimum Trading Days / Profitable Days) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all shadow-[var(--glass-hairline-specular)] relative overflow-hidden group">
+        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-all relative overflow-hidden group">
           <div>
             <div className="flex items-center justify-between text-xs">
               <span
@@ -1496,7 +1484,7 @@ export function RiskGuardCard({
       {/* 4. Product rules drawer / expanded section */}
       {isFullView && (
         <div className="relative z-10 mt-5 pt-4 border-t border-border/75 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="rounded-xl p-3.5 bg-card/60 border border-border space-y-2 shadow-[var(--glass-hairline-specular)]">
+          <div className="rounded-xl p-3.5 bg-card/60 border border-border space-y-2">
             <div className="font-bold text-foreground flex items-center gap-2">
               <div
                 className="size-7 rounded-lg flex items-center justify-center shrink-0"
@@ -1522,7 +1510,7 @@ export function RiskGuardCard({
             </div>
           </div>
 
-          <div className="rounded-xl p-3.5 bg-card/60 border border-border space-y-2 shadow-[var(--glass-hairline-specular)]">
+          <div className="rounded-xl p-3.5 bg-card/60 border border-border space-y-2">
             <div className="font-bold text-foreground flex items-center gap-2">
               <div className="size-7 rounded-lg flex items-center justify-center shrink-0 bg-bull/15 text-bull ring-1 ring-bull/30">
                 <TargetIcon className="size-4" />

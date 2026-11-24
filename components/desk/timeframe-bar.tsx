@@ -300,7 +300,7 @@ function TimeframeBarImpl({
         <HoverCardContent
           align="start"
           sideOffset={6}
-          className="w-[min(18rem,calc(100vw-1rem))] sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl z-50 text-xs pointer-events-auto"
+          className="w-[min(18rem,calc(100vw-1rem))] sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-lg backdrop-blur-xl z-50 text-xs pointer-events-auto"
         >
           {/* Pinned Section Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">

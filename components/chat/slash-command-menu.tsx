@@ -136,7 +136,7 @@ export function SlashCommandMenu({
           animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
           exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.12 } }}
           transition={shouldReduceMotion ? { duration: 0.1 } : SPRING_SNAPPY}
-          className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md"
+          className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-lg backdrop-blur-md"
         >
           <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
             <span>{isVi ? `Gợi ý Slash Commands (${filtered.length})` : `Suggested Slash Commands (${filtered.length})`}</span>

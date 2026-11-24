@@ -190,7 +190,7 @@ const ThreadScrollToBottom: FC = () => {
         tooltip={isVi ? "Cuộn xuống cuối" : "Scroll to bottom"}
         variant="outline"
         size="icon"
-        className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40"
+        className="aui-thread-scroll-to-bottom bg-popover border border-border shadow-md absolute -top-12 z-10 self-center transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40"
       >
         <ArrowDownIcon className="size-4" />
       </TooltipIconButton>
@@ -271,7 +271,7 @@ const Composer: FC = () => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-primary/50 flex w-full flex-col gap-1.5 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed border border-border/35 shadow-2xs"
+          className="bg-popover border border-border shadow-md data-[dragging=true]:border-ring focus-within:border-primary/50 flex w-full flex-col gap-1.5 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:ring-1 focus-within:ring-primary/35 data-[dragging=true]:border-dashed border border-border/35 shadow-2xs"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
@@ -552,7 +552,7 @@ const AssistantActionBar: FC = () => {
           side="bottom"
           align="start"
           sideOffset={6}
-          className="aui-action-bar-more-content glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-40 overflow-hidden rounded-xl p-1.5"
+          className="aui-action-bar-more-content bg-popover border border-border shadow-md text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-40 overflow-hidden rounded-xl p-1.5"
         >
           <MessageMetadataHeader />
           <ActionBarPrimitive.Copy asChild>
@@ -631,7 +631,7 @@ const EditComposer: FC = () => {
       data-slot="aui_edit-composer-wrapper"
       className="mx-auto flex w-full max-w-(--thread-max-width) flex-col px-2"
     >
-      <ComposerPrimitive.Root className="aui-edit-composer-root glass-elevated ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius)">
+      <ComposerPrimitive.Root className="aui-edit-composer-root bg-popover border border-border shadow-md ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius)">
         <ComposerPrimitive.Input
           className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none"
           autoFocus

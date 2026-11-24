@@ -6,7 +6,6 @@ import {
   ClockIcon,
   CalendarIcon,
   ExternalLinkIcon,
-  InfoIcon,
   ActivityIcon,
   MoonIcon,
   LayersIcon,
@@ -15,6 +14,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { Switch } from "@/components/panelui/switch";
@@ -82,13 +82,13 @@ export function ChartMarketStatusBadge({
           className={cn(
             `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-md text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
             status.status === "open"
-              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:not-disabled:bg-emerald-500/20 hover:not-disabled:text-emerald-400"
+              ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
               : status.status === "weekend_closed"
-                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:not-disabled:bg-rose-500/25 hover:not-disabled:text-rose-400"
+                ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
                 : status.status === "daily_break"
-                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400"
+                  ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                   : status.status === "holiday_closed"
-                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:not-disabled:bg-purple-500/25 hover:not-disabled:text-purple-400"
+                    ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
                     : "text-muted-foreground",
             className,
           )}
@@ -104,22 +104,22 @@ export function ChartMarketStatusBadge({
         >
           {status.status === "open" ? (
             <>
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="size-1.5 rounded-full bg-bull shrink-0" />
               <span className="hidden min-[440px]:inline">{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
             </>
           ) : status.status === "weekend_closed" ? (
             <>
-              <MoonIcon className="size-3 text-rose-400 shrink-0" />
+              <MoonIcon className="size-3 text-bear shrink-0" />
               <span className="hidden min-[440px]:inline">{isVi ? "Nghỉ Cuối Tuần" : "Weekend Break"}</span>
             </>
           ) : status.status === "daily_break" ? (
             <>
-              <ClockIcon className="size-3 text-amber-400 shrink-0" />
+              <ClockIcon className="size-3 text-warn shrink-0" />
               <span className="hidden min-[440px]:inline">{isVi ? "Bảo Trì Giữa Ngày" : "Daily Break"}</span>
             </>
           ) : status.status === "holiday_closed" ? (
             <>
-              <CalendarIcon className="size-3 text-purple-400 shrink-0" />
+              <CalendarIcon className="size-3 text-info shrink-0" />
               <span className="hidden min-[440px]:inline">{isVi ? "Nghỉ Lễ Sàn" : "Holiday Halt"}</span>
             </>
           ) : (
@@ -134,10 +134,10 @@ export function ChartMarketStatusBadge({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-80 sm:w-96 p-3.5 rounded-xl border border-border/60 bg-black/95 text-foreground shadow-2xl backdrop-blur-md z-50 space-y-3"
+        className="w-80 sm:w-96 p-3.5 rounded-xl border border-border bg-popover text-popover-foreground shadow-xl z-50 space-y-3"
       >
         {/* Header Strip */}
-        <div className="flex items-center justify-between border-b border-border/40 pb-2.5">
+        <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
           <div className="flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
               <ClockIcon className="size-3.5" />
@@ -145,9 +145,9 @@ export function ChartMarketStatusBadge({
             <div>
               <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <span>{profile.symbol}</span>
-                <span className="rounded bg-muted px-1.5 py-0.2 text-[9px] font-mono text-muted-foreground">
+                <Badge variant="secondary" size="sm" className="h-4 px-1.5 text-[9px] font-mono">
                   {profile.exchange}
-                </span>
+                </Badge>
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">
                 {profile.timezone}
@@ -159,7 +159,7 @@ export function ChartMarketStatusBadge({
         </div>
 
         {/* Live Reason / Countdown Banner */}
-        <div className="rounded-lg border border-border/40 bg-muted/20 p-2.5 space-y-1">
+        <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-1">
           <div className="text-xs font-bold text-foreground">
             {status.isClosed
               ? isVi
@@ -202,7 +202,7 @@ export function ChartMarketStatusBadge({
               </span>
             </div>
           ) : (
-            <div className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+            <div className="text-[11px] text-bull font-semibold flex items-center gap-1">
               <ActivityIcon className="size-3 shrink-0" />
               <span>{isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}</span>
             </div>
@@ -211,7 +211,7 @@ export function ChartMarketStatusBadge({
 
         {/* Toggle On-Chart Break Overlay */}
         {onIndicatorsChange && (
-          <div className="flex items-center justify-between p-2 rounded-lg border border-border/40 bg-muted/10 hover:bg-muted/20 transition-colors">
+          <div className="flex items-center justify-between p-2 rounded-lg border border-border/60 bg-muted/20 hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-2 min-w-0 pr-2">
               <LayersIcon className="size-3.5 text-primary shrink-0" />
               <div>
@@ -226,6 +226,7 @@ export function ChartMarketStatusBadge({
             <Switch
               checked={isBreaksEnabled}
               onCheckedChange={handleToggleBreaks}
+              label={isVi ? "Vùng nghỉ cuối tuần trên biểu đồ" : "Weekend & break overlays on chart"}
             />
           </div>
         )}
@@ -244,20 +245,20 @@ export function ChartMarketStatusBadge({
                   {isVi ? d.shortNameVi : d.shortNameEn}
                 </span>
 
-                <div className="relative h-3 flex-1 rounded bg-black/60 border border-border/40 overflow-hidden">
+                <div className="relative h-3 flex-1 rounded bg-muted border border-border/60 overflow-hidden">
                   {d.segments.map((seg, i) => {
                     const leftPct = (seg.startMin / 1440) * 100;
                     const widthPct = ((seg.endMin - seg.startMin) / 1440) * 100;
                     const colorClass =
                       seg.status === "open"
-                        ? "bg-emerald-500/35"
+                        ? "bg-bull/35"
                         : seg.status === "weekend_closed"
-                          ? "bg-rose-500/30"
+                          ? "bg-bear/30"
                           : seg.status === "daily_break"
-                            ? "bg-amber-500/35"
+                            ? "bg-warn/35"
                             : seg.status === "holiday_closed"
-                              ? "bg-purple-500/35"
-                              : "bg-muted/40";
+                              ? "bg-info/35"
+                              : "bg-muted-foreground/20";
 
                     return (
                       <div
@@ -276,15 +277,15 @@ export function ChartMarketStatusBadge({
 
         {/* Upcoming Holidays Mini Card */}
         {profile.assetClass !== "crypto" && holidays.length > 0 && (
-          <div className="space-y-1.5 pt-1 border-t border-border/30">
+          <div className="space-y-1.5 pt-1 border-t border-border/40">
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <CalendarIcon className="size-3 text-purple-400" />
+              <CalendarIcon className="size-3 text-info" />
               <span>{isVi ? "Lịch nghỉ lễ sắp tới của sàn" : "Upcoming Exchange Holidays"}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
               {holidays.slice(0, 2).map((h) => (
-                <div key={h.date} className="rounded border border-border/40 bg-muted/20 p-1.5 text-[10px]">
+                <div key={h.date} className="rounded border border-border/60 bg-muted/30 p-1.5 text-[10px]">
                   <div className="font-mono font-bold text-foreground">{h.date}</div>
                   <div className="text-muted-foreground truncate">{isVi ? h.nameVi : h.nameEn}</div>
                 </div>
@@ -294,7 +295,7 @@ export function ChartMarketStatusBadge({
         )}
 
         {/* Footer Link to Macro Hub */}
-        <div className="pt-2 border-t border-border/30 flex items-center justify-between text-[11px]">
+        <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px]">
           <span className="text-[10px] text-muted-foreground">
             {isVi ? "Cập nhật tự động theo múi giờ sàn" : "Auto DST-adjusted"}
           </span>
@@ -317,38 +318,33 @@ function StatusBadgeMini({ status, isVi }: { status: MarketStatusKind; isVi: boo
   switch (status) {
     case "open":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-          <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        <Badge variant="success" size="sm" dot="pulse" className="font-bold text-[10px]">
           {isVi ? "ĐANG MỞ CỬA" : "OPEN"}
-        </span>
+        </Badge>
       );
     case "weekend_closed":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-400">
-          <span className="size-1.5 rounded-full bg-rose-400" />
+        <Badge variant="destructive" size="sm" dot className="font-bold text-[10px]">
           {isVi ? "NGHỈ CUỐI TUẦN" : "WEEKEND"}
-        </span>
+        </Badge>
       );
     case "daily_break":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-400">
-          <span className="size-1.5 rounded-full bg-amber-400 animate-pulse" />
+        <Badge variant="warning" size="sm" dot="pulse" className="font-bold text-[10px]">
           {isVi ? "NGHỈ BẢO TRÌ" : "DAILY BREAK"}
-        </span>
+        </Badge>
       );
     case "holiday_closed":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold text-purple-400">
-          <span className="size-1.5 rounded-full bg-purple-400" />
+        <Badge variant="info" size="sm" dot className="font-bold text-[10px]">
           {isVi ? "NGHỈ LỄ SÀN" : "HOLIDAY"}
-        </span>
+        </Badge>
       );
     case "off_hours":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-muted/40 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-muted-foreground" />
+        <Badge variant="secondary" size="sm" dot className="font-bold text-[10px]">
           {isVi ? "NGOÀI PHIÊN" : "OFF HOURS"}
-        </span>
+        </Badge>
       );
   }
 }

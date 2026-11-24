@@ -792,7 +792,7 @@ export function CorrelationPanel({
       className={cn(
         "w-full space-y-3",
         !isDesk &&
-          "glass-surface max-w-(--thread-max-width) rounded-lg px-3 py-2",
+          "bg-card max-w-(--thread-max-width) rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-correlation"
@@ -801,7 +801,7 @@ export function CorrelationPanel({
       {/* 4 Quantitative Insight Metric Cards (2x2 on phones, 4 cols on lg) */}
       <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4">
         {/* Card 1: Top Positive Correlation */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+        <div className="bg-card flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bull uppercase min-w-0">
               <ArrowUpRightIcon className="size-3 shrink-0" />
@@ -835,7 +835,7 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 2: Top Negative Correlation */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+        <div className="bg-card flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bear uppercase min-w-0">
               <ArrowDownRightIcon className="size-3 shrink-0" />
@@ -869,7 +869,7 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 3: Average Matrix Coupling */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-border/40 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+        <div className="bg-card flex flex-col justify-between rounded-xl border border-border/40 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase truncate">
               {isVi ? "Ghép Nối (|r|)" : "Mean |r|"}
@@ -914,7 +914,7 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 4: Matrix Dimension & TF */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5 shadow-[var(--glass-hairline-specular)]">
+        <div className="bg-card flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] font-bold tracking-wider text-primary uppercase truncate">
               {isVi ? "Mẫu" : "Sample"}
@@ -1053,7 +1053,7 @@ export function CorrelationPanel({
 
       {/* Interactive Cell Inspector */}
       {selectedPair && (
-        <div className="glass-surface animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl border border-primary/40 p-2.5 sm:p-3 shadow-[var(--glass-hairline-specular)]">
+        <div className="bg-card animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl border border-primary/40 p-2.5 sm:p-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <div className="flex size-7.5 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
@@ -1175,7 +1175,7 @@ export function CorrelationPanel({
                     })
                   }
                   className={cn(
-                    "h-auto gap-1.5 rounded-lg px-2 py-0.5 font-mono text-[11px] tabular-nums shadow-[var(--glass-hairline-specular)]",
+                    "h-auto gap-1.5 rounded-lg px-2 py-0.5 font-mono text-[11px] tabular-nums",
                     pos
                       ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_30%,transparent)]"
                       : "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bear)_30%,transparent)]",

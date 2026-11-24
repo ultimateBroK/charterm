@@ -59,19 +59,8 @@ import {
   AlertTriangleIcon,
   Trash2Icon,
 } from "lucide-react";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+import { Menu } from "@/components/panelui/menu";
+import { Select } from "@/components/panelui/select";
 import {
   Popover,
   PopoverTrigger,
@@ -471,28 +460,49 @@ export function TradeJournalPage() {
           </div>
 
           {/* Control 3: Time Chip Select */}
-          <Select value={timeFilter} onValueChange={(v) => setTimeFilter(v as TimeFilter)}>
-            <SelectTrigger className="h-8 px-2.5 text-xs rounded-lg border border-border/50 bg-background/60 w-auto gap-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end" className="text-xs">
-              <SelectItem value="all">{isVi ? "Mọi lúc" : "All time"}</SelectItem>
-              <SelectItem value="today">{isVi ? "Hôm nay" : "Today"}</SelectItem>
-              <SelectItem value="7d">{isVi ? "7 ngày" : "7 days"}</SelectItem>
-              <SelectItem value="month">{isVi ? "30 ngày" : "30 days"}</SelectItem>
-            </SelectContent>
+          <Select
+            value={timeFilter}
+            onValueChange={(v) => {
+              if (v !== null) setTimeFilter(v as TimeFilter);
+            }}
+            items={[
+              { value: "all", label: isVi ? "Mọi lúc" : "All time" },
+              { value: "today", label: isVi ? "Hôm nay" : "Today" },
+              { value: "7d", label: isVi ? "7 ngày" : "7 days" },
+              { value: "month", label: isVi ? "30 ngày" : "30 days" },
+            ]}
+          >
+            <Select.Trigger size="sm" className="h-8 px-2.5 text-xs w-auto gap-1">
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content align="end" className="text-xs">
+              <Select.Item value="all">{isVi ? "Mọi lúc" : "All time"}</Select.Item>
+              <Select.Item value="today">{isVi ? "Hôm nay" : "Today"}</Select.Item>
+              <Select.Item value="7d">{isVi ? "7 ngày" : "7 days"}</Select.Item>
+              <Select.Item value="month">{isVi ? "30 ngày" : "30 days"}</Select.Item>
+            </Select.Content>
           </Select>
 
           {/* Control 4: Outcome Chip Select */}
-          <Select value={outcomeFilter} onValueChange={(v) => setOutcomeFilter(v as OutcomeFilter)}>
-            <SelectTrigger className="h-8 px-2.5 text-xs rounded-lg border border-border/50 bg-background/60 w-auto gap-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end" className="text-xs">
-              <SelectItem value="all">{isVi ? "Kết quả: Tất cả" : "Outcome: All"}</SelectItem>
-              <SelectItem value="win">{isVi ? "Chỉ lệnh Lãi" : "Winners only"}</SelectItem>
-              <SelectItem value="loss">{isVi ? "Chỉ lệnh Lỗ" : "Losers only"}</SelectItem>
-            </SelectContent>
+          <Select
+            value={outcomeFilter}
+            onValueChange={(v) => {
+              if (v !== null) setOutcomeFilter(v as OutcomeFilter);
+            }}
+            items={[
+              { value: "all", label: isVi ? "Kết quả: Tất cả" : "Outcome: All" },
+              { value: "win", label: isVi ? "Chỉ lệnh Lãi" : "Winners only" },
+              { value: "loss", label: isVi ? "Chỉ lệnh Lỗ" : "Losers only" },
+            ]}
+          >
+            <Select.Trigger size="sm" className="h-8 px-2.5 text-xs w-auto gap-1">
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content align="end" className="text-xs">
+              <Select.Item value="all">{isVi ? "Kết quả: Tất cả" : "Outcome: All"}</Select.Item>
+              <Select.Item value="win">{isVi ? "Chỉ lệnh Lãi" : "Winners only"}</Select.Item>
+              <Select.Item value="loss">{isVi ? "Chỉ lệnh Lỗ" : "Losers only"}</Select.Item>
+            </Select.Content>
           </Select>
 
           {/* Control 5: More Filters + Saved Views Popover */}
@@ -541,16 +551,25 @@ export function TradeJournalPage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Symbol
                   </span>
-                  <Select value={symbolFilter} onValueChange={setSymbolFilter}>
-                    <SelectTrigger className="h-8 text-xs w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{isVi ? `Tất cả (${availableSymbols.length})` : `All (${availableSymbols.length})`}</SelectItem>
+                  <Select
+                    value={symbolFilter}
+                    onValueChange={(v) => {
+                      if (v !== null) setSymbolFilter(v);
+                    }}
+                    items={[
+                      { value: "all", label: isVi ? `Tất cả (${availableSymbols.length})` : `All (${availableSymbols.length})` },
+                      ...availableSymbols.map((sym) => ({ value: sym, label: sym })),
+                    ]}
+                  >
+                    <Select.Trigger size="sm" className="h-8 text-xs w-full">
+                      <Select.Value />
+                    </Select.Trigger>
+                    <Select.Content>
+                      <Select.Item value="all">{isVi ? `Tất cả (${availableSymbols.length})` : `All (${availableSymbols.length})`}</Select.Item>
                       {availableSymbols.map((sym) => (
-                        <SelectItem key={sym} value={sym}>{sym}</SelectItem>
+                        <Select.Item key={sym} value={sym}>{sym}</Select.Item>
                       ))}
-                    </SelectContent>
+                    </Select.Content>
                   </Select>
                 </div>
               )}
@@ -559,16 +578,25 @@ export function TradeJournalPage() {
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Setup Tag
                 </span>
-                <Select value={tagFilter} onValueChange={setTagFilter}>
-                  <SelectTrigger className="h-8 text-xs w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    <SelectItem value="all">{isVi ? "Tất cả tags" : "All tags"}</SelectItem>
+                <Select
+                  value={tagFilter}
+                  onValueChange={(v) => {
+                    if (v !== null) setTagFilter(v);
+                  }}
+                  items={[
+                    { value: "all", label: isVi ? "Tất cả tags" : "All tags" },
+                    ...COMMON_SMC_TAGS.map((tag) => ({ value: tag, label: tag })),
+                  ]}
+                >
+                  <Select.Trigger size="sm" className="h-8 text-xs w-full">
+                    <Select.Value />
+                  </Select.Trigger>
+                  <Select.Content className="max-h-60">
+                    <Select.Item value="all">{isVi ? "Tất cả tags" : "All tags"}</Select.Item>
                     {COMMON_SMC_TAGS.map((tag) => (
-                      <SelectItem key={tag} value={tag}>{tag}</SelectItem>
+                      <Select.Item key={tag} value={tag}>{tag}</Select.Item>
                     ))}
-                  </SelectContent>
+                  </Select.Content>
                 </Select>
               </div>
 
@@ -655,29 +683,31 @@ export function TradeJournalPage() {
           </ButtonGroup>
 
           {/* Export + Refresh */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="px-2 text-xs gap-1"
-                title={isVi ? "Xuất nhật ký" : "Export journal"}
-              >
-                <DownloadIcon className="size-3.5 text-muted-foreground" />
-                <ChevronDownIcon className="size-3 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 text-xs">
-              <DropdownMenuItem onClick={() => exportJournalToCsv(history, journalEntries)} className="gap-2 cursor-pointer">
+          <Menu>
+            <Menu.Trigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="px-2 text-xs gap-1"
+                  title={isVi ? "Xuất nhật ký" : "Export journal"}
+                />
+              }
+            >
+              <DownloadIcon className="size-3.5 text-muted-foreground" />
+              <ChevronDownIcon className="size-3 text-muted-foreground" />
+            </Menu.Trigger>
+            <Menu.Content align="end" className="w-44 text-xs">
+              <Menu.Item onClick={() => exportJournalToCsv(history, journalEntries)} className="gap-2 cursor-pointer">
                 <FileSpreadsheetIcon className="size-3.5 text-bull" />
                 <span>{isVi ? "Xuất CSV" : "Export CSV"}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)} className="gap-2 cursor-pointer">
+              </Menu.Item>
+              <Menu.Item onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)} className="gap-2 cursor-pointer">
                 <FileTextIcon className="size-3.5 text-info" />
                 <span>{isVi ? "Xuất Markdown" : "Export Markdown"}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </Menu.Item>
+            </Menu.Content>
+          </Menu>
 
           <Button
             variant="ghost"

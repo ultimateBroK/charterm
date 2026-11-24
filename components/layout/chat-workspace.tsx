@@ -138,7 +138,7 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
     <aside
       style={{ width: collapsed ? 0 : `${width}px` }}
       className={cn(
-        "glass-surface relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-l-xl border-r border-border/30 will-change-[width]",
+        "bg-card relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-l-xl border-r border-border/30 will-change-[width]",
         isResizing || !enableTransition
           ? "transition-none select-none shadow-md"
           : "transition-[width] duration-200 ease-out",
@@ -206,7 +206,7 @@ const DrawerThreadPopover: FC = () => {
       <PopoverContent
         align="start"
         side="bottom"
-        className="w-72 p-0 border border-border/40 shadow-xl overflow-hidden glass-elevated z-[110]"
+        className="w-72 p-0 border border-border/40 shadow-xl overflow-hidden bg-popover border border-border shadow-md z-[110]"
       >
         <div className="flex h-9 items-center justify-between border-b border-border/30 px-3 text-xs font-semibold text-foreground">
           <span>{t.chat.threads}</span>
@@ -615,7 +615,7 @@ function ChatInner({
           "relative h-full w-full overflow-hidden flex flex-col",
           embedInDesk
             ? "border-0 bg-transparent rounded-none shadow-none"
-            : "rounded-2xl border border-border/40 bg-card/20 shadow-[var(--glass-hairline-specular)]"
+            : "rounded-2xl border border-border/40 bg-card/20"
         )}
       >
         {content}

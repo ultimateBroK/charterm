@@ -846,7 +846,7 @@ export function TerminalCanvas({
   return (
     <div
       className={cn(
-        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-xl border border-border/50 dark:border-white/[0.08]",
+        "bg-card h-full w-full overflow-hidden flex flex-col rounded-xl border border-border/50 dark:border-white/[0.08]",
         className
       )}
     >

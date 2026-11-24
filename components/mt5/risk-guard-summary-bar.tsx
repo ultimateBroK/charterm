@@ -96,7 +96,7 @@ export function RiskGuardSummaryBar({
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <div className="glass-surface border border-border rounded-xl p-2 sm:px-2.5 sm:py-1.5 shadow-xs transition-all hover:glass-accent-ring">
+      <div className="bg-card border border-border rounded-xl p-2 sm:px-2.5 sm:py-1.5 shadow-xs transition-all hover:ring-1 hover:ring-primary/35">
         <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
           {/* 1. Prop Model Badge & Safety Status */}
           <div className="flex items-center gap-2 shrink-0">
@@ -150,7 +150,7 @@ export function RiskGuardSummaryBar({
           {/* 2. Key Drawdown Progress Bars (Daily DD, Max DD, Target) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 flex-1">
             {/* Daily Drawdown */}
-            <div className="glass-inset rounded-lg px-2 py-1 flex flex-col justify-between">
+            <div className="bg-muted/50 border border-border rounded-lg px-2 py-1 flex flex-col justify-between">
               <div className="flex items-center justify-between text-[11px] mb-0.5">
                 <span className="text-muted-foreground font-medium">
                   {isVi ? "Lỗ trong ngày" : "Daily Drawdown"}
@@ -173,7 +173,7 @@ export function RiskGuardSummaryBar({
             </div>
 
             {/* Max / Overall Drawdown */}
-            <div className="glass-inset rounded-lg px-2 py-1 flex flex-col justify-between">
+            <div className="bg-muted/50 border border-border rounded-lg px-2 py-1 flex flex-col justify-between">
               <div className="flex items-center justify-between text-[11px] mb-0.5">
                 <span className="text-muted-foreground font-medium">
                   {isVi ? "Lỗ tối đa (Max DD)" : "Max Drawdown"}
@@ -196,7 +196,7 @@ export function RiskGuardSummaryBar({
             </div>
 
             {/* Profit Target (or Trading Days if funded/no target) */}
-            <div className="glass-inset rounded-lg px-2 py-1 flex flex-col justify-between">
+            <div className="bg-muted/50 border border-border rounded-lg px-2 py-1 flex flex-col justify-between">
               <div className="flex items-center justify-between text-[11px] mb-0.5">
                 <span className="text-muted-foreground font-medium flex items-center gap-1">
                   <TargetIcon className="size-3 text-primary" />

@@ -9,11 +9,10 @@ import {
   SendIcon,
   CrosshairIcon,
   ExternalLinkIcon,
-  ShieldAlertIcon,
-  AlertTriangleIcon,
   FilterIcon,
   TargetIcon,
 } from "lucide-react";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -207,32 +206,23 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             "relative gap-1.5 px-2 text-[11px] font-mono font-semibold",
             !isEnabled && "text-muted-foreground",
             isEnabled &&
-              signal?.executionStatus === "in_profit" &&
-              "border-emerald-500/60 bg-emerald-500/20 text-emerald-300 shadow-xs ring-1 ring-emerald-500/40 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-300",
+              (signal?.executionStatus === "in_profit" ||
+                (signal?.executionStatus !== "invalidated" &&
+                  signal?.executionStatus !== "chased" &&
+                  signal?.stance === "buy")) &&
+              "border-bull/50 bg-bull/15 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull",
             isEnabled &&
-              signal?.executionStatus === "invalidated" &&
-              "border-rose-500/60 bg-rose-500/20 text-rose-300 shadow-xs ring-1 ring-rose-500/40 hover:not-disabled:bg-rose-500/30 hover:not-disabled:text-rose-300",
+              (signal?.executionStatus === "invalidated" ||
+                (signal?.executionStatus !== "in_profit" &&
+                  signal?.executionStatus !== "chased" &&
+                  signal?.stance === "sell")) &&
+              "border-bear/50 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear",
             isEnabled &&
-              signal?.executionStatus === "chased" &&
-              "border-amber-500/60 bg-amber-500/20 text-amber-300 shadow-xs ring-1 ring-amber-500/30 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-300",
-            isEnabled &&
-              signal?.executionStatus !== "in_profit" &&
-              signal?.executionStatus !== "invalidated" &&
-              signal?.executionStatus !== "chased" &&
-              signal?.stance === "buy" &&
-              "border-emerald-500/50 bg-emerald-500/15 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/25 hover:not-disabled:text-emerald-400",
-            isEnabled &&
-              signal?.executionStatus !== "in_profit" &&
-              signal?.executionStatus !== "invalidated" &&
-              signal?.executionStatus !== "chased" &&
-              signal?.stance === "sell" &&
-              "border-rose-500/50 bg-rose-500/15 text-rose-400 shadow-xs ring-1 ring-rose-500/30 hover:not-disabled:bg-rose-500/25 hover:not-disabled:text-rose-400",
-            isEnabled &&
-              signal?.executionStatus !== "in_profit" &&
-              signal?.executionStatus !== "invalidated" &&
-              signal?.executionStatus !== "chased" &&
-              (!signal || signal.stance === "wait") &&
-              "border-amber-500/40 bg-amber-500/15 text-amber-400 shadow-xs ring-1 ring-amber-500/20 hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-400",
+              (signal?.executionStatus === "chased" ||
+                (signal?.executionStatus !== "in_profit" &&
+                  signal?.executionStatus !== "invalidated" &&
+                  (!signal || signal.stance === "wait"))) &&
+              "border-warn/45 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn",
             className
           )}
           title="Chiến lược Price Action 2026: 6 Setups, 9 Tiêu chí A+ Gatekeeper, SL/TP/Lot (Click để mở điều khiển & trạng thái)"
@@ -242,15 +232,9 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             className={cn(
               "size-3.5 shrink-0",
               !isEnabled && "text-muted-foreground",
-              isEnabled &&
-                signal?.stance === "buy" &&
-                "text-emerald-400 fill-emerald-400/20 animate-pulse",
-              isEnabled &&
-                signal?.stance === "sell" &&
-                "text-rose-400 fill-rose-400/20 animate-pulse",
-              isEnabled &&
-                (!signal || signal.stance === "wait") &&
-                "text-amber-400 fill-amber-400/10"
+              isEnabled && signal?.stance === "buy" && "text-bull",
+              isEnabled && signal?.stance === "sell" && "text-bear",
+              isEnabled && (!signal || signal.stance === "wait") && "text-warn"
             )}
           />
 
@@ -292,17 +276,15 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-[330px] sm:w-[360px] p-3 rounded-xl glass-elevated border border-border/70 shadow-2xl z-50 text-xs font-sans text-foreground"
+        className="w-[330px] sm:w-[360px] p-3 rounded-xl bg-popover border border-border shadow-xl z-50 text-xs font-sans text-popover-foreground"
       >
         {/* Top Header Row with Toggle */}
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/50">
+        <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60">
           <div className="flex items-center gap-1.5 min-w-0">
             <ZapIcon
               className={cn(
                 "size-4 shrink-0",
-                isEnabled
-                  ? "text-emerald-400 fill-emerald-400/20"
-                  : "text-muted-foreground"
+                isEnabled ? "text-bull" : "text-muted-foreground"
               )}
             />
             <div className="flex flex-col min-w-0">
@@ -322,7 +304,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             className={cn(
               "text-[11px] font-mono font-bold",
               isEnabled
-                ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30 hover:not-disabled:bg-emerald-500/30 hover:not-disabled:text-emerald-400"
+                ? "border-bull/50 bg-bull/15 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
                 : "text-muted-foreground"
             )}
           >
@@ -344,7 +326,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   title="Mô hình vào lệnh (Section 7)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
-                    <CrosshairIcon className="size-3 text-cyan-400 shrink-0" />
+                    <CrosshairIcon className="size-3 text-info shrink-0" />
                     <span className="truncate font-semibold">
                       {activeModel?.titleEn || "Model"}
                     </span>
@@ -352,8 +334,8 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   <ChevronDownIcon className="size-2.5 text-muted-foreground shrink-0" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-60 p-1.5 rounded-xl glass-elevated z-50">
-                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/50 mb-1 font-mono">
+              <PopoverContent align="start" className="w-60 p-1.5 rounded-xl bg-popover border border-border shadow-lg z-50">
+                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60 mb-1 font-mono">
                   MÔ HÌNH VÀO LỆNH (SECTION 7)
                 </div>
                 <div className="flex flex-col gap-0.5">
@@ -399,7 +381,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   title="Lọc Setup Price Action (Mục 6.1 – 6.6)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
-                    <FilterIcon className="size-3 text-amber-400 shrink-0" />
+                    <FilterIcon className="size-3 text-warn shrink-0" />
                     <span className="truncate font-semibold">
                       {activeSetup ? activeSetup.section : "All 6"}
                     </span>
@@ -407,8 +389,8 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   <ChevronDownIcon className="size-2.5 text-muted-foreground shrink-0" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-56 p-1.5 rounded-xl glass-elevated z-50">
-                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/50 mb-1 font-mono">
+              <PopoverContent align="end" className="w-56 p-1.5 rounded-xl bg-popover border border-border shadow-lg z-50">
+                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60 mb-1 font-mono">
                   LỌC THEO SETUP (MỤC 6.1 - 6.6)
                 </div>
                 <div className="flex flex-col gap-0.5 max-h-56 overflow-y-auto scrollbar-thin">
@@ -440,7 +422,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           </div>
 
           {/* Historical signals toggle */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/50 bg-muted/20 text-[11px] font-mono">
+          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/60 bg-muted/30 text-[11px] font-mono">
             <span className="flex items-center gap-1 text-muted-foreground">
               <HistoryIcon className="size-3 shrink-0" />
               Tín hiệu nến lịch sử (150 nến)
@@ -453,7 +435,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               className={cn(
                 "h-6 px-1.5 text-[10px] font-bold",
                 showHistoricalSignals
-                  ? "border-primary/50 bg-primary/20 text-primary hover:not-disabled:bg-primary/30 hover:not-disabled:text-primary"
+                  ? "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                   : "text-muted-foreground"
               )}
             >
@@ -462,15 +444,15 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           </div>
 
           {/* Quick Evaluator Button */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 text-[11px] font-mono">
-            <span className="text-cyan-300 flex items-center gap-1 font-semibold">
-              <TargetIcon className="size-3 text-cyan-400" /> Kiểm tra TP / SL
+          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-info/30 bg-info/10 text-[11px] font-mono">
+            <span className="text-info flex items-center gap-1 font-semibold">
+              <TargetIcon className="size-3 text-info" /> Kiểm tra TP / SL
             </span>
             <Button
               variant="outline"
               size="xs"
               onClick={handleEvaluateTrade}
-              className="h-6 px-2 border-cyan-500/40 bg-cyan-500/20 hover:not-disabled:bg-cyan-500/30 hover:not-disabled:text-cyan-200 text-cyan-200 font-bold text-[10px]"
+              className="h-6 px-2 border-info/40 bg-info/15 hover:not-disabled:bg-info/25 text-info font-bold text-[10px]"
             >
               Kiểm tra ngay
             </Button>
@@ -479,43 +461,41 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
 
         {/* Signal Summary Matrix */}
         {isEnabled && signal ? (
-          <div className="flex flex-col gap-2 pt-2 border-t border-border/50">
-            {/* Stance Banner */}
-            {/* Stance / Outcome Banner */}
+          <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
             {signal.executionStatus === "in_profit" ? (
-              <div className="flex items-center justify-between p-2 rounded-lg border border-emerald-500/50 bg-emerald-500/15">
+              <div className="flex items-center justify-between p-2 rounded-lg border border-bull/45 bg-bull/10">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-emerald-500 text-slate-950 shadow-xs">
+                  <Badge variant="success" size="sm" className="font-mono font-bold">
                     TP1 HIT (+{signal.rrRatio.toFixed(1)}R)
-                  </span>
-                  <span className="text-[11px] font-semibold text-emerald-300 truncate">
+                  </Badge>
+                  <span className="text-[11px] font-semibold text-bull truncate">
                     +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : 0).toFixed(1)} pips
                   </span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 shrink-0">
+                <Badge variant="success" size="sm" className="font-mono font-bold shrink-0">
                   ~+${(signal.riskUsd * signal.rrRatio).toFixed(1)}
-                </span>
+                </Badge>
               </div>
             ) : signal.executionStatus === "invalidated" ? (
-              <div className="flex items-center justify-between p-2 rounded-lg border border-rose-500/50 bg-rose-500/15">
+              <div className="flex items-center justify-between p-2 rounded-lg border border-bear/45 bg-bear/10">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-rose-500 text-white shadow-xs">
+                  <Badge variant="destructive" size="sm" className="font-mono font-bold">
                     SL HIT (-1.0R)
-                  </span>
-                  <span className="text-[11px] font-semibold text-rose-300 truncate">
+                  </Badge>
+                  <span className="text-[11px] font-semibold text-bear truncate">
                     {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : "-1R"}
                   </span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border border-rose-500/40 bg-rose-500/20 text-rose-300 shrink-0">
+                <Badge variant="destructive" size="sm" className="font-mono font-bold shrink-0">
                   {`-$${signal.riskUsd.toFixed(1)}`}
-                </span>
+                </Badge>
               </div>
             ) : signal.executionStatus === "chased" ? (
-              <div className="flex items-center justify-between p-2 rounded-lg border border-amber-500/50 bg-amber-500/15">
-                <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-amber-500 text-slate-950 shadow-xs">
+              <div className="flex items-center justify-between p-2 rounded-lg border border-warn/45 bg-warn/10">
+                <Badge variant="warning" size="sm" className="font-mono font-bold">
                   CHASED (&gt; 65%)
-                </span>
-                <span className="text-[11px] font-semibold text-amber-300 truncate">
+                </Badge>
+                <span className="text-[11px] font-semibold text-warn truncate">
                   Bỏ lỡ entry • Chờ setup mới
                 </span>
               </div>
@@ -524,75 +504,77 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 className={cn(
                   "flex items-center justify-between p-2 rounded-lg border",
                   signal.stance === "buy"
-                    ? "border-emerald-500/30 bg-emerald-500/10"
+                    ? "border-bull/35 bg-bull/10"
                     : signal.stance === "sell"
-                      ? "border-rose-500/30 bg-rose-500/10"
-                      : "border-border/50 bg-muted/20"
+                      ? "border-bear/35 bg-bear/10"
+                      : "border-border/60 bg-muted/30"
                 )}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide",
+                  <Badge
+                    variant={
                       signal.stance === "buy"
-                        ? "bg-emerald-500 text-slate-950 font-bold shadow-xs"
+                        ? "success"
                         : signal.stance === "sell"
-                          ? "bg-rose-500 text-white font-bold shadow-xs"
-                          : "bg-muted text-muted-foreground"
-                    )}
+                          ? "destructive"
+                          : "secondary"
+                    }
+                    size="sm"
+                    className="font-mono font-bold uppercase"
                   >
                     {signal.stance.toUpperCase()}
-                  </span>
+                  </Badge>
                   <span className="text-[11px] font-semibold text-foreground/90 truncate">
                     {signal.setupNameVi}
                   </span>
                 </div>
 
-                <span
-                  className={cn(
-                    "px-1.5 py-0.5 rounded font-mono text-[11px] font-bold border shrink-0",
+                <Badge
+                  variant={
                     signal.scorecard.totalScore >= 7
-                      ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-400"
+                      ? "success"
                       : signal.scorecard.totalScore >= 5
-                        ? "border-amber-500/50 bg-amber-500/20 text-amber-400"
-                        : "border-border/60 bg-muted/30 text-muted-foreground"
-                  )}
+                        ? "warning"
+                        : "secondary"
+                  }
+                  size="sm"
+                  className="font-mono font-bold shrink-0"
                 >
                   {signal.scorecard.totalScore}/9 ({signal.scorecard.grade})
-                </span>
+                </Badge>
               </div>
             )}
 
             {/* Level Matrix */}
-            <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/50 bg-muted/20 p-1.5 font-mono text-center">
+            <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/60 bg-muted/30 p-1.5 font-mono text-center">
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground">ENTRY</span>
-                <span className="text-[11px] font-bold text-blue-400 truncate">
+                <span className="text-[11px] font-bold text-info truncate">
                   {signal.entryPrice > 0 ? signal.entryPrice.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
-                <span className="text-[10px] uppercase font-bold text-rose-400">SL</span>
-                <span className="text-[11px] font-bold text-rose-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-bear">SL</span>
+                <span className="text-[11px] font-bold text-bear truncate">
                   {signal.stopLoss > 0 ? signal.stopLoss.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
-                <span className="text-[10px] uppercase font-bold text-emerald-400">TP1</span>
-                <span className="text-[11px] font-bold text-emerald-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-bull">TP1</span>
+                <span className="text-[11px] font-bold text-bull truncate">
                   {signal.takeProfit1 > 0 ? signal.takeProfit1.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
-                <span className="text-[10px] uppercase font-bold text-amber-400">R:R</span>
-                <span className="text-[11px] font-bold text-amber-400 truncate">
+                <span className="text-[10px] uppercase font-bold text-warn">R:R</span>
+                <span className="text-[11px] font-bold text-warn truncate">
                   1:{signal.rrRatio > 0 ? signal.rrRatio.toFixed(1) : "0"}
                 </span>
               </div>
             </div>
 
             {/* Position Sizing Info */}
-            <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/50 bg-muted/30 text-[10px] font-mono">
+            <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/60 bg-muted/30 text-[10px] font-mono">
               <span className="text-muted-foreground">
                 Rủi ro: ${signal.riskUsd} ({signal.riskPercent}%)
               </span>
@@ -603,21 +585,19 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
 
             {/* Action Buttons */}
             <div className="flex flex-col gap-1.5 pt-1">
-              {/* 1-Click MT5 Dispatch Button */}
               <Button
-                variant={signal.executable && signal.stance === "sell" ? "destructive" : "outline"}
+                variant={
+                  signal.executable
+                    ? signal.stance === "sell"
+                      ? "destructive"
+                      : "default"
+                    : "outline"
+                }
                 size="sm"
                 fullWidth
                 disabled={!signal.executable}
                 onClick={handleOrderDispatch}
-                className={cn(
-                  "font-mono text-[11px] font-bold",
-                  signal.executable
-                    ? signal.stance === "buy"
-                      ? "border-emerald-500 bg-emerald-500 hover:not-disabled:bg-emerald-400 text-slate-950 hover:not-disabled:text-slate-950"
-                      : "bg-rose-500 hover:not-disabled:bg-rose-400 text-white"
-                    : "text-muted-foreground"
-                )}
+                className="font-mono text-[11px] font-bold"
               >
                 <SendIcon className="size-3 shrink-0" />
                 <span>
@@ -627,7 +607,6 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 </span>
               </Button>
 
-              {/* Open in Bottom Dock Button */}
               <Button
                 variant="outline"
                 size="sm"
@@ -641,7 +620,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 pt-2 border-t border-border/50 text-center py-2 text-muted-foreground text-[11px]">
+          <div className="flex flex-col gap-2 pt-2 border-t border-border/60 text-center py-2 text-muted-foreground text-[11px]">
             <span>Chưa kích hoạt chiến lược hoặc đang chờ nến.</span>
             <Button
               variant="outline"

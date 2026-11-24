@@ -5,9 +5,11 @@ import type { TradingDeskDossier, SpecialistRole } from "@/lib/ai/prompts/swarm-
 import type { TeamTaskSnapshot } from "@/lib/ai/swarm/task-dag";
 import { generatePineScriptV6, generateMql5Ea } from "@/lib/desk/export-strategy-code";
 import { useI18n } from "@/lib/i18n";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
+import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
+import { Tabs } from "@/components/panelui/tabs";
 import {
   Users,
   ShieldCheck,
@@ -19,8 +21,6 @@ import {
   Check,
   Code2,
   FileCode,
-  ChevronDown,
-  ChevronUp,
   Target,
   Sparkles,
   Zap,
@@ -41,13 +41,11 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
   const [copiedPine, setCopiedPine] = useState<boolean>(false);
   const [copiedMql5, setCopiedMql5] = useState<boolean>(false);
   const [copiedPlan, setCopiedPlan] = useState<boolean>(false);
-  const [showCodePreview, setShowCodePreview] = useState<"pine" | "mql5" | null>(null);
 
   const { verdict, specialists } = dossier;
   const isBuy = verdict.verdict === "BUY";
   const isSell = verdict.verdict === "SELL";
 
-  // Strategy code generation
   const pineCode = generatePineScriptV6({
     symbol: dossier.symbol,
     timeframe: dossier.timeframe,
@@ -101,34 +99,21 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
   const selectedSpecialistData = specialists.find((s) => s.role === activeSpecialist) || specialists[0];
 
   return (
-    <div
-      className={cn(
-        "glass-surface relative my-3 rounded-2xl border border-border/40 overflow-hidden shadow-xl text-foreground",
-        className
-      )}
-    >
-      {/* Top Specular Hairline Accent */}
-      <div
-        className="absolute inset-x-0 top-0 h-[1.5px] opacity-80 pointer-events-none z-10"
-        style={{
-          background:
-            "linear-gradient(90deg, transparent 0%, oklch(0.78 0.145 160 / 0.5) 25%, oklch(0.78 0.145 160) 50%, oklch(0.78 0.145 160 / 0.5) 75%, transparent 100%)",
-        }}
-      />
+    <Frame variant="default" className={cn("my-3 rounded-2xl", className)}>
       {/* ── Committee Top Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 border-b border-border/40 bg-muted/30">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+      <Frame.Header className="px-4 py-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/25 text-primary shrink-0">
             <Users className="h-4 w-4" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Frame.Title className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Hội Đồng Giao Dịch Đa Tác Nhân" : "Trading Desk Swarm Committee"}
-              </span>
-              <span className="rounded px-1.5 py-0.2 text-[9px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              </Frame.Title>
+              <Badge variant="success" size="sm" className="h-4 px-1.5 text-[9px] font-mono">
                 HKUDS / 4-AGENT SWARM
-              </span>
+              </Badge>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
               <span className="font-bold text-foreground">{dossier.symbol}</span>
@@ -138,260 +123,252 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
           </div>
         </div>
 
-        {/* Confluence Badge */}
-        <div className="flex items-center gap-2">
-          <div className="liquid-glass-chip flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-xs">
-            <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
-            <span className="text-muted-foreground">{isVi ? "Độ hội tụ:" : "Confluence:"}</span>
-            <span className="font-bold text-cyan-400">{verdict.confluenceScore}%</span>
-          </div>
-        </div>
-      </div>
+        <Frame.Action>
+          <Badge variant="info" size="md" className="font-mono gap-1.5">
+            <Sparkles className="size-3" />
+            <span>{isVi ? "Độ hội tụ:" : "Confluence:"}</span>
+            <span className="font-bold">{verdict.confluenceScore}%</span>
+          </Badge>
+        </Frame.Action>
+      </Frame.Header>
 
-      {/* ── Consensus Meter (Bullish vs Bearish) ── */}
-      <div className="p-3.5 border-b border-border/40 bg-muted/20 space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] font-mono">
-          <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-            <TrendingUp className="h-3 w-3" />
-            {verdict.bullPercent}% BULLISH
-          </span>
-          <span className="text-muted-foreground text-[10px]">
-            {isVi ? "Tỷ lệ đồng thuận ban cố vấn" : "Committee Consensus Meter"}
-          </span>
-          <span className="flex items-center gap-1 text-rose-400 font-semibold">
-            {verdict.bearPercent}% BEARISH
-            <TrendingDown className="h-3 w-3" />
-          </span>
-        </div>
-        <Progress
-          size="md"
-          segments={[
-            { value: verdict.bullPercent, color: "success", label: `${verdict.bullPercent}% Bullish` },
-            { value: verdict.bearPercent, color: "destructive", label: `${verdict.bearPercent}% Bearish` },
-          ]}
-        />
-      </div>
-
-      {/* ── Executive Lead PM Verdict Card ── */}
-      <div className="p-4 border-b border-border/40 bg-muted/20">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div
-              className={cn(
-                "px-3 py-2 rounded-lg font-mono font-black text-sm uppercase tracking-wider flex items-center gap-1.5 shrink-0 shadow-lg",
-                isBuy
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                  : isSell
-                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-                  : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-              )}
-            >
-              <Zap className="h-4 w-4" />
-              <span>{verdict.verdict}</span>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase font-mono font-semibold text-muted-foreground">
-                {isVi ? "Luận Điểm Trưởng Phòng Đầu Tư (Lead PM Thesis)" : "Lead PM Strategic Thesis"}
-              </div>
-              <p className="text-xs text-foreground mt-0.5 leading-relaxed">
-                "{isVi ? verdict.keyThesisVi : verdict.keyThesisEn}"
-              </p>
-            </div>
-          </div>
-
-          {/* Trade Execution Matrix */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs shrink-0">
-            <div className="p-2.5 rounded-xl bg-card/60 border border-border/40 font-mono text-xs shadow-[var(--glass-hairline-specular)]">
-              <div className="text-[10px] text-muted-foreground uppercase">Entry</div>
-              <div className="font-bold text-foreground flex items-center gap-1">
-                {verdict.entryPrice ? verdict.entryPrice.toFixed(2) : "POI"}
-                <span className="text-[10px] text-emerald-400" title="Grounding Verified">✓</span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-xl bg-card/60 border border-border/40 font-mono text-xs shadow-[var(--glass-hairline-specular)]">
-              <div className="text-[10px] text-muted-foreground uppercase">Stop Loss</div>
-              <div className="font-bold text-rose-400 flex items-center gap-1">
-                {verdict.stopLoss ? verdict.stopLoss.toFixed(2) : "Structure"}
-                <span className="text-[10px] text-emerald-400" title="Grounding Verified">✓</span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-xl bg-card/60 border border-border/40 font-mono text-xs shadow-[var(--glass-hairline-specular)]">
-              <div className="text-[10px] text-muted-foreground uppercase">Take Profit</div>
-              <div className="font-bold text-emerald-400 flex items-center gap-1">
-                {verdict.takeProfit ? verdict.takeProfit.toFixed(2) : "BSL / SSL"}
-                <span className="text-[10px] text-emerald-400" title="Grounding Verified">✓</span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-xl bg-card/60 border border-border/40 font-mono text-xs shadow-[var(--glass-hairline-specular)]">
-              <div className="text-[10px] text-muted-foreground uppercase">R:R / Lot</div>
-              <div className="font-bold text-cyan-400">
-                {verdict.riskReward ?? "1:2.0"} / {verdict.recommendedLot ?? 0.5}L
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Agent Teams Task DAG Pipeline Status ── */}
-      {taskSnapshots && taskSnapshots.length > 0 && (
-        <div className="px-4 pt-3 pb-0">
-          <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase mb-1.5">
-            <span>{isVi ? "Tiến trình điều phối DAG (Agent Teams Task Graph)" : "Agent Teams Task DAG Pipeline"}</span>
-            <span className="text-emerald-400 font-bold">
-              {taskSnapshots.filter((t) => t.status === "completed").length}/{taskSnapshots.length} {isVi ? "hoàn thành" : "done"}
+      <Frame.Panel className="rounded-t-2xl">
+        {/* ── Consensus Meter (Bullish vs Bearish) ── */}
+        <div className="p-3.5 bg-muted/20 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-mono">
+            <span className="flex items-center gap-1 text-bull font-semibold">
+              <TrendingUp className="h-3 w-3" />
+              {verdict.bullPercent}% BULLISH
+            </span>
+            <span className="text-muted-foreground text-[10px]">
+              {isVi ? "Tỷ lệ đồng thuận ban cố vấn" : "Committee Consensus Meter"}
+            </span>
+            <span className="flex items-center gap-1 text-bear font-semibold">
+              {verdict.bearPercent}% BEARISH
+              <TrendingDown className="h-3 w-3" />
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
-            {taskSnapshots.map((t) => {
-              const isCompleted = t.status === "completed";
-              const isRunning = t.status === "running";
-              const isFailed = t.status === "failed";
-              const isBlocked = t.status === "blocked";
-              const duration = t.startTime && t.endTime ? `${t.endTime - t.startTime}ms` : null;
-
-              return (
-                <div
-                  key={t.id}
-                  className={cn(
-                    "flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[10px] transition-all",
-                    isCompleted && "bg-emerald-500/10 border-emerald-500/25 text-emerald-300",
-                    isRunning && "bg-amber-500/10 border-amber-500/30 text-amber-300 animate-pulse",
-                    isFailed && "bg-rose-500/10 border-rose-500/30 text-rose-300",
-                    isBlocked && "bg-muted/40 border-border/30 text-muted-foreground opacity-60",
-                    t.status === "pending" && "bg-muted/30 border-border/30 text-muted-foreground",
-                  )}
-                >
-                  <span className="truncate mr-1 font-semibold">{t.subject.split(" ")[0]}</span>
-                  <span className="shrink-0 text-[9px] uppercase font-bold">
-                    {isRunning ? "RUNNING" : isCompleted ? (duration || "DONE") : isBlocked ? "LOCK" : isFailed ? "ERR" : "WAIT"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <Progress
+            size="md"
+            segments={[
+              { value: verdict.bullPercent, color: "success", label: `${verdict.bullPercent}% Bullish` },
+              { value: verdict.bearPercent, color: "destructive", label: `${verdict.bearPercent}% Bearish` },
+            ]}
+          />
         </div>
-      )}
 
-      {/* ── 4 Specialist Dossier Tabs ── */}
-      <div className="p-4 space-y-3">
-        <ButtonGroup
-          aria-label={isVi ? "Chuyên viên phân tích" : "Specialists"}
-          className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {[
-            { role: "smc", icon: Target, labelVi: "1. SMC Structure", labelEn: "1. SMC Structure" },
-            { role: "macro", icon: Globe, labelVi: "2. Macro Sentinel", labelEn: "2. Macro Sentinel" },
-            { role: "risk", icon: ShieldCheck, labelVi: "3. Prop Risk Guard", labelEn: "3. Prop Risk Guard" },
-            { role: "lead", icon: Scale, labelVi: "4. Lead PM", labelEn: "4. Lead PM" },
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeSpecialist === item.role;
-            return (
-              <Button
-                key={item.role}
-                variant="ghost"
-                size="xs"
-                aria-pressed={isActive}
-                onClick={() => setActiveSpecialist(item.role as SpecialistRole)}
-                className="h-7 gap-1.5 px-3 text-xs font-semibold font-mono select-none shrink-0"
+        {/* ── Executive Lead PM Verdict Card ── */}
+        <div className="p-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <Badge
+                variant={isBuy ? "success" : isSell ? "destructive" : "warning"}
+                size="lg"
+                className="px-3 py-2 h-auto font-mono font-black text-sm uppercase tracking-wider shrink-0"
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{isVi ? item.labelVi : item.labelEn}</span>
-              </Button>
-            );
-          })}
-        </ButtonGroup>
-
-        {/* Active Specialist Dossier Body */}
-        {selectedSpecialistData && (
-          <div className="p-3.5 rounded-xl border border-border/40 bg-card/60 space-y-2.5 shadow-[var(--glass-hairline-specular)]">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-foreground">
-                {isVi ? selectedSpecialistData.titleVi : selectedSpecialistData.titleEn}
-              </span>
-              <span
-                className={cn(
-                  "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase",
-                  selectedSpecialistData.bias === "BULLISH"
-                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                    : selectedSpecialistData.bias === "BEARISH"
-                    ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                    : "bg-muted/60 text-muted-foreground border border-border/40"
-                )}
-              >
-                {selectedSpecialistData.bias}
-              </span>
+                <Zap className="h-4 w-4" />
+                <span>{verdict.verdict}</span>
+              </Badge>
+              <div>
+                <div className="text-[10px] uppercase font-mono font-semibold text-muted-foreground">
+                  {isVi ? "Luận Điểm Trưởng Phòng Đầu Tư (Lead PM Thesis)" : "Lead PM Strategic Thesis"}
+                </div>
+                <p className="text-xs text-foreground mt-0.5 leading-relaxed">
+                  &ldquo;{isVi ? verdict.keyThesisVi : verdict.keyThesisEn}&rdquo;
+                </p>
+              </div>
             </div>
 
-            <p className="text-xs text-foreground/90 leading-relaxed">
-              {isVi ? selectedSpecialistData.summaryVi : selectedSpecialistData.summaryEn}
-            </p>
+            {/* Trade Execution Matrix */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs shrink-0">
+              <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
+                <div className="text-[10px] text-muted-foreground uppercase">Entry</div>
+                <div className="font-bold text-foreground flex items-center gap-1">
+                  {verdict.entryPrice ? verdict.entryPrice.toFixed(2) : "POI"}
+                  <span className="text-[10px] text-bull" title="Grounding Verified">✓</span>
+                </div>
+              </div>
 
-            {/* Key Action Points */}
-            <div className="pt-1 space-y-1">
-              <span className="text-[10px] font-mono uppercase text-muted-foreground">
-                {isVi ? "Các điểm mấu chốt:" : "Key observations:"}
+              <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
+                <div className="text-[10px] text-muted-foreground uppercase">Stop Loss</div>
+                <div className="font-bold text-bear flex items-center gap-1">
+                  {verdict.stopLoss ? verdict.stopLoss.toFixed(2) : "Structure"}
+                  <span className="text-[10px] text-bull" title="Grounding Verified">✓</span>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
+                <div className="text-[10px] text-muted-foreground uppercase">Take Profit</div>
+                <div className="font-bold text-bull flex items-center gap-1">
+                  {verdict.takeProfit ? verdict.takeProfit.toFixed(2) : "BSL / SSL"}
+                  <span className="text-[10px] text-bull" title="Grounding Verified">✓</span>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
+                <div className="text-[10px] text-muted-foreground uppercase">R:R / Lot</div>
+                <div className="font-bold text-info">
+                  {verdict.riskReward ?? "1:2.0"} / {verdict.recommendedLot ?? 0.5}L
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Agent Teams Task DAG Pipeline Status ── */}
+        {taskSnapshots && taskSnapshots.length > 0 && (
+          <div className="px-4 py-3">
+            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase mb-1.5">
+              <span>{isVi ? "Tiến trình điều phối DAG (Agent Teams Task Graph)" : "Agent Teams Task DAG Pipeline"}</span>
+              <span className="text-bull font-bold">
+                {taskSnapshots.filter((t) => t.status === "completed").length}/{taskSnapshots.length} {isVi ? "hoàn thành" : "done"}
               </span>
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs text-foreground/90">
-                {(isVi ? selectedSpecialistData.keyPointsVi : selectedSpecialistData.keyPointsEn).map((pt, i) => (
-                  <li key={i} className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
+              {taskSnapshots.map((t) => {
+                const isCompleted = t.status === "completed";
+                const isRunning = t.status === "running";
+                const isFailed = t.status === "failed";
+                const isBlocked = t.status === "blocked";
+                const duration = t.startTime && t.endTime ? `${t.endTime - t.startTime}ms` : null;
+
+                return (
+                  <div
+                    key={t.id}
+                    className={cn(
+                      "flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[10px] transition-colors",
+                      isCompleted && "bg-bull/10 border-bull/25 text-bull",
+                      isRunning && "bg-warn/10 border-warn/30 text-warn",
+                      isFailed && "bg-bear/10 border-bear/30 text-bear",
+                      isBlocked && "bg-muted/40 border-border text-muted-foreground opacity-60",
+                      t.status === "pending" && "bg-muted/30 border-border text-muted-foreground",
+                    )}
+                  >
+                    <span className="truncate mr-1 font-semibold">{t.subject.split(" ")[0]}</span>
+                    <span className="shrink-0 text-[9px] uppercase font-bold">
+                      {isRunning ? "RUNNING" : isCompleted ? (duration || "DONE") : isBlocked ? "LOCK" : isFailed ? "ERR" : "WAIT"}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
-      </div>
 
-      {/* ── Module E: Multi-Platform Strategy Exporter Action Bar ── */}
-      <div className="p-3 border-t border-border/40 bg-muted/30 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Code2 className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-[11px] font-mono text-muted-foreground uppercase">
-            {isVi ? "Xuất Mã Chiến Lược:" : "Export Strategy Code:"}
-          </span>
+        {/* ── 4 Specialist Dossier Tabs ── */}
+        <div className="p-4 space-y-3">
+          <Tabs
+            variant="segmented"
+            value={activeSpecialist}
+            onValueChange={(v) => setActiveSpecialist(v as SpecialistRole)}
+            className="gap-3"
+          >
+            <Tabs.List aria-label={isVi ? "Chuyên viên phân tích" : "Specialists"}>
+              {[
+                { role: "smc", icon: Target, labelVi: "1. SMC Structure", labelEn: "1. SMC Structure" },
+                { role: "macro", icon: Globe, labelVi: "2. Macro Sentinel", labelEn: "2. Macro Sentinel" },
+                { role: "risk", icon: ShieldCheck, labelVi: "3. Prop Risk Guard", labelEn: "3. Prop Risk Guard" },
+                { role: "lead", icon: Scale, labelVi: "4. Lead PM", labelEn: "4. Lead PM" },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Tabs.Trigger
+                    key={item.role}
+                    value={item.role}
+                    className="h-7 gap-1.5 px-2.5 text-xs font-semibold font-mono"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{isVi ? item.labelVi : item.labelEn}</span>
+                  </Tabs.Trigger>
+                );
+              })}
+            </Tabs.List>
+
+            {selectedSpecialistData && (
+              <div className="p-3.5 rounded-xl border border-border bg-muted/30 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    {isVi ? selectedSpecialistData.titleVi : selectedSpecialistData.titleEn}
+                  </span>
+                  <Badge
+                    variant={
+                      selectedSpecialistData.bias === "BULLISH"
+                        ? "success"
+                        : selectedSpecialistData.bias === "BEARISH"
+                          ? "destructive"
+                          : "secondary"
+                    }
+                    size="sm"
+                    className="font-mono font-bold uppercase"
+                  >
+                    {selectedSpecialistData.bias}
+                  </Badge>
+                </div>
+
+                <p className="text-xs text-foreground/90 leading-relaxed">
+                  {isVi ? selectedSpecialistData.summaryVi : selectedSpecialistData.summaryEn}
+                </p>
+
+                <div className="pt-1 space-y-1">
+                  <span className="text-[10px] font-mono uppercase text-muted-foreground">
+                    {isVi ? "Các điểm mấu chốt:" : "Key observations:"}
+                  </span>
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs text-foreground/90">
+                    {(isVi ? selectedSpecialistData.keyPointsVi : selectedSpecialistData.keyPointsEn).map((pt, i) => (
+                      <li key={i} className="flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </Tabs>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Pine Script v6 Button */}
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={handleCopyPine}
-            className="text-[11px] font-mono hover:not-disabled:text-emerald-400 hover:not-disabled:border-emerald-500/30"
-          >
-            {copiedPine ? <Check className="size-3 text-emerald-400" /> : <FileCode className="size-3" />}
-            {copiedPine ? "Đã chép Pine v6!" : "Pine Script v6"}
-          </Button>
+        {/* ── Module E: Multi-Platform Strategy Exporter Action Bar ── */}
+        <div className="p-3 bg-muted/30 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Code2 className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[11px] font-mono text-muted-foreground uppercase">
+              {isVi ? "Xuất Mã Chiến Lược:" : "Export Strategy Code:"}
+            </span>
+          </div>
 
-          {/* MT5 MQL5 EA Button */}
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={handleCopyMql5}
-            className="text-[11px] font-mono hover:not-disabled:text-cyan-400 hover:not-disabled:border-cyan-500/30"
-          >
-            {copiedMql5 ? <Check className="size-3 text-cyan-400" /> : <FileCode className="size-3" />}
-            {copiedMql5 ? "Đã chép MQL5 EA!" : "MetaTrader 5 EA"}
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={handleCopyPine}
+              className="text-[11px] font-mono hover:not-disabled:text-bull hover:not-disabled:border-bull/35"
+            >
+              {copiedPine ? <Check className="size-3 text-bull" /> : <FileCode className="size-3" />}
+              {copiedPine ? "Đã chép Pine v6!" : "Pine Script v6"}
+            </Button>
 
-          {/* Copy Plan Summary Button */}
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={handleCopyPlan}
-            className="text-[11px] font-mono border-emerald-500/30 text-emerald-400 hover:not-disabled:bg-emerald-500/10 hover:not-disabled:text-emerald-400"
-          >
-            {copiedPlan ? <Check className="size-3" /> : <Copy className="size-3" />}
-            {copiedPlan ? "Đã chép kế hoạch!" : "Sao chép Plan"}
-          </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={handleCopyMql5}
+              className="text-[11px] font-mono hover:not-disabled:text-info hover:not-disabled:border-info/35"
+            >
+              {copiedMql5 ? <Check className="size-3 text-info" /> : <FileCode className="size-3" />}
+              {copiedMql5 ? "Đã chép MQL5 EA!" : "MetaTrader 5 EA"}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={handleCopyPlan}
+              className="text-[11px] font-mono border-primary/35 text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+            >
+              {copiedPlan ? <Check className="size-3" /> : <Copy className="size-3" />}
+              {copiedPlan ? "Đã chép kế hoạch!" : "Sao chép Plan"}
+            </Button>
+          </div>
         </div>
-      </div>
-    </div>
+      </Frame.Panel>
+    </Frame>
   );
 }

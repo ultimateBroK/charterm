@@ -10,12 +10,7 @@ import {
   BarChart2,
   Check,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+import { Menu } from "@/components/panelui/menu";
 import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
 import { Button } from "@/components/panelui/button";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -38,7 +33,7 @@ const RADAR_PAIRS_CONFIG = {
 } satisfies ChartConfig;
 
 const CARD =
-  "glass-surface border border-border rounded-xl p-3 shadow-xs transition-colors duration-150 hover:border-primary/45 relative overflow-hidden";
+  "bg-card border border-border rounded-xl p-3 shadow-xs transition-colors duration-150 hover:border-primary/45 relative overflow-hidden";
 
 const RADAR_CHART_PROPS = {
   outerRadius: "68%",
@@ -256,35 +251,37 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                 </Button>
 
                 {/* Independent Highlight Mode Dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className={cn(
-                        "text-[11px] font-semibold gap-1.5",
-                        weekdayHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
-                      {weekdayHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
-                      {weekdayHighlightMode === "worst" && <ArrowDown className="size-3.5 text-bear" />}
-                      {weekdayHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-bull" />}
-                      <span>
-                        {weekdayHighlightMode === "none"
-                          ? "None"
-                          : weekdayHighlightMode === "best"
-                          ? "Best"
-                          : weekdayHighlightMode === "worst"
-                          ? "Worst"
-                          : "Above avg"}
-                      </span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-36">
-                    <DropdownMenuItem
+                <Menu>
+                  <Menu.Trigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className={cn(
+                          "text-[11px] font-semibold gap-1.5",
+                          weekdayHighlightMode !== "none"
+                            ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                            : "text-muted-foreground"
+                        )}
+                      />
+                    }
+                  >
+                    {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
+                    {weekdayHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
+                    {weekdayHighlightMode === "worst" && <ArrowDown className="size-3.5 text-bear" />}
+                    {weekdayHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-bull" />}
+                    <span>
+                      {weekdayHighlightMode === "none"
+                        ? "None"
+                        : weekdayHighlightMode === "best"
+                        ? "Best"
+                        : weekdayHighlightMode === "worst"
+                        ? "Worst"
+                        : "Above avg"}
+                    </span>
+                  </Menu.Trigger>
+                  <Menu.Content align="end" className="w-36">
+                    <Menu.Item
                       onClick={() => setWeekdayHighlightMode("none")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -293,8 +290,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", weekdayHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
                       </div>
                       {weekdayHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setWeekdayHighlightMode("best")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -303,8 +300,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", weekdayHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
                       </div>
                       {weekdayHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setWeekdayHighlightMode("worst")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -313,8 +310,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", weekdayHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
                       </div>
                       {weekdayHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setWeekdayHighlightMode("above_avg")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -323,9 +320,9 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", weekdayHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
                       </div>
                       {weekdayHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </Menu.Item>
+                  </Menu.Content>
+                </Menu>
               </div>
             </div>
             <p className="text-xs font-semibold text-bull">{data.radars.weekday.subtitle}</p>
@@ -359,8 +356,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
           </div>
 
           {showWeekdayStats && (
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t glass-hairline relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-              <div className="glass-inset p-2 rounded-xl text-center">
+            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
                 <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.weekday.bestDay ? (
                   <div className="mt-0.5">
@@ -375,7 +372,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                   <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.weekday.best}</div>
                 )}
               </div>
-              <div className="glass-inset p-2 rounded-xl text-center">
+              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
                 <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.weekday.worstDay ? (
                   <div className="mt-0.5">
@@ -424,35 +421,37 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                 </Button>
 
                 {/* Independent Highlight Mode Dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className={cn(
-                        "text-[11px] font-semibold gap-1.5",
-                        sessionHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
-                      {sessionHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
-                      {sessionHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
-                      {sessionHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
-                      <span>
-                        {sessionHighlightMode === "none"
-                          ? "None"
-                          : sessionHighlightMode === "best"
-                          ? "Best"
-                          : sessionHighlightMode === "worst"
-                          ? "Worst"
-                          : "Above avg"}
-                      </span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-36">
-                    <DropdownMenuItem
+                <Menu>
+                  <Menu.Trigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className={cn(
+                          "text-[11px] font-semibold gap-1.5",
+                          sessionHighlightMode !== "none"
+                            ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                            : "text-muted-foreground"
+                        )}
+                      />
+                    }
+                  >
+                    {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
+                    {sessionHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
+                    {sessionHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
+                    {sessionHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
+                    <span>
+                      {sessionHighlightMode === "none"
+                        ? "None"
+                        : sessionHighlightMode === "best"
+                        ? "Best"
+                        : sessionHighlightMode === "worst"
+                        ? "Worst"
+                        : "Above avg"}
+                    </span>
+                  </Menu.Trigger>
+                  <Menu.Content align="end" className="w-36">
+                    <Menu.Item
                       onClick={() => setSessionHighlightMode("none")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -461,8 +460,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", sessionHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
                       </div>
                       {sessionHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setSessionHighlightMode("best")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -471,8 +470,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", sessionHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
                       </div>
                       {sessionHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setSessionHighlightMode("worst")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -481,8 +480,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", sessionHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
                       </div>
                       {sessionHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setSessionHighlightMode("above_avg")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -491,9 +490,9 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", sessionHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
                       </div>
                       {sessionHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </Menu.Item>
+                  </Menu.Content>
+                </Menu>
               </div>
             </div>
             <p className="text-xs font-medium">
@@ -530,8 +529,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
           </div>
 
           {showSessionStats && (
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t glass-hairline relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-              <div className="glass-inset p-2 rounded-xl text-center">
+            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
                 <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.session.bestSession ? (
                   <div className="mt-0.5">
@@ -546,7 +545,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                   <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.session.best}</div>
                 )}
               </div>
-              <div className="glass-inset p-2 rounded-xl text-center">
+              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
                 <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.session.worstSession ? (
                   <div className="mt-0.5">
@@ -595,35 +594,37 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                 </Button>
 
                 {/* Independent Highlight Mode Dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className={cn(
-                        "text-[11px] font-semibold gap-1.5",
-                        pairsHighlightMode !== "none"
-                          ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
-                      {pairsHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
-                      {pairsHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
-                      {pairsHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
-                      <span>
-                        {pairsHighlightMode === "none"
-                          ? "None"
-                          : pairsHighlightMode === "best"
-                          ? "Best"
-                          : pairsHighlightMode === "worst"
-                          ? "Worst"
-                          : "Above avg"}
-                      </span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-36">
-                    <DropdownMenuItem
+                <Menu>
+                  <Menu.Trigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className={cn(
+                          "text-[11px] font-semibold gap-1.5",
+                          pairsHighlightMode !== "none"
+                            ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                            : "text-muted-foreground"
+                        )}
+                      />
+                    }
+                  >
+                    {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
+                    {pairsHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
+                    {pairsHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
+                    {pairsHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
+                    <span>
+                      {pairsHighlightMode === "none"
+                        ? "None"
+                        : pairsHighlightMode === "best"
+                        ? "Best"
+                        : pairsHighlightMode === "worst"
+                        ? "Worst"
+                        : "Above avg"}
+                    </span>
+                  </Menu.Trigger>
+                  <Menu.Content align="end" className="w-36">
+                    <Menu.Item
                       onClick={() => setPairsHighlightMode("none")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -632,8 +633,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", pairsHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
                       </div>
                       {pairsHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setPairsHighlightMode("best")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -642,8 +643,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", pairsHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
                       </div>
                       {pairsHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setPairsHighlightMode("worst")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -652,8 +653,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", pairsHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
                       </div>
                       {pairsHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </Menu.Item>
+                    <Menu.Item
                       onClick={() => setPairsHighlightMode("above_avg")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
@@ -662,9 +663,9 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                         <span className={cn("transition-colors", pairsHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
                       </div>
                       {pairsHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </Menu.Item>
+                  </Menu.Content>
+                </Menu>
               </div>
             </div>
             <p className="text-xs font-medium">
@@ -701,8 +702,8 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
           </div>
 
           {showPairsStats && (
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t glass-hairline relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-              <div className="glass-inset p-2 rounded-xl text-center">
+            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
                 <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.pairs.bestPair ? (
                   <div className="mt-0.5">
@@ -717,7 +718,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({ radars,
                   <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.pairs.best}</div>
                 )}
               </div>
-              <div className="glass-inset p-2 rounded-xl text-center">
+              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
                 <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.pairs.worstPair ? (
                   <div className="mt-0.5">

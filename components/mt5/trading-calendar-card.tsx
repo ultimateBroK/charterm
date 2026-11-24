@@ -114,7 +114,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       {/* Top row: 8 KPI bento cards */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {/* Card 1: Best Month */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
@@ -157,7 +157,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 2: Worst Month */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bear/15 text-bear flex items-center justify-center shrink-0">
@@ -200,7 +200,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 3: Best Week */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
@@ -243,7 +243,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 4: Worst Week */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-bear/15 text-bear flex items-center justify-center shrink-0">
@@ -286,7 +286,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 5: Win Streak */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
@@ -314,7 +314,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 6: Loss Streak */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
@@ -342,7 +342,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 7: Profitable Days */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
@@ -372,7 +372,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
 
         {/* Card 8: Avg Trades/Day */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="bg-card relative overflow-hidden rounded-xl border border-border p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
@@ -403,7 +403,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       </div>
 
       {/* Main calendar container */}
-      <div className="glass-surface border border-border relative overflow-hidden rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="bg-card border border-border relative overflow-hidden rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         {/* Calendar Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 pb-3">
           <div className="flex items-center gap-2.5">

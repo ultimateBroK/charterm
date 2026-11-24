@@ -32,12 +32,6 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { formatCurrency } from "@/lib/mt5/format";
 import { motion } from "motion/react";
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
-import {
   Popover,
   PopoverTrigger,
   PopoverContent,
@@ -121,7 +115,7 @@ const WIN_LOSS_CONFIG = {
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
-  "glass-surface backdrop-blur-xl border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-all duration-300 hover:glass-accent-ring hover:border-primary/45 relative overflow-hidden";
+  "bg-card border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-all duration-300 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden";
 
 function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -134,7 +128,7 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   const isPos = (point.cumulativePnl ?? 0) >= 0;
 
   return (
-    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-lg backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
       <div className="font-bold text-foreground pb-1 border-b border-border/75 text-xs">
         {label || point.date}
       </div>
@@ -218,7 +212,7 @@ function CustomDailyPnlTooltip({
   const isPos = pnl > 0;
 
   return (
-    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[180px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-lg backdrop-blur-xl min-w-[180px] text-xs font-sans space-y-1.5 z-50">
       <div className="flex items-center justify-between gap-3 pb-1 border-b border-border/75">
         <span className="font-bold text-foreground">{point.date}</span>
         {point.fullDate && (
@@ -747,7 +741,7 @@ export function TradingOverviewCard({
                 align="end"
                 sideOffset={8}
                 collisionPadding={12}
-                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-[var(--glass-shadow-elevated)] text-xs select-none"
+                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-lg text-xs select-none"
               >
                 <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -773,7 +767,7 @@ export function TradingOverviewCard({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Left Column: Trend Lines & Bands */}
-                  <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+                  <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
                     <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
                       Trend Lines &amp; Bands
                     </div>
@@ -842,7 +836,7 @@ export function TradingOverviewCard({
 
                   {/* Right Column: Analytics, Visuals, View & Axis */}
                   <div className="flex flex-col justify-between gap-2.5">
-                    <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+                    <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
                       <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
                         Analytics &amp; Visuals
                       </div>
@@ -1321,8 +1315,8 @@ export function TradingOverviewCard({
         </div>
 
         {/* Bottom Metrics Bar */}
-        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t glass-hairline text-xs relative z-10">
-          <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
+        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-border text-xs relative z-10">
+          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-3 py-1.5 rounded-xl">
             <span className="text-muted-foreground">Current:</span>
             <span
               className={cn(
@@ -1336,7 +1330,7 @@ export function TradingOverviewCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-3 py-1.5 rounded-xl">
             <span className="text-muted-foreground">Period:</span>
             <span
               className={cn(
@@ -1350,7 +1344,7 @@ export function TradingOverviewCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-3 py-1.5 rounded-xl">
             <span className="size-2 rounded-full bg-bull shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
             <span className="text-muted-foreground">Peak:</span>
             <span className="font-extrabold font-mono text-foreground">
@@ -1360,7 +1354,7 @@ export function TradingOverviewCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-3 py-1.5 rounded-xl">
             <span className="size-2 rounded-full bg-bear shadow-[0_0_6px_rgba(244,63,94,0.8)]" />
             <span className="text-muted-foreground">Trough:</span>
             <span className="font-extrabold font-mono text-foreground">
@@ -1371,7 +1365,7 @@ export function TradingOverviewCard({
           </div>
 
           {cumShowMarketRegime && (
-            <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
+            <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-3 py-1.5 rounded-xl">
               <span className="text-muted-foreground">Regime:</span>
               <span
                 className={cn(
@@ -1387,7 +1381,7 @@ export function TradingOverviewCard({
           )}
 
           {cumShowRollingSharpe && (
-            <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
+            <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-3 py-1.5 rounded-xl">
               <span className="text-muted-foreground">Rolling Sharpe:</span>
               <span className="font-extrabold font-mono text-warn">
                 {computedCumulativeData.avgSharpe.toFixed(2)}
@@ -1526,7 +1520,7 @@ export function TradingOverviewCard({
               align="end"
               sideOffset={8}
               collisionPadding={12}
-              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-[var(--glass-shadow-elevated)] text-xs select-none"
+              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-lg text-xs select-none"
             >
               <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -1540,7 +1534,7 @@ export function TradingOverviewCard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Left Column: Averages, Statistical, Visual Aids */}
-                <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+                <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
                   <div className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-1.5">
                     Averages &amp; Signals
                   </div>
@@ -1730,7 +1724,7 @@ export function TradingOverviewCard({
         </div>
 
         {showMa30 && computedDailyPnlData.points.length < 30 && (
-          <div className="mt-2 px-2.5 py-1.5 rounded-lg glass-inset border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
+          <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-muted/50 border border-border border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
             <div className="flex items-center gap-2">
               <span className="size-1.5 rounded-full bg-warn animate-ping" />
               <span>
@@ -1760,7 +1754,7 @@ export function TradingOverviewCard({
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="glass-chip px-2 py-0.5 rounded-lg text-[11px] font-mono text-muted-foreground font-semibold">
+            <span className="bg-muted/60 border border-border px-2 py-0.5 rounded-lg text-[11px] font-mono text-muted-foreground font-semibold">
               {data.tradingActivity.totalTrades} {isVi ? "lệnh đóng" : "trades"} · {data.tradingActivity.tradingDays} {isVi ? "ngày gd" : "days"}
             </span>
           </div>
@@ -1768,7 +1762,7 @@ export function TradingOverviewCard({
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2 relative z-10">
           {/* Bento Block 1: Profit & Expectancy */}
-          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
+          <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-bull border-l-2 border-bull pl-2 mb-1.5">
                 <TrendingUpIcon className="size-3.5" />
@@ -1823,7 +1817,7 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Lãi tb mỗi lệnh:" : "Avg Trade P&L:"}</span>
               <span className={cn("font-bold tabular-nums", data.pnlStats.avgTradePnL >= 0 ? "text-bull" : "text-bear")}>
                 {data.pnlStats.avgTradePnL >= 0 ? "+" : ""}${data.pnlStats.avgTradePnL.toFixed(2)}
@@ -1832,7 +1826,7 @@ export function TradingOverviewCard({
           </div>
 
           {/* Bento Block 2: Win / Loss Dynamics */}
-          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
+          <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-info border-l-2 border-info pl-2 mb-1.5">
                 <Target className="size-3.5" />
@@ -1871,14 +1865,14 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Phân bổ lệnh:" : "Trade split:"}</span>
               <span><strong className="text-bull">{data.winsCount}W</strong> · <strong className="text-bear">{data.lossesCount}L</strong> · {data.beCount || 0}BE</span>
             </div>
           </div>
 
           {/* Bento Block 3: Streaks & Records */}
-          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
+          <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-primary border-l-2 border-primary pl-2 mb-1.5">
                 <FlameIcon className="size-3.5" />
@@ -1917,14 +1911,14 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Tuần tốt/xấu nhất:" : "Best/Worst Week:"}</span>
               <span><strong className="text-bull">+${data.performanceOverview.weeklyBest.toFixed(0)}</strong> / <strong className="text-bear">-${Math.abs(data.performanceOverview.weeklyWorst).toFixed(0)}</strong></span>
             </div>
           </div>
 
           {/* Bento Block 4: Volume & Costs */}
-          <div className="space-y-1.5 glass-inset p-2.5 rounded-xl flex flex-col justify-between">
+          <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-warn border-l-2 border-warn pl-2 mb-1.5">
                 <CoinsIcon className="size-3.5" />
@@ -1968,7 +1962,7 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-1.5 border-t glass-hairline flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1.5 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{isVi ? "Tuổi tài khoản:" : "Account Age:"}</span>
               <span className="font-bold text-foreground">
                 {accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays} ${isVi ? "ngày" : "days"}` : (isVi ? "Chưa vào lệnh" : "No trades")}
@@ -2043,7 +2037,7 @@ export function TradingOverviewCard({
             {/* Win & Loss Stats Tables */}
             <div className="md:col-span-8 grid grid-cols-2 gap-2.5 text-xs">
               {/* Win Stats */}
-              <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+              <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
                 <div className="flex items-center gap-2 font-bold text-bull border-l-2 border-bull pl-2">
                   <span>Win Statistics</span>
                 </div>
@@ -2080,7 +2074,7 @@ export function TradingOverviewCard({
               </div>
 
               {/* Loss Stats */}
-              <div className="space-y-1.5 glass-inset p-2.5 rounded-xl">
+              <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
                 <div className="flex items-center gap-2 font-bold text-bear border-l-2 border-bear pl-2">
                   <span>Loss Statistics</span>
                 </div>
@@ -2143,7 +2137,7 @@ export function TradingOverviewCard({
           </div>
 
           {/* Compact Open Positions Snapshot (single cohesive row/card so feed below never gets pushed off) */}
-          <div className="relative z-10 shrink-0 glass-inset px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+          <div className="relative z-10 shrink-0 bg-muted/50 border border-border px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <LayersIcon className="size-3.5 text-primary shrink-0" />
               <div className="min-w-0 truncate">
@@ -2183,7 +2177,7 @@ export function TradingOverviewCard({
           </div>
 
           {/* Scrollable Recent Executions Feed (shows all recent trades cleanly without clipping) */}
-          <div className="relative z-10 flex-1 min-h-0 flex flex-col glass-inset p-2.5 rounded-xl gap-1.5">
+          <div className="relative z-10 flex-1 min-h-0 flex flex-col bg-muted/50 border border-border p-2.5 rounded-xl gap-1.5">
             <div className="flex items-center justify-between text-xs shrink-0">
               <span className="text-muted-foreground font-medium flex items-center gap-1.5">
                 <HistoryIcon className="size-3.5 text-info" />

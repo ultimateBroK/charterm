@@ -47,7 +47,7 @@ const TradingDeskCommitteeWrapper: FC<SyntaxHighlighterProps> = ({ code, compone
   return (
     <Suspense
       fallback={
-        <div className="glass-surface h-28 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)] animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+        <div className="bg-card h-28 rounded-xl border border-border/40 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
           Đang tải Hội đồng Giao dịch Swarm...
         </div>
       }

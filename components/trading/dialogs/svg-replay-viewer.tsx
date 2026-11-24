@@ -251,7 +251,7 @@ export function SvgReplayViewer({
     <div
       data-slot="svg-replay-viewer"
       className={cn(
-        "glass-surface relative rounded-2xl border border-border/40 overflow-hidden shadow-[var(--glass-hairline-specular)] h-full flex flex-col",
+        "bg-card relative rounded-2xl border border-border/40 overflow-hidden h-full flex flex-col",
         className,
       )}
     >

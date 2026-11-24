@@ -25,13 +25,7 @@ import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { AVAILABLE_AUTO_SIGNAL_PAIRS } from "@/lib/signals/config";
 import { useI18n } from "@/lib/i18n";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
+import { Select } from "@/components/panelui/select";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 import { Switch } from "@/components/panelui/switch";
@@ -411,7 +405,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       iconTone="info"
       title={m.tgHeaderTitle}
       badge={
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 glass-chip shrink-0">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 bg-muted/60 border border-border shrink-0">
           100% Read-Only Safe
         </span>
       }
@@ -704,17 +698,25 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             </label>
             <Select
               value={config.autoSignalTimeframe || "m15"}
-              onValueChange={(val) => updateConfig("autoSignalTimeframe", val)}
+              onValueChange={(val) => {
+                if (val !== null) updateConfig("autoSignalTimeframe", val);
+              }}
+              items={[
+                { value: "m5", label: "M5 (Siêu Ngắn Scalp)" },
+                { value: "m15", label: "M15 (Mặc định Trong Ngày)" },
+                { value: "m30", label: "M30 (Intraday Swing)" },
+                { value: "h1", label: "H1 (Xu Hướng Chính)" },
+              ]}
             >
-              <SelectTrigger className="h-8.5 w-full rounded-lg text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="start">
-                <SelectItem value="m5">M5 (Siêu Ngắn Scalp)</SelectItem>
-                <SelectItem value="m15">M15 (Mặc định Trong Ngày)</SelectItem>
-                <SelectItem value="m30">M30 (Intraday Swing)</SelectItem>
-                <SelectItem value="h1">H1 (Xu Hướng Chính)</SelectItem>
-              </SelectContent>
+              <Select.Trigger size="sm" className="w-full text-xs">
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Content align="start">
+                <Select.Item value="m5">M5 (Siêu Ngắn Scalp)</Select.Item>
+                <Select.Item value="m15">M15 (Mặc định Trong Ngày)</Select.Item>
+                <Select.Item value="m30">M30 (Intraday Swing)</Select.Item>
+                <Select.Item value="h1">H1 (Xu Hướng Chính)</Select.Item>
+              </Select.Content>
             </Select>
           </div>
 
@@ -724,17 +726,25 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             </label>
             <Select
               value={String(config.autoSignalMinScore || 70)}
-              onValueChange={(val) => updateConfig("autoSignalMinScore", Number(val))}
+              onValueChange={(val) => {
+                if (val !== null) updateConfig("autoSignalMinScore", Number(val));
+              }}
+              items={[
+                { value: "65", label: "≥ 65% (Tín hiệu vừa)" },
+                { value: "70", label: "≥ 70% (Tín hiệu chuẩn - Khuyên dùng)" },
+                { value: "75", label: "≥ 75% (Tín hiệu mạnh)" },
+                { value: "80", label: "≥ 80% (Chỉ tín hiệu cực mạnh)" },
+              ]}
             >
-              <SelectTrigger className="h-8.5 w-full rounded-lg text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="start">
-                <SelectItem value="65">≥ 65% (Tín hiệu vừa)</SelectItem>
-                <SelectItem value="70">≥ 70% (Tín hiệu chuẩn - Khuyên dùng)</SelectItem>
-                <SelectItem value="75">≥ 75% (Tín hiệu mạnh)</SelectItem>
-                <SelectItem value="80">≥ 80% (Chỉ tín hiệu cực mạnh)</SelectItem>
-              </SelectContent>
+              <Select.Trigger size="sm" className="w-full text-xs">
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Content align="start">
+                <Select.Item value="65">≥ 65% (Tín hiệu vừa)</Select.Item>
+                <Select.Item value="70">≥ 70% (Tín hiệu chuẩn - Khuyên dùng)</Select.Item>
+                <Select.Item value="75">≥ 75% (Tín hiệu mạnh)</Select.Item>
+                <Select.Item value="80">≥ 80% (Chỉ tín hiệu cực mạnh)</Select.Item>
+              </Select.Content>
             </Select>
           </div>
 
@@ -833,15 +843,21 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                 </span>
                 <Select
                   value={config.language}
-                  onValueChange={(val: "vi" | "en") => updateConfig("language", val)}
+                  onValueChange={(val) => {
+                    if (val === "vi" || val === "en") updateConfig("language", val);
+                  }}
+                  items={[
+                    { value: "vi", label: "Tiếng Việt" },
+                    { value: "en", label: "English" },
+                  ]}
                 >
-                  <SelectTrigger size="sm" className="w-[110px] text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent align="end">
-                    <SelectItem value="vi">Tiếng Việt</SelectItem>
-                    <SelectItem value="en">English</SelectItem>
-                  </SelectContent>
+                  <Select.Trigger size="sm" className="w-[110px] text-xs">
+                    <Select.Value />
+                  </Select.Trigger>
+                  <Select.Content align="end">
+                    <Select.Item value="vi">Tiếng Việt</Select.Item>
+                    <Select.Item value="en">English</Select.Item>
+                  </Select.Content>
                 </Select>
               </div>
 

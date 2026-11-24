@@ -19,7 +19,7 @@ export const OverviewDistributionMatrix: React.FC<
   return (
     <div className={cn("grid grid-cols-1 xl:grid-cols-12 gap-2.5 lg:min-h-0", className)}>
       {/* Weekly Trade Distribution */}
-      <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between lg:h-full">
+      <div className="xl:col-span-7 bg-card relative overflow-hidden rounded-xl border border-border p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between lg:h-full">
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-bull animate-pulse shrink-0" />
@@ -78,7 +78,7 @@ export const OverviewDistributionMatrix: React.FC<
           return (
             <div
               key={sess.name}
-              className="glass-surface relative overflow-hidden rounded-xl border border-border p-2.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group"
+              className="bg-card relative overflow-hidden rounded-xl border border-border p-2.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group"
             >
               <div className="flex items-center justify-between text-xs gap-1">
                 <div className="flex items-center gap-1.5 font-bold text-foreground truncate text-xs sm:text-[13px]">
