@@ -1,32 +1,60 @@
-# Architecture: 17 AI Tools & 31 REST APIs
+[Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-Exact contracts for AI tools (`lib/tools/`), workflow orchestration (`lib/ai/`), and HTTP routes (`app/api/`).
+# Architecture: 17 AI Tools & 34 REST APIs
+
+> [!TIP]
+> **TL;DR:** Exact contracts for every server tool in `lib/tools/`, the AI orchestration layer (`PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`), and all **34 REST & SSE endpoints** routed through `src/routes/api.$.ts`.
 
 ---
 
-## 1. 17 AI Tools (`lib/ai/prompts/constants.ts`, `lib/tools/*.ts`)
+## 1. AI Copilot Request Lifecycle
 
-| # | Tool | Purpose | Output UI |
-|---:|:---|:---|:---|
-| 1 | `analyze_forex` | OHLC candles, ATR14, Fib Pivots, Pattern S/R, optional position check | Candle + Snapshot + Levels |
-| 2 | `compare_forex` | Base-100 normalized comparison (2–4 symbols, timestamp intersection) | Normalized Chart |
+```mermaid
+sequenceDiagram
+    participant U as User (/chat)
+    participant R as POST /api/chat
+    participant C as Context Builder (KV-Cache Prefix)
+    participant M as DeepSeek / LM Studio
+    participant T as 17 Server Tools (PtcRunner · TaskDag)
+    participant G as GroundingGate
+
+    U->>R: Messages + deskMode (solo | swarm)
+    R->>C: Freeze immutable system prefix + append live UTC/UTC+7/MT5 context
+    C->>M: streamText (MAX_TOOL_STEPS = 10)
+    M->>T: Execute tool calls (parallel / DAG)
+    T-->>M: Verified OHLC, SMC, MT5, Calendar, Memory JSON
+    M->>G: Validate figures against tool outputs
+    G-->>U: Streamed UI cards + grounded prose
+```
+
+---
+
+## 2. All 17 AI Tools (`lib/ai/prompts/constants.ts`, `lib/tools/*.ts`)
+
+| # | Tool | Purpose | Output Card |
+| ---: | :--- | :--- | :--- |
+| 1 | `analyze_forex` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, optional position check | Candle + Snapshot + Levels |
+| 2 | `compare_forex` | Base-100 normalized comparison across 2–4 symbols (timestamp intersection) | Normalized Chart |
 | 3 | `economic_calendar` | Forex Factory / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
-| 4 | `forex_session` | FX sessions, 5 ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
-| 5 | `forex_smc` | Swings, FVG, OB, BOS/CHoCH, Liquidity, PD + OTE | SMC Panel |
-| 6 | `forex_full` | Parallel one-shot: `SMC` + `Session` + `Calendar` | Full ICT Panel |
-| 7 | `forex_correlation` | Pearson log-returns matrix (2–6 symbols) | Correlation Matrix |
-| 8 | `forex_interpret` | Desk Score (0–100), regime, family alignment (AI + deterministic fallback) | Interpretation Card |
-| 9 | `forex_web_analysis` | Scrape 20 news feeds (`analysis`: 13 portals, `hot_news`: 7 feeds) | News Card |
-| 10 | `show_plan` | Render step-by-step plan card before multi-step tool chains | Plan Card |
-| 11 | `evaluate_plan` | Check `{ symbol, type: 'buy'|'sell', entryPrice, tp?, sl?, entryTime?, timeframe? }` | Plan Evaluator Card |
+| 4 | `forex_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
+| 5 | `forex_smc` | Swings, FVG, OB, BOS/CHoCH, BSL/SSL Liquidity, Premium/Discount & OTE | SMC Panel |
+| 6 | `forex_full` | Parallel one-shot bundle: `SMC` + `Session` + `Calendar` | Full ICT Panel |
+| 7 | `forex_correlation` | Pearson log-returns correlation matrix (2–6 symbols) | Correlation Matrix |
+| 8 | `forex_interpret` | Desk Score (`0–100`), market regime, family alignment (AI + deterministic fallback) | Interpretation Card |
+| 9 | `forex_web_analysis` | Scrapes 20 curated news feeds (`analysis`: 13 portals, `hot_news`: 7 hot feeds) | News Card |
+| 10 | `show_plan` | Renders a step-by-step execution plan before multi-step tool chains | Plan Card |
+| 11 | `evaluate_plan` | Grades `{ symbol, type: 'buy'|'sell', entryPrice, tp?, sl?, entryTime?, timeframe? }` | Plan Evaluator Card |
 | 12 | `calculate_position_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance? }` | Position Size Card |
-| 13 | `get_risk_exposure` | Total lots, margin level, floating DD (`{ symbolFilter? }`) | Risk Exposure Card |
-| 14 | `get_trade_analytics` | Win rate, profit factor, realized R:R (`{ period, symbolFilter? }`) | Analytics Card |
-| 15 | `export_trade_journal` | Markdown trade journal (`{ period, title? }`) | Journal Card |
-| 16 | `trade_memory` | SQLite trade memory (`action: 'lookup'|'pattern_probabilities'|'asset_profile'|'record_setup'|'evaluate'`) | Trade Memory Card |
-| 17 | `batch_scan_workflow` | Concurrent scan of 1–10 `{ symbol, timeframe }` via `PtcRunner` | Scanner Panel |
+| 13 | `get_risk_exposure` | Total lots, margin level, floating DD across open MT5 positions (`{ symbolFilter? }`) | Risk Exposure Card |
+| 14 | `get_trade_analytics` | Realized win rate, profit factor, R:R from MT5 history (`{ period, symbolFilter? }`) | Analytics Card |
+| 15 | `export_trade_journal` | Exports MT5 closed trades to clean Markdown (`{ period, title? }`) | Journal Card |
+| 16 | `trade_memory` | SQLite trade memory (`lookup`, `pattern_probabilities`, `asset_profile`, `record_setup`, `evaluate`) | Trade Memory Card |
+| 17 | `batch_scan_workflow` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets via `PtcRunner` | Scanner Panel |
 
-### 1.1 Key Input Schemas (Verified)
+<details>
+<summary><b>Verified Zod Input Schemas &amp; AI Workflow Subsystems</b></summary>
+
+#### Key Input Contracts
 - `analyze_forex`: `{ symbol, timeframe?, fromDate?, toDate?, lookbackDays?, chartStyle? ('candle'|'close'|'range'), intent? ('overview'|'strategy'|'levels'|'compare_context'), modules? (['atr','pivot_fib','sr','session']), position? }`
 - `show_plan`: `{ id?, title, description?, steps: [{ id, title, description?, status?, tool? }] }`
 - `evaluate_plan`: `{ symbol, type: 'buy'|'sell', entryPrice, tp?, sl?, entryTime?, timeframe? }`
@@ -37,73 +65,84 @@ Exact contracts for AI tools (`lib/tools/`), workflow orchestration (`lib/ai/`),
 - `trade_memory`: `{ action: 'lookup'|'pattern_probabilities'|'asset_profile'|'record_setup'|'evaluate', symbol, timeframe?, direction?, entryPrice?, stopLoss?, takeProfit?, pattern?, setupReason?, session? }`
 - `batch_scan_workflow`: `{ targets: 1..10 { symbol, timeframe? }, minConfluence? (0–100, default 60), sessionCheck? (default true) }`
 
-### 1.2 AI Workflow Subsystems (`lib/ai/`)
-- **`PtcRunner` (`lib/ai/workflow/ptc-runner.ts`)**: Plan-Then-Commit concurrent workflow runner (used by `batch_scan_workflow`).
-- **`TaskDag` (`lib/ai/swarm/task-dag.ts`)**: DAG dependency scheduler for parallel execution.
-- **`GroundingGate` (`lib/ai/grounding-gate.ts`)**: Validates numbers/dates/facts against tool outputs to block hallucinations.
+#### Orchestration Subsystems (`lib/ai/`)
+- **`PtcRunner` (`lib/ai/workflow/ptc-runner.ts`)**: Plan-Then-Commit concurrent runner powering `batch_scan_workflow`.
+- **`TaskDag` (`lib/ai/swarm/task-dag.ts`)**: DAG scheduler resolving parallel tool dependencies.
+- **`GroundingGate` (`lib/ai/grounding-gate.ts`)**: Blocks unverified prices, dates, or claims absent from tool results.
 - **`SwarmCommittee` (`lib/ai/prompts/swarm-committee.ts`)**: Multi-persona review when `deskMode === "swarm"`.
+
+</details>
 
 ---
 
-## 2. 31 REST APIs (`src/routes/api.$.ts` -> `app/api/`)
+## 3. All 34 REST & SSE APIs (`src/routes/api.$.ts`)
 
-### 2.1 Desk APIs (`app/api/desk/*` — 15 Endpoints)
+All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.ts`), which lazily imports handlers from `app/api/*`, boots the 24/7 MT5 worker once per process, and converts client aborts/benign disconnects cleanly to `499`.
 
-| Endpoint | Methods | Params / Body | Purpose |
-|:---|:---:|:---|:---|
+### 3.1 Core & Audio APIs (4 Endpoints)
+
+| Endpoint | Methods | Purpose |
+| :--- | :---: | :--- |
+| `/api/chat` | `POST` | AI Copilot `streamText` (AI SDK v7, 17 tools, `stopWhen: stepCountIs(MAX_TOOL_STEPS)` where `MAX_TOOL_STEPS = 10`) |
+| `/api/models` | `GET` | Lists available models for `deepseek` and `lmstudio` |
+| `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
+| `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`kokoro-onnx` EN / `piper-tts` VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
+
+### 3.2 Desk & Playbook APIs (16 Endpoints)
+
+| Endpoint | Methods | Key Params / Body | Purpose |
+| :--- | :---: | :--- | :--- |
 | `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | Live SSE candle stream (`text/event-stream`), 15s keepalive |
-| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | OHLC series + ATR + Fib Pivots + Pattern S/R |
+| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | OHLC series + ATR + MTF Fib Pivots + Pattern S/R |
 | `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Market profile, open/closed status, weekly schedule, holidays |
-| `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, PD |
+| `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, Premium/Discount |
 | `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?`, `forcePython?` | Rust FFI / TS / Python SMC scan or backtest |
 | `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
 | `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
 | `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Live 8-stage Playbook funnel for `/playbook` |
-| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar + `stale` cache fallback |
-| `/api/desk/session` | `GET` | — | Active FX sessions, ICT Killzones, Silver Bullets |
+| `/api/desk/playbook/signals` | `GET`, `POST` | `GET`: filters or `?action=snapshot&id=...`<br>`POST`: `action` (`scan_all` \| `evaluate_live` \| `cancel`) | Tracked signal lifecycle CRUD, batch 5-pair scan, live bar evaluation, and frozen panoramic milestone snapshots (`TP1_HIT`, `TP2_HIT`, `BE_HIT`, `SL_HIT`) |
+| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar with stale cache fallback |
+| `/api/desk/session` | `GET` | — | Active FX sessions, 5 ICT Killzones, 3 Silver Bullets |
 | `/api/desk/correlation` | `GET` | `symbols` | Pearson log-returns correlation matrix |
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Watchlist OHLC summary + day change |
-| `/api/desk/cache` | `GET`, `POST` | action/key | Inspect or clear desk cache |
-| `/api/desk/prefs` | `GET`, `PUT`, `POST` | `{ symbols?, dataSource? ('gate'|'mt5') }` | Read/save watchlist & data source in SQLite `kv` |
-| `/api/desk/interpret` | `POST` | `{ series, smc }` | Generate Educational Signal Card |
+| `/api/desk/cache` | `GET`, `POST` | action / key | Inspect or purge desk caches |
+| `/api/desk/prefs` | `GET`, `PUT`, `POST` | `{ symbols?, dataSource? ('gate'\|'mt5') }` | Read/save watchlist & feed source in SQLite `kv` |
+| `/api/desk/interpret` | `POST` | `{ series, smc }` | Generates structured Desk Interpretation card |
 
-### 2.2 MT5 APIs (`app/api/mt5/*` — 6 Endpoints)
+### 3.3 MT5 & Quant APIs (8 Endpoints)
 
-| Endpoint | Methods | Payload / Query | Purpose |
-|:---|:---:|:---|:---|
-| `/api/mt5/config` | `GET`, `POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Configure MT5 MCP ports (22345–22350) |
-| `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config & status |
-| `/api/mt5/account` | `GET` | — | Live balance, equity, margin, open positions, history |
-| `/api/mt5/price` | `GET` | `symbol` | Live bid/ask from MT5 |
-| `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | EA webhook fallback |
-| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `tf`, `format?` | Render PNG/SVG trade review chart (Sharp) |
+| Endpoint | Methods | Key Params / Body | Purpose |
+| :--- | :---: | :--- | :--- |
+| `/api/mt5/account` | `GET` | — | Live balance, equity, margin, open positions, and closed history |
+| `/api/mt5/events` | `GET` | `sinceSeq?` | Live SSE trade event stream (`hello`, `trade`, 20s ping) with cursor replay |
+| `/api/mt5/price` | `GET` | `symbol` | Live bid/ask quote from MT5 |
+| `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | EA webhook fallback (`MT5_WEBHOOK_SECRET`) |
+| `/api/mt5/config` | `GET`, `POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Configure MT5 MCP ports (`22345–22350`) & server hydration |
+| `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config and live DD status |
+| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `tf`, `format? ('png'\|'svg')` | Renders Sharp PNG or SVG trade review chart |
+| `/api/mt5/strategy-fingerprint` | `GET` | `symbol?` | Multi-TF (`m1`–`d1`) historical candle & execution strategy fingerprint |
 
-### 2.3 Telegram APIs (`app/api/telegram/*` — 7 Endpoints)
-
-| Endpoint | Methods | Purpose |
-|:---|:---:|:---|
-| `/api/telegram/test` | `POST` | Test bot token & chat ID |
-| `/api/telegram/dispatch-signal` | `POST` | Send HTML signal card |
-| `/api/telegram/send-positions` | `POST` | Send open positions |
-| `/api/telegram/send-direct-positions` | `POST` | Send plain-text open positions |
-| `/api/telegram/send-position-charts` | `POST` | Send Sharp PNG chart per open position |
-| `/api/telegram/send-account-growth` | `POST` | Send account summary + Sharp equity chart |
-| `/api/telegram/test-chart` | `POST` | Render & send test chart |
-
-### 2.4 Core APIs (3 Endpoints)
+### 3.4 Telegram Suite APIs (6 Endpoints)
 
 | Endpoint | Methods | Purpose |
-|:---|:---:|:---|
-| `/api/chat` | `POST` | AI Copilot `streamText` (AI SDK v7, 17 tools, `MAX_TOOL_STEPS = 10`, `maxDuration = 90s`? check route) |
-| `/api/models` | `GET` | List models for `deepseek` and `lmstudio` |
-| `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads & settings |
+| :--- | :---: | :--- |
+| `/api/telegram/test` | `POST` | Verify bot token & chat ID |
+| `/api/telegram/send-positions` | `POST` | Send formatted open MT5 positions |
+| `/api/telegram/send-direct-positions` | `POST` | Send plain-text open MT5 positions |
+| `/api/telegram/send-position-charts` | `POST` | Render and send Sharp PNG candlestick chart per open position |
+| `/api/telegram/send-account-growth` | `POST` | Send account summary + Sharp PNG equity growth chart |
+| `/api/telegram/test-chart` | `POST` | Render and dispatch a test Sharp chart PNG |
 
 ---
 
-## 3. Provider Routing & Prompt Rules (`app/api/chat/route.ts`, `lib/ai/`)
+## 4. Provider Routing, KV-Cache Prefixing & LAN Guard
 
-- **`deepseek` (default)**: Uses `deepseek-flash` by default (`DEEPSEEK_MODEL` overrides). Thinking ON by default (`DEFAULT_REASONING_EFFORT = "high"`, env `DEEPSEEK_REASONING_EFFORT` overrides e.g. `max`). All 17 tools active, `MAX_TOOL_STEPS = 10`.
-- **`lmstudio`**: OpenAI-compatible local endpoint (`http://localhost:1234/v1`). Tool calling disabled (`supportsTools = false`).
-- **Message Sanitizer (`lib/chat/message-sanitizer.ts`)**: Strips unsupported binary parts and flattens history for text-only providers.
-- **KV-Cache Prefix Stabilization (`lib/chat/chat-context-builder.ts`)**: Static system prompt stays frozen at byte 0; dynamic UTC / UTC+7 / MT5 DST time (`UTC+2` DST vs `UTC+3` non-DST) + live prices + session/news inject in trailing context.
-- **LAN Guard (`lib/auth/api-guard.ts`)**: Non-localhost requests require `LAN_ACCESS_PIN` or client-supplied API key.
+- **DeepSeek (`deepseek`, default)**: Uses `deepseek-flash` (`DEEPSEEK_MODEL` overrides), thinking ON by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`), all 17 tools enabled, `MAX_TOOL_STEPS = 10`.
+- **LM Studio (`lmstudio`)**: OpenAI-compatible local server (`http://localhost:1234/v1`); tool calling disabled (`supportsTools = false`).
+- **Message Sanitizer (`lib/chat/message-sanitizer.ts`)**: Strips unsupported binary parts and flattens history for text-only local models.
+- **KV-Cache Prefix Stabilization (`lib/chat/chat-context-builder.ts`)**: Keeps the static system prompt immutable from byte 0 while injecting dynamic UTC / UTC+7 / MT5 DST timestamps, live prices, and session/calendar snapshots in trailing context.
+- **LAN Guard (`lib/auth/api-guard.ts`)**: Non-localhost requests must present `LAN_ACCESS_PIN` or a client-supplied provider API key.
+
+---
+
+**Next → [Dual SQLite Database](./database.md)**

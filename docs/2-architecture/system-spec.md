@@ -1,137 +1,151 @@
-# Architecture: System Spec
+[Home](../../README.md) · [Docs Index](../README.md) · [← Concepts](../1-user-guide/concepts.md) · **System Spec** · [Next: Tools & APIs →](./tools-api.md)
 
-Technical layout of **Charterm — Research Desk** (`TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun`).
+# Architecture: System Specification
+
+> [!TIP]
+> **TL;DR:** Charterm runs on **TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun**, pairing a 5-layer WebGL2 chart (`AuroraChart`), **38 PanelUI Web primitives**, sub-millisecond **Rust FFI SMC math**, a local **Neural TTS Audio Desk**, and **Dual SQLite (WAL)** storage.
 
 ---
 
 ## 1. High-Level Topology
 
-```text
-Browser Client (AMOLED Flat · Dual Clock UTC / UTC+7)
-  ├─ 5 Hubs: / (Terminal) · /macro · /portfolio · /playbook · /chat
-  │    GET /api/desk/*            -> lib/desk · lib/playbook -> lib/forex & Rust FFI
-  │    SSE /api/desk/candle-stream -> useCandleStream (rAF queue)
-  │    GET /api/desk/playbook     -> 8-stage Playbook funnel
-  │    GET/POST /api/mt5/*        -> MT5 MCP + Risk Guard
-  │    POST /api/telegram/*       -> Telegram + Sharp charts
-  └─ Charts & UI: AuroraChart (WebGL2 + 2D) + CandlestickChart + PanelUI
-       ├─ Vela Bar Replay (no-lookahead)
-       ├─ Drawing Tools (OHLC magnet snap, trendline, horizontal, fvg_box, position, measure)
-       └─ Strategy Dock (6 setups · 3 execution models · 9-pt scorecard)
-            │
-            │ POST /api/chat
-            ▼
-TanStack Start API Multiplexer (src/routes/api.$.ts -> app/api/*)
-  ├─ Providers: DeepSeek (deepseek-flash default) | LM Studio (local, tools off)
-  ├─ Workflow: PtcRunner · TaskDag · GroundingGate · SwarmCommittee
-  ├─ Prompt Pipeline: immutable prefix + sanitizer + dynamic context + MT5 DST offset
-  └─ 17 AI Tools (lib/tools/*.ts)
-       │
-       ├── MarketFeedHub (MT5 MCP -> Gate Spot/TradFi WS -> Gate REST <=2 req/s)
-       ├── Forex Factory / FXEmpire (stale cache fallback)
-       ├── MT5 Native MCP (JSON-RPC :22345–22350)
-       └── SMC Core (Rust FFI <0.2ms -> TS ~1ms -> Python scripts/smc_scanner.py ~600ms)
+```mermaid
+flowchart TB
+    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 38 Primitives)"]
+        HUBS["5 Hubs: / · /macro · /portfolio · /playbook · /chat"]
+        CHART["AuroraChart (5-Layer WebGL2 + 2D)<br/>Replay · Docked Drawings · Strategy Dock · MtfHud"]
+        AUDIO["Client Audio Queue<br/>7 Trading / 9 Playbook Packs · Sequential Playback"]
+    end
+
+    subgraph Server["TanStack Start API Multiplexer (src/routes/api.$.ts -> 34 Routes)"]
+        CORE["Core (4)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts"]
+        DESK["Desk & Playbook (16)<br/>Series · SMC · Signals · Backtest · SSE Candle Stream"]
+        MT5API["MT5 & Quant (8)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint"]
+        TGAPI["Telegram Suite (6)<br/>Positions · Sharp Charts · Account Growth"]
+    end
+
+    subgraph Runtime["Engines & Persistence"]
+        FEED["MarketFeedHub<br/>MT5 MCP -> Gate WS -> Gate REST (<=2 req/s)"]
+        SMC["SMC Core<br/>Rust FFI (<0.2ms) -> TS (~1ms) -> Python (~600ms)"]
+        TTS["TTS Worker (scripts/tts_worker.py)<br/>Kokoro ONNX (EN) · Piper TTS (VI)"]
+        DB["Dual SQLite WAL<br/>data/charterm.sqlite + data/market-history.sqlite"]
+    end
+
+    HUBS --> CORE & DESK & MT5API & TGAPI
+    CHART --> DESK
+    AUDIO --> CORE & MT5API
+    DESK --> FEED & SMC & DB
+    CORE --> TTS & DB
+    MT5API --> FEED & DB
 ```
 
 ---
 
-## 2. Layers
+## 2. Layer Responsibility Matrix
 
 | Layer | Paths | Responsibility |
-|:---|:---|:---|
-| **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API splat (`api.$.ts`), 308 redirects (`$.tsx`). |
-| **Terminal UI** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart`, Vela Replay, Drawing tools, Strategy Dock/Toolbar, MT5 bottom tray, `CommandBar`, `CommandPalette` (`Ctrl+K`), `MtfHud`, `ChallengeMeters`. |
-| **Aurora Chart** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Hybrid WebGL2 + 2D canvas stack: GPU instanced SDF candles, `label-layer.ts` collision pass, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
-| **PanelUI & Chat Charts** | `components/panelui/*`, `components/charts/candlestick-chart.tsx`, `components/evilcharts/*` | Primitives (`Kpi`, `Card`, `Frame`, `RangeMeter`, `FunnelChart`, `HeatmapChart`, `MirrorAreaChart`, `RadarChart`, `RingChart`, `AreaChart`, `DayGrid`, `Timeline`, `Inspector`, `NavRail`) + SVG `CandlestickChart`. |
-| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | 8-stage funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) wired to `/playbook` via `/api/desk/playbook`. |
-| **Rust FFI SMC** | `crates/charterm_core`, `lib/forex/smc/` | Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
-| **Schedule & Specs** | `lib/forex/market-schedule.ts`, `lib/market/contract-spec.ts` | Asset class hours, 3-mode weekend breaks, contract multipliers/spreads. |
-| **Feed Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts`, `lib/forex/gate-ws.ts` | 3-tier feed routing + `TokenBucketLimiter` (<= 2 req/s) + live M1 candle aggregation. |
-| **Desk & Signal APIs** | `src/routes/api.$.ts`, `app/api/*`, `lib/desk/*`, `lib/signals/*` | 31 REST endpoints + SSE candle stream + signal/backtest engine. |
-| **Bias Engine** | `lib/desk/behavioral-bias-engine.ts` | 6 biases + counterfactual equity curve for `/portfolio?tab=shadow`. |
-| **MT5 & Guard** | `lib/mt5/mcp-client.ts`, `lib/mt5/mcp-detector.ts`, `lib/mt5/prop-firm-reset.ts` | Auto-probe ports 22345–22350, JSON-RPC client, prop firm reset clocks + DD checks. |
-| **Telegram** | `app/api/telegram/*`, `lib/telegram/*` | `grammy` alerts + Sharp PNG chart rendering. |
-| **AI & Tools** | `app/api/chat/route.ts`, `lib/tools/*`, `lib/ai/*` | AI SDK v7 `streamText`, 17 tools, `PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`. |
-| **Storage & PWA** | `lib/db/*`, `lib/forex/candle-storage.ts`, `public/sw.js` | Dual SQLite (`charterm.sqlite`, `market-history.sqlite`), SW + `public/offline.html`. |
+| :--- | :--- | :--- |
+| **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API multiplexer (`api.$.ts`), 308 redirects (`$.tsx`). |
+| **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, Vela Bar Replay, docked header drawing toolbar, Strategy Dock, MT5 bottom tray, `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `MtfHud`, `ContextRail`, 230° `ChallengeMeters`. |
+| **Aurora WebGL2 Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | 5-layer GPU instanced SDF candle renderer, `Float64Array` buffer, single-pass `label-layer.ts`, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
+| **PanelUI Design System** | `components/panelui/*` (**38 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
+| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | Live 8-stage Price Action funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) + tracked signal lifecycle (`/api/desk/playbook/signals`). |
+| **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Compiled Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
+| **Audio & Neural TTS** | `lib/audio/*`, `app/api/audio/tts/route.ts`, `scripts/tts_worker.py` | 7 Trading / 9 Playbook sound packs, sequential cue playback, local Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis. |
+| **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `lib/market/contract-spec.ts` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
+| **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts`, `lib/forex/gate-ws.ts` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation. |
+| **Desk & Signal APIs** | `src/routes/api.$.ts`, `app/api/*`, `lib/desk/*`, `lib/signals/*` | **34 REST & SSE endpoints** + signal lifecycle + panoramic milestone snapshot engine. |
+| **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
+| **MT5, Guard & Telegram** | `lib/mt5/*`, `app/api/mt5/*`, `app/api/telegram/*` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, `grammy` + `sharp` Telegram suite (6 endpoints). |
+| **AI Copilot & Tools** | `app/api/chat/route.ts`, `lib/tools/*`, `lib/ai/*` | AI SDK v7 `streamText`, **17 server tools**, `PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`. |
+| **Dual SQLite & Prod Server** | `lib/db/*`, `lib/forex/candle-storage.ts`, `scripts/prod-server.ts`, `public/sw.js` | Isolated WAL SQLite databases, Bun gzip-cached prod server (`idleTimeout: 255`), PWA service worker. |
 
 ---
 
-## 3. Chart & Interaction Engines
+## 3. PanelUI Web Design Language (`components/panelui/` — 38 Primitives)
 
-### 3.1 `AuroraChart` (`components/charts/aurora/`, `components/charts/aurora-chart.tsx`)
-5-layer canvas stack:
-1. **Layer 0 (Canvas 2D)**: Background, grid, bands, box fills.
-2. **Layer 1 (WebGL2, Canvas 2D fallback)**: `gl.drawArraysInstanced()` SDF rounded candles + volume (`sdRoundedBox`).
-3. **Layer 2 (Canvas 2D)**: Grid lines & primitives (`primitives-renderer.ts`) + single-pass label collision (`label-layer.ts`).
-4. **Layer 3 (Canvas 2D)**: Price/time scales (`scale-renderer.ts`).
-5. **Layer 4 (Canvas 2D)**: Crosshair & high-frequency HUD (`hud-controller.ts`).
+Charterm's interface is standardized on **38 PanelUI Web primitives** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
-Key mechanics:
-- **Timestamps**: Stored in `Float64Array` (`data-buffer.ts`), passed relative to viewport origin `T0` to prevent 32-bit float jitter.
-- **Zero-GC animation (`candle-animator.ts`)**: Exponential lerp `easeRate = 26.0`, `pulseDecayRate = 3.5` (snaps immediately when `reducedMotion` is true).
+1. **Color Is a Role, Never a Value**: UI chrome uses semantic roles (`primary`, `info`, `success`, `warning`, `destructive`) rather than raw Tailwind palette overrides or hardcoded hex fills.
+2. **Concentric Tray & Panel Geometry**: `Frame` nests rounded inner panels concentrically inside outer trays (`default`, `band`, `inset`, `plain`), preventing double borders.
+3. **Tinted Status vs. Single Solid Focal Accent**: Only the primary focal action uses solid `bg-primary`; status badges use `color-mix(in oklab, ...)` tints readable across dark and light modes.
+4. **Compound Parts + Base UI `render`**: Dot-notation composition (`Frame.Header`, `Command.Dialog`, `Sheet.Content`, `Tabs.Trigger`) with polymorphic `render` props.
+5. **Data-First KPI Grammar**: Tabular numerals (`tabular-nums`), `RollingNumber` live animations, and signed polarity-aware `Kpi.Trend`.
+6. **Quiet AMOLED Surface Hierarchy**: Zero legacy `.glass-*` / `.liquid-glass-*` blur clutter—clean flat elevation from `#000000` canvas (`--background`) through `--card`, `--muted`, and `--popover` with hairline `1px` borders.
+7. **Tactile Physics & Reduced-Motion Discipline**: Weighted drawers, sliding tab markers, instant zero-animation `Command.Dialog`, and `motion-reduce` guards everywhere.
+8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
-### 3.2 Vela Bar Replay (`components/panels/terminal-canvas/use-bar-replay.ts`, `replay-toolbar.tsx`)
-- Slices local candle buffer to `[0..T]`.
-- Recomputes all structure/overlays on visible slice only -> zero lookahead bias.
-- Speeds: `0.5x` (2000ms), `1x` (1000ms), `2x` (500ms), `5x` (200ms).
+<details>
+<summary><b>All 38 PanelUI primitives in <code>components/panelui/</code></b></summary>
 
-### 3.3 Drawing Tools (`components/panels/terminal-canvas/drawing-tools.ts`)
-- Tools: `cursor`, `trendline`, `horizontal`, `fvg_box`, `position_long`, `position_short`, `measure`.
-- Magnet modes: `off | weak | strong` (`snapToCandleOHLC`) + Shift angle lock (`applyShiftAngleSnap`).
-- `convertDrawingsToPrimitives` converts drawings into `AuroraChart` boxes/segments/levels.
+`alert` · `area-chart` · `badge` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `card` · `chip` · `combobox` · `command` · `dialog` · `field` · `frame` · `funnel-chart` · `heatmap-chart` · `input` · `kpi` · `label` · `menu` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `progress` · `radar-chart` · `range-meter` · `rolling-number` · `select` · `sheet` · `slider` · `spinner` · `stat` · `switch` · `table` · `tabs` · `textarea` · `tooltip`
 
-### 3.4 Strategy Dock, Logistic Gate & Playbook
-- **Strategy Dock**: 6 setups, 3 execution models, `/api/desk/price-action-signal`, `/api/desk/price-action-backtest`.
-- **Logistic Gate (`lib/signals/gate/`)**: Optional meta-label filter (`models/signal-gate.json`, trained via `scripts/train-gate.ts`). Shadow mode default (`SIGNAL_GATE_SHADOW !== "0"`).
-- **Playbook (`lib/playbook/pipeline.ts`)**: 8-stage live funnel via `/api/desk/playbook` + `buildDcaHazardTable`.
+</details>
 
 ---
 
-## 4. Market Schedule & Weekend Breaks (`lib/forex/market-schedule.ts`)
+## 4. Chart, Replay & Signal Engines
 
-- **Asset classes**: `crypto` (24/7/365), `metals` (23/5, daily break 17:00–18:00 NY), `forex` (24/5), `commodities` & `indices_us` (23/5 CME), `indices_eu`, `indices_asia`, `index_currency`.
-- **3 Break Modes**:
-  1. Historical dashed separator + gap pip badge.
-  2. Live halt shade + reopen countdown (`weekend_closed` / `daily_break`).
-  3. TF adaptation: full on `M1–H4`, separator only on `D1`, hidden on `W1`, `MN1`, `crypto`.
+### 4.1 `AuroraChart` 5-Layer Canvas Stack (`components/charts/aurora/`)
+1. **Layer 0 (Canvas 2D)**: Background grid, bands, and zone fills.
+2. **Layer 1 (WebGL2, Canvas 2D fallback)**: `gl.drawArraysInstanced()` SDF rounded candlesticks & volume (`sdRoundedBox`).
+3. **Layer 2 (Canvas 2D)**: Overlays & drawings (`primitives-renderer.ts`) plus single-pass label collision (`label-layer.ts`).
+4. **Layer 3 (Canvas 2D)**: Price and time scales (`scale-renderer.ts`).
+5. **Layer 4 (Canvas 2D)**: Crosshair and high-frequency HUD (`hud-controller.ts`).
 
----
-
-## 5. Streaming, Rust FFI & Bias Engine
-
-### 5.1 `MarketFeedHub` (`lib/forex/market-feed-hub.ts`)
-1. **Tier 1**: MT5 Local MCP (FX/Metals/Indices). Fails over on repeated errors/stale ticks.
-2. **Tier 2**: Gate Spot WS v4 (`gate-ws.ts`, crypto) + Gate TradFi WS (`gate-tradfi-ws.ts`, FX/CFD).
-3. **Tier 3**: Gate TradFi REST poller guarded by `TokenBucketLimiter` (capacity `2`, `2 req/s`).
-
-### 5.2 SSE `/api/desk/candle-stream`
-- Streams `text/event-stream`. Drops bars during closed hours (`isSymbolMarketClosed`). Sends keepalive ping every 15s.
-- Client `useCandleStream` batches updates on `requestAnimationFrame` and heals gaps on `visibilitychange`.
-
-### 5.3 Rust FFI (`crates/charterm_core/src/lib.rs`, `lib/forex/smc/native-smc-bridge.ts`)
-- Compiled cdylib (`libcharterm_core.so` / `.dylib`) loaded via Bun FFI `dlopen`.
-- C ABI exports: `charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string` (plus optional `wasm` feature exports).
-- 3-tier fallback: **Rust FFI (<0.2ms)** -> **TS in-memory (~1ms)** -> **Python subprocess (`pixi run python scripts/smc_scanner.py`, ~600ms)**.
-
-### 5.4 Behavioral Bias Engine (`lib/desk/behavioral-bias-engine.ts`)
-Detects 6 biases (`EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit`) and computes counterfactual equity + `deltaTotalPnl`.
+### 4.2 Vela Bar Replay, Docked Drawings & Logistic Gate
+- **Vela Bar Replay (`use-bar-replay.ts`)**: Strictly slices candle memory to `[0..T]` with zero lookahead (`0.5x`, `1x`, `2x`, `5x`).
+- **Docked Header Drawing Toolbar (`drawing-tools.ts`)**: Localized controls docked cleanly in the terminal header with `off | weak | strong` OHLC magnet snap (`snapToCandleOHLC`) and `Shift` angle lock (`applyShiftAngleSnap`).
+- **Strategy Dock & Logistic Gate (`lib/signals/gate/`)**: Evaluates 6 Pure Price Action setups across 3 execution models with an optional logistic meta-label filter (`models/signal-gate.json`, shadow mode default `SIGNAL_GATE_SHADOW !== "0"`).
 
 ---
 
-## 6. Design Tokens (`app/globals.css`)
+## 5. Feed Failover, Rust FFI Acceleration & Audio TTS
 
-| Token | Dark (AMOLED Flat) | Light (Cool Paper) | Use |
-|:---|:---|:---|:---|
-| `--background` | `oklch(0 0 0)` (`#000000`) | `oklch(0.985 0.003 240)` | Canvas background |
-| `--card` | `oklch(0.068 0.003 250)` | `oklch(1 0 0)` | Card surface + hairline border |
-| `--primary` | `oklch(0.78 0.145 160)` | `oklch(0.46 0.12 165)` | Primary accent |
+```mermaid
+flowchart LR
+    subgraph Feed["MarketFeedHub (3-Tier Routing)"]
+        F1["Tier 1: MT5 Native MCP<br/>Local JSON-RPC (<5ms)"]
+        F2["Tier 2: Gate WebSockets<br/>Spot WS v4 + TradFi WS"]
+        F3["Tier 3: Gate REST Poller<br/>TokenBucket <= 2 req/s"]
+        F1 -->|failover| F2 -->|failover| F3
+    end
+
+    subgraph Smc["SMC Math Core (3-Tier Fallback)"]
+        S1["Tier 1: Rust FFI cdylib<br/>libcharterm_core (<0.2ms)"]
+        S2["Tier 2: TypeScript In-Memory<br/>(~1ms)"]
+        S3["Tier 3: Python Subprocess<br/>scripts/smc_scanner.py (~600ms)"]
+        S1 -->|unavailable| S2 -->|forcePython| S3
+    end
+```
+
+- **SSE Candle Stream (`/api/desk/candle-stream`)**: Drops closed-market bars via `isSymbolMarketClosed`, emits 15s keepalive pings, and batches updates client-side in `useCandleStream` on `requestAnimationFrame` with automatic gap healing on `visibilitychange`.
+- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` invokes `scripts/tts_worker.py` (Kokoro ONNX for English, Piper TTS for Vietnamese), caching generated buffers (`X-TTS-Cache: HIT | MISS`, `Cache-Control: public, max-age=3600`) and queueing chimes + speech sequentially for MT5 and Playbook events.
+
+---
+
+## 6. Production Server, Design Tokens & SSR Rules
+
+### 6.1 Production Server (`scripts/prod-server.ts`)
+- Runs `Bun.serve` with `idleTimeout: 255` so long AI streaming and SSR routes never abort prematurely.
+- Maintains a bounded **64-entry gzip LRU cache** (`Bun.gzipSync`, level 6) for immutable `/assets/*` payloads and dynamically compresses eligible JSON/HTML responses while bypassing `text/event-stream`.
+- Boots the 24/7 MT5 background worker via `instrumentation.ts` and suppresses client disconnect noise via `lib/common/benign-network-errors.ts`.
+
+### 6.2 Core Design Tokens (`app/globals.css`)
+
+| Token | AMOLED Obsidian (Dark) | Cool Paper (Light) | Role |
+| :--- | :--- | :--- | :--- |
+| `--background` | `oklch(0 0 0)` (`#000000`) | `oklch(0.985 0.003 240)` | Canvas level 0 |
+| `--card` | `oklch(0.068 0.003 250)` | `oklch(1 0 0)` | Surface level 1 + hairline border |
+| `--primary` | `oklch(0.78 0.145 160)` | `oklch(0.46 0.12 165)` | Brand focal accent |
 | `--bull` | `oklch(0.75 0.155 158)` | `oklch(0.460 0.120 168.0)` | Bullish / Buy / TP |
 | `--bear` | `oklch(0.68 0.205 24)` | `oklch(0.52 0.18 25)` | Bearish / Sell / SL |
 
+### 6.3 SSR Hydration Contract (TanStack Start + React 19)
+1. Never access `window`, `document`, `localStorage`, or `sessionStorage` during render.
+2. Guard client-only storage behind SSR no-op shims (e.g., `layoutStorage` in `components/panels/terminal-canvas.tsx`).
+3. Gate client-only mounts with `useState(false)` + `useEffect` or `useSyncExternalStore`.
+
 ---
 
-## 7. SSR Hydration Rules (TanStack Start + React 19)
-
-1. Never read `localStorage`, `sessionStorage`, `window`, or `document` during render.
-2. Wrap browser-only storage with no-op SSR shims (e.g., `layoutStorage` in `components/panels/terminal-canvas.tsx`).
-3. Gate client-only mounts with `useState(false)` + `useEffect(() => setMounted(true), [])` or `useSyncExternalStore` (e.g., `components/shell/desk-shell.tsx`, `components/panelui/slider.tsx`).
+**Next → [17 AI Tools & 34 REST APIs](./tools-api.md)**

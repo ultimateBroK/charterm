@@ -1,39 +1,63 @@
+[Home](../../README.md) · [Docs Index](../README.md) · [← Tools & APIs](./tools-api.md) · **Database** · [Next: Workflows →](../3-operations/workflows.md)
+
 # Architecture: Dual SQLite Database
 
-Two separate SQLite files (`node:sqlite`, WAL mode). High-speed candle writes never lock UI/chat/signal writes.
+> [!TIP]
+> **TL;DR:** Charterm isolates high-frequency OHLC candle writes (`data/market-history.sqlite`) from application state, AI memory, and no-repaint signal tracking (`data/charterm.sqlite`). Both run `node:sqlite` in WAL mode with a 200-statement LRU prepared-statement cache.
 
 ---
 
-## 1. Dual SQLite Layout
+## 1. Dual SQLite Topology
 
-```text
-┌───────────────────────────────────────┬───────────────────────────────────────┐
-│ 1. MAIN APP DB                        │ 2. DEDICATED CANDLE DB                │
-│ File: data/charterm.sqlite            │ File: data/market-history.sqlite      │
-│ Engine: Drizzle ORM + node:sqlite     │ Engine: node:sqlite (WAL)             │
-│ Tables:                               │ Table:                                │
-│ - kv (settings, watchlist, threads)   │ - historical_candles                  │
-│ - trade_memories (AI lessons/setups)  │   PK: (symbol, timeframe, timestamp)  │
-│ - trading_signals (no-repaint anchor) │   Index: idx_candles_range            │
-│ LRU Cache: 200 prepared statements    │ Auto :memory: when NODE_ENV === "test" │
-└───────────────────────────────────────┴───────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph MainDB["1. Main App DB — data/charterm.sqlite (Drizzle ORM · WAL)"]
+        KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
+        MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
+        SIG["trading_signals (38 cols)<br/>5-Col No-Repaint Unique Index · Milestone Snapshots"]
+    end
+
+    subgraph CandleDB["2. Dedicated Candle DB — data/market-history.sqlite (WAL)"]
+        OHLC["historical_candles<br/>PK (symbol, timeframe, timestamp)<br/>Index idx_candles_range<br/>Auto :memory: in tests"]
+    end
+
+    APP["TanStack Start Server + 200-Stmt WeakMap LRU Cache"] --> MainDB
+    FEED["MarketFeedHub + SSE Stream + Sanitizer"] --> CandleDB
 ```
 
 ---
 
 ## 2. Main App Schema (`lib/db/schema.ts`)
 
-### `kv`
-- `key` (`TEXT PRIMARY KEY`), `value` (`TEXT`), `updated_at` (`TEXT`).
-- Case-insensitive index `idx_kv_key_nocase`.
+### 2.1 `kv`
+- Columns: `key` (`TEXT PRIMARY KEY`), `value` (`TEXT NOT NULL`), `updated_at` (`TEXT NOT NULL`).
+- Index: case-insensitive `idx_kv_key_nocase`.
 
-### `trade_memories`
-- `id` (`TEXT PRIMARY KEY`), `symbol`, `timeframe`, `direction` (`BUY`|`SELL`), `entry_price`, `stop_loss`, `take_profit`, `status` (`PENDING`|`TP_HIT`|`SL_HIT`|`CANCELLED`|`EXPIRED`), `pnl_pips`, `pnl_rr`, `session`, `pattern`, `setup_reason`, `outcome_reason`, `lesson`, `created_at`, `evaluated_at`.
+### 2.2 `trade_memories`
+- Columns: `id` (`TEXT PRIMARY KEY`), `symbol`, `timeframe`, `direction` (`BUY` | `SELL`), `entry_price`, `stop_loss`, `take_profit`, `status` (`PENDING` | `TP_HIT` | `SL_HIT` | `CANCELLED` | `EXPIRED`), `pnl_pips`, `pnl_rr`, `session`, `pattern`, `setup_reason`, `outcome_reason`, `lesson`, `created_at`, `evaluated_at`.
 
-### `trading_signals`
-- `id` (`TEXT PRIMARY KEY`, `sig_<ts>_<rand>`), `symbol`, `timeframe`, `htf_timeframe` (default `h4`), `stance` (`buy`|`sell`), `setup` (6 setup IDs), `setup_name_vi`, `execution_model` (`confirmation`|`retest`|`limit_ce`), `confirmed_bar_time` (closed-bar epoch ms), `entry_price`, `entry_min`, `entry_max`, `stop_loss`, `take_profit_1`, `take_profit_2`, `rr_ratio`, `lot_size`, `risk_usd`, `risk_percent`, `score_total`, `score_grade` (`A`|`B`|`C`), `scorecard_json`, `status` (`PENDING`|`ACTIVE`|`TP1_HIT`|`TP2_HIT`|`SL_HIT`|`EXPIRED`|`CANCELLED`), `current_price`, `hit_price`, `hit_time`, `pnl_pips`, `realized_rr`, `max_favorable_pips`, `max_adverse_pips`, `dispatched_to_telegram`, `dispatched_to_mt5`, `mt5_ticket`, `notes_vi`, `created_at`, `evaluated_at`.
-- Indexes:
-  - `UNIQUE(symbol, timeframe, confirmed_bar_time)` (`trading_signals_symbol_tf_bar_idx`) — enforces zero repaint.
+### 2.3 `trading_signals` (38 Columns + Frozen Milestone Snapshots)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: Closed-bar Grade A signal anchored
+    PENDING --> ACTIVE: Entry zone filled (entry_filled_at)
+    PENDING --> INVALIDATED: Structure invalidated before fill
+    PENDING --> CHASED: Price ran past entry without fill
+    PENDING --> EXPIRED: bars_elapsed >= max_pending_bars
+    PENDING --> CANCELLED: User cancelled
+    ACTIVE --> TP1_HIT: TP1 reached -> active_stop_loss moves to BE
+    ACTIVE --> SL_HIT: Stop loss hit (snapshot_json captured)
+    TP1_HIT --> TP2_HIT: Full target hit (snapshot_json captured)
+    TP1_HIT --> BE_HIT: Reversed to breakeven stop (snapshot_json captured)
+```
+
+- **Identity & Setup**: `id` (`sig_<timestamp>_<rand>`), `symbol`, `timeframe`, `htf_timeframe` (default `h4`), `stance` (`buy` | `sell`), `setup` (6 setup IDs), `setup_name_vi`, `setup_name_en`, `execution_model` (`confirmation` | `retest` | `limit_ce`), `confirmed_bar_time` (closed-bar epoch ms).
+- **Risk & Levels**: `entry_price`, `entry_min`, `entry_max`, `stop_loss`, `active_stop_loss` (moves to `entry_price` after `TP1_HIT`), `take_profit_1`, `take_profit_2`, `rr_ratio`, `lot_size`, `risk_usd`, `risk_percent`, `account_balance` (default `10000`).
+- **Scoring & Routing**: `score_total`, `score_grade` (`A` | `B` | `C`), `scorecard_json` (9-criterion breakdown), `source` (`live` ranking winner | `shadow` Grade A alternate tracked for stats only).
+- **Lifecycle & Telemetry**: `status` (`PENDING`, `ACTIVE`, `TP1_HIT`, `TP2_HIT`, `BE_HIT`, `SL_HIT`, `INVALIDATED`, `CHASED`, `EXPIRED`, `CANCELLED`), `entry_filled_at`, `entry_filled_price`, `tp1_hit_at`, `invalidation_reason`, `bars_elapsed`, `max_pending_bars` (default `10`), `current_price`, `hit_price`, `hit_time`, `pnl_pips`, `realized_rr`, `max_favorable_pips`, `max_adverse_pips`, `dispatched_to_telegram`, `dispatched_to_mt5`, `mt5_ticket`, `notes_vi`, `snapshot_json` (frozen `SignalSnapshotBundle` captured at `TP1_HIT` / `TP2_HIT` / `BE_HIT` / `SL_HIT` milestones), `created_at`, `evaluated_at`.
+- **Indexes**:
+  - `UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)` (`trading_signals_symbol_tf_bar_idx`) — enforces zero repaint while allowing independent `live` vs `shadow` tracking per setup.
   - `INDEX(status)` (`trading_signals_status_idx`).
 
 ---
@@ -62,33 +86,35 @@ CREATE INDEX IF NOT EXISTS idx_candles_range
   ON historical_candles(symbol, timeframe, timestamp DESC);
 ```
 
-Notes:
-- **Test isolation**: Switches to `:memory:` when `NODE_ENV === "test"`, `VITEST`, or `NODE_TEST_CONTEXT` is set.
-- **Auto sanitization**: `sanitizeOverlappingCandles` and `sanitizeClosedMarketCandles` purge duplicate session-misaligned bars and closed-market garbage bars.
+- **Zero-pollution tests**: Automatically switches to `:memory:` when `NODE_ENV === "test"`, `VITEST`, or `NODE_TEST_CONTEXT` is present.
+- **Automatic hygiene**: `sanitizeOverlappingCandles` and `sanitizeClosedMarketCandles` purge session-misaligned duplicates and closed-market garbage candles.
 
 ---
 
-## 4. KV Store Helpers (`lib/db/sqlite.ts`)
+## 4. KV Store Helpers & 200-Stmt LRU Cache (`lib/db/sqlite.ts`)
 
-`getCachedStatement(db, sql)` caches up to **200** prepared statements per `DatabaseSync` via `WeakMap`.
+`getCachedStatement(db, sql)` caches up to **200** prepared statements per `DatabaseSync` instance via `WeakMap`.
 
-Helpers: `kvGet(key)`, `kvSet(key, value)`, `kvRemove(key)`, `kvList(prefix)`, `kvGetFallback(suffix)`, `checkpointMainDb()`.
-
-Key conventions:
-- `desk:watchlist:symbols` — JSON `{ symbols, updatedAt }` (`lib/desk/prefs.ts`)
-- `desk:dataSource` — JSON `{ dataSource: "mt5" | "gate", updatedAt }`
-- `mt5:account:snapshot` — latest MT5 snapshot
-- `mt5:risk-guard:config` — prop firm rules
-- `charterm:threads:*` — `@assistant-ui/react` threads per `X-Client-ID`
-- `desk:trade-journal:trades` — trade journal records
+- **Helpers**: `kvGet(key)`, `kvSet(key, value)`, `kvRemove(key)`, `kvList(prefix)`, `kvGetFallback(suffix)`, `checkpointMainDb()`.
+- **Key Conventions**:
+  - `desk:watchlist:symbols` — JSON `{ symbols, updatedAt }` (`lib/desk/prefs.ts`)
+  - `desk:dataSource` — JSON `{ dataSource: "mt5" | "gate", updatedAt }`
+  - `mt5:account:snapshot` — Latest MT5 account snapshot
+  - `mt5:risk-guard:config` — Prop firm reset rules
+  - `charterm:threads:*` — `@assistant-ui/react` threads scoped per `X-Client-ID`
+  - `desk:trade-journal:trades` — Persisted trade journal records
 
 ---
 
 ## 5. Admin Commands
 
 ```bash
-bun run db:clean      # Reset DB & seed default watchlist (XAUUSD)
+bun run db:clean      # Reset SQLite & re-seed default watchlist (XAUUSD)
 bun run db:generate   # Generate Drizzle SQL migrations into ./drizzle
-bun run db:studio     # Open Drizzle Studio
-bun run seed:forex    # Seed historical candles
+bun run db:studio     # Launch Drizzle Studio UI
+bun run seed:forex    # Seed historical candle database
 ```
+
+---
+
+**Next → [Operations: Tool Workflows, Checks & Anti-Patterns](../3-operations/workflows.md)**
