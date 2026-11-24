@@ -66,7 +66,7 @@ function riskStatusToProgressColor(status: RiskStatusLevel): ProgressColor {
   return "destructive";
 }
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label } from "@/components/panelui/label";
 import {
   DropdownMenu,
   DropdownMenuTrigger,

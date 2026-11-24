@@ -42,7 +42,7 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/panelui/switch";
 import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";

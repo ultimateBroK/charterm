@@ -15,8 +15,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/panelui/label";
+import { Slider } from "@/components/panelui/slider";
+import { Switch } from "@/components/panelui/switch";
 import { useI18n } from "@/lib/i18n";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import {
@@ -311,7 +312,7 @@ export function TradingSoundSection({
       className="space-y-2"
     >
       {/* Master Header */}
-      <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-3.5 py-2">
         <div className="flex items-center gap-2 min-w-0">
           {sound.enabled ? (
             <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
@@ -345,7 +346,7 @@ export function TradingSoundSection({
 
       <div
         className={cn(
-          "glass-inset rounded-xl px-3.5 py-2.5 space-y-2.5 transition-opacity",
+          "rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 space-y-2.5 transition-opacity",
           !sound.enabled && "opacity-55",
         )}
       >
@@ -433,33 +434,22 @@ export function TradingSoundSection({
         </div>
 
         {/* Volume Slider */}
-        <div className="flex items-center justify-between gap-3">
-          <Label
-            htmlFor="trading-sound-volume"
-            className="text-[11px] font-medium text-muted-foreground shrink-0"
-          >
-            {isVi ? "Âm lượng" : "Volume"}
-          </Label>
-          <div className="flex items-center gap-2 flex-1 max-w-[190px]">
-            <input
-              id="trading-sound-volume"
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={volumePct}
-              disabled={!sound.enabled}
-              onChange={(e) =>
-                updateSound({ volume: Number(e.target.value) / 100 })
-              }
-              aria-label={isVi ? "Âm lượng âm thanh trading" : "Trading sound volume"}
-              className="w-full accent-primary cursor-pointer h-1.5"
-            />
-            <span className="font-mono text-[10px] tabular-nums w-8 text-right text-foreground">
-              {volumePct}%
-            </span>
-          </div>
-        </div>
+        <Slider
+          variant="fill"
+          size="sm"
+          color="primary"
+          value={volumePct}
+          min={0}
+          max={100}
+          step={5}
+          disabled={!sound.enabled}
+          label={isVi ? "Âm lượng" : "Volume"}
+          format={(v) => `${v}%`}
+          onValueChange={(val) => {
+            const next = Array.isArray(val) ? (val[0] ?? 0) : val;
+            updateSound({ volume: next / 100 });
+          }}
+        />
 
         {/* Voice Callout Options */}
         <div className="rounded-lg border border-border/50 bg-background/30 px-2.5 py-2 space-y-2">

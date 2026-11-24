@@ -7,7 +7,7 @@ import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } 
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/panelui/switch";
 import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,

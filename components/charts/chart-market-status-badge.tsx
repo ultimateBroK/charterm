@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
 import { DurationFlow } from "@/components/desk/rolling-time";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/panelui/switch";
 import {
   Popover,
   PopoverContent,

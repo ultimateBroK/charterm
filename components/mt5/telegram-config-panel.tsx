@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/panelui/switch";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { ConfigCard } from "@/components/ui/config-card";
 

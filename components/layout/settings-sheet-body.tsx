@@ -21,15 +21,10 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { Label } from "@/components/ui/label";
+import { Label } from "@/components/panelui/label";
 import { Separator } from "@/components/ui/separator";
-import {
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
+import { Sheet } from "@/components/panelui/sheet";
+import { Switch } from "@/components/panelui/switch";
 import {
   Popover,
   PopoverContent,
@@ -95,16 +90,17 @@ export function SettingsSheetBody({
   const [activeTab, setActiveTab] = useState<SettingsTab>(defaultTab);
 
   return (
-    <SheetContent
+    <Sheet.Content
+      detached={false}
       className={cn(
         "overflow-y-auto overscroll-contain p-3.5 sm:p-4 w-full pb-[max(1rem,env(safe-area-inset-bottom))] transition-all",
         activeTab === "integrations" ? "sm:max-w-[540px]" : "sm:max-w-[340px]"
       )}
     >
-        <SheetHeader className="px-1 pt-1">
-          <SheetTitle className="text-base">{t.settings.title}</SheetTitle>
-          <SheetDescription className="text-xs">{t.settings.description}</SheetDescription>
-        </SheetHeader>
+        <Sheet.Header className="px-1 pt-1">
+          <Sheet.Title className="text-base">{t.settings.title}</Sheet.Title>
+          <Sheet.Description className="text-xs">{t.settings.description}</Sheet.Description>
+        </Sheet.Header>
 
         {/* Tabs: General vs Integrations (MT5 MCP + Telegram Bot) */}
         <ButtonGroup
@@ -140,7 +136,7 @@ export function SettingsSheetBody({
         ) : (
           <>
         {/* Live Market Clock Section (especially useful on mobile) */}
-        <div className="mt-2 glass-inset rounded-xl px-2.5 py-2 border border-border/30">
+        <div className="mt-2 border border-border bg-muted/40 rounded-xl px-2.5 py-2 border border-border/30">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
               {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}
@@ -167,7 +163,7 @@ export function SettingsSheetBody({
           <Separator />
 
           <section className="space-y-2.5">
-            <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+            <div className="border border-border bg-muted/40 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
               <div className="space-y-0.5 min-w-0">
                 <Label htmlFor="thinking" className="text-xs font-semibold">{t.settings.thinking}</Label>
                 <p className="text-[11px] text-muted-foreground leading-tight">
@@ -183,7 +179,7 @@ export function SettingsSheetBody({
               />
             </div>
 
-            <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+            <div className="border border-border bg-muted/40 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
               <div className="space-y-0.5 min-w-0">
                 <Label className="text-xs font-semibold">{t.settings.appearance}</Label>
                 <p className="text-[11px] text-muted-foreground leading-tight">
@@ -233,7 +229,7 @@ export function SettingsSheetBody({
 
             <div className="space-y-1">
               <Label id="data-source-label" className="text-xs font-semibold">{t.settings.dataSource}</Label>
-              <div className="glass-inset rounded-xl px-3.5 py-2">
+              <div className="border border-border bg-muted/40 rounded-xl px-3.5 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{t.settings.dataSourceGate}</span>
                   <Badge variant="success" size="sm" dot>active</Badge>
@@ -267,7 +263,7 @@ export function SettingsSheetBody({
         </div>
           </>
         )}
-      </SheetContent>
+      </Sheet.Content>
   );
 }
 
@@ -445,7 +441,7 @@ function PlaybookSoundSection({
       data-testid="playbook-sound-settings"
       className="space-y-2"
     >
-      <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+      <div className="border border-border bg-muted/40 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
         <div className="flex items-center gap-2 min-w-0">
           {sound.enabled ? (
             <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
@@ -472,7 +468,7 @@ function PlaybookSoundSection({
 
       <div
         className={cn(
-          "glass-inset rounded-xl px-3.5 py-2.5 space-y-2.5 transition-opacity",
+          "border border-border bg-muted/40 rounded-xl px-3.5 py-2.5 space-y-2.5 transition-opacity",
           !sound.enabled && "opacity-55",
         )}
       >
@@ -809,7 +805,7 @@ function ProviderSection({
               onChange={(e) => setCustomId(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && applyCustomModel()}
               placeholder="model-id-here"
-              className="glass-inset flex-1 rounded-xl px-3 py-2 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
+              className="border border-border bg-muted/40 flex-1 rounded-xl px-3 py-2 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
               autoFocus
               spellCheck={false}
             />
@@ -938,7 +934,7 @@ function ProviderSection({
       </div>
 
       {/* Active provider info */}
-      <div className="glass-inset rounded-xl px-4 py-2.5 text-xs">
+      <div className="border border-border bg-muted/40 rounded-xl px-4 py-2.5 text-xs">
         <div className="flex items-center justify-between">
           <span className="font-medium">{provider?.name ?? settings.provider}</span>
           <div className="flex items-center gap-1.5">
@@ -1071,7 +1067,7 @@ function ApiKeySection({
                 ? "lm-studio (Tùy chọn cho local server)"
                 : `sk-... (${provider?.envKey ?? "API key"})`
             }
-            className="glass-inset w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
+            className="border border-border bg-muted/40 w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
             autoComplete="off"
             spellCheck={false}
           />

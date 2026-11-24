@@ -33,11 +33,7 @@ function useShallow<S, U extends Record<string, unknown>>(selector: (state: S) =
     return next;
   };
 }
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/panelui/tooltip";
 import { Dialog } from "@/components/panelui/dialog";
 import {
   Avatar,
@@ -196,46 +192,48 @@ const AttachmentUI: FC = () => {
           )}
         >
           <AttachmentPreviewDialog>
-            <TooltipTrigger asChild>
-              <div
-                className={cn(
-                  "aui-attachment-tile bg-muted relative size-14 cursor-pointer overflow-hidden rounded-[calc(var(--composer-radius)-var(--composer-padding))] border transition-opacity hover:opacity-75",
-                  isError && "border-destructive",
-                )}
-                role="button"
-                tabIndex={0}
-                aria-label={`${typeLabel} attachment${
-                  isError ? ", upload failed" : isUploading ? ", uploading" : ""
-                }`}
-              >
-                <AttachmentThumb />
-                {isUploading && (
-                  <div
-                    aria-hidden="true"
-                    className="aui-attachment-tile-uploading bg-background/60 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
-                  >
-                    <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
-                  </div>
-                )}
-                {isError && (
-                  <div
-                    aria-hidden="true"
-                    className="aui-attachment-tile-error bg-destructive/10 absolute inset-0 flex items-center justify-center"
-                  >
-                    <AlertCircleIcon className="text-destructive size-5" />
-                  </div>
-                )}
-              </div>
-            </TooltipTrigger>
+            <Tooltip.Trigger
+              render={
+                <div
+                  className={cn(
+                    "aui-attachment-tile bg-muted relative size-14 cursor-pointer overflow-hidden rounded-[calc(var(--composer-radius)-var(--composer-padding))] border transition-opacity hover:opacity-75",
+                    isError && "border-destructive",
+                  )}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${typeLabel} attachment${
+                    isError ? ", upload failed" : isUploading ? ", uploading" : ""
+                  }`}
+                />
+              }
+            >
+              <AttachmentThumb />
+              {isUploading && (
+                <div
+                  aria-hidden="true"
+                  className="aui-attachment-tile-uploading bg-background/60 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
+                >
+                  <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
+                </div>
+              )}
+              {isError && (
+                <div
+                  aria-hidden="true"
+                  className="aui-attachment-tile-error bg-destructive/10 absolute inset-0 flex items-center justify-center"
+                >
+                  <AlertCircleIcon className="text-destructive size-5" />
+                </div>
+              )}
+            </Tooltip.Trigger>
           </AttachmentPreviewDialog>
           {isComposer && <AttachmentRemove />}
         </AttachmentPrimitive.Root>
-        <TooltipContent side="top">
+        <Tooltip.Content side="top">
           <AttachmentPrimitive.Name />
           {errorMessage && (
             <p className="aui-attachment-error-message">{errorMessage}</p>
           )}
-        </TooltipContent>
+        </Tooltip.Content>
       </Tooltip>
     </div>
   );

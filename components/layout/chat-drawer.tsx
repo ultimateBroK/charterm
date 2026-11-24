@@ -8,20 +8,10 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/panelui/sheet";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/panelui/tooltip";
 import { loadLabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +49,7 @@ export function openCopilotDrawer(query?: string) {
   window.dispatchEvent(
     new CustomEvent("charterm:open-copilot", {
       detail: { query },
-    })
+    }),
   );
 }
 
@@ -71,7 +61,7 @@ function CopilotDrawerHeader({
   modelName?: string;
 }) {
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/30 px-3.5 bg-card/40 backdrop-blur-md">
+    <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3.5 bg-card">
       {/* Left: Bot Icon + Title + Model Badge */}
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0 shadow-xs">
@@ -90,56 +80,56 @@ function CopilotDrawerHeader({
       {/* Right: Actions */}
       <div className="flex items-center gap-1">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground"
-              onClick={() => {
-                window.dispatchEvent(new CustomEvent("charterm:new-thread"));
-              }}
-            >
-              <PlusIcon className="size-3.5 text-primary" />
-              <span className="sr-only">Tạo cuộc trò chuyện mới</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">
-            Cuộc trò chuyện mới
-          </TooltipContent>
+          <Tooltip.Trigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground"
+                aria-label="Tạo cuộc trò chuyện mới"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent("charterm:new-thread"));
+                }}
+              />
+            }
+          >
+            <PlusIcon className="size-3.5 text-primary" />
+          </Tooltip.Trigger>
+          <Tooltip.Content side="bottom">Cuộc trò chuyện mới</Tooltip.Content>
         </Tooltip>
 
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground"
-              render={<Link to="/chat" onClick={onClose} />}
-            >
-              <Maximize2Icon className="size-3.5" />
-              <span className="sr-only">Mở rộng toàn màn hình</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">
-            Mở rộng toàn trang (/chat)
-          </TooltipContent>
+          <Tooltip.Trigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground"
+                aria-label="Mở rộng toàn màn hình"
+                render={<Link to="/chat" onClick={onClose} />}
+              />
+            }
+          >
+            <Maximize2Icon className="size-3.5" />
+          </Tooltip.Trigger>
+          <Tooltip.Content side="bottom">Mở rộng toàn trang (/chat)</Tooltip.Content>
         </Tooltip>
 
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground"
-              onClick={onClose}
-            >
-              <XIcon className="size-3.5" />
-              <span className="sr-only">Đóng</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">
-            Đóng (Esc)
-          </TooltipContent>
+          <Tooltip.Trigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground"
+                aria-label="Đóng"
+                onClick={onClose}
+              />
+            }
+          >
+            <XIcon className="size-3.5" />
+          </Tooltip.Trigger>
+          <Tooltip.Content side="bottom">Đóng (Esc)</Tooltip.Content>
         </Tooltip>
       </div>
     </div>
@@ -211,40 +201,40 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
   }, []);
 
   return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
+    <Sheet side="right" open={open} onOpenChange={handleOpenChange}>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className={cn(
-                "relative",
-                open
-                  ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "text-muted-foreground",
-                className
-              )}
-            >
-              <BotIcon className={cn("size-4 shrink-0 text-primary", iconClassName)} />
-              <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary ring-2 ring-background" />
-            </Button>
-          </SheetTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="text-xs">
-          AI Copilot Drawer (Ctrl+J)
-        </TooltipContent>
+        <Tooltip.Trigger
+          render={
+            <Sheet.Trigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="AI Copilot Drawer (Ctrl+J)"
+                  className={cn(
+                    "relative",
+                    open
+                      ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                      : "text-muted-foreground",
+                    className,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          <BotIcon className={cn("size-4 shrink-0 text-primary", iconClassName)} />
+          <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary ring-2 ring-background" />
+        </Tooltip.Trigger>
+        <Tooltip.Content side="bottom">AI Copilot Drawer (Ctrl+J)</Tooltip.Content>
       </Tooltip>
 
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        forceMount={hasOpenedOnce ? true : undefined}
-        className="inset-y-0 right-0 m-0 h-full w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col glass-elevated border-l border-y-0 border-r-0 border-border/40 shadow-2xl z-[100] rounded-l-2xl rounded-r-none gap-0"
+      <Sheet.Content
+        detached={false}
+        showClose={false}
+        className="w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col border-l border-border rounded-l-2xl rounded-r-none gap-0 overflow-hidden"
       >
-        <SheetHeader className="sr-only">
-          <SheetTitle>AI Copilot Workspace</SheetTitle>
-        </SheetHeader>
+        <Sheet.Title className="sr-only">AI Copilot Workspace</Sheet.Title>
         <CopilotDrawerHeader
           onClose={() => setOpen(false)}
           modelName={modelLabel}
@@ -256,7 +246,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
             </div>
           )}
         </div>
-      </SheetContent>
+      </Sheet.Content>
     </Sheet>
   );
 }

@@ -2,12 +2,7 @@
 
 import { type ComponentPropsWithRef, forwardRef } from "react";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/panelui/tooltip";
 import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
@@ -36,12 +31,10 @@ export const TooltipIconButton = forwardRef<
   if (!tooltip) return btn;
 
   return (
-    <TooltipProvider delayDuration={0}>
-      <Tooltip>
-        <TooltipTrigger asChild>{btn}</TooltipTrigger>
-        <TooltipContent side={side}>{tooltip}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <Tooltip.Trigger render={btn} />
+      <Tooltip.Content side={side}>{tooltip}</Tooltip.Content>
+    </Tooltip>
   );
 });
 

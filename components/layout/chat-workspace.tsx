@@ -29,11 +29,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/panelui/sheet";
 import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
 import { I18nProvider, isLocale, useI18n, type Locale } from "@/lib/i18n";
 import {
@@ -247,36 +243,38 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
   };
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="xs"
-          aria-label={t.chat.threads}
-          title={t.chat.threads}
-          className={cn(
-            "gap-1.5 px-2 text-muted-foreground",
-            !forceVisible && "md:hidden",
-          )}
-        >
-          <PanelLeftIcon className="size-3.5 shrink-0" />
-          <span className="max-[460px]:hidden">{t.chat.threads}</span>
-          <span className="hidden max-[460px]:inline">
-            {locale === "vi" ? "Chat" : "Chats"}
-          </span>
-        </Button>
-      </SheetTrigger>
-      <SheetContent
-        side="left"
-        className="glass-elevated flex w-72 flex-col p-0 max-md:border-none max-md:rounded-3xl"
+    <Sheet side="left" open={open} onOpenChange={setOpen}>
+      <Sheet.Trigger
+        render={
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-label={t.chat.threads}
+            title={t.chat.threads}
+            className={cn(
+              "gap-1.5 px-2 text-muted-foreground",
+              !forceVisible && "md:hidden",
+            )}
+          />
+        }
       >
-        <div className="flex h-12 items-center border-b glass-hairline px-4 text-sm font-medium">
-          {t.chat.threads}
+        <PanelLeftIcon className="size-3.5 shrink-0" />
+        <span className="max-[460px]:hidden">{t.chat.threads}</span>
+        <span className="hidden max-[460px]:inline">
+          {locale === "vi" ? "Chat" : "Chats"}
+        </span>
+      </Sheet.Trigger>
+      <Sheet.Content
+        detached={false}
+        className="flex w-72 flex-col p-0"
+      >
+        <div className="flex h-12 items-center border-b border-border px-4 text-sm font-medium">
+          <Sheet.Title className="text-sm font-medium">{t.chat.threads}</Sheet.Title>
         </div>
         <div className="relative flex-1 overflow-y-auto p-3" onClick={handleListClick}>
           <ThreadList />
         </div>
-      </SheetContent>
+      </Sheet.Content>
     </Sheet>
   );
 };

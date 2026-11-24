@@ -103,7 +103,7 @@ import {
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/panelui/switch";
 import {
   Popover,
   PopoverContent,

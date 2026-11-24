@@ -3,7 +3,7 @@
 import { lazy, Suspense, useCallback, useState } from "react";
 import { Settings2Icon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet } from "@/components/panelui/sheet";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import type { SettingsTab } from "./settings-sheet-body";
@@ -55,31 +55,33 @@ export function SettingsSheet({
   );
 
   return (
-    <Sheet open={resolvedOpen} onOpenChange={handleOpenChange}>
+    <Sheet side="right" open={resolvedOpen} onOpenChange={handleOpenChange}>
       {trigger !== null && (
-        <SheetTrigger asChild>
-          {trigger || (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t.settings.ariaLabel}
-            >
-              <Settings2Icon className="size-4" />
-            </Button>
-          )}
-        </SheetTrigger>
+        <Sheet.Trigger
+          render={
+            (trigger as React.ReactElement | undefined) ?? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t.settings.ariaLabel}
+              >
+                <Settings2Icon className="size-4" />
+              </Button>
+            )
+          }
+        />
       )}
       {hasOpened && (
         <Suspense
           fallback={
-            <SheetContent className="p-4 sm:max-w-[340px]">
-              <SheetTitle className="text-base">{t.settings.title}</SheetTitle>
+            <Sheet.Content detached={false} className="p-4 w-full sm:max-w-[340px]">
+              <Sheet.Title className="text-base">{t.settings.title}</Sheet.Title>
               <div className="mt-4 space-y-3 animate-pulse">
                 <div className="h-9 rounded-lg bg-muted/50" />
                 <div className="h-24 rounded-xl bg-muted/40" />
                 <div className="h-24 rounded-xl bg-muted/40" />
               </div>
-            </SheetContent>
+            </Sheet.Content>
           }
         >
           <LazySettingsSheetBody

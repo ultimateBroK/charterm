@@ -2,8 +2,8 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { Dialog } from "@/components/panelui/dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
+import { Tabs } from "@/components/panelui/tabs";
+import { Switch } from "@/components/panelui/switch";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
@@ -261,39 +261,40 @@ export function ChartSettingsDialog({
 
         {/* Tabs */}
         <Tabs
+          variant="underline"
           value={activeTab}
           onValueChange={(val) => setActiveTab(val as "feed" | "indicators" | "overlays")}
           className="flex min-h-0 flex-1 flex-col w-full min-w-0 gap-0"
         >
-          <div className="shrink-0 px-4 sm:px-5 border-b border-border/40 dark:border-white/[0.07] bg-muted/10 dark:bg-[#030405] min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsList variant="line" className="w-full justify-start gap-2 sm:gap-5 h-9 p-0 whitespace-nowrap">
-              <TabsTrigger
+          <div className="shrink-0 px-4 sm:px-5 border-b border-border bg-muted/30 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Tabs.List className="w-full justify-start gap-2 sm:gap-5 h-9 p-0 whitespace-nowrap border-b-0">
+              <Tabs.Trigger
                 value="feed"
-                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-[state=active]:text-primary"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-active:text-primary"
               >
                 <RadioIcon className="size-3.5 shrink-0" />
                 <span>{isVi ? "Nguồn Dữ Liệu" : "Data Feed"}</span>
-              </TabsTrigger>
-              <TabsTrigger
+              </Tabs.Trigger>
+              <Tabs.Trigger
                 value="indicators"
-                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-[state=active]:text-primary"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-active:text-primary"
               >
                 <LayersIcon className="size-3.5 shrink-0" />
                 <span>{isVi ? "Chỉ Báo & SMC" : "Indicators & SMC"}</span>
-              </TabsTrigger>
-              <TabsTrigger
+              </Tabs.Trigger>
+              <Tabs.Trigger
                 value="overlays"
-                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-[state=active]:text-primary"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-active:text-primary"
               >
                 <CrosshairIcon className="size-3.5 shrink-0" />
                 <span>{isVi ? "Lệnh & Tin Tức" : "Trades & News"}</span>
-              </TabsTrigger>
-            </TabsList>
+              </Tabs.Trigger>
+            </Tabs.List>
           </div>
 
           <Dialog.Body className="p-0">
           {/* TAB 1: DATA FEED & STREAM (2-Column Zero-Scroll) */}
-          <TabsContent value="feed" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+          <Tabs.Content value="feed" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
               {/* Left Column: Feed Provider + Refresh Interval */}
               <div className="space-y-3 min-w-0">
@@ -474,10 +475,10 @@ export function ChartSettingsDialog({
                 </div>
               </div>
             </div>
-          </TabsContent>
+          </Tabs.Content>
 
           {/* TAB 2: INDICATORS & SMC (2-Column Zero-Scroll) */}
-          <TabsContent value="indicators" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+          <Tabs.Content value="indicators" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 min-w-0">
               {/* Left Column: Presets */}
               <div className="md:col-span-5 space-y-2 min-w-0">
@@ -560,10 +561,10 @@ export function ChartSettingsDialog({
                 </div>
               </div>
             </div>
-          </TabsContent>
+          </Tabs.Content>
 
           {/* TAB 3: TRADES & NEWS (Strictly 2 Columns, Zero Scrolling) */}
-          <TabsContent value="overlays" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+          <Tabs.Content value="overlays" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
               {/* Column 1: Economic News & Bottom Timeline */}
               <div className="space-y-2 min-w-0">
@@ -798,7 +799,7 @@ export function ChartSettingsDialog({
                 </div>
               </div>
             </div>
-          </TabsContent>
+          </Tabs.Content>
           </Dialog.Body>
         </Tabs>
 

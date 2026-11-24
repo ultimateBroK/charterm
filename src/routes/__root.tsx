@@ -7,8 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Tooltip as PanelTooltip } from "@/components/panelui/tooltip";
+import { Tooltip } from "@/components/panelui/tooltip";
 import { PwaRegister } from "@/components/pwa-register";
 import { getBrand } from "@/lib/brand";
 import "@/app/globals.css";
@@ -97,12 +96,10 @@ function RootComponent() {
           enableSystem={false}
           storageKey="charterm-theme"
         >
-          <TooltipProvider delayDuration={200}>
-            <PanelTooltip.Provider delay={400}>
-              <Outlet />
-              <Toaster richColors position="top-center" />
-            </PanelTooltip.Provider>
-          </TooltipProvider>
+          <Tooltip.Provider delay={300}>
+            <Outlet />
+            <Toaster richColors position="top-center" />
+          </Tooltip.Provider>
         </ThemeProvider>
         <Scripts />
       </body>

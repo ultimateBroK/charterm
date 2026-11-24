@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/panelui/sheet";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -399,25 +394,25 @@ export function TradeChartReviewDialog({
   const pipsVal = stats?.pips as number | undefined;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
+    <Sheet side="right" open={open} onOpenChange={onOpenChange}>
+      <Sheet.Content
+        detached={false}
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[min(94vw,1220px)] bg-background/98 dark:bg-black/98 border-border/80 text-foreground p-0 gap-0 shadow-2xl backdrop-blur-2xl transition-all duration-300 flex flex-col overflow-hidden",
+          "w-[96vw] max-w-[96vw] sm:max-w-[min(94vw,1220px)] bg-background border-l border-border text-foreground p-0 gap-0 shadow-2xl transition-all duration-300 flex flex-col overflow-hidden",
           isFullscreenChart && "sm:max-w-[98vw]"
         )}
       >
         <div ref={setPortalContainer} className="flex flex-col flex-1 min-h-0">
-          <SheetHeader className="p-3.5 sm:p-4 pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
+          <Sheet.Header className="p-3.5 sm:p-4 pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <DirectionBadge type={trade.type} size="sm" />
               <VolumeDisplay volume={trade.volume} unit="Lot" size="sm" className="font-semibold text-muted-foreground" />
-              <SheetTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
+              <Sheet.Title className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
                 <span>{trade.symbol}</span>
                 <Badge variant="outline" size="sm" className="font-mono font-normal text-muted-foreground">
                   #{trade.ticket}
                 </Badge>
-              </SheetTitle>
+              </Sheet.Title>
               <Badge
                 variant={isClosed ? "secondary" : "info"}
                 size="sm"
@@ -446,7 +441,7 @@ export function TradeChartReviewDialog({
                 <PnlDisplay value={trade.profit} size="md" />
               </div>
             </div>
-          </SheetHeader>
+          </Sheet.Header>
 
           {/* Mobile Tab Switcher (Visible only on < lg screens) */}
           {!isFullscreenChart && (
@@ -924,7 +919,7 @@ export function TradeChartReviewDialog({
             )}
           </div>
         </div>
-      </SheetContent>
+      </Sheet.Content>
     </Sheet>
   );
 }

@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetClose,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/panelui/sheet";
 import { Button } from "@/components/panelui/button";
 import { Progress } from "@/components/panelui/progress";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
@@ -318,18 +313,18 @@ export function ShadowTradeInspectionDialog({
 
   const isWinner = comparison.actualPnl > 0;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
+    <Sheet side="right" open={open} onOpenChange={onOpenChange}>
+      <Sheet.Content
+        detached={false}
+        showClose={false}
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[min(92vw,1140px)] flex flex-col gap-0 p-0 border border-border/80 bg-background/98 dark:bg-black/98 backdrop-blur-2xl shadow-2xl overflow-hidden text-foreground transition-all duration-300",
+          "w-[96vw] max-w-[96vw] sm:max-w-[min(92vw,1140px)] flex flex-col gap-0 p-0 border-l border-border bg-background shadow-2xl overflow-hidden text-foreground transition-all duration-300",
           isFullscreenChart && "sm:max-w-[98vw]"
         )}
       >
-        <SheetTitle className="sr-only">
+        <Sheet.Title className="sr-only">
           {isVi ? "Chi tiết đối soát lệnh" : "Shadow Trade Inspection"} #{trade.ticket}
-        </SheetTitle>
+        </Sheet.Title>
 
         {/* ── Institutional Cockpit Banner (Header) ── */}
         <div className="flex items-center justify-between px-4 py-2 border-b border-border/40 bg-muted/30 shrink-0 gap-3 flex-wrap xl:flex-nowrap">
@@ -413,16 +408,18 @@ export function ShadowTradeInspectionDialog({
               {copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}
             </Button>
 
-            <SheetClose asChild>
-              <Button
-                variant="outline"
-                size="icon-xs"
-                className="text-muted-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-                <span className="sr-only">Close</span>
-              </Button>
-            </SheetClose>
+            <Sheet.Close
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-xs"
+                  aria-label="Close"
+                  className="text-muted-foreground"
+                />
+              }
+            >
+              <X className="h-3.5 w-3.5" />
+            </Sheet.Close>
           </div>
         </div>
 
@@ -795,7 +792,7 @@ export function ShadowTradeInspectionDialog({
             </div>
           )}
         </div>
-      </SheetContent>
+      </Sheet.Content>
     </Sheet>
   );
 }

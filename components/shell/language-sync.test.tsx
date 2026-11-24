@@ -24,7 +24,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/panelui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DeskProviders } from "@/components/layout/desk-providers";
 
