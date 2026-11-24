@@ -4,6 +4,7 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/chat": () => import("@/app/api/chat/route"),
   "/api/models": () => import("@/app/api/models/route"),
   "/api/storage": () => import("@/app/api/storage/route"),
+  "/api/audio/tts": () => import("@/app/api/audio/tts/route"),
   "/api/desk/calendar": () => import("@/app/api/desk/calendar/route"),
   "/api/desk/session": () => import("@/app/api/desk/session/route"),
   "/api/desk/watchlist": () => import("@/app/api/desk/watchlist/route"),
@@ -25,6 +26,7 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/playbook/signals": () =>
     import("@/app/api/desk/playbook/signals/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
+  "/api/mt5/events": () => import("@/app/api/mt5/events/route"),
   "/api/mt5/price": () => import("@/app/api/mt5/price/route"),
   "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),
   "/api/mt5/config": () => import("@/app/api/mt5/config/route"),
