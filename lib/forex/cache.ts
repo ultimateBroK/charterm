@@ -182,43 +182,45 @@ export async function cleanupDiskCache(): Promise<{ removed: number }> {
   let removed = 0;
   try {
     const files = (await fsPromises.readdir(dir)).filter((f) => f.endsWith(".json"));
-    if (files.length <= MAX_DISK_ENTRIES) {
-      // Only check expired; skip purge if under limit
-      for (const f of files) {
+    const now = Date.now();
+    // Use lightweight stat() instead of reading & JSON.parse()-ing potentially 200+ MB of JSON on boot
+    const stats = await Promise.all(
+      files.map(async (f) => {
+        const fp = path.join(dir, f);
         try {
-          const fp = path.join(dir, f);
-          const raw = await fsPromises.readFile(fp, "utf8");
-          const entry = JSON.parse(raw) as CacheEntry<unknown>;
-          if (Date.now() - entry.savedAt >= entry.ttlMs) {
-            await fsPromises.unlink(fp);
-            removed++;
-          }
+          const st = await fsPromises.stat(fp);
+          return { file: f, fp, mtimeMs: st.mtimeMs, size: st.size };
         } catch {
-          // Corrupt or unparseable — delete
-          try { await fsPromises.unlink(path.join(dir, f)); removed++; } catch { /* ignore */ }
+          return null;
         }
+      }),
+    );
+
+    const live: Array<{ file: string; fp: string; mtimeMs: number }> = [];
+    for (const s of stats) {
+      if (!s) continue;
+      if (s.size === 0 || now - s.mtimeMs >= MAX_MARKET_DATA_TTL_MS) {
+        try {
+          await fsPromises.unlink(s.fp);
+          removed++;
+        } catch {
+          /* ignore */
+        }
+      } else {
+        live.push(s);
       }
-    } else {
-      // Over limit: sort by savedAt and delete oldest
-      const entries = await Promise.all(
-        files.map(async (f) => {
-          try {
-            const fp = path.join(dir, f);
-            const raw = await fsPromises.readFile(fp, "utf8");
-            const entry = JSON.parse(raw) as CacheEntry<unknown>;
-            return { file: f, savedAt: entry.savedAt, ttlMs: entry.ttlMs };
-          } catch {
-            return { file: f, savedAt: 0, ttlMs: 0 };
-          }
-        }),
-      );
-      const withMtime = entries.sort((a, b) => a.savedAt - b.savedAt);
-      const toDelete = withMtime.slice(0, withMtime.length - MAX_DISK_ENTRIES);
+    }
+
+    if (live.length > MAX_DISK_ENTRIES) {
+      live.sort((a, b) => a.mtimeMs - b.mtimeMs);
+      const toDelete = live.slice(0, live.length - MAX_DISK_ENTRIES);
       for (const d of toDelete) {
         try {
-          await fsPromises.unlink(path.join(dir, d.file));
+          await fsPromises.unlink(d.fp);
           removed++;
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
     }
   } catch { /* directory may not exist yet */ }

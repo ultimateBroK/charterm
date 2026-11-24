@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isBenignNetworkError } from "@/lib/common/benign-network-errors";
 
 const routeModules: Record<string, () => Promise<any>> = {
   "/api/chat": () => import("@/app/api/chat/route"),
@@ -58,75 +59,6 @@ function ensureServerWorker() {
     .then(({ register }) => register?.())
     .catch((err) => console.error("[API Router] MT5 worker boot error:", err));
 }
-function isBenignApiAbort(err: unknown, seen = new Set<unknown>()): boolean {
-  if (!err) return false;
-  if (typeof err === "string") {
-    return (
-      err === "aborted" ||
-      err.includes("aborted") ||
-      err.includes("The operation was aborted") ||
-      err.includes("premature close") ||
-      err.includes("ECONNRESET") ||
-      err.includes("EPIPE") ||
-      err.includes("ETIMEDOUT") ||
-      err.includes("ERR_STREAM_PREMATURE_CLOSE") ||
-      err.includes("ERR_HTTP_REQUEST_TIMEOUT") ||
-      err.includes("abortIncoming") ||
-      err.includes("socketOnClose")
-    );
-  }
-  if (typeof err !== "object") return false;
-  if (seen.has(err)) return false;
-  seen.add(err);
-
-  const e = err as Record<string, unknown>;
-  const code = typeof e.code === "string" ? e.code : "";
-  const name = typeof e.name === "string" ? e.name : "";
-  const message = typeof e.message === "string" ? e.message : "";
-  const stack = typeof e.stack === "string" ? e.stack : "";
-
-  if (
-    code === "ECONNRESET" ||
-    code === "EPIPE" ||
-    code === "ETIMEDOUT" ||
-    code === "ERR_STREAM_PREMATURE_CLOSE" ||
-    code === "ERR_HTTP_REQUEST_TIMEOUT" ||
-    name === "AbortError"
-  ) {
-    return true;
-  }
-
-  if (
-    message === "aborted" ||
-    message.includes("aborted") ||
-    message.includes("The operation was aborted") ||
-    message.includes("premature close") ||
-    message.includes("ECONNRESET") ||
-    message.includes("EPIPE") ||
-    message.includes("ETIMEDOUT") ||
-    message.includes("ERR_STREAM_PREMATURE_CLOSE") ||
-    message.includes("ERR_HTTP_REQUEST_TIMEOUT") ||
-    message.includes("abortIncoming") ||
-    message.includes("socketOnClose")
-  ) {
-    return true;
-  }
-
-  if (
-    stack.includes("abortIncoming") ||
-    stack.includes("socketOnClose") ||
-    stack.includes("ECONNRESET") ||
-    stack.includes("ERR_STREAM_PREMATURE_CLOSE")
-  ) {
-    return true;
-  }
-
-  if (e.cause && isBenignApiAbort(e.cause, seen)) {
-    return true;
-  }
-
-  return false;
-}
 
 async function handleApiRequest(request: Request, method: string) {
   if (request.signal?.aborted) {
@@ -166,7 +98,7 @@ async function handleApiRequest(request: Request, method: string) {
 
     return await handler(request);
   } catch (err: unknown) {
-    if (request.signal?.aborted || isBenignApiAbort(err)) {
+    if (request.signal?.aborted || isBenignNetworkError(err)) {
       return new Response(null, { status: 499 });
     }
 

@@ -68,6 +68,7 @@ export function getDb(): DatabaseSync {
   rawDb.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
+    PRAGMA busy_timeout = 5000;
     PRAGMA cache_size = -2000;
     PRAGMA journal_size_limit = 16777216;
     PRAGMA temp_store = FILE;

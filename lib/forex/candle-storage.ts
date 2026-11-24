@@ -2,6 +2,7 @@ import "@/lib/db/suppress-sqlite-warning";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { getCachedStatement } from "@/lib/db/sqlite";
 import type { OhlcBar } from "./analyze";
 import {
   isCanonicalSessionBar,
@@ -190,6 +191,7 @@ export function getCandleDb(customPath?: string): DatabaseSync {
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
+    PRAGMA busy_timeout = 5000;
     PRAGMA page_size = 4096;
     PRAGMA cache_size = -8000;
     PRAGMA journal_size_limit = 33554432;
@@ -311,11 +313,12 @@ export function saveCandlesBatch(
 
   const deleteRangeStmt =
     stepMs > 60_000
-      ? db.prepare(`
-          DELETE FROM historical_candles
-          WHERE symbol = ? AND timeframe = ?
-            AND timestamp >= ? AND timestamp <= ?
-        `)
+      ? getCachedStatement(
+          db,
+          `DELETE FROM historical_candles
+           WHERE symbol = ? AND timeframe = ?
+             AND timestamp >= ? AND timestamp <= ?`,
+        )
       : null;
 
   // 1. Validate and normalize raw bars
@@ -510,7 +513,7 @@ export function queryHistoricalCandles(
     `;
   }
 
-  const stmt = db.prepare(sql);
+  const stmt = getCachedStatement(db, sql);
   const rows = stmt.all(...params) as Array<{
     timestamp: number;
     open: number;
@@ -574,15 +577,16 @@ export function getCandleBounds(
 ): CandleBounds | null {
   const db = dbInstance ?? getCandleDb();
   const maxTs = Date.now() + 60_000;
-  const stmt = db.prepare(`
-    SELECT
+  const stmt = getCachedStatement(
+    db,
+    `SELECT
       MIN(timestamp) as earliestTs,
       MAX(timestamp) as latestTs,
       COUNT(*) as count
     FROM historical_candles
     WHERE symbol = ? AND timeframe = ?
-      AND timestamp >= 946684800000 AND timestamp <= ?
-  `);
+      AND timestamp >= 946684800000 AND timestamp <= ?`,
+  );
 
   const row = stmt.get(symbol.toUpperCase(), timeframe.toLowerCase(), maxTs) as {
     earliestTs: number | null;
@@ -615,11 +619,12 @@ export function getDatabaseStats(dbInstance?: DatabaseSync): {
   }>;
 } {
   const db = dbInstance ?? getCandleDb();
-  const totalStmt = db.prepare("SELECT COUNT(*) as total FROM historical_candles");
+  const totalStmt = getCachedStatement(db, "SELECT COUNT(*) as total FROM historical_candles");
   const totalRow = totalStmt.get() as { total: number } | undefined;
 
-  const seriesStmt = db.prepare(`
-    SELECT
+  const seriesStmt = getCachedStatement(
+    db,
+    `SELECT
       symbol,
       timeframe,
       COUNT(*) as count,
@@ -627,8 +632,8 @@ export function getDatabaseStats(dbInstance?: DatabaseSync): {
       MAX(timestamp) as latestTs
     FROM historical_candles
     GROUP BY symbol, timeframe
-    ORDER BY symbol ASC, timeframe ASC
-  `);
+    ORDER BY symbol ASC, timeframe ASC`,
+  );
 
   const rows = seriesStmt.all() as Array<{
     symbol: string;
