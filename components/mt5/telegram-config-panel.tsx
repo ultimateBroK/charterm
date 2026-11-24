@@ -16,7 +16,6 @@ import {
   ImageIcon,
   SendHorizonalIcon,
   FlaskConicalIcon,
-  RadioIcon,
   TrendingUpIcon,
   KeyRoundIcon,
 } from "lucide-react";
@@ -27,7 +26,6 @@ import {
   resolveHydratedTelegramConfig,
   type ServerMt5ConfigResponse,
 } from "@/lib/mt5/config-hydration";
-import { AVAILABLE_AUTO_SIGNAL_PAIRS } from "@/lib/signals/config";
 import { useI18n } from "@/lib/i18n";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -49,8 +47,7 @@ type TelegramConfigPanelProps = {
   className?: string;
 };
 
-type TelegramStackedTab = "connect" | "display" | "autosignal";
-type TelegramRightTab = "display" | "autosignal";
+type TelegramStackedTab = "connect" | "display";
 
 export function TelegramConfigPanel({
   onConfigChange,
@@ -67,7 +64,6 @@ export function TelegramConfigPanel({
     language: sysLang,
   });
   const [stackedTab, setStackedTab] = useState<TelegramStackedTab>("connect");
-  const [rightTab, setRightTab] = useState<TelegramRightTab>("display");
   const [showBotToken, setShowBotToken] = useState(false);
   const [configSource, setConfigSource] = useState<"local" | "server" | "default">("default");
   const [hasUserEdited, setHasUserEdited] = useState(false);
@@ -77,8 +73,6 @@ export function TelegramConfigPanel({
   const [realPosLoading, setRealPosLoading] = useState(false);
   const [demoPosLoading, setDemoPosLoading] = useState(false);
   const [realDispatchLoading, setRealDispatchLoading] = useState(false);
-  const [autoSignalLoading, setAutoSignalLoading] = useState(false);
-  const [autoSignalResults, setAutoSignalResults] = useState<any[] | null>(null);
 
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
   const [statusMessage, setStatusMessage] = useState<{
@@ -331,65 +325,7 @@ export function TelegramConfigPanel({
     }
   };
 
-  const handleToggleAutoSignalPair = (symbol: string) => {
-    const current = config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"];
-    const updated = current.includes(symbol)
-      ? current.filter((s) => s !== symbol)
-      : [...current, symbol];
-    updateConfig("autoSignalPairs", updated);
-  };
-
-  const handleRunAutoSignalDispatch = async () => {
-    setAutoSignalLoading(true);
-    setStatusMessage(null);
-    setAutoSignalResults(null);
-
-    try {
-      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
-      const res = await fetch("/api/telegram/dispatch-signal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          config,
-          targetChatIds,
-          mode: "scan_all",
-        }),
-      });
-      const data = await res.json();
-      if (data.results) {
-        setAutoSignalResults(data.results);
-      }
-      setStatusMessage(
-        data.success
-          ? {
-              type: "success",
-              text:
-                data.message ||
-                (isVi
-                  ? "Đã quét và phát tín hiệu tự động thành công!"
-                  : "Auto signals scanned and dispatched successfully!"),
-            }
-          : {
-              type: "error",
-              text:
-                data.message ||
-                data.error ||
-                (isVi
-                  ? "Không có tín hiệu nào vượt ngưỡng điểm đồng thuận."
-                  : "No signals exceeded the confluence score threshold."),
-            },
-      );
-    } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || (isVi ? "Lỗi bắn tín hiệu tự động" : "Auto signal dispatch error"),
-      });
-    } finally {
-      setAutoSignalLoading(false);
-    }
-  };
-
-  /* ── Shared Section 1: Credentials & Quick Dispatch (always compact, zero empty caves) ── */
+  /* ── Section 1: Credentials & Quick Dispatch ── */
   const credentialsAndDispatchSection = (
     <div className="space-y-3.5 min-w-0">
       {/* Bot Token & Chat IDs */}
@@ -605,7 +541,7 @@ export function TelegramConfigPanel({
             className="text-[11px] font-semibold gap-1 px-2"
           >
             <ImageIcon className={cn("size-3 text-primary shrink-0", chartLoading && "animate-pulse")} />
-            <span className="truncate">{chartLoading ? "..." : (isVi ? "Chart" : "Chart")}</span>
+            <span className="truncate">{chartLoading ? "..." : "Chart"}</span>
           </Button>
 
           <Button
@@ -623,7 +559,7 @@ export function TelegramConfigPanel({
     </div>
   );
 
-  /* ── Shared Section 2: Events & Display Settings (dense, crisp switches) ── */
+  /* ── Section 2: Events & Display Settings ── */
   const displaySettingsSection = (
     <div className="space-y-3 min-w-0">
       {/* Group 1: Notification Triggers */}
@@ -738,199 +674,6 @@ export function TelegramConfigPanel({
     </div>
   );
 
-  /* ── Shared Section 3: Auto-Signal Dispatcher ── */
-  const autoSignalSection = (
-    <div className="p-3.5 rounded-xl border border-bull/30 bg-bull/5 space-y-3.5 min-w-0">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <RadioIcon className="size-3.5 text-bull shrink-0" />
-          <span className="text-xs font-bold text-foreground">
-            {isVi ? "Auto-Signal Dispatcher" : "Auto-Signal Dispatcher"}
-          </span>
-          <Badge variant="success" size="sm" dot={config.autoSignalEnabled ? "pulse" : true} className="font-mono text-[10px]">
-            Confluence
-          </Badge>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-muted-foreground">
-            {isVi ? "Tự động quét:" : "Auto-Scan:"}
-          </span>
-          <Switch
-            size="sm"
-            checked={config.autoSignalEnabled}
-            onCheckedChange={(checked) => updateConfig("autoSignalEnabled", checked)}
-            aria-label={isVi ? "Tự động quét định kỳ" : "Auto-Scan"}
-            color="success"
-          />
-        </div>
-      </div>
-
-      {/* Selected Trading Pairs */}
-      <div className="space-y-1.5">
-        <div className="text-xs font-semibold text-foreground flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <TrendingUpIcon className="size-3.5 text-bull" />
-            {isVi ? "Cặp theo dõi:" : "Monitored Pairs:"}
-          </span>
-          <span className="text-[11px] font-mono text-muted-foreground">
-            {(config.autoSignalPairs || []).length} {isVi ? "cặp" : "selected"}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {AVAILABLE_AUTO_SIGNAL_PAIRS.map((pair) => {
-            const isSelected = (
-              config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"]
-            ).includes(pair.symbol);
-            return (
-              <Button
-                key={pair.symbol}
-                variant={isSelected ? "default" : "outline"}
-                size="xs"
-                onClick={() => handleToggleAutoSignalPair(pair.symbol)}
-                className="gap-1.5 text-[11px] font-semibold font-mono"
-              >
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    isSelected ? "bg-primary-foreground" : "bg-muted-foreground/30",
-                  )}
-                />
-                <span>{pair.symbol}</span>
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Controls: Timeframe, Threshold, Send Chart */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <div>
-          <Label className="block text-[11px] font-medium text-muted-foreground mb-1">
-            {isVi ? "Khung giờ:" : "Timeframe:"}
-          </Label>
-          <Select
-            value={config.autoSignalTimeframe || "m15"}
-            onValueChange={(val) => {
-              if (val !== null) updateConfig("autoSignalTimeframe", val);
-            }}
-            items={[
-              { value: "m5", label: "M5 (Scalp)" },
-              { value: "m15", label: "M15 (Intraday)" },
-              { value: "m30", label: "M30 (Swing)" },
-              { value: "h1", label: "H1 (HTF)" },
-            ]}
-          >
-            <Select.Trigger size="sm" className="w-full text-xs">
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content align="start">
-              <Select.Item value="m5">M5 (Scalp)</Select.Item>
-              <Select.Item value="m15">M15 (Intraday)</Select.Item>
-              <Select.Item value="m30">M30 (Swing)</Select.Item>
-              <Select.Item value="h1">H1 (HTF)</Select.Item>
-            </Select.Content>
-          </Select>
-        </div>
-
-        <div>
-          <Label className="block text-[11px] font-medium text-muted-foreground mb-1">
-            {isVi ? "Ngưỡng Score:" : "Min Score:"}
-          </Label>
-          <Select
-            value={String(config.autoSignalMinScore || 70)}
-            onValueChange={(val) => {
-              if (val !== null) updateConfig("autoSignalMinScore", Number(val));
-            }}
-            items={[
-              { value: "65", label: "≥ 65%" },
-              { value: "70", label: "≥ 70% (Chuẩn)" },
-              { value: "75", label: "≥ 75% (Mạnh)" },
-              { value: "80", label: "≥ 80% (Cực mạnh)" },
-            ]}
-          >
-            <Select.Trigger size="sm" className="w-full text-xs">
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content align="start">
-              <Select.Item value="65">≥ 65%</Select.Item>
-              <Select.Item value="70">≥ 70% (Chuẩn)</Select.Item>
-              <Select.Item value="75">≥ 75% (Mạnh)</Select.Item>
-              <Select.Item value="80">≥ 80% (Cực mạnh)</Select.Item>
-            </Select.Content>
-          </Select>
-        </div>
-
-        <div>
-          <Label className="block text-[11px] font-medium text-muted-foreground mb-1">
-            {isVi ? "Ảnh Chart:" : "Chart PNG:"}
-          </Label>
-          <Button
-            variant="outline"
-            size="sm"
-            fullWidth
-            onClick={() => updateConfig("autoSignalSendChart", config.autoSignalSendChart === false ? true : false)}
-            className="px-2.5 text-xs font-semibold justify-between"
-          >
-            <span className="truncate">
-              {config.autoSignalSendChart !== false ? (isVi ? "Có ảnh" : "Chart") : "Text"}
-            </span>
-            <ImageIcon className={cn("size-3.5 shrink-0", config.autoSignalSendChart !== false ? "text-bull" : "text-muted-foreground")} />
-          </Button>
-        </div>
-      </div>
-
-      <Button
-        variant="default"
-        size="sm"
-        fullWidth
-        onClick={handleRunAutoSignalDispatch}
-        disabled={autoSignalLoading || !config.botToken || !hasValidChatId}
-        className="text-xs font-bold"
-      >
-        <RadioIcon className={cn("size-3.5", autoSignalLoading && "animate-spin")} />
-        <span>
-          {autoSignalLoading
-            ? isVi
-              ? "Đang quét & bắn tín hiệu..."
-              : "Scanning & Dispatching..."
-            : isVi
-              ? `Bắn Tín Hiệu Ngay (${(config.autoSignalPairs || []).length} cặp)`
-              : `Dispatch Signals Now (${(config.autoSignalPairs || []).length} pairs)`}
-        </span>
-      </Button>
-
-      {autoSignalResults && autoSignalResults.length > 0 && (
-        <div className="p-2.5 rounded-xl bg-card border border-border space-y-1 text-xs">
-          <span className="font-bold text-foreground block text-[11px]">
-            {isVi ? "Kết quả quét mới nhất:" : "Latest Scan Results:"}
-          </span>
-          <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
-            {autoSignalResults.map((res, idx) => (
-              <div key={idx} className="flex items-center justify-between text-[11px] py-0.5 border-b border-border/40 last:border-b-0">
-                <div className="flex items-center gap-1.5 font-mono">
-                  <span className="font-bold text-foreground">{res.symbol}</span>
-                  <span className="text-muted-foreground">({res.timeframe})</span>
-                  <Badge
-                    variant={res.stance === "buy" ? "success" : res.stance === "sell" ? "destructive" : "secondary"}
-                    size="sm"
-                    className="uppercase font-mono text-[10px]"
-                  >
-                    {res.stance} {res.score}
-                  </Badge>
-                </div>
-                <span className={cn("font-medium", res.dispatched ? "text-bull" : "text-muted-foreground")}>
-                  {res.dispatched ? (isVi ? "✓ Đã gửi" : "✓ Sent") : (res.reason || (isVi ? "Bỏ qua" : "Skipped"))}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <ConfigCard
       icon={BotIcon}
@@ -972,32 +715,9 @@ export function TelegramConfigPanel({
             {credentialsAndDispatchSection}
           </div>
 
-          {/* Sub-col B: Events & Display + Auto-Signal (7 cols, hairline divider on lg+) */}
+          {/* Sub-col B: Events & Display directly visible (7 cols, hairline divider on lg+) */}
           <div className="lg:col-span-7 min-w-0 lg:border-l lg:border-border lg:pl-4">
-            <Tabs
-              variant="segmented"
-              value={rightTab}
-              onValueChange={(val) => setRightTab(val as TelegramRightTab)}
-              className="w-full gap-3"
-            >
-              <Tabs.List className="w-full grid grid-cols-2">
-                <Tabs.Trigger value="display" className="gap-1.5 text-xs font-semibold">
-                  <Settings2Icon className="size-3.5 shrink-0" />
-                  <span className="truncate">{isVi ? "Sự kiện & Hiển thị" : "Events & Display"}</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger value="autosignal" className="gap-1.5 text-xs font-semibold">
-                  <RadioIcon className="size-3.5 shrink-0" />
-                  <span className="truncate">Auto-Signal</span>
-                </Tabs.Trigger>
-              </Tabs.List>
-
-              <Tabs.Content value="display" className="focus-visible:outline-none">
-                {displaySettingsSection}
-              </Tabs.Content>
-              <Tabs.Content value="autosignal" className="focus-visible:outline-none">
-                {autoSignalSection}
-              </Tabs.Content>
-            </Tabs>
+            {displaySettingsSection}
           </div>
         </div>
       ) : (
@@ -1007,18 +727,14 @@ export function TelegramConfigPanel({
           onValueChange={(val) => setStackedTab(val as TelegramStackedTab)}
           className="w-full gap-3.5"
         >
-          <Tabs.List className="w-full grid grid-cols-3">
+          <Tabs.List className="w-full grid grid-cols-2">
             <Tabs.Trigger value="connect" className="gap-1.5 text-xs font-semibold">
               <KeyRoundIcon className="size-3.5 shrink-0" />
-              <span className="truncate">{isVi ? "Kết nối" : "Connect"}</span>
+              <span className="truncate">{isVi ? "Kết nối & Gửi" : "Connect & Push"}</span>
             </Tabs.Trigger>
             <Tabs.Trigger value="display" className="gap-1.5 text-xs font-semibold">
               <Settings2Icon className="size-3.5 shrink-0" />
-              <span className="truncate">{isVi ? "Hiển thị" : "Display"}</span>
-            </Tabs.Trigger>
-            <Tabs.Trigger value="autosignal" className="gap-1.5 text-xs font-semibold">
-              <RadioIcon className="size-3.5 shrink-0" />
-              <span className="truncate">Auto-Signal</span>
+              <span className="truncate">{isVi ? "Sự kiện & Hiển thị" : "Events & Display"}</span>
             </Tabs.Trigger>
           </Tabs.List>
 
@@ -1027,9 +743,6 @@ export function TelegramConfigPanel({
           </Tabs.Content>
           <Tabs.Content value="display" className="focus-visible:outline-none">
             {displaySettingsSection}
-          </Tabs.Content>
-          <Tabs.Content value="autosignal" className="focus-visible:outline-none">
-            {autoSignalSection}
           </Tabs.Content>
         </Tabs>
       )}

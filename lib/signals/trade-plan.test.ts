@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { computeSmcTradePlan } from "./dispatcher";
+import { computeSmcTradePlan } from "./trade-plan";
 
-describe("Signal Dispatcher SMC Trade Plan Engine", () => {
+describe("SMC Trade Plan Engine", () => {
   it("computes bullish trade plan with Order Block and proper RR ratios", () => {
     const lastPrice = 2400.0;
     const atrVal = 10.0;

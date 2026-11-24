@@ -40,20 +40,17 @@ function startServerMaintenanceLoop() {
         { pruneExpiredMemoryCache },
         { checkpointMainDb },
         { checkpointCandleDb },
-        { pruneDispatchCache },
         { pruneJuliaCache },
       ] = await Promise.all([
         import("./lib/forex/cache"),
         import("./lib/db/sqlite"),
         import("./lib/forex/candle-storage"),
-        import("./lib/signals/dispatcher"),
         import("./lib/signals/jev-bridge"),
       ]);
 
       pruneExpiredMemoryCache();
       checkpointMainDb();
       checkpointCandleDb();
-      pruneDispatchCache();
       pruneJuliaCache();
 
       try {

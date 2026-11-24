@@ -76,7 +76,6 @@ describe("PanelUI migration static regression guards", () => {
       "utf8",
     );
     expect(src).not.toContain("data-[state=checked]");
-    expect(src).toContain('color="success"');
     expect(src).toContain('color="info"');
   });
 

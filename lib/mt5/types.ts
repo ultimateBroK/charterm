@@ -84,12 +84,6 @@ export type TelegramNotificationConfig = {
   showPositionChart: boolean;
   marginWarningThresholdPercent: number;
   maxDailyDrawdownPercent: number;
-  autoSignalEnabled?: boolean;
-  autoSignalPairs?: string[];
-  autoSignalTimeframe?: "m5" | "m15" | "m30" | "h1";
-  autoSignalMinScore?: number;
-  autoSignalSendChart?: boolean;
-  autoSignalIntervalMinutes?: number;
 };
 
 export const DEFAULT_TELEGRAM_CONFIG: TelegramNotificationConfig = {
@@ -124,12 +118,6 @@ export const DEFAULT_TELEGRAM_CONFIG: TelegramNotificationConfig = {
   showPositionChart: true,
   marginWarningThresholdPercent: 200,
   maxDailyDrawdownPercent: 5.0,
-  autoSignalEnabled: false,
-  autoSignalPairs: ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"],
-  autoSignalTimeframe: "m15",
-  autoSignalMinScore: 70,
-  autoSignalSendChart: true,
-  autoSignalIntervalMinutes: 15,
 };
 
 export type Mt5WebhookPayload = {

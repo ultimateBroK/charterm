@@ -44,8 +44,6 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/telegram/test-chart/route"),
   "/api/telegram/send-position-charts": () =>
     import("@/app/api/telegram/send-position-charts/route"),
-  "/api/telegram/dispatch-signal": () =>
-    import("@/app/api/telegram/dispatch-signal/route"),
   "/api/telegram/send-account-growth": () =>
     import("@/app/api/telegram/send-account-growth/route"),
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
@@ -40,11 +40,10 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     expect(mcpSrc).toContain("resolveHydratedMcpConfig");
   });
 
-  it("renders interactive MCP port matrix and wide Telegram split workbench with PanelUI Tabs", () => {
-    expect(mcpSrc).toContain("CANDIDATE_PORTS");
-    expect(telegramSrc).toContain("@/components/panelui/tabs");
-    expect(telegramSrc).toContain('layout === "wide"');
-    expect(telegramSrc).toContain('value="display"');
-    expect(telegramSrc).toContain('value="autosignal"');
+  it("has zero Auto-Signal Dispatcher Engine code or endpoints remaining", () => {
+    expect(telegramSrc).not.toMatch(/autoSignal|dispatch-signal|Auto-Signal/i);
+    expect(existsSync(join(process.cwd(), "lib/signals/dispatcher.ts"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "lib/signals/config.ts"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "app/api/telegram/dispatch-signal/route.ts"))).toBe(false);
   });
 });

@@ -7,7 +7,6 @@ import {
 } from "../lib/forex/cache";
 import { getDb, checkpointMainDb, kvSet, kvGet } from "../lib/db/sqlite";
 import { getCandleDb, checkpointCandleDb, closeCandleDb } from "../lib/forex/candle-storage";
-import { pruneDispatchCache } from "../lib/signals/dispatcher";
 import {
   setCachedJuliaDecision,
   pruneJuliaCache,
@@ -58,10 +57,8 @@ async function main() {
   checkpointCandleDb();
   console.log("- checkpointCandleDb() executed successfully.");
 
-  // 5. Signal & JEV Caches Pruning
-  console.log("\n[5] Testing Signal Dispatch & JEV LRU Pruning...");
-  pruneDispatchCache();
-  console.log("- pruneDispatchCache() executed successfully.");
+  // 5. JEV Cache Pruning
+  console.log("\n[5] Testing JEV LRU Pruning...");
 
   const dummyState: JevMarketStateInput = {
     symbol: "EURUSD",

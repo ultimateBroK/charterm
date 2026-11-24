@@ -14,7 +14,7 @@ describe("MT5 & Telegram server-to-UI config hydration", () => {
         chatIds: ["-1001234567890"],
         activeChatIds: ["-1001234567890"],
         notifyTradeOpening: true,
-        autoSignalEnabled: true,
+        showPositionChart: false,
         language: "vi",
       },
       "en",
@@ -25,7 +25,7 @@ describe("MT5 & Telegram server-to-UI config hydration", () => {
     expect(res.config.botToken).toBe("123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789");
     expect(res.config.chatIds).toEqual(["-1001234567890"]);
     expect(res.selectedChannels).toEqual(["-1001234567890"]);
-    expect(res.config.autoSignalEnabled).toBe(true);
+    expect(res.config.showPositionChart).toBe(false);
     expect(res.config.language).toBe("vi");
   });
 

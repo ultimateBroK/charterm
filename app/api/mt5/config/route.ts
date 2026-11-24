@@ -61,12 +61,6 @@ const Mt5ConfigBodySchema = z.object({
       showPositionChart: z.boolean().optional(),
       marginWarningThresholdPercent: z.number().optional(),
       maxDailyDrawdownPercent: z.number().optional(),
-      autoSignalEnabled: z.boolean().optional(),
-      autoSignalPairs: z.array(z.string()).optional(),
-      autoSignalTimeframe: z.string().optional(),
-      autoSignalMinScore: z.number().optional(),
-      autoSignalSendChart: z.boolean().optional(),
-      autoSignalIntervalMinutes: z.number().optional(),
     })
     .passthrough()
     .optional(),
