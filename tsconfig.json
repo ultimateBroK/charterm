@@ -33,7 +33,14 @@
     "dist",
     ".pixi",
     ".cache",
-    "components/tool-ui/weather-widget/generated/**",
+    ".codegraph",
+    ".dirac-cache",
+    ".agents",
+    ".impeccable",
+    "target",
+    "crates",
+    "models",
+    "docs",
     "**/*.test.ts",
     "scripts/test-model-speed.ts"
   ]
