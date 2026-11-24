@@ -3,12 +3,11 @@
 import { useState, useEffect } from "react";
 import {
   SendIcon,
-  CheckCircle2Icon,
-  AlertCircleIcon,
   Settings2Icon,
   BotIcon,
   BellIcon,
   EyeIcon,
+  EyeOffIcon,
   GlobeIcon,
   PlusIcon,
   Trash2Icon,
@@ -19,16 +18,25 @@ import {
   FlaskConicalIcon,
   RadioIcon,
   TrendingUpIcon,
+  KeyRoundIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
+import {
+  resolveHydratedTelegramConfig,
+  type ServerMt5ConfigResponse,
+} from "@/lib/mt5/config-hydration";
 import { AVAILABLE_AUTO_SIGNAL_PAIRS } from "@/lib/signals/config";
 import { useI18n } from "@/lib/i18n";
-import { Select } from "@/components/panelui/select";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Input } from "@/components/panelui/input";
+import { Label } from "@/components/panelui/label";
+import { Select } from "@/components/panelui/select";
 import { Switch } from "@/components/panelui/switch";
+import { Tabs } from "@/components/panelui/tabs";
+import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { ConfigCard } from "@/components/ui/config-card";
 
@@ -37,17 +45,33 @@ const LEGACY_STORAGE_KEY = "chat-lab:telegram-config";
 
 type TelegramConfigPanelProps = {
   onConfigChange?: (config: TelegramNotificationConfig) => void;
+  layout?: "stacked" | "wide";
+  className?: string;
 };
 
-export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps) {
+type TelegramStackedTab = "connect" | "display" | "autosignal";
+type TelegramRightTab = "display" | "autosignal";
+
+export function TelegramConfigPanel({
+  onConfigChange,
+  layout = "stacked",
+  className,
+}: TelegramConfigPanelProps) {
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
+  const sysLang: "vi" | "en" = locale === "en" ? "en" : "vi";
 
   const [config, setConfig] = useState<TelegramNotificationConfig>({
     ...DEFAULT_TELEGRAM_CONFIG,
-    language: (locale as "vi" | "en") || "vi",
+    language: sysLang,
   });
+  const [stackedTab, setStackedTab] = useState<TelegramStackedTab>("connect");
+  const [rightTab, setRightTab] = useState<TelegramRightTab>("display");
+  const [showBotToken, setShowBotToken] = useState(false);
+  const [configSource, setConfigSource] = useState<"local" | "server" | "default">("default");
+  const [hasUserEdited, setHasUserEdited] = useState(false);
+
   const [testLoading, setTestLoading] = useState(false);
   const [chartLoading, setChartLoading] = useState(false);
   const [realPosLoading, setRealPosLoading] = useState(false);
@@ -57,72 +81,82 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   const [autoSignalResults, setAutoSignalResults] = useState<any[] | null>(null);
 
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
-  const [initializedSelected, setInitializedSelected] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
-  // Load configuration from localStorage on mount and sync language when locale changes
+  // Hydrate from localStorage immediately, then reconcile with persisted server config (/api/mt5/config).
   useEffect(() => {
+    let localParsed: Partial<TelegramNotificationConfig> | null = null;
     try {
       const saved = getMigratedLocalStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        const parsedChatIds = Array.isArray(parsed.chatIds) && parsed.chatIds.length > 0
-          ? parsed.chatIds
-          : parsed.chatId ? [parsed.chatId] : [""];
-
-        const validIds = parsedChatIds.map((c: string) => c.trim()).filter((c: string) => c.length > 0);
-        const activeIds = Array.isArray(parsed.activeChatIds) && parsed.activeChatIds.length > 0
-          ? parsed.activeChatIds
-          : validIds;
-
-        const sysLang = (locale as "vi" | "en") || "vi";
-        const newConfig: TelegramNotificationConfig = {
-          ...DEFAULT_TELEGRAM_CONFIG,
-          language: sysLang,
-          ...parsed,
-          chatIds: parsedChatIds,
-          activeChatIds: activeIds,
-          chatId: parsedChatIds[0] || "",
-        };
-        setConfig(newConfig);
-        setSelectedChannels(activeIds);
-        setInitializedSelected(true);
-        if (onConfigChange) onConfigChange(newConfig);
-      } else {
-        const sysLang = (locale as "vi" | "en") || "vi";
-        const newConfig: TelegramNotificationConfig = {
-          ...DEFAULT_TELEGRAM_CONFIG,
-          language: sysLang,
-        };
-        setConfig(newConfig);
-        if (onConfigChange) onConfigChange(newConfig);
+        localParsed = JSON.parse(saved);
+        const immediate = resolveHydratedTelegramConfig(localParsed, null, sysLang);
+        setConfig(immediate.config);
+        setSelectedChannels(immediate.selectedChannels);
+        setConfigSource(immediate.source);
+        onConfigChange?.(immediate.config);
       }
-    } catch (e) {}
-  }, [locale]);
+    } catch {
+      // ignore malformed localStorage
+    }
 
-  // Persist Telegram config to .data (boot seed) so the 24/7 monitor keeps it across restarts.
-  useSyncMt5ConfigToData(undefined, config);
+    const controller = new AbortController();
+    fetch("/api/mt5/config", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((serverData: ServerMt5ConfigResponse | null) => {
+        if (!serverData || controller.signal.aborted) return;
+        const hydrated = resolveHydratedTelegramConfig(
+          localParsed,
+          serverData.telegramConfig,
+          sysLang,
+        );
+        setConfig(hydrated.config);
+        setSelectedChannels(hydrated.selectedChannels);
+        setConfigSource(hydrated.source);
+        if (hydrated.source === "server") {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(hydrated.config));
+          } catch {
+            // ignore storage errors
+          }
+        }
+        onConfigChange?.(hydrated.config);
+      })
+      .catch(() => {
+        // non-fatal — localStorage fallback already applied
+      });
+
+    return () => controller.abort();
+  }, [sysLang]);
+
+  // Persist Telegram config to data/mt5/mt5-server-config.json only after user edits.
+  useSyncMt5ConfigToData(undefined, hasUserEdited ? config : undefined);
+
+  const persistLocal = (next: TelegramNotificationConfig) => {
+    setHasUserEdited(true);
+    setConfig(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+    onConfigChange?.(next);
+  };
 
   const updateConfig = (key: keyof TelegramNotificationConfig, value: any) => {
-    const updated = { ...config, [key]: value };
-    setConfig(updated);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch (e) {}
-    if (onConfigChange) {
-      onConfigChange(updated);
-    }
+    persistLocal({ ...config, [key]: value });
   };
 
   const currentChatIds = Array.isArray(config.chatIds) && config.chatIds.length > 0
     ? config.chatIds
     : [config.chatId || ""];
 
-  const validChatIds = currentChatIds.map((c) => (c ? c.trim() : "")).filter((c) => c.length > 0);
+  const validChatIds = currentChatIds
+    .map((c) => (c ? c.trim() : ""))
+    .filter((c) => c.length > 0);
   const hasValidChatId = validChatIds.length > 0;
+  const isConfigured = Boolean(config.botToken?.trim()) && hasValidChatId;
 
   const handleUpdateChatId = (index: number, val: string) => {
     const oldVal = currentChatIds[index]?.trim();
@@ -132,38 +166,28 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
 
     let updatedActive = [...selectedChannels];
     if (oldVal && updatedActive.includes(oldVal)) {
-      updatedActive = updatedActive.map((c) => (c === oldVal ? val.trim() : c)).filter((c) => c.length > 0);
+      updatedActive = updatedActive
+        .map((c) => (c === oldVal ? val.trim() : c))
+        .filter((c) => c.length > 0);
     } else if (val.trim() && !updatedActive.includes(val.trim())) {
       updatedActive.push(val.trim());
     }
 
     setSelectedChannels(updatedActive);
-
-    const newConfig = {
+    persistLocal({
       ...config,
       chatIds: updated,
       activeChatIds: updatedActive,
       chatId: newPrimary,
-    };
-    setConfig(newConfig);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
-    } catch (e) {}
-    if (onConfigChange) onConfigChange(newConfig);
+    });
   };
 
   const handleAddChatId = () => {
-    const updated = [...currentChatIds, ""];
-    const newConfig = {
+    persistLocal({
       ...config,
-      chatIds: updated,
+      chatIds: [...currentChatIds, ""],
       activeChatIds: selectedChannels,
-    };
-    setConfig(newConfig);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
-    } catch (e) {}
-    if (onConfigChange) onConfigChange(newConfig);
+    });
   };
 
   const handleRemoveChatId = (index: number) => {
@@ -175,42 +199,23 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     setSelectedChannels(updatedActive);
 
     const newPrimary = updated.find((c) => c.trim().length > 0) || updated[0] || "";
-    const newConfig = {
+    persistLocal({
       ...config,
       chatIds: updated,
       activeChatIds: updatedActive,
       chatId: newPrimary,
-    };
-    setConfig(newConfig);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
-    } catch (e) {}
-    if (onConfigChange) onConfigChange(newConfig);
+    });
   };
-
-  useEffect(() => {
-    if (validChatIds.length > 0 && !initializedSelected) {
-      const activeIds = Array.isArray(config.activeChatIds) && config.activeChatIds.length > 0
-        ? config.activeChatIds
-        : validChatIds;
-      setSelectedChannels(activeIds);
-      setInitializedSelected(true);
-    }
-  }, [validChatIds, initializedSelected, config.activeChatIds]);
 
   const toggleChannel = (id: string) => {
     if (!id) return;
-    let updatedActive: string[];
-    if (selectedChannels.includes(id)) {
-      updatedActive = selectedChannels.filter((c) => c !== id);
-    } else {
-      updatedActive = [...selectedChannels, id];
-    }
+    const updatedActive = selectedChannels.includes(id)
+      ? selectedChannels.filter((c) => c !== id)
+      : [...selectedChannels, id];
     setSelectedChannels(updatedActive);
     updateConfig("activeChatIds", updatedActive);
   };
 
-  /** Demo: render ONE position chart image (real klines + demo position). */
   const handleTestChart = async () => {
     setChartLoading(true);
     setStatusMessage(null);
@@ -222,11 +227,11 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         body: JSON.stringify({ config, targetChatIds }),
       });
       const data = await res.json();
-      if (data.success) {
-        setStatusMessage({ type: "success", text: data.message || m.tgChartSuccess });
-      } else {
-        setStatusMessage({ type: "error", text: data.error || m.tgChartFail });
-      }
+      setStatusMessage(
+        data.success
+          ? { type: "success", text: data.message || m.tgChartSuccess }
+          : { type: "error", text: data.error || m.tgChartFail },
+      );
     } catch (err: any) {
       setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
     } finally {
@@ -234,7 +239,6 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  /** Push position-status charts for REAL MT5 MCP orders (or demo). */
   const handleSendPositionCharts = async (demo: boolean) => {
     const setLoading = demo ? setDemoPosLoading : setRealPosLoading;
     setLoading(true);
@@ -247,11 +251,11 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         body: JSON.stringify({ config, targetChatIds, demo }),
       });
       const data = await res.json();
-      if (data.success) {
-        setStatusMessage({ type: "success", text: data.message || m.tgChartSuccess });
-      } else {
-        setStatusMessage({ type: "error", text: data.error || m.tgChartFail });
-      }
+      setStatusMessage(
+        data.success
+          ? { type: "success", text: data.message || m.tgChartSuccess }
+          : { type: "error", text: data.error || m.tgChartFail },
+      );
     } catch (err: any) {
       setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
     } finally {
@@ -259,7 +263,6 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  /** Test Alert Dispatch (Mock / Test Mode Only) */
   const handleRunTestAlert = async (mode: "ping" | "chart" | "demo_positions") => {
     if (mode === "chart") return handleTestChart();
     if (mode === "demo_positions") return handleSendPositionCharts(true);
@@ -274,30 +277,20 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         body: JSON.stringify({ config, targetChatIds }),
       });
       const data = await res.json();
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || m.tgTestSuccess,
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.error || m.tgTestFail,
-        });
-      }
+      setStatusMessage(
+        data.success
+          ? { type: "success", text: data.message || m.tgTestSuccess }
+          : { type: "error", text: data.error || m.tgTestFail },
+      );
     } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || m.tgTestFail,
-      });
+      setStatusMessage({ type: "error", text: err?.message || m.tgTestFail });
     } finally {
       setTestLoading(false);
     }
   };
 
-  /** Real Position & Account Dispatch (MT5 MCP Real Data) */
   const handleRunRealDispatch = async (
-    mode: "real_charts" | "direct" | "positions" | "snapshot" | "growth"
+    mode: "real_charts" | "direct" | "positions" | "snapshot" | "growth",
   ) => {
     if (mode === "real_charts") return handleSendPositionCharts(false);
 
@@ -326,22 +319,13 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         body: JSON.stringify({ config, targetChatIds }),
       });
       const data = await res.json();
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || fallbackSuccess,
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.error || fallbackFail,
-        });
-      }
+      setStatusMessage(
+        data.success
+          ? { type: "success", text: data.message || fallbackSuccess }
+          : { type: "error", text: data.error || fallbackFail },
+      );
     } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || fallbackFail,
-      });
+      setStatusMessage({ type: "error", text: err?.message || fallbackFail });
     } finally {
       setRealDispatchLoading(false);
     }
@@ -349,12 +333,9 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
 
   const handleToggleAutoSignalPair = (symbol: string) => {
     const current = config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"];
-    let updated: string[];
-    if (current.includes(symbol)) {
-      updated = current.filter((s) => s !== symbol);
-    } else {
-      updated = [...current, symbol];
-    }
+    const updated = current.includes(symbol)
+      ? current.filter((s) => s !== symbol)
+      : [...current, symbol];
     updateConfig("autoSignalPairs", updated);
   };
 
@@ -378,17 +359,26 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       if (data.results) {
         setAutoSignalResults(data.results);
       }
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || (isVi ? "Đã quét và phát tín hiệu tự động thành công!" : "Auto signals scanned and dispatched successfully!"),
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.message || data.error || (isVi ? "Không có tín hiệu nào vượt ngưỡng điểm đồng thuận." : "No signals exceeded the confluence score threshold."),
-        });
-      }
+      setStatusMessage(
+        data.success
+          ? {
+              type: "success",
+              text:
+                data.message ||
+                (isVi
+                  ? "Đã quét và phát tín hiệu tự động thành công!"
+                  : "Auto signals scanned and dispatched successfully!"),
+            }
+          : {
+              type: "error",
+              text:
+                data.message ||
+                data.error ||
+                (isVi
+                  ? "Không có tín hiệu nào vượt ngưỡng điểm đồng thuận."
+                  : "No signals exceeded the confluence score threshold."),
+            },
+      );
     } catch (err: any) {
       setStatusMessage({
         type: "error",
@@ -399,92 +389,105 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  return (
-    <ConfigCard
-      icon={BotIcon}
-      iconTone="info"
-      title={m.tgHeaderTitle}
-      badge={
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 shrink-0">
-          100% Read-Only Safe
-        </span>
-      }
-      description={m.tgHeaderDesc}
-      enabled={config.enabled}
-      onEnabledChange={(val) => updateConfig("enabled", val)}
-      toggleLabel={m.tgEnableToggle}
-      status={statusMessage}
-    >
-
-      {/* Bot Credentials & Unified Channels List */}
-      <div className="mt-4 space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1.5">
-            <BotIcon className="size-3.5 text-muted-foreground" />
-            {m.tgBotTokenLabel}
-          </label>
-          <input
-            type="password"
-            id="tgBotToken"
-            name="tgBotToken"
-            autoComplete="new-password"
-            placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyZ..."
-            value={config.botToken}
-            onChange={(e) => updateConfig("botToken", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-info font-mono"
-          />
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {m.tgBotTokenHint}
-          </p>
+  /* ── Shared Section 1: Credentials & Quick Dispatch (always compact, zero empty caves) ── */
+  const credentialsAndDispatchSection = (
+    <div className="space-y-3.5 min-w-0">
+      {/* Bot Token & Chat IDs */}
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="tgBotToken" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <BotIcon className="size-3.5 text-muted-foreground" />
+              <span>{m.tgBotTokenLabel}</span>
+            </Label>
+            {config.botToken && (
+              <span className="text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
+                {isVi ? "✓ Đã nạp" : "✓ Loaded"}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Input
+              type={showBotToken ? "text" : "password"}
+              id="tgBotToken"
+              name="tgBotToken"
+              size="sm"
+              autoComplete="new-password"
+              placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyZ..."
+              value={config.botToken}
+              onChange={(e) => updateConfig("botToken", e.target.value)}
+              className="font-mono text-xs flex-1"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              onClick={() => setShowBotToken((v) => !v)}
+              aria-label={showBotToken ? (isVi ? "Ẩn Bot Token" : "Hide Bot Token") : (isVi ? "Hiện Bot Token" : "Show Bot Token")}
+            >
+              {showBotToken ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+            </Button>
+          </div>
         </div>
 
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <SendIcon className="size-3.5 text-muted-foreground" />
               <span>{m.tgChatIdsLabel}</span>
-            </label>
-            <span className="text-[11px] text-muted-foreground font-mono">
-              {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh đang bật" : "active channels"}
+            </Label>
+            <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap shrink-0">
+              {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh bật" : "active"}
             </span>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {currentChatIds.map((chatId, idx) => {
               const isSelected = selectedChannels.includes(chatId.trim());
               return (
-                <div key={idx} className="flex items-center gap-2">
+                <div key={idx} className="flex items-center gap-1.5">
                   <Button
+                    type="button"
                     variant="outline"
-                    size="icon"
+                    size="icon-sm"
                     onClick={() => toggleChannel(chatId.trim())}
-                    title={isSelected ? (isVi ? "Đang bật gửi kênh này" : "Enabled for alerts") : (isVi ? "Đang tắt gửi kênh này" : "Disabled for alerts")}
+                    title={
+                      isSelected
+                        ? isVi
+                          ? "Đang bật gửi kênh này"
+                          : "Enabled for alerts"
+                        : isVi
+                          ? "Đang tắt gửi kênh này"
+                          : "Disabled for alerts"
+                    }
                     className={cn(
-                      "size-9 rounded-xl shrink-0",
+                      "shrink-0",
                       isSelected
                         ? "bg-info/15 border-info/40 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
-                        : "bg-muted/30 border-border/40 text-muted-foreground/80 hover:not-disabled:bg-muted/50"
+                        : "text-muted-foreground",
                     )}
                   >
-                    <CheckSquareIcon className="size-4" />
+                    <CheckSquareIcon className="size-3.5" />
                   </Button>
 
-                  <input
+                  <Input
                     type="text"
+                    size="sm"
                     placeholder="-100xxxxxxxxx or @channel_name"
                     value={chatId}
                     onChange={(e) => handleUpdateChatId(idx, e.target.value)}
-                    className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-info font-mono"
+                    className="flex-1 font-mono text-xs"
                   />
 
                   {currentChatIds.length > 1 && (
                     <Button
+                      type="button"
                       variant="outline"
-                      size="icon"
+                      size="icon-sm"
                       onClick={() => handleRemoveChatId(idx)}
-                      className="hover:not-disabled:bg-bear/10 hover:not-disabled:border-bear/30 text-muted-foreground hover:not-disabled:text-bear"
+                      className="hover:not-disabled:bg-bear/10 hover:not-disabled:border-bear/30 text-muted-foreground hover:not-disabled:text-bear shrink-0"
                     >
-                      <Trash2Icon className="size-4" />
+                      <Trash2Icon className="size-3.5" />
                     </Button>
                   )}
                 </div>
@@ -492,10 +495,11 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             })}
 
             <Button
+              type="button"
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleAddChatId}
-              className="mt-1 text-xs font-semibold text-muted-foreground"
+              className="text-xs font-semibold text-muted-foreground"
             >
               <PlusIcon className="size-3.5" />
               <span>{m.tgAddChatId}</span>
@@ -504,445 +508,531 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         </div>
       </div>
 
-      {/* Test Mode & Demo Alerts Section */}
-      <div className="mt-5 p-4 rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-md space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <FlaskConicalIcon className="size-4 text-primary" />
-            <span className="text-xs font-bold text-foreground">{m.tgTestSectionTitle}</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20">
-              Test Mode
+      {/* Live MT5 Dispatch (Compact) */}
+      <div className="p-3 rounded-xl border border-info/30 bg-info/5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
+            <span className="text-xs font-bold text-foreground truncate">
+              {m.tgManualPushSectionTitle}
             </span>
           </div>
+          <Badge variant="info" size="sm" dot="pulse" className="font-mono text-[10px] shrink-0">
+            MT5 Live
+          </Badge>
         </div>
 
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {m.tgTestSectionDesc}
-        </p>
+        <Button
+          variant="default"
+          size="sm"
+          fullWidth
+          onClick={() =>
+            config.showPositionChart
+              ? handleSendPositionCharts(false)
+              : handleRunRealDispatch("direct")
+          }
+          disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
+          className="text-xs font-semibold gap-2"
+        >
+          <SendHorizonalIcon className={cn("size-3.5 shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
+          <span className="truncate">
+            {realPosLoading || realDispatchLoading
+              ? isVi
+                ? "Đang gửi..."
+                : "Sending..."
+              : isVi
+                ? `Đẩy Vị Thế ${config.showPositionChart ? "(Chart)" : "(Text)"}`
+                : `Push Position ${config.showPositionChart ? "(Chart)" : "(Text)"}`}
+          </span>
+        </Button>
 
-        {/* Direct Action Buttons Grid for Test / Demo */}
-        <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 gap-1.5">
           <Button
             variant="outline"
-            size="md"
-            onClick={() => handleRunTestAlert("ping")}
-            disabled={testLoading || !config.botToken || !hasValidChatId}
-            className="text-xs font-semibold"
-          >
-            <ZapIcon className={cn("size-4 text-primary", testLoading && "animate-spin")} />
-            <span>{testLoading ? (isVi ? "Đang ping..." : "Pinging...") : (isVi ? "Ping Bot Test" : "Basic Ping Test")}</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="md"
-            onClick={handleTestChart}
-            disabled={chartLoading || !config.botToken || !hasValidChatId}
-            className="text-xs font-semibold"
-          >
-            <ImageIcon className={cn("size-4 text-primary", chartLoading && "animate-pulse")} />
-            <span>{chartLoading ? m.tgTestChartLoading : (isVi ? "Test Ảnh Chart (Demo)" : "Single Chart Demo")}</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => handleSendPositionCharts(true)}
-            disabled={demoPosLoading || !config.botToken || !hasValidChatId}
-            className="text-xs font-semibold"
-          >
-            <FlaskConicalIcon className={cn("size-4 text-primary", demoPosLoading && "animate-pulse")} />
-            <span>{demoPosLoading ? (isVi ? "Đang vẽ demo..." : "Rendering...") : (isVi ? "Demo Vị Thế (Chart)" : "Demo Position (Chart)")}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Dedicated Manual Position Dispatch Section (Vùng Đẩy Vị Thế Thủ Công - MT5 MCP Real Data) */}
-      <div className="mt-4 p-4 rounded-2xl border border-info/30 bg-info/5 backdrop-blur-md space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <SendHorizonalIcon className="size-4 text-info" />
-            <span className="text-xs font-bold text-foreground">{m.tgManualPushSectionTitle}</span>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-info/15 text-info font-bold uppercase border border-info/20 flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-bull animate-pulse" />
-              {isVi ? "Dữ liệu thực tế MT5" : "Real MT5 Data"}
-            </span>
-          </div>
-        </div>
-
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {m.tgManualPushSectionDesc}
-        </p>
-
-        {/* Direct Action Buttons Grid for Real MT5 Data (Symmetrical 3-column layout) */}
-        <div className="pt-1 grid grid-cols-3 gap-2">
-          <Button
-            variant="default"
-            size="md"
-            onClick={() =>
-              config.showPositionChart
-                ? handleSendPositionCharts(false)
-                : handleRunRealDispatch("direct")
-            }
-            disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="px-2.5 text-xs font-semibold gap-1.5 min-w-0"
-          >
-            <SendHorizonalIcon className={cn("size-4 shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
-            <span className="truncate">
-              {realPosLoading || realDispatchLoading
-                ? (isVi ? "Đang gửi..." : "Sending...")
-                : (isVi
-                    ? `Đẩy Vị Thế ${config.showPositionChart ? "(Chart)" : "(Text)"}`
-                    : `Push Position ${config.showPositionChart ? "(Chart)" : "(Text)"}`)}
-            </span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="md"
+            size="xs"
             onClick={() => handleRunRealDispatch("positions")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="px-2.5 text-xs font-semibold gap-1.5 min-w-0"
+            className="text-[11px] font-semibold gap-1.5"
           >
-            <SendIcon className="size-4 text-info shrink-0" />
-            <span className="truncate">{isVi ? "Tóm Tắt Vị Thế" : "Positions Summary"}</span>
+            <SendIcon className="size-3 text-info shrink-0" />
+            <span className="truncate">{isVi ? "Tóm Tắt Lệnh" : "Summary"}</span>
           </Button>
 
           <Button
             variant="outline"
-            size="md"
+            size="xs"
             onClick={() => handleRunRealDispatch("growth")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="px-2.5 text-xs font-semibold gap-1.5 min-w-0"
+            className="text-[11px] font-semibold gap-1.5"
           >
-            <TrendingUpIcon className="size-4 text-bull shrink-0" />
-            <span className="truncate">{isVi ? "Snapshot & Tăng Trưởng" : "Snapshot & Growth"}</span>
+            <TrendingUpIcon className="size-3 text-bull shrink-0" />
+            <span className="truncate">{isVi ? "Tăng Trưởng" : "Growth"}</span>
           </Button>
         </div>
       </div>
 
-      {/* Auto-Signal Dispatcher Section (Hệ Thống Bắn Tín Hiệu Tự Động) */}
-      <div className="mt-4 p-4 rounded-2xl border border-bull/30 bg-bull/5 backdrop-blur-md space-y-4">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <RadioIcon className="size-4 text-bull animate-pulse" />
-            <span className="text-xs font-bold text-foreground">
-              {isVi ? "Hệ Thống Bắn Tín Hiệu Tự Động (Auto-Signal Dispatcher)" : "Auto-Signal Dispatcher Engine"}
-            </span>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-bull animate-ping" />
-              {isVi ? "Xu hướng ngắn hạn & Confluence Score" : "Short-term & Confluence"}
+      {/* Test & Demo Alerts (Compact) */}
+      <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
+            <span className="text-xs font-bold text-foreground truncate">
+              {m.tgTestSectionTitle}
             </span>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">
-              {isVi ? "Tự động quét định kỳ:" : "Auto-Scan:"}
-            </span>
-            <Switch
-              checked={config.autoSignalEnabled}
-              onCheckedChange={(checked) => updateConfig("autoSignalEnabled", checked)}
-              aria-label={isVi ? "Tự động quét định kỳ" : "Auto-Scan"}
-              color="success"
-            />
-          </div>
+          <Badge variant="secondary" size="sm" className="font-mono text-[10px] shrink-0">
+            Test
+          </Badge>
         </div>
 
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {isVi
-            ? "Tự động phân tích xu hướng kỹ thuật ngắn hạn (M5/M15/M30/H1), tính toán điểm đồng thuận Confluence Score cho các cặp giao dịch đã chọn và phát tin nhắn Telegram kèm hình vẽ Chart phân tích."
-            : "Automatically evaluates short-term technical trends (M5/M15/M30/H1), calculates confluence scores, and dispatches rich Telegram signals with analysis charts."}
-        </p>
-
-        {/* Selected Trading Pairs Grid */}
-        <div className="space-y-2 pt-1">
-          <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <TrendingUpIcon className="size-3.5 text-bull" />
-              {isVi ? "Các cặp giao dịch được quét tín hiệu:" : "Monitored Trading Pairs:"}
-            </span>
-            <span className="text-[11px] font-mono text-muted-foreground">
-              {(config.autoSignalPairs || []).length} {isVi ? "cặp chọn" : "selected"}
-            </span>
-          </label>
-
-          <div className="flex flex-wrap gap-2">
-            {AVAILABLE_AUTO_SIGNAL_PAIRS.map((pair) => {
-              const isSelected = (config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"]).includes(pair.symbol);
-              return (
-                <Button
-                  key={pair.symbol}
-                  variant={isSelected ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handleToggleAutoSignalPair(pair.symbol)}
-                  className="gap-1.5 text-xs font-semibold"
-                >
-                  <span
-                    className={cn(
-                      "size-2 rounded-full",
-                      isSelected ? "bg-primary-foreground" : "bg-muted-foreground/30",
-                    )}
-                  />
-                  <span>{pair.symbol}</span>
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Controls: Timeframe, Threshold, Send Chart */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-          <div>
-            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-              {isVi ? "Khung thời gian quét:" : "Scan Timeframe:"}
-            </label>
-            <Select
-              value={config.autoSignalTimeframe || "m15"}
-              onValueChange={(val) => {
-                if (val !== null) updateConfig("autoSignalTimeframe", val);
-              }}
-              items={[
-                { value: "m5", label: "M5 (Siêu Ngắn Scalp)" },
-                { value: "m15", label: "M15 (Mặc định Trong Ngày)" },
-                { value: "m30", label: "M30 (Intraday Swing)" },
-                { value: "h1", label: "H1 (Xu Hướng Chính)" },
-              ]}
-            >
-              <Select.Trigger size="sm" className="w-full text-xs">
-                <Select.Value />
-              </Select.Trigger>
-              <Select.Content align="start">
-                <Select.Item value="m5">M5 (Siêu Ngắn Scalp)</Select.Item>
-                <Select.Item value="m15">M15 (Mặc định Trong Ngày)</Select.Item>
-                <Select.Item value="m30">M30 (Intraday Swing)</Select.Item>
-                <Select.Item value="h1">H1 (Xu Hướng Chính)</Select.Item>
-              </Select.Content>
-            </Select>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-              {isVi ? "Ngưỡng Score tối thiểu:" : "Min Score Threshold:"}
-            </label>
-            <Select
-              value={String(config.autoSignalMinScore || 70)}
-              onValueChange={(val) => {
-                if (val !== null) updateConfig("autoSignalMinScore", Number(val));
-              }}
-              items={[
-                { value: "65", label: "≥ 65% (Tín hiệu vừa)" },
-                { value: "70", label: "≥ 70% (Tín hiệu chuẩn - Khuyên dùng)" },
-                { value: "75", label: "≥ 75% (Tín hiệu mạnh)" },
-                { value: "80", label: "≥ 80% (Chỉ tín hiệu cực mạnh)" },
-              ]}
-            >
-              <Select.Trigger size="sm" className="w-full text-xs">
-                <Select.Value />
-              </Select.Trigger>
-              <Select.Content align="start">
-                <Select.Item value="65">≥ 65% (Tín hiệu vừa)</Select.Item>
-                <Select.Item value="70">≥ 70% (Tín hiệu chuẩn - Khuyên dùng)</Select.Item>
-                <Select.Item value="75">≥ 75% (Tín hiệu mạnh)</Select.Item>
-                <Select.Item value="80">≥ 80% (Chỉ tín hiệu cực mạnh)</Select.Item>
-              </Select.Content>
-            </Select>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-              {isVi ? "Đính kèm hình Chart:" : "Attach Chart PNG:"}
-            </label>
-            <Button
-              variant="outline"
-              size="sm"
-              fullWidth
-              onClick={() => updateConfig("autoSignalSendChart", config.autoSignalSendChart === false ? true : false)}
-              className="px-3 text-xs font-semibold justify-between"
-            >
-              <span>{config.autoSignalSendChart !== false ? (isVi ? "Bật vẽ Chart" : "Chart Enabled") : (isVi ? "Chỉ gửi Text" : "Text Only")}</span>
-              <ImageIcon className={cn("size-3.5", config.autoSignalSendChart !== false ? "text-bull" : "text-muted-foreground")} />
-            </Button>
-          </div>
-        </div>
-
-        {/* Action Button: Run Scan Now */}
-        <div className="pt-2">
+        <div className="grid grid-cols-3 gap-1.5">
           <Button
-            variant="default"
-            size="md"
-            fullWidth
-            onClick={handleRunAutoSignalDispatch}
-            disabled={autoSignalLoading || !config.botToken || !hasValidChatId}
-            className="text-xs font-bold"
+            variant="outline"
+            size="xs"
+            onClick={() => handleRunTestAlert("ping")}
+            disabled={testLoading || !config.botToken || !hasValidChatId}
+            className="text-[11px] font-semibold gap-1 px-2"
           >
-            <RadioIcon className={cn("size-4", autoSignalLoading && "animate-spin")} />
-            <span>
-              {autoSignalLoading
-                ? (isVi ? "Đang quét các cặp và bắn tín hiệu..." : "Scanning & Dispatching Signals...")
-                : (isVi
-                    ? `Bắn Tín Hiệu Ngay (Quét ${(config.autoSignalPairs || []).length} Cặp Đã Chọn)`
-                    : `Dispatch Signals Now (Scan ${(config.autoSignalPairs || []).length} Pairs)`)}
-            </span>
+            <ZapIcon className={cn("size-3 text-primary shrink-0", testLoading && "animate-spin")} />
+            <span className="truncate">{testLoading ? "..." : "Ping"}</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={handleTestChart}
+            disabled={chartLoading || !config.botToken || !hasValidChatId}
+            className="text-[11px] font-semibold gap-1 px-2"
+          >
+            <ImageIcon className={cn("size-3 text-primary shrink-0", chartLoading && "animate-pulse")} />
+            <span className="truncate">{chartLoading ? "..." : (isVi ? "Chart" : "Chart")}</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => handleSendPositionCharts(true)}
+            disabled={demoPosLoading || !config.botToken || !hasValidChatId}
+            className="text-[11px] font-semibold gap-1 px-2"
+          >
+            <FlaskConicalIcon className={cn("size-3 text-primary shrink-0", demoPosLoading && "animate-pulse")} />
+            <span className="truncate">{demoPosLoading ? "..." : "Demo"}</span>
           </Button>
         </div>
-
-        {/* Real-time Scan Results Log */}
-        {autoSignalResults && autoSignalResults.length > 0 && (
-          <div className="mt-3 p-3 rounded-xl bg-card/40 border border-border/40 space-y-1.5 text-xs">
-            <span className="font-bold text-foreground block mb-1">
-              {isVi ? "Kết quả quét tín hiệu mới nhất:" : "Latest Scan Results:"}
-            </span>
-            <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
-              {autoSignalResults.map((res, idx) => (
-                <div key={idx} className="flex items-center justify-between text-[11px] py-1 border-b border-border/20 last:border-b-0">
-                  <div className="flex items-center gap-2 font-mono">
-                    <span className="font-bold text-foreground">{res.symbol}</span>
-                    <span className="text-muted-foreground">({res.timeframe})</span>
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.2 rounded text-[11px] font-bold uppercase",
-                        res.stance === "buy" ? "bg-bull/20 text-bull" : res.stance === "sell" ? "bg-bear/20 text-bear" : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {res.stance} ({res.score}/100)
-                    </span>
-                  </div>
-                  <span className={cn("font-medium", res.dispatched ? "text-bull" : "text-muted-foreground")}>
-                    {res.dispatched ? (isVi ? "✓ Đã gửi Telegram" : "✓ Sent") : (res.reason || (isVi ? "Chưa đủ điểm" : "Skipped"))}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+    </div>
+  );
 
-      {/* Message Settings & Display Options - Clean Grouped Container */}
-      <div className="mt-6 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <Settings2Icon className="size-3.5" />
-          {isVi ? "Cấu hình tùy chọn & Hiển thị tin nhắn" : "Message Display Settings"}
-        </h4>
+  /* ── Shared Section 2: Events & Display Settings (dense, crisp switches) ── */
+  const displaySettingsSection = (
+    <div className="space-y-3 min-w-0">
+      {/* Group 1: Notification Triggers */}
+      <div className="rounded-xl border border-border bg-muted/25 overflow-hidden">
+        <div className="px-3 py-2 bg-muted/45 border-b border-border flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <BellIcon className="size-3.5 text-info" />
+            {m.tgSectionEvents}
+          </span>
+          <Select
+            value={config.language}
+            onValueChange={(val) => {
+              if (val === "vi" || val === "en") updateConfig("language", val);
+            }}
+            items={[
+              { value: "vi", label: "Tiếng Việt" },
+              { value: "en", label: "English" },
+            ]}
+          >
+            <Select.Trigger size="sm" className="h-6 w-[104px] text-[11px] px-2">
+              <GlobeIcon className="size-3 text-muted-foreground mr-1 shrink-0" />
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content align="end">
+              <Select.Item value="vi">Tiếng Việt</Select.Item>
+              <Select.Item value="en">English</Select.Item>
+            </Select.Content>
+          </Select>
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Group 1: Notification Triggers */}
-          <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
-            <div className="px-3.5 py-2.5 bg-muted/30 border-b border-border/40 flex items-center gap-2">
-              <BellIcon className="size-3.5 text-info" />
-              <span className="text-xs font-semibold text-foreground">
-                {m.tgSectionEvents}
-              </span>
-            </div>
-
-            <div className="p-1 space-y-0.5">
-              {/* Language Selector */}
-              <div className="px-3 py-2 flex items-center justify-between border-b border-border/20">
-                <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                  <GlobeIcon className="size-3.5 text-muted-foreground" />
-                  {m.tgLangLabel}
-                </span>
-                <Select
-                  value={config.language}
-                  onValueChange={(val) => {
-                    if (val === "vi" || val === "en") updateConfig("language", val);
-                  }}
-                  items={[
-                    { value: "vi", label: "Tiếng Việt" },
-                    { value: "en", label: "English" },
-                  ]}
-                >
-                  <Select.Trigger size="sm" className="w-[110px] text-xs">
-                    <Select.Value />
-                  </Select.Trigger>
-                  <Select.Content align="end">
-                    <Select.Item value="vi">Tiếng Việt</Select.Item>
-                    <Select.Item value="en">English</Select.Item>
-                  </Select.Content>
-                </Select>
-              </div>
-
-              <ToggleRow
-                label={m.tgNotifyOpening}
-                checked={config.notifyTradeOpening}
-                onChange={(val) => updateConfig("notifyTradeOpening", val)}
-              />
-              <ToggleRow
-                label={m.tgNotifyClosing}
-                checked={config.notifyTradeClosing}
-                onChange={(val) => updateConfig("notifyTradeClosing", val)}
-              />
-              <ToggleRow
-                label={m.tgNotifyTpMod}
-                checked={config.notifyTpModifications}
-                onChange={(val) => updateConfig("notifyTpModifications", val)}
-              />
-              <ToggleRow
-                label={m.tgNotifySlMod}
-                checked={config.notifySlModifications}
-                onChange={(val) => updateConfig("notifySlModifications", val)}
-              />
-            </div>
-          </div>
-
-          {/* Group 2: Message Content Elements */}
-          <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
-            <div className="px-3.5 py-2.5 bg-muted/30 border-b border-border/40 flex items-center gap-2">
-              <EyeIcon className="size-3.5 text-primary" />
-              <span className="text-xs font-semibold text-foreground">
-                {m.tgSectionDisplay}
-              </span>
-            </div>
-
-            <div className="p-1 space-y-0.5">
-              <ToggleRow
-                label={m.tgShowStopLoss}
-                checked={config.showStopLoss}
-                onChange={(val) => updateConfig("showStopLoss", val)}
-              />
-              <ToggleRow
-                label={m.tgShowTakeProfit}
-                checked={config.showTakeProfit}
-                onChange={(val) => updateConfig("showTakeProfit", val)}
-              />
-              <ToggleRow
-                label={m.tgShowVolume}
-                checked={config.showVolume}
-                onChange={(val) => updateConfig("showVolume", val)}
-              />
-              <ToggleRow
-                label={m.tgShowTradeId}
-                checked={config.showTradeId}
-                onChange={(val) => updateConfig("showTradeId", val)}
-              />
-              <ToggleRow
-                label={m.tgShowComment}
-                checked={config.showComment}
-                onChange={(val) => updateConfig("showComment", val)}
-              />
-              <ToggleRow
-                label={m.tgShowAccountSummaryOnClose}
-                checked={config.showAccountSummaryOnClose}
-                onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
-              />
-              <ToggleRow
-                label={m.tgShowTotalAccountPnl}
-                checked={config.showTotalAccountPnl}
-                onChange={(val) => updateConfig("showTotalAccountPnl", val)}
-              />
-              <ToggleRow
-                label={m.tgShowEmoji}
-                checked={config.showEmoji}
-                onChange={(val) => updateConfig("showEmoji", val)}
-              />
-              <ToggleRow
-                label={m.tgShowPositionChart}
-                checked={config.showPositionChart !== false}
-                onChange={(val) => updateConfig("showPositionChart", val)}
-              />
-            </div>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-x-1 p-1">
+          <ToggleRow
+            label={m.tgNotifyOpening}
+            checked={config.notifyTradeOpening}
+            onChange={(val) => updateConfig("notifyTradeOpening", val)}
+          />
+          <ToggleRow
+            label={m.tgNotifyClosing}
+            checked={config.notifyTradeClosing}
+            onChange={(val) => updateConfig("notifyTradeClosing", val)}
+          />
+          <ToggleRow
+            label={m.tgNotifyTpMod}
+            checked={config.notifyTpModifications}
+            onChange={(val) => updateConfig("notifyTpModifications", val)}
+          />
+          <ToggleRow
+            label={m.tgNotifySlMod}
+            checked={config.notifySlModifications}
+            onChange={(val) => updateConfig("notifySlModifications", val)}
+          />
         </div>
       </div>
+
+      {/* Group 2: Message Content Elements */}
+      <div className="rounded-xl border border-border bg-muted/25 overflow-hidden">
+        <div className="px-3 py-2 bg-muted/45 border-b border-border flex items-center gap-1.5">
+          <EyeIcon className="size-3.5 text-primary" />
+          <span className="text-xs font-semibold text-foreground">
+            {m.tgSectionDisplay}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 p-1 sm:gap-x-1">
+          <ToggleRow
+            label={m.tgShowStopLoss}
+            checked={config.showStopLoss}
+            onChange={(val) => updateConfig("showStopLoss", val)}
+          />
+          <ToggleRow
+            label={m.tgShowTakeProfit}
+            checked={config.showTakeProfit}
+            onChange={(val) => updateConfig("showTakeProfit", val)}
+          />
+          <ToggleRow
+            label={m.tgShowVolume}
+            checked={config.showVolume}
+            onChange={(val) => updateConfig("showVolume", val)}
+          />
+          <ToggleRow
+            label={m.tgShowTradeId}
+            checked={config.showTradeId}
+            onChange={(val) => updateConfig("showTradeId", val)}
+          />
+          <ToggleRow
+            label={m.tgShowComment}
+            checked={config.showComment}
+            onChange={(val) => updateConfig("showComment", val)}
+          />
+          <ToggleRow
+            label={m.tgShowAccountSummaryOnClose}
+            checked={config.showAccountSummaryOnClose}
+            onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
+          />
+          <ToggleRow
+            label={m.tgShowTotalAccountPnl}
+            checked={config.showTotalAccountPnl}
+            onChange={(val) => updateConfig("showTotalAccountPnl", val)}
+          />
+          <ToggleRow
+            label={m.tgShowEmoji}
+            checked={config.showEmoji}
+            onChange={(val) => updateConfig("showEmoji", val)}
+          />
+          <ToggleRow
+            label={m.tgShowPositionChart}
+            checked={config.showPositionChart !== false}
+            onChange={(val) => updateConfig("showPositionChart", val)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+
+  /* ── Shared Section 3: Auto-Signal Dispatcher ── */
+  const autoSignalSection = (
+    <div className="p-3.5 rounded-xl border border-bull/30 bg-bull/5 space-y-3.5 min-w-0">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <RadioIcon className="size-3.5 text-bull shrink-0" />
+          <span className="text-xs font-bold text-foreground">
+            {isVi ? "Auto-Signal Dispatcher" : "Auto-Signal Dispatcher"}
+          </span>
+          <Badge variant="success" size="sm" dot={config.autoSignalEnabled ? "pulse" : true} className="font-mono text-[10px]">
+            Confluence
+          </Badge>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold text-muted-foreground">
+            {isVi ? "Tự động quét:" : "Auto-Scan:"}
+          </span>
+          <Switch
+            size="sm"
+            checked={config.autoSignalEnabled}
+            onCheckedChange={(checked) => updateConfig("autoSignalEnabled", checked)}
+            aria-label={isVi ? "Tự động quét định kỳ" : "Auto-Scan"}
+            color="success"
+          />
+        </div>
+      </div>
+
+      {/* Selected Trading Pairs */}
+      <div className="space-y-1.5">
+        <div className="text-xs font-semibold text-foreground flex items-center justify-between">
+          <span className="flex items-center gap-1.5">
+            <TrendingUpIcon className="size-3.5 text-bull" />
+            {isVi ? "Cặp theo dõi:" : "Monitored Pairs:"}
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground">
+            {(config.autoSignalPairs || []).length} {isVi ? "cặp" : "selected"}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {AVAILABLE_AUTO_SIGNAL_PAIRS.map((pair) => {
+            const isSelected = (
+              config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"]
+            ).includes(pair.symbol);
+            return (
+              <Button
+                key={pair.symbol}
+                variant={isSelected ? "default" : "outline"}
+                size="xs"
+                onClick={() => handleToggleAutoSignalPair(pair.symbol)}
+                className="gap-1.5 text-[11px] font-semibold font-mono"
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    isSelected ? "bg-primary-foreground" : "bg-muted-foreground/30",
+                  )}
+                />
+                <span>{pair.symbol}</span>
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Controls: Timeframe, Threshold, Send Chart */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div>
+          <Label className="block text-[11px] font-medium text-muted-foreground mb-1">
+            {isVi ? "Khung giờ:" : "Timeframe:"}
+          </Label>
+          <Select
+            value={config.autoSignalTimeframe || "m15"}
+            onValueChange={(val) => {
+              if (val !== null) updateConfig("autoSignalTimeframe", val);
+            }}
+            items={[
+              { value: "m5", label: "M5 (Scalp)" },
+              { value: "m15", label: "M15 (Intraday)" },
+              { value: "m30", label: "M30 (Swing)" },
+              { value: "h1", label: "H1 (HTF)" },
+            ]}
+          >
+            <Select.Trigger size="sm" className="w-full text-xs">
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content align="start">
+              <Select.Item value="m5">M5 (Scalp)</Select.Item>
+              <Select.Item value="m15">M15 (Intraday)</Select.Item>
+              <Select.Item value="m30">M30 (Swing)</Select.Item>
+              <Select.Item value="h1">H1 (HTF)</Select.Item>
+            </Select.Content>
+          </Select>
+        </div>
+
+        <div>
+          <Label className="block text-[11px] font-medium text-muted-foreground mb-1">
+            {isVi ? "Ngưỡng Score:" : "Min Score:"}
+          </Label>
+          <Select
+            value={String(config.autoSignalMinScore || 70)}
+            onValueChange={(val) => {
+              if (val !== null) updateConfig("autoSignalMinScore", Number(val));
+            }}
+            items={[
+              { value: "65", label: "≥ 65%" },
+              { value: "70", label: "≥ 70% (Chuẩn)" },
+              { value: "75", label: "≥ 75% (Mạnh)" },
+              { value: "80", label: "≥ 80% (Cực mạnh)" },
+            ]}
+          >
+            <Select.Trigger size="sm" className="w-full text-xs">
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content align="start">
+              <Select.Item value="65">≥ 65%</Select.Item>
+              <Select.Item value="70">≥ 70% (Chuẩn)</Select.Item>
+              <Select.Item value="75">≥ 75% (Mạnh)</Select.Item>
+              <Select.Item value="80">≥ 80% (Cực mạnh)</Select.Item>
+            </Select.Content>
+          </Select>
+        </div>
+
+        <div>
+          <Label className="block text-[11px] font-medium text-muted-foreground mb-1">
+            {isVi ? "Ảnh Chart:" : "Chart PNG:"}
+          </Label>
+          <Button
+            variant="outline"
+            size="sm"
+            fullWidth
+            onClick={() => updateConfig("autoSignalSendChart", config.autoSignalSendChart === false ? true : false)}
+            className="px-2.5 text-xs font-semibold justify-between"
+          >
+            <span className="truncate">
+              {config.autoSignalSendChart !== false ? (isVi ? "Có ảnh" : "Chart") : "Text"}
+            </span>
+            <ImageIcon className={cn("size-3.5 shrink-0", config.autoSignalSendChart !== false ? "text-bull" : "text-muted-foreground")} />
+          </Button>
+        </div>
+      </div>
+
+      <Button
+        variant="default"
+        size="sm"
+        fullWidth
+        onClick={handleRunAutoSignalDispatch}
+        disabled={autoSignalLoading || !config.botToken || !hasValidChatId}
+        className="text-xs font-bold"
+      >
+        <RadioIcon className={cn("size-3.5", autoSignalLoading && "animate-spin")} />
+        <span>
+          {autoSignalLoading
+            ? isVi
+              ? "Đang quét & bắn tín hiệu..."
+              : "Scanning & Dispatching..."
+            : isVi
+              ? `Bắn Tín Hiệu Ngay (${(config.autoSignalPairs || []).length} cặp)`
+              : `Dispatch Signals Now (${(config.autoSignalPairs || []).length} pairs)`}
+        </span>
+      </Button>
+
+      {autoSignalResults && autoSignalResults.length > 0 && (
+        <div className="p-2.5 rounded-xl bg-card border border-border space-y-1 text-xs">
+          <span className="font-bold text-foreground block text-[11px]">
+            {isVi ? "Kết quả quét mới nhất:" : "Latest Scan Results:"}
+          </span>
+          <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
+            {autoSignalResults.map((res, idx) => (
+              <div key={idx} className="flex items-center justify-between text-[11px] py-0.5 border-b border-border/40 last:border-b-0">
+                <div className="flex items-center gap-1.5 font-mono">
+                  <span className="font-bold text-foreground">{res.symbol}</span>
+                  <span className="text-muted-foreground">({res.timeframe})</span>
+                  <Badge
+                    variant={res.stance === "buy" ? "success" : res.stance === "sell" ? "destructive" : "secondary"}
+                    size="sm"
+                    className="uppercase font-mono text-[10px]"
+                  >
+                    {res.stance} {res.score}
+                  </Badge>
+                </div>
+                <span className={cn("font-medium", res.dispatched ? "text-bull" : "text-muted-foreground")}>
+                  {res.dispatched ? (isVi ? "✓ Đã gửi" : "✓ Sent") : (res.reason || (isVi ? "Bỏ qua" : "Skipped"))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <ConfigCard
+      icon={BotIcon}
+      iconTone="info"
+      title={m.tgHeaderTitle}
+      badge={
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {isConfigured ? (
+            <Badge variant="success" size="sm" dot className="font-mono text-[10px]">
+              {configSource === "server"
+                ? isVi
+                  ? `Đã đồng bộ · ${selectedChannels.length} kênh`
+                  : `Synced · ${selectedChannels.length} ch`
+                : isVi
+                  ? `Đã cấu hình · ${selectedChannels.length} kênh`
+                  : `Configured · ${selectedChannels.length} ch`}
+            </Badge>
+          ) : (
+            <Badge variant="warning" size="sm" className="font-mono text-[10px]">
+              {isVi ? "Chưa cấu hình" : "Not Configured"}
+            </Badge>
+          )}
+          <Badge variant="secondary" size="sm" className="uppercase font-mono text-[10px]">
+            Read-Only Safe
+          </Badge>
+        </div>
+      }
+      description={m.tgHeaderDesc}
+      enabled={config.enabled}
+      onEnabledChange={(val) => updateConfig("enabled", val)}
+      toggleLabel={isVi ? "Bật Telegram" : "Enable"}
+      status={statusMessage}
+      className={className}
+    >
+      {layout === "wide" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Sub-col A: Credentials + Quick Dispatch (5 cols) */}
+          <div className="lg:col-span-5 min-w-0">
+            {credentialsAndDispatchSection}
+          </div>
+
+          {/* Sub-col B: Events & Display + Auto-Signal (7 cols, hairline divider on lg+) */}
+          <div className="lg:col-span-7 min-w-0 lg:border-l lg:border-border lg:pl-4">
+            <Tabs
+              variant="segmented"
+              value={rightTab}
+              onValueChange={(val) => setRightTab(val as TelegramRightTab)}
+              className="w-full gap-3"
+            >
+              <Tabs.List className="w-full grid grid-cols-2">
+                <Tabs.Trigger value="display" className="gap-1.5 text-xs font-semibold">
+                  <Settings2Icon className="size-3.5 shrink-0" />
+                  <span className="truncate">{isVi ? "Sự kiện & Hiển thị" : "Events & Display"}</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="autosignal" className="gap-1.5 text-xs font-semibold">
+                  <RadioIcon className="size-3.5 shrink-0" />
+                  <span className="truncate">Auto-Signal</span>
+                </Tabs.Trigger>
+              </Tabs.List>
+
+              <Tabs.Content value="display" className="focus-visible:outline-none">
+                {displaySettingsSection}
+              </Tabs.Content>
+              <Tabs.Content value="autosignal" className="focus-visible:outline-none">
+                {autoSignalSection}
+              </Tabs.Content>
+            </Tabs>
+          </div>
+        </div>
+      ) : (
+        <Tabs
+          variant="segmented"
+          value={stackedTab}
+          onValueChange={(val) => setStackedTab(val as TelegramStackedTab)}
+          className="w-full gap-3.5"
+        >
+          <Tabs.List className="w-full grid grid-cols-3">
+            <Tabs.Trigger value="connect" className="gap-1.5 text-xs font-semibold">
+              <KeyRoundIcon className="size-3.5 shrink-0" />
+              <span className="truncate">{isVi ? "Kết nối" : "Connect"}</span>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="display" className="gap-1.5 text-xs font-semibold">
+              <Settings2Icon className="size-3.5 shrink-0" />
+              <span className="truncate">{isVi ? "Hiển thị" : "Display"}</span>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="autosignal" className="gap-1.5 text-xs font-semibold">
+              <RadioIcon className="size-3.5 shrink-0" />
+              <span className="truncate">Auto-Signal</span>
+            </Tabs.Trigger>
+          </Tabs.List>
+
+          <Tabs.Content value="connect" className="focus-visible:outline-none">
+            {credentialsAndDispatchSection}
+          </Tabs.Content>
+          <Tabs.Content value="display" className="focus-visible:outline-none">
+            {displaySettingsSection}
+          </Tabs.Content>
+          <Tabs.Content value="autosignal" className="focus-visible:outline-none">
+            {autoSignalSection}
+          </Tabs.Content>
+        </Tabs>
+      )}
     </ConfigCard>
   );
 }
@@ -957,9 +1047,10 @@ function ToggleRow({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="px-3 py-2 flex items-center justify-between hover:bg-muted/20 rounded-lg transition-colors border-b border-border/15 last:border-b-0">
-      <span className="text-xs font-medium text-foreground">{label}</span>
+    <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-muted/40 rounded-lg transition-colors">
+      <span className="text-[11px] font-medium text-foreground truncate">{label}</span>
       <Switch
+        size="xs"
         checked={checked}
         onCheckedChange={onChange}
         aria-label={label}

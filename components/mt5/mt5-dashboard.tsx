@@ -12,6 +12,7 @@ import {
   ChevronDownIcon,
   CheckIcon,
   CompassIcon,
+  CpuIcon,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
@@ -219,6 +220,7 @@ export function Mt5Dashboard() {
     },
     { id: "strategy" as const, label: locale === "vi" ? "Chiến thuật" : "Strategy", icon: CompassIcon },
     { id: "rules" as const, label: locale === "vi" ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
+    { id: "integrations" as const, label: "MT5 & Telegram", icon: CpuIcon },
   ];
 
   return (
@@ -387,7 +389,7 @@ export function Mt5Dashboard() {
         </div>
       )}
 
-      {/* Legacy ?subtab=calendar and ?subtab=integrations alias support */}
+      {/* Legacy ?subtab=calendar alias support */}
       {activeTab === "calendar" && (
         <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
           <TradingCalendarCard account={account} history={history} />
@@ -395,10 +397,14 @@ export function Mt5Dashboard() {
       )}
 
       {activeTab === "integrations" && (
-        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <TelegramConfigPanel />
-            <McpConfigPanel />
+        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 pb-2">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch">
+            <div className="xl:col-span-4 min-w-0">
+              <McpConfigPanel onConnected={handleRefresh} className="h-full" />
+            </div>
+            <div className="xl:col-span-8 min-w-0">
+              <TelegramConfigPanel layout="wide" className="h-full" />
+            </div>
           </div>
         </div>
       )}

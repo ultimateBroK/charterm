@@ -1,40 +1,69 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   CpuIcon,
-  CheckCircle2Icon,
-  AlertCircleIcon,
   RadioIcon,
   ShieldCheckIcon,
   KeyIcon,
   GlobeIcon,
   ZapIcon,
   TimerIcon,
+  EyeIcon,
+  EyeOffIcon,
 } from "lucide-react";
 import { useI18n, fill } from "@/lib/i18n";
 import type { Mt5McpConfig } from "@/lib/mt5/mcp-client";
 import { DEFAULT_MT5_MCP_CONFIG } from "@/lib/mt5/mcp-client";
 import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
+import {
+  resolveHydratedMcpConfig,
+  type ServerMt5ConfigResponse,
+} from "@/lib/mt5/config-hydration";
 import { cn } from "@/lib/utils";
-import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
+import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Input } from "@/components/panelui/input";
+import { Label } from "@/components/panelui/label";
 import { ConfigCard } from "@/components/ui/config-card";
 
 const STORAGE_KEY = "charterm:mt5-mcp-config";
 const LEGACY_STORAGE_KEY = "chat-lab:mt5-mcp-config";
+const CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350] as const;
+
+type DetectedEndpoint = {
+  endpoint: string;
+  port?: number;
+  online?: boolean;
+};
 
 type McpConfigPanelProps = {
   onConnected?: () => void;
+  className?: string;
 };
 
-export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
+function extractPort(endpoint: string): number | null {
+  try {
+    const parsed = new URL(endpoint);
+    if (parsed.port) return Number(parsed.port);
+  } catch {
+    const m = endpoint.match(/:(\d{4,5})/);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
+export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const m = t.mt5Monitor;
 
   const [config, setConfig] = useState<Mt5McpConfig>(DEFAULT_MT5_MCP_CONFIG);
+  const [serverHasApiKey, setServerHasApiKey] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [hasUserEdited, setHasUserEdited] = useState(false);
   const { autoRefreshSec, setAutoRefreshSec } = useMt5AutoRefresh();
   const [testing, setTesting] = useState(false);
   const [status, setStatus] = useState<{
@@ -43,30 +72,58 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
     details?: string;
   } | null>(null);
 
-  const [detectedEndpoints, setDetectedEndpoints] = useState<any[]>([]);
+  const [detectedEndpoints, setDetectedEndpoints] = useState<DetectedEndpoint[]>([]);
 
   useEffect(() => {
+    let localParsed: Partial<Mt5McpConfig> | null = null;
     try {
       const saved = getMigratedLocalStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY);
       if (saved) {
-        setConfig({ ...DEFAULT_MT5_MCP_CONFIG, ...JSON.parse(saved) });
+        localParsed = JSON.parse(saved);
+        const immediate = resolveHydratedMcpConfig(localParsed, null);
+        setConfig(immediate.config);
       }
-    } catch (e) {}
+    } catch {
+      // ignore malformed localStorage
+    }
+
+    const controller = new AbortController();
+    fetch("/api/mt5/config", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((serverData: ServerMt5ConfigResponse | null) => {
+        if (!serverData || controller.signal.aborted) return;
+        const hydrated = resolveHydratedMcpConfig(localParsed, serverData);
+        setServerHasApiKey(hydrated.serverHasApiKey);
+        setConfig(hydrated.config);
+        if (hydrated.source === "server") {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(hydrated.config));
+          } catch {
+            // ignore storage errors
+          }
+        }
+      })
+      .catch(() => {
+        // non-fatal — localStorage fallback already active
+      });
+
+    return () => controller.abort();
   }, []);
 
   const updateRefreshSec = (sec: number) => {
     setAutoRefreshSec(sec);
   };
 
-  // Persist MCP config to .data (boot seed) so the 24/7 monitor keeps it across restarts.
-  useSyncMt5ConfigToData(config);
+  // Persist MCP config to data/mt5/mt5-server-config.json only after user edits.
+  useSyncMt5ConfigToData(hasUserEdited ? config : undefined);
 
   const updateConfig = (key: keyof Mt5McpConfig, value: any) => {
     const updated = { ...config, [key]: value };
+    setHasUserEdited(true);
     setConfig(updated);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch (e) {}
+    } catch {}
     if (onConnected) {
       onConnected();
     }
@@ -124,165 +181,216 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
     }
   };
 
+  const activePort = useMemo(() => extractPort(config.endpoint), [config.endpoint]);
+  const detectedByPort = useMemo(() => {
+    const map = new Map<number, DetectedEndpoint>();
+    for (const ep of detectedEndpoints) {
+      const p = ep.port ?? extractPort(ep.endpoint);
+      if (p) map.set(p, ep);
+    }
+    return map;
+  }, [detectedEndpoints]);
+
+  const keyConfigured = Boolean(config.apiKey?.trim()) || serverHasApiKey;
+
   return (
     <ConfigCard
       icon={CpuIcon}
       iconTone="primary"
-      title={m.mcpTitle}
+      title={isVi ? "Kết nối MT5 Native MCP" : "MT5 Native MCP"}
       badge={
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20 shrink-0">
-          {m.mcpNativeBadge}
-        </span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Badge variant="default" size="sm" className="uppercase font-mono text-[10px]">
+            {m.mcpNativeBadge}
+          </Badge>
+          {keyConfigured && (
+            <Badge variant="success" size="sm" dot className="font-mono text-[10px]">
+              {isVi ? "Đã cấu hình" : "Configured"}
+            </Badge>
+          )}
+        </div>
       }
       description={m.mcpDesc}
       enabled={config.enabled}
       onEnabledChange={(val) => updateConfig("enabled", val)}
-      toggleLabel={m.mcpEnableToggle}
+      toggleLabel={isVi ? "Bật MCP" : "Enable"}
       status={status}
+      className={className}
     >
-      {/* Auto-detected Candidate Ports Section */}
-      <div className="mt-4 p-3.5 rounded-xl border border-primary/20 bg-primary/5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <RadioIcon className="size-3.5 text-primary animate-pulse" />
-            {isVi ? "Tự phát hiện cổng MT5 MCP (Auto-Detected Ports):" : "Auto-Detected MT5 MCP Ports:"}
-          </span>
-          <span className="text-[11px] text-muted-foreground font-mono">
-            Candidate range: 22345 - 22350
-          </span>
+      <div className="flex-1 flex flex-col gap-3.5">
+        {/* Connection Endpoint & API Key */}
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="mt5McpEndpoint" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <GlobeIcon className="size-3.5 text-muted-foreground" />
+              <span>{m.mcpEndpointLabel}</span>
+            </Label>
+            <Input
+              type="text"
+              id="mt5McpEndpoint"
+              name="mt5McpEndpoint"
+              size="sm"
+              autoComplete="off"
+              placeholder="http://127.0.0.1:22346/mcp"
+              value={config.endpoint}
+              onChange={(e) => updateConfig("endpoint", e.target.value)}
+              className="font-mono text-xs"
+            />
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              {m.mcpEndpointHint}
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="mt5McpApiKey" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <KeyIcon className="size-3.5 text-muted-foreground" />
+                <span>{m.mcpApiKeyLabel}</span>
+              </Label>
+              {serverHasApiKey && !config.apiKey && (
+                <Badge variant="success" size="sm" className="font-mono text-[10px] shrink-0 whitespace-nowrap">
+                  {isVi ? "Đã lưu trên server" : "Saved on server"}
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Input
+                type={showApiKey ? "text" : "password"}
+                id="mt5McpApiKey"
+                name="mt5McpApiKey"
+                size="sm"
+                autoComplete="new-password"
+                placeholder={
+                  serverHasApiKey && !config.apiKey
+                    ? isVi
+                      ? "•••••••• (đã lưu trên server — để trống để giữ nguyên)"
+                      : "•••••••• (saved on server — leave blank to keep)"
+                    : m.mcpApiKeyPlaceholder
+                }
+                value={config.apiKey}
+                onChange={(e) => updateConfig("apiKey", e.target.value)}
+                className="font-mono text-xs flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                onClick={() => setShowApiKey((v) => !v)}
+                aria-label={showApiKey ? (isVi ? "Ẩn API Key" : "Hide API Key") : (isVi ? "Hiện API Key" : "Show API Key")}
+              >
+                {showApiKey ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              {m.mcpApiKeyHint}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {detectedEndpoints.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground italic">
-              {isVi ? 'Nhấn "Kiểm tra / Auto-Detect" bên dưới để quét các port MT5 MCP đang chạy.' : 'Click "Test / Auto-Detect" below to scan running MT5 MCP ports.'}
-            </p>
-          ) : (
-            detectedEndpoints.map((ep) => {
-              const isSelected = config.endpoint === ep.endpoint;
+        {/* Interactive Candidate Ports Matrix (always populated, zero dead cave) */}
+        <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <RadioIcon className="size-3.5 text-primary" />
+              {isVi ? "Chọn nhanh cổng MCP" : "MCP Port Matrix"}
+            </span>
+            <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap">
+              {detectedEndpoints.length > 0
+                ? `${detectedEndpoints.filter((e) => e.online).length}/${CANDIDATE_PORTS.length} online`
+                : "127.0.0.1"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            {CANDIDATE_PORTS.map((port) => {
+              const detected = detectedByPort.get(port);
+              const isSelected = activePort === port;
+              const isOffline = detected !== undefined && !detected.online;
+              const isOnline = detected?.online === true;
+              const targetUrl = detected?.endpoint || `http://127.0.0.1:${port}/mcp`;
+
               return (
                 <Button
-                  key={ep.endpoint}
+                  key={port}
+                  type="button"
                   variant={isSelected ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => ep.online && updateConfig("endpoint", ep.endpoint)}
-                  disabled={!ep.online}
-                  className="gap-1.5 font-mono text-xs"
+                  size="xs"
+                  disabled={isOffline}
+                  onClick={() => updateConfig("endpoint", targetUrl)}
+                  className="justify-between px-2 font-mono text-[11px]"
                 >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      ep.online
-                        ? isSelected
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full shrink-0",
+                        isSelected
                           ? "bg-primary-foreground"
-                          : "bg-bull"
-                        : "bg-muted-foreground/40"
-                    )}
-                  />
-                  <span>Port {ep.port || ep.endpoint}</span>
-                  {ep.online && isSelected && (
-                    <span className="text-[11px] px-1 bg-primary-foreground/20 rounded text-primary-foreground font-sans">
-                      Active
-                    </span>
-                  )}
-                  {!ep.online && (
-                    <span className="text-[11px] text-muted-foreground/60 font-sans">
-                      Offline
+                          : isOnline
+                            ? "bg-bull"
+                            : isOffline
+                              ? "bg-muted-foreground/30"
+                              : "bg-muted-foreground/60",
+                      )}
+                    />
+                    <span>:{port}</span>
+                  </span>
+                  {isSelected && (
+                    <span className="text-[9px] uppercase font-sans opacity-90">
+                      {isVi ? "Chọn" : "Use"}
                     </span>
                   )}
                 </Button>
               );
-            })
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1.5">
-            <GlobeIcon className="size-3.5 text-muted-foreground" />
-            {m.mcpEndpointLabel}
-          </label>
-          <input
-            type="text"
-            id="mt5McpEndpoint"
-            name="mt5McpEndpoint"
-            autoComplete="off"
-            placeholder="http://127.0.0.1:22346/mcp"
-            value={config.endpoint}
-            onChange={(e) => updateConfig("endpoint", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-primary font-mono"
-          />
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {m.mcpEndpointHint}
-          </p>
+            })}
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1.5">
-            <KeyIcon className="size-3.5 text-muted-foreground" />
-            {m.mcpApiKeyLabel}
-          </label>
-          <input
-            type="password"
-            id="mt5McpApiKey"
-            name="mt5McpApiKey"
-            autoComplete="new-password"
-            placeholder={m.mcpApiKeyPlaceholder}
-            value={config.apiKey}
-            onChange={(e) => updateConfig("apiKey", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-primary font-mono"
-          />
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {m.mcpApiKeyHint}
-          </p>
-        </div>
-      </div>
-
-      {/* Auto-Refresh Rate Selector */}
-      <div className="mt-4 p-3.5 rounded-xl border border-border/50 bg-muted/20">
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <TimerIcon className="size-3.5 text-primary" />
-            <span>{m.autoRefresh || (locale === "vi" ? "Tự động làm mới dữ liệu MT5:" : "MT5 Auto-Refresh Interval:")}</span>
-          </label>
-          <span className="font-mono text-primary dark:text-primary font-bold text-xs">
-            {autoRefreshSec === 0 ? (locale === "vi" ? "Tắt (Thủ công)" : "Off (Manual)") : `${autoRefreshSec}s`}
-          </span>
-        </div>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-          {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
-            <Button
-              key={sec}
-              variant={autoRefreshSec === sec ? "default" : "outline"}
-              size="sm"
-              onClick={() => updateRefreshSec(sec)}
-              className="px-2 font-mono text-xs"
-            >
-              {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border/40 bg-card/40">
-        <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
-          <ShieldCheckIcon className="size-4 text-bull shrink-0" />
-          <span className="truncate">{m.mcpSafetyNotice}</span>
+        {/* Auto-Refresh Rate Selector */}
+        <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <TimerIcon className="size-3.5 text-primary" />
+              <span>{m.autoRefresh || (locale === "vi" ? "Tự động làm mới MT5" : "MT5 Auto-Refresh")}</span>
+            </span>
+            <Badge variant="secondary" size="sm" className="font-mono text-[11px]">
+              {autoRefreshSec === 0 ? (locale === "vi" ? "Thủ công" : "Manual") : `${autoRefreshSec}s`}
+            </Badge>
+          </div>
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+            {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
+              <Button
+                key={sec}
+                variant={autoRefreshSec === sec ? "default" : "outline"}
+                size="xs"
+                onClick={() => updateRefreshSec(sec)}
+                className="px-1.5 font-mono text-xs"
+              >
+                {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
+              </Button>
+            ))}
+          </div>
         </div>
 
-        <Button
-          variant="default"
-          size="md"
-          onClick={handleTestConnection}
-          disabled={testing || !config.endpoint}
-          className="text-xs font-semibold"
-        >
-          <ZapIcon className="size-3.5" />
-          {testing
-            ? (isVi ? "Đang quét..." : "Scanning...")
-            : (isVi ? "Kiểm tra / Auto-Detect" : "Test / Auto-Detect")}
-        </Button>
+        {/* Bridge Spec & Test CTA */}
+        <div className="mt-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-border">
+          <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
+            <ShieldCheckIcon className="size-3.5 text-bull shrink-0" />
+            <span className="truncate">{m.mcpSafetyNotice}</span>
+          </div>
+
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handleTestConnection}
+            disabled={testing || !config.endpoint}
+            className="text-xs font-semibold shrink-0"
+          >
+            <ZapIcon className="size-3.5" />
+            {testing
+              ? (isVi ? "Đang quét..." : "Scanning...")
+              : (isVi ? "Kiểm tra / Quét Port" : "Test / Auto-Detect")}
+          </Button>
+        </div>
       </div>
     </ConfigCard>
   );

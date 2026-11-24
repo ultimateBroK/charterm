@@ -59,6 +59,7 @@ export interface ConfigCardProps
   toggleLabel?: React.ReactNode;
   headerAction?: React.ReactNode;
   status?: ConfigStatusMessage | null;
+  panelClassName?: string;
 }
 
 const ICON_TONE_CLASSES: Record<ConfigTone, string> = {
@@ -79,6 +80,7 @@ export function ConfigCard({
   toggleLabel,
   headerAction,
   status,
+  panelClassName,
   className,
   children,
   ...props
@@ -87,10 +89,10 @@ export function ConfigCard({
     <Frame
       variant="default"
       data-config-card=""
-      className={cn("rounded-2xl", className)}
+      className={cn("rounded-2xl flex flex-col min-h-0", className)}
       {...props}
     >
-      <Frame.Header className="px-4 py-3">
+      <Frame.Header className="px-4 py-3 shrink-0">
         <div className="flex items-start gap-2.5 min-w-0">
           {Icon && (
             <div
@@ -104,11 +106,11 @@ export function ConfigCard({
           )}
           <div className="min-w-0">
             <Frame.Title className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-2">
-              <span>{title}</span>
+              <span className="truncate">{title}</span>
               {badge ? <span className="shrink-0">{badge}</span> : null}
             </Frame.Title>
             {description ? (
-              <Frame.Description className="text-xs mt-0.5">
+              <Frame.Description className="text-xs mt-0.5 line-clamp-1">
                 {description}
               </Frame.Description>
             ) : null}
@@ -119,7 +121,7 @@ export function ConfigCard({
           {onEnabledChange !== undefined && (
             <>
               {toggleLabel && (
-                <span className="text-xs font-medium text-muted-foreground select-none">
+                <span className="text-xs font-medium text-muted-foreground select-none whitespace-nowrap">
                   {toggleLabel}
                 </span>
               )}
@@ -133,9 +135,9 @@ export function ConfigCard({
         </Frame.Action>
       </Frame.Header>
 
-      <Frame.Panel className="divide-y-0 rounded-t-2xl p-4 sm:p-5">
+      <Frame.Panel className={cn("flex-1 min-h-0 flex flex-col divide-y-0 rounded-t-2xl p-4 sm:p-5", panelClassName)}>
         {status && (
-          <div className="mb-4">
+          <div className="mb-4 shrink-0">
             <ConfigStatusBanner status={status} />
           </div>
         )}
