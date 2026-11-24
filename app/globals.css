@@ -56,7 +56,7 @@
   --color-bear: var(--bear);
   --color-warn: var(--warn);
   --color-info: var(--info);
-  --color-success: var(--bull);
+  --color-success: var(--success);
   --color-invert-foreground: var(--invert-foreground);
   --color-invert: var(--invert);
   --color-warning-foreground: var(--warning-foreground);
@@ -652,9 +652,6 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
 }
 
-
-
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -845,7 +842,6 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
 }
 
-
 /* ── Assistant UI Streaming Dot Indicator ── */
 @keyframes aui-pulse {
   50% { opacity: 0.5; }
@@ -904,5 +900,4 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     opacity: 0.35;
   }
 }
-
 
