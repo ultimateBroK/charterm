@@ -47,6 +47,7 @@ graphify-out/
 .impeccable/
 .tanstack/
 .codedbignore
+docs/superpowers/
 PROMPT-REBUILD-BACKEND.md
 # debug
 npm-debug.log*
