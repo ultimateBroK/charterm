@@ -6,6 +6,8 @@ import {
   AlertTriangleIcon,
   Settings2Icon,
   ShieldCheckIcon,
+  Volume2Icon,
+  VolumeXIcon,
 } from "lucide-react";
 import {
   HUB_SUBTABS,
@@ -25,7 +27,13 @@ import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
-import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
+import {
+  DEFAULT_LAB_SETTINGS,
+  DEFAULT_TRADING_SOUND_SETTINGS,
+  sanitizeTradingSoundSettings,
+  type LabSettings,
+} from "@/lib/lab-settings";
+import { playTradingSound, unlockTradingAudio } from "@/lib/audio/trading-sound";
 import { cn } from "@/lib/utils";
 import { NavAnchor } from "./nav-anchor";
 
@@ -274,6 +282,64 @@ export function CommandBar({
           <ChatDrawer className="size-9 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
         )}
 
+
+        {/* 4. Quick Trading Sound Mute Toggle */}
+        {(() => {
+          const tradingSound = sanitizeTradingSoundSettings(
+            settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
+          );
+          const soundEnabled = tradingSound.enabled && tradingSound.volume > 0;
+          return (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => {
+                const nextEnabled = !tradingSound.enabled;
+                if (nextEnabled) {
+                  unlockTradingAudio();
+                  playTradingSound("sl_tp_modify", {
+                    volume: Math.max(0.25, tradingSound.volume),
+                    pack: tradingSound.pack,
+                    voiceLang: tradingSound.voiceLang,
+                  });
+                }
+                onSettingsChange({
+                  ...settings,
+                  tradingSounds: { ...tradingSound, enabled: nextEnabled },
+                });
+              }}
+              className={cn(
+                "inline-flex size-9 pointer-fine:size-7 touch-manipulation",
+                soundEnabled ? "text-primary" : "text-muted-foreground",
+              )}
+              title={
+                soundEnabled
+                  ? isVi
+                    ? "Âm thanh Trading: BẬT (bấm để tắt tiếng)"
+                    : "Trading Sounds: ON (click to mute)"
+                  : isVi
+                    ? "Âm thanh Trading: TẮT (bấm để bật)"
+                    : "Trading Sounds: MUTED (click to unmute)"
+              }
+              aria-label={
+                soundEnabled
+                  ? isVi
+                    ? "Tắt âm thanh Trading"
+                    : "Mute Trading Sounds"
+                  : isVi
+                    ? "Bật âm thanh Trading"
+                    : "Unmute Trading Sounds"
+              }
+              aria-pressed={soundEnabled}
+            >
+              {soundEnabled ? (
+                <Volume2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />
+              ) : (
+                <VolumeXIcon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />
+              )}
+            </Button>
+          );
+        })()}
 
         {/* 5. Theme Toggle */}
         <ThemeToggle className="size-9 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />

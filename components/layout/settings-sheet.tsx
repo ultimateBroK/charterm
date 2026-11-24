@@ -75,6 +75,7 @@ import { InstallAppSection } from "@/components/install-prompt";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { ThemeToggle } from "./theme-toggle";
+import { TradingSoundSection } from "./trading-sound-section";
 
 export type { LabSettings };
 
@@ -265,6 +266,8 @@ export function SettingsSheet({
                 </p>
               </div>
             </div>
+
+            <TradingSoundSection settings={settings} onChange={onChange} />
 
             <PlaybookSoundSection settings={settings} onChange={onChange} />
 

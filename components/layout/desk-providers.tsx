@@ -37,6 +37,7 @@ export function useDeskContext(): DeskContextValue | null {
 }
 
 import { Mt5AutoConnect } from "@/components/mt5/mt5-auto-connect";
+import { TradingSoundMonitor } from "@/components/mt5/trading-sound-monitor";
 
 import { DeskShell } from "@/components/shell/desk-shell";
 
@@ -75,15 +76,6 @@ export function DeskProviders({
     // Client-side hydration sync: load full client settings from localStorage/navigator
     const local = loadLabSettings();
     setSettings((prev) => {
-      if (
-        prev.locale === local.locale &&
-        prev.dataSource === local.dataSource &&
-        prev.thinking === local.thinking &&
-        prev.provider === local.provider &&
-        prev.modelId === local.modelId
-      ) {
-        return prev;
-      }
       const merged = { ...prev, ...local };
       settingsRef.current = merged;
       return merged;
@@ -147,6 +139,7 @@ export function DeskProviders({
       }
     >
       <Mt5AutoConnect />
+      <TradingSoundMonitor settings={settings} />
       <DeskContext.Provider
         value={{
           settings,

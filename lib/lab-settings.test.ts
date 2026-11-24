@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import {
   DEFAULT_LAB_SETTINGS,
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  DEFAULT_TRADING_SOUND_SETTINGS,
   LAB_SETTINGS_KEY,
   fetchServerDataSource,
   loadLabSettings,
@@ -192,7 +193,41 @@ test("save then load round-trips the settings", () => {
   assert.deepEqual(loadLabSettings(), {
     ...settings,
     playbookSounds: DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+    tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
   });
+});
+
+test("saveLabSettings and loadLabSettings round-trip tradingSounds configuration", () => {
+  const settings: LabSettings = {
+    thinking: true,
+    locale: "vi",
+    dataSource: "mt5",
+    provider: "deepseek",
+    modelId: "deepseek-flash",
+    apiKeys: {},
+    tradingSounds: {
+      enabled: true,
+      volume: 0.65,
+      pack: "mt5",
+      voiceLang: "vi",
+      ttsEngine: "kokoro",
+      ttsVoiceEn: "am_michael",
+      ttsVoiceVi: "vi-VN-NamMinhNeural",
+      voiceAfterSound: true,
+      voiceIncludePrice: true,
+      onOrderOpen: true,
+      onTpHit: true,
+      onSlHit: true,
+      onManualCloseProfit: true,
+      onManualCloseLoss: false,
+      onManualCloseBe: false,
+      onPartialClose: true,
+      onSlTpModify: false,
+    },
+  };
+  saveLabSettings(settings);
+  const loaded = loadLabSettings();
+  assert.deepEqual(loaded.tradingSounds, settings.tradingSounds);
 });
 
 test("persistDataSourceToServer PUTs and resolves on ok", async () => {

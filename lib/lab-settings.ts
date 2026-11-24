@@ -22,6 +22,160 @@ import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
 export type PlaybookSoundPack = "studio" | "meme";
 
+export const TRADING_SOUND_PACKS = [
+  "tos",
+  "mt5",
+  "ctrader",
+  "bloomberg",
+  "binance",
+  "robinhood",
+  "voice",
+] as const;
+
+export type TradingSoundPack = (typeof TRADING_SOUND_PACKS)[number];
+export type TradingSoundVoiceLang = "en" | "vi";
+
+export const TRADING_TTS_ENGINES = ["kokoro", "edge", "browser"] as const;
+export type TradingTtsEngine = (typeof TRADING_TTS_ENGINES)[number];
+
+export type TradingSoundSettings = {
+  enabled: boolean;
+  volume: number; // 0..1
+  pack: TradingSoundPack;
+  voiceLang: TradingSoundVoiceLang;
+  /** Neural TTS engine: Kokoro-82M local ONNX (EN + Edge VI), Edge Neural, or Browser fallback */
+  ttsEngine: TradingTtsEngine;
+  /** Selected English voice ID (e.g. "af_heart", "am_michael", "bm_george", "en-US-AndrewNeural") */
+  ttsVoiceEn: string;
+  /** Selected Vietnamese voice ID (e.g. "vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural") */
+  ttsVoiceVi: string;
+  /** Speak event callout after sound effect on non-voice packs as well */
+  voiceAfterSound: boolean;
+  /** Include execution/close price in the spoken callout (e.g. "at 2650.5") */
+  voiceIncludePrice: boolean;
+  onOrderOpen: boolean;
+  onTpHit: boolean;
+  onSlHit: boolean;
+  onManualCloseProfit: boolean;
+  onManualCloseLoss: boolean;
+  onManualCloseBe: boolean;
+  onPartialClose: boolean;
+  onSlTpModify: boolean;
+};
+
+export const DEFAULT_TRADING_SOUND_SETTINGS: TradingSoundSettings = {
+  enabled: true,
+  volume: 0.8,
+  pack: "tos",
+  voiceLang: "en",
+  ttsEngine: "kokoro",
+  ttsVoiceEn: "af_heart",
+  ttsVoiceVi: "vi_VN-vais1000-medium",
+  voiceAfterSound: false,
+  voiceIncludePrice: true,
+  onOrderOpen: true,
+  onTpHit: true,
+  onSlHit: true,
+  onManualCloseProfit: true,
+  onManualCloseLoss: true,
+  onManualCloseBe: true,
+  onPartialClose: true,
+  onSlTpModify: true,
+};
+
+function isTradingSoundPack(v: unknown): v is TradingSoundPack {
+  return (
+    typeof v === "string" &&
+    (TRADING_SOUND_PACKS as readonly string[]).includes(v)
+  );
+}
+
+function isTradingTtsEngine(v: unknown): v is TradingTtsEngine {
+  return (
+    typeof v === "string" &&
+    (TRADING_TTS_ENGINES as readonly string[]).includes(v)
+  );
+}
+
+export function sanitizeTradingSoundSettings(
+  raw?: Partial<TradingSoundSettings> | null,
+): TradingSoundSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_TRADING_SOUND_SETTINGS };
+  }
+  const vol =
+    typeof raw.volume === "number" && Number.isFinite(raw.volume)
+      ? Math.max(0, Math.min(1, Number(raw.volume.toFixed(2))))
+      : DEFAULT_TRADING_SOUND_SETTINGS.volume;
+  const pack: TradingSoundPack = isTradingSoundPack(raw.pack)
+    ? raw.pack
+    : DEFAULT_TRADING_SOUND_SETTINGS.pack;
+  const voiceLang: TradingSoundVoiceLang = raw.voiceLang === "vi" ? "vi" : "en";
+  const ttsEngine: TradingTtsEngine = isTradingTtsEngine(raw.ttsEngine)
+    ? raw.ttsEngine
+    : DEFAULT_TRADING_SOUND_SETTINGS.ttsEngine;
+  const ttsVoiceEn =
+    typeof raw.ttsVoiceEn === "string" && raw.ttsVoiceEn.trim().length > 0
+      ? raw.ttsVoiceEn.trim()
+      : DEFAULT_TRADING_SOUND_SETTINGS.ttsVoiceEn;
+  const ttsVoiceVi =
+    typeof raw.ttsVoiceVi === "string" && raw.ttsVoiceVi.trim().length > 0
+      ? raw.ttsVoiceVi.trim()
+      : DEFAULT_TRADING_SOUND_SETTINGS.ttsVoiceVi;
+  return {
+    enabled:
+      typeof raw.enabled === "boolean"
+        ? raw.enabled
+        : DEFAULT_TRADING_SOUND_SETTINGS.enabled,
+    volume: vol,
+    pack,
+    voiceLang,
+    ttsEngine,
+    ttsVoiceEn,
+    ttsVoiceVi,
+    voiceAfterSound:
+      typeof raw.voiceAfterSound === "boolean"
+        ? raw.voiceAfterSound
+        : DEFAULT_TRADING_SOUND_SETTINGS.voiceAfterSound,
+    voiceIncludePrice:
+      typeof raw.voiceIncludePrice === "boolean"
+        ? raw.voiceIncludePrice
+        : DEFAULT_TRADING_SOUND_SETTINGS.voiceIncludePrice,
+    onOrderOpen:
+      typeof raw.onOrderOpen === "boolean"
+        ? raw.onOrderOpen
+        : DEFAULT_TRADING_SOUND_SETTINGS.onOrderOpen,
+    onTpHit:
+      typeof raw.onTpHit === "boolean"
+        ? raw.onTpHit
+        : DEFAULT_TRADING_SOUND_SETTINGS.onTpHit,
+    onSlHit:
+      typeof raw.onSlHit === "boolean"
+        ? raw.onSlHit
+        : DEFAULT_TRADING_SOUND_SETTINGS.onSlHit,
+    onManualCloseProfit:
+      typeof raw.onManualCloseProfit === "boolean"
+        ? raw.onManualCloseProfit
+        : DEFAULT_TRADING_SOUND_SETTINGS.onManualCloseProfit,
+    onManualCloseLoss:
+      typeof raw.onManualCloseLoss === "boolean"
+        ? raw.onManualCloseLoss
+        : DEFAULT_TRADING_SOUND_SETTINGS.onManualCloseLoss,
+    onManualCloseBe:
+      typeof raw.onManualCloseBe === "boolean"
+        ? raw.onManualCloseBe
+        : DEFAULT_TRADING_SOUND_SETTINGS.onManualCloseBe,
+    onPartialClose:
+      typeof raw.onPartialClose === "boolean"
+        ? raw.onPartialClose
+        : DEFAULT_TRADING_SOUND_SETTINGS.onPartialClose,
+    onSlTpModify:
+      typeof raw.onSlTpModify === "boolean"
+        ? raw.onSlTpModify
+        : DEFAULT_TRADING_SOUND_SETTINGS.onSlTpModify,
+  };
+}
+
 export type PlaybookSoundSettings = {
   enabled: boolean;
   volume: number; // 0..1
@@ -80,6 +234,8 @@ export type LabSettings = {
   apiKeys: ApiKeys;
   /** Playbook audio notifications for setups, fills, TP1/TP2, and SL */
   playbookSounds?: PlaybookSoundSettings;
+  /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
+  tradingSounds?: TradingSoundSettings;
 };
 
 export const LAB_SETTINGS_KEY = "charterm:settings";
@@ -93,6 +249,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   modelId: "deepseek-flash",
   apiKeys: {},
   playbookSounds: { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS },
+  tradingSounds: { ...DEFAULT_TRADING_SOUND_SETTINGS },
 };
 
 export function loadLabSettings(): LabSettings {
@@ -104,6 +261,7 @@ export function loadLabSettings(): LabSettings {
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
   let playbookSounds: PlaybookSoundSettings = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS };
+  let tradingSounds: TradingSoundSettings = { ...DEFAULT_TRADING_SOUND_SETTINGS };
   const apiKeys = loadApiKeys();
 
   try {
@@ -117,6 +275,9 @@ export function loadLabSettings(): LabSettings {
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
       if (parsed.playbookSounds) {
         playbookSounds = sanitizePlaybookSoundSettings(parsed.playbookSounds);
+      }
+      if (parsed.tradingSounds) {
+        tradingSounds = sanitizeTradingSoundSettings(parsed.tradingSounds);
       }
     }
   } catch {
@@ -136,7 +297,7 @@ export function loadLabSettings(): LabSettings {
     }
   }
 
-  return { thinking, locale, dataSource, provider, modelId, apiKeys, playbookSounds };
+  return { thinking, locale, dataSource, provider, modelId, apiKeys, playbookSounds, tradingSounds };
 }
 
 export function saveLabSettings(settings: LabSettings) {
