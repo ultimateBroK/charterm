@@ -64,3 +64,7 @@ yarn-error.log*
 .dirac-cache
 /models
 
+# Intermediate uncropped Playwright captures for docs showcase
+docs/assets/raw/
+
+
