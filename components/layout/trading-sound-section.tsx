@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ChevronDownIcon,
   FolderUpIcon,
+  Loader2Icon,
   PlayIcon,
   SquareIcon,
   Trash2Icon,
@@ -41,9 +43,13 @@ import {
   saveCustomTradingClip,
   stopAllTradingSounds,
   unlockTradingAudio,
+  type PlayTradingSoundOptions,
   type TradingSoundEventKind,
+  type TtsPlaybackStatus,
 } from "@/lib/audio/trading-sound";
 import { cn } from "@/lib/utils";
+
+const SPEED_PRESETS = [0.9, 1.0, 1.1, 1.2] as const;
 
 export function TradingSoundSection({
   settings,
@@ -76,8 +82,13 @@ export function TradingSoundSection({
   >({});
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [demoPlaying, setDemoPlaying] = useState(false);
+  const [activePreviewKind, setActivePreviewKind] = useState<TradingSoundEventKind | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<TtsPlaybackStatus>("idle");
+  const [eventsExpanded, setEventsExpanded] = useState(false);
+  const [importExpanded, setImportExpanded] = useState(false);
+
   const bulkInputRef = useRef<HTMLInputElement | null>(null);
-  const demoTimersRef = useRef<number[]>([]);
+  const demoCancelRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +97,7 @@ export function TradingSoundSection({
     });
     return () => {
       active = false;
-      for (const t of demoTimersRef.current) window.clearTimeout(t);
+      demoCancelRef.current = true;
     };
   }, []);
 
@@ -101,100 +112,122 @@ export function TradingSoundSection({
     });
   };
 
-  const handleStopDemo = () => {
-    for (const t of demoTimersRef.current) window.clearTimeout(t);
-    demoTimersRef.current = [];
+  const stopPlayback = () => {
+    demoCancelRef.current = true;
     setDemoPlaying(false);
+    setActivePreviewKind(null);
+    setVoiceStatus("idle");
     stopAllTradingSounds();
   };
 
-  const activeTtsVoice =
-    sound.voiceLang === "vi" ? sound.ttsVoiceVi : sound.ttsVoiceEn;
-
-  const handleSelectPack = (pack: TradingSoundPack) => {
-    unlockTradingAudio();
-    handleStopDemo();
-    preloadTradingSoundPack(pack);
-    updateSound({ pack });
-    playTradingSound("order_open", {
-      volume: Math.max(0.25, sound.volume),
-      pack,
-      voiceLang: sound.voiceLang,
-      ttsEngine: sound.ttsEngine,
-      ttsVoice: activeTtsVoice,
-      voiceAfterSound: sound.voiceAfterSound,
-      voiceIncludePrice: sound.voiceIncludePrice,
-      symbol: previewSymbol,
-      price: previewPrice,
-      sl: previewSl,
-      tp: previewTp,
-      direction: "BUY",
-      ignoreCustomClip: true,
-    });
+  const sampleProfitFor = (kind: TradingSoundEventKind): number | undefined => {
+    if (kind === "tp_hit") return 125;
+    if (kind === "manual_close_profit") return 64.5;
+    if (kind === "sl_hit") return -48;
+    if (kind === "manual_close_loss") return -22.5;
+    return undefined;
   };
 
-  const handlePreviewEvent = (kind: TradingSoundEventKind) => {
+  /** Unified preview helper: stops overlapping audio, passes full TP/SL/P&L context, tracks spinner. */
+  const previewSound = (
+    kind: TradingSoundEventKind,
+    overrides?: Partial<PlayTradingSoundOptions> & { soundPatch?: Partial<TradingSoundSettings> },
+  ): Promise<void> => {
     unlockTradingAudio();
-    handleStopDemo();
-    playTradingSound(kind, {
-      volume: Math.max(0.25, sound.volume),
-      pack: sound.pack,
-      voiceLang: sound.voiceLang,
-      ttsEngine: sound.ttsEngine,
-      ttsVoice: activeTtsVoice,
-      voiceAfterSound: sound.voiceAfterSound,
-      voiceIncludePrice: sound.voiceIncludePrice,
+    demoCancelRef.current = true;
+    setDemoPlaying(false);
+    const merged = overrides?.soundPatch
+      ? sanitizeTradingSoundSettings({ ...sound, ...overrides.soundPatch })
+      : sound;
+    const voiceId = merged.voiceLang === "vi" ? merged.ttsVoiceVi : merged.ttsVoiceEn;
+
+    setActivePreviewKind(kind);
+    return playTradingSound(kind, {
+      volume: Math.max(0.25, merged.volume),
+      pack: merged.pack,
+      voiceLang: merged.voiceLang,
+      ttsEngine: merged.ttsEngine,
+      ttsVoice: voiceId,
+      ttsSpeed: merged.ttsSpeed,
+      voiceAfterSound: merged.voiceAfterSound,
+      voiceIncludePrice: merged.voiceIncludePrice,
+      voiceIncludeProfit: merged.voiceIncludeProfit,
       symbol: previewSymbol,
-      price: previewPrice,
+      price: kind === "tp_hit" ? previewTp : kind === "sl_hit" ? previewSl : previewPrice,
+      profit: sampleProfitFor(kind),
       sl: previewSl,
       tp: previewTp,
       slChanged: kind === "sl_tp_modify" ? true : undefined,
       tpChanged: kind === "sl_tp_modify" ? true : undefined,
       direction: "BUY",
+      interrupt: true,
+      onVoiceStatusChange: setVoiceStatus,
+      ...overrides,
+    }).finally(() => {
+      setActivePreviewKind((cur) => (cur === kind ? null : cur));
     });
   };
 
-  const handleDemoSequence = () => {
+  const handleSelectPack = (pack: TradingSoundPack) => {
+    preloadTradingSoundPack(pack);
+    updateSound({ pack });
+    void previewSound("order_open", {
+      soundPatch: { pack },
+      ignoreCustomClip: true,
+    });
+  };
+
+  const handleDemoSequence = async () => {
     if (demoPlaying) {
-      handleStopDemo();
+      stopPlayback();
       return;
     }
     unlockTradingAudio();
-    handleStopDemo();
+    stopAllTradingSounds();
+    demoCancelRef.current = false;
     setDemoPlaying(true);
+
     const sequence: TradingSoundEventKind[] = [
       "order_open",
       "sl_tp_modify",
       "partial_close",
       "tp_hit",
     ];
-    let offsetMs = 0;
-    sequence.forEach((kind) => {
-      const id = window.setTimeout(() => {
-        playTradingSound(kind, {
-          volume: Math.max(0.25, sound.volume),
-          pack: sound.pack,
-          voiceLang: sound.voiceLang,
-          ttsEngine: sound.ttsEngine,
-          ttsVoice: activeTtsVoice,
-          voiceAfterSound: sound.voiceAfterSound,
-          voiceIncludePrice: sound.voiceIncludePrice,
-          symbol: previewSymbol,
-          price: previewPrice,
-          sl: previewSl,
-          tp: previewTp,
-          slChanged: kind === "sl_tp_modify" ? true : undefined,
-          tpChanged: kind === "sl_tp_modify" ? true : undefined,
-          direction: "BUY",
-        });
-      }, offsetMs);
-      demoTimersRef.current.push(id);
-      const durSec = TRADING_SOUND_DURATIONS[sound.pack]?.[kind] ?? 1.2;
-      const voiceExtra = sound.pack === "voice" || sound.voiceAfterSound ? 3.2 : 0.35;
-      offsetMs += Math.round(Math.max(1.3, durSec + voiceExtra) * 1000);
-    });
-    const endId = window.setTimeout(() => setDemoPlaying(false), offsetMs);
-    demoTimersRef.current.push(endId);
+    const voiceId = sound.voiceLang === "vi" ? sound.ttsVoiceVi : sound.ttsVoiceEn;
+
+    for (const kind of sequence) {
+      if (demoCancelRef.current) break;
+      setActivePreviewKind(kind);
+      await playTradingSound(kind, {
+        volume: Math.max(0.25, sound.volume),
+        pack: sound.pack,
+        voiceLang: sound.voiceLang,
+        ttsEngine: sound.ttsEngine,
+        ttsVoice: voiceId,
+        ttsSpeed: sound.ttsSpeed,
+        voiceAfterSound: sound.voiceAfterSound,
+        voiceIncludePrice: sound.voiceIncludePrice,
+        voiceIncludeProfit: sound.voiceIncludeProfit,
+        symbol: previewSymbol,
+        price: kind === "tp_hit" ? previewTp : previewPrice,
+        profit: sampleProfitFor(kind),
+        sl: previewSl,
+        tp: previewTp,
+        slChanged: kind === "sl_tp_modify" ? true : undefined,
+        tpChanged: kind === "sl_tp_modify" ? true : undefined,
+        direction: "BUY",
+        interrupt: false,
+        onVoiceStatusChange: setVoiceStatus,
+      });
+      if (demoCancelRef.current) break;
+      await new Promise<void>((r) => window.setTimeout(r, 220));
+    }
+
+    if (!demoCancelRef.current) {
+      setDemoPlaying(false);
+      setActivePreviewKind(null);
+      setVoiceStatus("idle");
+    }
   };
 
   const handleUploadSingle = async (
@@ -206,11 +239,7 @@ export function TradingSoundSection({
       const savedName = await saveCustomTradingClip(kind, file);
       setCustomClips((prev) => ({ ...prev, [kind]: savedName }));
       setImportNotice(null);
-      playTradingSound(kind, {
-        volume: Math.max(0.25, sound.volume),
-        pack: sound.pack,
-        voiceLang: sound.voiceLang,
-      });
+      void previewSound(kind);
     } catch {
       // ignore storage error
     }
@@ -233,11 +262,7 @@ export function TradingSoundSection({
       if (mappedCount > 0) {
         setCustomClips((prev) => ({ ...prev, ...result.mapped }));
         const sampleKind = Object.keys(result.mapped)[0] as TradingSoundEventKind;
-        playTradingSound(sampleKind, {
-          volume: Math.max(0.25, sound.volume),
-          pack: sound.pack,
-          voiceLang: sound.voiceLang,
-        });
+        void previewSound(sampleKind);
       }
       if (isVi) {
         setImportNotice(
@@ -247,7 +272,7 @@ export function TradingSoundSection({
                   ? ` (${result.unmapped.length} file không rõ tên)`
                   : ""
               }.`
-            : "Không nhận diện được tên file chuẩn (ok.wav, stops.wav, OrderFilled.wav, TargetFilled.wav, StopFilled.wav...). Hãy gắn tay từng dòng bên dưới.",
+            : "Không nhận diện được tên file chuẩn (ok.wav, stops.wav, OrderFilled.wav, TargetFilled.wav, StopFilled.wav...). Hãy gắn tay từng dòng trong mục 8 sự kiện.",
         );
       } else {
         setImportNotice(
@@ -257,7 +282,7 @@ export function TradingSoundSection({
                   ? ` (${result.unmapped.length} unrecognized)`
                   : ""
               }.`
-            : "No standard platform filenames recognized (ok.wav, stops.wav, OrderFilled.wav, TargetFilled.wav, StopFilled.wav...). Assign manually per row below.",
+            : "No standard filenames recognized (ok.wav, stops.wav, OrderFilled.wav, TargetFilled.wav, StopFilled.wav...). Assign manually per event.",
         );
       }
     } catch {
@@ -275,12 +300,17 @@ export function TradingSoundSection({
     TRADING_SOUND_PACK_META.find((p) => p.id === sound.pack) ??
     TRADING_SOUND_PACK_META[0];
   const customCount = Object.keys(customClips).length;
+  const enabledEventsCount = TRADING_SOUND_EVENT_META.filter(
+    (m) => sound[m.settingKey],
+  ).length;
+  const showVoiceControls = sound.pack === "voice" || sound.voiceAfterSound;
 
   return (
     <section
       data-testid="trading-sound-settings"
       className="space-y-2"
     >
+      {/* Master Header */}
       <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
         <div className="flex items-center gap-2 min-w-0">
           {sound.enabled ? (
@@ -307,6 +337,7 @@ export function TradingSoundSection({
           checked={sound.enabled}
           onCheckedChange={(enabled) => {
             if (enabled) unlockTradingAudio();
+            else stopPlayback();
             updateSound({ enabled });
           }}
         />
@@ -318,32 +349,49 @@ export function TradingSoundSection({
           !sound.enabled && "opacity-55",
         )}
       >
-        {/* Platform Sound Pack Grid (All 7 packs) */}
+        {/* Platform Sound Pack Grid (7 packs) */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-[11px] font-medium text-muted-foreground">
-              {isVi ? "Gói âm thanh nền tảng (7 gói)" : "Platform Sound Pack (7 packs)"}
+              {isVi ? "Gói âm thanh (7 gói)" : "Sound Pack (7 packs)"}
             </Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              disabled={!sound.enabled}
-              onClick={handleDemoSequence}
-              className="h-6 px-2 text-[10px] font-medium text-muted-foreground hover:text-primary gap-1"
-            >
-              {demoPlaying ? (
-                <>
-                  <SquareIcon className="size-2.5" aria-hidden="true" />
-                  <span>{isVi ? "Dừng" : "Stop"}</span>
-                </>
-              ) : (
-                <>
-                  <PlayIcon className="size-2.5" aria-hidden="true" />
-                  <span>{isVi ? "Demo chuỗi" : "Demo"}</span>
-                </>
+            <div className="flex items-center gap-1.5">
+              {voiceStatus !== "idle" && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-primary">
+                  <Loader2Icon
+                    className={cn("size-2.5", voiceStatus === "loading" && "animate-spin")}
+                    aria-hidden="true"
+                  />
+                  {voiceStatus === "loading"
+                    ? isVi
+                      ? "Đang tạo giọng..."
+                      : "Generating..."
+                    : isVi
+                      ? "Đang đọc"
+                      : "Speaking"}
+                </span>
               )}
-            </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={!sound.enabled}
+                onClick={() => void handleDemoSequence()}
+                className="h-6 px-2 text-[10px] font-medium text-muted-foreground hover:text-primary gap-1"
+              >
+                {demoPlaying ? (
+                  <>
+                    <SquareIcon className="size-2.5" aria-hidden="true" />
+                    <span>{isVi ? "Dừng" : "Stop"}</span>
+                  </>
+                ) : (
+                  <>
+                    <PlayIcon className="size-2.5" aria-hidden="true" />
+                    <span>{isVi ? "Demo chuỗi" : "Demo"}</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
           <div
@@ -382,253 +430,6 @@ export function TradingSoundSection({
           <p className="text-[10px] text-muted-foreground leading-snug">
             {isVi ? activePackMeta.descVi : activePackMeta.descEn}
           </p>
-
-          {/* Voice Callout Options (works for Voice pack AND optionally after any other pack) */}
-          <div className="rounded-lg border border-border/50 bg-background/30 px-2.5 py-2 space-y-2">
-            {sound.pack !== "voice" && (
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <Label
-                    htmlFor="trading-sound-voice-after"
-                    className="text-[11px] font-medium leading-none block"
-                  >
-                    {isVi ? "Đọc giọng nói sau âm thanh" : "Voice callout after sound"}
-                  </Label>
-                  <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                    {isVi
-                      ? "Phát tiếng nền tảng trước, sau đó đọc sự kiện + cặp tiền MT5"
-                      : "Play pack audio first, then speak the MT5 event & symbol"}
-                  </p>
-                </div>
-                <Switch
-                  id="trading-sound-voice-after"
-                  checked={sound.voiceAfterSound}
-                  disabled={!sound.enabled}
-                  onCheckedChange={(voiceAfterSound) => {
-                    updateSound({ voiceAfterSound });
-                    if (voiceAfterSound) {
-                      unlockTradingAudio();
-                      playTradingSound("order_open", {
-                        volume: Math.max(0.25, sound.volume),
-                        pack: sound.pack,
-                        voiceLang: sound.voiceLang,
-                        ttsEngine: sound.ttsEngine,
-                        ttsVoice: activeTtsVoice,
-                        voiceAfterSound: true,
-                        voiceIncludePrice: sound.voiceIncludePrice,
-                        symbol: previewSymbol,
-                        price: previewPrice,
-                        direction: "BUY",
-                      });
-                    }
-                  }}
-                />
-              </div>
-            )}
-
-            {(sound.pack === "voice" || sound.voiceAfterSound) && (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <Label
-                      htmlFor="trading-sound-voice-price"
-                      className="text-[11px] font-medium leading-none block"
-                    >
-                      {isVi ? "Đọc kèm mức giá khớp/đóng" : "Speak execution price"}
-                    </Label>
-                    <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                      {isVi
-                        ? `Ví dụ: "Đã khớp lệnh Mua, ${previewSymbol}, tại giá ${previewPrice}"`
-                        : `e.g. "Buy order filled, ${previewSymbol}, at ${previewPrice}"`}
-                    </p>
-                  </div>
-                  <Switch
-                    id="trading-sound-voice-price"
-                    checked={sound.voiceIncludePrice}
-                    disabled={!sound.enabled}
-                    onCheckedChange={(voiceIncludePrice) => {
-                      updateSound({ voiceIncludePrice });
-                      unlockTradingAudio();
-                      playTradingSound("tp_hit", {
-                        volume: Math.max(0.25, sound.volume),
-                        pack: sound.pack,
-                        voiceLang: sound.voiceLang,
-                        ttsEngine: sound.ttsEngine,
-                        ttsVoice: activeTtsVoice,
-                        voiceAfterSound: true,
-                        voiceIncludePrice,
-                        symbol: previewSymbol,
-                        price: previewPrice,
-                      });
-                    }}
-                  />
-                </div>
-
-                {/* Neural TTS Engine Selector */}
-                <div className="flex items-center justify-between gap-2">
-                  <Label className="text-[11px] text-muted-foreground shrink-0">
-                    {isVi ? "Model giọng đọc" : "TTS Model"}
-                  </Label>
-                  <ButtonGroup className="h-6">
-                    {(
-                      [
-                        { id: "kokoro", label: "Kokoro" },
-                        { id: "edge", label: "Edge AI" },
-                        { id: "browser", label: "Browser" },
-                      ] as const satisfies readonly { id: TradingTtsEngine; label: string }[]
-                    ).map((eng) => (
-                      <Button
-                        key={eng.id}
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        disabled={!sound.enabled}
-                        data-active={sound.ttsEngine === eng.id || undefined}
-                        onClick={() => {
-                          const nextVoices = getVoicesForEngineAndLang(eng.id, sound.voiceLang);
-                          const nextVoice =
-                            nextVoices[0]?.id ??
-                            (sound.voiceLang === "vi" ? sound.ttsVoiceVi : sound.ttsVoiceEn);
-                          const patch: Partial<TradingSoundSettings> = { ttsEngine: eng.id };
-                          if (sound.voiceLang === "en" && nextVoices.length > 0 && !nextVoices.some((v) => v.id === sound.ttsVoiceEn)) {
-                            patch.ttsVoiceEn = nextVoice;
-                          }
-                          updateSound(patch);
-                          unlockTradingAudio();
-                          playTradingSound("order_open", {
-                            volume: Math.max(0.25, sound.volume),
-                            pack: sound.pack,
-                            voiceLang: sound.voiceLang,
-                            ttsEngine: eng.id,
-                            ttsVoice: sound.voiceLang === "vi" ? sound.ttsVoiceVi : (patch.ttsVoiceEn ?? sound.ttsVoiceEn),
-                            voiceAfterSound: true,
-                            voiceIncludePrice: sound.voiceIncludePrice,
-                            symbol: previewSymbol,
-                            price: previewPrice,
-                            direction: "BUY",
-                            ignoreCustomClip: true,
-                          });
-                        }}
-                        className="h-6 px-2 text-[10px] font-medium"
-                      >
-                        {eng.label}
-                      </Button>
-                    ))}
-                  </ButtonGroup>
-                </div>
-
-                {/* Language Selector */}
-                <div className="flex items-center justify-between gap-2">
-                  <Label className="text-[11px] text-muted-foreground">
-                    {isVi ? "Ngôn ngữ giọng đọc" : "Voice language"}
-                  </Label>
-                  <ButtonGroup className="h-6">
-                    {(["en", "vi"] as const).map((lang) => (
-                      <Button
-                        key={lang}
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        disabled={!sound.enabled}
-                        data-active={sound.voiceLang === lang || undefined}
-                        onClick={() => {
-                          updateSound({ voiceLang: lang });
-                          unlockTradingAudio();
-                          playTradingSound("tp_hit", {
-                            volume: Math.max(0.25, sound.volume),
-                            pack: sound.pack,
-                            voiceLang: lang,
-                            ttsEngine: sound.ttsEngine,
-                            ttsVoice: lang === "vi" ? sound.ttsVoiceVi : sound.ttsVoiceEn,
-                            voiceAfterSound: true,
-                            voiceIncludePrice: sound.voiceIncludePrice,
-                            symbol: previewSymbol,
-                            price: previewPrice,
-                            ignoreCustomClip: true,
-                          });
-                        }}
-                        className="h-6 px-2 text-[10px] font-mono uppercase"
-                      >
-                        {lang}
-                      </Button>
-                    ))}
-                  </ButtonGroup>
-                </div>
-
-                {/* Neural Voice Picker */}
-                {(() => {
-                  const voiceOptions = getVoicesForEngineAndLang(sound.ttsEngine, sound.voiceLang);
-                  if (voiceOptions.length === 0) return null;
-                  const currentVoiceId =
-                    sound.voiceLang === "vi" ? sound.ttsVoiceVi : sound.ttsVoiceEn;
-                  return (
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <Label className="text-[10px] text-muted-foreground">
-                          {sound.voiceLang === "vi"
-                            ? sound.ttsEngine === "kokoro"
-                              ? isVi
-                                ? "Giọng tiếng Việt (Piper Neural · Local offline)"
-                                : "Vietnamese Voice (Piper Neural · Local offline)"
-                              : isVi
-                                ? "Giọng tiếng Việt (Edge Neural)"
-                                : "Vietnamese Voice (Edge Neural)"
-                            : sound.ttsEngine === "kokoro"
-                              ? isVi
-                                ? "Giọng Kokoro-82M (Chạy local offline)"
-                                : "Kokoro-82M Voice (Local offline ONNX)"
-                              : isVi
-                                ? "Giọng tiếng Anh (Edge Neural)"
-                                : "English Voice (Edge Neural)"}
-                        </Label>
-                      </div>
-                      <div className="grid grid-cols-2 gap-1">
-                        {voiceOptions.map((v) => {
-                          const selected = currentVoiceId === v.id;
-                          return (
-                            <button
-                              key={v.id}
-                              type="button"
-                              disabled={!sound.enabled}
-                              onClick={() => {
-                                const patch: Partial<TradingSoundSettings> =
-                                  sound.voiceLang === "vi"
-                                    ? { ttsVoiceVi: v.id }
-                                    : { ttsVoiceEn: v.id };
-                                updateSound(patch);
-                                unlockTradingAudio();
-                                playTradingSound("order_open", {
-                                  volume: Math.max(0.25, sound.volume),
-                                  pack: sound.pack,
-                                  voiceLang: sound.voiceLang,
-                                  ttsEngine: sound.ttsEngine,
-                                  ttsVoice: v.id,
-                                  voiceAfterSound: true,
-                                  voiceIncludePrice: sound.voiceIncludePrice,
-                                  symbol: previewSymbol,
-                                  price: previewPrice,
-                                  direction: "BUY",
-                                  ignoreCustomClip: true,
-                                });
-                              }}
-                              className={cn(
-                                "rounded-md border px-2 py-1 text-[10px] font-medium text-left transition-colors cursor-pointer truncate",
-                                selected
-                                  ? "border-primary bg-primary/10 text-foreground"
-                                  : "border-border/60 bg-background/40 text-muted-foreground hover:text-foreground",
-                              )}
-                            >
-                              {isVi ? v.labelVi : v.labelEn}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </>
-            )}
-          </div>
         </div>
 
         {/* Volume Slider */}
@@ -660,162 +461,430 @@ export function TradingSoundSection({
           </div>
         </div>
 
-        {/* BYO Platform WAV Bulk Auto-Mapper (Direction B) */}
-        <div className="rounded-lg border border-dashed border-border/70 bg-background/30 p-2 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-foreground leading-tight">
-                {isVi
-                  ? "Import file gốc từ MT4/MT5 / NinjaTrader"
-                  : "Import native MT4/MT5 / NinjaTrader .wav"}
-              </p>
-              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                {isVi
-                  ? "Chọn file trong MetaTrader 5/Sounds/ hoặc NinjaTrader 8/sounds/ để dùng âm thanh gốc của sàn."
-                  : "Pick files from MetaTrader 5/Sounds/ or NinjaTrader 8/sounds/ to use authentic native clips."}
-              </p>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <input
-                ref={bulkInputRef}
-                type="file"
-                accept="audio/*"
-                multiple
-                className="sr-only"
-                onChange={(e) => {
-                  const files = e.target.files;
-                  void handleBulkImport(files);
-                  e.target.value = "";
+        {/* Voice Callout Options */}
+        <div className="rounded-lg border border-border/50 bg-background/30 px-2.5 py-2 space-y-2">
+          {sound.pack !== "voice" && (
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <Label
+                  htmlFor="trading-sound-voice-after"
+                  className="text-[11px] font-medium leading-none block"
+                >
+                  {isVi ? "Đọc giọng nói sau âm thanh" : "Voice callout after sound"}
+                </Label>
+                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+                  {isVi
+                    ? "Hết tiếng chuông mới đọc sự kiện + cặp tiền MT5"
+                    : "Speaks the MT5 event & symbol cleanly after chime ends"}
+                </p>
+              </div>
+              <Switch
+                id="trading-sound-voice-after"
+                checked={sound.voiceAfterSound}
+                disabled={!sound.enabled}
+                onCheckedChange={(voiceAfterSound) => {
+                  updateSound({ voiceAfterSound });
+                  if (voiceAfterSound) {
+                    void previewSound("order_open", {
+                      soundPatch: { voiceAfterSound: true },
+                    });
+                  }
                 }}
               />
-              {customCount > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => void handleClearAllClips()}
-                  title={isVi ? "Xóa tất cả file .wav đã import" : "Clear all custom clips"}
-                  aria-label={isVi ? "Xóa tất cả file riêng" : "Clear all custom clips"}
-                  className="size-6 text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2Icon className="size-3" aria-hidden="true" />
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={!sound.enabled}
-                onClick={() => bulkInputRef.current?.click()}
-                className="h-6 px-2 text-[10px] gap-1"
-              >
-                <FolderUpIcon className="size-3" aria-hidden="true" />
-                <span>{isVi ? "Import .wav" : "Import"}</span>
-              </Button>
             </div>
-          </div>
-          {importNotice && (
-            <p className="text-[10px] text-primary leading-tight">{importNotice}</p>
+          )}
+
+          {showVoiceControls && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <Label
+                    htmlFor="trading-sound-voice-price"
+                    className="text-[11px] font-medium leading-none block"
+                  >
+                    {isVi ? "Đọc kèm giá khớp & TP/SL" : "Speak price & TP/SL levels"}
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+                    {isVi
+                      ? `VD: tại giá ${previewPrice}, chốt lời tại ${previewTp}, cắt lỗ tại ${previewSl}`
+                      : `e.g. at ${previewPrice}, TP at ${previewTp}, SL at ${previewSl}`}
+                  </p>
+                </div>
+                <Switch
+                  id="trading-sound-voice-price"
+                  checked={sound.voiceIncludePrice}
+                  disabled={!sound.enabled}
+                  onCheckedChange={(voiceIncludePrice) => {
+                    updateSound({ voiceIncludePrice });
+                    void previewSound("order_open", {
+                      soundPatch: { voiceIncludePrice },
+                    });
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <Label
+                    htmlFor="trading-sound-voice-profit"
+                    className="text-[11px] font-medium leading-none block"
+                  >
+                    {isVi ? "Đọc kèm Lãi/Lỗ khi đóng lệnh" : "Speak realized P/L on close"}
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+                    {isVi ? 'VD: "lãi 125 đô" / "lỗ 48 đô"' : 'e.g. "plus 125 dollars" / "minus 48 dollars"'}
+                  </p>
+                </div>
+                <Switch
+                  id="trading-sound-voice-profit"
+                  checked={sound.voiceIncludeProfit}
+                  disabled={!sound.enabled}
+                  onCheckedChange={(voiceIncludeProfit) => {
+                    updateSound({ voiceIncludeProfit });
+                    void previewSound("tp_hit", {
+                      soundPatch: { voiceIncludeProfit },
+                    });
+                  }}
+                />
+              </div>
+
+              {/* Engine + Language row */}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <Label className="text-[11px] text-muted-foreground shrink-0">
+                  {isVi ? "Model & Ngôn ngữ" : "Engine & Lang"}
+                </Label>
+                <div className="flex items-center gap-1.5">
+                  <ButtonGroup className="h-6">
+                    {(
+                      [
+                        { id: "kokoro", label: "Local AI" },
+                        { id: "browser", label: "Browser" },
+                      ] as const satisfies readonly { id: TradingTtsEngine; label: string }[]
+                    ).map((eng) => (
+                      <Button
+                        key={eng.id}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={!sound.enabled}
+                        data-active={sound.ttsEngine === eng.id || undefined}
+                        onClick={() => {
+                          updateSound({ ttsEngine: eng.id });
+                          void previewSound("order_open", {
+                            soundPatch: { ttsEngine: eng.id },
+                            ignoreCustomClip: true,
+                          });
+                        }}
+                        className="h-6 px-2 text-[10px] font-medium"
+                      >
+                        {eng.label}
+                      </Button>
+                    ))}
+                  </ButtonGroup>
+
+                  <ButtonGroup className="h-6">
+                    {(["en", "vi"] as const).map((lang) => (
+                      <Button
+                        key={lang}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={!sound.enabled}
+                        data-active={sound.voiceLang === lang || undefined}
+                        onClick={() => {
+                          updateSound({ voiceLang: lang });
+                          void previewSound("tp_hit", {
+                            soundPatch: { voiceLang: lang },
+                            ignoreCustomClip: true,
+                          });
+                        }}
+                        className="h-6 px-2 text-[10px] font-mono uppercase"
+                      >
+                        {lang}
+                      </Button>
+                    ))}
+                  </ButtonGroup>
+                </div>
+              </div>
+
+              {/* Speed Selector */}
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-[11px] text-muted-foreground shrink-0">
+                  {isVi ? "Tốc độ đọc" : "Speech speed"}
+                </Label>
+                <ButtonGroup className="h-6">
+                  {SPEED_PRESETS.map((spd) => {
+                    const active = Math.abs(sound.ttsSpeed - spd) < 0.06;
+                    return (
+                      <Button
+                        key={spd}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={!sound.enabled}
+                        data-active={active || undefined}
+                        onClick={() => {
+                          updateSound({ ttsSpeed: spd });
+                          void previewSound("order_open", {
+                            soundPatch: { ttsSpeed: spd },
+                            ignoreCustomClip: true,
+                          });
+                        }}
+                        className="h-6 px-2 text-[10px] font-mono tabular-nums"
+                      >
+                        {spd.toFixed(1)}x
+                      </Button>
+                    );
+                  })}
+                </ButtonGroup>
+              </div>
+
+              {/* Local Neural Voice Picker */}
+              {(() => {
+                const voiceOptions = getVoicesForEngineAndLang(sound.ttsEngine, sound.voiceLang);
+                if (voiceOptions.length === 0) return null;
+                const currentVoiceId =
+                  sound.voiceLang === "vi" ? sound.ttsVoiceVi : sound.ttsVoiceEn;
+                return (
+                  <div className="space-y-1">
+                    <Label className="text-[10px] text-muted-foreground">
+                      {sound.voiceLang === "vi"
+                        ? isVi
+                          ? "Giọng tiếng Việt (Piper Neural · Offline 100%)"
+                          : "Vietnamese Voice (Piper Neural · Offline)"
+                        : isVi
+                          ? "Giọng Kokoro-82M FP32 (Offline 100%)"
+                          : "Kokoro-82M FP32 Voice (Offline)"}
+                    </Label>
+                    <div className="grid grid-cols-2 gap-1">
+                      {voiceOptions.map((v) => {
+                        const selected = currentVoiceId === v.id;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            disabled={!sound.enabled}
+                            onClick={() => {
+                              const patch: Partial<TradingSoundSettings> =
+                                sound.voiceLang === "vi"
+                                  ? { ttsVoiceVi: v.id }
+                                  : { ttsVoiceEn: v.id };
+                              updateSound(patch);
+                              void previewSound("order_open", {
+                                soundPatch: patch,
+                                ignoreCustomClip: true,
+                              });
+                            }}
+                            className={cn(
+                              "rounded-md border px-2 py-1 text-[10px] font-medium text-left transition-colors cursor-pointer truncate",
+                              selected
+                                ? "border-primary bg-primary/10 text-foreground"
+                                : "border-border/60 bg-background/40 text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {isVi ? v.labelVi : v.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </>
           )}
         </div>
 
-        {/* 8 Per-Event Toggles + Preview + Per-Row Custom Upload */}
-        <div className="space-y-1.5 border-t border-border/40 pt-2">
-          {TRADING_SOUND_EVENT_META.map((row) => {
-            const checked = sound[row.settingKey];
-            const customName = customClips[row.kind];
-            const inputId = `trading-sound-upload-${row.kind}`;
-            return (
-              <div
-                key={row.kind}
-                className="flex items-center justify-between gap-2 py-0.5"
-              >
-                <div className="min-w-0 flex-1">
-                  <Label
-                    htmlFor={`trading-sound-${row.kind}`}
-                    className="text-[11px] font-medium leading-none block"
+        {/* Collapsible 8 Per-Event Toggles */}
+        <div className="border-t border-border/40 pt-2 space-y-1.5">
+          <button
+            type="button"
+            onClick={() => setEventsExpanded((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 text-left py-0.5 cursor-pointer group"
+          >
+            <span className="text-[11px] font-medium text-foreground group-hover:text-primary transition-colors">
+              {isVi ? "Tùy chỉnh 8 sự kiện chi tiết" : "Customize 8 trade events"}
+            </span>
+            <span className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
+              <span>{enabledEventsCount}/8</span>
+              <ChevronDownIcon
+                className={cn("size-3.5 transition-transform", eventsExpanded && "rotate-180")}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+
+          {eventsExpanded && (
+            <div className="space-y-1.5 pt-1">
+              {TRADING_SOUND_EVENT_META.map((row) => {
+                const checked = sound[row.settingKey];
+                const customName = customClips[row.kind];
+                const inputId = `trading-sound-upload-${row.kind}`;
+                const isRowActive = activePreviewKind === row.kind;
+                return (
+                  <div
+                    key={row.kind}
+                    className="flex items-center justify-between gap-2 py-0.5"
                   >
-                    {isVi ? row.vi : row.en}
-                  </Label>
-                  <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
-                    {customName
-                      ? `${isVi ? "File riêng:" : "Custom:"} ${customName}`
-                      : isVi
-                        ? row.hintVi
-                        : row.hintEn}
-                  </p>
-                </div>
+                    <div className="min-w-0 flex-1">
+                      <Label
+                        htmlFor={`trading-sound-${row.kind}`}
+                        className="text-[11px] font-medium leading-none block"
+                      >
+                        {isVi ? row.vi : row.en}
+                      </Label>
+                      <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+                        {customName
+                          ? `${isVi ? "File riêng:" : "Custom:"} ${customName}`
+                          : isVi
+                            ? row.hintVi
+                            : row.hintEn}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <input
+                        id={inputId}
+                        type="file"
+                        accept="audio/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          void handleUploadSingle(row.kind, file);
+                        }}
+                      />
+                      {customName ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => void handleClearSingle(row.kind)}
+                          title={isVi ? "Xóa file riêng" : "Remove custom clip"}
+                          aria-label={isVi ? `Xóa file ${row.vi}` : `Remove custom ${row.en}`}
+                          className="size-6 text-muted-foreground hover:text-destructive"
+                        >
+                          <XIcon className="size-3" aria-hidden="true" />
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => document.getElementById(inputId)?.click()}
+                          title={isVi ? "Tải file .wav/.mp3 riêng" : "Upload custom .wav/.mp3"}
+                          aria-label={isVi ? `Tải âm thanh ${row.vi}` : `Upload ${row.en}`}
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                        >
+                          <UploadIcon className="size-3" aria-hidden="true" />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => void previewSound(row.kind)}
+                        title={isVi ? `Nghe thử: ${row.vi}` : `Preview: ${row.en}`}
+                        aria-label={isVi ? `Nghe thử ${row.vi}` : `Preview ${row.en}`}
+                        className={cn(
+                          "h-6 px-1.5 gap-1",
+                          isRowActive
+                            ? "text-primary"
+                            : "text-muted-foreground hover:text-primary",
+                        )}
+                      >
+                        {isRowActive && voiceStatus === "loading" ? (
+                          <Loader2Icon className="size-3 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <PlayIcon className="size-3" aria-hidden="true" />
+                        )}
+                        <span className="font-mono text-[9px] tabular-nums opacity-75">
+                          {(TRADING_SOUND_DURATIONS[sound.pack]?.[row.kind] ?? 1).toFixed(1)}s
+                        </span>
+                      </Button>
+                      <Switch
+                        id={`trading-sound-${row.kind}`}
+                        checked={checked}
+                        disabled={!sound.enabled}
+                        onCheckedChange={(val) => updateSound({ [row.settingKey]: val })}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Collapsible BYO Native Platform WAV Importer */}
+        <div className="border-t border-border/40 pt-2 space-y-1.5">
+          <button
+            type="button"
+            onClick={() => setImportExpanded((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 text-left py-0.5 cursor-pointer group"
+          >
+            <span className="text-[11px] font-medium text-foreground group-hover:text-primary transition-colors">
+              {isVi ? "Import file .wav gốc (MT4/MT5 / NinjaTrader)" : "Import native .wav (MT4/MT5 / NinjaTrader)"}
+            </span>
+            <span className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
+              {customCount > 0 && <span className="text-primary">{customCount} file</span>}
+              <ChevronDownIcon
+                className={cn("size-3.5 transition-transform", importExpanded && "rotate-180")}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+
+          {importExpanded && (
+            <div className="rounded-lg border border-dashed border-border/70 bg-background/30 p-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] text-muted-foreground leading-tight">
+                  {isVi
+                    ? "Chọn file trong MetaTrader 5/Sounds/ hoặc NinjaTrader 8/sounds/ để tự map."
+                    : "Pick files from MetaTrader 5/Sounds/ or NinjaTrader 8/sounds/ to auto-map."}
+                </p>
                 <div className="flex items-center gap-1 shrink-0">
                   <input
-                    id={inputId}
+                    ref={bulkInputRef}
                     type="file"
                     accept="audio/*"
+                    multiple
                     className="sr-only"
                     onChange={(e) => {
-                      const file = e.target.files?.[0];
+                      const files = e.target.files;
+                      void handleBulkImport(files);
                       e.target.value = "";
-                      void handleUploadSingle(row.kind, file);
                     }}
                   />
-                  {customName ? (
+                  {customCount > 0 && (
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      onClick={() => void handleClearSingle(row.kind)}
-                      title={
-                        isVi
-                          ? "Xóa file riêng, quay về gói nền tảng"
-                          : "Remove custom clip"
-                      }
-                      aria-label={
-                        isVi ? `Xóa file ${row.vi}` : `Remove custom ${row.en}`
-                      }
+                      onClick={() => void handleClearAllClips()}
+                      title={isVi ? "Xóa tất cả file riêng" : "Clear all custom clips"}
+                      aria-label={isVi ? "Xóa tất cả file riêng" : "Clear all custom clips"}
                       className="size-6 text-muted-foreground hover:text-destructive"
                     >
-                      <XIcon className="size-3" aria-hidden="true" />
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() => document.getElementById(inputId)?.click()}
-                      title={
-                        isVi
-                          ? "Tải file .wav/.mp3 riêng cho sự kiện này"
-                          : "Upload custom .wav/.mp3 for this event"
-                      }
-                      aria-label={isVi ? `Tải âm thanh ${row.vi}` : `Upload ${row.en}`}
-                      className="size-6 text-muted-foreground hover:text-foreground"
-                    >
-                      <UploadIcon className="size-3" aria-hidden="true" />
+                      <Trash2Icon className="size-3" aria-hidden="true" />
                     </Button>
                   )}
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="xs"
-                    onClick={() => handlePreviewEvent(row.kind)}
-                    title={isVi ? `Nghe thử: ${row.vi}` : `Preview: ${row.en}`}
-                    aria-label={isVi ? `Nghe thử ${row.vi}` : `Preview ${row.en}`}
-                    className="h-6 px-1.5 gap-1 text-muted-foreground hover:text-primary"
-                  >
-                    <PlayIcon className="size-3" aria-hidden="true" />
-                    <span className="font-mono text-[9px] tabular-nums opacity-75">
-                      {(TRADING_SOUND_DURATIONS[sound.pack]?.[row.kind] ?? 1).toFixed(1)}s
-                    </span>
-                  </Button>
-                  <Switch
-                    id={`trading-sound-${row.kind}`}
-                    checked={checked}
                     disabled={!sound.enabled}
-                    onCheckedChange={(val) => updateSound({ [row.settingKey]: val })}
-                  />
+                    onClick={() => bulkInputRef.current?.click()}
+                    className="h-6 px-2 text-[10px] gap-1"
+                  >
+                    <FolderUpIcon className="size-3" aria-hidden="true" />
+                    <span>{isVi ? "Import .wav" : "Import"}</span>
+                  </Button>
                 </div>
               </div>
-            );
-          })}
+              {importNotice && (
+                <p className="text-[10px] text-primary leading-tight">{importNotice}</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

@@ -267,9 +267,7 @@ export function SettingsSheet({
               </div>
             </div>
 
-            <TradingSoundSection settings={settings} onChange={onChange} />
-
-            <PlaybookSoundSection settings={settings} onChange={onChange} />
+            <AudioSettingsTabs settings={settings} onChange={onChange} />
 
             <Separator />
 
@@ -294,6 +292,58 @@ export function SettingsSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+// ── Unified Audio Settings Tab Switcher (MT5 Live | Playbook) ──
+
+function AudioSettingsTabs({
+  settings,
+  onChange,
+}: {
+  settings: LabSettings;
+  onChange: (next: LabSettings) => void;
+}) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const [audioTab, setAudioTab] = useState<"mt5" | "playbook">("mt5");
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-xs font-semibold">
+          {isVi ? "Âm thanh & Giọng đọc" : "Audio & Voice Alerts"}
+        </Label>
+        <ButtonGroup className="h-6">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-active={audioTab === "mt5" || undefined}
+            onClick={() => setAudioTab("mt5")}
+            className="h-6 px-2.5 text-[10px] font-medium"
+          >
+            MT5 Live
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-active={audioTab === "playbook" || undefined}
+            onClick={() => setAudioTab("playbook")}
+            className="h-6 px-2.5 text-[10px] font-medium"
+          >
+            Playbook
+          </Button>
+        </ButtonGroup>
+      </div>
+
+      {audioTab === "mt5" ? (
+        <TradingSoundSection settings={settings} onChange={onChange} />
+      ) : (
+        <PlaybookSoundSection settings={settings} onChange={onChange} />
+      )}
+    </div>
   );
 }
 

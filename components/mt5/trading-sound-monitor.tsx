@@ -67,9 +67,24 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
   }, []);
 
   const activePack = soundRef.current.pack;
+  const shouldWarmNeuralTts =
+    soundRef.current.enabled &&
+    soundRef.current.ttsEngine === "kokoro" &&
+    (soundRef.current.pack === "voice" || soundRef.current.voiceAfterSound);
+  const activeVoiceLang = soundRef.current.voiceLang;
+
   useEffect(() => {
     preloadTradingSoundPack(activePack);
   }, [activePack]);
+
+  // Silently warm up Kokoro (EN) / Piper (VI) in RAM so the very first live MT5 trade speaks with zero cold-start delay
+  useEffect(() => {
+    if (!shouldWarmNeuralTts || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/audio/tts?warm=1&lang=${encodeURIComponent(activeVoiceLang)}`).catch(() => {});
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [shouldWarmNeuralTts, activeVoiceLang]);
 
   // Connect to /api/mt5/events SSE and deduplicate across tabs
   useEffect(() => {
@@ -149,15 +164,19 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
           ttsEngine: current.ttsEngine,
           ttsVoice:
             current.voiceLang === "vi" ? current.ttsVoiceVi : current.ttsVoiceEn,
+          ttsSpeed: current.ttsSpeed,
           voiceAfterSound: current.voiceAfterSound,
           voiceIncludePrice: current.voiceIncludePrice,
+          voiceIncludeProfit: current.voiceIncludeProfit,
           direction: evt.direction,
           symbol: evt.symbol,
           price: evt.price,
+          profit: evt.profit,
           sl: evt.sl,
           tp: evt.tp,
           slChanged: evt.slChanged,
           tpChanged: evt.tpChanged,
+          ticket: evt.ticket,
         });
       };
 

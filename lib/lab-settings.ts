@@ -35,7 +35,7 @@ export const TRADING_SOUND_PACKS = [
 export type TradingSoundPack = (typeof TRADING_SOUND_PACKS)[number];
 export type TradingSoundVoiceLang = "en" | "vi";
 
-export const TRADING_TTS_ENGINES = ["kokoro", "edge", "browser"] as const;
+export const TRADING_TTS_ENGINES = ["kokoro", "browser"] as const;
 export type TradingTtsEngine = (typeof TRADING_TTS_ENGINES)[number];
 
 export type TradingSoundSettings = {
@@ -43,16 +43,20 @@ export type TradingSoundSettings = {
   volume: number; // 0..1
   pack: TradingSoundPack;
   voiceLang: TradingSoundVoiceLang;
-  /** Neural TTS engine: Kokoro-82M local ONNX (EN + Edge VI), Edge Neural, or Browser fallback */
+  /** Neural TTS engine: Local AI (Kokoro-82M EN + Piper VI offline) or Browser fallback */
   ttsEngine: TradingTtsEngine;
-  /** Selected English voice ID (e.g. "af_heart", "am_michael", "bm_george", "en-US-AndrewNeural") */
+  /** Selected English voice ID (e.g. "af_heart", "am_michael", "bm_george", "af_bella") */
   ttsVoiceEn: string;
-  /** Selected Vietnamese voice ID (e.g. "vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural") */
+  /** Selected Vietnamese voice ID (e.g. "vi_VN-vais1000-medium") */
   ttsVoiceVi: string;
+  /** Speech speed multiplier (0.85..1.3, default 1.05) */
+  ttsSpeed: number;
   /** Speak event callout after sound effect on non-voice packs as well */
   voiceAfterSound: boolean;
-  /** Include execution/close price in the spoken callout (e.g. "at 2650.5") */
+  /** Include execution/close price and TP/SL levels in the spoken callout */
   voiceIncludePrice: boolean;
+  /** Include realized profit/loss on trade close callouts */
+  voiceIncludeProfit: boolean;
   onOrderOpen: boolean;
   onTpHit: boolean;
   onSlHit: boolean;
@@ -71,8 +75,10 @@ export const DEFAULT_TRADING_SOUND_SETTINGS: TradingSoundSettings = {
   ttsEngine: "kokoro",
   ttsVoiceEn: "af_heart",
   ttsVoiceVi: "vi_VN-vais1000-medium",
+  ttsSpeed: 1.05,
   voiceAfterSound: false,
   voiceIncludePrice: true,
+  voiceIncludeProfit: true,
   onOrderOpen: true,
   onTpHit: true,
   onSlHit: true,
@@ -111,17 +117,24 @@ export function sanitizeTradingSoundSettings(
     ? raw.pack
     : DEFAULT_TRADING_SOUND_SETTINGS.pack;
   const voiceLang: TradingSoundVoiceLang = raw.voiceLang === "vi" ? "vi" : "en";
+  // Auto-migrate legacy "edge" engine selection to local "kokoro"
   const ttsEngine: TradingTtsEngine = isTradingTtsEngine(raw.ttsEngine)
     ? raw.ttsEngine
     : DEFAULT_TRADING_SOUND_SETTINGS.ttsEngine;
+  const rawVoiceEn = typeof raw.ttsVoiceEn === "string" ? raw.ttsVoiceEn.trim() : "";
   const ttsVoiceEn =
-    typeof raw.ttsVoiceEn === "string" && raw.ttsVoiceEn.trim().length > 0
-      ? raw.ttsVoiceEn.trim()
+    rawVoiceEn && !rawVoiceEn.endsWith("Neural")
+      ? rawVoiceEn
       : DEFAULT_TRADING_SOUND_SETTINGS.ttsVoiceEn;
+  const rawVoiceVi = typeof raw.ttsVoiceVi === "string" ? raw.ttsVoiceVi.trim() : "";
   const ttsVoiceVi =
-    typeof raw.ttsVoiceVi === "string" && raw.ttsVoiceVi.trim().length > 0
-      ? raw.ttsVoiceVi.trim()
+    rawVoiceVi && !rawVoiceVi.endsWith("Neural")
+      ? rawVoiceVi
       : DEFAULT_TRADING_SOUND_SETTINGS.ttsVoiceVi;
+  const ttsSpeed =
+    typeof raw.ttsSpeed === "number" && Number.isFinite(raw.ttsSpeed)
+      ? Math.max(0.85, Math.min(1.3, Number(raw.ttsSpeed.toFixed(2))))
+      : DEFAULT_TRADING_SOUND_SETTINGS.ttsSpeed;
   return {
     enabled:
       typeof raw.enabled === "boolean"
@@ -133,6 +146,7 @@ export function sanitizeTradingSoundSettings(
     ttsEngine,
     ttsVoiceEn,
     ttsVoiceVi,
+    ttsSpeed,
     voiceAfterSound:
       typeof raw.voiceAfterSound === "boolean"
         ? raw.voiceAfterSound
@@ -141,6 +155,10 @@ export function sanitizeTradingSoundSettings(
       typeof raw.voiceIncludePrice === "boolean"
         ? raw.voiceIncludePrice
         : DEFAULT_TRADING_SOUND_SETTINGS.voiceIncludePrice,
+    voiceIncludeProfit:
+      typeof raw.voiceIncludeProfit === "boolean"
+        ? raw.voiceIncludeProfit
+        : DEFAULT_TRADING_SOUND_SETTINGS.voiceIncludeProfit,
     onOrderOpen:
       typeof raw.onOrderOpen === "boolean"
         ? raw.onOrderOpen
