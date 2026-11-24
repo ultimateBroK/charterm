@@ -6,7 +6,10 @@ import {
   type TradingSoundVoiceLang,
   type TradingTtsEngine,
 } from "@/lib/lab-settings";
-import type { TradingSoundEventKind } from "@/lib/mt5/trade-events";
+import {
+  TRADING_SOUND_EVENT_KINDS,
+  type TradingSoundEventKind,
+} from "@/lib/mt5/trade-events";
 import {
   getBundledTradingSoundUrl,
   mapPlatformFilenameToEvent,
@@ -14,10 +17,10 @@ import {
   stopNeuralTradingSpeech,
   synthesizeTradingSound,
   TRADING_SOUND_DURATIONS,
+  type TtsPlaybackStatus,
 } from "./sound-packs";
-import { TRADING_SOUND_EVENT_KINDS } from "@/lib/mt5/trade-events";
 
-export type { TradingSoundEventKind };
+export type { TradingSoundEventKind, TtsPlaybackStatus };
 
 // ── Custom Uploaded Trading Audio Clips (IndexedDB + In-Memory URL Cache) ──
 
@@ -34,7 +37,6 @@ interface StoredTradingClip {
 const customClipUrls = new Map<TradingSoundEventKind, { name: string; url: string }>();
 const activeAudioElements = new Map<TradingSoundEventKind, HTMLAudioElement>();
 const bundledAudioElements = new Map<string, HTMLAudioElement>();
-let activeVoiceTimer: number | null = null;
 
 function openTradingClipDb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || typeof indexedDB === "undefined") {
@@ -195,10 +197,6 @@ export interface PlatformImportResult {
   unmapped: string[];
 }
 
-/**
- * Bulk-imports multiple local audio files (e.g. from MetaTrader 5/Sounds or NinjaTrader 8/sounds),
- * auto-mapping filenames to trading events. Exact matches take precedence over generic fallbacks.
- */
 export async function importPlatformAudioFiles(
   files: File[],
 ): Promise<PlatformImportResult> {
@@ -230,7 +228,7 @@ export async function importPlatformAudioFiles(
   return { mapped, unmapped };
 }
 
-// ── Shared AudioContext & Burst-Safe Playback Queue ─────────────────────
+// ── Shared AudioContext & Playback Controls ─────────────────────────────
 
 let sharedTradingAudioCtx: AudioContext | null = null;
 
@@ -260,19 +258,25 @@ export interface PlayTradingSoundOptions {
   voiceLang?: TradingSoundVoiceLang;
   ttsEngine?: TradingTtsEngine;
   ttsVoice?: string;
+  ttsSpeed?: number;
   voiceAfterSound?: boolean;
   voiceIncludePrice?: boolean;
+  voiceIncludeProfit?: boolean;
   direction?: "BUY" | "SELL";
   symbol?: string;
   price?: number;
+  profit?: number;
   sl?: number;
   tp?: number;
   slChanged?: boolean;
   tpChanged?: boolean;
+  ticket?: number;
   ignoreCustomClip?: boolean;
+  /** Stop any currently playing chime/voice before playing (true for manual previews). */
+  interrupt?: boolean;
+  onVoiceStatusChange?: (status: TtsPlaybackStatus) => void;
 }
 
-/** Preloads the bundled studio MP3 files for a pack so live execution fires with zero delay. */
 export function preloadTradingSoundPack(pack: TradingSoundPack): void {
   if (typeof window === "undefined" || typeof Audio === "undefined") return;
   for (const kind of TRADING_SOUND_EVENT_KINDS) {
@@ -283,18 +287,13 @@ export function preloadTradingSoundPack(pack: TradingSoundPack): void {
         audio.preload = "auto";
         bundledAudioElements.set(url, audio);
       } catch {
-        // ignore audio init error
+        // ignore
       }
     }
   }
 }
 
-/** Stops any currently playing custom or bundled trading sound and cancels speech. */
-export function stopAllTradingSounds(): void {
-  if (activeVoiceTimer !== null && typeof window !== "undefined") {
-    window.clearTimeout(activeVoiceTimer);
-    activeVoiceTimer = null;
-  }
+function pauseActiveSoundsOnly(): void {
   for (const audio of activeAudioElements.values()) {
     try {
       audio.pause();
@@ -314,6 +313,27 @@ export function stopAllTradingSounds(): void {
   stopNeuralTradingSpeech();
 }
 
+// ── Sequential Playback Queue (prevents Close-All overlap / voice cutoff) ──
+
+interface QueuedSoundItem {
+  kind: TradingSoundEventKind;
+  options?: PlayTradingSoundOptions;
+  dedupKey: string;
+}
+
+const MAX_QUEUE_LENGTH = 3;
+const playbackQueue: QueuedSoundItem[] = [];
+let queueDraining = false;
+let queueGeneration = 0;
+
+/** Stops all active trading sounds, cancels speech, and clears pending queued alerts. */
+export function stopAllTradingSounds(): void {
+  queueGeneration += 1;
+  playbackQueue.length = 0;
+  queueDraining = false;
+  pauseActiveSoundsOnly();
+}
+
 function playSynthFallback(
   kind: TradingSoundEventKind,
   clampedVol: number,
@@ -324,7 +344,6 @@ function playSynthFallback(
   if (ctx.state === "suspended") {
     void ctx.resume().catch(() => {});
   }
-
   synthesizeTradingSound(ctx, kind, options?.pack ?? "tos", {
     volume: clampedVol,
     direction: options?.direction,
@@ -333,68 +352,71 @@ function playSynthFallback(
   return true;
 }
 
+function waitForAudioFinish(
+  audio: HTMLAudioElement,
+  fallbackMs: number,
+): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      audio.removeEventListener("ended", done);
+      audio.removeEventListener("error", done);
+      audio.removeEventListener("pause", done);
+      window.clearTimeout(safetyTimer);
+      resolve();
+    };
+    const safetyTimer = window.setTimeout(done, fallbackMs);
+    audio.addEventListener("ended", done, { once: true });
+    audio.addEventListener("error", done, { once: true });
+    audio.addEventListener("pause", done, { once: true });
+  });
+}
+
 /**
- * Plays a trading sound cue with 3-tier priority:
- * 1) User-uploaded custom `.wav`/`.mp3` clip for `kind` (unless `ignoreCustomClip`)
- * 2) Bundled studio-recorded MP3 (`/sounds/trading/<pack>/<kind>.mp3`) + Voice TTS for `voice` pack
- * 3) Web Audio synthesizer fallback if HTMLAudio playback fails.
+ * Plays a single trading sound cue and resolves when BOTH the sound effect AND
+ * optional trailing Neural TTS voice finish playing.
  */
 export function playTradingSound(
   kind: TradingSoundEventKind,
   options?: PlayTradingSoundOptions,
-): boolean {
-  if (typeof window === "undefined") return false;
+): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
   const clampedVol = Math.max(
     0,
     Math.min(1, Number.isFinite(options?.volume) ? (options?.volume as number) : 0.8),
   );
-  if (clampedVol <= 0.005) return false;
+  if (clampedVol <= 0.005) return Promise.resolve();
+
+  if (options?.interrupt) {
+    pauseActiveSoundsOnly();
+  }
 
   const pack: TradingSoundPack = options?.pack ?? "tos";
   const shouldSpeakAfter = pack === "voice" || Boolean(options?.voiceAfterSound);
 
-  /** Resolves once the sound effect HTMLAudioElement finishes playing (with safety cap). */
-  const waitForAudioFinish = (
-    audio: HTMLAudioElement,
-    fallbackMs: number,
-  ): Promise<void> =>
-    new Promise<void>((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        audio.removeEventListener("ended", done);
-        audio.removeEventListener("error", done);
-        window.clearTimeout(safetyTimer);
-        resolve();
-      };
-      const safetyTimer = window.setTimeout(done, fallbackMs);
-      audio.addEventListener("ended", done, { once: true });
-      audio.addEventListener("error", done, { once: true });
-    });
-
-  const scheduleVoiceCallout = (delayMs: number, waitFor?: Promise<void>) => {
-    if (!shouldSpeakAfter) return;
-    if (activeVoiceTimer !== null) {
-      window.clearTimeout(activeVoiceTimer);
-      activeVoiceTimer = null;
-    }
-    // Prefetch neural audio immediately while the sound effect plays, then speak strictly after it ends
-    playTradingVoiceCallout(kind, {
+  const runVoiceAfter = (delayMs: number, waitFor?: Promise<void>): Promise<void> => {
+    if (!shouldSpeakAfter) return waitFor ?? Promise.resolve();
+    return playTradingVoiceCallout(kind, {
       ttsEngine: options?.ttsEngine ?? "kokoro",
       voiceLang: options?.voiceLang,
       ttsVoice: options?.ttsVoice,
+      ttsSpeed: options?.ttsSpeed,
       volume: clampedVol,
       symbol: options?.symbol,
       direction: options?.direction,
       price: options?.price,
+      profit: options?.profit,
       sl: options?.sl,
       tp: options?.tp,
       slChanged: options?.slChanged,
       tpChanged: options?.tpChanged,
       includePrice: options?.voiceIncludePrice !== false,
+      includeProfit: options?.voiceIncludeProfit !== false,
       minDelayMs: delayMs,
       waitFor,
+      onStatusChange: options?.onVoiceStatusChange,
     });
   };
 
@@ -414,24 +436,21 @@ export function playTradingSound(
           Number.isFinite(audio.duration) && audio.duration > 0
             ? Math.round(audio.duration * 1000) + 150
             : 2500;
-        const endedPromise = shouldSpeakAfter
-          ? waitForAudioFinish(audio, customFallbackMs)
-          : undefined;
+        const endedPromise = waitForAudioFinish(audio, customFallbackMs);
         const p = audio.play();
         if (p && typeof p.catch === "function") {
           void p.catch(() => {
             playSynthFallback(kind, clampedVol, options);
           });
         }
-        scheduleVoiceCallout(80, endedPromise);
-        return true;
+        return runVoiceAfter(80, endedPromise);
       } catch {
         // fall through to bundled studio MP3
       }
     }
   }
 
-  // 2) Bundled real studio-recorded MP3 (full-length 0.5s–2.25s)
+  // 2) Bundled real studio-recorded MP3
   if (typeof Audio !== "undefined") {
     const url = getBundledTradingSoundUrl(pack, kind);
     try {
@@ -442,16 +461,13 @@ export function playTradingSound(
         bundledAudioElements.set(url, audio);
       }
       audio.volume = clampedVol;
-      // Subtle playbackRate nuance on order_open so BUY feels slightly brighter than SELL
       audio.playbackRate =
         kind === "order_open" && options?.direction === "SELL" ? 0.94 : 1.0;
       audio.currentTime = 0;
 
       const durSec = TRADING_SOUND_DURATIONS[pack]?.[kind] ?? 1.2;
       const fallbackMs = Math.round((durSec + 0.25) * 1000);
-      const endedPromise = shouldSpeakAfter
-        ? waitForAudioFinish(audio, fallbackMs)
-        : undefined;
+      const endedPromise = waitForAudioFinish(audio, fallbackMs);
 
       const p = audio.play();
       if (p && typeof p.catch === "function") {
@@ -460,56 +476,60 @@ export function playTradingSound(
         });
       }
 
-      if (shouldSpeakAfter) {
-        // Wait for the chime MP3 to finish completely + 80ms crisp breath gap before voice speaks
-        scheduleVoiceCallout(80, endedPromise);
-      }
-
-      return true;
+      return runVoiceAfter(80, endedPromise);
     } catch {
-      // fall through to Web Audio synthesizer
+      // fall through to Web Audio fallback
     }
   }
 
-  // 3) Web Audio fallback
+  // 3) Compact Web Audio fallback
   const played = playSynthFallback(kind, clampedVol, options);
-  if (played && shouldSpeakAfter && pack !== "voice") {
-    scheduleVoiceCallout(600);
+  if (played && shouldSpeakAfter) {
+    return runVoiceAfter(450);
   }
-  return played;
+  return Promise.resolve();
 }
 
-const BURST_SPACING_MS = 450;
-const MAX_QUEUED_SOUNDS = 4;
-let lastQueuedAt = 0;
-let pendingCount = 0;
+async function drainPlaybackQueue(gen: number): Promise<void> {
+  if (queueDraining) return;
+  queueDraining = true;
+  try {
+    while (playbackQueue.length > 0 && gen === queueGeneration) {
+      const next = playbackQueue.shift();
+      if (!next) break;
+      await playTradingSound(next.kind, { ...next.options, interrupt: false });
+      if (gen !== queueGeneration) break;
+      if (playbackQueue.length > 0) {
+        await new Promise<void>((r) => window.setTimeout(r, 140));
+      }
+    }
+  } finally {
+    if (gen === queueGeneration) {
+      queueDraining = false;
+    }
+  }
+}
 
 /**
- * Plays a live trading sound with burst spacing so Close-All or multi-order
- * executions stagger cleanly instead of clipping over each other.
+ * Enqueues a live MT5 trading sound sequentially so burst events (e.g. Close All)
+ * finish playing chime + neural voice one after another without cutting each other off.
  */
 export function enqueueTradingSound(
   kind: TradingSoundEventKind,
   options?: PlayTradingSoundOptions,
 ): void {
   if (typeof window === "undefined") return;
-  if (pendingCount >= MAX_QUEUED_SOUNDS) return;
-
-  const now = Date.now();
-  const scheduledAt = Math.max(now, lastQueuedAt + BURST_SPACING_MS);
-  const delayMs = scheduledAt - now;
-  lastQueuedAt = scheduledAt;
-
-  if (delayMs <= 10) {
-    playTradingSound(kind, options);
+  const dedupKey = `${kind}:${options?.ticket ?? ""}:${options?.symbol ?? ""}`;
+  if (playbackQueue.some((item) => item.dedupKey === dedupKey)) {
     return;
   }
-
-  pendingCount += 1;
-  window.setTimeout(() => {
-    pendingCount = Math.max(0, pendingCount - 1);
-    playTradingSound(kind, options);
-  }, delayMs);
+  if (playbackQueue.length >= MAX_QUEUE_LENGTH) {
+    return;
+  }
+  playbackQueue.push({ kind, options, dedupKey });
+  if (!queueDraining) {
+    void drainPlaybackQueue(queueGeneration);
+  }
 }
 
 export function isTradingSoundEventEnabled(

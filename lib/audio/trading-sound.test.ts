@@ -10,6 +10,7 @@ import { TRADING_SOUND_EVENT_KINDS } from "@/lib/mt5/trade-events";
 import {
   buildTradingVoicePhrase,
   formatSpokenTradingPrice,
+  formatSpokenTradingProfit,
   formatSpokenTradingSymbol,
   getBundledTradingSoundUrl,
   mapPlatformFilenameToEvent,
@@ -32,16 +33,24 @@ describe("Trading Sound Packs & Settings", () => {
     expect(TRADING_SOUND_EVENT_META.map((e) => e.kind)).toEqual([...TRADING_SOUND_EVENT_KINDS]);
   });
 
-  it("sanitizes invalid packs, out-of-range volumes, and voice languages", () => {
+  it("sanitizes invalid packs, legacy edge engine, speed bounds, and voice IDs", () => {
     const clean = sanitizeTradingSoundSettings({
       volume: 3.2,
       pack: "invalid_pack" as unknown as "tos",
       voiceLang: "vi",
+      ttsEngine: "edge" as unknown as "kokoro",
+      ttsVoiceEn: "en-US-AvaNeural",
+      ttsVoiceVi: "vi-VN-HoaiMyNeural",
+      ttsSpeed: 2.5,
       onSlTpModify: false,
     });
     expect(clean.volume).toBe(1);
     expect(clean.pack).toBe("tos");
     expect(clean.voiceLang).toBe("vi");
+    expect(clean.ttsEngine).toBe("kokoro");
+    expect(clean.ttsVoiceEn).toBe("af_heart");
+    expect(clean.ttsVoiceVi).toBe("vi_VN-vais1000-medium");
+    expect(clean.ttsSpeed).toBe(1.3);
     expect(clean.onSlTpModify).toBe(false);
     expect(clean.onTpHit).toBe(true);
   });
@@ -147,23 +156,33 @@ describe("Trading Sound Packs & Settings", () => {
         voiceLang: "vi",
         symbol: "GBPUSD.x",
         price: 1.275,
+        profit: 125,
         includePrice: true,
+        includeProfit: true,
       }),
-    ).toBe("Chạm chốt lời T P, Bảng Anh U S D, tại giá 1.275");
+    ).toBe("Chạm chốt lời, Bảng Anh U S D, tại giá 1 phẩy 275, lãi 125 đô");
 
     expect(
       buildTradingVoicePhrase("sl_hit", {
         voiceLang: "vi",
         symbol: "XAUUSD",
         price: 2640.5,
+        profit: -45.5,
         includePrice: false,
+        includeProfit: true,
       }),
-    ).toBe("Chạm cắt lỗ S L, Vàng");
+    ).toBe("Chạm cắt lỗ, Vàng, lỗ 45 phẩy 5 đô");
 
-    expect(formatSpokenTradingPrice(2650.5)).toBe("2650.5");
-    expect(formatSpokenTradingPrice(94250.0)).toBe("94250");
-    expect(formatSpokenTradingPrice(1.0845)).toBe("1.0845");
-    expect(formatSpokenTradingPrice(0)).toBe("");
+    expect(formatSpokenTradingPrice(2650.5, "en")).toBe("2650.5");
+    expect(formatSpokenTradingPrice(2650.5, "vi")).toBe("2650 phẩy 5");
+    expect(formatSpokenTradingPrice(94250.0, "vi")).toBe("94250");
+    expect(formatSpokenTradingPrice(1.0845, "en")).toBe("1.0845");
+    expect(formatSpokenTradingPrice(0, "en")).toBe("");
+
+    expect(formatSpokenTradingProfit(125.4, "en")).toBe("plus 125 dollars");
+    expect(formatSpokenTradingProfit(-45.5, "en")).toBe("minus 45.5 dollars");
+    expect(formatSpokenTradingProfit(64.5, "vi")).toBe("lãi 64 phẩy 5 đô");
+    expect(formatSpokenTradingProfit(0, "vi")).toBe("");
 
     // Combined TP + SL in one sentence on order_open & sl_tp_modify
     expect(
@@ -200,7 +219,7 @@ describe("Trading Sound Packs & Settings", () => {
         slChanged: true,
         includePrice: true,
       }),
-    ).toBe("Đã cập nhật S L T P, Euro U S D, T P tại 1.0905, S L tại 1.0815");
+    ).toBe("Đã cập nhật chốt lời cắt lỗ, Euro U S D, chốt lời tại 1 phẩy 0905, cắt lỗ tại 1 phẩy 0815");
 
     expect(
       buildTradingVoicePhrase("sl_tp_modify", {
@@ -213,5 +232,9 @@ describe("Trading Sound Packs & Settings", () => {
         includePrice: true,
       }),
     ).toBe("Stop loss updated, Gold, SL at 2650.5");
+
+    // Verify voice pack durations match true chime lengths (< 1s)
+    expect(TRADING_SOUND_DURATIONS.voice.order_open).toBeLessThan(1);
+    expect(TRADING_SOUND_DURATIONS.voice.tp_hit).toBeLessThan(1);
   });
 });
