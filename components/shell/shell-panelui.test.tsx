@@ -1,0 +1,47 @@
+import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { StatusBar } from "./status-bar";
+import { I18nProvider } from "@/lib/i18n";
+
+describe("App Shell PanelUI compliance", () => {
+  it("renders StatusBar connection badge with PanelUI Badge data-slot", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <StatusBar sessionName="London" spreadPip={1.2} />
+      </I18nProvider>,
+    );
+    expect(html).toContain('data-slot="badge"');
+    expect(html).toContain("Terminal v2.4");
+  });
+
+  it("CommandBar uses PanelUI semantic tokens without hardcoded amber-500 or zinc-900", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/shell/command-bar.tsx"),
+      "utf8",
+    );
+    expect(src).not.toContain("amber-500");
+    expect(src).not.toContain("zinc-900");
+    expect(src).toContain("@/components/panelui/badge");
+  });
+
+  it("CommandPalette uses PanelUI Command without hardcoded #030405", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/terminal/command-palette.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("@/components/panelui/command");
+    expect(src).not.toContain("#030405");
+  });
+
+  it("DeskShell imports PanelUI Sheet instead of legacy ui/sheet", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("@/components/panelui/sheet");
+    expect(src).not.toContain("@/components/ui/sheet");
+  });
+});

@@ -21,6 +21,7 @@ import { ProductLogo } from "@/components/brand/product-logo";
 import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SettingsSheet } from "@/components/layout/settings-sheet";
+import { Badge } from "@/components/panelui/badge";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
@@ -185,7 +186,7 @@ export function CommandBar({
               variant="bar"
               aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
               className="w-fit min-w-0 max-w-full"
-              barClassName="h-8 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/65 dark:bg-white/[0.045] px-0.5 ring-1 ring-border/50"
+              barClassName="h-8 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/70 px-0.5 ring-1 ring-border/50"
             >
               <NavigationMenu.List className="m-0 p-0 gap-0.5">
                 {activeSubtabs.map((tab) => {
@@ -199,7 +200,7 @@ export function CommandBar({
                         render={<NavAnchor to={tab.href} />}
                         className={cn(
                           "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-1.5 sm:px-2.5 lg:px-3 text-[11px] sm:text-xs font-medium touch-manipulation",
-                          "data-active:bg-background dark:data-active:bg-zinc-900/95 data-active:ring-1 data-active:ring-border/80 dark:data-active:ring-white/[0.12] data-active:shadow-xs data-active:text-foreground forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
+                          "data-active:bg-card data-active:ring-1 data-active:ring-border data-active:shadow-xs data-active:text-foreground forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
                           !active && "text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -242,19 +243,22 @@ export function CommandBar({
         )}
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
         {!isMacroRoute && upcomingHighImpact && (
-          <div
-            className="hidden lg:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-amber-500/25 bg-amber-500/10 text-[10px] font-mono font-medium text-amber-950 dark:text-amber-300"
+          <Badge
+            variant="warning"
+            size="sm"
+            dot="pulse"
+            className="hidden lg:inline-flex font-mono"
             title={
               isVi
                 ? `Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`
                 : `High-impact news warning: ${upcomingHighImpact.event.title}. Playbook 8.7 & 9.2 rules: Lockout 15m before/after.`
             }
           >
-            <AlertTriangleIcon className="size-3 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
+            <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
             <span className="truncate max-w-[110px] sm:max-w-[160px]">
               {upcomingHighImpact.event.title}
             </span>
-            <span className="tabular-nums font-bold text-amber-900 dark:text-amber-200">
+            <span className="tabular-nums font-bold">
               {upcomingHighImpact.diffMin > 0 ? (
                 <span className="inline-flex items-baseline font-mono">
                   -<RollingNumber value={upcomingHighImpact.diffMin} />m
@@ -263,7 +267,7 @@ export function CommandBar({
                 "LIVE"
               )}
             </span>
-          </div>
+          </Badge>
         )}
 
         {/* 2. Nút kích hoạt Command Palette ⌘K */}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { TimeFlow } from "@/components/desk/rolling-time";
 
@@ -66,17 +67,16 @@ export function StatusBar({
     >
       {/* MT5 Status */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <span
-          className={cn(
-            "size-1.5 rounded-full shrink-0",
-            isConnected ? "bg-bull ring-2 ring-bull/25" : "bg-bear ring-2 ring-bear/25",
-          )}
-        />
-        <span className="font-sans font-medium text-foreground">
+        <Badge
+          variant={isConnected ? "success" : "destructive"}
+          size="sm"
+          dot={isConnected ? "pulse" : true}
+          className="h-4.5 px-1.5 text-[10px]"
+        >
           {isVi
             ? (isConnected ? "MT5 Đã Kết Nối" : "MT5 Chưa Kết Nối")
             : (isConnected ? "MT5 Connected" : "MT5 Disconnected")}
-        </span>
+        </Badge>
         {isConnected && pingMs !== undefined && (
           <span className="font-mono tabular-nums text-[11px] text-muted-foreground hidden sm:inline-flex items-baseline">
             <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />

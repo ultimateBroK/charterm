@@ -9,7 +9,7 @@ import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { NavRail } from "@/components/panelui/nav-rail";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/panelui/sheet";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
@@ -309,7 +309,7 @@ export function DeskShell({
                   <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
                     <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
                   </div>
-                  <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                  <span className="size-1.5 rounded-full bg-bull" />
                 </div>
 
                 {/* Middle Vertical Text Label */}
@@ -391,22 +391,22 @@ export function DeskShell({
 
       {/* Cockpit drawer until the plot can spare a 338px rail (xl) */}
       {isTerminal && (
-        <Sheet open={mobileCockpitOpen} onOpenChange={setMobileCockpitOpen}>
-          <SheetContent
-            side="right"
-            showCloseButton={false}
-            className="p-0 w-[min(92vw,360px)] sm:max-w-[360px] border-0 bg-transparent shadow-none"
+        <Sheet side="right" open={mobileCockpitOpen} onOpenChange={setMobileCockpitOpen}>
+          <Sheet.Content
+            detached={false}
+            showClose={false}
+            className="p-0 w-[min(92vw,360px)] bg-transparent shadow-none ring-0"
           >
-            <SheetTitle className="sr-only">
+            <Sheet.Title className="sr-only">
               {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}
-            </SheetTitle>
+            </Sheet.Title>
             <ContextRail
               risk={risk}
               symbol={currentSymbol}
               timeframe={currentTimeframe}
               onCollapse={() => setMobileCockpitOpen(false)}
             />
-          </SheetContent>
+          </Sheet.Content>
         </Sheet>
       )}
 
