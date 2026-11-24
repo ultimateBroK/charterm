@@ -13,7 +13,7 @@
 
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const RAW_DIR = path.join(ROOT, "docs/assets/raw");
@@ -55,7 +55,7 @@ async function roundResize(
     .toBuffer();
 }
 
-async function writeOptimizedPng(pipeline: sharp.Sharp, outPath: string): Promise<void> {
+async function writeOptimizedPng(pipeline: Sharp, outPath: string): Promise<void> {
   await pipeline
     .clone()
     .png({ compressionLevel: 9, palette: true, quality: 92, effort: 10 })
