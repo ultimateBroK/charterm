@@ -20,7 +20,19 @@ import {
 } from "@/lib/ai/providers";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
-export type PlaybookSoundPack = "studio" | "meme";
+export const PLAYBOOK_SOUND_PACKS = [
+  "meme",
+  "studio",
+  "tos",
+  "mt5",
+  "ctrader",
+  "bloomberg",
+  "binance",
+  "robinhood",
+  "voice",
+] as const;
+
+export type PlaybookSoundPack = (typeof PLAYBOOK_SOUND_PACKS)[number];
 
 export const TRADING_SOUND_PACKS = [
   "tos",
@@ -198,6 +210,8 @@ export type PlaybookSoundSettings = {
   enabled: boolean;
   volume: number; // 0..1
   pack?: PlaybookSoundPack;
+  /** Optional: speak Local AI (Kokoro/Piper) callout after Playbook chime ends */
+  voiceAfterSound?: boolean;
   onSignal: boolean;
   onFill: boolean;
   onTp1: boolean;
@@ -216,6 +230,13 @@ export const DEFAULT_PLAYBOOK_SOUND_SETTINGS: PlaybookSoundSettings = {
   onSl: true,
 };
 
+function isPlaybookSoundPack(v: unknown): v is PlaybookSoundPack {
+  return (
+    typeof v === "string" &&
+    (PLAYBOOK_SOUND_PACKS as readonly string[]).includes(v)
+  );
+}
+
 export function sanitizePlaybookSoundSettings(
   raw?: Partial<PlaybookSoundSettings> | null,
 ): PlaybookSoundSettings {
@@ -226,8 +247,8 @@ export function sanitizePlaybookSoundSettings(
     typeof raw.volume === "number" && Number.isFinite(raw.volume)
       ? Math.max(0, Math.min(1, Number(raw.volume.toFixed(2))))
       : DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume;
-  const pack: PlaybookSoundPack = raw.pack === "studio" ? "studio" : "meme";
-  return {
+  const pack: PlaybookSoundPack = isPlaybookSoundPack(raw.pack) ? raw.pack : "meme";
+  const result: PlaybookSoundSettings = {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : DEFAULT_PLAYBOOK_SOUND_SETTINGS.enabled,
     volume: vol,
     pack,
@@ -237,6 +258,10 @@ export function sanitizePlaybookSoundSettings(
     onTp2: typeof raw.onTp2 === "boolean" ? raw.onTp2 : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onTp2,
     onSl: typeof raw.onSl === "boolean" ? raw.onSl : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onSl,
   };
+  if (typeof raw.voiceAfterSound === "boolean") {
+    result.voiceAfterSound = raw.voiceAfterSound;
+  }
+  return result;
 }
 
 export type LabSettings = {

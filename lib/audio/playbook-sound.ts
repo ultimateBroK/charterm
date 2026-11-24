@@ -3,11 +3,31 @@ import {
   sanitizePlaybookSoundSettings,
   type PlaybookSoundPack,
   type PlaybookSoundSettings,
+  type TradingSoundPack,
+  type TradingSoundVoiceLang,
+  type TradingTtsEngine,
 } from "@/lib/lab-settings";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import type { TrackedSignalStatus } from "@/lib/signals/signal-lifecycle";
+import type { TradingSoundEventKind } from "@/lib/mt5/trade-events";
+import {
+  formatSpokenTradingPrice,
+  formatSpokenTradingSymbol,
+  getBundledTradingSoundUrl,
+  TRADING_SOUND_DURATIONS,
+  TRADING_SOUND_PACK_META,
+  type TtsPlaybackStatus,
+} from "./sound-packs";
 
 export type PlaybookSoundEventKind = "signal" | "fill" | "tp1" | "tp2" | "sl";
+
+export const PLAYBOOK_EVENT_KINDS: readonly PlaybookSoundEventKind[] = [
+  "signal",
+  "fill",
+  "tp1",
+  "tp2",
+  "sl",
+] as const;
 
 export interface PlaybookSignalSnapshot {
   symbol: string;
@@ -23,6 +43,169 @@ export interface PlaybookSoundNotification {
   dedupKey: string;
 }
 
+export interface PlaybookSoundPackMeta {
+  id: PlaybookSoundPack;
+  name: string;
+  tag: string;
+  descVi: string;
+  descEn: string;
+}
+
+export const PLAYBOOK_SOUND_PACK_META: readonly PlaybookSoundPackMeta[] = [
+  ...TRADING_SOUND_PACK_META,
+  {
+    id: "studio",
+    name: "Studio Pro",
+    tag: "Bells",
+    descVi: "Chuông pha lê studio sạch, vang tự nhiên cho tín hiệu Playbook.",
+    descEn: "Clean resonant studio crystal chimes for Playbook alerts.",
+  },
+  {
+    id: "meme",
+    name: "Meme Pack",
+    tag: "8-Bit",
+    descVi: "Âm meme retro: Alert (!), Mario Coin, 8-Bit Level Up, MLG Airhorn, Sad Trombone.",
+    descEn: "Classic retro meme cues: Alert (!), Mario Coin, Level Up, MLG Airhorn & Sad Trombone.",
+  },
+] as const;
+
+const PLAYBOOK_TO_TRADING_EVENT: Record<PlaybookSoundEventKind, TradingSoundEventKind> = {
+  signal: "sl_tp_modify",
+  fill: "order_open",
+  tp1: "partial_close",
+  tp2: "tp_hit",
+  sl: "sl_hit",
+};
+
+const MEME_DURATIONS_SEC: Record<PlaybookSoundEventKind, number> = {
+  signal: 0.35,
+  fill: 0.4,
+  tp1: 0.5,
+  tp2: 0.68,
+  sl: 1.15,
+};
+
+/** Resolves the bundled studio MP3 URL for non-meme Playbook packs. */
+export function getPlaybookBundledSoundUrl(
+  pack: PlaybookSoundPack,
+  kind: PlaybookSoundEventKind,
+): string | null {
+  if (pack === "meme") return null;
+  const resolvedPack: TradingSoundPack = pack === "studio" ? "ctrader" : pack;
+  return getBundledTradingSoundUrl(resolvedPack, PLAYBOOK_TO_TRADING_EVENT[kind]);
+}
+
+/** Returns exact duration in seconds for a Playbook pack & event. */
+export function getPlaybookSoundDuration(
+  pack: PlaybookSoundPack,
+  kind: PlaybookSoundEventKind,
+): number {
+  if (pack === "meme") return MEME_DURATIONS_SEC[kind];
+  const resolvedPack: TradingSoundPack = pack === "studio" ? "ctrader" : pack;
+  return TRADING_SOUND_DURATIONS[resolvedPack]?.[PLAYBOOK_TO_TRADING_EVENT[kind]] ?? 1.0;
+}
+
+// ── Playbook Voice Callout Phrase & Local Neural TTS ────────────────────
+
+export interface PlaybookVoiceContext {
+  symbol?: string;
+  stance?: "buy" | "sell" | "wait" | null;
+  entry?: number;
+  sl?: number;
+  tp1?: number;
+  tp2?: number;
+  scoreGrade?: "A" | "B" | "C" | null;
+  voiceAfterSound?: boolean;
+  ttsEngine?: TradingTtsEngine;
+  voiceLang?: TradingSoundVoiceLang;
+  ttsVoice?: string;
+  ttsSpeed?: number;
+  voiceIncludePrice?: boolean;
+  interrupt?: boolean;
+  ignoreCustomClip?: boolean;
+  onVoiceStatusChange?: (status: TtsPlaybackStatus) => void;
+}
+
+/** Builds a clear spoken Playbook signal phrase (EN or VI) with symbol, stance, and TP/SL levels. */
+export function buildPlaybookVoicePhrase(
+  kind: PlaybookSoundEventKind,
+  ctx?: PlaybookVoiceContext,
+): string {
+  const lang: TradingSoundVoiceLang = ctx?.voiceLang === "vi" ? "vi" : "en";
+  const includePrice = ctx?.voiceIncludePrice !== false;
+  const isBuy = ctx?.stance === "buy";
+  const isSell = ctx?.stance === "sell";
+  const spokenSymbol = formatSpokenTradingSymbol(ctx?.symbol, lang);
+  const entryStr = formatSpokenTradingPrice(ctx?.entry, lang);
+  const slStr = formatSpokenTradingPrice(ctx?.sl, lang);
+  const tp1Str = formatSpokenTradingPrice(ctx?.tp1, lang);
+  const tp2Str = formatSpokenTradingPrice(ctx?.tp2, lang);
+
+  const parts: string[] = [];
+
+  if (kind === "signal") {
+    const gradeTag = ctx?.scoreGrade === "A" ? (lang === "vi" ? " hạng A" : "Grade A ") : "";
+    if (lang === "vi") {
+      const dir = isBuy ? "Mua" : isSell ? "Bán" : "mới";
+      parts.push(`Kèo ${dir}${gradeTag}`);
+    } else {
+      const dir = isBuy ? "buy " : isSell ? "sell " : "";
+      parts.push(`${gradeTag}New ${dir}setup`.trim());
+    }
+    if (spokenSymbol) parts.push(spokenSymbol);
+    if (includePrice) {
+      if (entryStr) parts.push(lang === "vi" ? `vào lệnh ${entryStr}` : `entry ${entryStr}`);
+      if (tp1Str) parts.push(lang === "vi" ? `chốt lời tại ${tp1Str}` : `TP at ${tp1Str}`);
+      if (slStr) parts.push(lang === "vi" ? `cắt lỗ tại ${slStr}` : `SL at ${slStr}`);
+    }
+    return parts.join(", ");
+  }
+
+  if (kind === "fill") {
+    if (lang === "vi") {
+      const dir = isBuy ? " Mua" : isSell ? " Bán" : "";
+      parts.push(`Playbook khớp lệnh${dir}`);
+    } else {
+      const dir = isBuy ? "buy " : isSell ? "sell " : "";
+      parts.push(`Playbook ${dir}filled`.trim());
+    }
+    if (spokenSymbol) parts.push(spokenSymbol);
+    if (includePrice && entryStr) {
+      parts.push(lang === "vi" ? `tại giá ${entryStr}` : `at ${entryStr}`);
+    }
+    return parts.join(", ");
+  }
+
+  if (kind === "tp1") {
+    parts.push(lang === "vi" ? "Chạm chốt lời 1" : "TP 1 hit");
+    if (spokenSymbol) parts.push(spokenSymbol);
+    if (includePrice && tp1Str) {
+      parts.push(lang === "vi" ? `tại giá ${tp1Str}` : `at ${tp1Str}`);
+    }
+    parts.push(lang === "vi" ? "dời cắt lỗ về hòa vốn" : "move stop to breakeven");
+    return parts.join(", ");
+  }
+
+  if (kind === "tp2") {
+    parts.push(lang === "vi" ? "Chạm chốt lời 2" : "TP 2 full target hit");
+    if (spokenSymbol) parts.push(spokenSymbol);
+    if (includePrice && tp2Str) {
+      parts.push(lang === "vi" ? `tại giá ${tp2Str}` : `at ${tp2Str}`);
+    }
+    return parts.join(", ");
+  }
+
+  // sl
+  parts.push(lang === "vi" ? "Playbook chạm cắt lỗ" : "Playbook stop loss hit");
+  if (spokenSymbol) parts.push(spokenSymbol);
+  if (includePrice && slStr) {
+    parts.push(lang === "vi" ? `tại giá ${slStr}` : `at ${slStr}`);
+  }
+  return parts.join(", ");
+}
+
+// ── Meme 8-Bit Synth Patterns (kept for iconic Meme Pack) ───────────────
+
 interface ToneStep {
   freq: number;
   endFreq?: number;
@@ -32,32 +215,6 @@ interface ToneStep {
   gain?: number;
   detuneCents?: number;
 }
-
-const STUDIO_PATTERNS: Record<PlaybookSoundEventKind, ToneStep[]> = {
-  signal: [
-    { freq: 659.25, offsetSec: 0, durationSec: 0.14, type: "sine", gain: 0.9 },
-    { freq: 987.77, offsetSec: 0.11, durationSec: 0.24, type: "triangle", gain: 0.85 },
-  ],
-  fill: [
-    { freq: 587.33, offsetSec: 0, durationSec: 0.09, type: "triangle", gain: 0.95 },
-    { freq: 880.0, offsetSec: 0.09, durationSec: 0.18, type: "sine", gain: 1.0 },
-  ],
-  tp1: [
-    { freq: 523.25, offsetSec: 0, durationSec: 0.1, type: "sine", gain: 0.85 },
-    { freq: 659.25, offsetSec: 0.08, durationSec: 0.1, type: "sine", gain: 0.9 },
-    { freq: 783.99, offsetSec: 0.16, durationSec: 0.24, type: "triangle", gain: 1.0 },
-  ],
-  tp2: [
-    { freq: 523.25, offsetSec: 0, durationSec: 0.09, type: "sine", gain: 0.85 },
-    { freq: 659.25, offsetSec: 0.075, durationSec: 0.09, type: "sine", gain: 0.9 },
-    { freq: 783.99, offsetSec: 0.15, durationSec: 0.11, type: "sine", gain: 0.95 },
-    { freq: 1046.5, offsetSec: 0.23, durationSec: 0.34, type: "triangle", gain: 1.0 },
-  ],
-  sl: [
-    { freq: 349.23, offsetSec: 0, durationSec: 0.15, type: "triangle", gain: 0.85 },
-    { freq: 261.63, offsetSec: 0.14, durationSec: 0.28, type: "triangle", gain: 0.9 },
-  ],
-};
 
 const MEME_PATTERNS: Record<PlaybookSoundEventKind, ToneStep[]> = {
   // Metal Gear style "!" Alert stinger
@@ -79,7 +236,7 @@ const MEME_PATTERNS: Record<PlaybookSoundEventKind, ToneStep[]> = {
     { freq: 783.99, offsetSec: 0.18, durationSec: 0.065, type: "square", gain: 0.58 },
     { freq: 987.77, offsetSec: 0.24, durationSec: 0.24, type: "square", gain: 0.62 },
   ],
-  // MLG Airhorn triple burst ("BWA-BWA-BWAAAAH")
+  // MLG Airhorn triple burst
   tp2: [
     { freq: 311.13, offsetSec: 0, durationSec: 0.09, type: "sawtooth", gain: 0.52 },
     { freq: 392.0, offsetSec: 0, durationSec: 0.09, type: "sawtooth", gain: 0.45, detuneCents: 11 },
@@ -98,7 +255,7 @@ const MEME_PATTERNS: Record<PlaybookSoundEventKind, ToneStep[]> = {
   ],
 };
 
-// ── Custom Uploaded Meme Audio Clips (IndexedDB + In-Memory URL Cache) ──
+// ── Custom Uploaded Audio Clips (IndexedDB + In-Memory URL Cache) ───────
 
 const IDB_NAME = "charterm:playbook-audio";
 const IDB_STORE = "clips";
@@ -112,6 +269,10 @@ interface StoredAudioClip {
 
 const customClipUrls = new Map<PlaybookSoundEventKind, { name: string; url: string }>();
 const activeAudioElements = new Map<PlaybookSoundEventKind, HTMLAudioElement>();
+const bundledPlaybookElements = new Map<string, HTMLAudioElement>();
+const playbookVoiceCache = new Map<string, string>();
+let activePlaybookVoiceAudio: HTMLAudioElement | null = null;
+let playbookVoiceGen = 0;
 
 function openClipDb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || typeof indexedDB === "undefined") {
@@ -233,7 +394,7 @@ export async function deleteCustomPlaybookClip(kind: PlaybookSoundEventKind): Pr
   });
 }
 
-// ── Web Audio Synthesizer + Custom Clip Playback ────────────────────────
+// ── Web Audio + Bundled Studio MP3 + Local Neural TTS Playback ──────────
 
 let sharedAudioCtx: AudioContext | null = null;
 
@@ -249,7 +410,6 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-/** Resumes the Web Audio context after a user gesture so background alerts can play cleanly. */
 export function unlockPlaybookAudio(): void {
   const ctx = getAudioContext();
   if (ctx && ctx.state === "suspended") {
@@ -257,52 +417,250 @@ export function unlockPlaybookAudio(): void {
   }
 }
 
-/**
- * Plays a Playbook notification sound:
- * 1) Custom uploaded clip for `kind` if present in IndexedDB/cache
- * 2) Otherwise synthesizes the selected pack (`"studio"` or `"meme"`) via Web Audio API.
- */
-export function playPlaybookSound(
-  kind: PlaybookSoundEventKind,
-  volume = 1,
-  pack: PlaybookSoundPack = "meme",
-): boolean {
-  if (typeof window === "undefined") return false;
-  const clampedVol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
-  if (clampedVol <= 0.005) return false;
-
-  // Prefer user-uploaded custom meme audio clip if set for this event
-  const custom = customClipUrls.get(kind);
-  if (custom && typeof Audio !== "undefined") {
-    try {
-      let audio = activeAudioElements.get(kind);
-      if (!audio || audio.src !== custom.url) {
-        audio = new Audio(custom.url);
-        activeAudioElements.set(kind, audio);
+export function preloadPlaybookSoundPack(pack: PlaybookSoundPack): void {
+  if (typeof window === "undefined" || typeof Audio === "undefined") return;
+  if (pack === "meme") return;
+  for (const kind of PLAYBOOK_EVENT_KINDS) {
+    const url = getPlaybookBundledSoundUrl(pack, kind);
+    if (url && !bundledPlaybookElements.has(url)) {
+      try {
+        const audio = new Audio(url);
+        audio.preload = "auto";
+        bundledPlaybookElements.set(url, audio);
+      } catch {
+        // ignore
       }
-      audio.volume = clampedVol;
-      audio.currentTime = 0;
-      void audio.play().catch(() => {});
-      return true;
-    } catch {
-      /* fall through to synth */
     }
   }
+}
 
+export function stopAllPlaybookSounds(): void {
+  playbookVoiceGen += 1;
+  for (const a of activeAudioElements.values()) {
+    try {
+      a.pause();
+      a.currentTime = 0;
+    } catch {}
+  }
+  for (const a of bundledPlaybookElements.values()) {
+    try {
+      a.pause();
+      a.currentTime = 0;
+    } catch {}
+  }
+  if (activePlaybookVoiceAudio) {
+    try {
+      activePlaybookVoiceAudio.pause();
+      activePlaybookVoiceAudio.currentTime = 0;
+    } catch {}
+  }
+  if (typeof window !== "undefined" && typeof window.speechSynthesis !== "undefined") {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+  }
+}
+
+function waitForAudioEnd(audio: HTMLAudioElement, fallbackMs: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      audio.removeEventListener("ended", done);
+      audio.removeEventListener("error", done);
+      audio.removeEventListener("pause", done);
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(done, fallbackMs);
+    audio.addEventListener("ended", done, { once: true });
+    audio.addEventListener("error", done, { once: true });
+    audio.addEventListener("pause", done, { once: true });
+  });
+}
+
+function speakPlaybookBrowser(
+  text: string,
+  lang: TradingSoundVoiceLang,
+  speed: number,
+  vol: number,
+): Promise<void> {
+  if (typeof window === "undefined" || typeof window.speechSynthesis === "undefined") {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(done, 7000);
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang === "vi" ? "vi-VN" : "en-US";
+      utter.rate = speed;
+      utter.volume = Math.max(0.1, Math.min(1, vol));
+      utter.onend = done;
+      utter.onerror = done;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      done();
+    }
+  });
+}
+
+function speakPlaybookNeuralAfter(
+  kind: PlaybookSoundEventKind,
+  clampedVol: number,
+  ctx: PlaybookVoiceContext,
+  waitFor: Promise<void>,
+): Promise<void> {
+  if (typeof window === "undefined") return waitFor;
+  const text = buildPlaybookVoicePhrase(kind, ctx);
+  if (!text) return waitFor;
+
+  const lang: TradingSoundVoiceLang = ctx.voiceLang === "vi" ? "vi" : "en";
+  const engine: TradingTtsEngine = ctx.ttsEngine ?? "kokoro";
+  const speed =
+    typeof ctx.ttsSpeed === "number" && Number.isFinite(ctx.ttsSpeed)
+      ? Math.max(0.85, Math.min(1.3, Number(ctx.ttsSpeed.toFixed(2))))
+      : 1.05;
+  const voice = ctx.ttsVoice || (lang === "vi" ? "vi_VN-vais1000-medium" : "af_heart");
+  const gen = ++playbookVoiceGen;
+  const notify = (s: TtsPlaybackStatus) => {
+    try {
+      ctx.onVoiceStatusChange?.(s);
+    } catch {}
+  };
+
+  const gate = waitFor.then(
+    () => new Promise<void>((r) => window.setTimeout(r, 80)),
+  );
+
+  if (engine === "browser" || typeof fetch === "undefined" || typeof Audio === "undefined") {
+    return gate.then(() => {
+      if (gen !== playbookVoiceGen) return;
+      notify("speaking");
+      return speakPlaybookBrowser(text, lang, speed, clampedVol).finally(() => {
+        if (gen === playbookVoiceGen) notify("idle");
+      });
+    });
+  }
+
+  const cacheKey = `${lang}|${voice}|${speed}|${text}`;
+  const playBlob = (blobUrl: string): Promise<void> =>
+    gate.then(() => {
+      if (gen !== playbookVoiceGen) return;
+      return new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          if (gen === playbookVoiceGen) notify("idle");
+          resolve();
+        };
+        const safety = window.setTimeout(finish, 9000);
+        try {
+          if (activePlaybookVoiceAudio) activePlaybookVoiceAudio.pause();
+          const audio = new Audio(blobUrl);
+          activePlaybookVoiceAudio = audio;
+          audio.volume = clampedVol;
+          audio.currentTime = 0;
+          notify("speaking");
+          const onEnd = () => {
+            window.clearTimeout(safety);
+            audio.removeEventListener("ended", onEnd);
+            audio.removeEventListener("error", onEnd);
+            finish();
+          };
+          audio.addEventListener("ended", onEnd, { once: true });
+          audio.addEventListener("error", onEnd, { once: true });
+          const p = audio.play();
+          if (p && typeof p.catch === "function") {
+            void p.catch(() => {
+              window.clearTimeout(safety);
+              if (gen === playbookVoiceGen) {
+                void speakPlaybookBrowser(text, lang, speed, clampedVol).finally(finish);
+              } else {
+                finish();
+              }
+            });
+          }
+        } catch {
+          window.clearTimeout(safety);
+          if (gen === playbookVoiceGen) {
+            void speakPlaybookBrowser(text, lang, speed, clampedVol).finally(finish);
+          } else {
+            finish();
+          }
+        }
+      });
+    });
+
+  const cached = playbookVoiceCache.get(cacheKey);
+  if (cached) {
+    playbookVoiceCache.delete(cacheKey);
+    playbookVoiceCache.set(cacheKey, cached);
+    return playBlob(cached);
+  }
+
+  notify("loading");
+  const params = new URLSearchParams({
+    text,
+    engine: "kokoro",
+    lang,
+    voice,
+    speed: String(speed),
+  });
+
+  return fetch(`/api/audio/tts?${params.toString()}`)
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      playbookVoiceCache.set(cacheKey, blobUrl);
+      if (playbookVoiceCache.size > 48) {
+        const oldest = playbookVoiceCache.keys().next().value;
+        if (oldest !== undefined) {
+          const oldUrl = playbookVoiceCache.get(oldest);
+          playbookVoiceCache.delete(oldest);
+          if (oldUrl) {
+            try {
+              URL.revokeObjectURL(oldUrl);
+            } catch {}
+          }
+        }
+      }
+      return playBlob(blobUrl);
+    })
+    .catch(() =>
+      gate.then(() => {
+        if (gen !== playbookVoiceGen) return;
+        notify("speaking");
+        return speakPlaybookBrowser(text, lang, speed, clampedVol).finally(() => {
+          if (gen === playbookVoiceGen) notify("idle");
+        });
+      }),
+    );
+}
+
+function playMemeSynth(kind: PlaybookSoundEventKind, clampedVol: number): Promise<void> {
   const ctx = getAudioContext();
-  if (!ctx) return false;
-
+  if (!ctx) return Promise.resolve();
   if (ctx.state === "suspended") {
     void ctx.resume().catch(() => {});
   }
 
-  const steps = pack === "meme" ? MEME_PATTERNS[kind] : STUDIO_PATTERNS[kind];
+  const steps = MEME_PATTERNS[kind];
   const now = ctx.currentTime + 0.015;
-  const masterPeak = (pack === "meme" ? 0.28 : 0.24) * clampedVol;
+  const masterPeak = 0.28 * clampedVol;
 
-  // Gentle lowpass filter makes meme square/sawtooth waves sound warm & punchy without harshness
   let outputNode: AudioNode = ctx.destination;
-  if (pack === "meme" && typeof ctx.createBiquadFilter === "function") {
+  if (typeof ctx.createBiquadFilter === "function") {
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.setValueAtTime(kind === "sl" ? 1600 : 2800, now);
@@ -310,9 +668,11 @@ export function playPlaybookSound(
     outputNode = filter;
   }
 
+  let maxEndSec = 0.35;
   for (const step of steps) {
     const startAt = now + step.offsetSec;
     const stopAt = startAt + step.durationSec;
+    maxEndSec = Math.max(maxEndSec, step.offsetSec + step.durationSec);
     const osc = ctx.createOscillator();
     const gainNode = ctx.createGain();
     const peak = masterPeak * (step.gain ?? 1);
@@ -332,12 +692,92 @@ export function playPlaybookSound(
 
     osc.connect(gainNode);
     gainNode.connect(outputNode);
-
     osc.start(startAt);
     osc.stop(stopAt + 0.02);
   }
 
-  return true;
+  return new Promise<void>((r) => window.setTimeout(r, Math.round(maxEndSec * 1000)));
+}
+
+/**
+ * Plays a Playbook notification sound and returns a Promise resolving after chime (+ optional voice) finishes:
+ * 1) Custom uploaded clip for `kind` (unless `ignoreCustomClip`)
+ * 2) Bundled studio MP3 for Studio Pro & all 7 platform packs (`tos`, `mt5`, `ctrader`, `bloomberg`, `binance`, `robinhood`, `voice`)
+ * 3) Retro 8-bit synth for `meme` pack (or fallback).
+ */
+export function playPlaybookSound(
+  kind: PlaybookSoundEventKind,
+  volume = 1,
+  pack: PlaybookSoundPack = "meme",
+  context?: PlaybookVoiceContext,
+): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  const clampedVol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
+  if (clampedVol <= 0.005) return Promise.resolve();
+
+  if (context?.interrupt) {
+    stopAllPlaybookSounds();
+  }
+
+  const shouldSpeakAfter = pack === "voice" || Boolean(context?.voiceAfterSound);
+  const attachVoice = (chimeDone: Promise<void>): Promise<void> =>
+    shouldSpeakAfter && context
+      ? speakPlaybookNeuralAfter(kind, clampedVol, context, chimeDone)
+      : chimeDone;
+
+  // 1) User-uploaded custom clip
+  if (!context?.ignoreCustomClip) {
+    const custom = customClipUrls.get(kind);
+    if (custom && typeof Audio !== "undefined") {
+      try {
+        let audio = activeAudioElements.get(kind);
+        if (!audio || audio.src !== custom.url) {
+          audio = new Audio(custom.url);
+          activeAudioElements.set(kind, audio);
+        }
+        audio.volume = clampedVol;
+        audio.currentTime = 0;
+        const fallbackMs =
+          Number.isFinite(audio.duration) && audio.duration > 0
+            ? Math.round(audio.duration * 1000) + 150
+            : 2500;
+        const done = waitForAudioEnd(audio, fallbackMs);
+        void audio.play().catch(() => {});
+        return attachVoice(done);
+      } catch {
+        // fall through
+      }
+    }
+  }
+
+  // 2) Bundled real studio MP3 (for Studio Pro & all 7 trading platform packs)
+  const mp3Url = getPlaybookBundledSoundUrl(pack, kind);
+  if (mp3Url && typeof Audio !== "undefined") {
+    try {
+      let audio = bundledPlaybookElements.get(mp3Url);
+      if (!audio) {
+        audio = new Audio(mp3Url);
+        audio.preload = "auto";
+        bundledPlaybookElements.set(mp3Url, audio);
+      }
+      audio.volume = clampedVol;
+      audio.currentTime = 0;
+      const durSec = getPlaybookSoundDuration(pack, kind);
+      const done = waitForAudioEnd(audio, Math.round((durSec + 0.25) * 1000));
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        void p.catch(() => {
+          void playMemeSynth(kind, clampedVol);
+        });
+      }
+      return attachVoice(done);
+    } catch {
+      // fall through to synth
+    }
+  }
+
+  // 3) Classic 8-bit Meme Pack synth
+  return attachVoice(playMemeSynth(kind, clampedVol));
 }
 
 export function isPlaybookSoundEventEnabled(
@@ -419,7 +859,6 @@ export function detectPlaybookSoundEvents(
     return out;
   }
 
-  // Fallback when no tracked signal record exists yet, but topVerdict becomes actionable
   if (!next.trackedId && next.verdictStance && next.verdictStance !== "wait") {
     const becameActionable = prev.verdictStance === "wait" || prev.verdictStance !== next.verdictStance;
     const newBarSignal = next.confirmedBarTime != null && prev.confirmedBarTime !== next.confirmedBarTime;

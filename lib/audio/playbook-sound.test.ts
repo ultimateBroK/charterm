@@ -4,8 +4,11 @@ import {
   sanitizePlaybookSoundSettings,
 } from "@/lib/lab-settings";
 import {
+  buildPlaybookVoicePhrase,
   detectPlaybookSoundEvents,
+  getPlaybookBundledSoundUrl,
   isPlaybookSoundEventEnabled,
+  PLAYBOOK_SOUND_PACK_META,
   type PlaybookSignalSnapshot,
 } from "./playbook-sound";
 
@@ -107,5 +110,37 @@ describe("Playbook Sound Notifications", () => {
     expect(
       sanitizePlaybookSoundSettings({ pack: "invalid" as unknown as "studio" }).pack,
     ).toBe("meme");
+    expect(sanitizePlaybookSoundSettings({ pack: "tos", voiceAfterSound: true })).toEqual({
+      ...DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+      pack: "tos",
+      voiceAfterSound: true,
+    });
+  });
+
+  it("maps platform packs and studio pro to real bundled MP3s and builds natural EN/VI Playbook voice callouts", () => {
+    expect(PLAYBOOK_SOUND_PACK_META).toHaveLength(9);
+    expect(getPlaybookBundledSoundUrl("tos", "tp2")).toBe("/sounds/trading/tos/tp_hit.mp3");
+    expect(getPlaybookBundledSoundUrl("studio", "fill")).toBe("/sounds/trading/ctrader/order_open.mp3");
+    expect(getPlaybookBundledSoundUrl("meme", "signal")).toBeNull();
+
+    expect(
+      buildPlaybookVoicePhrase("signal", {
+        voiceLang: "en",
+        symbol: "XAUUSD.x",
+        stance: "buy",
+        entry: 2650.5,
+        tp1: 2670,
+        sl: 2640,
+        scoreGrade: "A",
+      }),
+    ).toBe("Grade A New buy setup, Gold, entry 2650.5, TP at 2670, SL at 2640");
+
+    expect(
+      buildPlaybookVoicePhrase("tp1", {
+        voiceLang: "vi",
+        symbol: "EURUSD",
+        tp1: 1.0905,
+      }),
+    ).toBe("Chạm chốt lời 1, Euro U S D, tại giá 1 phẩy 0905, dời cắt lỗ về hòa vốn");
   });
 });
