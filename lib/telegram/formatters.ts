@@ -4,6 +4,7 @@ import type {
   Mt5HistoryTrade,
   Mt5AccountSummary,
 } from "@/lib/mt5/types";
+import { classifyMt5CloseReason } from "@/lib/mt5/trade-events";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
 // Telegram Animated Custom Emoji IDs (built-in sticker set, no Fragment needed)
@@ -578,67 +579,11 @@ export function formatTradeClosedMessage(
   account?: Mt5AccountSummary
 ): string {
   const isVi = config.language === "vi";
-  const netProfit =
-    (trade.profit || 0) + (trade.swap || 0) + (trade.commission || 0);
-
-  const isBreakeven = Math.abs(netProfit) < 0.005;
-  const isWin = netProfit >= 0.005;
+  const { reason: closeReason, netProfit, isWin, isBreakeven } =
+    classifyMt5CloseReason(trade);
   const isBuy = trade.type === "BUY";
   const typeText = isBuy ? "BUY (LONG)" : "SELL (SHORT)";
   const typeCircle = isBuy ? "🟢" : "🔴";
-
-  const commentLower = ("comment" in trade && trade.comment ? trade.comment : "").toLowerCase();
-  const closePrice = "closePrice" in trade ? (trade.closePrice || 0) : 0;
-  const tp = ("tp" in trade && typeof trade.tp === "number") ? trade.tp : 0;
-  const sl = ("sl" in trade && typeof trade.sl === "number") ? trade.sl : 0;
-
-  let closeReason: "TP" | "SL" | "MANUAL" = "MANUAL";
-
-  // MT5 puts [sl], [tp], or [so] (stop out) in the comment for automatic SL/TP executions.
-  const isSlComment =
-    /\[sl[\s\d.]*\]|^sl(\s+[\d.]+)?$|stop\s*loss|\[so[\s\d.]*\]|^so(\s+[\d.]+)?$|stop\s*out/i.test(
-      commentLower
-    );
-  const isTpComment =
-    /\[tp[\s\d.]*\]|^tp(\s+[\d.]+)?$|take\s*profit/i.test(commentLower);
-
-  if (isSlComment && !isTpComment) {
-    closeReason = "SL";
-  } else if (isTpComment && !isSlComment) {
-    closeReason = "TP";
-  } else if (isSlComment && isTpComment) {
-    closeReason = netProfit < 0 ? "SL" : "TP";
-  } else {
-    // If no explicit broker comment tag, determine strictly based on whether price actually reached or breached SL/TP:
-    // For BUY: SL is hit if closePrice <= sl; TP is hit if closePrice >= tp
-    // For SELL: SL is hit if closePrice >= sl; TP is hit if closePrice <= tp
-    // Small float epsilon (1e-4) handles minor floating point differences without capturing manual early closes.
-    const checkSlHit = (): boolean => {
-      if (sl <= 0 || closePrice <= 0) return false;
-      if (isBuy) {
-        return closePrice <= sl + 0.0001;
-      } else {
-        return closePrice >= sl - 0.0001;
-      }
-    };
-
-    const checkTpHit = (): boolean => {
-      if (tp <= 0 || closePrice <= 0) return false;
-      if (isBuy) {
-        return closePrice >= tp - 0.0001;
-      } else {
-        return closePrice <= tp + 0.0001;
-      }
-    };
-
-    if (netProfit < 0) {
-      if (checkSlHit()) closeReason = "SL";
-      else if (checkTpHit()) closeReason = "TP";
-    } else {
-      if (checkTpHit()) closeReason = "TP";
-      else if (checkSlHit()) closeReason = "SL";
-    }
-  }
 
   let headerText = "";
 

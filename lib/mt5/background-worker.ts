@@ -4,6 +4,7 @@ import { processMt5WebhookPayload } from "./service";
 import { detectActiveMt5Mcp, parsePortFromEndpoint, type McpEndpointStatus } from "./mcp-detector";
 import type { TelegramNotificationConfig, Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "./types";
 import { getMt5TradeServerOffsetSec } from "./market-stream";
+import { detectMt5TradeEvents, publishMt5TradeEvents } from "./trade-events";
 
 type WorkerResult = {
   success: boolean;
@@ -39,6 +40,7 @@ declare global {
     lastAutoRefreshUpdatedAt?: number;
     lastExplicitAutoRefreshAt?: number;
     lastCurrentRefreshSeenAt?: number;
+    seenClosedSoundTickets?: Set<number>;
   } | undefined;
 }
 
@@ -256,6 +258,24 @@ export async function pollMt5Once(
         );
         resolvedAccount.totalRealizedProfit = parseFloat(totalRealized.toFixed(2));
         resolvedAccount.initialBalance = parseFloat((resolvedAccount.balance - totalRealized).toFixed(2));
+      }
+
+      // Publish live trade events to browser SSE subscribers (independent of Telegram config)
+      const prevBaselinePositions = workerState.latestResult ? workerState.latestResult.positions : null;
+      if (!workerState.seenClosedSoundTickets) {
+        workerState.seenClosedSoundTickets = new Set<number>();
+      }
+      if (workerState.seenClosedSoundTickets.size > 500) {
+        workerState.seenClosedSoundTickets.clear();
+      }
+      const detectedSoundEvents = detectMt5TradeEvents(
+        prevBaselinePositions,
+        activeResult.positions || [],
+        resolvedHistory,
+        { seenClosedTickets: workerState.seenClosedSoundTickets },
+      );
+      if (detectedSoundEvents.length > 0) {
+        publishMt5TradeEvents(detectedSoundEvents);
       }
 
       // Evaluate diffs and send Telegram notifications in this SINGLE worker thread
