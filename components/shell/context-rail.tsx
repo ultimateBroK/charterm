@@ -164,35 +164,56 @@ export function ContextRail({
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
-      {/* 1. Fixed Pinned Cockpit Header with Collapse Button */}
-      <div className="flex items-center justify-between h-9 px-3 border-b border-border-subtle shrink-0 bg-card">
-        <div className="flex items-center gap-1.5 text-foreground font-sans font-semibold text-xs uppercase tracking-wider">
+      {/* 1. Fixed Pinned Cockpit Header with Live Phase Telemetry & Collapse Button */}
+      <div className="flex items-center justify-between gap-2 h-8.5 px-2.5 border-b border-border-subtle shrink-0 bg-card">
+        <div className="flex items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-[11px] uppercase tracking-wider">
+          <span className="size-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
-          <span>{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
+          <span className="truncate">{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
         </div>
-        {onCollapse && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={onCollapse}
-            className="text-muted-foreground"
-            title={
-              isVi
-                ? "Thu gọn thanh bên (Ctrl+B)"
-                : "Collapse sidebar (Ctrl+B)"
-            }
-            aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
-          >
-            <ChevronRightIcon className="size-4" />
-          </Button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {risk?.overallStatus && (
+            <span
+              className={cn(
+                "font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight",
+                risk.overallStatus === "safe"
+                  ? "text-bull bg-bull/10 border-bull/25"
+                  : risk.overallStatus === "warning"
+                    ? "text-warn bg-warn/10 border-warn/30"
+                    : "text-bear bg-bear/10 border-bear/30",
+              )}
+            >
+              {risk.overallStatus === "safe"
+                ? (isVi ? "ỔN ĐỊNH" : "NOMINAL")
+                : risk.overallStatus === "warning"
+                  ? (isVi ? "CHÚ Ý" : "CAUTION")
+                  : (isVi ? "CẢNH BÁO" : "ALERT")}
+            </span>
+          )}
+          {onCollapse && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={onCollapse}
+              className="size-6 text-muted-foreground"
+              title={
+                isVi
+                  ? "Thu gọn thanh bên (Ctrl+B)"
+                  : "Collapse sidebar (Ctrl+B)"
+              }
+              aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
+            >
+              <ChevronRightIcon className="size-3.5" />
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* 2. Scrollable Body with symmetric padding and clean bottom breathing room */}
+      {/* 2. Scrollable Body — dense, zero-clipping instrument stack */}
       <div
         ref={scrollContainerRef}
         onScroll={checkScrollOverflow}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 flex flex-col gap-2 pb-3 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-1.5 flex flex-col gap-1.5 pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
       >
         {/* 1. Account & Capital Cockpit */}
         <AccountCockpitCard account={account} risk={risk ?? null} />

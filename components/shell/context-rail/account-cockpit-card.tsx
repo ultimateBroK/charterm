@@ -220,25 +220,31 @@ export function AccountCockpitCard({
     ];
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground">
-      {/* Header — clean title on left, status on right */}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
+    <section className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-card-foreground">
+      {/* Header — title + broker inline + LIVE + chevron */}
+      <div className="flex items-center justify-between gap-1.5 text-[10.5px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <WalletIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+          <WalletIcon className="size-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">
             {isVi ? "Tài Khoản" : "Account"}
           </span>
+          <span
+            className="font-mono normal-case font-normal text-[10px] text-muted-foreground/75 truncate"
+            title={brokerName}
+          >
+            · {brokerName}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="font-mono font-bold">
+        <div className="flex items-center gap-1 shrink-0">
+          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold">
             LIVE
           </Badge>
           <Button
             variant="ghost"
             size="icon-xs"
             onClick={toggleCollapse}
-            className="text-muted-foreground"
+            className="size-5 text-muted-foreground"
             title={
               isCollapsed
                 ? isVi
@@ -267,95 +273,75 @@ export function AccountCockpitCard({
         </div>
       </div>
 
-      {/* Hero Metric: Equity & Floating PnL Pill */}
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between text-[10px]">
-          <span className="uppercase font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
-            {isVi ? "Vốn thực (Equity)" : "Equity"}
+      {/* Hero Equity Row — full width, crisp contrast */}
+      <div className="flex items-baseline justify-between gap-2 px-0.5">
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          <span className="text-[21px] leading-none font-bold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
+            <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
           </span>
-          <span
-            className="font-mono text-muted-foreground/75 truncate max-w-[160px]"
-            title={brokerName}
-          >
-            {brokerName}
+          <span className="text-[9.5px] uppercase font-mono tracking-wider text-muted-foreground whitespace-nowrap">
+            {isVi ? "Vốn thực" : "Equity"}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-1">
-          <span className="text-xl font-semibold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
-            <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
-          </span>
-
-          <div
-            className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-sans font-semibold tabular-nums border shrink-0 whitespace-nowrap",
-              floating > 0
-                ? "text-bull bg-bull/15 border-bull/30"
-                : floating < 0
-                  ? "text-bear bg-bear/15 border-bear/30"
-                  : "text-muted-foreground bg-muted/25 border-border-subtle",
+        <div
+          className={cn(
+            "flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold tabular-nums border shrink-0 whitespace-nowrap",
+            floating > 0
+              ? "text-bull bg-bull/12 border-bull/25"
+              : floating < 0
+                ? "text-bear bg-bear/12 border-bear/25"
+                : "text-muted-foreground bg-muted/25 border-border-subtle",
+          )}
+          title={
+            isVi
+              ? "Lãi / Lỗ tạm tính của các vị thế đang mở"
+              : "Floating PnL of open positions"
+          }
+        >
+          <RollingNumber
+            value={floating}
+            format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
+          />
+          <span className="text-[10px] opacity-80">
+            {Math.abs(floatingPct) < 0.05 ? (
+              "(0.0%)"
+            ) : (
+              <span className="inline-flex items-baseline">
+                <span>(</span>
+                <RollingNumber
+                  value={floatingPct / 100}
+                  format={{
+                    style: "percent",
+                    signDisplay: "exceptZero",
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  }}
+                />
+                <span>)</span>
+              </span>
             )}
-            title={
-              isVi
-                ? "Lãi / Lỗ tạm tính của các vị thế đang mở"
-                : "Floating PnL of open positions"
-            }
-          >
-            <RollingNumber
-              value={floating}
-              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
-            />
-            <span className="text-[10px] opacity-80">
-              {Math.abs(floatingPct) < 0.05 ? (
-                "(0.0%)"
-              ) : (
-                <span className="inline-flex items-baseline">
-                  <span>(</span>
-                  <RollingNumber
-                    value={floatingPct / 100}
-                    format={{
-                      style: "percent",
-                      signDisplay: "exceptZero",
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    }}
-                  />
-                  <span>)</span>
-                </span>
-              )}
-            </span>
-          </div>
+          </span>
         </div>
       </div>
 
-      {/* Prop Firm Phase & Model Recognition Strip with Quick Switcher */}
-      <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-muted/25 border border-border-subtle">
-        <div className="flex items-center justify-between gap-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span
-              className="font-semibold text-foreground text-[11px] truncate"
-              title={`${firmName} · ${modelDisplayName}`}
-            >
-              {firmName}
-            </span>
-            <Badge variant={phaseMeta.variant} size="sm" className="font-mono font-bold shrink-0">
-              {phaseMeta.label}
-            </Badge>
-          </div>
-          <span className="text-[10px] font-mono text-muted-foreground/90 shrink-0">
-            {isFunded
-              ? isVi
-                ? "Tài khoản Live"
-                : "Live Account"
-              : isVi
-                ? `Mục tiêu: ${risk?.profitTarget?.targetPercent ?? 8}%`
-                : `Target: ${risk?.profitTarget?.targetPercent ?? 8}%`}
+      {/* Prop Firm & Phase Console — 2 crisp rows, zero truncation */}
+      <div className="flex flex-col gap-1.5 px-2 py-1.5 rounded-lg bg-muted/25 border border-border-subtle">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="font-semibold text-foreground text-[11px] leading-tight"
+            title={`${firmName} · ${modelDisplayName}`}
+          >
+            {firmName}
           </span>
+          <Badge variant={phaseMeta.variant} size="sm" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold shrink-0">
+            {phaseMeta.label}
+          </Badge>
         </div>
 
-        {/* Phase Quick Switch Buttons */}
-        <div className="flex items-center justify-between gap-1 pt-1 border-t border-border-subtle">
-          <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
+        {/* Phase Quick Switcher + Target */}
+        <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle">
+          <span className="text-[9.5px] uppercase font-mono font-semibold text-muted-foreground tracking-wider shrink-0">
             {isVi ? "Chuyển Phase:" : "Phase:"}
           </span>
           <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
@@ -392,74 +378,77 @@ export function AccountCockpitCard({
       </div>
 
       {!isCollapsed && (
-        <div className="flex flex-col gap-2 pt-1 border-t border-border-subtle animate-in fade-in-50 duration-200">
-          {/* Secondary Metrics: 2x2 Clean Grid */}
-          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
-              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
-                {isVi ? "Số dư (Balance)" : "Balance"}
-              </span>
-              <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
-                <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />
-              </span>
+        <div className="flex flex-col gap-1.5 animate-in fade-in-50 duration-200">
+          {/* Compact Recessed 2x2 Hairline Ledger — stacked label/value so VN labels + 6-figure balances never clip */}
+          <div className="grid grid-cols-2 rounded-lg bg-muted/20 border border-border-subtle divide-x divide-border-subtle text-[10.5px]">
+            <div className="flex flex-col divide-y divide-border-subtle min-w-0">
+              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
+                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+                  {isVi ? "Số dư (Balance)" : "Balance"}
+                </span>
+                <span className="font-mono font-semibold tabular-nums text-[11px] leading-tight text-foreground whitespace-nowrap">
+                  <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
+                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+                  {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
+                </span>
+                <span className="font-mono font-semibold tabular-nums text-[11px] leading-tight text-foreground whitespace-nowrap">
+                  <RollingNumber value={freeMargin} format={{ style: "currency", currency: "USD" }} />
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
-              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
-                {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
-              </span>
-              <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
-                <RollingNumber value={margin} format={{ style: "currency", currency: "USD" }} />
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
-              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
-                {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
-              </span>
-              <span className="font-sans font-semibold tabular-nums text-[11px] text-foreground truncate">
-                <RollingNumber value={freeMargin} format={{ style: "currency", currency: "USD" }} />
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/25 border border-border-subtle">
-              <span className="text-muted-foreground text-[10px] whitespace-nowrap">
-                {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
-              </span>
-              <span
-                className={cn(
-                  "font-sans font-semibold tabular-nums text-[11px] truncate",
-                  margin === 0
-                    ? "text-bull"
-                    : marginLevel > 300
+            <div className="flex flex-col divide-y divide-border-subtle min-w-0">
+              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
+                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+                  {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
+                </span>
+                <span className="font-mono font-semibold tabular-nums text-[11px] leading-tight text-foreground whitespace-nowrap">
+                  <RollingNumber value={margin} format={{ style: "currency", currency: "USD" }} />
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
+                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+                  {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono font-semibold tabular-nums text-[11px] leading-tight whitespace-nowrap",
+                    margin === 0
                       ? "text-bull"
-                      : marginLevel > 150
-                        ? "text-warn"
-                        : "text-bear",
-                )}
-              >
-                {margin === 0 ? (
-                  isVi ? (
-                    "100% An toàn"
+                      : marginLevel > 300
+                        ? "text-bull"
+                        : marginLevel > 150
+                          ? "text-warn"
+                          : "text-bear",
+                  )}
+                >
+                  {margin === 0 ? (
+                    isVi ? (
+                      "100% An toàn"
+                    ) : (
+                      "100% Safe"
+                    )
                   ) : (
-                    "100% Safe"
-                  )
-                ) : (
-                  <RollingNumber
-                    value={marginLevel / 100}
-                    format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                  />
-                )}
-              </span>
+                    <RollingNumber
+                      value={marginLevel / 100}
+                      format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                    />
+                  )}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Micro-meter: Margin Utilization */}
-          <div className="flex flex-col gap-1.5 pt-1">
+          {/* Slim 1-Row Margin Utilization Bar */}
+          <div className="flex flex-col gap-1 px-0.5">
             <div className="flex items-center justify-between text-[10px]">
               <span className="text-muted-foreground font-medium whitespace-nowrap">
-                {isVi ? "Sử dụng ký quỹ:" : "Margin Utilization:"}
+                {isVi ? "Sử dụng ký quỹ:" : "Margin Util:"}
               </span>
-              <div className="flex items-center gap-1.5 font-sans tabular-nums shrink-0 whitespace-nowrap">
+              <div className="flex items-center gap-1 font-mono tabular-nums shrink-0 whitespace-nowrap">
                 <span className="font-semibold text-foreground">
                   <RollingNumber
                     value={marginUtilPct / 100}

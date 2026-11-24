@@ -121,19 +121,19 @@ export function NewsRadarCard({
     highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground">
+    <section className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-card-foreground">
       {/* Header — single line with title on left, red badge + chevron on right */}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between gap-1.5 text-[10.5px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <CalendarIcon className="w-3.5 h-3.5 text-warn shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">
+          <CalendarIcon className="size-3.5 text-warn shrink-0" />
+          <span className="tracking-wider truncate">
             {headerTitle}
           </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
-            <Badge variant="destructive" size="sm" className="font-mono font-bold">
+            <Badge variant="destructive" size="sm" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold">
               <RollingNumber value={redCount} className="font-mono" />
               <span>{isVi ? "ĐỎ" : "RED"}</span>
             </Badge>
@@ -142,7 +142,7 @@ export function NewsRadarCard({
             variant="ghost"
             size="icon-xs"
             onClick={toggleCollapse}
-            className="text-muted-foreground"
+            className="size-5 text-muted-foreground"
             title={
               isCollapsed
                 ? isVi
@@ -216,17 +216,17 @@ export function NewsRadarCard({
                         : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
                     }
                   >
-                    {/* Top Row: Currency Badge, Title, VN Time */}
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1 min-w-0">
+                    {/* Top Row: Currency Badge, Full-Width Title, VN Time */}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
                         <Badge
                           variant={isHigh ? "destructive" : "warning"}
                           size="sm"
-                          className="h-4 px-1 text-[10px] font-mono font-bold shrink-0"
+                          className="h-4 px-1 text-[9.5px] font-mono font-bold shrink-0"
                         >
                           {ev.currency}
                         </Badge>
-                        <span className="text-[11px] text-foreground font-medium truncate max-w-[145px]">
+                        <span className="text-[10.5px] text-foreground font-medium leading-tight truncate">
                           {ev.title}
                         </span>
                       </div>
@@ -237,8 +237,8 @@ export function NewsRadarCard({
                     </div>
 
                     {/* Bottom Row: Forecast details and countdown */}
-                    <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground pt-0.5">
-                      <span className="truncate max-w-[145px]">
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-muted-foreground pt-0.5">
+                      <span className="truncate min-w-0 flex-1">
                         {ev.actual ? (
                           <span className="truncate">
                             <span className="text-foreground font-semibold">
