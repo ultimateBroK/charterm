@@ -1,15 +1,11 @@
 import {
   getNeuralTtsStatus,
   synthesizeNeuralSpeech,
-  type NeuralTtsEngine,
+  warmNeuralTts,
 } from "@/lib/audio/tts-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function parseEngine(raw: string | null | undefined): NeuralTtsEngine {
-  return raw === "edge" ? "edge" : "kokoro";
-}
 
 function parseLang(raw: string | null | undefined): "en" | "vi" {
   return raw === "vi" ? "vi" : "en";
@@ -23,6 +19,17 @@ export async function GET(req: Request) {
     return Response.json(status);
   }
 
+  if (searchParams.get("warm") === "1") {
+    const lang = parseLang(searchParams.get("lang"));
+    try {
+      const res = await warmNeuralTts(lang);
+      return Response.json(res);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Warmup failed";
+      return Response.json({ ok: false, error: message }, { status: 503 });
+    }
+  }
+
   const text = (searchParams.get("text") || "").trim();
   if (!text) {
     return Response.json({ error: "Missing text parameter" }, { status: 400 });
@@ -31,14 +38,13 @@ export async function GET(req: Request) {
     return Response.json({ error: "Text exceeds 240 characters" }, { status: 400 });
   }
 
-  const engine = parseEngine(searchParams.get("engine"));
   const lang = parseLang(searchParams.get("lang"));
   const voice = (searchParams.get("voice") || "").trim() || undefined;
   const rawSpeed = searchParams.get("speed");
   const speed = rawSpeed ? Number.parseFloat(rawSpeed) : undefined;
 
   try {
-    const result = await synthesizeNeuralSpeech({ text, engine, lang, voice, speed });
+    const result = await synthesizeNeuralSpeech({ text, engine: "kokoro", lang, voice, speed });
     return new Response(new Uint8Array(result.buffer), {
       status: 200,
       headers: {
@@ -58,7 +64,6 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   let body: {
     text?: string;
-    engine?: string;
     lang?: string;
     voice?: string;
     speed?: number;
@@ -80,7 +85,7 @@ export async function POST(req: Request) {
   try {
     const result = await synthesizeNeuralSpeech({
       text,
-      engine: parseEngine(body.engine),
+      engine: "kokoro",
       lang: parseLang(body.lang),
       voice: body.voice?.trim() || undefined,
       speed: typeof body.speed === "number" ? body.speed : undefined,

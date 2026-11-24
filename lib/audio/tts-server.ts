@@ -3,11 +3,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface, type Interface } from "node:readline";
 
-export type NeuralTtsEngine = "kokoro" | "edge";
+export type NeuralTtsEngine = "kokoro";
+export type ResolvedNeuralBackend = "kokoro" | "piper";
 
 export interface NeuralTtsRequest {
   text: string;
-  engine: NeuralTtsEngine;
+  engine?: NeuralTtsEngine;
   lang: "en" | "vi";
   voice?: string;
   speed?: number;
@@ -16,7 +17,7 @@ export interface NeuralTtsRequest {
 export interface NeuralTtsResult {
   buffer: Buffer;
   mime: string;
-  engineUsed: NeuralTtsEngine;
+  engineUsed: ResolvedNeuralBackend;
   cached: boolean;
 }
 
@@ -25,10 +26,9 @@ interface WorkerResponse {
   ok: boolean;
   mime?: string;
   audioBase64?: string;
-  engineUsed?: NeuralTtsEngine;
+  engineUsed?: ResolvedNeuralBackend;
+  warmed?: string;
   error?: string;
-  kokoroModelPresent?: boolean;
-  kokoroLoaded?: boolean;
 }
 
 interface PendingJob {
@@ -42,11 +42,14 @@ interface TtsServerState {
   rl: Interface | null;
   seq: number;
   pending: Map<string, PendingJob>;
-  cache: Map<string, { buffer: Buffer; mime: string; engineUsed: NeuralTtsEngine }>;
+  cache: Map<string, { buffer: Buffer; mime: string; engineUsed: ResolvedNeuralBackend }>;
+  idleTimer: ReturnType<typeof setTimeout> | null;
+  exitHookRegistered: boolean;
 }
 
 const MAX_CACHE_ENTRIES = 128;
 const WORKER_TIMEOUT_MS = 30_000;
+const IDLE_SHUTDOWN_MS = 15 * 60 * 1000; // Auto-sleep after 15 min idle to reclaim RAM
 
 declare global {
   var __charterm_tts_server: TtsServerState | undefined;
@@ -60,6 +63,8 @@ function getState(): TtsServerState {
       seq: 0,
       pending: new Map(),
       cache: new Map(),
+      idleTimer: null,
+      exitHookRegistered: false,
     };
   }
   return globalThis.__charterm_tts_server;
@@ -83,9 +88,53 @@ function failAllPending(state: TtsServerState, reason: string): void {
   }
 }
 
+export function shutdownNeuralTtsWorker(): void {
+  const state = getState();
+  if (state.idleTimer) {
+    clearTimeout(state.idleTimer);
+    state.idleTimer = null;
+  }
+  const proc = state.proc;
+  state.proc = null;
+  if (state.rl) {
+    state.rl.close();
+    state.rl = null;
+  }
+  if (proc && !proc.killed && proc.exitCode === null) {
+    try {
+      proc.kill("SIGTERM");
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function resetIdleTimer(state: TtsServerState): void {
+  if (state.idleTimer) {
+    clearTimeout(state.idleTimer);
+  }
+  state.idleTimer = setTimeout(() => {
+    if (state.pending.size === 0) {
+      shutdownNeuralTtsWorker();
+    } else {
+      resetIdleTimer(state);
+    }
+  }, IDLE_SHUTDOWN_MS);
+  if (typeof state.idleTimer.unref === "function") {
+    state.idleTimer.unref();
+  }
+}
+
 function ensureWorker(state: TtsServerState): ChildProcessWithoutNullStreams {
   if (state.proc && !state.proc.killed && state.proc.exitCode === null) {
+    resetIdleTimer(state);
     return state.proc;
+  }
+
+  if (!state.exitHookRegistered) {
+    state.exitHookRegistered = true;
+    process.once("exit", () => shutdownNeuralTtsWorker());
+    process.once("SIGTERM", () => shutdownNeuralTtsWorker());
   }
 
   const { cmd, args } = resolvePythonBin();
@@ -143,6 +192,7 @@ function ensureWorker(state: TtsServerState): ChildProcessWithoutNullStreams {
 
   state.proc = proc;
   state.rl = rl;
+  resetIdleTimer(state);
   return proc;
 }
 
@@ -174,7 +224,17 @@ function sendWorkerRequest(
 
 function getCacheKey(req: NeuralTtsRequest): string {
   const speed = Number((req.speed ?? 1.05).toFixed(2));
-  return `${req.engine}|${req.lang}|${req.voice || ""}|${speed}|${req.text}`;
+  return `${req.lang}|${req.voice || ""}|${speed}|${req.text}`;
+}
+
+/** Preloads Kokoro (EN) or Piper (VI) ONNX weights into the persistent worker RAM. */
+export async function warmNeuralTts(lang: "en" | "vi"): Promise<{ ok: boolean; warmed: "en" | "vi" }> {
+  const targetLang: "en" | "vi" = lang === "vi" ? "vi" : "en";
+  const resp = await sendWorkerRequest({ op: "warm", lang: targetLang }, 45_000);
+  if (!resp.ok) {
+    throw new Error(resp.error || "TTS warmup failed");
+  }
+  return { ok: true, warmed: targetLang };
 }
 
 export async function synthesizeNeuralSpeech(
@@ -187,26 +247,28 @@ export async function synthesizeNeuralSpeech(
 
   const normalized: NeuralTtsRequest = {
     text: cleanText,
-    engine: req.engine === "edge" ? "edge" : "kokoro",
+    engine: "kokoro",
     lang: req.lang === "vi" ? "vi" : "en",
     voice: req.voice?.trim() || undefined,
-    speed: typeof req.speed === "number" && Number.isFinite(req.speed) ? req.speed : 1.05,
+    speed:
+      typeof req.speed === "number" && Number.isFinite(req.speed)
+        ? Math.max(0.85, Math.min(1.3, Number(req.speed.toFixed(2))))
+        : 1.05,
   };
 
   const state = getState();
   const key = getCacheKey(normalized);
   const cached = state.cache.get(key);
   if (cached) {
-    // Refresh LRU order
     state.cache.delete(key);
     state.cache.set(key, cached);
+    if (state.proc) resetIdleTimer(state);
     return { ...cached, cached: true };
   }
 
   const resp = await sendWorkerRequest({
     op: "speak",
     text: normalized.text,
-    engine: normalized.engine,
     lang: normalized.lang,
     voice: normalized.voice || "",
     speed: normalized.speed,
@@ -220,7 +282,7 @@ export async function synthesizeNeuralSpeech(
   const entry = {
     buffer,
     mime: resp.mime || "audio/wav",
-    engineUsed: resp.engineUsed || normalized.engine,
+    engineUsed: resp.engineUsed || (normalized.lang === "vi" ? "piper" : "kokoro"),
   };
 
   state.cache.set(key, entry);
@@ -236,7 +298,7 @@ export async function getNeuralTtsStatus(): Promise<{
   ok: boolean;
   kokoroModelPresent: boolean;
   piperViModelPresent: boolean;
-  kokoroLoaded: boolean;
+  workerWarm: boolean;
 }> {
   const kokoroDir = join(process.cwd(), ".cache", "tts", "kokoro");
   const piperDir = join(process.cwd(), ".cache", "tts", "piper");
@@ -252,6 +314,6 @@ export async function getNeuralTtsStatus(): Promise<{
     ok: true,
     kokoroModelPresent,
     piperViModelPresent,
-    kokoroLoaded: Boolean(state.proc && !state.proc.killed && state.proc.exitCode === null),
+    workerWarm: Boolean(state.proc && !state.proc.killed && state.proc.exitCode === null),
   };
 }

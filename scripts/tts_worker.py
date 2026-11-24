@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Persistent NDJSON Neural TTS worker for Charterm.
+"""Persistent NDJSON Local Neural TTS worker for Charterm.
 
-Supports:
-- Kokoro-82M FP32 ONNX local offline neural TTS for English (~750ms warm on CPU)
-- Piper VITS ONNX local offline neural TTS for Vietnamese (~130ms warm on CPU)
-- Microsoft Edge Neural TTS (`edge-tts`) with automatic fallback to local Kokoro/Piper
+100% offline local neural engines:
+- English: Kokoro-82M FP32 ONNX (`kokoro-v1.0.onnx`, ~750ms warm on CPU)
+- Vietnamese: Piper VITS ONNX (`vi_VN-vais1000-medium.onnx`, ~130ms warm on CPU)
 
 Protocol (one JSON object per line on stdin -> one JSON object per line on stdout):
-  Request:  {"id":"1","op":"speak","text":"...","engine":"kokoro"|"edge","lang":"en"|"vi","voice":"af_heart","speed":1.08}
-  Response: {"id":"1","ok":true,"mime":"audio/wav","audioBase64":"...","engineUsed":"kokoro","durationMs":1420}
+  Warmup:   {"id":"1","op":"warm","lang":"en"|"vi"}
+  Speak:    {"id":"2","op":"speak","text":"...","lang":"en"|"vi","voice":"af_heart","speed":1.05}
+  Ping:     {"id":"3","op":"ping"}
 """
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import io
 import json
@@ -63,18 +62,6 @@ KOKORO_VOICES = {
     "am_adam",
     "bf_emma",
     "bm_george",
-}
-
-EDGE_VOICES_EN = {
-    "en-US-AndrewNeural",
-    "en-US-AvaNeural",
-    "en-US-JennyNeural",
-    "en-GB-RyanNeural",
-}
-
-EDGE_VOICES_VI = {
-    "vi-VN-HoaiMyNeural",
-    "vi-VN-NamMinhNeural",
 }
 
 _kokoro_instance: Any = None
@@ -147,77 +134,34 @@ def _pcm_float32_to_wav_bytes(samples: np.ndarray, sample_rate: int) -> bytes:
     return buf.getvalue()
 
 
-def _synth_kokoro(text: str, voice: str, speed: float) -> tuple[bytes, str, int]:
+def _synth_kokoro(text: str, voice: str, speed: float) -> tuple[bytes, int]:
     kokoro = _get_kokoro()
     resolved_voice = voice if voice in KOKORO_VOICES else "af_heart"
     kokoro_lang = "en-gb" if resolved_voice.startswith("b") else "en-us"
     samples, sample_rate = kokoro.create(
         text,
         voice=resolved_voice,
-        speed=max(0.8, min(1.35, speed)),
+        speed=max(0.85, min(1.3, speed)),
         lang=kokoro_lang,
     )
     wav_bytes = _pcm_float32_to_wav_bytes(samples, int(sample_rate))
     duration_ms = int(round((len(samples) / float(sample_rate)) * 1000))
-    return wav_bytes, "audio/wav", duration_ms
+    return wav_bytes, duration_ms
 
 
-def _synth_piper_vi(text: str) -> tuple[bytes, str, int]:
+def _synth_piper_vi(text: str, speed: float) -> tuple[bytes, int]:
+    from piper import SynthesisConfig  # type: ignore
+
     voice = _get_piper_vi()
+    clamped_speed = max(0.85, min(1.3, speed))
+    syn_cfg = SynthesisConfig(length_scale=1.0 / clamped_speed, normalize_audio=True)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf:
-        voice.synthesize_wav(text, wf)
+        voice.synthesize_wav(text, wf, syn_config=syn_cfg)
     wav_bytes = buf.getvalue()
     with wave.open(io.BytesIO(wav_bytes), "rb") as rf:
         duration_ms = int(round((rf.getnframes() / float(rf.getframerate() or 22050)) * 1000))
-    return wav_bytes, "audio/wav", duration_ms
-
-
-async def _synth_edge_async(text: str, voice: str, speed: float) -> tuple[bytes, str]:
-    import edge_tts  # type: ignore
-
-    pct = int(round((max(0.8, min(1.35, speed)) - 1.0) * 100))
-    rate = f"+{pct}%" if pct >= 0 else f"{pct}%"
-    comm = edge_tts.Communicate(text=text, voice=voice, rate=rate)
-    chunks = bytearray()
-    async for chunk in comm.stream():
-        if chunk.get("type") == "audio" and chunk.get("data"):
-            chunks.extend(chunk["data"])
-    if not chunks:
-        raise RuntimeError("edge-tts returned empty audio stream")
-    return bytes(chunks), "audio/mpeg"
-
-
-def _resolve_edge_voice(lang: str, requested_voice: str) -> str:
-    if lang == "vi":
-        if requested_voice in EDGE_VOICES_VI:
-            return requested_voice
-        return "vi-VN-HoaiMyNeural"
-    if requested_voice in EDGE_VOICES_EN:
-        return requested_voice
-    if requested_voice.startswith(("am_", "bm_")):
-        return "en-US-AndrewNeural"
-    return "en-US-AvaNeural"
-
-
-def _synth_local_neural(text: str, lang: str, voice: str, speed: float) -> dict[str, Any]:
-    if lang == "vi":
-        wav_bytes, mime, duration_ms = _synth_piper_vi(text)
-        return {
-            "ok": True,
-            "mime": mime,
-            "engineUsed": "kokoro",
-            "durationMs": duration_ms,
-            "audioBase64": base64.b64encode(wav_bytes).decode("ascii"),
-        }
-    wav_bytes, mime, duration_ms = _synth_kokoro(text, voice, speed)
-    return {
-        "ok": True,
-        "mime": mime,
-        "engineUsed": "kokoro",
-        "durationMs": duration_ms,
-        "audioBase64": base64.b64encode(wav_bytes).decode("ascii"),
-    }
+    return wav_bytes, duration_ms
 
 
 def handle_request(req: dict[str, Any]) -> dict[str, Any]:
@@ -232,66 +176,48 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             and KOKORO_VOICES_PATH.exists(),
             "piperViModelPresent": PIPER_VI_MODEL.exists() and PIPER_VI_CONFIG.exists(),
             "kokoroLoaded": _kokoro_instance is not None,
+            "piperViLoaded": _piper_vi_instance is not None,
         }
+
+    lang = "vi" if str(req.get("lang") or "en").lower() == "vi" else "en"
+
+    if op == "warm":
+        try:
+            if lang == "vi":
+                _get_piper_vi()
+            else:
+                _get_kokoro()
+            return {"id": req_id, "ok": True, "warmed": lang}
+        except Exception as err:
+            return {"id": req_id, "ok": False, "error": str(err)}
 
     text = str(req.get("text") or "").strip()
     if not text:
         return {"id": req_id, "ok": False, "error": "Empty text"}
 
-    engine = str(req.get("engine") or "kokoro").lower()
-    lang = "vi" if str(req.get("lang") or "en").lower() == "vi" else "en"
     voice = str(req.get("voice") or "")
     try:
-        speed = float(req.get("speed") or 1.08)
+        speed = float(req.get("speed") or 1.05)
     except (TypeError, ValueError):
-        speed = 1.08
+        speed = 1.05
 
-    if engine == "edge":
-        try:
-            edge_voice = _resolve_edge_voice(lang, voice)
-            audio_bytes, mime = asyncio.run(_synth_edge_async(text, edge_voice, speed))
-            return {
-                "id": req_id,
-                "ok": True,
-                "mime": mime,
-                "engineUsed": "edge",
-                "audioBase64": base64.b64encode(audio_bytes).decode("ascii"),
-            }
-        except Exception as edge_err:
-            # Seamlessly fall back to local offline neural (Kokoro EN / Piper VI)
-            try:
-                res = _synth_local_neural(text, lang, voice, speed)
-                res["id"] = req_id
-                return res
-            except Exception as local_err:
-                return {
-                    "id": req_id,
-                    "ok": False,
-                    "error": f"Edge failed ({edge_err}); Local fallback failed ({local_err})",
-                }
-
-    # Default: Local Offline Neural (Kokoro-82M FP32 for EN, Piper VITS for VI)
     try:
-        res = _synth_local_neural(text, lang, voice, speed)
-        res["id"] = req_id
-        return res
-    except Exception as local_err:
-        try:
-            edge_voice = _resolve_edge_voice(lang, voice)
-            audio_bytes, mime = asyncio.run(_synth_edge_async(text, edge_voice, speed))
-            return {
-                "id": req_id,
-                "ok": True,
-                "mime": mime,
-                "engineUsed": "edge",
-                "audioBase64": base64.b64encode(audio_bytes).decode("ascii"),
-            }
-        except Exception as edge_err:
-            return {
-                "id": req_id,
-                "ok": False,
-                "error": f"Local neural failed ({local_err}); Edge fallback failed ({edge_err})",
-            }
+        if lang == "vi":
+            wav_bytes, duration_ms = _synth_piper_vi(text, speed)
+            engine_used = "piper"
+        else:
+            wav_bytes, duration_ms = _synth_kokoro(text, voice, speed)
+            engine_used = "kokoro"
+        return {
+            "id": req_id,
+            "ok": True,
+            "mime": "audio/wav",
+            "engineUsed": engine_used,
+            "durationMs": duration_ms,
+            "audioBase64": base64.b64encode(wav_bytes).decode("ascii"),
+        }
+    except Exception as err:
+        return {"id": req_id, "ok": False, "error": str(err)}
 
 
 def main() -> None:
