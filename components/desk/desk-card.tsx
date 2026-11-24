@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-
+import { Frame } from "@/components/panelui/frame";
 import { cn } from "@/lib/utils";
 
 export function DeskCard({
@@ -26,47 +26,47 @@ export function DeskCard({
   interactive?: boolean;
 }) {
   return (
-    <section
+    <Frame
+      variant={flush ? "band" : "default"}
+      render={<section />}
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground",
+        "rounded-2xl",
         interactive && "transition-colors duration-150 hover:border-primary/40",
         className,
       )}
     >
-      {(title || action) && (
-        <header
+      {(title || description || action) && (
+        <Frame.Header
           className={cn(
-            "flex flex-row items-center justify-between gap-2 border-b border-border sm:gap-3",
-            flush ? "px-3 py-2 sm:px-3.5" : "px-3 py-2.5 sm:px-4 sm:py-3",
+            flush ? "px-3 py-2 sm:px-3.5" : "px-3.5 pt-2.5 pb-2.5 sm:px-4",
           )}
         >
-          <div className="min-w-0 flex-1">
-            {title ? (
-              <h3 className="text-[13px] font-semibold tracking-tight">
-                {title}
-              </h3>
-            ) : null}
-            {description ? (
-              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground sm:truncate">
-                {description}
-              </p>
-            ) : null}
-          </div>
-          {action ? (
-            <div className="min-w-0 shrink sm:max-w-[min(100%,46rem)] sm:justify-end">
-              {action}
-            </div>
+          {title ? (
+            <Frame.Title className="text-[13px] font-semibold tracking-tight text-foreground">
+              {title}
+            </Frame.Title>
           ) : null}
-        </header>
+          {description ? (
+            <Frame.Description className="text-[11px] leading-snug sm:truncate">
+              {description}
+            </Frame.Description>
+          ) : null}
+          {action ? (
+            <Frame.Action className="min-w-0 shrink sm:max-w-[min(100%,46rem)] sm:justify-end">
+              {action}
+            </Frame.Action>
+          ) : null}
+        </Frame.Header>
       )}
-      <div
+      <Frame.Panel
         className={cn(
-          flush ? "p-2.5 sm:p-3" : "p-3 sm:p-4",
+          "divide-y-0",
+          flush ? "rounded-xl p-2.5 sm:p-3" : "rounded-t-2xl p-3 sm:p-4",
           bodyClassName,
         )}
       >
         {children}
-      </div>
-    </section>
+      </Frame.Panel>
+    </Frame>
   );
 }

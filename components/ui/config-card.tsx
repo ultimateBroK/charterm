@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
+import { Alert } from "@/components/panelui/alert";
+import { Frame } from "@/components/panelui/frame";
+import { Switch } from "@/components/panelui/switch";
 
 export type ConfigTone = "primary" | "info" | "bull" | "warn";
 
@@ -29,29 +30,20 @@ export function ConfigStatusBanner({
   const mainText = status.message || status.text || "";
 
   return (
-    <div
-      role="status"
-      className={cn(
-        "p-3 rounded-xl border text-xs flex items-start gap-2.5 font-medium glass-surface transition-all duration-200 select-none",
-        isSuccess
-          ? "border-bull/30 text-bull bg-bull/10"
-          : "border-bear/30 text-bear bg-bear/10",
-        className,
-      )}
+    <Alert
+      tone={isSuccess ? "success" : "destructive"}
+      variant="plain"
+      className={cn("select-none", className)}
       {...props}
     >
-      {isSuccess ? (
-        <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
-      ) : (
-        <AlertCircle className="size-4 shrink-0 mt-0.5" />
-      )}
-      <div className="min-w-0">
-        <p className="font-semibold leading-relaxed">{mainText}</p>
-        {status.details && (
-          <p className="text-[11px] opacity-90 mt-0.5 font-mono">{status.details}</p>
-        )}
-      </div>
-    </div>
+      <Alert.Icon />
+      <Alert.Title className="text-xs font-semibold">{mainText}</Alert.Title>
+      {status.details ? (
+        <Alert.Description className="text-[11px] font-mono">
+          {status.details}
+        </Alert.Description>
+      ) : null}
+    </Alert>
   );
 }
 
@@ -69,6 +61,13 @@ export interface ConfigCardProps
   status?: ConfigStatusMessage | null;
 }
 
+const ICON_TONE_CLASSES: Record<ConfigTone, string> = {
+  primary: "text-primary bg-primary/10",
+  info: "text-info bg-info/10",
+  bull: "text-bull bg-bull/10",
+  warn: "text-warn bg-warn/10",
+};
+
 export function ConfigCard({
   title,
   icon: Icon,
@@ -84,77 +83,64 @@ export function ConfigCard({
   children,
   ...props
 }: ConfigCardProps) {
-  const iconToneClasses: Record<ConfigTone, string> = {
-    primary: "text-primary bg-primary/10",
-    info: "text-info bg-info/10",
-    bull: "text-bull bg-bull/10",
-    warn: "text-warn bg-warn/10",
-  };
-
   return (
-    <div
-      data-slot="config-card"
-      className={cn(
-        "glass-surface border border-border rounded-2xl p-5 shadow-xs transition-all duration-300",
-        className,
-      )}
+    <Frame
+      variant="default"
+      data-config-card=""
+      className={cn("rounded-2xl", className)}
       {...props}
     >
-      {/* Card Header & Controls */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
+      <Frame.Header className="px-4 py-3">
         <div className="flex items-start gap-2.5 min-w-0">
           {Icon && (
             <div
               className={cn(
-                "glass-chip rounded-xl p-2.5 shrink-0 mt-0.5 border border-border/40",
-                iconToneClasses[iconTone],
+                "rounded-xl p-2 shrink-0 mt-0.5 border border-border",
+                ICON_TONE_CLASSES[iconTone],
               )}
             >
-              <Icon className="size-5" />
+              <Icon className="size-4" />
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-foreground flex flex-wrap items-center gap-2">
+            <Frame.Title className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-2">
               <span>{title}</span>
-              {badge && (
-                <span className="shrink-0">{badge}</span>
-              )}
-            </h3>
-            {description && (
-              <p className="text-xs text-muted-foreground mt-0.5">
+              {badge ? <span className="shrink-0">{badge}</span> : null}
+            </Frame.Title>
+            {description ? (
+              <Frame.Description className="text-xs mt-0.5">
                 {description}
-              </p>
-            )}
+              </Frame.Description>
+            ) : null}
           </div>
         </div>
-
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+        <Frame.Action className="flex items-center gap-2.5 shrink-0">
           {headerAction}
           {onEnabledChange !== undefined && (
             <>
               {toggleLabel && (
-                <span className="text-xs font-semibold text-muted-foreground select-none">
+                <span className="text-xs font-medium text-muted-foreground select-none">
                   {toggleLabel}
                 </span>
               )}
               <Switch
                 checked={Boolean(enabled)}
                 onCheckedChange={onEnabledChange}
+                label={typeof title === "string" ? title : "Toggle setting"}
               />
             </>
           )}
-        </div>
-      </div>
+        </Frame.Action>
+      </Frame.Header>
 
-      {/* Optional Status Banner */}
-      {status && (
-        <div className="mt-4">
-          <ConfigStatusBanner status={status} />
-        </div>
-      )}
-
-      {/* Card Body */}
-      {children}
-    </div>
+      <Frame.Panel className="divide-y-0 rounded-t-2xl p-4 sm:p-5">
+        {status && (
+          <div className="mb-4">
+            <ConfigStatusBanner status={status} />
+          </div>
+        )}
+        {children}
+      </Frame.Panel>
+    </Frame>
   );
 }

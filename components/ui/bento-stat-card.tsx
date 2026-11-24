@@ -1,4 +1,6 @@
 import * as React from "react";
+import { Badge } from "@/components/panelui/badge";
+import { Card } from "@/components/panelui/card";
 import { cn } from "@/lib/utils";
 
 export type BentoTone = "bull" | "bear" | "primary" | "warn" | "info" | "neutral";
@@ -26,8 +28,8 @@ export interface BentoStatCardProps
 }
 
 const TONE_CONTAINER_CLASSES: Record<BentoTone, string> = {
-  bull: "border-bull/40 bg-gradient-to-br from-bull/[0.08] to-transparent hover:border-bull/60",
-  bear: "border-bear/40 bg-gradient-to-br from-bear/[0.08] to-transparent hover:border-bear/60",
+  bull: "border-bull/40 hover:border-bull/60",
+  bear: "border-bear/40 hover:border-bear/60",
   primary: "border-border hover:border-primary/45",
   info: "border-border hover:border-info/45",
   warn: "border-border hover:border-warn/45",
@@ -54,7 +56,7 @@ export function BentoStatCard({
   progress,
   footer,
   tone = "neutral",
-  variant = "glass",
+  variant = "solid",
   className,
   children,
   ...props
@@ -62,10 +64,11 @@ export function BentoStatCard({
   const isCompact = variant === "compact";
 
   return (
-    <div
+    <Card
+      size="sm"
       data-slot="bento-stat-card"
       className={cn(
-        "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 flex flex-col justify-between group",
+        "relative overflow-hidden rounded-xl p-3 sm:p-3.5 transition-colors duration-150 justify-between group shadow-none",
         TONE_CONTAINER_CLASSES[tone],
         isCompact && "p-2.5 sm:p-3",
         className,
@@ -93,16 +96,16 @@ export function BentoStatCard({
         {badge ? (
           badge
         ) : delta ? (
-          <span
-            className={cn(
-              "text-xs font-sans tabular-nums font-semibold px-2 py-0.5 rounded shrink-0",
-              delta.value >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
-            )}
+          <Badge
+            variant={delta.value >= 0 ? "success" : "destructive"}
+            size="sm"
+            className="shrink-0 font-semibold"
           >
             {`${delta.value >= 0 ? "+" : ""}${delta.value.toFixed(delta.isPercent ? 1 : 2)}${delta.unit ? delta.unit : delta.isPercent ? "%" : ""}${delta.label ? ` ${delta.label}` : ""}`}
-          </span>
+          </Badge>
         ) : null}
       </div>
+
       {/* 2. Main Value & Right-side content (Sparkline / SubValue) */}
       <div className={cn("mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", isCompact && "mt-1.5")}>
         <div
@@ -121,20 +124,21 @@ export function BentoStatCard({
           <div className="text-right shrink-0">{subValue}</div>
         ) : null}
       </div>
+
       {progress && (
-        <div className={cn("mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2", isCompact && "mt-1.5 pt-1.5")}>
+        <div className={cn("mt-2.5 flex flex-col justify-center border-t border-border/40 pt-2", isCompact && "mt-1.5 pt-1.5")}>
           {progress}
         </div>
       )}
 
       {/* 4. Footer */}
       {footer && (
-        <div className={cn("mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs border-t border-border/25 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
+        <div className={cn("mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs border-t border-border/40 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
           {footer}
         </div>
       )}
 
       {children}
-    </div>
+    </Card>
   );
 }

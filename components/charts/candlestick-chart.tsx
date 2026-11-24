@@ -7,7 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/components/panelui/card";
 import {
   CandlestickChart as PanelCandlestickChart,
   type CandlestickChartDatum,

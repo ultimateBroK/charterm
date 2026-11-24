@@ -24,6 +24,7 @@ export interface ProgressMeterProps
   tone?: ProgressMeterTone;
   segments?: ProgressSegment[];
   size?: "xs" | "sm" | "md";
+  /** Kept for caller compatibility. PanelUI progress bars stay flat without neon glow. */
   showGlow?: boolean;
 }
 
@@ -45,14 +46,6 @@ const TONE_CLASSES: Record<ProgressMeterTone, string> = {
   muted: "bg-muted-foreground/60",
 };
 
-const GLOW_CLASSES: Partial<Record<ProgressMeterTone, string>> = {
-  bull: "shadow-[0_0_6px_rgba(16,185,129,0.5)]",
-  bear: "shadow-[0_0_6px_rgba(244,63,94,0.5)]",
-  primary: "shadow-[0_0_6px_rgba(59,130,246,0.5)]",
-  info: "shadow-[0_0_6px_rgba(6,182,212,0.5)]",
-  warn: "shadow-[0_0_6px_rgba(245,158,11,0.5)]",
-};
-
 /** Adapter bridging legacy `ProgressMeter` tone/segment callers onto PanelUI `Progress`. */
 export function ProgressMeter({
   value,
@@ -60,7 +53,7 @@ export function ProgressMeter({
   tone = "primary",
   segments,
   size = "sm",
-  showGlow = false,
+  showGlow: _showGlow,
   className,
   ...props
 }: ProgressMeterProps) {
@@ -76,11 +69,7 @@ export function ProgressMeter({
             value: seg.value,
             color: TONE_TO_COLOR[segTone],
             label: seg.label,
-            className: cn(
-              TONE_CLASSES[segTone],
-              showGlow && GLOW_CLASSES[segTone],
-              seg.className,
-            ),
+            className: cn(TONE_CLASSES[segTone], seg.className),
           };
         })}
         {...props}
@@ -95,10 +84,7 @@ export function ProgressMeter({
       size={size}
       color={TONE_TO_COLOR[tone]}
       className={className}
-      indicatorClassName={cn(
-        TONE_CLASSES[tone],
-        showGlow && GLOW_CLASSES[tone],
-      )}
+      indicatorClassName={TONE_CLASSES[tone]}
       {...props}
     />
   );
