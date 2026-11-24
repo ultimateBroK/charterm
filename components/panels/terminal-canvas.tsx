@@ -1882,6 +1882,7 @@ export function TerminalCanvas({
                         {isVi ? "Tin tức dưới biểu đồ (News)" : "Economic News Rail"}
                       </span>
                       <Switch
+                        label={isVi ? "Tin tức dưới biểu đồ (News)" : "Economic News Rail"}
                         checked={tradeOverlayConfig.showTimelineNews}
                         onCheckedChange={(checked) =>
                           handleTradeOverlayConfigChange({
@@ -1949,6 +1950,7 @@ export function TerminalCanvas({
                         {isVi ? "Vị thế đang mở (MT5)" : "Open Positions"}
                       </span>
                       <Switch
+                        label={isVi ? "Vị thế đang mở (MT5)" : "Open Positions"}
                         checked={tradeOverlayConfig.showPositions}
                         onCheckedChange={(checked) =>
                           handleTradeOverlayConfigChange({
@@ -1963,6 +1965,7 @@ export function TerminalCanvas({
                         {isVi ? "Lịch sử lệnh trên nến" : "Chart Trade Segments"}
                       </span>
                       <Switch
+                        label={isVi ? "Lịch sử lệnh trên nến" : "Chart Trade Segments"}
                         checked={tradeOverlayConfig.showHistory}
                         onCheckedChange={(checked) =>
                           handleTradeOverlayConfigChange({
@@ -1977,6 +1980,7 @@ export function TerminalCanvas({
                         {isVi ? "Lịch sử lệnh dưới Timeline" : "Timeline Trade Pins"}
                       </span>
                       <Switch
+                        label={isVi ? "Lịch sử lệnh dưới Timeline" : "Timeline Trade Pins"}
                         checked={tradeOverlayConfig.showTimelineTrades}
                         onCheckedChange={(checked) =>
                           handleTradeOverlayConfigChange({

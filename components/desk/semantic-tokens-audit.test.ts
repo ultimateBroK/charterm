@@ -44,18 +44,98 @@ describe("PanelUI migration static regression guards", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("has zero hardcoded Tailwind palette classes in migrated strategy dock, committee, popover, and market status badge", () => {
+  it("has zero hardcoded Tailwind palette classes or legacy hex backgrounds in migrated hubs", () => {
     const targets = [
       "components/desk/price-action-strategy-dock.tsx",
+      "components/desk/chart-settings-dialog.tsx",
       "components/panels/terminal-canvas/strategy-header-popover.tsx",
       "components/chat/trading-desk-committee.tsx",
       "components/charts/chart-market-status-badge.tsx",
+      "components/shell/command-bar.tsx",
+      "components/shell/status-bar.tsx",
+      "components/terminal/command-palette.tsx",
+      "components/shell/context-rail.tsx",
+      "components/shell/context-rail/account-cockpit-card.tsx",
+      "components/shell/context-rail/news-radar-card.tsx",
+      "components/shell/context-rail/session-cockpit-card.tsx",
+      "components/shell/challenge-meters.tsx",
     ];
     const paletteRe =
       /\b(bg|text|border|ring)-(emerald|amber|rose|red|green|blue|sky|cyan|indigo|violet|purple|zinc|slate)-[0-9]+/;
+    const legacyHexRe = /#(030405|050608)\b/i;
     for (const rel of targets) {
       const src = readFileSync(join(process.cwd(), rel), "utf8");
       expect(paletteRe.test(src), `Palette class found in ${rel}`).toBe(false);
+      expect(legacyHexRe.test(src), `Legacy hex found in ${rel}`).toBe(false);
+    }
+  });
+
+  it("uses Base UI Switch color prop instead of dead Radix data-[state=checked] selectors", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/mt5/telegram-config-panel.tsx"),
+      "utf8",
+    );
+    expect(src).not.toContain("data-[state=checked]");
+    expect(src).toContain('color="success"');
+    expect(src).toContain('color="info"');
+  });
+
+  it("ensures every PanelUI Switch in chart settings, MT5 analytics, and terminal canvas has an accessible label", () => {
+    const targets = [
+      "components/desk/chart-settings-dialog.tsx",
+      "components/mt5/trading-overview-card.tsx",
+      "components/mt5/trading-overview/equity-hero-card.tsx",
+      "components/panels/terminal-canvas.tsx",
+    ];
+    const switchTagRe = /<Switch\b[\s\S]*?\/>/g;
+    for (const rel of targets) {
+      const src = readFileSync(join(process.cwd(), rel), "utf8");
+      const matches = src.match(switchTagRe) ?? [];
+      expect(matches.length, `Expected Switch tags in ${rel}`).toBeGreaterThan(0);
+      for (const tag of matches) {
+        const hasLabel = /\b(label|aria-label|aria-labelledby)=/.test(tag);
+        expect(hasLabel, `Unlabeled Switch in ${rel}: ${tag.slice(0, 120)}`).toBe(true);
+      }
+    }
+  });
+
+  it("ensures RiskGuardCard Select provides items map and nullable value", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/mt5/risk-guard-card.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("value={tempConfig.modelId || null}");
+    expect(src).toMatch(/<Select[\s\S]*?items=\{/);
+  });
+
+  it("ensures attached left/right Sheet uses flush viewport padding without negative vertical margin mismatch", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/panelui/sheet.tsx"),
+      "utf8",
+    );
+    expect(src).not.toContain("-my-(--sheet-gap)");
+    expect(src).toContain("viewport: 'p-0'");
+  });
+
+  it("ensures TradingDeskCommittee wraps specialist panel in Tabs.Content", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/chat/trading-desk-committee.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("<Tabs.Content");
+  });
+
+  it("has zero clobbering duplicate bg-muted/60 or bg-muted/50 tokens on semantic badges and banners", () => {
+    const checks: Array<{ rel: string; forbidden: RegExp }> = [
+      { rel: "components/mt5/mcp-config-panel.tsx", forbidden: /bg-primary\/15[^\n]*bg-muted\/60/ },
+      { rel: "components/mt5/telegram-config-panel.tsx", forbidden: /bg-bull\/15[^\n]*bg-muted\/60/ },
+      { rel: "components/mt5/open-positions-table.tsx", forbidden: /bg-muted\/60[^\n]*bg-card\/60/ },
+      { rel: "components/mt5/trading-overview-card.tsx", forbidden: /bg-muted\/50[^\n]*bg-warn\/10/ },
+      { rel: "components/layout/settings-sheet-body.tsx", forbidden: /<Sheet\.Header className="px-1 pt-1">/ },
+    ];
+    for (const { rel, forbidden } of checks) {
+      const src = readFileSync(join(process.cwd(), rel), "utf8");
+      expect(forbidden.test(src), `Clobbered/duplicate utility found in ${rel}`).toBe(false);
     }
   });
 });

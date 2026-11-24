@@ -619,7 +619,10 @@ export function RiskGuardCard({
                     {isVi ? "Model Quỹ (Playbook 2026)" : "Account Model (Playbook 2026)"}
                   </Label>
                   <Select
-                    value={tempConfig.modelId || ""}
+                    items={(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).flatMap((firmId) =>
+                      getModelsForFirm(firmId).map((m) => ({ value: m.id, label: m.name })),
+                    )}
+                    value={tempConfig.modelId || null}
                     onValueChange={(val) => {
                       if (!val) return;
                       const m = PROP_FIRM_MODELS[val];

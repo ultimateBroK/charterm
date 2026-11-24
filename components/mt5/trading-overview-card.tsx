@@ -776,28 +776,28 @@ export function TradingOverviewCard({
                         <span className="size-2 rounded-full bg-[#a855f7]" />
                         <span className="font-medium text-foreground">MA 7</span>
                       </div>
-                      <Switch size="sm" checked={cumShowMa7} onCheckedChange={setCumShowMa7} />
+                      <Switch size="sm" label="MA 7" checked={cumShowMa7} onCheckedChange={setCumShowMa7} />
                     </div>
                     <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#ec4899]" />
                         <span className="font-medium text-foreground">EMA 10</span>
                       </div>
-                      <Switch size="sm" checked={cumShowEma10} onCheckedChange={setCumShowEma10} />
+                      <Switch size="sm" label="EMA 10" checked={cumShowEma10} onCheckedChange={setCumShowEma10} />
                     </div>
                     <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#06b6d4]" />
                         <span className="font-medium text-foreground">EMA 20</span>
                       </div>
-                      <Switch size="sm" checked={cumShowEma20} onCheckedChange={setCumShowEma20} />
+                      <Switch size="sm" label="EMA 20" checked={cumShowEma20} onCheckedChange={setCumShowEma20} />
                     </div>
                     <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="size-2 rounded-full bg-[#f59e0b]" />
                         <span className="font-medium text-foreground">MA 30</span>
                       </div>
-                      <Switch size="sm" checked={cumShowMa30} onCheckedChange={setCumShowMa30} />
+                      <Switch size="sm" label="MA 30" checked={cumShowMa30} onCheckedChange={setCumShowMa30} />
                     </div>
                     <div className="flex items-center justify-between py-0.5">
                       <div className="flex items-center gap-2">
@@ -806,6 +806,7 @@ export function TradingOverviewCard({
                       </div>
                       <Switch
                         size="sm"
+                        label="Bollinger Bands"
                         checked={cumShowBollingerBands}
                         onCheckedChange={setCumShowBollingerBands}
                       />
@@ -817,6 +818,7 @@ export function TradingOverviewCard({
                       </div>
                       <Switch
                         size="sm"
+                        label="Linear Regression"
                         checked={cumShowLinearReg}
                         onCheckedChange={setCumShowLinearReg}
                       />
@@ -828,6 +830,7 @@ export function TradingOverviewCard({
                       </div>
                       <Switch
                         size="sm"
+                        label="Std-Dev Bands"
                         checked={cumShowStdDevBands}
                         onCheckedChange={setCumShowStdDevBands}
                       />
@@ -847,6 +850,7 @@ export function TradingOverviewCard({
                         </div>
                         <Switch
                           size="sm"
+                          label="Market Regime"
                           checked={cumShowMarketRegime}
                           onCheckedChange={setCumShowMarketRegime}
                         />
@@ -858,6 +862,7 @@ export function TradingOverviewCard({
                         </div>
                         <Switch
                           size="sm"
+                          label="Rolling Sharpe"
                           checked={cumShowRollingSharpe}
                           onCheckedChange={setCumShowRollingSharpe}
                         />
@@ -869,6 +874,7 @@ export function TradingOverviewCard({
                         </div>
                         <Switch
                           size="sm"
+                          label="Daily P&L Bars"
                           checked={cumShowDailyPnlBars}
                           onCheckedChange={setCumShowDailyPnlBars}
                         />
@@ -880,6 +886,7 @@ export function TradingOverviewCard({
                         </div>
                         <Switch
                           size="sm"
+                          label="Monthly Dividers"
                           checked={cumShowMonthlyDividers}
                           onCheckedChange={setCumShowMonthlyDividers}
                         />
@@ -1543,42 +1550,42 @@ export function TradingOverviewCard({
                       <span className="size-2 rounded-full bg-primary" />
                       <span className="font-medium text-foreground">7-Day MA</span>
                     </div>
-                    <Switch size="sm" checked={showMa7} onCheckedChange={setShowMa7} />
+                    <Switch size="sm" label="7-Day MA" checked={showMa7} onCheckedChange={setShowMa7} />
                   </div>
                   <div className="flex items-center justify-between py-0.5">
                     <div className="flex items-center gap-2">
                       <span className="size-2 rounded-full bg-warn" />
                       <span className="font-medium text-foreground">30-Day MA</span>
                     </div>
-                    <Switch size="sm" checked={showMa30} onCheckedChange={setShowMa30} />
+                    <Switch size="sm" label="30-Day MA" checked={showMa30} onCheckedChange={setShowMa30} />
                   </div>
                   <div className="flex items-center justify-between py-0.5">
                     <div className="flex items-center gap-2">
                       <span className="size-2 rounded-full bg-info" />
                       <span className="font-medium text-foreground">Linear Regression</span>
                     </div>
-                    <Switch size="sm" checked={showLinearReg} onCheckedChange={setShowLinearReg} />
+                    <Switch size="sm" label="Linear Regression" checked={showLinearReg} onCheckedChange={setShowLinearReg} />
                   </div>
                   <div className="flex items-center justify-between py-0.5">
                     <div className="flex items-center gap-2">
                       <span className="size-2 rounded-full bg-info" />
                       <span className="font-medium text-foreground">Expected Range</span>
                     </div>
-                    <Switch size="sm" checked={showExpectedRange} onCheckedChange={setShowExpectedRange} />
+                    <Switch size="sm" label="Expected Range" checked={showExpectedRange} onCheckedChange={setShowExpectedRange} />
                   </div>
                   <div className="flex items-center justify-between py-0.5">
                     <div className="flex items-center gap-2">
                       <span className="size-2 rounded-full bg-warn" />
                       <span className="font-medium text-foreground">Outliers</span>
                     </div>
-                    <Switch size="sm" checked={showOutliers} onCheckedChange={setShowOutliers} />
+                    <Switch size="sm" label="Outliers" checked={showOutliers} onCheckedChange={setShowOutliers} />
                   </div>
                   <div className="flex items-center justify-between py-0.5">
                     <div className="flex items-center gap-2">
                       <span className="size-2 rounded-full bg-muted-foreground" />
                       <span className="font-medium text-foreground">Monthly Dividers</span>
                     </div>
-                    <Switch size="sm" checked={showMonthlyDividers} onCheckedChange={setShowMonthlyDividers} />
+                    <Switch size="sm" label="Monthly Dividers" checked={showMonthlyDividers} onCheckedChange={setShowMonthlyDividers} />
                   </div>
                 </div>
 
@@ -1724,7 +1731,7 @@ export function TradingOverviewCard({
         </div>
 
         {showMa30 && computedDailyPnlData.points.length < 30 && (
-          <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-muted/50 border border-border border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
+          <div className="mt-2 px-2.5 py-1.5 rounded-lg border border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
             <div className="flex items-center gap-2">
               <span className="size-1.5 rounded-full bg-warn animate-ping" />
               <span>

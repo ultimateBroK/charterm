@@ -408,7 +408,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             />
           </div>
 
-          <div className="px-2.5 py-1 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 bg-muted/60 border border-border bg-card/60 border-border/80 shrink-0">
+          <div className="px-2.5 py-1 rounded-xl border border-border/80 bg-card/60 text-xs font-bold font-mono flex items-center gap-1.5 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
             <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
           </div>

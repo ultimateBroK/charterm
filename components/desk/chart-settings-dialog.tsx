@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { Dialog } from "@/components/panelui/dialog";
+import { Badge } from "@/components/panelui/badge";
 import { Tabs } from "@/components/panelui/tabs";
 import { Switch } from "@/components/panelui/switch";
 import { Button } from "@/components/panelui/button";
@@ -234,14 +235,14 @@ export function ChartSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <Dialog.Content
         variant="plain"
-        className="sm:max-w-4xl dark:bg-black dark:border-white/[0.10] shadow-[0_24px_80px_rgba(0,0,0,0.95)]"
+        className="sm:max-w-4xl shadow-2xl"
       >
         <div
           aria-hidden
           className="h-0.5 w-full shrink-0 bg-gradient-to-r from-transparent via-primary/70 to-transparent"
         />
         {/* Header */}
-        <Dialog.Header className="border-b border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#030405] px-4 py-3 sm:px-5 sm:py-3.5">
+        <Dialog.Header className="border-b border-border bg-muted/30 px-4 py-3 sm:px-5 sm:py-3.5">
           <div className="flex items-center gap-3 min-w-0 pr-8">
             <div className="flex items-center justify-center size-8 shrink-0 rounded-xl bg-primary/12 border border-primary/25 text-primary">
               <SlidersHorizontalIcon className="size-4" />
@@ -311,18 +312,18 @@ export function ChartSettingsDialog({
                     className={cn(
                       "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
                       dataSource === "gate"
-                        ? "border-emerald-500/45 bg-emerald-500/10 ring-1 ring-emerald-500/25 hover:not-disabled:bg-emerald-500/15"
-                        : "border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] hover:not-disabled:bg-muted/40"
+                        ? "border-bull/45 bg-bull/10 ring-1 ring-bull/25 hover:not-disabled:bg-bull/15"
+                        : "border-border bg-card hover:not-disabled:bg-muted/40"
                     )}
                   >
                     <div className="flex items-center justify-between gap-2 w-full mb-1">
                       <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
-                        <ZapIcon className="size-3.5 text-emerald-400" />
+                        <ZapIcon className="size-3.5 text-bull" />
                         <span>Gate TradFi WS</span>
                       </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30">
+                      <Badge variant="success" size="sm" className="font-mono text-[10px]">
                         ~250ms
-                      </span>
+                      </Badge>
                     </div>
                     <p className="text-[11px] text-muted-foreground leading-snug">
                       {isVi
@@ -340,7 +341,7 @@ export function ChartSettingsDialog({
                       "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
                       dataSource === "mt5"
                         ? "border-primary/45 bg-primary/10 ring-1 ring-primary/25 hover:not-disabled:bg-primary/15"
-                        : "border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] hover:not-disabled:bg-muted/40"
+                        : "border-border bg-card hover:not-disabled:bg-muted/40"
                     )}
                   >
                     <div className="flex items-center justify-between gap-2 w-full mb-1">
@@ -348,9 +349,9 @@ export function ChartSettingsDialog({
                         <ActivityIcon className="size-3.5 text-primary" />
                         <span>MetaTrader 5 Native</span>
                       </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary font-semibold border border-primary/30">
+                      <Badge variant="default" size="sm" className="font-mono text-[10px]">
                         1:1 Broker
-                      </span>
+                      </Badge>
                     </div>
                     <p className="text-[11px] text-muted-foreground leading-snug">
                       {isVi
@@ -361,7 +362,7 @@ export function ChartSettingsDialog({
                 </div>
 
                 {/* Auto-Refresh Interval */}
-                <div className="rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] p-3 space-y-2">
+                <div className="rounded-xl border border-border bg-card p-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                       <ClockIcon className="size-3.5 text-primary" />
@@ -384,7 +385,7 @@ export function ChartSettingsDialog({
                             "h-7 px-2.5 rounded-lg text-[11px] font-mono",
                             active
                               ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                              : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                              : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                           )}
                         >
                           {sec === 0 ? (isVi ? "Tắt" : "Off") : `${sec}s`}
@@ -405,9 +406,9 @@ export function ChartSettingsDialog({
                   <span className="text-foreground">{symbol}</span>
                 </div>
 
-                <div className="p-3 rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] space-y-2.5">
+                <div className="p-3 rounded-xl border border-border bg-card space-y-2.5">
                   <div className="grid grid-cols-3 gap-2 text-center font-mono">
-                    <div className="p-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06]">
+                    <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">Gate TradFi</div>
                       <div className="text-xs font-bold text-foreground mt-0.5 tabular-nums">
                         {chartLastPrice != null ? (
@@ -419,7 +420,7 @@ export function ChartSettingsDialog({
                         ) : "—"}
                       </div>
                     </div>
-                    <div className="p-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06]">
+                    <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">MT5 Broker</div>
                       <div className="text-xs font-bold text-foreground mt-0.5 tabular-nums">
                         {mt5LivePrice != null ? (
@@ -431,9 +432,9 @@ export function ChartSettingsDialog({
                         ) : "—"}
                       </div>
                     </div>
-                    <div className="p-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border/40 dark:border-white/[0.06]">
+                    <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">ΔMT5</div>
-                      <div className={cn("text-xs font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-emerald-400" : "text-muted-foreground")}>
+                      <div className={cn("text-xs font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-bull" : "text-muted-foreground")}>
                         {chartLastPrice != null && mt5LivePrice != null ? (
                           <RollingNumber
                             value={mt5LivePrice - chartLastPrice}
@@ -447,7 +448,7 @@ export function ChartSettingsDialog({
                     </div>
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5">
-                    <LightbulbIcon className="size-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <LightbulbIcon className="size-3.5 text-warn shrink-0 mt-0.5" />
                     <span>
                       {isVi
                         ? "Nến chạy qua Gate WS mượt 250ms, còn lệnh và SL/TP thực thi theo giá broker MT5."
@@ -456,9 +457,9 @@ export function ChartSettingsDialog({
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608]">
+                <div className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-border bg-card">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <ShieldCheckIcon className="size-4 text-emerald-400 shrink-0" />
+                    <ShieldCheckIcon className="size-4 text-bull shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground">
                         {isVi ? "Auto Gap Healing" : "Auto Gap Healing"}
@@ -468,10 +469,10 @@ export function ChartSettingsDialog({
                       </div>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-400 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/25 shrink-0">
+                  <Badge variant="success" size="sm" className="font-mono shrink-0">
                     <CheckCircle2Icon className="size-3" />
                     {isVi ? "Bật" : "Active"}
-                  </span>
+                  </Badge>
                 </div>
               </div>
             </div>
@@ -500,14 +501,14 @@ export function ChartSettingsDialog({
                           "group w-full min-w-0 h-9 justify-between px-2.5 rounded-xl text-left font-normal",
                           isSelected
                             ? "bg-primary/14 border-primary/45 text-primary font-semibold hover:not-disabled:bg-primary/18"
-                            : "bg-muted/20 dark:bg-[#050608] border-border/50 dark:border-white/[0.08] text-foreground hover:not-disabled:bg-muted/40"
+                            : "bg-card border-border text-foreground hover:not-disabled:bg-muted/40"
                         )}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className={cn(
                               "flex size-5 items-center justify-center rounded-md shrink-0",
-                              isSelected ? "bg-primary/20 text-primary" : "bg-background/60 text-muted-foreground"
+                              isSelected ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
                             )}
                           >
                             {renderPresetIcon(id, "size-3")}
@@ -530,10 +531,11 @@ export function ChartSettingsDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {INDICATOR_DETAILS.map((item) => {
                     const isChecked = Boolean(indicators[item.key]);
+                    const itemLabel = isVi ? item.labelVi : item.labelEn;
                     return (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] px-2.5 py-2 transition-colors hover:bg-muted/35 dark:hover:bg-white/[0.04]"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-2.5 py-2 transition-colors hover:bg-muted/40"
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span
@@ -547,11 +549,12 @@ export function ChartSettingsDialog({
                             {renderIndicatorIcon(item.key, "size-3")}
                           </span>
                           <span className="text-[12px] font-medium text-foreground truncate">
-                            {isVi ? item.labelVi : item.labelEn}
+                            {itemLabel}
                           </span>
                         </div>
                         <Switch
                           className="shrink-0"
+                          label={itemLabel}
                           checked={isChecked}
                           onCheckedChange={() => handleIndicatorToggle(item.key)}
                         />
@@ -570,7 +573,7 @@ export function ChartSettingsDialog({
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between px-0.5">
                   <span className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
-                    <NewspaperIcon className="size-3.5 text-rose-400" />
+                    <NewspaperIcon className="size-3.5 text-bear" />
                     <span>{isVi ? "Tin Tức & Timeline Đáy" : "News & Bottom Timeline"}</span>
                   </span>
                   <span className="text-[10px] font-mono text-muted-foreground">
@@ -578,7 +581,7 @@ export function ChartSettingsDialog({
                   </span>
                 </div>
 
-                <div className="divide-y divide-border/40 dark:divide-white/[0.06] rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] overflow-hidden">
+                <div className="divide-y divide-border/60 rounded-xl border border-border bg-card overflow-hidden">
                   <div className="flex items-center justify-between gap-2.5 px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground">
@@ -590,6 +593,7 @@ export function ChartSettingsDialog({
                     </div>
                     <Switch
                       className="shrink-0"
+                      label={isVi ? "Hiển thị Tin tức (News)" : "Show Economic News"}
                       checked={tradeOverlayConfig.showTimelineNews}
                       onCheckedChange={() => handleOverlayToggle("showTimelineNews")}
                     />
@@ -606,22 +610,22 @@ export function ChartSettingsDialog({
                             id: "high",
                             labelVi: "Tin đỏ",
                             labelEn: "Red Only",
-                            dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]",
-                            activeCls: "border-rose-500/55 bg-rose-500/15 text-rose-300 font-bold",
+                            dot: "bg-bear",
+                            activeCls: "border-bear/55 bg-bear/15 text-bear font-bold",
                           },
                           {
                             id: "medium_high",
                             labelVi: "Đỏ + Cam",
                             labelEn: "High + Med",
-                            dot: "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]",
-                            activeCls: "border-amber-500/55 bg-amber-500/15 text-amber-300 font-bold",
+                            dot: "bg-warn",
+                            activeCls: "border-warn/55 bg-warn/15 text-warn font-bold",
                           },
                           {
                             id: "all",
                             labelVi: "Tất cả",
                             labelEn: "All Impact",
-                            dot: "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]",
-                            activeCls: "border-sky-500/55 bg-sky-500/15 text-sky-300 font-bold",
+                            dot: "bg-info",
+                            activeCls: "border-info/55 bg-info/15 text-info font-bold",
                           },
                         ] as const
                       ).map((opt) => {
@@ -637,7 +641,7 @@ export function ChartSettingsDialog({
                               "h-8 gap-1.5 px-2 rounded-lg text-[11px] font-mono justify-center",
                               selected
                                 ? opt.activeCls
-                                : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                                : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                             )}
                           >
                             <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
@@ -659,6 +663,7 @@ export function ChartSettingsDialog({
                     </div>
                     <Switch
                       className="shrink-0"
+                      label={isVi ? "Lịch sử lệnh dưới Timeline" : "Timeline Trade Pins"}
                       checked={tradeOverlayConfig.showTimelineTrades}
                       onCheckedChange={() => handleOverlayToggle("showTimelineTrades")}
                     />
@@ -675,14 +680,15 @@ export function ChartSettingsDialog({
                   </span>
                 </div>
 
-                <div className="divide-y divide-border/40 dark:divide-white/[0.06] rounded-xl border border-border/50 dark:border-white/[0.08] bg-muted/20 dark:bg-[#050608] overflow-hidden">
+                <div className="divide-y divide-border/60 rounded-xl border border-border bg-card overflow-hidden">
                   {/* Live Positions compact row */}
-                  <div className="grid grid-cols-2 divide-x divide-border/40 dark:divide-white/[0.06]">
+                  <div className="grid grid-cols-2 divide-x divide-border/60">
                     <div className="flex items-center justify-between gap-2 px-3 py-2">
                       <span className="text-[12px] font-semibold text-foreground truncate">
                         {isVi ? "Vị thế mở" : "Open Positions"}
                       </span>
                       <Switch
+                        label={isVi ? "Vị thế mở" : "Open Positions"}
                         checked={tradeOverlayConfig.showPositions}
                         onCheckedChange={() => handleOverlayToggle("showPositions")}
                       />
@@ -692,6 +698,7 @@ export function ChartSettingsDialog({
                         {isVi ? "Mức SL / TP" : "SL / TP Lines"}
                       </span>
                       <Switch
+                        label={isVi ? "Mức SL / TP" : "SL / TP Lines"}
                         checked={tradeOverlayConfig.showSlTp}
                         onCheckedChange={() => handleOverlayToggle("showSlTp")}
                       />
@@ -722,7 +729,7 @@ export function ChartSettingsDialog({
                               "h-7 px-1.5 rounded-md text-[11px] font-mono",
                               selected
                                 ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                                : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                                : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                             )}
                           >
                             {isVi ? style.labelVi : style.labelEn}
@@ -733,12 +740,13 @@ export function ChartSettingsDialog({
                   </div>
 
                   {/* Closed History compact toggles */}
-                  <div className="grid grid-cols-3 divide-x divide-border/40 dark:divide-white/[0.06]">
+                  <div className="grid grid-cols-3 divide-x divide-border/60">
                     <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
                       <span className="text-[11px] font-medium text-foreground truncate">
                         {isVi ? "Lệnh đóng" : "History"}
                       </span>
                       <Switch
+                        label={isVi ? "Lệnh đóng" : "History"}
                         checked={tradeOverlayConfig.showHistory}
                         onCheckedChange={() => handleOverlayToggle("showHistory")}
                       />
@@ -748,6 +756,7 @@ export function ChartSettingsDialog({
                         {isVi ? "Đường nối" : "Lines"}
                       </span>
                       <Switch
+                        label={isVi ? "Đường nối" : "Lines"}
                         checked={tradeOverlayConfig.showHistoryLines}
                         onCheckedChange={() => handleOverlayToggle("showHistoryLines")}
                       />
@@ -757,6 +766,7 @@ export function ChartSettingsDialog({
                         {isVi ? "Nhãn PnL" : "PnL"}
                       </span>
                       <Switch
+                        label={isVi ? "Nhãn PnL" : "PnL"}
                         checked={tradeOverlayConfig.showHistoryPnlLabel}
                         onCheckedChange={() => handleOverlayToggle("showHistoryPnlLabel")}
                       />
@@ -787,7 +797,7 @@ export function ChartSettingsDialog({
                               "h-7 px-1.5 rounded-md text-[11px] font-mono",
                               selected
                                 ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                                : "border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                                : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                             )}
                           >
                             {density.label}
@@ -804,9 +814,9 @@ export function ChartSettingsDialog({
         </Tabs>
 
         {/* Footer */}
-        <Dialog.Footer className="flex-wrap justify-between gap-2 border-t border-border/50 dark:border-white/[0.08] bg-muted/25 dark:bg-[#030405] px-4 sm:px-5 py-2.5">
+        <Dialog.Footer className="flex-wrap justify-between gap-2 border-t border-border bg-muted/30 px-4 sm:px-5 py-2.5">
           <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5 min-w-0">
-            <CheckCircle2Icon className="size-3.5 text-emerald-400 shrink-0" />
+            <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
             <span className="truncate">{isVi ? "Cài đặt tự động lưu" : "Settings auto-saved"}</span>
           </span>
           <Dialog.Close

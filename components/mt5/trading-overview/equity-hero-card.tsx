@@ -268,7 +268,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                   ].map((item) => (
                     <div key={item.label} className="flex items-center justify-between">
                       <span className="font-medium text-foreground">{item.label}</span>
-                      <Switch size="sm" checked={item.checked} onCheckedChange={item.set} />
+                      <Switch size="sm" label={item.label} checked={item.checked} onCheckedChange={item.set} />
                     </div>
                   ))}
                 </div>
@@ -288,7 +288,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                   ].map((item) => (
                     <div key={item.label} className="flex items-center justify-between">
                       <span className="font-medium text-foreground">{item.label}</span>
-                      <Switch size="sm" checked={item.checked} onCheckedChange={item.set} />
+                      <Switch size="sm" label={item.label} checked={item.checked} onCheckedChange={item.set} />
                     </div>
                   ))}
                 </div>

@@ -96,8 +96,6 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
     setTimeout(() => setCopiedPlan(false), 2000);
   };
 
-  const selectedSpecialistData = specialists.find((s) => s.role === activeSpecialist) || specialists[0];
-
   return (
     <Frame variant="default" className={cn("my-3 rounded-2xl", className)}>
       {/* ── Committee Top Header ── */}
@@ -284,29 +282,33 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               })}
             </Tabs.List>
 
-            {selectedSpecialistData && (
-              <div className="p-3.5 rounded-xl border border-border bg-muted/30 space-y-2.5">
+            {specialists.map((specialist) => (
+              <Tabs.Content
+                key={specialist.role}
+                value={specialist.role}
+                className="p-3.5 rounded-xl border border-border bg-muted/30 space-y-2.5"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">
-                    {isVi ? selectedSpecialistData.titleVi : selectedSpecialistData.titleEn}
+                    {isVi ? specialist.titleVi : specialist.titleEn}
                   </span>
                   <Badge
                     variant={
-                      selectedSpecialistData.bias === "BULLISH"
+                      specialist.bias === "BULLISH"
                         ? "success"
-                        : selectedSpecialistData.bias === "BEARISH"
+                        : specialist.bias === "BEARISH"
                           ? "destructive"
                           : "secondary"
                     }
                     size="sm"
                     className="font-mono font-bold uppercase"
                   >
-                    {selectedSpecialistData.bias}
+                    {specialist.bias}
                   </Badge>
                 </div>
 
                 <p className="text-xs text-foreground/90 leading-relaxed">
-                  {isVi ? selectedSpecialistData.summaryVi : selectedSpecialistData.summaryEn}
+                  {isVi ? specialist.summaryVi : specialist.summaryEn}
                 </p>
 
                 <div className="pt-1 space-y-1">
@@ -314,7 +316,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                     {isVi ? "Các điểm mấu chốt:" : "Key observations:"}
                   </span>
                   <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs text-foreground/90">
-                    {(isVi ? selectedSpecialistData.keyPointsVi : selectedSpecialistData.keyPointsEn).map((pt, i) => (
+                    {(isVi ? specialist.keyPointsVi : specialist.keyPointsEn).map((pt, i) => (
                       <li key={i} className="flex items-center gap-1.5">
                         <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
                         <span>{pt}</span>
@@ -322,8 +324,8 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                     ))}
                   </ul>
                 </div>
-              </div>
-            )}
+              </Tabs.Content>
+            ))}
           </Tabs>
         </div>
 

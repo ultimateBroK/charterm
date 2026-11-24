@@ -303,8 +303,8 @@ const sheetVariants = tv({
           '-mx-(--sheet-gap) -mt-[max(var(--sheet-gap),env(safe-area-inset-top))] max-w-[calc(100%+2*var(--sheet-gap))] rounded-t-none sm:mx-0 sm:max-w-2xl',
       },
     },
-    { side: 'left', attached: true, class: { popup: '-my-(--sheet-gap) -ms-(--sheet-gap) rounded-s-none' } },
-    { side: 'right', attached: true, class: { popup: '-my-(--sheet-gap) -me-(--sheet-gap) rounded-e-none' } },
+    { side: 'left', attached: true, class: { viewport: 'p-0', popup: 'rounded-s-none' } },
+    { side: 'right', attached: true, class: { viewport: 'p-0', popup: 'rounded-e-none' } },
   ],
   defaultVariants: { side: 'bottom', size: 'auto' },
 });

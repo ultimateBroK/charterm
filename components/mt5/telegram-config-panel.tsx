@@ -405,7 +405,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       iconTone="info"
       title={m.tgHeaderTitle}
       badge={
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 bg-muted/60 border border-border shrink-0">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 shrink-0">
           100% Read-Only Safe
         </span>
       }
@@ -643,7 +643,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               checked={config.autoSignalEnabled}
               onCheckedChange={(checked) => updateConfig("autoSignalEnabled", checked)}
               aria-label={isVi ? "Tự động quét định kỳ" : "Auto-Scan"}
-              className="data-[state=checked]:bg-bull"
+              color="success"
             />
           </div>
         </div>
@@ -963,7 +963,7 @@ function ToggleRow({
         checked={checked}
         onCheckedChange={onChange}
         aria-label={label}
-        className="data-[state=checked]:bg-info"
+        color="info"
       />
     </div>
   );

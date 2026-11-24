@@ -97,7 +97,7 @@ export function SettingsSheetBody({
         activeTab === "integrations" ? "sm:max-w-[540px]" : "sm:max-w-[340px]"
       )}
     >
-        <Sheet.Header className="px-1 pt-1">
+        <Sheet.Header className="ps-1 pt-1">
           <Sheet.Title className="text-base">{t.settings.title}</Sheet.Title>
           <Sheet.Description className="text-xs">{t.settings.description}</Sheet.Description>
         </Sheet.Header>
@@ -136,7 +136,7 @@ export function SettingsSheetBody({
         ) : (
           <>
         {/* Live Market Clock Section (especially useful on mobile) */}
-        <div className="mt-2 border border-border bg-muted/40 rounded-xl px-2.5 py-2 border border-border/30">
+        <div className="mt-2 rounded-xl border border-border bg-muted/40 px-2.5 py-2">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
               {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}

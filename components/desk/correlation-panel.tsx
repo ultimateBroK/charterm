@@ -801,7 +801,7 @@ export function CorrelationPanel({
       {/* 4 Quantitative Insight Metric Cards (2x2 on phones, 4 cols on lg) */}
       <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4">
         {/* Card 1: Top Positive Correlation */}
-        <div className="bg-card flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5">
+        <div className="flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bull uppercase min-w-0">
               <ArrowUpRightIcon className="size-3 shrink-0" />
@@ -835,7 +835,7 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 2: Top Negative Correlation */}
-        <div className="bg-card flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5">
+        <div className="flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bear uppercase min-w-0">
               <ArrowDownRightIcon className="size-3 shrink-0" />
@@ -914,7 +914,7 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 4: Matrix Dimension & TF */}
-        <div className="bg-card flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5">
+        <div className="flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] font-bold tracking-wider text-primary uppercase truncate">
               {isVi ? "Mẫu" : "Sample"}

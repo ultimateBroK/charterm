@@ -271,7 +271,7 @@ const Composer: FC = () => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="bg-popover border border-border shadow-md data-[dragging=true]:border-ring focus-within:border-primary/50 flex w-full flex-col gap-1.5 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:ring-1 focus-within:ring-primary/35 data-[dragging=true]:border-dashed border border-border/35 shadow-2xs"
+          className="bg-popover border border-border shadow-sm data-[dragging=true]:border-ring focus-within:border-primary/50 flex w-full flex-col gap-1.5 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:ring-1 focus-within:ring-primary/35 data-[dragging=true]:border-dashed"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
