@@ -1285,7 +1285,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none"
+                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-md text-xs font-mono select-none"
                     >
                       <span
                         className={cn(
@@ -1357,7 +1357,7 @@ export function TerminalCanvas({
                   return (
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
-                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-[var(--glass-shadow)] text-xs font-mono select-none">
+                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.09] bg-background/90 dark:bg-black/80 backdrop-blur-md shadow-md text-xs font-mono select-none">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/20 text-primary border border-primary/30 inline-flex items-baseline gap-1">
                           <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
                           <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
