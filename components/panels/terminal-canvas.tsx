@@ -24,6 +24,7 @@ import type {
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { AuroraChart } from "@/components/charts/aurora-chart";
+import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import type {
   TradingBand,
   TradingBox,
@@ -97,6 +98,8 @@ import {
   MoonIcon,
   EllipsisIcon,
   NewspaperIcon,
+  PenToolIcon,
+  RulerIcon,
   ZapIcon,
   ShieldAlertIcon,
 } from "lucide-react";
@@ -194,6 +197,9 @@ export function TerminalCanvas({
   const [dockSearchTerm, setDockSearchTerm] = useState("");
   const [symbolPopoverOpen, setSymbolPopoverOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
+  const [chartActiveDrawingTool, setChartActiveDrawingTool] = useState<ChartDrawingTool>("cursor");
+  const [chartDrawingCount, setChartDrawingCount] = useState(0);
   const [symbolSearch, setSymbolSearch] = useState("");
   const [symbolAssetFilter, setSymbolAssetFilter] = useState<"all" | AssetClass>("all");
   const [indicators, setIndicators] =
@@ -1152,13 +1158,50 @@ export function TerminalCanvas({
                         fullWidth
                         onClick={() => {
                           setMobileToolsOpen(false);
+                          setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
+                        }}
+                        className={cn(
+                          "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
+                          chartActiveDrawingTool === "measure" &&
+                            "border-info/50 bg-info/15 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
+                        )}
+                      >
+                        <RulerIcon className="size-3.5" />
+                        <span>{isVi ? "Đo giá & nến" : "Measure tool"}</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="md"
+                        fullWidth
+                        onClick={() => {
+                          setMobileToolsOpen(false);
+                          setChartDrawingToolbarOpen((v) => !v);
+                        }}
+                        className={cn(
+                          "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
+                          (chartDrawingToolbarOpen || chartActiveDrawingTool !== "cursor") &&
+                            "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                        )}
+                      >
+                        <PenToolIcon className="size-3.5" />
+                        <span>
+                          {isVi ? "Công cụ vẽ" : "Drawing tools"}
+                          {chartDrawingCount > 0 ? ` (${chartDrawingCount})` : ""}
+                        </span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="md"
+                        fullWidth
+                        onClick={() => {
+                          setMobileToolsOpen(false);
                           if (barReplay.isReplayActive) barReplay.stopReplay();
                           else barReplay.startReplay();
                         }}
                         className={cn(
                           "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
                           barReplay.isReplayActive &&
-                            "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
+                            "border-warn/50 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn"
                         )}
                       >
                         <HistoryIcon className="size-3.5" />
@@ -1167,6 +1210,57 @@ export function TerminalCanvas({
                     </PopoverContent>
                   </Popover>
 
+                  {/* Measure Tool Button (docked cleanly in chart header bar) */}
+                  <Button
+                    variant="outline"
+                    size="icon-xs"
+                    onClick={() =>
+                      setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
+                    }
+                    aria-pressed={chartActiveDrawingTool === "measure"}
+                    className={cn(
+                      `relative hidden @[520px]/toolbar:inline-flex size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border bg-card touch-manipulation`,
+                      chartActiveDrawingTool === "measure"
+                        ? "border-info/55 bg-info/15 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
+                        : "text-muted-foreground"
+                    )}
+                    title={
+                      isVi
+                        ? "Thước đo giá & nến (hoặc giữ Shift + Kéo chuột)"
+                        : "Measure price & bars (or hold Shift + Drag)"
+                    }
+                    aria-label={isVi ? "Thước đo giá và nến" : "Measure tool"}
+                  >
+                    <RulerIcon className="size-3.5" />
+                  </Button>
+
+                  {/* Drawing Rail Toggle Button (docked cleanly in chart header bar) */}
+                  <Button
+                    variant="outline"
+                    size="icon-xs"
+                    onClick={() => setChartDrawingToolbarOpen((v) => !v)}
+                    aria-pressed={chartDrawingToolbarOpen}
+                    className={cn(
+                      `relative hidden @[520px]/toolbar:inline-flex size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border bg-card touch-manipulation`,
+                      chartDrawingToolbarOpen || (chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure")
+                        ? "border-primary/55 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                        : "text-muted-foreground"
+                    )}
+                    title={
+                      isVi
+                        ? "Công cụ vẽ biểu đồ (Alt+D)"
+                        : "Chart drawing tools (Alt+D)"
+                    }
+                    aria-label={isVi ? "Công cụ vẽ biểu đồ" : "Drawing tools"}
+                  >
+                    <PenToolIcon className="size-3.5" />
+                    {chartDrawingCount > 0 && (
+                      <span className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-primary text-[9px] font-mono font-bold tabular-nums text-primary-foreground">
+                        {chartDrawingCount}
+                      </span>
+                    )}
+                  </Button>
+
                   <Button
                     variant="outline"
                     size="icon-xs"
@@ -1174,7 +1268,7 @@ export function TerminalCanvas({
                       setChartSettingsTab("feed");
                       setChartSettingsOpen(true);
                     }}
-                    className={`relative size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`}
+                    className={`relative size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border bg-card touch-manipulation`}
                     title={
                       isVi
                         ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
@@ -1186,7 +1280,7 @@ export function TerminalCanvas({
                     <span
                       className={cn(
                         "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-background shrink-0",
-                        isLiveConnected ? "bg-emerald-400" : "bg-muted-foreground/50"
+                        isLiveConnected ? "bg-bull" : "bg-muted-foreground/50"
                       )}
                       title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
                     />
@@ -1202,12 +1296,16 @@ export function TerminalCanvas({
                     }}
                     aria-pressed={barReplay.isReplayActive}
                     className={cn(
-                      `relative hidden @[520px]/toolbar:inline-flex size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`,
+                      `relative hidden @[520px]/toolbar:inline-flex size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border bg-card touch-manipulation`,
                       barReplay.isReplayActive &&
-                        "border-amber-500/50 bg-amber-500/20 text-amber-400 hover:not-disabled:bg-amber-500/30 hover:not-disabled:text-amber-400"
+                        "border-warn/50 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn"
                     )}
-                    title="Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias (Backtest SMC & Tape Reading)"
-                    aria-label="Bar Replay Mode"
+                    title={
+                      isVi
+                        ? "Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias"
+                        : "Vela Bar Replay: Step through historical candles without lookahead bias"
+                    }
+                    aria-label={isVi ? "Chế độ tua nến" : "Bar Replay Mode"}
                   >
                     <HistoryIcon className="size-3.5" />
                   </Button>
@@ -1219,13 +1317,13 @@ export function TerminalCanvas({
                     onClick={toggleMaximizeChart}
                     aria-pressed={isChartMaximized}
                     className={cn(
-                      `size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border/60 dark:border-white/[0.1] bg-background/80 dark:bg-white/[0.03] touch-manipulation`,
+                      `size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-md border-border bg-card touch-manipulation`,
                       isChartMaximized
                         ? "border-primary/40 text-primary bg-primary/10 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                         : "text-muted-foreground"
                     )}
                     title={isChartMaximized ? (isVi ? "Phục hồi bảng dưới (Ctrl+M)" : "Restore dock (Ctrl+M)") : (isVi ? "Tối đa hóa biểu đồ (Ctrl+M)" : "Maximize chart (Ctrl+M)")}
-                    aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
+                    aria-label={isChartMaximized ? (isVi ? "Phục hồi bảng dưới" : "Restore dock") : (isVi ? "Tối đa hóa biểu đồ" : "Maximize chart")}
                   >
                     <motion.div
                       key={isChartMaximized ? "maximized" : "restored"}
@@ -1493,6 +1591,12 @@ export function TerminalCanvas({
                   symbol={symbol}
                   timeframe={timeframe}
                   enableDrawingTools={true}
+                  hideFloatingDrawingTriggers={true}
+                  drawingToolbarOpen={chartDrawingToolbarOpen}
+                  onDrawingToolbarOpenChange={setChartDrawingToolbarOpen}
+                  activeDrawingTool={chartActiveDrawingTool}
+                  onActiveDrawingToolChange={setChartActiveDrawingTool}
+                  onDrawingCountChange={setChartDrawingCount}
                   lines={effectiveChartOverlays.lines}
                   boxes={effectiveChartOverlays.boxes}
                   segments={effectiveChartOverlays.segments}

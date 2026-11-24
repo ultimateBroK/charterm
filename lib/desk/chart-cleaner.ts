@@ -582,7 +582,9 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       Boolean(block.mitigated) &&
       !isBlockInPriceZone(block.bottom, block.top, options.currentPrice, lastCandle);
 
-    // Bullish OB (+OB Cầu)
+    const isEn = options.locale === "en";
+
+    // Bullish OB (+OB Demand / Cầu)
     bullObs.forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
       boxes.push({
@@ -595,7 +597,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         borderColor: isMit ? "rgba(52, 211, 153, 0.45)" : "rgba(52, 211, 153, 0.88)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
-        label: "+OB (Cầu)",
+        label: isEn ? "+OB (Demand)" : "+OB (Cầu)",
         labelColor: "#6EE7B7",
         labelAlign: "bottom-left",
         midline: true,
@@ -609,7 +611,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       });
     });
 
-    // Bearish OB (-OB Cung)
+    // Bearish OB (-OB Supply / Cung)
     bearObs.forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
       boxes.push({
@@ -622,7 +624,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         borderColor: isMit ? "rgba(251, 113, 133, 0.45)" : "rgba(251, 113, 133, 0.88)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
-        label: "-OB (Cung)",
+        label: isEn ? "-OB (Supply)" : "-OB (Cung)",
         labelColor: "#FDA4AF",
         labelAlign: "top-left",
         midline: true,
@@ -636,7 +638,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       });
     });
 
-    // Bullish Breakers (+BB Đỡ)
+    // Bullish Breakers (+BB Support / Đỡ)
     bullBbs.forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
       boxes.push({
@@ -649,7 +651,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         borderColor: isMit ? "rgba(56, 189, 248, 0.45)" : "rgba(56, 189, 248, 0.88)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
-        label: "+BB (Đỡ)",
+        label: isEn ? "+BB (Support)" : "+BB (Đỡ)",
         labelColor: "#7DD3FC",
         labelAlign: "top-left",
         midline: true,
@@ -663,7 +665,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       });
     });
 
-    // Bearish Breakers (-BB Cản)
+    // Bearish Breakers (-BB Resist / Cản)
     bearBbs.forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
       boxes.push({
@@ -676,7 +678,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         borderColor: isMit ? "rgba(251, 191, 36, 0.45)" : "rgba(251, 191, 36, 0.88)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
-        label: "-BB (Cản)",
+        label: isEn ? "-BB (Resist)" : "-BB (Cản)",
         labelColor: "#FCD34D",
         labelAlign: "bottom-left",
         midline: true,

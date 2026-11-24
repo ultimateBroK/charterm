@@ -15,6 +15,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
@@ -214,12 +215,20 @@ export function AuroraChart({
   symbol,
   timeframe,
   enableDrawingTools = true,
+  hideFloatingDrawingTriggers = false,
+  drawingToolbarOpen: propDrawingToolbarOpen,
+  onDrawingToolbarOpenChange,
+  activeDrawingTool: propActiveDrawingTool,
+  onActiveDrawingToolChange,
+  onDrawingCountChange,
   drawingStorageKey,
   onPriceScaleChange,
   onReplayFromTime,
   showLatestOhlcLegend = true,
 }: AuroraChartProps) {
   const { resolvedTheme } = useTheme();
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const isDark = propIsDark !== undefined ? propIsDark : (resolvedTheme !== "light");
   const theme = useMemo(() => propTheme ?? getAuroraTheme(isDark), [propTheme, isDark]);
 
@@ -276,8 +285,30 @@ export function AuroraChart({
     () => drawingStorageKey ?? getDrawingStorageKey(symbol ? symbol.toUpperCase() : paneId),
     [drawingStorageKey, symbol, paneId],
   );
-  const [drawingToolbarOpen, setDrawingToolbarOpen] = useState(false);
-  const [activeTool, setActiveTool] = useState<ChartDrawingTool>("cursor");
+  const [internalDrawingToolbarOpen, setInternalDrawingToolbarOpen] = useState(false);
+  const drawingToolbarOpen = propDrawingToolbarOpen ?? internalDrawingToolbarOpen;
+  const setDrawingToolbarOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      const resolved = typeof next === "function" ? next(drawingToolbarOpen) : next;
+      if (propDrawingToolbarOpen === undefined) {
+        setInternalDrawingToolbarOpen(resolved);
+      }
+      onDrawingToolbarOpenChange?.(resolved);
+    },
+    [drawingToolbarOpen, propDrawingToolbarOpen, onDrawingToolbarOpenChange],
+  );
+
+  const [internalActiveTool, setInternalActiveTool] = useState<ChartDrawingTool>("cursor");
+  const activeTool = propActiveDrawingTool ?? internalActiveTool;
+  const setActiveTool = useCallback(
+    (tool: ChartDrawingTool) => {
+      if (propActiveDrawingTool === undefined) {
+        setInternalActiveTool(tool);
+      }
+      onActiveDrawingToolChange?.(tool);
+    },
+    [propActiveDrawingTool, onActiveDrawingToolChange],
+  );
   const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
   const [drawings, setDrawings] = useState<ChartDrawing[]>(() => loadChartDrawings(resolvedDrawingKey));
   const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
@@ -300,7 +331,8 @@ export function AuroraChart({
 
   useEffect(() => {
     saveChartDrawings(resolvedDrawingKey, drawings);
-  }, [resolvedDrawingKey, drawings]);
+    onDrawingCountChange?.(drawings.length);
+  }, [resolvedDrawingKey, drawings, onDrawingCountChange]);
 
   useEffect(() => {
     return () => {
@@ -1584,7 +1616,11 @@ export function AuroraChart({
   }, [effectivePriceScale]);
 
   useEffect(() => {
+    draftRef.current = null;
+    measurePreviewRef.current = null;
+    snapIndicatorRef.current = null;
     kinematicsRef.current?.setPanPaused(activeTool !== "cursor");
+    drawHudOnlyRef.current();
   }, [activeTool]);
 
   useEffect(() => {
@@ -3185,7 +3221,7 @@ export function AuroraChart({
                     />
                   }
                 >
-                  Đóng
+                  {isVi ? "Đóng" : "Close"}
                 </Dialog.Close>
               </Dialog.Footer>
             </Dialog.Content>
@@ -3216,6 +3252,7 @@ export function AuroraChart({
           onDeleteSelected={handleDeleteSelectedDrawing}
           drawingCount={drawings.length}
           statusMessage={statusMessage}
+          hideFloatingTriggers={hideFloatingDrawingTriggers}
         />
       )}
 
@@ -3223,8 +3260,8 @@ export function AuroraChart({
       {contextMenu && (
         <div
           role="menu"
-          aria-label="Menu tùy chọn biểu đồ"
-          className="absolute z-[30] flex w-56 flex-col rounded-xl border border-border/70 dark:border-white/[0.1] bg-background/95 dark:bg-black/95 backdrop-blur-xl p-1 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]"
+          aria-label={isVi ? "Menu tùy chọn biểu đồ" : "Chart context menu"}
+          className="absolute z-[30] flex w-56 flex-col rounded-xl border border-border bg-popover/95 backdrop-blur-xl p-1 text-xs shadow-lg"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -3235,14 +3272,18 @@ export function AuroraChart({
               onClick={() => {
                 if (typeof navigator !== "undefined" && navigator.clipboard) {
                   void navigator.clipboard.writeText(contextMenu.price!.toFixed(decimals));
-                  announceStatus(`Đã sao chép giá ${contextMenu.price!.toFixed(decimals)}`);
+                  announceStatus(
+                    isVi
+                      ? `Đã sao chép giá ${contextMenu.price!.toFixed(decimals)}`
+                      : `Copied price ${contextMenu.price!.toFixed(decimals)}`,
+                  );
                 }
                 setContextMenu(null);
               }}
               className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
             >
               <CopyIcon className="size-3.5 text-muted-foreground" />
-              <span>Copy {contextMenu.price.toFixed(decimals)}</span>
+              <span>{isVi ? "Sao chép" : "Copy"} {contextMenu.price.toFixed(decimals)}</span>
             </Button>
           )}
           {onReplayFromTime && contextMenu.timeSec != null && contextMenu.barIndex >= 1 && (
@@ -3252,15 +3293,19 @@ export function AuroraChart({
               onClick={() => {
                 onReplayFromTime(contextMenu.timeSec!, contextMenu.barIndex);
                 setContextMenu(null);
-                announceStatus("Đã kích hoạt tua nến từ vị trí chọn");
+                announceStatus(
+                  isVi
+                    ? "Đã kích hoạt tua nến từ vị trí chọn"
+                    : "Bar replay started from selected candle",
+                );
               }}
-              className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-amber-400"
+              className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-warn"
             >
               <HistoryIcon className="size-3.5" />
-              <span>Tua nến từ đây (Replay)</span>
+              <span>{isVi ? "Tua nến từ đây (Replay)" : "Replay from here"}</span>
             </Button>
           )}
-          <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
+          <hr className="my-1 border-border" />
           <Button
             variant="ghost"
             size="sm"
@@ -3272,7 +3317,7 @@ export function AuroraChart({
           >
             <span className="inline-flex items-center gap-2">
               <RotateCcwIcon className="size-3.5 text-muted-foreground" />
-              <span>Auto Price Scale</span>
+              <span>{isVi ? "Tự động trục giá" : "Auto Price Scale"}</span>
             </span>
             {!isManualYScale && <CheckIcon className="size-3.5 text-primary" />}
           </Button>
@@ -3286,7 +3331,7 @@ export function AuroraChart({
             }}
             className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
-            <span>Logarithmic (Log)</span>
+            <span>{isVi ? "Thang đo Logarit (Log)" : "Logarithmic (Log)"}</span>
             {effectivePriceScale.mode === "logarithmic" && <CheckIcon className="size-3.5 text-primary" />}
           </Button>
           <Button
@@ -3299,7 +3344,7 @@ export function AuroraChart({
             }}
             className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
-            <span>Percentage (%)</span>
+            <span>{isVi ? "Phần trăm (%)" : "Percentage (%)"}</span>
             {effectivePriceScale.mode === "percentage" && <CheckIcon className="size-3.5 text-primary" />}
           </Button>
           <Button
@@ -3311,10 +3356,10 @@ export function AuroraChart({
             }}
             className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
-            <span>Invert Price Scale</span>
+            <span>{isVi ? "Đảo ngược trục giá" : "Invert Price Scale"}</span>
             {effectivePriceScale.invertScale && <CheckIcon className="size-3.5 text-primary" />}
           </Button>
-          <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
+          <hr className="my-1 border-border" />
           <Button
             variant="ghost"
             size="sm"
@@ -3325,7 +3370,7 @@ export function AuroraChart({
             className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <ChevronsRightIcon className="size-3.5 text-muted-foreground" />
-            <span>Jump to Latest (G)</span>
+            <span>{isVi ? "Về nến mới nhất (G)" : "Jump to Latest (G)"}</span>
           </Button>
           <Button
             variant="ghost"
@@ -3337,9 +3382,9 @@ export function AuroraChart({
             className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <RotateCcwIcon className="size-3.5 text-muted-foreground" />
-            <span>Reset View (R)</span>
+            <span>{isVi ? "Đặt lại góc nhìn (R)" : "Reset View (R)"}</span>
           </Button>
-          <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
+          <hr className="my-1 border-border" />
           <Button
             variant="ghost"
             size="sm"
@@ -3350,7 +3395,7 @@ export function AuroraChart({
             className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <CopyIcon className="size-3.5 text-muted-foreground" />
-            <span>Copy Snapshot (PNG)</span>
+            <span>{isVi ? "Sao chép ảnh (PNG)" : "Copy Snapshot (PNG)"}</span>
           </Button>
           <Button
             variant="ghost"
@@ -3362,11 +3407,11 @@ export function AuroraChart({
             className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <CameraIcon className="size-3.5 text-muted-foreground" />
-            <span>Save Snapshot (PNG)</span>
+            <span>{isVi ? "Lưu ảnh (PNG)" : "Save Snapshot (PNG)"}</span>
           </Button>
           {drawings.length > 0 && (
             <>
-              <hr className="my-1 border-border/40 dark:border-white/[0.08]" />
+              <hr className="my-1 border-border" />
               <Button
                 variant="ghost"
                 size="sm"
@@ -3374,10 +3419,10 @@ export function AuroraChart({
                   handleClearDrawings();
                   setContextMenu(null);
                 }}
-                className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-rose-400"
+                className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-bear"
               >
                 <Trash2Icon className="size-3.5" />
-                <span>Xóa hình vẽ ({drawings.length})</span>
+                <span>{isVi ? `Xóa hình vẽ (${drawings.length})` : `Clear drawings (${drawings.length})`}</span>
               </Button>
             </>
           )}
@@ -3401,8 +3446,8 @@ export function AuroraChart({
                 mode: effectivePriceScale.mode === "percentage" ? "normal" : "percentage",
               })
             }
-            title="Chuyển trục giá Phần trăm (%)"
-            aria-label="Chuyển trục giá Phần trăm"
+            title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
+            aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
             className={cn(
               "hidden sm:inline-flex px-1.5 font-mono text-[10px] shadow-sm touch-manipulation",
               effectivePriceScale.mode === "percentage"
@@ -3421,8 +3466,8 @@ export function AuroraChart({
                 mode: effectivePriceScale.mode === "logarithmic" ? "normal" : "logarithmic",
               })
             }
-            title="Chuyển trục giá Logarit (Log)"
-            aria-label="Chuyển trục giá Logarit"
+            title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
+            aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
             className={cn(
               "hidden sm:inline-flex px-1.5 font-mono text-[10px] shadow-sm touch-manipulation",
               effectivePriceScale.mode === "logarithmic"
@@ -3438,9 +3483,9 @@ export function AuroraChart({
               size="xs"
               aria-pressed={true}
               onClick={() => updatePriceScale({ invertScale: false })}
-              title="Đảo ngược trục giá đang bật (Nhấn để tắt)"
-              aria-label="Tắt đảo ngược trục giá"
-              className="px-1.5 font-mono text-[10px] font-bold border-amber-500/50 bg-amber-500/15 text-amber-400 shadow-sm touch-manipulation"
+              title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
+              aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
+              className="px-1.5 font-mono text-[10px] font-bold border-warn/50 bg-warn/15 text-warn shadow-sm touch-manipulation"
             >
               Inv
             </Button>
@@ -3450,8 +3495,8 @@ export function AuroraChart({
               variant="outline"
               size="xs"
               onClick={handleResetAutoYOnly}
-              title="Khôi phục Auto-Scale trục giá"
-              aria-label="Khôi phục Auto-Scale trục giá"
+              title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+              aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
               className="px-2 font-mono text-[10px] font-semibold border-primary/40 bg-background/95 text-primary shadow-sm touch-manipulation"
             >
               Auto
@@ -3462,8 +3507,8 @@ export function AuroraChart({
               variant="outline"
               size="icon-xs"
               onClick={handleJumpToLive}
-              title="Về nến mới nhất (G)"
-              aria-label="Về nến mới nhất"
+              title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
+              aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
               className="size-11 pointer-fine:size-7 bg-background/95 shadow-sm touch-manipulation"
             >
               <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
@@ -3473,8 +3518,8 @@ export function AuroraChart({
             variant="outline"
             size="icon-xs"
             onClick={handleResetScale}
-            title="Đặt lại góc nhìn biểu đồ (R)"
-            aria-label="Đặt lại góc nhìn biểu đồ"
+            title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
+            aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
             className="size-11 pointer-fine:size-7 bg-background/95 text-muted-foreground shadow-sm touch-manipulation"
           >
             <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />

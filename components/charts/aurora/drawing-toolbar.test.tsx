@@ -1,0 +1,96 @@
+import { describe, expect, it } from "bun:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { I18nProvider } from "@/lib/i18n";
+import { AuroraDrawingToolbar } from "./drawing-toolbar";
+import { buildCleanBoxes } from "@/lib/desk/chart-cleaner";
+import { DEFAULT_INDICATORS } from "@/lib/desk/indicator-profiles";
+
+const baseProps = {
+  isOpen: true,
+  onToggleOpen: () => {},
+  activeTool: "cursor" as const,
+  onSelectTool: () => {},
+  magnetMode: "off" as const,
+  onCycleMagnet: () => {},
+  canUndo: true,
+  onUndo: () => {},
+  hasDrawings: true,
+  onClearDrawings: () => {},
+  selectedDrawingId: "d-1",
+  onDeleteSelected: () => {},
+  drawingCount: 2,
+  statusMessage: "",
+};
+
+describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
+  it("renders English tool labels and quick actions under locale='en'", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={true} />
+      </I18nProvider>,
+    );
+    expect(html).toContain("Cursor (Pan / Zoom)");
+    expect(html).toContain("Measure price &amp; bars (Shift+Drag)");
+    expect(html).toContain("Drawing selected");
+    expect(html).toContain("Delete");
+    expect(html).not.toContain("Con trỏ");
+    expect(html).not.toContain("Đã chọn hình vẽ");
+    expect(html).not.toContain('data-slot="aurora-drawing-triggers"');
+  });
+
+  it("renders Vietnamese tool labels and quick actions under locale='vi'", () => {
+    const html = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={false} isOpen={false} />
+      </I18nProvider>,
+    );
+    expect(html).toContain('data-slot="aurora-drawing-triggers"');
+    expect(html).toContain("Đo");
+    expect(html).toContain("Vẽ");
+    expect(html).toContain("Đã chọn hình vẽ");
+    expect(html).toContain("left-2 top-1/2");
+    expect(html).not.toContain("right-[68px]");
+  });
+
+  it("localizes Order Block and Breaker labels in buildCleanBoxes by locale", () => {
+    const now = 1_760_000_000;
+    const candles = [
+      { time: now - 600, open: 3500, high: 3510, low: 3495, close: 3508 },
+      { time: now - 300, open: 3508, high: 3520, low: 3505, close: 3515 },
+      { time: now, open: 3515, high: 3522, low: 3510, close: 3518 },
+    ];
+    const suite = {
+      smc: {
+        bullObs: [{ top: 3505, bottom: 3495, startTime: now - 600, endTime: now, mitigated: false }],
+        bearObs: [{ top: 3530, bottom: 3522, startTime: now - 600, endTime: now, mitigated: false }],
+        bullBbs: [{ top: 3490, bottom: 3485, startTime: now - 600, endTime: now, mitigated: false }],
+        bearBbs: [{ top: 3540, bottom: 3535, startTime: now - 600, endTime: now, mitigated: false }],
+      },
+    } as any;
+
+    const enBoxes = buildCleanBoxes({
+      suite,
+      indicators: { ...DEFAULT_INDICATORS, ob: true },
+      candles,
+      currentPrice: 3518,
+      locale: "en",
+    });
+    const enLabels = enBoxes.map((b) => b.label);
+    expect(enLabels).toContain("+OB (Demand)");
+    expect(enLabels).toContain("-OB (Supply)");
+    expect(enLabels).not.toContain("+OB (Cầu)");
+    expect(enLabels).not.toContain("-OB (Cung)");
+
+    const viBoxes = buildCleanBoxes({
+      suite,
+      indicators: { ...DEFAULT_INDICATORS, ob: true },
+      candles,
+      currentPrice: 3518,
+      locale: "vi",
+    });
+    const viLabels = viBoxes.map((b) => b.label);
+    expect(viLabels).toContain("+OB (Cầu)");
+    expect(viLabels).toContain("-OB (Cung)");
+  });
+});

@@ -12,6 +12,7 @@ import type {
   TradingSegment,
   TimelineMark,
 } from "@/lib/charts/types";
+import type { ChartDrawingTool } from "./drawings";
 
 export type {
   TradingBand,
@@ -201,6 +202,16 @@ export type AuroraChartProps = {
   timeframe?: string;
   /** Enable interactive drawing & measurement toolbar (default: true) */
   enableDrawingTools?: boolean;
+  /** Hide in-canvas floating Measure/Draw trigger pills when host toolbar renders them */
+  hideFloatingDrawingTriggers?: boolean;
+  /** Controlled drawing toolbar open state */
+  drawingToolbarOpen?: boolean;
+  onDrawingToolbarOpenChange?: (open: boolean) => void;
+  /** Controlled active drawing/measure tool */
+  activeDrawingTool?: ChartDrawingTool;
+  onActiveDrawingToolChange?: (tool: ChartDrawingTool) => void;
+  /** Callback reporting current persisted drawing count */
+  onDrawingCountChange?: (count: number) => void;
   /** Optional storage scope key for user drawings */
   drawingStorageKey?: string;
   /** Callback when user toggles price scale settings (Auto/Log/%/Invert) from chart UI */
