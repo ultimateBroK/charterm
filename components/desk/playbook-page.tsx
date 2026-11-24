@@ -503,7 +503,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
   const displayReport = effectiveReport ?? report;
 
-  // Trigger configured Web Audio chimes when a new setup forms or lifecycle hits Fill / TP1 / TP2 / SL
+  // Trigger Playbook chimes + optional Local AI voice sequentially when setup forms or hits Fill/TP1/TP2/SL
   useEffect(() => {
     const nextSnapshot = snapshotFromPlaybookReport(displayReport);
     const prevSnapshot = prevSoundSnapshotRef.current;
@@ -513,8 +513,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     const events = detectPlaybookSoundEvents(prevSnapshot, nextSnapshot);
     if (events.length === 0) return;
 
-    const timers: Array<ReturnType<typeof setTimeout>> = [];
-    let delayMs = 0;
+    const queued: Array<{ kind: (typeof events)[number]["kind"] }> = [];
     for (const evt of events) {
       if (playedSoundKeysRef.current.has(evt.dedupKey)) continue;
       if (!isPlaybookSoundEventEnabled(evt.kind, soundSettings)) continue;
@@ -523,18 +522,50 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         const oldest = playedSoundKeysRef.current.values().next().value;
         if (oldest) playedSoundKeysRef.current.delete(oldest);
       }
-      const vol = soundSettings.volume;
-      const pack = soundSettings.pack ?? "meme";
-      if (delayMs === 0) {
-        playPlaybookSound(evt.kind, vol, pack);
-      } else {
-        const d = delayMs;
-        timers.push(setTimeout(() => playPlaybookSound(evt.kind, vol, pack), d));
-      }
-      delayMs += 280;
+      queued.push({ kind: evt.kind });
     }
+    if (queued.length === 0) return;
+
+    let cancelled = false;
+    const tradingPrefs = loadLabSettings().tradingSounds;
+    const trackedSig = displayReport?.trackedSignal ?? null;
+    const sizing = displayReport?.stage7Sizing;
+    const voiceLang = tradingPrefs?.voiceLang ?? "en";
+    const voiceCtx = {
+      symbol: displayReport?.symbol ?? nextSnapshot.symbol,
+      stance: trackedSig?.stance ?? nextSnapshot.verdictStance,
+      entry: trackedSig?.entryFilledPrice ?? trackedSig?.entryPrice ?? sizing?.entryPrice,
+      sl: trackedSig?.activeStopLoss ?? trackedSig?.stopLoss ?? sizing?.stopLoss,
+      tp1: trackedSig?.takeProfit1 ?? sizing?.takeProfit1,
+      tp2: trackedSig?.takeProfit2 ?? sizing?.takeProfit2,
+      scoreGrade: trackedSig?.scoreGrade ?? null,
+      voiceAfterSound: soundSettings.voiceAfterSound,
+      ttsEngine: tradingPrefs?.ttsEngine ?? "kokoro",
+      voiceLang,
+      ttsVoice:
+        voiceLang === "vi"
+          ? tradingPrefs?.ttsVoiceVi ?? "vi_VN-vais1000-medium"
+          : tradingPrefs?.ttsVoiceEn ?? "af_heart",
+      ttsSpeed: tradingPrefs?.ttsSpeed ?? 1.05,
+      voiceIncludePrice: tradingPrefs?.voiceIncludePrice !== false,
+    };
+
+    const vol = soundSettings.volume;
+    const pack = soundSettings.pack ?? "meme";
+
+    void (async () => {
+      for (const item of queued) {
+        if (cancelled) break;
+        await playPlaybookSound(item.kind, vol, pack, voiceCtx);
+        if (cancelled) break;
+        if (queued.length > 1) {
+          await new Promise<void>((r) => setTimeout(r, 140));
+        }
+      }
+    })();
+
     return () => {
-      for (const t of timers) clearTimeout(t);
+      cancelled = true;
     };
   }, [displayReport, soundSettings]);
 
