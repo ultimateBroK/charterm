@@ -30,6 +30,7 @@ function LogoIcon({ className }: { className?: string }) {
   const uid = useId();
   const cGradient = `${uid}-c`;
   const bgGradient = `${uid}-bg`;
+  const borderGradient = `${uid}-border`;
   const chartGradient = `${uid}-chart`;
   const glow = `${uid}-glow`;
 
@@ -37,62 +38,75 @@ function LogoIcon({ className }: { className?: string }) {
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 32 32"
-      className={cn("size-full", className)}
+      className={cn("size-full rounded-[25%]", className)}
       aria-hidden
     >
       {/* Background gradient */}
       <defs>
         <linearGradient id={cGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00df81" />
-          <stop offset="100%" stopColor="#03624c" />
+          <stop offset="0%" stopColor="#00f7be" />
+          <stop offset="100%" stopColor="#008b6e" />
         </linearGradient>
         <linearGradient id={bgGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#032221" stopOpacity="1" />
-          <stop offset="100%" stopColor="#021b1a" stopOpacity="1" />
+          <stop offset="0%" stopColor="#0a241f" stopOpacity="1" />
+          <stop offset="100%" stopColor="#03120f" stopOpacity="1" />
+        </linearGradient>
+        <linearGradient id={borderGradient} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#00f7be" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#008b6e" stopOpacity="0.18" />
         </linearGradient>
         <linearGradient id={chartGradient} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#2cc295" />
-          <stop offset="100%" stopColor="#00df81" />
+          <stop offset="0%" stopColor="#00c59c" />
+          <stop offset="50%" stopColor="#00e0af" />
+          <stop offset="100%" stopColor="#00ffcc" />
         </linearGradient>
-        <filter id={glow} x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation="0.5" result="blur" />
+        <filter id={glow} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="0.65" result="blur" />
           <feComposite in="SourceGraphic" in2="blur" operator="over" />
         </filter>
       </defs>
 
-      {/* Rounded background */}
-      <rect width="32" height="32" rx="8" ry="8" fill={`url(#${bgGradient})`} />
-
-      {/* Stylized 'C' */}
-      <path
-        d="M 22 12.5 C 22 9.5, 19.5 7.5, 16 7.5 C 12.5 7.5, 10 9.5, 10 12.5 L 10 19.5 C 10 22.5, 12.5 24.5, 16 24.5 C 19.5 24.5, 22 22.5, 22 19.5"
-        fill="none"
-        stroke={`url(#${cGradient})`}
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      {/* App-icon rounded square (rx=8 / 25% radius) */}
+      <rect
+        x="0.4"
+        y="0.4"
+        width="31.2"
+        height="31.2"
+        rx="8"
+        ry="8"
+        fill={`url(#${bgGradient})`}
+        stroke={`url(#${borderGradient})`}
+        strokeWidth="0.8"
       />
 
-      {/* Chart line */}
-      <polyline
-        points="13,18 17,17 20,14 24,10 27,7"
-        fill="none"
-        stroke={`url(#${chartGradient})`}
-        strokeWidth="1.12"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        filter={`url(#${glow})`}
-      />
-
-      {/* Static crisp chart arrow */}
-      <polyline
-        points="27,7 25,7 27,7 27,9"
-        fill="none"
-        stroke="#00df81"
-        strokeWidth="1.12"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {/* Stylized 'C' mark with glowing ascending chart arrow */}
+      <g transform="translate(16, 16) scale(0.78) translate(-16, -16)">
+        <path
+          d="M 22 12.5 C 22 9.5, 19.5 7.5, 16 7.5 C 12.5 7.5, 10 9.5, 10 12.5 L 10 19.5 C 10 22.5, 12.5 24.5, 16 24.5 C 19.5 24.5, 22 22.5, 22 19.5"
+          fill="none"
+          stroke={`url(#${cGradient})`}
+          strokeWidth="3.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="13,18 17,17 20,14 24,10 27,7"
+          fill="none"
+          stroke={`url(#${chartGradient})`}
+          strokeWidth="1.65"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          filter={`url(#${glow})`}
+        />
+        <polyline
+          points="27,7 25,7 27,7 27,9"
+          fill="none"
+          stroke="#00ffcc"
+          strokeWidth="1.65"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
     </svg>
   );
 }
