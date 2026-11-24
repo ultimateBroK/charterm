@@ -113,4 +113,16 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toContain("--$24.84");
     expect(html).toContain("-0.2%");
   });
+
+  it("uses PanelUI semantic roles with zero legacy liquid-glass or hardcoded Tailwind palette classes", () => {
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail risk={mockRisk} />
+      </QueryClientProvider>,
+    );
+    expect(html).not.toContain("liquid-glass-panel");
+    expect(html).not.toContain("glass-hairline-specular");
+    expect(html).not.toMatch(/\b(bg|text|border)-(emerald|rose|amber|sky|indigo)-[0-9]+/);
+    expect(html).toContain('data-slot="badge"');
+  });
 });

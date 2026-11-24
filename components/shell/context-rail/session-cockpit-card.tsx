@@ -12,6 +12,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { DurationFlow, TimeFlow } from "@/components/desk/rolling-time";
 import type { DeskSessionResponse } from "@/lib/desk";
@@ -280,14 +281,14 @@ export function SessionCockpitCard({
               <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[11px]">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-muted-foreground font-medium flex items-center gap-1.5 whitespace-nowrap">
-                    <ZapIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <ZapIcon className="w-3.5 h-3.5 text-warn shrink-0" />
                     <span>ICT Killzone:</span>
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] animate-pulse whitespace-nowrap shrink-0">
+                    <Badge variant="warning" size="sm" dot="pulse" className="font-mono font-bold shrink-0">
                       {activeKillzones.map((k) => k.label).join(", ")}
-                    </span>
+                    </Badge>
                   ) : nextKz ? (
                     <span
                       className="font-mono text-foreground font-medium truncate max-w-[155px] text-right inline-flex items-baseline gap-1"
@@ -321,16 +322,16 @@ export function SessionCockpitCard({
                 {/* Overlap & Liquidity Peaks */}
                 <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border/25 text-[10px]">
                   <span className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
-                    <FlameIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                    <FlameIcon className="w-3.5 h-3.5 text-bear shrink-0" />
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[10px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
-                      <FlameIcon className="size-2.5 text-bull shrink-0" />
+                    <Badge variant="success" size="sm" dot="pulse" className="font-mono font-bold shrink-0">
+                      <FlameIcon className="size-2.5 shrink-0" />
                       <span>
                         {isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}
                       </span>
-                    </span>
+                    </Badge>
                   ) : (
                     <span className="font-mono text-primary font-medium whitespace-nowrap shrink-0">
                       19:00 - 22:00 VN

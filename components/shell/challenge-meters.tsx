@@ -20,6 +20,8 @@ import {
   GaugeTrack,
   GaugeValue,
 } from "@/components/gauge";
+import { Alert } from "@/components/panelui/alert";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DurationFlow } from "@/components/desk/rolling-time";
@@ -256,7 +258,7 @@ export function ChallengeMeters({
             </div>
             <div className="flex items-center gap-1 text-[10px] font-mono shrink-0">
               {isFunded ? (
-                <span className="text-emerald-400 font-bold whitespace-nowrap">
+                <span className="text-bull font-bold whitespace-nowrap">
                   {isVi ? "Không áp target" : "No Target"}
                 </span>
               ) : (
@@ -378,7 +380,7 @@ export function ChallengeMeters({
                 <span
                   className={cn(
                     "font-bold tabular-nums text-xs truncate",
-                    isFunded ? "text-emerald-400 font-semibold" : "text-foreground"
+                    isFunded ? "text-bull font-semibold" : "text-foreground"
                   )}
                 >
                   {isFunded ? (
@@ -451,11 +453,11 @@ export function ChallengeMeters({
                 className="flex items-center justify-center gap-1.5 text-[10px] font-mono w-full px-2 py-0.5 rounded bg-muted/25 border border-border/25 text-muted-foreground mt-1 cursor-default hover:bg-muted/40 transition-colors"
                 title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", " VN") || "05:00 VN"}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${risk.resetInfo?.ruleExplanationVi || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
-                <ClockIcon className="size-2.5 shrink-0 text-amber-400" />
+                <ClockIcon className="size-2.5 shrink-0 text-warn" />
                 <span className="text-muted-foreground font-medium">
                   {isVi ? "Reset sau" : "Reset in"}
                 </span>
-                <span className="text-amber-400 font-bold tabular-nums text-[10px]">
+                <span className="text-warn font-bold tabular-nums text-[10px]">
                   {liveResetMinutes != null ? (
                     <DurationFlow
                       totalMinutes={liveResetMinutes}
@@ -470,10 +472,10 @@ export function ChallengeMeters({
 
               {/* Soft Pause Badge if daily pause model reached breach */}
               {risk.daily.isSoftPause && (risk.daily.status === "breached" || risk.daily.bufferRemaining <= 0) && (
-                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-semibold mt-1 text-center justify-center w-full">
+                <Badge variant="warning" size="sm" className="mt-1 w-full justify-center text-[10px] font-semibold">
                   <ClockIcon className="w-2.5 h-2.5 shrink-0" />
                   <span className="truncate">{isVi ? "TẠM DỪNG (Mở lại sau reset)" : "PAUSED (Resumes after reset)"}</span>
-                </div>
+                </Badge>
               )}
 
               <div className="text-[10px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1 border-t border-border/30">
@@ -598,15 +600,23 @@ export function ChallengeMeters({
           {/* 4. Daily Loss Hard Stop Badge (Mục 9.6) — single-line guaranteed */}
           {isNearDailyStop ? (
             risk.daily.isSoftPause ? (
-              <div className="p-1.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center gap-1.5 font-sans text-[11px] font-semibold animate-pulse">
-                <ClockIcon className="size-3.5 text-amber-400 shrink-0" />
-                <span className="whitespace-nowrap">{isVi ? "TẠM DỪNG NGÀY (Mở lại sau reset)" : "DAILY PAUSE (Resumes after reset)"}</span>
-              </div>
+              <Alert tone="warning" variant="plain" className="px-2.5 py-1.5">
+                <Alert.Icon>
+                  <ClockIcon className="size-3.5 shrink-0" />
+                </Alert.Icon>
+                <Alert.Title className="text-[11px] font-semibold whitespace-nowrap">
+                  {isVi ? "TẠM DỪNG NGÀY (Mở lại sau reset)" : "DAILY PAUSE (Resumes after reset)"}
+                </Alert.Title>
+              </Alert>
             ) : (
-              <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center gap-1.5 font-sans text-[11px] font-semibold animate-pulse">
-                <LockIcon className="size-3.5 text-rose-400 shrink-0" />
-                <span className="whitespace-nowrap">{isVi ? "KHÓA: Chạm giới hạn lỗ ngày" : "LOCKED: Daily loss limit hit"}</span>
-              </div>
+              <Alert tone="destructive" variant="plain" className="px-2.5 py-1.5">
+                <Alert.Icon>
+                  <LockIcon className="size-3.5 shrink-0" />
+                </Alert.Icon>
+                <Alert.Title className="text-[11px] font-semibold whitespace-nowrap">
+                  {isVi ? "KHÓA: Chạm giới hạn lỗ ngày" : "LOCKED: Daily loss limit hit"}
+                </Alert.Title>
+              </Alert>
             )
           ) : (
             <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/35 flex items-center justify-between text-[11px] font-sans">
@@ -626,10 +636,10 @@ export function ChallengeMeters({
               variant="outline"
               size="sm"
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full h-auto px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:not-disabled:bg-amber-500/15 border-amber-500/25 justify-between text-[11px] text-amber-400/90 hover:not-disabled:text-amber-400 text-left font-sans"
+              className="w-full h-auto px-2.5 py-1.5 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-[11px] text-warn hover:not-disabled:text-warn text-left font-sans"
             >
               <div className="flex items-center gap-1.5 font-semibold min-w-0">
-                <AlertOctagonIcon className="size-3 text-amber-400 shrink-0" />
+                <AlertOctagonIcon className="size-3 text-warn shrink-0" />
                 <span className="truncate">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
               </div>
               <ChevronDownIcon
@@ -641,7 +651,7 @@ export function ChallengeMeters({
             </Button>
 
             {showDcaInfo && (
-              <div className="p-1.5 rounded-md bg-amber-500/5 border border-amber-500/20 text-[10px] text-amber-200/90 leading-relaxed font-sans animate-in fade-in-50 duration-150">
+              <div className="p-1.5 rounded-md bg-warn/10 border border-warn/25 text-[10px] text-foreground/90 leading-relaxed font-sans animate-in fade-in-50 duration-150">
                 {isVi
                   ? "Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!"
                   : "Never average down on losing trades. Adding 3-5 orders turns 0.5% risk into 4.5%-10% drawdown. Always honor your stop loss!"}

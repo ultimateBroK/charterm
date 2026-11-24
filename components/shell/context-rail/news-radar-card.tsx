@@ -13,6 +13,8 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
+import { Alert } from "@/components/panelui/alert";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DurationFlow } from "@/components/desk/rolling-time";
@@ -131,10 +133,10 @@ export function NewsRadarCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
-            <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap inline-flex items-baseline gap-0.5">
+            <Badge variant="destructive" size="sm" className="font-mono font-bold">
               <RollingNumber value={redCount} className="font-mono" />
               <span>{isVi ? "ĐỎ" : "RED"}</span>
-            </span>
+            </Badge>
           )}
           <Button
             variant="ghost"
@@ -171,14 +173,14 @@ export function NewsRadarCard({
 
       {/* Prop Firm Blackout Lockout Alert Banner */}
       {hasActiveLockout && (
-        <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300 flex items-center gap-1.5 font-mono text-[10px] font-bold animate-pulse whitespace-nowrap">
-          <AlertTriangleIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-          <span>
+        <Alert tone="destructive" variant="plain" className="px-2.5 py-1.5">
+          <Alert.Icon />
+          <Alert.Title className="font-mono text-[10px] font-bold">
             {isVi
               ? "KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!"
               : "LOCKOUT: No trading around red news (±2m)!"}
-          </span>
-        </div>
+          </Alert.Title>
+        </Alert>
       )}
 
       {!isCollapsed && (
@@ -205,7 +207,7 @@ export function NewsRadarCard({
                     className={cn(
                       "flex flex-col gap-1 p-2 rounded-lg border transition-all",
                       isLockout
-                        ? "bg-rose-500/10 border-rose-500/50"
+                        ? "bg-destructive/10 border-destructive/50"
                         : "bg-muted/15 border-border/30 hover:bg-muted/25",
                     )}
                     title={
@@ -217,16 +219,13 @@ export function NewsRadarCard({
                     {/* Top Row: Currency Badge, Title, VN Time */}
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span
-                          className={cn(
-                            "text-[10px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap",
-                            isHigh
-                              ? "bg-rose-500/20 text-rose-400 border border-rose-500/35"
-                              : "bg-amber-500/15 text-amber-400 border border-amber-500/35",
-                          )}
+                        <Badge
+                          variant={isHigh ? "destructive" : "warning"}
+                          size="sm"
+                          className="h-4 px-1 text-[10px] font-mono font-bold shrink-0"
                         >
                           {ev.currency}
-                        </span>
+                        </Badge>
                         <span className="text-[11px] text-foreground font-medium truncate max-w-[145px]">
                           {ev.title}
                         </span>
@@ -265,7 +264,7 @@ export function NewsRadarCard({
                           "tabular-nums shrink-0 font-medium whitespace-nowrap",
                           countdown === "đang ra tin" ||
                             countdown === "releasing now"
-                            ? "text-rose-400 font-bold animate-pulse"
+                            ? "text-destructive font-bold"
                             : diffMins > 0
                               ? "text-primary"
                               : "text-muted-foreground/70",

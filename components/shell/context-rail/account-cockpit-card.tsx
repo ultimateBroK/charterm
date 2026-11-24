@@ -4,7 +4,9 @@ import React, { useState, useCallback, useEffect } from "react";
 import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
@@ -87,32 +89,32 @@ export function AccountCockpitCard({
     (risk?.config?.phase as RiskPhaseId) || "phase1";
   const isFunded = currentPhase === "funded";
 
-  const phaseMeta = (() => {
+  const phaseMeta: { label: string; shortLabel: string; variant: BadgeVariant } = (() => {
     switch (currentPhase) {
       case "phase1":
         return {
           label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
           shortLabel: "P1",
-          badgeClass: "text-info bg-info/15 border-info/30",
+          variant: "info",
         };
       case "phase2":
         return {
           label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
           shortLabel: "P2",
-          badgeClass: "text-warn bg-warn/15 border-warn/30",
+          variant: "warning",
         };
       case "phase3":
         return {
           label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
           shortLabel: "P3",
-          badgeClass: "text-primary bg-primary/15 border-primary/30",
+          variant: "default",
         };
       case "funded":
       default:
         return {
           label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
           shortLabel: "LIVE",
-          badgeClass: "text-bull bg-bull/15 border-bull/30",
+          variant: "success",
         };
     }
   })();
@@ -229,13 +231,9 @@ export function AccountCockpitCard({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <div
-            className="flex items-center gap-1 text-[10px] font-mono text-emerald-400"
-            title="MT5 WebSocket/Polling Active"
-          >
-            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-bold">LIVE</span>
-          </div>
+          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="font-mono font-bold">
+            LIVE
+          </Badge>
           <Button
             variant="ghost"
             size="icon-xs"
@@ -340,14 +338,9 @@ export function AccountCockpitCard({
             >
               {firmName}
             </span>
-            <span
-              className={cn(
-                "font-mono font-bold px-1.5 py-0.5 rounded text-[10px] border leading-none tracking-tight whitespace-nowrap shrink-0",
-                phaseMeta.badgeClass,
-              )}
-            >
+            <Badge variant={phaseMeta.variant} size="sm" className="font-mono font-bold shrink-0">
               {phaseMeta.label}
-            </span>
+            </Badge>
           </div>
           <span className="text-[10px] font-mono text-muted-foreground/90 shrink-0">
             {isFunded
@@ -365,34 +358,36 @@ export function AccountCockpitCard({
           <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
             {isVi ? "Chuyển Phase:" : "Phase:"}
           </span>
-          <div className="flex items-center gap-1">
+          <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
             {availablePhases.map((p) => {
               const isActive = currentPhase === p.id;
               return (
                 <Button
                   key={p.id}
-                  variant={isActive ? "outline" : "ghost"}
-                  size="sm"
+                  variant={isActive ? "secondary" : "ghost"}
+                  size="xs"
+                  aria-pressed={isActive}
+                  data-active={isActive || undefined}
                   onClick={() => handleSwitchPhase(p.id)}
                   title={p.tooltip}
                   className={cn(
-                    "h-auto px-2 py-0.5 rounded text-[10px] font-mono font-bold border whitespace-nowrap",
+                    "h-5 px-2 text-[10px] font-mono font-bold whitespace-nowrap",
                     isActive
                       ? p.id === "phase1"
-                        ? "bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs hover:not-disabled:bg-sky-500/25 hover:not-disabled:text-sky-300"
+                        ? "text-info"
                         : p.id === "phase2"
-                          ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs hover:not-disabled:bg-amber-500/25 hover:not-disabled:text-amber-300"
+                          ? "text-warn"
                           : p.id === "phase3"
-                            ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/50 shadow-xs hover:not-disabled:bg-indigo-500/25 hover:not-disabled:text-indigo-300"
-                            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs hover:not-disabled:bg-emerald-500/25 hover:not-disabled:text-emerald-300"
-                      : "bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 border-border/30",
+                            ? "text-primary"
+                            : "text-bull"
+                      : "text-muted-foreground hover:not-disabled:text-foreground",
                   )}
                 >
                   {p.label}
                 </Button>
               );
             })}
-          </div>
+          </ButtonGroup>
         </div>
       </div>
 
