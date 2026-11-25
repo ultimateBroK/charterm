@@ -499,7 +499,7 @@ export function TradeSnapshotSvg({
         {hoveredBar ? (
           <div
             aria-live="off"
-            className="pointer-events-none absolute left-2 top-1 z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border/80 bg-background/92 px-2 py-0.5 font-mono text-[10.5px] tabular-nums shadow-sm backdrop-blur-xs"
+            className="pointer-events-none absolute left-2 top-1 z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-border bg-card/95 px-2 py-0.5 font-mono text-[11px] tabular-nums shadow-xs"
           >
             <span className="text-muted-foreground">{formatFullTime(hoveredBar.time)}</span>
             <span>
@@ -557,7 +557,7 @@ export function TradeSnapshotSvg({
                   y1={tick.y}
                   y2={tick.y}
                   stroke="var(--border)"
-                  strokeOpacity={0.35}
+                  strokeOpacity={0.25}
                   strokeDasharray="3 5"
                   strokeWidth={1}
                 />
@@ -934,7 +934,7 @@ export function TradeSnapshotSvg({
                     y={pill.pillY - 7.5}
                     width={RIGHT_GUTTER - 6}
                     height={15}
-                    rx={3.5}
+                    rx={4}
                     fill={bg}
                     stroke={stroke}
                     strokeOpacity={pill.subdued ? 0.45 : 0.78}

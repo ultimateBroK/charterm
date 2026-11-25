@@ -7,7 +7,6 @@ import { AreaChart, type AreaChartDatum } from "@/components/panelui/area-chart"
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Card } from "@/components/panelui/card";
-import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
 import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -294,14 +293,14 @@ export function PlaybookSizingView({
             </Slider>
           </div>
 
-          <Frame variant="band" className="shrink-0">
-            <Frame.Header className="py-1 px-3">
-              <Frame.Title className="text-[13px]">{isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}</Frame.Title>
-              <Frame.Action className="font-mono text-[13px] text-bear">
+          <div className="shrink-0 overflow-hidden rounded-xl border border-border/65 bg-background/45">
+            <div className="flex items-center justify-between gap-2 border-b border-border/55 px-3 py-1.5">
+              <span className="text-[13px] font-medium text-foreground">{isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}</span>
+              <span className="font-mono text-[13px] font-medium text-bear">
                 {worstLossPct.toFixed(2)}%
-              </Frame.Action>
-            </Frame.Header>
-            <Frame.Panel className="p-2">
+              </span>
+            </div>
+            <div className="p-2">
               <AreaChart
                 data={dcaChartData}
                 xDataKey="add"
@@ -322,8 +321,8 @@ export function PlaybookSizingView({
                   formatValue={(value) => `${value.toFixed(2)}%`}
                 />
               </AreaChart>
-            </Frame.Panel>
-          </Frame>
+            </div>
+          </div>
 
           <Table density="compact" striped containerClassName="shrink-0" className="min-w-[27rem] text-[13px]">
             <TableHeader>

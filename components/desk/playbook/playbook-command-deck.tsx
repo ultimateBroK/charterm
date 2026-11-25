@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   BanIcon,
   BarChart3Icon,
@@ -18,6 +18,8 @@ import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
+import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PlaybookScoreRing } from "./playbook-stage-visuals";
@@ -191,70 +193,86 @@ export function PlaybookCommandDeck({
     <div className="@container/deck shrink-0 min-w-0">
       <header
         aria-label={`${isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"} · ${activeSubPageLabel}`}
-        className="relative min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card/95"
+        className="relative min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card"
       >
-        <div className={cn("h-0.5 w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
+          <div className={cn("h-0.5 w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
 
-        <h1 className="sr-only">
-          {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
-        </h1>
+          <h1 className="sr-only">
+            {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
+          </h1>
 
-        <div className="grid min-w-0 items-center gap-x-2 gap-y-0 grid-cols-[minmax(0,1fr)_auto] @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1.5">
-          {/* Bay 1: Instrument & Execution Model Identity */}
-          <div className="order-1 flex items-center gap-1.5 min-w-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
-            <PlaybookSymbolPicker
-              symbol={symbol}
-              isVi={isVi}
-              stanceTone={directionalTone}
-              onSelect={onSelectSymbol}
-              className="shrink-0"
-            />
+          <div className="grid min-w-0 items-center gap-x-2 gap-y-0 grid-cols-[minmax(0,1fr)_auto] @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1.5">
+            {/* Bay 1: Instrument & Execution Model Identity */}
+            <div className="order-1 flex items-center gap-1.5 min-w-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
+              <PlaybookSymbolPicker
+                symbol={symbol}
+                isVi={isVi}
+                stanceTone={directionalTone}
+                onSelect={onSelectSymbol}
+                className="shrink-0"
+              />
 
-            <Popover open={configOpen} onOpenChange={setConfigOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="h-9 @[1180px]/deck:h-8 min-w-0 gap-1.5 px-2 rounded-lg font-mono text-[10.5px] border-border/75 bg-background/70 hover:not-disabled:border-primary/50 hover:not-disabled:bg-muted/40 active:scale-[0.98] transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-                  aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
-                >
-                  <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                  <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
-                  <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
-                  <span className="truncate text-muted-foreground @[620px]/deck:hidden">{shortModel}</span>
-                  <span className="hidden @[620px]/deck:inline truncate text-muted-foreground">
-                    {isVi ? activeModel.vi : activeModel.en}
-                  </span>
-                  <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
-                <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                  <span className="font-semibold text-foreground">
-                    {isVi ? "Thiết lập Playbook" : "Playbook Setup"}
-                  </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {symbol} · {timeframeLabel}
-                  </span>
-                </div>
+              <Popover open={configOpen} onOpenChange={setConfigOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className="h-9 @[1180px]/deck:h-8 min-w-0 gap-1.5 px-2 rounded-lg font-mono text-[10.5px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation"
+                    aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
+                  >
+                    <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
+                    <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
+                    <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
+                    <span className="truncate text-muted-foreground @[620px]/deck:hidden">{shortModel}</span>
+                    <span className="hidden @[620px]/deck:inline truncate text-muted-foreground">
+                      {isVi ? activeModel.vi : activeModel.en}
+                    </span>
+                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs bg-popover border-border">
+                  <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                    <span className="font-semibold text-foreground">
+                      {isVi ? "Thiết lập Playbook" : "Playbook Setup"}
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      {symbol} · {timeframeLabel}
+                    </span>
+                  </div>
 
-                <SetupRow label={isVi ? "Mô hình vào lệnh" : "Entry model"}>
-                  {models.map((model) => (
-                    <Choice
-                      key={model.id}
-                      active={executionModel === model.id}
-                      onClick={() => {
-                        onSelectModel(model.id);
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-muted-foreground">
+                      {isVi ? "Mô hình vào lệnh" : "Entry model"}
+                    </div>
+                    <RadioGroup
+                      value={executionModel}
+                      onValueChange={(next) => {
+                        onSelectModel(String(next) as ExecutionModel);
                         setConfigOpen(false);
                       }}
+                      aria-label={isVi ? "Mô hình vào lệnh" : "Entry model"}
+                      className="gap-1.5"
                     >
-                      {isVi ? model.vi : model.en}
-                    </Choice>
-                  ))}
-                </SetupRow>
-              </PopoverContent>
-            </Popover>
-          </div>
+                      {models.map((model) => (
+                        <RadioGroup.Card
+                          key={model.id}
+                          value={model.id}
+                          appearance="filled"
+                          color="primary"
+                          className="p-2 rounded-lg items-center"
+                        >
+                          <RadioGroup.CardBody>
+                            <RadioGroup.CardTitle className="font-mono text-xs font-medium">
+                              {isVi ? model.vi : model.en}
+                            </RadioGroup.CardTitle>
+                          </RadioGroup.CardBody>
+                        </RadioGroup.Card>
+                      ))}
+                    </RadioGroup>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
 
           {/* Bay 2: Live Signal Telemetry & 5-Level Price Ladder */}
           {verdict && displayReport ? (
@@ -376,103 +394,107 @@ export function PlaybookCommandDeck({
             </div>
           ) : null}
 
-          {/* Bay 3: Score Pod + Sound + Reload */}
-          <div className="order-2 @[1180px]/deck:order-3 flex items-center gap-1.5 shrink-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
-            {verdict || quickStats ? (
-              <div className="inline-flex items-center rounded-xl border border-border/75 bg-background/65 divide-x divide-border/55 overflow-hidden">
-                {verdict ? (
-                  <button
-                    type="button"
-                    onClick={onOpenScorecard}
-                    title={
-                      isVi
-                        ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để xem Scorecard`
-                        : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Scorecard`
-                    }
-                    className="inline-flex h-9 @[1180px]/deck:h-8 items-center gap-1 px-1.5 hover:bg-muted/45 active:scale-[0.98] transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-                  >
-                    <PlaybookScoreRing
-                      score={verdict.totalScore}
-                      maxScore={9}
-                      grade={verdict.grade}
-                      className="size-6"
-                    />
-                    <span className="font-mono text-[10.5px] font-bold text-foreground hidden @[400px]/deck:inline">
-                      {verdict.grade}
-                    </span>
-                  </button>
-                ) : null}
+            {/* Bay 3: Score Pod + Sound + Reload */}
+            <div className="order-2 @[1180px]/deck:order-3 flex items-center gap-1.5 shrink-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
+              {verdict || quickStats ? (
+                <ButtonGroup aria-label={isVi ? "Điểm A+ và Thống kê" : "A+ Score and Audit stats"}>
+                  {verdict ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={onOpenScorecard}
+                      title={
+                        isVi
+                          ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để xem Scorecard`
+                          : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Scorecard`
+                      }
+                      className="h-8 @[1180px]/deck:h-7 gap-1 px-1.5"
+                    >
+                      <PlaybookScoreRing
+                        score={verdict.totalScore}
+                        maxScore={9}
+                        grade={verdict.grade}
+                        className="size-5.5"
+                      />
+                      <span className="font-mono text-[10.5px] font-bold text-foreground hidden @[400px]/deck:inline">
+                        {verdict.grade}
+                      </span>
+                    </Button>
+                  ) : null}
 
-                {quickStats ? (
-                  <button
-                    type="button"
-                    onClick={onOpenAudit}
-                    title={
-                      isVi
-                        ? `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} lệnh)`
-                        : `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} trades)`
-                    }
-                    className="hidden @[480px]/deck:inline-flex h-9 @[1180px]/deck:h-8 items-center gap-1 px-2 font-mono text-[10.5px] text-muted-foreground hover:text-foreground hover:bg-muted/45 active:scale-[0.98] transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-                  >
-                    <BarChart3Icon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                    <span className="font-semibold text-foreground tabular-nums">
-                      {quickStats.wr.toFixed(0)}%
-                    </span>
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
+                  {quickStats ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={onOpenAudit}
+                      title={
+                        isVi
+                          ? `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} lệnh)`
+                          : `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} trades)`
+                      }
+                      className="hidden @[480px]/deck:inline-flex h-8 @[1180px]/deck:h-7 gap-1 px-2 font-mono text-[10.5px] text-muted-foreground hover:not-disabled:text-foreground"
+                    >
+                      <BarChart3Icon className="size-3 text-primary shrink-0" aria-hidden="true" />
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {quickStats.wr.toFixed(0)}%
+                      </span>
+                    </Button>
+                  ) : null}
+                </ButtonGroup>
+              ) : null}
 
-            <Button
-              variant="outline"
-              size="icon-xs"
-              onClick={onToggleSound}
-              aria-label={
-                soundEnabled
-                  ? isVi
-                    ? "Tắt âm thanh thông báo Playbook"
-                    : "Mute Playbook alert sounds"
-                  : isVi
-                    ? "Bật âm thanh thông báo Playbook"
-                    : "Unmute Playbook alert sounds"
-              }
-              aria-pressed={soundEnabled}
-              title={
-                soundEnabled
-                  ? isVi
-                    ? "Âm thanh Playbook: Đang bật"
-                    : "Playbook alerts: ON"
-                  : isVi
-                    ? "Âm thanh Playbook: Đang tắt"
-                    : "Playbook alerts: MUTED"
-              }
-              className={cn(
-                "size-9 @[1180px]/deck:size-8 rounded-xl border-border/75 bg-background/65 active:scale-[0.97] transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
-                soundEnabled
-                  ? "border-primary/40 bg-primary/10 text-primary hover:not-disabled:text-primary"
-                  : "text-muted-foreground hover:not-disabled:text-foreground",
-              )}
-            >
-              {soundEnabled ? (
-                <Volume2Icon className="size-3.5" aria-hidden="true" />
-              ) : (
-                <VolumeXIcon className="size-3.5" aria-hidden="true" />
-              )}
-            </Button>
+              <ButtonGroup aria-label={isVi ? "Âm thanh và tải lại" : "Sound and reload"}>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={onToggleSound}
+                  aria-label={
+                    soundEnabled
+                      ? isVi
+                        ? "Tắt âm thanh thông báo Playbook"
+                        : "Mute Playbook alert sounds"
+                      : isVi
+                        ? "Bật âm thanh thông báo Playbook"
+                        : "Unmute Playbook alert sounds"
+                  }
+                  aria-pressed={soundEnabled}
+                  title={
+                    soundEnabled
+                      ? isVi
+                        ? "Âm thanh Playbook: Đang bật"
+                        : "Playbook alerts: ON"
+                      : isVi
+                        ? "Âm thanh Playbook: Đang tắt"
+                        : "Playbook alerts: MUTED"
+                  }
+                  className={cn(
+                    "size-8 @[1180px]/deck:size-7 touch-manipulation",
+                    soundEnabled && "text-primary",
+                  )}
+                >
+                  {soundEnabled ? (
+                    <Volume2Icon className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <VolumeXIcon className="size-3.5" aria-hidden="true" />
+                  )}
+                </Button>
 
-            <Button
-              variant="outline"
-              size="icon-xs"
-              onClick={onReload}
-              disabled={loading}
-              aria-label={isVi ? "Tải lại nến" : "Reload bars"}
-              title={isVi ? "Tải lại nến" : "Reload bars"}
-              className="size-9 @[1180px]/deck:size-8 rounded-xl border-border/75 bg-background/65 text-muted-foreground hover:not-disabled:text-foreground active:scale-[0.97] transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-            >
-              <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
-            </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={onReload}
+                  disabled={loading}
+                  aria-label={isVi ? "Tải lại nến" : "Reload bars"}
+                  title={isVi ? "Tải lại nến" : "Reload bars"}
+                  className="size-8 @[1180px]/deck:size-7 touch-manipulation"
+                >
+                  <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
+                </Button>
+              </ButtonGroup>
+            </div>
           </div>
-        </div>
       </header>
     </div>
   );
@@ -725,44 +747,5 @@ function StackedLevelCell({
         )}
       </span>
     </div>
-  );
-}
-
-function SetupRow({
-  label,
-  className,
-  children,
-}: {
-  label: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn("space-y-1.5", className)}>
-      <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button
-      variant="ghost"
-      size="xs"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "min-h-8 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] font-mono rounded-md border transition-colors touch-manipulation",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
-        active
-          ? "border-primary/40 bg-primary/15 text-primary font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-          : "border-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-background/70",
-      )}
-    >
-      {children}
-    </Button>
   );
 }

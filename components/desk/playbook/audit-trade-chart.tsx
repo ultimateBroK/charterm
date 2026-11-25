@@ -1,20 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircleIcon,
   ArrowRightIcon,
   CameraIcon,
   CheckCircle2Icon,
-  Loader2Icon,
   Maximize2Icon,
   RadioIcon,
   SparklesIcon,
 } from "lucide-react";
+import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
+import { Spinner } from "@/components/panelui/spinner";
+import { Tabs } from "@/components/panelui/tabs";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
@@ -705,25 +707,6 @@ export function AuditTradeChart({
     ? "live"
     : activeMilestone ?? (selectedMilestone === "live" ? "live" : "auto");
 
-  const handleMilestoneTabKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      if (milestoneTabs.length < 2) return;
-      const idx = milestoneTabs.findIndex((t) => t.id === currentTabId);
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        const next = milestoneTabs[(idx + 1) % milestoneTabs.length]!;
-        setSelectedMilestone(next.id);
-        setSelectedTf("auto");
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        const next = milestoneTabs[(idx - 1 + milestoneTabs.length) % milestoneTabs.length]!;
-        setSelectedMilestone(next.id);
-        setSelectedTf("auto");
-      }
-    },
-    [currentTabId, milestoneTabs],
-  );
-
   // Compute summary metrics for header & footer strip
   const direction = trackedSignal?.stance ?? backtestTrade?.direction ?? null;
   const resultR = trackedSignal
@@ -783,7 +766,7 @@ export function AuditTradeChart({
               isAuto && "flex-1 min-h-0",
             )}
           >
-            <Loader2Icon className="size-4 animate-spin text-primary" aria-hidden="true" />
+            <Spinner size="sm" variant="ring" className="text-primary" aria-hidden="true" />
             <span>{isVi ? "Đang dựng snapshot toàn cảnh..." : "Building panoramic snapshot..."}</span>
           </div>
         ) : error && candles.length === 0 ? (
@@ -802,10 +785,14 @@ export function AuditTradeChart({
             className={isAuto ? "relative flex flex-1 min-h-0 flex-col" : "relative"}
           >
             {loading ? (
-              <div className="pointer-events-none absolute right-2 top-1.5 z-20 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/90 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                <Loader2Icon className="size-3 animate-spin text-primary" aria-hidden="true" />
+              <Badge
+                variant="outline"
+                size="sm"
+                className="pointer-events-none absolute right-2 top-1.5 z-20 gap-1 bg-card/95 font-mono text-[10px] text-muted-foreground"
+              >
+                <Spinner size="sm" variant="ring" className="size-3 text-primary" aria-hidden="true" />
                 {activeTf.toUpperCase()}
-              </div>
+              </Badge>
             ) : null}
             <TradeSnapshotSvg
               candles={candles}
@@ -831,13 +818,14 @@ export function AuditTradeChart({
   };
 
   const renderTfSwitcher = () => (
-    <div
-      role="group"
+    <ButtonGroup
       aria-label={isVi ? "Chọn khung thời gian snapshot" : "Snapshot timeframe"}
-      className="flex items-center gap-0.5 overflow-x-auto rounded-lg border border-border/70 bg-muted/40 p-0.5"
+      className="overflow-x-auto [scrollbar-width:none]"
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="xs"
         aria-pressed={selectedTf === "auto"}
         onClick={() => setSelectedTf("auto")}
         title={
@@ -846,70 +834,60 @@ export function AuditTradeChart({
             : `Auto panoramic timeframe (${autoTf.toUpperCase()})`
         }
         className={cn(
-          "relative min-h-6 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
-          selectedTf === "auto"
-            ? "bg-background text-primary font-semibold after:absolute after:inset-x-1.5 after:bottom-0 after:border-b-2 after:border-primary"
-            : "text-muted-foreground hover:text-foreground",
+          "h-6 shrink-0 px-1.5 font-mono text-[10.5px] touch-manipulation",
+          selectedTf === "auto" && "text-primary font-semibold",
         )}
       >
         Auto
-      </button>
+      </Button>
       {availableTfs.map((tf) => {
         const isSelected = selectedTf !== "auto" && selectedTf.toLowerCase() === tf.toLowerCase();
         const isAutoMatch = selectedTf === "auto" && activeTf.toLowerCase() === tf.toLowerCase();
         return (
-          <button
+          <Button
             key={tf}
             type="button"
+            variant="ghost"
+            size="xs"
             aria-pressed={isSelected}
             onClick={() => setSelectedTf(tf)}
             className={cn(
-              "relative min-h-6 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
-              isSelected
-                ? "bg-background text-foreground font-semibold after:absolute after:inset-x-1.5 after:bottom-0 after:border-b-2 after:border-primary"
-                : isAutoMatch
-                  ? "text-primary/90 font-medium"
-                  : "text-muted-foreground hover:text-foreground",
+              "h-6 shrink-0 px-1.5 font-mono text-[10.5px] touch-manipulation",
+              isAutoMatch && !isSelected && "text-primary font-medium",
             )}
           >
             {tf.toUpperCase()}
-          </button>
+          </Button>
         );
       })}
-    </div>
+    </ButtonGroup>
   );
 
   const renderMilestoneBar = () => {
     if (milestoneTabs.length === 0) return null;
     return (
-      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 bg-muted/20 px-2.5 py-1">
-        <div
-          role="tablist"
-          aria-label={isVi ? "Các mốc snapshot đã chụp" : "Captured milestone snapshots"}
-          onKeyDown={handleMilestoneTabKeyDown}
-          className="flex items-center gap-1 overflow-x-auto"
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 bg-muted/25 px-2.5 py-1">
+        <Tabs
+          variant="segmented"
+          value={currentTabId}
+          onValueChange={(next) => {
+            setSelectedMilestone(next as MilestoneSelection);
+            setSelectedTf("auto");
+          }}
+          className="gap-0 min-w-0 max-w-full"
         >
-          {milestoneTabs.map((tab) => {
-            const isSelected = currentTabId === tab.id;
-            return (
-              <button
+          <Tabs.List
+            aria-label={isVi ? "Các mốc snapshot đã chụp" : "Captured milestone snapshots"}
+            className="p-0.5 rounded-lg"
+          >
+            {milestoneTabs.map((tab) => (
+              <Tabs.Trigger
                 key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => {
-                  setSelectedMilestone(tab.id);
-                  setSelectedTf("auto");
-                }}
-                className={cn(
-                  "relative inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
-                  isSelected
-                    ? "border-primary/50 bg-primary/15 text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-primary"
-                    : "border-border/60 bg-background/60 text-muted-foreground hover:text-foreground",
-                )}
+                value={tab.id}
+                className="h-6 px-2 gap-1 rounded-md font-mono text-[10.5px]"
               >
                 {tab.isLive ? (
-                  <RadioIcon className="size-2.5 text-bull animate-pulse" aria-hidden="true" />
+                  <RadioIcon className="size-2.5 text-bull motion-safe:animate-pulse" aria-hidden="true" />
                 ) : (
                   <CheckCircle2Icon className="size-2.5 text-bull" aria-hidden="true" />
                 )}
@@ -920,14 +898,14 @@ export function AuditTradeChart({
                     {formatSignedR(tab.rr)}
                   </span>
                 ) : null}
-              </button>
-            );
-          })}
-        </div>
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </Tabs>
 
-        <span className="font-mono text-[10px] text-muted-foreground whitespace-nowrap">
+        <Badge variant="outline" size="sm" className="font-mono text-[10px] whitespace-nowrap">
           {isPersistedCapture ? (isVi ? "Lưu SQLite" : "Saved") : isLiveView ? "Live" : activeTf.toUpperCase()}
-        </span>
+        </Badge>
       </div>
     );
   };
@@ -935,28 +913,28 @@ export function AuditTradeChart({
   return (
     <>
       <Frame
-        variant="band"
+        variant="default"
         data-testid="audit-trade-chart"
         className={cn(
-          "overflow-hidden rounded-xl p-1",
+          "overflow-hidden rounded-2xl border border-border/80 bg-muted/45",
           chartHeight === "auto" && "flex flex-1 min-h-0 flex-col",
           className,
         )}
       >
         {/* Compact single-row toolbar: panoramic TF tag + TF switcher + bar count + Expand */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 min-w-0 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <CameraIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
             {autoUpgraded ? (
               <Badge
-                variant="secondary"
+                variant="info"
                 size="sm"
                 title={
                   isVi
                     ? `Tự động nâng từ ${baseTfKey.toUpperCase()} lên ${activeTf.toUpperCase()} để chụp toàn cảnh lệnh hold lâu`
                     : `Auto-upgraded from ${baseTfKey.toUpperCase()} to ${activeTf.toUpperCase()} for full trade panorama`
                 }
-                className="font-mono text-[10px] gap-0.5 px-1.5 py-0 text-primary border border-primary/30 bg-primary/10"
+                className="font-mono text-[10px] gap-0.5 px-1.5"
               >
                 <SparklesIcon className="size-2.5 shrink-0" aria-hidden="true" />
                 <span>{baseTfKey.toUpperCase()}</span>
@@ -964,7 +942,7 @@ export function AuditTradeChart({
                 <span>{activeTf.toUpperCase()}</span>
               </Badge>
             ) : (
-              <Badge variant="outline" size="sm" className="font-mono text-[10px] px-1.5 py-0">
+              <Badge variant="outline" size="sm" className="font-mono text-[10px] px-1.5">
                 {activeTf.toUpperCase()}
               </Badge>
             )}
@@ -979,12 +957,12 @@ export function AuditTradeChart({
             {renderTfSwitcher()}
             <Button
               variant="ghost"
-              size="xs"
+              size="icon-xs"
               type="button"
               onClick={() => setExpanded(true)}
               aria-label={isVi ? "Mở rộng snapshot toàn màn hình" : "Expand trade snapshot"}
               title={isVi ? "Mở rộng snapshot" : "Expand snapshot"}
-              className="size-6 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+              className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
             >
               <Maximize2Icon className="size-3.5" aria-hidden="true" />
             </Button>
@@ -993,7 +971,7 @@ export function AuditTradeChart({
 
         <Frame.Panel
           className={cn(
-            "relative overflow-hidden rounded-lg bg-background p-0",
+            "relative overflow-hidden rounded-t-xl border-t border-border/75 divide-y-0 bg-background p-0",
             chartHeight === "auto" && "flex flex-1 min-h-0 flex-col",
           )}
           onTouchStart={(e) => e.stopPropagation()}
@@ -1002,21 +980,25 @@ export function AuditTradeChart({
 
           {/* Hint banner when user forced a small TF that truncates the trade's Entry */}
           {truncatedStart && selectedTf !== "auto" && autoTf !== activeTf ? (
-            <div className="flex items-center justify-between gap-2 border-b border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] text-warning">
-              <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                <AlertCircleIcon className="size-3 shrink-0" aria-hidden="true" />
+            <Alert tone="warning" variant="banner" className="py-1.5 px-2.5 text-[11px]">
+              <Alert.Icon />
+              <Alert.Description className="truncate text-[11px]">
                 {isVi
                   ? `Lệnh giữ lâu hơn 140 nến ${activeTf.toUpperCase()} — phần Entry bị khuất.`
                   : `Hold exceeds 140 ${activeTf.toUpperCase()} bars — entry cropped.`}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedTf("auto")}
-                className="shrink-0 rounded border border-warning/40 bg-warning/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold hover:bg-warning/25 cursor-pointer"
-              >
-                {isVi ? `Toàn cảnh ${autoTf.toUpperCase()}` : `Fit ${autoTf.toUpperCase()}`}
-              </button>
-            </div>
+              </Alert.Description>
+              <Alert.Actions>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setSelectedTf("auto")}
+                  className="h-5 px-1.5 font-mono text-[10px]"
+                >
+                  {isVi ? `Toàn cảnh ${autoTf.toUpperCase()}` : `Fit ${autoTf.toUpperCase()}`}
+                </Button>
+              </Alert.Actions>
+            </Alert>
           ) : null}
 
           <div className={chartHeight === "auto" ? "flex flex-1 min-h-0 flex-col px-1 py-1" : "px-1 py-1"}>

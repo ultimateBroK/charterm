@@ -11,6 +11,7 @@ import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { SignalStatsSummary, TrackedSignalView } from "@/lib/signals/signal-lifecycle";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { formatPlaybookPrice } from "./format";
@@ -110,118 +111,116 @@ export function AuditLiveHeroTelemetry({
     <section
       data-testid="audit-live-hero-kpi"
       aria-label={isVi ? "Chỉ số hiệu suất Live SQLite" : "Live SQLite performance telemetry"}
-      className="shrink-0 grid grid-cols-1 @[1100px]/audit:grid-cols-[minmax(15rem,1.25fr)_minmax(0,2.75fr)] gap-2 rounded-2xl border border-border/80 bg-card/95 p-2"
+      className="shrink-0 grid grid-cols-1 @[1100px]/audit:grid-cols-[minmax(15rem,1.25fr)_minmax(0,2.75fr)] divide-y @[1100px]/audit:divide-y-0 @[1100px]/audit:divide-x divide-border/60 overflow-hidden rounded-2xl border border-border/80 bg-card"
     >
       {/* Left Hero Wing: Edge & Outcome Composition */}
-      <div className="relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border border-border/65 bg-background/65 pl-3.5 pr-3 py-2">
-        <span
-          aria-hidden="true"
-          className={cn("absolute inset-y-0 left-0 w-[3px]", spineClass)}
-        />
+      <div className="relative flex flex-col justify-between gap-2 overflow-hidden pl-3.5 pr-3 py-2.5">
+          <span
+            aria-hidden="true"
+            className={cn("absolute inset-y-0 left-0 w-[3px]", spineClass)}
+          />
 
-        <div className="flex items-start justify-between gap-2 min-w-0">
-          <div className="min-w-0">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {isVi ? "Kỳ vọng (Expectancy)" : "Expectancy"}
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                {isVi ? "Kỳ vọng (Expectancy)" : "Expectancy"}
+              </div>
+              <div
+                className={cn(
+                  "font-mono text-xl font-bold tabular-nums leading-tight mt-0.5",
+                  expectancy > 0
+                    ? "text-bull"
+                    : expectancy < 0
+                      ? "text-bear"
+                      : "text-foreground",
+                )}
+              >
+                {formatSignedR(expectancy)}
+              </div>
             </div>
-            <div
-              className={cn(
-                "font-mono text-xl font-bold tabular-nums leading-tight mt-0.5",
-                expectancy > 0
-                  ? "text-bull"
-                  : expectancy < 0
-                    ? "text-bear"
-                    : "text-foreground",
-              )}
-            >
-              {formatSignedR(expectancy)}
+
+            <div className="flex flex-col items-end gap-1 shrink-0 font-mono tabular-nums">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-bold leading-none",
+                  netToneClass,
+                )}
+              >
+                {isVi ? "Tổng" : "Net"} {formatSignedR(netR)}
+              </span>
+              <span className="text-[10.5px] text-muted-foreground">
+                PF <strong className="text-foreground">{(s?.profitFactor ?? 0).toFixed(2)}</strong>
+                {" · "}
+                {total} {isVi ? "kèo" : "sig"}
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1 shrink-0 font-mono tabular-nums">
-            <span
-              className={cn(
-                "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-bold leading-none",
-                netToneClass,
-              )}
-            >
-              {isVi ? "Tổng" : "Net"} {formatSignedR(netR)}
-            </span>
-            <span className="text-[10.5px] text-muted-foreground">
-              PF <strong className="text-foreground">{(s?.profitFactor ?? 0).toFixed(2)}</strong>
-              {" · "}
-              {total} {isVi ? "kèo" : "sig"}
-            </span>
+          {/* Outcome Composition Progress Bar */}
+          <div className="space-y-1">
+            <Progress
+              size="sm"
+              aria-label={
+                isVi
+                  ? `Phân bổ ${total} tín hiệu: TP2 ${s?.tp2HitCount ?? 0}, BE ${s?.beHitCount ?? 0}, Mở ${s?.openCount ?? 0}, SL ${s?.slHitCount ?? 0}, Void ${voidTotal}`
+                  : `Signal mix across ${total}: TP2 ${s?.tp2HitCount ?? 0}, BE ${s?.beHitCount ?? 0}, Open ${s?.openCount ?? 0}, SL ${s?.slHitCount ?? 0}, Void ${voidTotal}`
+              }
+              segments={[
+                { value: tp2Pct, color: "success" },
+                { value: bePct, color: "primary" },
+                { value: openPct, color: "warning" },
+                { value: slPct, color: "destructive" },
+                { value: voidPct, color: "muted" },
+              ]}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+              <span className="text-bull">TP2 {s?.tp2HitCount ?? 0}</span>
+              <span className="text-primary">BE {s?.beHitCount ?? 0}</span>
+              <span className="text-warn">
+                {isVi ? "Mở" : "Open"} {s?.openCount ?? 0}
+              </span>
+              <span className="text-bear">SL {s?.slHitCount ?? 0}</span>
+              <span>Void {voidTotal}</span>
+            </div>
           </div>
         </div>
-
-        {/* 4px Outcome Composition Micro-Bar */}
-        <div className="space-y-1">
-          <div
-            className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted/60"
-            role="img"
-            aria-label={
-              isVi
-                ? `Phân bổ ${total} tín hiệu: TP2 ${s?.tp2HitCount ?? 0}, BE ${s?.beHitCount ?? 0}, Mở ${s?.openCount ?? 0}, SL ${s?.slHitCount ?? 0}, Void ${voidTotal}`
-                : `Signal mix across ${total}: TP2 ${s?.tp2HitCount ?? 0}, BE ${s?.beHitCount ?? 0}, Open ${s?.openCount ?? 0}, SL ${s?.slHitCount ?? 0}, Void ${voidTotal}`
-            }
-          >
-            {tp2Pct > 0 ? <span className="h-full bg-bull" style={{ width: `${tp2Pct}%` }} /> : null}
-            {bePct > 0 ? <span className="h-full bg-primary" style={{ width: `${bePct}%` }} /> : null}
-            {openPct > 0 ? <span className="h-full bg-warn" style={{ width: `${openPct}%` }} /> : null}
-            {slPct > 0 ? <span className="h-full bg-bear" style={{ width: `${slPct}%` }} /> : null}
-            {voidPct > 0 ? (
-              <span className="h-full bg-muted-foreground/35" style={{ width: `${voidPct}%` }} />
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
-            <span className="text-bull">TP2 {s?.tp2HitCount ?? 0}</span>
-            <span className="text-primary">BE {s?.beHitCount ?? 0}</span>
-            <span className="text-warn">
-              {isVi ? "Mở" : "Open"} {s?.openCount ?? 0}
-            </span>
-            <span className="text-bear">SL {s?.slHitCount ?? 0}</span>
-            <span>Void {voidTotal}</span>
-          </div>
-        </div>
-      </div>
 
       {/* Right 4-Cell Precision Grid */}
-      <div className="grid grid-cols-2 @[640px]/audit:grid-cols-4 items-stretch rounded-xl border border-border/65 bg-background/50 divide-x divide-y @[640px]/audit:divide-y-0 divide-border/50 overflow-hidden">
-        <HeroMetricCell
-          label={isVi ? "Win rate" : "Win rate"}
-          value={
-            <RollingNumber
-              value={winRate / 100}
-              format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-            />
-          }
-          detail={`${s?.winTrades ?? 0}/${s?.closedTradesCount ?? 0} ${isVi ? "lệnh đóng" : "closed"}`}
-          barPct={winRate}
-          barToneClass={winRate >= 50 ? "bg-bull" : "bg-primary"}
-        />
-        <HeroMetricCell
-          label={isVi ? "Cắn TP1 / TP2" : "TP1 / TP2 hit"}
-          value={<span className="text-bull">{tp1Rate.toFixed(1)}%</span>}
-          detail={`TP2 ${(s?.tp2HitRatePct ?? 0).toFixed(1)}% (${s?.tp2HitCount ?? 0}) · BE ${(s?.beHitRatePct ?? 0).toFixed(1)}% (${s?.beHitCount ?? 0})`}
-          barPct={tp1Rate}
-          barToneClass="bg-bull"
-        />
-        <HeroMetricCell
-          label={isVi ? "Dính SL & Biên độ" : "SL hit & excursion"}
-          value={<span className="text-bear">{slRate.toFixed(1)}%</span>}
-          detail={`${s?.slHitCount ?? 0} SL · +${(s?.avgMfePips ?? 0).toFixed(0)}p / -${(s?.avgMaePips ?? 0).toFixed(0)}p`}
-          barPct={slRate}
-          barToneClass="bg-bear"
-        />
-        <HeroMetricCell
-          label={isVi ? "Hiệu suất khớp" : "Fill efficiency"}
-          value={<span>{fillRate.toFixed(1)}%</span>}
-          detail={`${s?.filledCount ?? 0} ${isVi ? "khớp" : "filled"} · ${voidTotal} ${isVi ? "hủy/hụt" : "void"} · ${s?.openCount ?? 0} ${isVi ? "mở" : "open"}`}
-          barPct={fillRate}
-          barToneClass="bg-info"
-        />
-      </div>
+      <div className="grid grid-cols-2 @[640px]/audit:grid-cols-4 items-stretch divide-x divide-y @[640px]/audit:divide-y-0 divide-border/50 bg-background/35">
+          <HeroMetricCell
+            label={isVi ? "Win rate" : "Win rate"}
+            value={
+              <RollingNumber
+                value={winRate / 100}
+                format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+              />
+            }
+            detail={`${s?.winTrades ?? 0}/${s?.closedTradesCount ?? 0} ${isVi ? "lệnh đóng" : "closed"}`}
+            barPct={winRate}
+            barToneClass={winRate >= 50 ? "bg-bull" : "bg-primary"}
+          />
+          <HeroMetricCell
+            label={isVi ? "Cắn TP1 / TP2" : "TP1 / TP2 hit"}
+            value={<span className="text-bull">{tp1Rate.toFixed(1)}%</span>}
+            detail={`TP2 ${(s?.tp2HitRatePct ?? 0).toFixed(1)}% (${s?.tp2HitCount ?? 0}) · BE ${(s?.beHitRatePct ?? 0).toFixed(1)}% (${s?.beHitCount ?? 0})`}
+            barPct={tp1Rate}
+            barToneClass="bg-bull"
+          />
+          <HeroMetricCell
+            label={isVi ? "Dính SL & Biên độ" : "SL hit & excursion"}
+            value={<span className="text-bear">{slRate.toFixed(1)}%</span>}
+            detail={`${s?.slHitCount ?? 0} SL · +${(s?.avgMfePips ?? 0).toFixed(0)}p / -${(s?.avgMaePips ?? 0).toFixed(0)}p`}
+            barPct={slRate}
+            barToneClass="bg-bear"
+          />
+          <HeroMetricCell
+            label={isVi ? "Hiệu suất khớp" : "Fill efficiency"}
+            value={<span>{fillRate.toFixed(1)}%</span>}
+            detail={`${s?.filledCount ?? 0} ${isVi ? "khớp" : "filled"} · ${voidTotal} ${isVi ? "hủy/hụt" : "void"} · ${s?.openCount ?? 0} ${isVi ? "mở" : "open"}`}
+            barPct={fillRate}
+            barToneClass="bg-info"
+          />
+        </div>
     </section>
   );
 }
