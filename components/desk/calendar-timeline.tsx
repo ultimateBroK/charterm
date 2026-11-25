@@ -847,6 +847,30 @@ export function CalendarTimeline({
       };
     }, [groups, activeDayKey, collapsePastGroups]);
 
+  const upcomingCount = useMemo(
+    () =>
+      currentAndFutureGroups.reduce((sum, g) => sum + g.events.length, 0),
+    [currentAndFutureGroups],
+  );
+
+  const recentPastHighlights = useMemo(() => {
+    if (pastExpanded || pastGroups.length === 0 || upcomingCount > 4) {
+      return [] as Enriched[];
+    }
+    const allPast = pastGroups.flatMap((g) => g.events);
+    // Prioritize most recent releases (especially high-impact or with actual prints)
+    return [...allPast]
+      .sort((a, b) => {
+        const aScore = (a.impact === "high" ? 2 : 0) + (a.hasActual ? 1 : 0);
+        const bScore = (b.impact === "high" ? 2 : 0) + (b.hasActual ? 1 : 0);
+        if (bScore !== aScore && Math.abs(b.ts - a.ts) < 36 * 3600_000) {
+          return bScore - aScore;
+        }
+        return b.ts - a.ts;
+      })
+      .slice(0, 5);
+  }, [pastExpanded, pastGroups, upcomingCount]);
+
   const firstNowEvent = useMemo(() => {
     for (const g of currentAndFutureGroups) {
       const match = g.events.find((e) => e.status !== "past");
@@ -1031,8 +1055,8 @@ export function CalendarTimeline({
               )}
               <span>
                 {isVi
-                  ? `${pastEventCount} tin đã qua${pastRangeLabel ? ` (${pastRangeLabel})` : ""} — bấm để ${pastExpanded ? "ẩn" : "hiện"}`
-                  : `${pastEventCount} past events${pastRangeLabel ? ` (${pastRangeLabel})` : ""} — click to ${pastExpanded ? "hide" : "show"}`}
+                  ? `${pastEventCount} tin đã qua${pastRangeLabel ? ` (${pastRangeLabel})` : ""} · bấm để ${pastExpanded ? "ẩn" : "hiện"}`
+                  : `${pastEventCount} past events${pastRangeLabel ? ` (${pastRangeLabel})` : ""} · click to ${pastExpanded ? "hide" : "show"}`}
               </span>
             </Button>
           ) : (
@@ -1075,37 +1099,81 @@ export function CalendarTimeline({
         {canPaginate ? (
           <div
             className={cn(
-              "grid flex-1 min-h-0 overflow-hidden",
-              isTwoColActive
-                ? "grid-cols-2 divide-x divide-border/60"
-                : "grid-cols-1",
+              "flex flex-col min-h-0",
+              recentPastHighlights.length > 0 && totalPages <= 1
+                ? "flex-1 overflow-y-auto scrollbar-thin"
+                : "flex-1 overflow-hidden",
             )}
           >
-            {currentPageCols.map((col, colIdx) => (
-              <div key={colIdx} className="min-w-0 overflow-hidden">
-                <ul>
-                  {col.map((item) => {
-                    if (item.kind === "heading") {
+            <div
+              className={cn(
+                "grid overflow-hidden",
+                recentPastHighlights.length > 0 && totalPages <= 1
+                  ? "shrink-0"
+                  : "flex-1 min-h-0",
+                isTwoColActive
+                  ? "grid-cols-2 divide-x divide-border/60"
+                  : "grid-cols-1",
+              )}
+            >
+              {currentPageCols.map((col, colIdx) => (
+                <div key={colIdx} className="min-w-0 overflow-hidden">
+                  <ul>
+                    {col.map((item) => {
+                      if (item.kind === "heading") {
+                        return (
+                          <li key={item.key}>{renderGroupHeading(item.group)}</li>
+                        );
+                      }
+                      if (item.kind === "now") {
+                        return <li key={item.key}>{renderNowDivider()}</li>;
+                      }
                       return (
-                        <li key={item.key}>{renderGroupHeading(item.group)}</li>
+                        <EventRow
+                          key={item.key}
+                          e={item.event}
+                          nowMs={nowMs}
+                          showTime={item.showTime}
+                          compact={isTwoColActive}
+                        />
                       );
-                    }
-                    if (item.kind === "now") {
-                      return <li key={item.key}>{renderNowDivider()}</li>;
-                    }
-                    return (
-                      <EventRow
-                        key={item.key}
-                        e={item.event}
-                        nowMs={nowMs}
-                        showTime={item.showTime}
-                        compact={isTwoColActive}
-                      />
-                    );
-                  })}
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {recentPastHighlights.length > 0 && totalPages <= 1 ? (
+              <div className="border-t border-border/60 bg-background/30 mt-2">
+                <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-2.5 py-1.5 text-[11px]">
+                  <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+                    {isVi
+                      ? "Tin đáng chú ý đã công bố trong tuần"
+                      : "Recent Releases This Week"}
+                  </span>
+                  <Button
+                    variant="link"
+                    size="xs"
+                    onClick={() => setPastExpanded(true)}
+                    className="h-auto p-0 text-[11px] font-semibold text-primary"
+                  >
+                    {isVi
+                      ? `Hiện toàn bộ ${pastEventCount} tin`
+                      : `Show all ${pastEventCount} past`}
+                  </Button>
+                </div>
+                <ul>
+                  {recentPastHighlights.map((e, i) => (
+                    <EventRow
+                      key={`recent-${e.at}-${e.currency}-${e.title}-${i}`}
+                      e={e}
+                      nowMs={nowMs}
+                      showTime
+                    />
+                  ))}
                 </ul>
               </div>
-            ))}
+            ) : null}
           </div>
         ) : (
           <div>
@@ -1114,6 +1182,35 @@ export function CalendarTimeline({
               ? pastGroups.map(renderGroupMobile)
               : null}
             {currentAndFutureGroups.map(renderGroupMobile)}
+            {recentPastHighlights.length > 0 ? (
+              <div className="border-t border-border/60 bg-background/30 mt-2">
+                <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-2.5 py-1.5 text-[11px]">
+                  <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+                    {isVi ? "Tin đã ra trong tuần" : "Recent Releases"}
+                  </span>
+                  <Button
+                    variant="link"
+                    size="xs"
+                    onClick={() => setPastExpanded(true)}
+                    className="h-auto p-0 text-[11px] font-semibold text-primary"
+                  >
+                    {isVi
+                      ? `Hiện ${pastEventCount} tin`
+                      : `Show all ${pastEventCount}`}
+                  </Button>
+                </div>
+                <ul>
+                  {recentPastHighlights.map((e, i) => (
+                    <EventRow
+                      key={`recent-m-${e.at}-${e.currency}-${e.title}-${i}`}
+                      e={e}
+                      nowMs={nowMs}
+                      showTime
+                    />
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         )}
       </div>

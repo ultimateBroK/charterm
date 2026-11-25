@@ -29,9 +29,9 @@ import {
 import { localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
+
 const TIMEFRAMES = ["m5", "m15", "h1", "h2", "h4", "d1"] as const;
 const LOOKBACK_OPTIONS = [7, 14, 30, 60, 90] as const;
 
@@ -188,20 +188,19 @@ export function CorrelationPage({
         />
       ) : null}
 
-      {/* SINGLE CONTROL ROW + MATRIX HERO WORKSTATION */}
-      <DeskCard
-        flush
-        className="md:flex-1 md:min-h-0 min-h-[280px]"
-        bodyClassName="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden p-2 sm:p-2.5"
-      >
-        {/* Single Control Row */}
-        <div className="flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none border-b border-border/60 pb-1.5 mb-2 shrink-0">
+      {/* OBSERVATORY MATRIX WORKSTATION */}
+      <section className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col md:flex-1 md:min-h-0 min-h-[280px]">
+        {/* Wrap-Friendly Control Bar (never clips Timeframe / Lookback / Pairs on mobile) */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 px-2.5 py-1.5 shrink-0">
           {/* Left: Basket Presets */}
           <ButtonGroup
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
-            className="shrink-0"
+            className="shrink-0 max-w-full overflow-x-auto scrollbar-none"
           >
-            <ButtonGroup.Text size="xs" className="h-6 px-2 text-[11px] font-semibold uppercase tracking-wider">
+            <ButtonGroup.Text
+              size="xs"
+              className="h-6 px-2 text-[10.5px] font-semibold uppercase tracking-wider"
+            >
               {isVi ? "Rổ" : "Basket"}
             </ButtonGroup.Text>
             {BASKET_PRESETS.map((preset) => {
@@ -226,8 +225,8 @@ export function CorrelationPage({
             })}
           </ButtonGroup>
 
-          {/* Right: Timeframe + Lookback + Search + Pair Picker Popover (4/6) */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Right: Timeframe + Lookback + Pair Picker Popover */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <ButtonGroup aria-label={t.common.timeframe}>
               {TIMEFRAMES.map((tf) => {
                 const active = timeframe === tf;
@@ -254,7 +253,7 @@ export function CorrelationPage({
                   Number(e.target.value) as (typeof LOOKBACK_OPTIONS)[number],
                 )
               }
-              className="h-7 rounded-md border border-border bg-background px-2 font-mono text-[11px] font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
+              className="h-6 rounded-md border border-border bg-background px-1.5 font-mono text-[11px] font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
             >
               {LOOKBACK_OPTIONS.map((days) => (
                 <option key={days} value={days}>
@@ -269,13 +268,18 @@ export function CorrelationPage({
                   variant="outline"
                   size="xs"
                   aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                  className="gap-1.5 border-primary/50 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+                  className="h-6 gap-1 border-primary/50 px-2 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
                 >
                   <SlidersHorizontalIcon className="size-3" />
-                  <span>{isVi ? "Chọn cặp" : "Pairs"} · {picked.length}/6</span>
+                  <span>
+                    {isVi ? "Cặp" : "Pairs"} · {picked.length}/6
+                  </span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 sm:w-96 p-3 space-y-2.5">
+              <PopoverContent
+                align="end"
+                className="w-80 sm:w-96 p-3 space-y-2.5"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] font-semibold text-foreground">
                     {isVi ? "Chọn cặp" : "Select Pairs"}
@@ -359,7 +363,7 @@ export function CorrelationPage({
         </div>
 
         {/* Matrix Hero Content */}
-        <div className="flex flex-col flex-1 min-h-0">
+        <div className="flex flex-col flex-1 min-h-0 p-2 sm:p-2.5">
           {picked.length < 2 ? (
             <EmptyState
               title={t.correlation.symbolsDesc}
@@ -394,7 +398,7 @@ export function CorrelationPage({
             />
           ) : null}
         </div>
-      </DeskCard>
+      </section>
     </div>
   );
 }

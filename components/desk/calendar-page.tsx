@@ -14,6 +14,7 @@ import {
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { DurationFlow } from "@/components/desk/rolling-time";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
@@ -35,7 +36,13 @@ import {
   computeNewsSurprise,
 } from "@/lib/desk/macro-timeline";
 import { localizeError, useI18n } from "@/lib/i18n";
-import { formatInZone, TZ_UTC7 } from "@/lib/time/display";
+import {
+  formatEventTimeShortPair,
+  formatInZone,
+  LABEL_UTC,
+  LABEL_UTC7,
+  TZ_UTC7,
+} from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 import {
@@ -48,7 +55,6 @@ import {
   type ImpactFilter,
   type ImpactLevel,
 } from "./calendar-timeline";
-import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
@@ -63,6 +69,12 @@ function eventDayKeyUtc7(iso: string): string {
     day: "2-digit",
   });
 }
+
+function cellVal(v?: string): string {
+  const s = v?.trim();
+  return s && s.length > 0 ? s : "--";
+}
+
 export function CalendarPage({
   showHeader = false,
   refreshKey,
@@ -71,16 +83,15 @@ export function CalendarPage({
   refreshKey?: number;
 } = {}) {
   const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const [scope, setScope] = useState<DeskCalendarScope>("week");
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [source, setSource] = useState<"forexfactory" | "fxempire">(() => {
     return loadCalendarFilterState().source ?? "forexfactory";
   });
-  // Default: Med + High (synced with storage)
   const [impacts, setImpacts] = useState<ImpactFilter>(() => {
     return new Set(loadCalendarFilterState().impacts);
   });
-  // Default: USD · EUR · GBP · JPY (synced with storage)
   const [ccySelected, setCcySelected] = useState<Set<string>>(() => {
     return new Set(loadCalendarFilterState().currencies);
   });
@@ -111,11 +122,9 @@ export function CalendarPage({
     { id: "week", label: t.calendar.week },
   ];
 
-  // Gate on nowMs so status (past/live/next) never SSRs with epoch-0 clock
   const clock = nowMs;
   const enriched = useMemo(
-    () =>
-      data && clock != null ? enrichEvents(data.events, clock) : [],
+    () => (data && clock != null ? enrichEvents(data.events, clock) : []),
     [data, clock],
   );
   const currencies = useMemo(
@@ -151,10 +160,6 @@ export function CalendarPage({
     });
   }, [enriched, impacts, ccySelected, sessionFilter]);
 
-  // One column per day, one row. A Monday-week column would be a single
-  // vertical strip, and `fill` would stretch that strip to the card width.
-  // Padding out to Monday–Sunday keeps a short week at seven cells. Today
-  // (one active day) stays hidden.
   const impactHeatmap = useMemo(() => {
     const counts = new Map<string, number>();
     let first = Infinity;
@@ -164,7 +169,11 @@ export function CalendarPage({
       const time = date.getTime();
       if (Number.isNaN(time)) continue;
       const weight =
-        event.impact === "high" ? 3 : event.impact === "medium" || event.impact === "holiday" ? 2 : 1;
+        event.impact === "high"
+          ? 3
+          : event.impact === "medium" || event.impact === "holiday"
+            ? 2
+            : 1;
       const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
       counts.set(key, (counts.get(key) ?? 0) + weight);
       if (time < first) first = time;
@@ -172,69 +181,153 @@ export function CalendarPage({
     }
     if (counts.size < 2) return [];
 
-    const startDay = new Date(new Date(first).getFullYear(), new Date(first).getMonth(), new Date(first).getDate());
-    const endDay = new Date(new Date(last).getFullYear(), new Date(last).getMonth(), new Date(last).getDate());
-    const start = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() - ((startDay.getDay() + 6) % 7));
-    const end = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate() + (6 - ((endDay.getDay() + 6) % 7)));
-    const columns: { bin: number; bins: { bin: number; count: number; date: Date }[] }[] = [];
+    const startDay = new Date(
+      new Date(first).getFullYear(),
+      new Date(first).getMonth(),
+      new Date(first).getDate(),
+    );
+    const endDay = new Date(
+      new Date(last).getFullYear(),
+      new Date(last).getMonth(),
+      new Date(last).getDate(),
+    );
+    const start = new Date(
+      startDay.getFullYear(),
+      startDay.getMonth(),
+      startDay.getDate() - ((startDay.getDay() + 6) % 7),
+    );
+    const end = new Date(
+      endDay.getFullYear(),
+      endDay.getMonth(),
+      endDay.getDate() + (6 - ((endDay.getDay() + 6) % 7)),
+    );
+    const columns: {
+      bin: number;
+      bins: { bin: number; count: number; date: Date }[];
+    }[] = [];
     for (let cursor = start; cursor.getTime() <= end.getTime(); ) {
       const date = cursor;
       columns.push({
         bin: columns.length,
-        bins: [{
-          bin: 0,
-          count: counts.get(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`) ?? 0,
-          date,
-        }],
+        bins: [
+          {
+            bin: 0,
+            count:
+              counts.get(
+                `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`,
+              ) ?? 0,
+            date,
+          },
+        ],
       });
-      cursor = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+      cursor = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate() + 1,
+      );
     }
     return columns;
   }, [filtered]);
 
-  // Next/markers recompute on filtered set so list + hero stay aligned
   const displayEvents = useMemo(() => {
     if (clock == null || filtered.length === 0) return filtered;
     return enrichEvents(
-      filtered.map(({ title, currency, at, impact: imp, forecast, previous, actual }) => ({
-        title,
-        currency,
-        at,
-        impact: imp,
-        forecast,
-        previous,
-        actual,
-      })),
+      filtered.map(
+        ({ title, currency, at, impact: imp, forecast, previous, actual }) => ({
+          title,
+          currency,
+          at,
+          impact: imp,
+          forecast,
+          previous,
+          actual,
+        }),
+      ),
       clock,
     );
   }, [filtered, clock]);
-  const topSurprise = useMemo(() => {
-    let best: {
+
+  const briefing = useMemo(() => {
+    const liveEvent = displayEvents.find((e) => e.status === "live") ?? null;
+    const nextEvent = displayEvents.find((e) => e.isNext) ?? null;
+    const latestPast =
+      displayEvents.length > 0
+        ? displayEvents[displayEvents.length - 1]!
+        : null;
+    const spotlight = liveEvent ?? nextEvent ?? latestPast;
+    const isSpotlightPast =
+      spotlight != null && !liveEvent && !nextEvent && spotlight.status === "past";
+
+    const nextHigh = displayEvents.find((e) => e.isNextHigh) ?? null;
+    const showNextHighCallout =
+      nextHigh != null && spotlight != null && nextHigh !== spotlight;
+
+    let highCount = 0;
+    let medCount = 0;
+    let lowCount = 0;
+    let pastCount = 0;
+    let upcomingCount = 0;
+    const ccyMap = new Map<string, number>();
+
+    for (const ev of displayEvents) {
+      if (ev.impact === "high") highCount += 1;
+      else if (ev.impact === "medium") medCount += 1;
+      else lowCount += 1;
+
+      if (ev.status === "past") pastCount += 1;
+      else upcomingCount += 1;
+
+      const ccy = ev.currency.toUpperCase();
+      ccyMap.set(ccy, (ccyMap.get(ccy) ?? 0) + 1);
+    }
+
+    const topCurrencies = [...ccyMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+
+    const surprises: Array<{
       title: string;
       currency: string;
+      actual: string;
+      forecast: string;
       formattedDelta: string;
       direction: "beat" | "miss" | "inline";
       absDelta: number;
-    } | null = null;
+    }> = [];
+
     for (const ev of displayEvents) {
       const res = computeNewsSurprise(ev.actual, ev.forecast);
       if (!res || res.delta === 0) continue;
-      const abs = Math.abs(res.delta);
-      if (!best || abs > best.absDelta) {
-        best = {
-          title: ev.title,
-          currency: ev.currency,
-          formattedDelta: res.formattedDelta,
-          direction: res.direction,
-          absDelta: abs,
-        };
-      }
+      surprises.push({
+        title: ev.title,
+        currency: ev.currency,
+        actual: ev.actual?.trim() || "--",
+        forecast: ev.forecast?.trim() || "--",
+        formattedDelta: res.formattedDelta,
+        direction: res.direction,
+        absDelta: Math.abs(res.delta),
+      });
     }
-    return best;
+    surprises.sort((a, b) => b.absDelta - a.absDelta);
+
+    return {
+      spotlight,
+      isSpotlightPast,
+      nextHigh: showNextHighCallout ? nextHigh : null,
+      highCount,
+      medCount,
+      lowCount,
+      pastCount,
+      upcomingCount,
+      total: displayEvents.length,
+      topCurrencies,
+      topSurprises: surprises.slice(0, 3),
+    };
   }, [displayEvents]);
 
   const weekWindow = useMemo(
-    () => (clock != null ? resolveCalendarWeekWindow(weekOffset, new Date(clock)) : null),
+    () =>
+      clock != null ? resolveCalendarWeekWindow(weekOffset, new Date(clock)) : null,
     [clock, weekOffset],
   );
 
@@ -276,6 +369,11 @@ export function CalendarPage({
       };
     });
   }, [clock, weekWindow, displayEvents, locale]);
+
+  const maxDayTotal = useMemo(
+    () => Math.max(1, ...weekStrip.map((d) => d.total)),
+    [weekStrip],
+  );
 
   const weekRangeLabel = useMemo(() => {
     if (weekStrip.length < 7) return "";
@@ -342,74 +440,84 @@ export function CalendarPage({
   const extraCurrencies = currencies.filter(
     (c) => !(CORE_CURRENCIES as readonly string[]).includes(c),
   );
-  const highDisplayCount = useMemo(
-    () => displayEvents.filter((e) => e.impact === "high").length,
-    [displayEvents],
-  );
-  const isVi = locale === "vi";
+
+  const spotlightPair = briefing.spotlight
+    ? formatEventTimeShortPair(briefing.spotlight.at)
+    : null;
+  const spotlightSession = briefing.spotlight
+    ? classifyCalendarEventSession(briefing.spotlight.at)
+    : null;
+  const spotlightMinsLeft =
+    briefing.spotlight && clock != null
+      ? Math.round((briefing.spotlight.ts - clock) / 60_000)
+      : null;
+
   return (
     <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
       {showHeader ? (
         <PageHeader
-        title={t.calendar.title}
-        description={t.calendar.description}
-        actions={
-          <>
-            <ButtonGroup
-              aria-label={t.calendar.title}
-              className="max-w-full flex-wrap"
-            >
-              {scopes.map((s) => {
-                const active = scope === s.id;
-                return (
-                  <Button
-                    key={s.id}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={active}
-                    onClick={() => setScope(s.id)}
-                    className="h-7 px-2 text-[11px] font-semibold touch-manipulation sm:px-2.5"
-                  >
-                    {s.label}
-                  </Button>
-                );
-              })}
-            </ButtonGroup>
+          title={t.calendar.title}
+          description={t.calendar.description}
+          actions={
+            <>
+              <ButtonGroup
+                aria-label={t.calendar.title}
+                className="max-w-full flex-wrap"
+              >
+                {scopes.map((s) => {
+                  const active = scope === s.id;
+                  return (
+                    <Button
+                      key={s.id}
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={active}
+                      onClick={() => setScope(s.id)}
+                      className="h-7 px-2 text-[11px] font-semibold touch-manipulation sm:px-2.5"
+                    >
+                      {s.label}
+                    </Button>
+                  );
+                })}
+              </ButtonGroup>
 
-            <ButtonGroup aria-label={t.common.refresh}>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={refetch}
-                disabled={loading}
-              >
-                <RefreshCwIcon
-                  className={cn("size-3.5", loading && "animate-spin")}
-                  aria-hidden
-                />
-                <span className="hidden sm:inline">{t.common.refresh}</span>
-              </Button>
-              <Button
-                size="xs"
-                variant="outline"
-                render={
-                  <Link
-                    to="/chat"
-                    search={{ q: `economic_calendar scope=${scope}` }}
+              <ButtonGroup aria-label={t.common.refresh}>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={refetch}
+                  disabled={loading}
+                >
+                  <RefreshCwIcon
+                    className={cn("size-3.5", loading && "animate-spin")}
+                    aria-hidden
                   />
-                }
-              >
-                <MessageSquareIcon className="size-3.5" />
-                <span className="hidden sm:inline">{t.common.chat}</span>
-              </Button>
-            </ButtonGroup>
-          </>
-        }
+                  <span className="hidden sm:inline">{t.common.refresh}</span>
+                </Button>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  render={
+                    <Link
+                      to="/chat"
+                      search={{ q: `economic_calendar scope=${scope}` }}
+                    />
+                  }
+                >
+                  <MessageSquareIcon className="size-3.5" />
+                  <span className="hidden sm:inline">{t.common.chat}</span>
+                </Button>
+              </ButtonGroup>
+            </>
+          }
         />
       ) : null}
 
       {error ? (
-        <EmptyState title={t.calendar.error} description={localizeError(error, locale)} />
+        <EmptyState
+          title={t.calendar.error}
+          description={localizeError(error, locale)}
+        />
       ) : loading && !data ? (
         <DeskLoadingState
           pattern="loading"
@@ -417,238 +525,259 @@ export function CalendarPage({
           className="min-h-56"
         />
       ) : data && clock != null ? (
-      <>
-        <DeskCard
-          flush
-          className="md:flex-1 md:min-h-0 min-h-[280px]"
-          bodyClassName="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden p-0 sm:p-0"
-        >
-          {/* SINGLE-ROW FILTER BAR */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none border-b border-border/60 px-2.5 py-1.5 shrink-0">
-            {/* Scope */}
-            <ButtonGroup aria-label={t.calendar.window} className="shrink-0">
-              {scopes.map((s) => {
-                const active = effectiveScope === s.id;
-                const disabledForOtherWeek = weekOffset !== 0 && s.id !== "week";
-                return (
-                  <Button
-                    key={s.id}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={active}
-                    disabled={disabledForOtherWeek}
-                    onClick={() => {
-                      setScope(s.id);
-                      setSelectedDay("all");
-                    }}
-                    className="h-6 px-2 text-[11px] font-semibold"
-                  >
-                    {s.label}
-                  </Button>
-                );
-              })}
-            </ButtonGroup>
+        <section className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col md:flex-1 md:min-h-0 min-h-[280px]">
+          {/* FILTER DECK — clean wrap on narrow viewports */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 px-2.5 py-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Scope */}
+              <ButtonGroup aria-label={t.calendar.window} className="shrink-0">
+                {scopes.map((s) => {
+                  const active = effectiveScope === s.id;
+                  const disabledForOtherWeek =
+                    weekOffset !== 0 && s.id !== "week";
+                  return (
+                    <Button
+                      key={s.id}
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={active}
+                      disabled={disabledForOtherWeek}
+                      onClick={() => {
+                        setScope(s.id);
+                        setSelectedDay("all");
+                      }}
+                      className="h-6 px-2 text-[11px] font-semibold"
+                    >
+                      {s.label}
+                    </Button>
+                  );
+                })}
+              </ButtonGroup>
 
-            {/* Week Stepper (Past / Current / Future Weeks) */}
-            <ButtonGroup aria-label={t.calendar.week} className="shrink-0">
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => goWeekOffset(weekOffset - 1)}
-                disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
-                title={t.calendar.prevWeek}
-                aria-label={t.calendar.prevWeek}
-                className="size-6"
+              {/* Week Stepper */}
+              <ButtonGroup aria-label={t.calendar.week} className="shrink-0">
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => goWeekOffset(weekOffset - 1)}
+                  disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
+                  title={t.calendar.prevWeek}
+                  aria-label={t.calendar.prevWeek}
+                  className="size-6"
+                >
+                  <ChevronLeftIcon className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={weekOffset !== 0}
+                  onClick={() => goWeekOffset(0)}
+                  disabled={loading}
+                  title={
+                    weekOffset === 0
+                      ? t.calendar.thisWeek
+                      : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
+                  }
+                  className="h-6 px-2 font-mono text-[11px] font-semibold tabular-nums"
+                >
+                  {weekOffset === 0
+                    ? weekRangeLabel || t.calendar.thisWeek
+                    : `${weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`} · ${weekRangeLabel}`}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => goWeekOffset(weekOffset + 1)}
+                  disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
+                  title={t.calendar.nextWeek}
+                  aria-label={t.calendar.nextWeek}
+                  className="size-6"
+                >
+                  <ChevronRightIcon className="size-3.5" />
+                </Button>
+              </ButtonGroup>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Impact */}
+              <ButtonGroup
+                aria-label={t.calendar.impactFilter}
+                className="shrink-0"
               >
-                <ChevronLeftIcon className="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-pressed={weekOffset !== 0}
-                onClick={() => goWeekOffset(0)}
-                disabled={loading}
-                title={
-                  weekOffset === 0
-                    ? t.calendar.thisWeek
-                    : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
-                }
-                className="h-6 px-2 font-mono text-[11px] font-semibold tabular-nums"
+                {(
+                  [
+                    { id: "low", label: t.calendar.impactLow, dot: "bg-info" },
+                    {
+                      id: "medium",
+                      label: t.calendar.impactMed,
+                      dot: "bg-warn",
+                    },
+                    { id: "high", label: t.calendar.impactHigh, dot: "bg-bear" },
+                  ] as const
+                ).map((opt) => {
+                  const active = impacts.has(opt.id);
+                  return (
+                    <Button
+                      key={opt.id}
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={active}
+                      onClick={() => toggleImpact(opt.id)}
+                      className="h-6 gap-1 px-1.5 text-[11px] font-semibold"
+                    >
+                      <span
+                        className={cn("size-1.5 rounded-full shrink-0", opt.dot)}
+                      />
+                      <span>{opt.label}</span>
+                    </Button>
+                  );
+                })}
+              </ButtonGroup>
+
+              {/* Currencies */}
+              <ButtonGroup
+                aria-label={t.calendar.currencyFilter}
+                className="shrink-0"
               >
-                {weekOffset === 0
-                  ? weekRangeLabel || t.calendar.thisWeek
-                  : `${weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`} · ${weekRangeLabel}`}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => goWeekOffset(weekOffset + 1)}
-                disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
-                title={t.calendar.nextWeek}
-                aria-label={t.calendar.nextWeek}
-                className="size-6"
-              >
-                <ChevronRightIcon className="size-3.5" />
-              </Button>
-            </ButtonGroup>
+                {CORE_CURRENCIES.map((c) => {
+                  const active = ccySelected.has(c);
+                  return (
+                    <Button
+                      key={c}
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={active}
+                      onClick={() => toggleCcy(c)}
+                      className="h-6 px-1.5 font-mono text-[11px] font-semibold"
+                    >
+                      {c}
+                    </Button>
+                  );
+                })}
 
-            {/* Impact */}
-            <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0">
-              {(
-                [
-                  { id: "low", label: t.calendar.impactLow, dot: "bg-info" },
-                  { id: "medium", label: t.calendar.impactMed, dot: "bg-warn" },
-                  { id: "high", label: t.calendar.impactHigh, dot: "bg-bear" },
-                ] as const
-              ).map((opt) => {
-                const active = impacts.has(opt.id);
-                return (
-                  <Button
-                    key={opt.id}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={active}
-                    onClick={() => toggleImpact(opt.id)}
-                    className="h-6 gap-1 px-1.5 text-[11px] font-semibold"
-                  >
-                    <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
-                    <span>{opt.label}</span>
-                  </Button>
-                );
-              })}
-            </ButtonGroup>
-
-            {/* Currencies (4 core inline + popover for remaining + feed source) */}
-            <ButtonGroup aria-label={t.calendar.currencyFilter} className="shrink-0">
-              {CORE_CURRENCIES.map((c) => {
-                const active = ccySelected.has(c);
-                return (
-                  <Button
-                    key={c}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={active}
-                    onClick={() => toggleCcy(c)}
-                    className="h-6 px-1.5 font-mono text-[11px] font-semibold"
-                  >
-                    {c}
-                  </Button>
-                );
-              })}
-
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    aria-label={t.calendar.currencyFilter}
-                    className="h-6 gap-0.5 px-1.5 font-mono text-[11px] font-semibold"
-                  >
-                    <PlusIcon className="size-3" />
-                    <span>
-                      {ccySelected.size}/{currencies.length}
-                    </span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-64 p-3 space-y-2.5">
-                  <div className="space-y-1.5">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t.calendar.currencyFilter}
-                    </span>
-                    <div className="grid grid-cols-3 gap-1">
-                      {extraCurrencies.map((c) => {
-                        const active = ccySelected.has(c);
-                        return (
-                          <Button
-                            key={c}
-                            variant="outline"
-                            size="sm"
-                            onClick={() => toggleCcy(c)}
-                            className={cn(
-                              "h-auto rounded-md px-2 py-1 font-mono text-[11px] font-semibold",
-                              active
-                                ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                                : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
-                            )}
-                          >
-                            {c}
-                          </Button>
-                        );
-                      })}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      aria-label={t.calendar.currencyFilter}
+                      className="h-6 gap-0.5 px-1.5 font-mono text-[11px] font-semibold"
+                    >
+                      <PlusIcon className="size-3" />
+                      <span>
+                        {ccySelected.size}/{currencies.length}
+                      </span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-64 p-3 space-y-2.5">
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t.calendar.currencyFilter}
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {extraCurrencies.map((c) => {
+                          const active = ccySelected.has(c);
+                          return (
+                            <Button
+                              key={c}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => toggleCcy(c)}
+                              className={cn(
+                                "h-auto rounded-md px-2 py-1 font-mono text-[11px] font-semibold",
+                                active
+                                  ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                                  : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
+                              )}
+                            >
+                              {c}
+                            </Button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                  <div className="border-t border-border/50 pt-2 space-y-1.5">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t.calendar.sourceLabel}
-                    </span>
-                    <ButtonGroup aria-label={t.calendar.sourceLabel} className="w-full *:flex-1">
-                      {(["forexfactory", "fxempire"] as const).map((src) => (
-                        <Button
-                          key={src}
-                          variant="ghost"
-                          size="xs"
-                          aria-pressed={source === src}
-                          onClick={() => handleSelectSource(src)}
-                          className="h-7 px-2 text-[11px] font-semibold"
-                        >
-                          {src === "forexfactory" ? "Forex Factory" : "FXEmpire"}
-                        </Button>
-                      ))}
-                    </ButtonGroup>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </ButtonGroup>
+                    <div className="border-t border-border/50 pt-2 space-y-1.5">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t.calendar.sourceLabel}
+                      </span>
+                      <ButtonGroup
+                        aria-label={t.calendar.sourceLabel}
+                        className="w-full *:flex-1"
+                      >
+                        {(["forexfactory", "fxempire"] as const).map((src) => (
+                          <Button
+                            key={src}
+                            variant="ghost"
+                            size="xs"
+                            aria-pressed={source === src}
+                            onClick={() => handleSelectSource(src)}
+                            className="h-7 px-2 text-[11px] font-semibold"
+                          >
+                            {src === "forexfactory" ? "Forex Factory" : "FXEmpire"}
+                          </Button>
+                        ))}
+                      </ButtonGroup>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </ButtonGroup>
 
-            {/* Session Filter */}
-            <ButtonGroup aria-label={t.calendar.sessionFilter} className="shrink-0">
-              {(
-                [
-                  { id: "all", label: t.calendar.sessionAll },
-                  { id: "asia", label: t.calendar.sessionAsia },
-                  { id: "london", label: "LDN" },
-                  { id: "ny", label: "NY" },
-                ] as const
-              ).map((opt) => {
-                const active = sessionFilter === opt.id;
-                return (
-                  <Button
-                    key={opt.id}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={active}
-                    onClick={() => setSessionFilter(opt.id)}
-                    className="h-6 px-1.5 text-[11px] font-semibold"
-                  >
-                    {opt.label}
-                  </Button>
-                );
-              })}
-            </ButtonGroup>
+              {/* Session Filter */}
+              <ButtonGroup
+                aria-label={t.calendar.sessionFilter}
+                className="shrink-0"
+              >
+                {(
+                  [
+                    { id: "all", label: t.calendar.sessionAll },
+                    { id: "asia", label: t.calendar.sessionAsia },
+                    { id: "london", label: "LDN" },
+                    { id: "ny", label: "NY" },
+                  ] as const
+                ).map((opt) => {
+                  const active = sessionFilter === opt.id;
+                  return (
+                    <Button
+                      key={opt.id}
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={active}
+                      onClick={() => setSessionFilter(opt.id)}
+                      className="h-6 px-1.5 text-[11px] font-semibold"
+                    >
+                      {opt.label}
+                    </Button>
+                  );
+                })}
+              </ButtonGroup>
 
-            <div className="ml-auto flex items-center gap-1.5 shrink-0">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setWeekDialogOpen(true)}
-                className="h-6 px-2 text-[11px] font-semibold"
+                className="h-6 px-2 text-[11px] font-semibold shrink-0"
               >
                 <CalendarDaysIcon className="size-3" />
-                <span className="hidden xl:inline">{t.calendar.week}</span>
+                <span className="hidden sm:inline">
+                  {isVi ? "Mật độ" : "Density"}
+                </span>
               </Button>
             </div>
           </div>
 
-          {/* 7-DAY WEEK STRIP */}
-          <div className="border-b border-border/60 bg-muted/10 px-2.5 py-1 shrink-0">
-            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1">
+          {/* 7-DAY VOLATILITY RHYTHM STRIP */}
+          <div className="border-b border-border/60 bg-muted/15 px-2.5 py-1.5 shrink-0">
+            <div className="flex items-stretch gap-1 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1.5">
               {weekStrip.map((d) => {
                 const active = selectedDay === d.key;
+                const barWidthPct =
+                  d.total > 0
+                    ? Math.max(18, Math.round((d.total / maxDayTotal) * 100))
+                    : 10;
                 return (
-                  <Button
+                  <button
                     key={d.key}
-                    variant="outline"
-                    size="sm"
+                    type="button"
                     onClick={() => {
                       if (scope !== "week") {
                         setScope("week");
@@ -658,24 +787,48 @@ export function CalendarPage({
                       setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
                     }}
                     className={cn(
-                      "h-auto gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] tabular-nums",
+                      "flex flex-col justify-between gap-1 rounded-lg border px-2 py-1 text-left transition-colors min-w-[78px] md:min-w-0",
                       active
-                        ? "border-primary/60 bg-primary/10 text-primary font-semibold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                        ? "border-primary/65 bg-primary/12 text-foreground"
                         : d.isToday
-                          ? "border-primary/35 bg-background text-foreground font-semibold"
-                          : "border-border/50 bg-background text-muted-foreground hover:not-disabled:text-foreground",
+                          ? "border-primary/35 bg-background text-foreground hover:border-primary/50"
+                          : "border-border/50 bg-background/70 text-muted-foreground hover:text-foreground hover:border-border",
                     )}
                   >
-                    <span>
-                      {d.short} {d.dayNum}
-                    </span>
-                    <span className="text-muted-foreground inline-flex items-baseline">
-                      ·{d.total > 0 ? <RollingNumber value={d.total} /> : "–"}
-                    </span>
-                    {d.high > 0 ? (
-                      <span className="size-1.5 rounded-full bg-bear shrink-0" />
-                    ) : null}
-                  </Button>
+                    <div className="flex items-center justify-between gap-1 w-full font-mono text-[10.5px] tabular-nums">
+                      <span className="font-semibold">
+                        {d.short} {d.dayNum}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        {d.total > 0 ? (
+                          <RollingNumber
+                            value={d.total}
+                            className="font-semibold text-foreground"
+                          />
+                        ) : (
+                          <span>0</span>
+                        )}
+                        {d.high > 0 ? (
+                          <span className="rounded bg-bear/15 px-1 py-0 text-[9.5px] font-bold text-bear">
+                            {d.high}!
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-border/35 overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-[width]",
+                          d.high > 0
+                            ? "bg-bear"
+                            : d.total > 0
+                              ? "bg-primary/70"
+                              : "bg-muted-foreground/20",
+                        )}
+                        style={{ width: `${barWidthPct}%` }}
+                      />
+                    </div>
+                  </button>
                 );
               })}
             </div>
@@ -694,7 +847,9 @@ export function CalendarPage({
                       gap={6}
                       cornerRadius={6}
                       color="var(--warn)"
-                      label={isVi ? "Mật độ tin tức theo ngày" : "News density by day"}
+                      label={
+                        isVi ? "Mật độ tin tức theo ngày" : "News density by day"
+                      }
                       formatCellLabel={(cell) =>
                         cell.date
                           ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
@@ -732,55 +887,271 @@ export function CalendarPage({
             </Dialog>
           </div>
 
-          {/* HERO: Full-Width 6-Column Event Table */}
-          <CalendarTimeline
-            events={displayEvents}
-            nowMs={clock}
-            selectedDay={selectedDay}
-            onSelectDay={setSelectedDay}
-            collapsePastGroups={weekOffset === 0}
-            emptyLabel={
-              enriched.length === 0
-                ? t.calendar.noEvents
-                : t.calendar.noMatchFilter
-            }
-          />
+          {/* ASYMMETRIC SPLIT: Left Catalyst Briefing Column + Right Event Ledger */}
+          <div className="grid grid-cols-1 lg:grid-cols-[312px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] md:flex-1 md:min-h-0 lg:divide-x lg:divide-border/60">
+            {/* LEFT BRIEFING RAIL */}
+            <aside className="flex flex-col gap-2.5 p-2.5 sm:p-3 bg-background/40 border-b border-border/60 lg:border-b-0 lg:overflow-y-auto scrollbar-thin">
+              {/* 1. Next Catalyst Spotlight */}
+              <div className="rounded-xl border border-border/70 bg-card/80 p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {briefing.isSpotlightPast
+                      ? isVi
+                        ? "Tin công bố gần nhất"
+                        : "Latest Release"
+                      : briefing.spotlight?.status === "live"
+                        ? isVi
+                          ? "Đang ra tin"
+                          : "Live Catalyst"
+                        : isVi
+                          ? "Tâm điểm kế tiếp"
+                          : "Next Catalyst"}
+                  </span>
+                  {briefing.spotlight ? (
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0 font-mono text-[10px] font-bold uppercase",
+                        briefing.spotlight.impact === "high"
+                          ? "bg-bear/15 text-bear"
+                          : briefing.spotlight.impact === "medium"
+                            ? "bg-warn/15 text-warn"
+                            : "bg-info/15 text-info",
+                      )}
+                    >
+                      {briefing.spotlight.currency} · {briefing.spotlight.impact}
+                    </span>
+                  ) : null}
+                </div>
 
-          {/* Consolidated Card Footer: Top Surprise + Data Source */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/10 px-2.5 py-1 text-[11px] shrink-0">
-            {topSurprise ? (
-              <span className="inline-flex items-center gap-1.5 text-muted-foreground min-w-0">
-                <span className="uppercase tracking-wider font-semibold shrink-0">
-                  {isVi ? "Chênh lớn nhất" : "Top surprise"}:
-                </span>
-                <span className="font-mono font-semibold text-foreground shrink-0">
-                  {topSurprise.currency}
-                </span>
-                <span className="max-w-[180px] sm:max-w-[260px] truncate text-foreground/90">
-                  {topSurprise.title}
-                </span>
-                <span
-                  className={cn(
-                    "font-mono font-bold tabular-nums shrink-0",
-                    topSurprise.direction === "beat" ? "text-bull" : "text-bear",
-                  )}
-                >
-                  {topSurprise.formattedDelta}
-                </span>
-              </span>
-            ) : (
-              <span className="inline-flex items-baseline gap-1 font-mono tabular-nums text-muted-foreground">
-                <RollingNumber value={displayEvents.length} />
-                <span>{isVi ? "tin" : "events"}</span>
-                {highDisplayCount > 0 ? (
+                {briefing.spotlight ? (
                   <>
-                    <span>·</span>
-                    <RollingNumber value={highDisplayCount} />
-                    <span>high</span>
+                    <div className="space-y-1">
+                      <h3 className="text-[13px] font-bold leading-snug text-foreground">
+                        {briefing.spotlight.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px] tabular-nums">
+                        <span className="text-primary font-semibold">
+                          {spotlightPair?.utc7} {LABEL_UTC7} ·{" "}
+                          <span className="text-muted-foreground font-normal">
+                            {spotlightPair?.utc} {LABEL_UTC}
+                          </span>
+                        </span>
+                        {spotlightMinsLeft != null && spotlightMinsLeft > 0 ? (
+                          <DurationFlow
+                            totalMinutes={spotlightMinsLeft}
+                            locale={isVi ? "vi" : "en"}
+                            prefix={isVi ? "còn " : "in "}
+                            className="text-primary font-semibold"
+                          />
+                        ) : null}
+                      </div>
+                      {spotlightSession?.killzone ? (
+                        <span className="inline-block rounded border border-info/30 bg-info/10 px-1.5 py-0 font-mono text-[10px] font-semibold text-info">
+                          {spotlightSession.killzone}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-border/50 bg-background/60 p-2 font-mono tabular-nums">
+                      <div>
+                        <span className="block text-[9.5px] uppercase text-muted-foreground">
+                          {t.calendar.previous}
+                        </span>
+                        <span className="text-xs font-semibold text-muted-foreground">
+                          {cellVal(briefing.spotlight.previous)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[9.5px] uppercase text-muted-foreground">
+                          {t.calendar.forecast}
+                        </span>
+                        <span className="text-xs font-semibold text-foreground">
+                          {cellVal(briefing.spotlight.forecast)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[9.5px] uppercase text-muted-foreground">
+                          {t.calendar.actual}
+                        </span>
+                        <span className="text-xs font-bold text-primary">
+                          {cellVal(briefing.spotlight.actual)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      {briefing.nextHigh ? (
+                        <span className="truncate font-mono text-[10.5px] text-bear">
+                          Tier-1: {briefing.nextHigh.currency}{" "}
+                          {briefing.nextHigh.title}
+                        </span>
+                      ) : (
+                        <span className="text-[10.5px] text-muted-foreground">
+                          {spotlightSession?.sessions.join(" · ") || ""}
+                        </span>
+                      )}
+                      <Link
+                        to="/chat"
+                        search={{
+                          q: `/plan-news ${briefing.spotlight.currency} ${briefing.spotlight.title}`,
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-primary/45 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 shrink-0"
+                      >
+                        <MessageSquareIcon className="size-3" />
+                        <span>{isVi ? "Lập kế hoạch AI" : "Plan AI"}</span>
+                      </Link>
+                    </div>
                   </>
+                ) : (
+                  <p className="text-[11.5px] text-muted-foreground">
+                    {t.calendar.noMatchFilter}
+                  </p>
+                )}
+              </div>
+
+              {/* 2. Week Macro Pulse + Currency Exposure */}
+              <div className="rounded-xl border border-border/70 bg-card/80 p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 font-mono text-[10.5px]">
+                  <span className="font-semibold uppercase tracking-wider text-muted-foreground">
+                    {isVi ? "Phân bổ tác động" : "Impact Breakdown"}
+                  </span>
+                  <span className="tabular-nums text-foreground font-semibold">
+                    {briefing.pastCount}/{briefing.total}{" "}
+                    <span className="text-muted-foreground font-normal">
+                      {isVi ? "đã ra" : "released"}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Segmented impact bar */}
+                <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/40">
+                  {briefing.highCount > 0 ? (
+                    <div
+                      className="bg-bear h-full"
+                      style={{
+                        width: `${(briefing.highCount / Math.max(1, briefing.total)) * 100}%`,
+                      }}
+                    />
+                  ) : null}
+                  {briefing.medCount > 0 ? (
+                    <div
+                      className="bg-warn h-full"
+                      style={{
+                        width: `${(briefing.medCount / Math.max(1, briefing.total)) * 100}%`,
+                      }}
+                    />
+                  ) : null}
+                  {briefing.lowCount > 0 ? (
+                    <div
+                      className="bg-info h-full"
+                      style={{
+                        width: `${(briefing.lowCount / Math.max(1, briefing.total)) * 100}%`,
+                      }}
+                    />
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-between font-mono text-[10.5px] tabular-nums text-muted-foreground">
+                  <span className="text-bear font-semibold">
+                    High: <RollingNumber value={briefing.highCount} />
+                  </span>
+                  <span className="text-warn font-semibold">
+                    Med: <RollingNumber value={briefing.medCount} />
+                  </span>
+                  <span className="text-info font-semibold">
+                    Low: <RollingNumber value={briefing.lowCount} />
+                  </span>
+                </div>
+
+                {briefing.topCurrencies.length > 0 ? (
+                  <div className="border-t border-border/50 pt-2 grid grid-cols-2 gap-1.5">
+                    {briefing.topCurrencies.map(([ccy, count]) => (
+                      <div
+                        key={ccy}
+                        className="flex items-center justify-between gap-2 rounded-md border border-border/40 bg-background/50 px-2 py-1 font-mono text-[11px] tabular-nums"
+                      >
+                        <span className="font-bold text-foreground">{ccy}</span>
+                        <span className="text-muted-foreground">{count}</span>
+                      </div>
+                    ))}
+                  </div>
                 ) : null}
-              </span>
-            )}
+              </div>
+
+              {/* 3. Biggest Surprises */}
+              <div className="rounded-xl border border-border/70 bg-card/80 p-2.5 space-y-1.5">
+                <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Chênh lệch thực tế lớn nhất" : "Biggest Surprises"}
+                </span>
+                {briefing.topSurprises.length > 0 ? (
+                  <div className="divide-y divide-border/40">
+                    {briefing.topSurprises.map((s, idx) => (
+                      <div
+                        key={`${s.currency}-${s.title}-${idx}`}
+                        className="flex items-center justify-between gap-2 py-1 first:pt-0 last:pb-0 text-[11px]"
+                      >
+                        <div className="min-w-0 flex items-center gap-1.5">
+                          <span className="rounded bg-muted px-1 py-0 font-mono text-[10px] font-bold text-foreground shrink-0">
+                            {s.currency}
+                          </span>
+                          <span className="truncate text-foreground/90">
+                            {s.title}
+                          </span>
+                        </div>
+                        <span
+                          className={cn(
+                            "font-mono font-bold tabular-nums shrink-0",
+                            s.direction === "beat" ? "text-bull" : "text-bear",
+                          )}
+                        >
+                          {s.formattedDelta}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    {isVi
+                      ? "Chưa có số liệu thực tế công bố trong bộ lọc này."
+                      : "No actual prints released yet in this selection."}
+                  </p>
+                )}
+              </div>
+            </aside>
+
+            {/* RIGHT STAGE: Event Ledger */}
+            <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+              <CalendarTimeline
+                events={displayEvents}
+                nowMs={clock}
+                selectedDay={selectedDay}
+                onSelectDay={setSelectedDay}
+                collapsePastGroups={weekOffset === 0}
+                emptyLabel={
+                  enriched.length === 0
+                    ? t.calendar.noEvents
+                    : t.calendar.noMatchFilter
+                }
+              />
+            </div>
+          </div>
+
+          {/* Consolidated Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/10 px-3 py-1 text-[11px] shrink-0">
+            <span className="inline-flex items-baseline gap-1.5 font-mono tabular-nums text-muted-foreground">
+              <RollingNumber value={displayEvents.length} />
+              <span>{isVi ? "sự kiện" : "events"}</span>
+              {briefing.highCount > 0 ? (
+                <>
+                  <span>·</span>
+                  <RollingNumber
+                    value={briefing.highCount}
+                    className="text-bear font-semibold"
+                  />
+                  <span className="text-bear">Tier-1</span>
+                </>
+              ) : null}
+            </span>
 
             <span className="ml-auto text-muted-foreground/80 truncate">
               {data.source === "forexfactory"
@@ -793,13 +1164,12 @@ export function CalendarPage({
               ) : null}
             </span>
           </div>
-        </DeskCard>
-      </>
+        </section>
       ) : data ? (
         <DeskLoadingState
           pattern="loading"
           label={t.calendar.loading}
-          className="min-h-40"
+          className="min-h-56"
         />
       ) : null}
     </div>
