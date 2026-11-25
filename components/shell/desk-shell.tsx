@@ -317,13 +317,13 @@ export function DeskShell({
 
                 {/* Middle Vertical Text Label */}
                 <div className="flex flex-col items-center gap-2 my-auto">
-                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-mono font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
                     {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
                   </span>
                   {risk?.config?.phase ? (
                     <span
                       className={cn(
-                        "[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
+                        "[writing-mode:vertical-rl] rotate-180 text-[10px] font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
                         risk.config.phase === "phase1"
                           ? "text-info bg-info/15 border-info/30"
                           : risk.config.phase === "phase2"

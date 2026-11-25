@@ -662,8 +662,11 @@ export function ShadowAuditDashboard({
           )}
 
           {report.summary.replayVerifiedCount > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-bull/30 bg-bull/10 text-bull text-[11px] font-mono tabular-nums">
-              ✓ {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
+            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-bull/30 bg-bull/10 text-bull text-[11px]">
+              ✓{" "}
+              <span className="font-mono tabular-nums">
+                {report.summary.replayVerifiedCount}/{report.summary.totalTrades}
+              </span>{" "}
               {isVi ? "nến xác thực" : "replay verified"}
             </span>
           )}
@@ -861,7 +864,7 @@ export function ShadowAuditDashboard({
               }}
             >
               <TableHeader className="in-data-[sticky]:bg-card">
-                <TableRow className="border-b border-border/50 bg-muted/15 text-[11px] uppercase tracking-wider text-muted-foreground font-mono hover:bg-muted/15">
+                <TableRow className="border-b border-border/50 bg-muted/15 text-[11px] uppercase tracking-wider text-muted-foreground hover:bg-muted/15">
                   <TableHead className="py-2 pl-4 pr-2 font-medium h-auto">
                     {isVi ? "Lệnh · Giờ (Mở → Đóng)" : "Trade · Window"}
                   </TableHead>
@@ -991,13 +994,13 @@ export function ShadowAuditDashboard({
           )}
 
           {/* Inline Hero Footer */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2 border-t border-border/50 bg-muted/20 text-xs font-mono tabular-nums">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2 border-t border-border/50 bg-muted/20 text-xs">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-baseline gap-1">
                 <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Δ:"}</span>
                 <span
                   className={cn(
-                    "font-semibold",
+                    "font-mono tabular-nums font-semibold",
                     heroTotals.delta > 0 ? "text-warn" : heroTotals.delta < 0 ? "text-bull" : "text-foreground"
                   )}
                 >
@@ -1022,12 +1025,14 @@ export function ShadowAuditDashboard({
               {sortedComparisons.length !== report.summary.totalTrades && (
                 <span className="mr-1 text-foreground/80 inline-flex items-baseline gap-1">
                   <span>{isVi ? "Đang lọc" : "Showing"}</span>
-                  <RollingNumber value={sortedComparisons.length} format={{ maximumFractionDigits: 0 }} duration={240} />
-                  <span>/{report.summary.totalTrades} ·</span>
+                  <span className="font-mono tabular-nums">
+                    <RollingNumber value={sortedComparisons.length} format={{ maximumFractionDigits: 0 }} duration={240} />/{report.summary.totalTrades}
+                  </span>
+                  <span>·</span>
                 </span>
               )}
               <span>{isVi ? "Lệnh chuẩn:" : "Clean Rate:"}</span>
-              <span className="font-semibold text-foreground">
+              <span className="font-mono tabular-nums font-semibold text-foreground">
                 <RollingNumber
                   value={report.summary.disciplineRate / 100}
                   format={{ style: "percent", maximumFractionDigits: 0 }}
@@ -1035,8 +1040,10 @@ export function ShadowAuditDashboard({
                 />
               </span>
               <span>·</span>
-              <RollingNumber value={report.summary.violationCount} format={{ maximumFractionDigits: 0 }} duration={260} />
-              <span>/{report.summary.totalTrades} {isVi ? "vi phạm" : "violations"}</span>
+              <span className="font-mono tabular-nums">
+                <RollingNumber value={report.summary.violationCount} format={{ maximumFractionDigits: 0 }} duration={260} />/{report.summary.totalTrades}
+              </span>
+              <span>{isVi ? "vi phạm" : "violations"}</span>
             </div>
           </div>
         </section>
@@ -1052,24 +1059,28 @@ export function ShadowAuditDashboard({
                   {isVi ? "Thực tế vs Shadow" : "Actual vs Shadow"}
                 </h3>
               </div>
-              <div className="flex items-center gap-2.5 text-[11px] font-mono">
+              <div className="flex items-center gap-2.5 text-[11px]">
                 <span className="inline-flex items-center gap-1 text-info">
                   <span className="h-2 w-2 rounded-full bg-info" />
                   <span className="text-muted-foreground">{isVi ? "Thực" : "Actual"}</span>
-                  <RollingNumber
-                    value={report.summary.actualTotalPnl}
-                    format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                    duration={360}
-                  />
+                  <span className="font-mono tabular-nums">
+                    <RollingNumber
+                      value={report.summary.actualTotalPnl}
+                      format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                      duration={360}
+                    />
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-bull">
                   <span className="h-2 w-2 rounded-full bg-bull" />
                   <span className="text-muted-foreground">Shadow</span>
-                  <RollingNumber
-                    value={report.summary.shadowTotalPnl}
-                    format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                    duration={360}
-                  />
+                  <span className="font-mono tabular-nums">
+                    <RollingNumber
+                      value={report.summary.shadowTotalPnl}
+                      format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                      duration={360}
+                    />
+                  </span>
                 </span>
               </div>
             </div>
@@ -1154,14 +1165,32 @@ export function ShadowAuditDashboard({
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-muted-foreground mt-0.5 tabular-nums truncate">
-                          {hasMixedSigns
-                            ? isVi
-                              ? `${bias.count} lệnh · cứu +$${bias.savedUsd.toFixed(0)} / bỏ -$${Math.abs(bias.missedUsd).toFixed(0)}`
-                              : `${bias.count} trades · saved +$${bias.savedUsd.toFixed(0)} / skipped -$${Math.abs(bias.missedUsd).toFixed(0)}`
-                            : isVi
-                            ? `${bias.count} lệnh${bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · gồm ước tính" : ""}`
-                            : `${bias.count} trades${bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · incl. heuristic" : ""}`}
+                        <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                          {hasMixedSigns ? (
+                            isVi ? (
+                              <>
+                                <span className="font-mono tabular-nums">{bias.count}</span> lệnh · cứu{" "}
+                                <span className="font-mono tabular-nums">+${bias.savedUsd.toFixed(0)}</span> / bỏ{" "}
+                                <span className="font-mono tabular-nums">-${Math.abs(bias.missedUsd).toFixed(0)}</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="font-mono tabular-nums">{bias.count}</span> trades · saved{" "}
+                                <span className="font-mono tabular-nums">+${bias.savedUsd.toFixed(0)}</span> / skipped{" "}
+                                <span className="font-mono tabular-nums">-${Math.abs(bias.missedUsd).toFixed(0)}</span>
+                              </>
+                            )
+                          ) : isVi ? (
+                            <>
+                              <span className="font-mono tabular-nums">{bias.count}</span> lệnh
+                              {bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · gồm ước tính" : ""}
+                            </>
+                          ) : (
+                            <>
+                              <span className="font-mono tabular-nums">{bias.count}</span> trades
+                              {bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · incl. heuristic" : ""}
+                            </>
+                          )}
                         </div>
                       </div>
 
@@ -1189,7 +1218,7 @@ export function ShadowAuditDashboard({
                     <div className="text-[11px] font-medium text-muted-foreground truncate">
                       {isVi ? bias.labelVi : bias.labelEn}
                     </div>
-                    <div className="text-[10px] font-mono text-muted-foreground/80 truncate">
+                    <div className="text-[10px] text-muted-foreground/80 truncate">
                       {report.summary.totalTrades === 0
                         ? isVi
                           ? "0 lệnh"
@@ -1290,7 +1319,7 @@ function RuleBadge({
 }) {
   if (!rule) {
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-medium bg-bull/10 text-bull border border-bull/25">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-bull/10 text-bull border border-bull/25">
         {isVi ? "KỶ LUẬT" : "CLEAN"}
       </span>
     );
@@ -1333,7 +1362,7 @@ function RuleBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-medium border",
+        "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium border",
         entry.cls
       )}
     >

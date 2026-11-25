@@ -29,7 +29,7 @@ export const GROWTH_CHART_COLORS = {
 } as const;
 
 export const GROWTH_CHART_FONT =
-  "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', 'Fantasque Sans Mono', ui-monospace, 'DejaVu Sans Mono', monospace";
+  "'IBM Plex Mono', ui-monospace, 'DejaVu Sans Mono', monospace";
 
 export type GrowthChartOptions = {
   account: Mt5AccountSummary;

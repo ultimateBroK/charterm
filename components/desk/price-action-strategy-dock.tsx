@@ -172,7 +172,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             variant="default"
             size="md"
             onClick={toggleIsEnabled}
-            className="font-mono text-xs font-bold"
+            className="text-xs font-bold"
           >
             <TargetIcon className="size-4" />
             Kích hoạt Chiến Lược PA 2026
@@ -190,7 +190,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           className
         )}
       >
-        <div className="animate-pulse flex items-center gap-2 font-mono">
+        <div className="animate-pulse flex items-center gap-2">
           <Loader2Icon className="size-4 text-bull animate-spin" />
           Đang phân tích cấu trúc thị trường và tính toán điểm số Price Action...
         </div>
@@ -229,7 +229,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                     : "text-muted-foreground"
               )}
             />
-            <span className="font-mono text-xs font-black uppercase tracking-wider text-foreground">
+            <span className="text-xs font-black uppercase tracking-wider text-foreground">
               TÍN HIỆU & THỰC THI
             </span>
           </div>
@@ -238,7 +238,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
               variant="outline"
               size="xs"
               onClick={handleEvaluateTrade}
-              className="h-6 gap-1 px-2 border-info/40 bg-info/10 hover:not-disabled:bg-info/20 text-info hover:not-disabled:text-info font-mono text-[10px] font-bold"
+              className="h-6 gap-1 px-2 border-info/40 bg-info/10 hover:not-disabled:bg-info/20 text-info hover:not-disabled:text-info text-[10px] font-bold"
               title="Kiểm tra tức thì setup đối chiếu với chuỗi nến xem đã chạm TP1 hoặc SL chưa"
             >
               <TargetIcon className="size-3 text-info" />
@@ -253,18 +253,18 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         {signal.executionStatus === "in_profit" ? (
           <div className="flex flex-col gap-2 rounded-xl border border-bull/50 bg-bull/15 p-3 shadow-lg ">
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-md font-mono text-xs font-black uppercase tracking-wide bg-bull text-success-foreground shadow-md">
-                ĐÃ CHỐT LỜI TP1 (+{signal.rrRatio.toFixed(1)}R)
+              <span className="px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wide bg-bull text-success-foreground shadow-md">
+                ĐÃ CHỐT LỜI TP1 <span className="font-mono tabular-nums">(+{signal.rrRatio.toFixed(1)}R)</span>
               </span>
-              <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-bull/50 bg-bull/20 text-bull">
+              <span className="px-2 py-0.5 rounded font-mono tabular-nums text-[11px] font-bold border border-bull/50 bg-bull/20 text-bull">
                 +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : tpPips).toFixed(1)} pips
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono pt-1 border-t border-bull/20">
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-bull/20">
               <span className="text-bull/80">
-                Giá chạm TP1: <strong className="text-white font-bold">{signal.takeProfit1.toFixed(decimals)}</strong>
+                Giá chạm TP1: <strong className="text-white font-bold font-mono tabular-nums">{signal.takeProfit1.toFixed(decimals)}</strong>
               </span>
-              <span className="text-bull font-bold">
+              <span className="text-bull font-bold font-mono tabular-nums">
                 ~+${(signal.riskUsd * signal.rrRatio).toFixed(1)} USD
               </span>
             </div>
@@ -275,18 +275,18 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         ) : signal.executionStatus === "invalidated" ? (
           <div className="flex flex-col gap-2 rounded-xl border border-bear/50 bg-bear/15 p-3 shadow-lg ">
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-md font-mono text-xs font-black uppercase tracking-wide bg-bear text-destructive-foreground shadow-md">
-                ĐÃ CẮT LỖ SL (-1.0R)
+              <span className="px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wide bg-bear text-destructive-foreground shadow-md">
+                ĐÃ CẮT LỖ SL <span className="font-mono tabular-nums">(-1.0R)</span>
               </span>
-              <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-bear/50 bg-bear/20 text-bear">
+              <span className="px-2 py-0.5 rounded font-mono tabular-nums text-[11px] font-bold border border-bear/50 bg-bear/20 text-bear">
                 {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : `-${slPips.toFixed(1)} pips`}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono pt-1 border-t border-bear/20">
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-bear/20">
               <span className="text-bear/80">
-                Giá chạm SL: <strong className="text-white font-bold">{signal.stopLoss.toFixed(decimals)}</strong>
+                Giá chạm SL: <strong className="text-white font-bold font-mono tabular-nums">{signal.stopLoss.toFixed(decimals)}</strong>
               </span>
-              <span className="text-bear font-bold">
+              <span className="text-bear font-bold font-mono tabular-nums">
                 {`-$${signal.riskUsd.toFixed(1)} USD`}
               </span>
             </div>
@@ -297,11 +297,11 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         ) : signal.executionStatus === "chased" ? (
           <div className="flex flex-col gap-2 rounded-xl border border-warn/50 bg-warn/15 p-3 shadow-md ">
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-md font-mono text-xs font-black uppercase tracking-wide bg-warn text-warning-foreground shadow-md">
+              <span className="px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wide bg-warn text-warning-foreground shadow-md">
                 BỎ LỠ (CHASED)
               </span>
-              <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-warn/50 bg-warn/20 text-warn">
-                &gt; 65% tới TP1
+              <span className="px-2 py-0.5 rounded text-[11px] font-bold border border-warn/50 bg-warn/20 text-warn">
+                <span className="font-mono tabular-nums">&gt; 65%</span> tới TP1
               </span>
             </div>
             <div className="text-xs text-warn/90 leading-snug">
@@ -324,7 +324,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span
-                  className={cn( "px-2.5 py-1 rounded-md font-mono text-sm font-black uppercase tracking-wide",
+                  className={cn( "px-2.5 py-1 rounded-md text-sm font-black uppercase tracking-wide",
                     signal.stance === "buy"
                       ? "bg-bull text-success-foreground font-bold shadow-md "
                       : signal.stance === "sell"
@@ -340,7 +340,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 </span>
 
                 <span
-                  className={cn( "px-2 py-0.5 rounded font-mono text-[11px] font-bold border",
+                  className={cn( "px-2 py-0.5 rounded text-[11px] font-bold border",
                     signal.scorecard.totalScore >= 7
                       ? "border-bull/50 bg-bull/20 text-bull"
                       : signal.scorecard.totalScore >= 5
@@ -348,7 +348,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                         : "border-border/60 bg-muted/30 text-muted-foreground"
                   )}
                 >
-                  Hạng {signal.scorecard.grade} ({signal.scorecard.totalScore}/9đ)
+                  Hạng <span className="font-mono">{signal.scorecard.grade}</span> (<span className="font-mono tabular-nums">{signal.scorecard.totalScore}/9</span>đ)
                 </span>
               </div>
 
@@ -360,12 +360,12 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             </div>
 
             {signal.executionStatus === "in_zone" && (
-              <div className="text-[11px] font-mono font-bold text-bull flex items-center gap-1 mt-0.5">
+              <div className="text-[11px] font-bold text-bull flex items-center gap-1 mt-0.5">
                 Đang trong vùng kích hoạt lệnh
               </div>
             )}
             {signal.executionStatus === "pending" && (
-              <div className="text-[11px] font-mono font-bold text-warn flex items-center gap-1 mt-0.5">
+              <div className="text-[11px] font-bold text-warn flex items-center gap-1 mt-0.5">
                 Đang chờ hồi về Limit/Retest
               </div>
             )}
@@ -405,7 +405,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* 4. Execution Model Selector */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-mono font-semibold text-muted-foreground uppercase">
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase">
             Mô hình vào lệnh (Section 7)
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -415,7 +415,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 variant="outline"
                 size="sm"
                 onClick={() => setExecutionModel(m.id)}
-                className={cn( "h-auto flex-col items-center justify-center gap-0 p-2 rounded-lg text-center font-mono",
+                className={cn( "h-auto flex-col items-center justify-center gap-0 p-2 rounded-lg text-center",
                   executionModel === m.id
                     ? "border-primary/60 bg-primary/15 text-primary font-bold shadow-xs ring-1 ring-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                     : "border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:bg-muted/60 hover:not-disabled:text-foreground"
@@ -431,7 +431,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* 5. Setup Filter Pills */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-mono font-semibold text-muted-foreground uppercase">
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase">
             Lọc Setup (Mục 6.1 – 6.6)
           </span>
           <div className="flex flex-wrap gap-1">
@@ -441,7 +441,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 variant="outline"
                 size="sm"
                 onClick={() => setSelectedSetupFilter(s.id)}
-                className={cn( "h-auto px-2 py-0.5 rounded text-[10px] font-mono",
+                className={cn( "h-auto px-2 py-0.5 rounded text-[10px]",
                   selectedSetupFilter === s.id
                     ? "border-warn/60 bg-warn/20 text-warn font-bold hover:not-disabled:bg-warn/25 hover:not-disabled:text-warn"
                     : "border-border/60 bg-muted/30 text-muted-foreground hover:not-disabled:text-foreground"
@@ -461,7 +461,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             fullWidth
             disabled={!signal.executable}
             onClick={handleOrderDispatch}
-            className={cn( "font-mono text-xs font-black",
+            className={cn( "text-xs font-black",
               signal.executable
                 ? signal.stance === "buy"
                   ? "border-bull bg-bull hover:not-disabled:bg-bull/90 text-success-foreground hover:not-disabled:text-success-foreground"
@@ -484,11 +484,11 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         <div className="flex items-center justify-between border-b border-border/50 pb-2">
           <div className="flex items-center gap-2">
             <CrosshairIcon className="size-4 text-info shrink-0" />
-            <span className="font-mono text-xs font-black uppercase tracking-wider text-foreground">
+            <span className="text-xs font-black uppercase tracking-wider text-foreground">
               MỨC GIÁ & QUẢN LÝ VỐN
             </span>
           </div>
-          <span className="text-[10px] font-mono text-muted-foreground">
+          <span className="text-[10px] text-muted-foreground">
             SOP 8.5 Sizing
           </span>
         </div>
@@ -496,9 +496,9 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         {/* Level Cards Grid */}
         <div className="grid grid-cols-2 gap-2">
           {/* Entry Card */}
-          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-info/30 bg-info/10 font-mono">
+          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-info/30 bg-info/10">
             <span className="text-[10px] uppercase font-bold text-info">GIÁ VÀO (ENTRY)</span>
-            <span className="text-base font-black text-info truncate my-1">
+            <span className="text-base font-black font-mono tabular-nums text-info truncate my-1">
               {signal.entryPrice > 0 ? (
                 <RollingNumber
                   value={signal.entryPrice}
@@ -514,9 +514,11 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           </div>
 
           {/* Stop Loss Card */}
-          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-bear/30 bg-bear/10 font-mono">
-            <span className="text-[10px] uppercase font-bold text-bear">STOP LOSS (-1.0R)</span>
-            <span className="text-base font-black text-bear truncate my-1">
+          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-bear/30 bg-bear/10">
+            <span className="text-[10px] uppercase font-bold text-bear tabular-nums">
+              STOP LOSS (-1.0R)
+            </span>
+            <span className="text-base font-black font-mono tabular-nums text-bear truncate my-1">
               {signal.stopLoss > 0 ? (
                 <RollingNumber
                   value={signal.stopLoss}
@@ -529,8 +531,11 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             <span className="text-[10px] text-bear inline-flex items-baseline gap-1">
               {slPips > 0 ? (
                 <>
-                  <RollingNumber value={slPips} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
-                  <span>pips • Đệm ATR</span>
+                  <span className="font-mono tabular-nums inline-flex items-baseline gap-0.5">
+                    <RollingNumber value={slPips} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
+                    <span>pips</span>
+                  </span>
+                  <span>• Đệm ATR</span>
                 </>
               ) : ( "Đệm ATR chuẩn"
               )}
@@ -538,16 +543,19 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           </div>
 
           {/* Take Profit 1 Card */}
-          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-bull/30 bg-bull/10 font-mono">
+          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-bull/30 bg-bull/10">
             <span className="text-[10px] uppercase font-bold text-bull inline-flex items-baseline">
               <span className="sr-only">{`TAKE PROFIT 1 (+${signal.rrRatio.toFixed(1)}R)`}</span>
               <span aria-hidden="true" className="inline-flex items-baseline">
-                <span>TAKE PROFIT 1 (+</span>
-                <RollingNumber value={signal.rrRatio} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
-                <span>R)</span>
+                <span>TAKE PROFIT 1&nbsp;</span>
+                <span className="font-mono tabular-nums inline-flex items-baseline">
+                  <span>(+</span>
+                  <RollingNumber value={signal.rrRatio} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
+                  <span>R)</span>
+                </span>
               </span>
             </span>
-            <span className="text-base font-black text-bull truncate my-1">
+            <span className="text-base font-black font-mono tabular-nums text-bull truncate my-1">
               {signal.takeProfit1 > 0 ? (
                 <RollingNumber
                   value={signal.takeProfit1}
@@ -559,21 +567,21 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             </span>
             <span className="text-[10px] text-bull inline-flex items-baseline gap-1">
               {tpPips > 0 ? (
-                <>
+                <span className="font-mono tabular-nums inline-flex items-baseline gap-1">
                   <RollingNumber value={tpPips} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={260} />
                   <span>pips (+</span>
                   <RollingNumber value={signal.riskUsd * signal.rrRatio} format={{ maximumFractionDigits: 0 }} duration={280} />
                   <span>$)</span>
-                </>
+                </span>
               ) : ( "Mục tiêu 1"
               )}
             </span>
           </div>
 
           {/* Risk:Reward Card */}
-          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-warn/30 bg-warn/10 font-mono">
+          <div className="flex flex-col justify-between p-2.5 rounded-lg border border-warn/30 bg-warn/10">
             <span className="text-[10px] uppercase font-bold text-warn">TỶ LỆ R:R</span>
-            <span className="text-base font-black text-warn truncate my-1 inline-flex items-baseline">
+            <span className="text-base font-black font-mono tabular-nums text-warn truncate my-1 inline-flex items-baseline">
               <span className="sr-only">{`1:${signal.rrRatio > 0 ? signal.rrRatio.toFixed(1) : "0"}`}</span>
               <span aria-hidden="true" className="inline-flex items-baseline">
                 <span>1:</span>
@@ -591,9 +599,9 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* Take Profit 2 (Runner) Card if exists */}
         {signal.takeProfit2 > 0 && (
-          <div className="flex items-center justify-between p-2 rounded-lg border border-bull/40 bg-bull/5 font-mono text-[11px]">
+          <div className="flex items-center justify-between p-2 rounded-lg border border-bull/40 bg-bull/5 text-[11px]">
             <span className="font-bold text-bull">TP2 (Runner / HTF Target):</span>
-            <span className="font-black text-bull">
+            <span className="font-black font-mono tabular-nums text-bull">
               <RollingNumber
                 value={signal.takeProfit2}
                 format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }}
@@ -604,7 +612,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         )}
 
         {/* Capital Management Matrix (Section 8.5) */}
-        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/20 p-2.5 font-mono">
+        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/20 p-2.5">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase border-b border-border/40 pb-1.5">
             <DollarSignIcon className="size-3.5 text-bull shrink-0" />
             <span>QUẢN LÝ VỐN TÀI KHOẢN (SOP 8.5)</span>
@@ -613,7 +621,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground">Số dư vốn (Balance)</span>
-              <span className="font-black text-foreground">
+              <span className="font-black font-mono tabular-nums text-foreground">
                 <RollingNumber
                   value={signal.accountBalance}
                   format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }}
@@ -624,7 +632,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground">Tỷ lệ rủi ro (%)</span>
-              <span className="font-black text-primary inline-flex items-baseline gap-1">
+              <span className="font-black font-mono tabular-nums text-primary inline-flex items-baseline gap-1">
                 <span>{signal.riskPercent}% (</span>
                 <RollingNumber
                   value={signal.riskUsd}
@@ -637,7 +645,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground">Khối lượng đề xuất</span>
-              <span className="font-black text-bull text-sm inline-flex items-baseline gap-1">
+              <span className="font-black font-mono tabular-nums text-bull text-sm inline-flex items-baseline gap-1">
                 <span className="sr-only">{signal.lotSize > 0 ? `${signal.lotSize} Lot` : "0.00 Lot"}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-1">
                   <RollingNumber
@@ -652,7 +660,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground">Rủi ro tối đa/ngày</span>
-              <span className="font-black text-bear inline-flex items-baseline gap-1">
+              <span className="font-black font-mono tabular-nums text-bear inline-flex items-baseline gap-1">
                 <RollingNumber
                   value={signal.accountBalance * 0.02}
                   format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }}
@@ -678,12 +686,12 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         <div className="flex items-center justify-between border-b border-border/50 pb-2">
           <div className="flex items-center gap-2">
             <ShieldCheckIcon className="size-4 text-bull shrink-0" />
-            <span className="font-mono text-xs font-black uppercase tracking-wider text-foreground">
+            <span className="text-xs font-black uppercase tracking-wider text-foreground">
               9 TIÊU CHÍ GATEKEEPER
             </span>
           </div>
           <span
-            className={cn( "px-2 py-0.5 rounded font-mono text-[11px] font-bold border",
+            className={cn( "px-2 py-0.5 rounded text-[11px] font-bold tabular-nums border",
               signal.scorecard.totalScore >= 7
                 ? "border-bull/50 bg-bull/20 text-bull"
                 : "border-warn/50 bg-warn/20 text-warn"
@@ -695,7 +703,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
         {/* Scorecard Status Card */}
         <div
-          className={cn( "flex items-center justify-between p-2 rounded-lg border font-mono text-xs",
+          className={cn( "flex items-center justify-between p-2 rounded-lg border text-xs",
             signal.executable
               ? "border-bull/40 bg-bull/10 text-bull"
               : "border-warn/40 bg-warn/10 text-warn"
@@ -714,7 +722,13 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             </span>
           </div>
           <span className="text-[10px] opacity-80">
-            {signal.executable ? "Rủi ro: 0.5% - 1.0%" : "Bảo toàn vốn"}
+            {signal.executable ? (
+              <>
+                Rủi ro: <span className="font-mono tabular-nums">0.5% - 1.0%</span>
+              </>
+            ) : (
+              "Bảo toàn vốn"
+            )}
           </span>
         </div>
 
@@ -730,7 +744,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                 >
                   <div className="flex items-start gap-1.5 min-w-0">
                     <span
-                      className={cn( "size-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[9px] font-bold font-mono",
+                      className={cn( "size-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[9px] font-bold",
                         passed
                           ? "bg-bull/20 text-bull border border-bull/40"
                           : "bg-muted text-muted-foreground border border-border/50"
@@ -755,7 +769,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
                   </div>
 
                   <span
-                    className={cn( "font-mono font-bold text-xs shrink-0",
+                    className={cn( "font-mono tabular-nums font-bold text-xs shrink-0",
                       passed ? "text-bull" : "text-muted-foreground"
                     )}
                   >

@@ -1,7 +1,10 @@
-@import "@fontsource-variable/inter/opsz.css";
-@import "@fontsource-variable/inter/opsz-italic.css";
-@import "@fontsource-variable/geist-mono";
-@import "@fontsource-variable/geist-mono/wght-italic.css";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/400-italic.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/ibm-plex-mono/700.css";
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 
@@ -14,9 +17,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-serif: "Geist Serif", "Newsreader", "Charter", "Georgia", "Cambria", serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: "IBM Plex Serif", "Newsreader", "Charter", "Georgia", "Cambria", serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -284,9 +287,9 @@
     -webkit-font-smoothing: auto;
     -moz-osx-font-smoothing: auto;
     text-rendering: auto;
-    /* Trading desk: all numerals align in columns by default with clean Inter proportions */
+    /* Trading desk: all numerals align in columns by default with IBM Plex Sans tabular figures */
     font-variant-numeric: tabular-nums;
-    font-feature-settings: normal;
+    font-feature-settings: "tnum" 1;
   }
   .dark body {
     -webkit-font-smoothing: antialiased;
@@ -464,7 +467,8 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
 
 /* ── Enhanced Assistant Markdown & Semantic HTML Styling ── */
 .aui-md {
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .aui-md > * + * {

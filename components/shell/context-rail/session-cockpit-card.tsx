@@ -174,16 +174,16 @@ export function SessionCockpitCard({
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono normal-case text-[10px] text-muted-foreground/90 whitespace-nowrap inline-flex items-baseline gap-1">
+          <span className="normal-case text-[10px] text-muted-foreground/90 whitespace-nowrap inline-flex items-baseline gap-1">
             <span>VN</span>
             <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium" />
           </span>
           {isClosed ? (
-            <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded border border-warn/30 bg-warn/10 text-warn font-bold leading-none whitespace-nowrap">
+            <span className="text-[9.5px] px-1.5 py-0.5 rounded border border-warn/30 bg-warn/10 text-warn font-bold leading-none whitespace-nowrap">
               {isVi ? "ĐÓNG" : "CLOSED"}
             </span>
           ) : (
-            <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-bold leading-none inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="text-[9.5px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-bold leading-none inline-flex items-center gap-1 whitespace-nowrap">
               <span className="size-1.5 rounded-full bg-bull" />
               <span>{isVi ? "MỞ" : "OPEN"}</span>
             </span>
@@ -231,7 +231,7 @@ export function SessionCockpitCard({
                     ? "Thị trường Forex tạm đóng cửa vào cuối tuần."
                     : "Forex market is closed for the weekend.")}
               </span>
-              <div className="mt-1 text-[10.5px] font-mono text-primary font-medium">
+              <div className="mt-1 text-[10.5px] text-primary font-medium">
                 {isVi
                   ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
                   : "Reopens: 05:00 Monday (VN · UTC+7)"}
@@ -265,7 +265,12 @@ export function SessionCockpitCard({
                           )}
                         />
                       </div>
-                      <span className="text-[9.5px] font-mono mt-1 tabular-nums leading-none font-medium">
+                      <span
+                        className={cn(
+                          "text-[9.5px] mt-1 leading-none font-medium",
+                          !active && "font-mono tabular-nums",
+                        )}
+                      >
                         {active ? (isVi ? "Mở" : "Open") : pill.vnOpen}
                       </span>
                     </div>
@@ -282,12 +287,12 @@ export function SessionCockpitCard({
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <Badge variant="warning" size="sm" dot="pulse" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold shrink-0">
+                    <Badge variant="warning" size="sm" dot="pulse" className="h-4.5 px-1.5 text-[9.5px] font-bold shrink-0">
                       {activeKillzones.map((k) => k.label).join(", ")}
                     </Badge>
                   ) : nextKz ? (
                     <span
-                      className="font-mono text-foreground font-medium text-right inline-flex items-baseline gap-1 min-w-0"
+                      className="text-foreground font-medium text-right inline-flex items-baseline gap-1 min-w-0"
                       title={
                         isVi
                           ? `Chờ ${nextKz.label} (${nextKz.vnTime} VN)`
@@ -297,7 +302,7 @@ export function SessionCockpitCard({
                       <span className="truncate">
                         {nextKz.label}
                       </span>
-                      <span className="shrink-0 text-primary inline-flex items-baseline">
+                      <span className="shrink-0 font-mono tabular-nums text-primary inline-flex items-baseline">
                         (<DurationFlow
                           totalMinutes={nextKz.minWait}
                           locale={isVi ? "vi" : "en"}
@@ -307,7 +312,7 @@ export function SessionCockpitCard({
                       </span>
                     </span>
                   ) : (
-                    <span className="font-mono text-muted-foreground whitespace-nowrap">
+                    <span className="text-muted-foreground whitespace-nowrap">
                       {isVi ? "Chờ mở phiên" : "Waiting open"}
                     </span>
                   )}
@@ -320,7 +325,7 @@ export function SessionCockpitCard({
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <Badge variant="success" size="sm" dot="pulse" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold shrink-0">
+                    <Badge variant="success" size="sm" dot="pulse" className="h-4.5 px-1.5 text-[9.5px] font-bold shrink-0">
                       <FlameIcon className="size-2.5 shrink-0" />
                       <span>
                         {isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}
@@ -335,7 +340,7 @@ export function SessionCockpitCard({
 
                 {/* Active Silver Bullet Window */}
                 {activeSb && (
-                  <div className="flex items-center justify-between px-2 py-1 text-[10px] text-primary font-mono">
+                  <div className="flex items-center justify-between px-2 py-1 text-[10px] text-primary">
                     <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
                       <RadioIcon className="w-3 h-3 animate-spin shrink-0" />
                       <span>Silver Bullet:</span>

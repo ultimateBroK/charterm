@@ -435,7 +435,7 @@ export function TradeChartReviewDialog({
                 </Badge>
               )}
               <div>
-                <div className="text-[11px] uppercase font-mono text-muted-foreground">
+                <div className="text-[11px] uppercase text-muted-foreground">
                   {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
                 </div>
                 <PnlDisplay value={trade.profit} size="md" />
@@ -524,26 +524,26 @@ export function TradeChartReviewDialog({
                     <Frame.Panel className="rounded-xl p-3 flex flex-col gap-2.5">
                       <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
                             {isVi ? "Giá Vào (Entry)" : "Entry Price"}
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono">
+                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
                             {trade.openPrice}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
                             {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono">
+                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
                             {currentOrClosePrice ?? "-"}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
                             Stop Loss (SL)
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono text-bear">
+                          <Kpi.Value className={cn("text-base sm:text-lg text-bear", trade.sl && trade.sl > 0 && "font-mono tabular-nums")}>
                             {trade.sl && trade.sl > 0 ? trade.sl : (isVi ? "Không đặt" : "None")}
                           </Kpi.Value>
                         </Kpi>
@@ -553,20 +553,20 @@ export function TradeChartReviewDialog({
 
                       <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
                             Take Profit (TP)
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono text-bull">
+                          <Kpi.Value className={cn("text-base sm:text-lg text-bull", trade.tp && trade.tp > 0 && "font-mono tabular-nums")}>
                             {trade.tp && trade.tp > 0 ? trade.tp : (isVi ? "Không đặt" : "None")}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
                             {isVi ? "Pips Đạt Được" : "Pips Captured"}
                           </Kpi.Title>
                           <Kpi.Value
                             className={cn(
-                              "text-base sm:text-lg font-mono",
+                              "text-base sm:text-lg font-mono tabular-nums",
                               pipsVal !== undefined ? (pipsVal >= 0 ? "text-bull" : "text-bear") : "text-foreground"
                             )}
                           >
@@ -574,10 +574,10 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider font-mono">
+                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
                             {isVi ? "Thời Lượng Giữ" : "Holding Duration"}
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono">
+                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
                             {durationStr}
                           </Kpi.Value>
                         </Kpi>
@@ -627,8 +627,8 @@ export function TradeChartReviewDialog({
                             <span>SMC / ICT Setup Tags</span>
                           </span>
                           {tags.length > 0 && (
-                            <Badge variant="info" size="sm" className="font-mono">
-                              {tags.length} {isVi ? "đã chọn" : "selected"}
+                            <Badge variant="info" size="sm">
+                              <span className="font-mono tabular-nums">{tags.length}</span> {isVi ? "đã chọn" : "selected"}
                             </Badge>
                           )}
                         </div>
@@ -862,8 +862,8 @@ export function TradeChartReviewDialog({
                             <Label.Text className="text-xs font-semibold">
                               {isVi ? "Ghi Chú Phản Tư & Bài Học" : "Reflections & Lessons"}
                             </Label.Text>
-                            <Label.Action className="text-[11px] font-mono tabular-nums">
-                              {notes.length} {isVi ? "ký tự" : "chars"}
+                            <Label.Action className="text-[11px]">
+                              <span className="font-mono tabular-nums">{notes.length}</span> {isVi ? "ký tự" : "chars"}
                             </Label.Action>
                           </Field.Label>
 
@@ -877,7 +877,7 @@ export function TradeChartReviewDialog({
                                 ? "Ghi chép lý do vào lệnh: bối cảnh M30/H1, thanh khoản quét ở đâu, phản ứng Order Block thế nào? Có tuân thủ kỷ luật không? Bài học cho lệnh tiếp theo..."
                                 : "Record execution rationale: M30/H1 context, liquidity sweeps, Order Block reactions. Was discipline maintained? Key lessons for next trade..."
                             }
-                            className="flex-1 min-h-[120px] font-mono text-xs leading-relaxed"
+                            className="flex-1 min-h-[120px] text-xs leading-relaxed"
                           />
 
                           <Field.Description className="text-[11px]">
@@ -889,8 +889,8 @@ export function TradeChartReviewDialog({
 
                     <Frame.Footer className="justify-between gap-3 px-4 py-2.5 border-t border-border/60 bg-muted/30">
                       <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                        <span className="text-[11px] font-mono text-muted-foreground shrink-0">
-                          {isVi ? "Hoàn thiện" : "Review"} {completedCount}/4
+                        <span className="text-[11px] text-muted-foreground shrink-0">
+                          {isVi ? "Hoàn thiện" : "Review"} <span className="font-mono tabular-nums">{completedCount}/4</span>
                         </span>
                         <Progress
                           value={(completedCount / 4) * 100}

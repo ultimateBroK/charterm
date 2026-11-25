@@ -72,9 +72,13 @@ function cellStyle(r: number | null, diagonal: boolean): string {
   return "bg-bear/25 text-bear border border-bear/45 font-bold hover:bg-bear/35 cursor-pointer";
 }
 
-function formatPairCount(count: number, isVi: boolean): string {
-  if (isVi) return `${count} cặp`;
-  return `${count} ${count === 1 ? "pair" : "pairs"}`;
+function formatPairCount(count: number, isVi: boolean) {
+  return (
+    <>
+      <span className="font-mono tabular-nums">{count}</span>{" "}
+      {isVi ? "cặp" : count === 1 ? "pair" : "pairs"}
+    </>
+  );
 }
 
 function extractMatchedCurrencies(symbol: string): string[] {
@@ -575,11 +579,18 @@ export function CorrelationPanel({
 
           {/* Consolidated Footer Inside Card */}
           <p
-            className="shrink-0 text-[11px] leading-snug text-muted-foreground/80 pt-1 border-t border-border/40 font-mono tabular-nums sm:truncate"
+            className="shrink-0 text-[11px] leading-snug text-muted-foreground/80 pt-1 border-t border-border/40 sm:truncate"
             title={t.correlation.footnote}
           >
             {formatPairCount(validPairsCount, isVi)} / {formatPairCount(pairs.length, isVi)}
-            {rangeLabel ? ` · ${rangeLabel}` : ""} · {t.correlation.footnote}
+            {rangeLabel ? (
+              <>
+                {" "}· <span className="font-mono tabular-nums">{rangeLabel}</span>
+              </>
+            ) : (
+              ""
+            )}{" "}
+            · {t.correlation.footnote}
           </p>
         </div>
 
@@ -595,9 +606,13 @@ export function CorrelationPanel({
                       {effectiveSelected.a} ↔ {effectiveSelected.b}
                     </h4>
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-                    r {effectiveSelected.r != null ? effectiveSelected.r.toFixed(2) : "N/A"} ·{" "}
-                    {lookbackDays} {isVi ? "ngày" : "days"} · {timeframe.toUpperCase()}
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <span className="font-mono tabular-nums">
+                      r {effectiveSelected.r != null ? effectiveSelected.r.toFixed(2) : "N/A"}
+                    </span>{" "}
+                    · <span className="font-mono tabular-nums">{lookbackDays}</span>{" "}
+                    {isVi ? "ngày" : "days"} ·{" "}
+                    <span className="font-mono">{timeframe.toUpperCase()}</span>
                   </p>
                 </div>
                 <span
@@ -624,13 +639,16 @@ export function CorrelationPanel({
                         ? "Biên độ r (−1 → +1)"
                         : "r Spectrum (−1 → +1)"}
                   </span>
-                  <span className="font-mono tabular-nums">
-                    {spark
-                      ? `${spark.min >= 0 ? "+" : ""}${spark.min.toFixed(2)}..${spark.max >= 0 ? "+" : ""}${spark.max.toFixed(2)}`
-                      : effectiveSelected.samples
-                        ? `${effectiveSelected.samples} ${isVi ? "mẫu" : "bars"}`
-                        : ""}
-                  </span>
+                  {spark ? (
+                    <span className="font-mono tabular-nums">
+                      {`${spark.min >= 0 ? "+" : ""}${spark.min.toFixed(2)}..${spark.max >= 0 ? "+" : ""}${spark.max.toFixed(2)}`}
+                    </span>
+                  ) : effectiveSelected.samples ? (
+                    <span>
+                      <span className="font-mono tabular-nums">{effectiveSelected.samples}</span>{" "}
+                      {isVi ? "mẫu" : "bars"}
+                    </span>
+                  ) : null}
                 </div>
                 {spark ? (
                   <svg
@@ -724,7 +742,7 @@ export function CorrelationPanel({
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {isVi ? "Xếp hạng |r|" : "Top |r|"}
                 </span>
-                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                <span className="text-[11px] text-muted-foreground">
                   {formatPairCount(pairs.length, isVi)}
                 </span>
               </div>
@@ -827,7 +845,7 @@ export function CorrelationPanel({
               {topPos ? `${topPos.a} ↔ ${topPos.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
             {isVi
               ? "Biến động cùng chiều: mua cả 2 tăng gấp đôi rủi ro"
               : "Strong co-movement: doubles directional risk"}
@@ -861,7 +879,7 @@ export function CorrelationPanel({
               {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
             {isVi
               ? "Phòng hộ tự nhiên: Mua A và Bán B là vị thế đồng pha"
               : "Natural hedge: Long A and Short B aligns risk"}
@@ -876,7 +894,7 @@ export function CorrelationPanel({
             </span>
             <span
               className={cn(
-                "rounded border px-1 sm:px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase shrink-0",
+                "rounded border px-1 sm:px-1.5 py-0.5 text-[11px] font-bold uppercase shrink-0",
                 avgAbsR >= 0.6
                   ? "border-warn/40 bg-warn/15 text-warn"
                   : "border-bull/40 bg-bull/15 text-bull",
@@ -908,7 +926,7 @@ export function CorrelationPanel({
                   : "Diversified"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground">
+          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground">
             {isVi ? "Tương quan tuyệt đối bình quân" : "Average absolute correlation"}
           </div>
         </div>
@@ -931,8 +949,14 @@ export function CorrelationPanel({
               {pairs.length} {isVi ? "Cặp" : "Pairs"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] font-mono text-muted-foreground truncate">
-            {rangeLabel ?? (isVi ? "30 ngày lookback log-return" : "30 days lookback")}
+          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
+            {rangeLabel ? (
+              <span className="font-mono tabular-nums">{rangeLabel}</span>
+            ) : isVi ? (
+              "30 ngày lookback log-return"
+            ) : (
+              "30 days lookback"
+            )}
           </div>
         </div>
       </div>
@@ -1100,8 +1124,9 @@ export function CorrelationPanel({
 
             <div className="flex items-center gap-2 border-t border-border/30 pt-1.5 sm:border-0 sm:pt-0 shrink-0">
               {selectedPair.samples ? (
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {selectedPair.samples} {isVi ? "mẫu" : "samples"}
+                <span className="text-[11px] text-muted-foreground">
+                  <span className="font-mono tabular-nums">{selectedPair.samples}</span>{" "}
+                  {isVi ? "mẫu" : "samples"}
                 </span>
               ) : null}
               <Link
@@ -1127,8 +1152,8 @@ export function CorrelationPanel({
         )}
       >
         <div className="flex min-w-[12rem] flex-1 items-center gap-2 sm:min-w-[16rem] sm:max-w-sm">
-          <span className="shrink-0 font-mono text-[11px] font-semibold text-bear">
-            -1.00 ({isVi ? "Nghịch mạnh" : "Inverse"})
+          <span className="shrink-0 text-[11px] font-semibold text-bear">
+            <span className="font-mono tabular-nums">-1.00</span> ({isVi ? "Nghịch mạnh" : "Inverse"})
           </span>
           <div
             className="h-2 flex-1 rounded-full border border-border/40"
@@ -1138,8 +1163,8 @@ export function CorrelationPanel({
             }}
             aria-hidden
           />
-          <span className="shrink-0 font-mono text-[11px] font-semibold text-bull">
-            +1.00 ({isVi ? "Thuận mạnh" : "Positive"})
+          <span className="shrink-0 text-[11px] font-semibold text-bull">
+            <span className="font-mono tabular-nums">+1.00</span> ({isVi ? "Thuận mạnh" : "Positive"})
           </span>
         </div>
         <span className="font-mono text-[11px] text-muted-foreground">
@@ -1152,7 +1177,7 @@ export function CorrelationPanel({
         <div className={cn(isDesk ? "mt-2" : "mt-1.5")}>
           <p
             className={cn(
-              "mb-1 font-mono text-[11px] font-bold tracking-wider text-muted-foreground uppercase",
+              "mb-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase",
             )}
           >
             {isVi ? "Cặp Tương Quan Nổi Bật Nhất" : "Ranked Correlation Pairs"}

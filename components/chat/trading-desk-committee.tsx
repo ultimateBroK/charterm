@@ -109,7 +109,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               <Frame.Title className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Hội Đồng Giao Dịch Đa Tác Nhân" : "Trading Desk Swarm Committee"}
               </Frame.Title>
-              <Badge variant="success" size="sm" className="h-4 px-1.5 text-[9px] font-mono">
+              <Badge variant="success" size="sm" className="h-4 px-1.5 text-[9px]">
                 HKUDS / 4-AGENT SWARM
               </Badge>
             </div>
@@ -122,10 +122,10 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
         </div>
 
         <Frame.Action>
-          <Badge variant="info" size="md" className="font-mono gap-1.5">
+          <Badge variant="info" size="md" className="gap-1.5">
             <Sparkles className="size-3" />
             <span>{isVi ? "Độ hội tụ:" : "Confluence:"}</span>
-            <span className="font-bold">{verdict.confluenceScore}%</span>
+            <span className="font-mono font-bold tabular-nums">{verdict.confluenceScore}%</span>
           </Badge>
         </Frame.Action>
       </Frame.Header>
@@ -133,16 +133,16 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
       <Frame.Panel className="rounded-t-2xl">
         {/* ── Consensus Meter (Bullish vs Bearish) ── */}
         <div className="p-3.5 bg-muted/20 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-mono">
+          <div className="flex items-center justify-between text-[11px]">
             <span className="flex items-center gap-1 text-bull font-semibold">
               <TrendingUp className="h-3 w-3" />
-              {verdict.bullPercent}% BULLISH
+              <span className="font-mono tabular-nums">{verdict.bullPercent}%</span> BULLISH
             </span>
             <span className="text-muted-foreground text-[10px]">
               {isVi ? "Tỷ lệ đồng thuận ban cố vấn" : "Committee Consensus Meter"}
             </span>
             <span className="flex items-center gap-1 text-bear font-semibold">
-              {verdict.bearPercent}% BEARISH
+              <span className="font-mono tabular-nums">{verdict.bearPercent}%</span> BEARISH
               <TrendingDown className="h-3 w-3" />
             </span>
           </div>
@@ -162,13 +162,13 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               <Badge
                 variant={isBuy ? "success" : isSell ? "destructive" : "warning"}
                 size="lg"
-                className="px-3 py-2 h-auto font-mono font-black text-sm uppercase tracking-wider shrink-0"
+                className="px-3 py-2 h-auto font-black text-sm uppercase tracking-wider shrink-0"
               >
                 <Zap className="h-4 w-4" />
                 <span>{verdict.verdict}</span>
               </Badge>
               <div>
-                <div className="text-[10px] uppercase font-mono font-semibold text-muted-foreground">
+                <div className="text-[10px] uppercase font-semibold text-muted-foreground">
                   {isVi ? "Luận Điểm Trưởng Phòng Đầu Tư (Lead PM Thesis)" : "Lead PM Strategic Thesis"}
                 </div>
                 <p className="text-xs text-foreground mt-0.5 leading-relaxed">
@@ -178,10 +178,10 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
             </div>
 
             {/* Trade Execution Matrix */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs shrink-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs shrink-0">
               <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
                 <div className="text-[10px] text-muted-foreground uppercase">Entry</div>
-                <div className="font-bold text-foreground flex items-center gap-1">
+                <div className="font-mono tabular-nums font-bold text-foreground flex items-center gap-1">
                   {verdict.entryPrice ? verdict.entryPrice.toFixed(2) : "POI"}
                   <span className="text-[10px] text-bull" title="Grounding Verified">✓</span>
                 </div>
@@ -189,7 +189,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
 
               <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
                 <div className="text-[10px] text-muted-foreground uppercase">Stop Loss</div>
-                <div className="font-bold text-bear flex items-center gap-1">
+                <div className="font-mono tabular-nums font-bold text-bear flex items-center gap-1">
                   {verdict.stopLoss ? verdict.stopLoss.toFixed(2) : "Structure"}
                   <span className="text-[10px] text-bull" title="Grounding Verified">✓</span>
                 </div>
@@ -197,7 +197,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
 
               <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
                 <div className="text-[10px] text-muted-foreground uppercase">Take Profit</div>
-                <div className="font-bold text-bull flex items-center gap-1">
+                <div className="font-mono tabular-nums font-bold text-bull flex items-center gap-1">
                   {verdict.takeProfit ? verdict.takeProfit.toFixed(2) : "BSL / SSL"}
                   <span className="text-[10px] text-bull" title="Grounding Verified">✓</span>
                 </div>
@@ -205,7 +205,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
 
               <div className="p-2.5 rounded-xl bg-muted/40 border border-border">
                 <div className="text-[10px] text-muted-foreground uppercase">R:R / Lot</div>
-                <div className="font-bold text-info">
+                <div className="font-mono tabular-nums font-bold text-info">
                   {verdict.riskReward ?? "1:2.0"} / {verdict.recommendedLot ?? 0.5}L
                 </div>
               </div>
@@ -216,13 +216,16 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
         {/* ── Agent Teams Task DAG Pipeline Status ── */}
         {taskSnapshots && taskSnapshots.length > 0 && (
           <div className="px-4 py-3">
-            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase mb-1.5">
+            <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase mb-1.5">
               <span>{isVi ? "Tiến trình điều phối DAG (Agent Teams Task Graph)" : "Agent Teams Task DAG Pipeline"}</span>
               <span className="text-bull font-bold">
-                {taskSnapshots.filter((t) => t.status === "completed").length}/{taskSnapshots.length} {isVi ? "hoàn thành" : "done"}
+                <span className="font-mono tabular-nums">
+                  {taskSnapshots.filter((t) => t.status === "completed").length}/{taskSnapshots.length}
+                </span>{" "}
+                {isVi ? "hoàn thành" : "done"}
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
               {taskSnapshots.map((t) => {
                 const isCompleted = t.status === "completed";
                 const isRunning = t.status === "running";
@@ -243,7 +246,12 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                     )}
                   >
                     <span className="truncate mr-1 font-semibold">{t.subject.split(" ")[0]}</span>
-                    <span className="shrink-0 text-[9px] uppercase font-bold">
+                    <span
+                      className={cn(
+                        "shrink-0 text-[9px] uppercase font-bold",
+                        isCompleted && duration && "font-mono tabular-nums",
+                      )}
+                    >
                       {isRunning ? "RUNNING" : isCompleted ? (duration || "DONE") : isBlocked ? "LOCK" : isFailed ? "ERR" : "WAIT"}
                     </span>
                   </div>
@@ -273,7 +281,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                   <Tabs.Trigger
                     key={item.role}
                     value={item.role}
-                    className="h-7 gap-1.5 px-2.5 text-xs font-semibold font-mono"
+                    className="h-7 gap-1.5 px-2.5 text-xs font-semibold"
                   >
                     <Icon className="h-3.5 w-3.5" />
                     <span>{isVi ? item.labelVi : item.labelEn}</span>
@@ -301,7 +309,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                           : "secondary"
                     }
                     size="sm"
-                    className="font-mono font-bold uppercase"
+                    className="font-bold uppercase"
                   >
                     {specialist.bias}
                   </Badge>
@@ -312,7 +320,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                 </p>
 
                 <div className="pt-1 space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-muted-foreground">
+                  <span className="text-[10px] uppercase text-muted-foreground">
                     {isVi ? "Các điểm mấu chốt:" : "Key observations:"}
                   </span>
                   <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs text-foreground/90">
@@ -333,7 +341,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
         <div className="p-3 bg-muted/30 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Code2 className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-[11px] font-mono text-muted-foreground uppercase">
+            <span className="text-[11px] text-muted-foreground uppercase">
               {isVi ? "Xuất Mã Chiến Lược:" : "Export Strategy Code:"}
             </span>
           </div>
@@ -343,7 +351,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               variant="outline"
               size="xs"
               onClick={handleCopyPine}
-              className="text-[11px] font-mono hover:not-disabled:text-bull hover:not-disabled:border-bull/35"
+              className="text-[11px] hover:not-disabled:text-bull hover:not-disabled:border-bull/35"
             >
               {copiedPine ? <Check className="size-3 text-bull" /> : <FileCode className="size-3" />}
               {copiedPine ? "Đã chép Pine v6!" : "Pine Script v6"}
@@ -353,7 +361,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               variant="outline"
               size="xs"
               onClick={handleCopyMql5}
-              className="text-[11px] font-mono hover:not-disabled:text-info hover:not-disabled:border-info/35"
+              className="text-[11px] hover:not-disabled:text-info hover:not-disabled:border-info/35"
             >
               {copiedMql5 ? <Check className="size-3 text-info" /> : <FileCode className="size-3" />}
               {copiedMql5 ? "Đã chép MQL5 EA!" : "MetaTrader 5 EA"}
@@ -363,7 +371,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               variant="outline"
               size="xs"
               onClick={handleCopyPlan}
-              className="text-[11px] font-mono border-primary/35 text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+              className="text-[11px] border-primary/35 text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
             >
               {copiedPlan ? <Check className="size-3" /> : <Copy className="size-3" />}
               {copiedPlan ? "Đã chép kế hoạch!" : "Sao chép Plan"}

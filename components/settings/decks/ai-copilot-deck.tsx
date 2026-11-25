@@ -501,7 +501,7 @@ export function AiCopilotDeck({
             </Label>
           </div>
           {apiKey && (
-            <Badge variant="success" size="sm" dot className="font-mono">
+            <Badge variant="success" size="sm" dot className={showKey ? "font-mono" : undefined}>
               {showKey ? `${apiKey.slice(0, 10)}...` : isVi ? "Đã cấu hình" : "Configured"}
             </Badge>
           )}

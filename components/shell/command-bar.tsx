@@ -233,7 +233,7 @@ export function CommandBar({
             variant="outline"
             size="xs"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 h-9 pointer-fine:h-7 min-w-9 font-mono font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
+            className="xl:hidden gap-1 h-9 pointer-fine:h-7 min-w-9 font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
@@ -247,7 +247,7 @@ export function CommandBar({
             variant="warning"
             size="sm"
             dot="pulse"
-            className="hidden lg:inline-flex font-mono"
+            className="hidden lg:inline-flex"
             title={
               isVi
                 ? `Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`
@@ -258,9 +258,9 @@ export function CommandBar({
             <span className="truncate max-w-[110px] sm:max-w-[160px]">
               {upcomingHighImpact.event.title}
             </span>
-            <span className="tabular-nums font-bold">
+            <span className="font-bold">
               {upcomingHighImpact.diffMin > 0 ? (
-                <span className="inline-flex items-baseline font-mono">
+                <span className="inline-flex items-baseline font-mono tabular-nums">
                   -<RollingNumber value={upcomingHighImpact.diffMin} />m
                 </span>
               ) : (

@@ -819,7 +819,7 @@ export function TradeJournalPage() {
               >
                 <ChevronLeftIcon className="size-3.5" />
               </Button>
-              <span className="font-mono text-sm font-bold">{calendarData.monthModel.monthName}</span>
+              <span className="text-sm font-semibold">{calendarData.monthModel.monthName}</span>
               <Button
                 type="button"
                 size="sm"

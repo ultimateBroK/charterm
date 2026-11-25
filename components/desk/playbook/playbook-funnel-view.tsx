@@ -142,7 +142,7 @@ export function PlaybookFunnelView({
                   variant={signalStatusBadgeVariant(report.trackedSignal.status)}
                   size="sm"
                   dot={report.trackedSignal.status === "ACTIVE" || report.trackedSignal.status === "TP1_HIT" ? "pulse" : false}
-                  className="font-mono text-[10px] px-1.5 py-0"
+                  className="text-[10px] font-medium px-1.5 py-0"
                 >
                   {signalStatusShortLabel(report.trackedSignal.status, isVi)}
                 </Badge>
@@ -166,7 +166,7 @@ export function PlaybookFunnelView({
                       aria-pressed={active}
                       onClick={() => setLayer(option.id)}
                       className={cn(
-                        "h-6 px-2 text-[11px] font-mono rounded-md border transition-colors touch-manipulation",
+                        "h-6 px-2 text-[11px] font-medium rounded-md border transition-colors touch-manipulation",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
                         active
                           ? "border-primary/45 bg-primary/18 text-primary font-semibold hover:not-disabled:bg-primary/24 hover:not-disabled:text-primary"
@@ -258,14 +258,14 @@ export function PlaybookFunnelView({
               variant={report.stage4Timing.isInKillzone ? "success" : "outline"}
               size="sm"
               dot={report.stage4Timing.isInKillzone ? "pulse" : false}
-              className="font-mono text-[10px]"
+              className="text-[10px] font-medium"
             >
               {report.stage4Timing.activeKillzoneLabel ?? (isVi ? "Ngoài KZ" : "Out KZ")}
             </Badge>
             <Badge
               variant={report.stage4Timing.hasHighImpactNewsSoon ? "destructive" : "secondary"}
               size="sm"
-              className="font-mono text-[10px]"
+              className="text-[10px] font-medium"
             >
               {report.stage4Timing.hasHighImpactNewsSoon
                 ? isVi
@@ -344,7 +344,7 @@ export function PlaybookFunnelView({
                   <span className="font-mono text-[10px] font-bold text-primary shrink-0">
                     0{activeStage.stageNumber}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[9.5px] font-medium uppercase tracking-wider text-muted-foreground shrink-0">
                     <span
                       className={cn(
                         "size-1.5 rounded-full",
@@ -359,7 +359,7 @@ export function PlaybookFunnelView({
                 <Badge
                   variant={statusToBadgeVariant(activeStage.status)}
                   size="sm"
-                  className="font-mono text-[9.5px] shrink-0"
+                  className="text-[10px] font-medium shrink-0"
                 >
                   {isVi ? activeStage.statusLabelVi : activeStage.statusLabelEn}
                 </Badge>

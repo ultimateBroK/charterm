@@ -229,7 +229,7 @@ export function AccountCockpitCard({
             {isVi ? "Tài Khoản" : "Account"}
           </span>
           <span
-            className="font-mono normal-case font-normal text-[10px] text-muted-foreground/75 truncate"
+            className="normal-case font-normal text-[10px] text-muted-foreground/75 truncate"
             title={brokerName}
           >
             · {brokerName}
@@ -237,7 +237,7 @@ export function AccountCockpitCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold">
+          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="h-4.5 px-1.5 text-[9.5px] font-bold">
             LIVE
           </Badge>
           <Button
@@ -279,7 +279,7 @@ export function AccountCockpitCard({
           <span className="text-[21px] leading-none font-bold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
             <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
           </span>
-          <span className="text-[9.5px] uppercase font-mono tracking-wider text-muted-foreground whitespace-nowrap">
+          <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
             {isVi ? "Vốn thực" : "Equity"}
           </span>
         </div>
@@ -334,14 +334,14 @@ export function AccountCockpitCard({
           >
             {firmName}
           </span>
-          <Badge variant={phaseMeta.variant} size="sm" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold shrink-0">
+          <Badge variant={phaseMeta.variant} size="sm" className="h-4.5 px-1.5 text-[9.5px] font-bold shrink-0">
             {phaseMeta.label}
           </Badge>
         </div>
 
         {/* Phase Quick Switcher + Target */}
         <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle">
-          <span className="text-[9.5px] uppercase font-mono font-semibold text-muted-foreground tracking-wider shrink-0">
+          <span className="text-[9.5px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
             {isVi ? "Chuyển Phase:" : "Phase:"}
           </span>
           <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
@@ -357,7 +357,7 @@ export function AccountCockpitCard({
                   onClick={() => handleSwitchPhase(p.id)}
                   title={p.tooltip}
                   className={cn(
-                    "h-5 px-2 text-[10px] font-mono font-bold whitespace-nowrap",
+                    "h-5 px-2 text-[10px] font-bold whitespace-nowrap",
                     isActive
                       ? p.id === "phase1"
                         ? "text-info"
@@ -415,7 +415,7 @@ export function AccountCockpitCard({
                 </span>
                 <span
                   className={cn(
-                    "font-mono font-semibold tabular-nums text-[11px] leading-tight whitespace-nowrap",
+                    "font-semibold text-[11px] leading-tight whitespace-nowrap",
                     margin === 0
                       ? "text-bull"
                       : marginLevel > 300
@@ -426,15 +426,15 @@ export function AccountCockpitCard({
                   )}
                 >
                   {margin === 0 ? (
-                    isVi ? (
-                      "100% An toàn"
-                    ) : (
-                      "100% Safe"
-                    )
+                    <>
+                      <span className="font-mono tabular-nums">100%</span>{" "}
+                      {isVi ? "An toàn" : "Safe"}
+                    </>
                   ) : (
                     <RollingNumber
                       value={marginLevel / 100}
                       format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                      className="font-mono tabular-nums"
                     />
                   )}
                 </span>
@@ -448,8 +448,8 @@ export function AccountCockpitCard({
               <span className="text-muted-foreground font-medium whitespace-nowrap">
                 {isVi ? "Sử dụng ký quỹ:" : "Margin Util:"}
               </span>
-              <div className="flex items-center gap-1 font-mono tabular-nums shrink-0 whitespace-nowrap">
-                <span className="font-semibold text-foreground">
+              <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+                <span className="font-mono tabular-nums font-semibold text-foreground">
                   <RollingNumber
                     value={marginUtilPct / 100}
                     format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}

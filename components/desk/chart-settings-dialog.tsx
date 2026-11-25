@@ -299,7 +299,7 @@ export function ChartSettingsDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
               {/* Left Column: Feed Provider + Refresh Interval */}
               <div className="space-y-3 min-w-0">
-                <div className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                   <RadioIcon className="size-3.5 text-primary" />
                   <span>{isVi ? "Nguồn phát nến" : "Candle Stream Feed"}</span>
                 </div>
@@ -321,7 +321,7 @@ export function ChartSettingsDialog({
                         <ZapIcon className="size-3.5 text-bull" />
                         <span>Gate TradFi WS</span>
                       </span>
-                      <Badge variant="success" size="sm" className="font-mono text-[10px]">
+                      <Badge variant="success" size="sm" className="font-mono tabular-nums text-[10px]">
                         ~250ms
                       </Badge>
                     </div>
@@ -349,7 +349,7 @@ export function ChartSettingsDialog({
                         <ActivityIcon className="size-3.5 text-primary" />
                         <span>MetaTrader 5 Native</span>
                       </span>
-                      <Badge variant="default" size="sm" className="font-mono text-[10px]">
+                      <Badge variant="default" size="sm" className="text-[10px]">
                         1:1 Broker
                       </Badge>
                     </div>
@@ -368,7 +368,7 @@ export function ChartSettingsDialog({
                       <ClockIcon className="size-3.5 text-primary" />
                       {isVi ? "Làm mới MT5" : "MT5 Auto-Refresh"}
                     </span>
-                    <span className="text-[11px] font-mono text-muted-foreground">
+                    <span className={cn("text-[11px] text-muted-foreground", autoRefreshSec > 0 && "font-mono tabular-nums")}>
                       {autoRefreshSec === 0 ? (isVi ? "Tắt" : "Off") : `${autoRefreshSec}s`}
                     </span>
                   </div>
@@ -382,7 +382,8 @@ export function ChartSettingsDialog({
                           size="xs"
                           onClick={() => onAutoRefreshSecChange(sec)}
                           className={cn(
-                            "h-7 px-2.5 rounded-lg text-[11px] font-mono",
+                            "h-7 px-2.5 rounded-lg text-[11px]",
+                            sec > 0 && "font-mono tabular-nums",
                             active
                               ? "border-primary/50 bg-primary/15 text-primary font-bold"
                               : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -398,19 +399,19 @@ export function ChartSettingsDialog({
 
               {/* Right Column: Basis Delta + Gap Healing */}
               <div className="space-y-3 min-w-0">
-                <div className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center justify-between">
+                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <ArrowRightLeftIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Chênh lệch giá Broker" : "Broker Basis Delta"}</span>
                   </span>
-                  <span className="text-foreground">{symbol}</span>
+                  <span className="font-mono text-foreground">{symbol}</span>
                 </div>
 
                 <div className="p-3 rounded-xl border border-border bg-card space-y-2.5">
-                  <div className="grid grid-cols-3 gap-2 text-center font-mono">
+                  <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">Gate TradFi</div>
-                      <div className="text-xs font-bold text-foreground mt-0.5 tabular-nums">
+                      <div className="text-xs font-mono font-bold text-foreground mt-0.5 tabular-nums">
                         {chartLastPrice != null ? (
                           <RollingNumber
                             value={chartLastPrice}
@@ -422,7 +423,7 @@ export function ChartSettingsDialog({
                     </div>
                     <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">MT5 Broker</div>
-                      <div className="text-xs font-bold text-foreground mt-0.5 tabular-nums">
+                      <div className="text-xs font-mono font-bold text-foreground mt-0.5 tabular-nums">
                         {mt5LivePrice != null ? (
                           <RollingNumber
                             value={mt5LivePrice}
@@ -434,7 +435,7 @@ export function ChartSettingsDialog({
                     </div>
                     <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">ΔMT5</div>
-                      <div className={cn("text-xs font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-bull" : "text-muted-foreground")}>
+                      <div className={cn("text-xs font-mono font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-bull" : "text-muted-foreground")}>
                         {chartLastPrice != null && mt5LivePrice != null ? (
                           <RollingNumber
                             value={mt5LivePrice - chartLastPrice}
@@ -469,7 +470,7 @@ export function ChartSettingsDialog({
                       </div>
                     </div>
                   </div>
-                  <Badge variant="success" size="sm" className="font-mono shrink-0">
+                  <Badge variant="success" size="sm" className="shrink-0">
                     <CheckCircle2Icon className="size-3" />
                     {isVi ? "Bật" : "Active"}
                   </Badge>
@@ -483,7 +484,7 @@ export function ChartSettingsDialog({
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 min-w-0">
               {/* Left Column: Presets */}
               <div className="md:col-span-5 space-y-2 min-w-0">
-                <label className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                   <SparklesIcon className="size-3.5 text-primary" />
                   <span>{isVi ? "Mẫu nhanh (Presets)" : "Focus Presets"}</span>
                 </label>
@@ -524,7 +525,7 @@ export function ChartSettingsDialog({
 
               {/* Right Column: 8 Indicators in 2-col Grid */}
               <div className="md:col-span-7 space-y-2 min-w-0">
-                <label className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                   <LayersIcon className="size-3.5 text-primary" />
                   <span>{isVi ? "Chỉ báo chi tiết" : "Indicator Toggles"}</span>
                 </label>
@@ -572,11 +573,11 @@ export function ChartSettingsDialog({
               {/* Column 1: Economic News & Bottom Timeline */}
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                     <NewspaperIcon className="size-3.5 text-bear" />
                     <span>{isVi ? "Tin Tức & Timeline Đáy" : "News & Bottom Timeline"}</span>
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground">
+                  <span className="text-[10px] text-muted-foreground">
                     {isVi ? "Mặc định: Tin đỏ" : "Default: Red"}
                   </span>
                 </div>
@@ -638,7 +639,7 @@ export function ChartSettingsDialog({
                             disabled={!tradeOverlayConfig.showTimelineNews}
                             onClick={() => handleNewsPriorityChange(opt.id)}
                             className={cn(
-                              "h-8 gap-1.5 px-2 rounded-lg text-[11px] font-mono justify-center",
+                              "h-8 gap-1.5 px-2 rounded-lg text-[11px] justify-center",
                               selected
                                 ? opt.activeCls
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -674,7 +675,7 @@ export function ChartSettingsDialog({
               {/* Column 2: Chart Trade Overlays (Live Positions + Closed History) */}
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[11px] font-mono font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                     <CrosshairIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Lớp Phủ Lệnh Trên Biểu Đồ" : "Chart Trade Overlays"}</span>
                   </span>
@@ -726,7 +727,7 @@ export function ChartSettingsDialog({
                             size="xs"
                             onClick={() => handleEntryStyleChange(style.id)}
                             className={cn(
-                              "h-7 px-1.5 rounded-md text-[11px] font-mono",
+                              "h-7 px-1.5 rounded-md text-[11px]",
                               selected
                                 ? "border-primary/50 bg-primary/15 text-primary font-bold"
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -794,7 +795,7 @@ export function ChartSettingsDialog({
                             size="xs"
                             onClick={() => handleDensityChange(density.id)}
                             className={cn(
-                              "h-7 px-1.5 rounded-md text-[11px] font-mono",
+                              "h-7 px-1.5 rounded-md text-[11px]",
                               selected
                                 ? "border-primary/50 bg-primary/15 text-primary font-bold"
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -815,7 +816,7 @@ export function ChartSettingsDialog({
 
         {/* Footer */}
         <Dialog.Footer className="flex-wrap justify-between gap-2 border-t border-border bg-muted/30 px-4 sm:px-5 py-2.5">
-          <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5 min-w-0">
+          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
             <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
             <span className="truncate">{isVi ? "Cài đặt tự động lưu" : "Settings auto-saved"}</span>
           </span>
@@ -824,7 +825,7 @@ export function ChartSettingsDialog({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 px-4 rounded-lg border-primary/45 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 font-mono text-xs font-bold shrink-0"
+                className="h-8 px-4 rounded-lg border-primary/45 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 text-xs font-bold shrink-0"
               />
             }
           >

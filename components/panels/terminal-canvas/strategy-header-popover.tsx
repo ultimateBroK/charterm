@@ -203,7 +203,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           variant="outline"
           size="xs"
           className={cn(
-            "relative gap-1.5 px-2 text-[11px] font-mono font-semibold",
+            "relative gap-1.5 px-2 text-[11px] font-semibold",
             !isEnabled && "text-muted-foreground",
             isEnabled &&
               (signal?.executionStatus === "in_profit" ||
@@ -288,10 +288,10 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               )}
             />
             <div className="flex flex-col min-w-0">
-              <span className="text-[11px] font-extrabold uppercase font-mono tracking-wider text-foreground truncate">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-foreground truncate">
                 Chiến Lược PA 2026
               </span>
-              <span className="text-[10px] font-mono text-muted-foreground truncate">
+              <span className="text-[10px] text-muted-foreground truncate">
                 6 Setups • 9 Tiêu chí A+ Gatekeeper
               </span>
             </div>
@@ -302,7 +302,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             size="xs"
             onClick={toggleIsEnabled}
             className={cn(
-              "text-[11px] font-mono font-bold",
+              "text-[11px] font-bold",
               isEnabled
                 ? "border-bull/50 bg-bull/15 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull"
                 : "text-muted-foreground"
@@ -322,7 +322,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   variant="outline"
                   size="xs"
                   disabled={!isEnabled}
-                  className="justify-between gap-1 px-2 text-[11px] font-mono"
+                  className="justify-between gap-1 px-2 text-[11px]"
                   title="Mô hình vào lệnh (Section 7)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -335,7 +335,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-60 p-1.5 rounded-xl bg-popover border border-border shadow-lg z-50">
-                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60 mb-1 font-mono">
+                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60 mb-1">
                   MÔ HÌNH VÀO LỆNH (SECTION 7)
                 </div>
                 <div className="flex flex-col gap-0.5">
@@ -377,7 +377,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                   variant="outline"
                   size="xs"
                   disabled={!isEnabled}
-                  className="justify-between gap-1 px-2 text-[11px] font-mono"
+                  className="justify-between gap-1 px-2 text-[11px]"
                   title="Lọc Setup Price Action (Mục 6.1 – 6.6)"
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -390,7 +390,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-56 p-1.5 rounded-xl bg-popover border border-border shadow-lg z-50">
-                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60 mb-1 font-mono">
+                <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60 mb-1">
                   LỌC THEO SETUP (MỤC 6.1 - 6.6)
                 </div>
                 <div className="flex flex-col gap-0.5 max-h-56 overflow-y-auto scrollbar-thin">
@@ -410,7 +410,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                           "bg-primary/15 text-primary font-bold border border-primary/30 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
                       )}
                     >
-                      <span className="text-[11px] font-mono">{opt.labelVi}</span>
+                      <span className="text-[11px]">{opt.labelVi}</span>
                       {selectedSetupFilter === opt.id && (
                         <CheckIcon className="size-3.5 text-primary shrink-0" />
                       )}
@@ -422,7 +422,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           </div>
 
           {/* Historical signals toggle */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/60 bg-muted/30 text-[11px] font-mono">
+          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/60 bg-muted/30 text-[11px]">
             <span className="flex items-center gap-1 text-muted-foreground">
               <HistoryIcon className="size-3 shrink-0" />
               Tín hiệu nến lịch sử (150 nến)
@@ -444,7 +444,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
           </div>
 
           {/* Quick Evaluator Button */}
-          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-info/30 bg-info/10 text-[11px] font-mono">
+          <div className="flex items-center justify-between px-2 py-1 rounded-md border border-info/30 bg-info/10 text-[11px]">
             <span className="text-info flex items-center gap-1 font-semibold">
               <TargetIcon className="size-3 text-info" /> Kiểm tra TP / SL
             </span>
@@ -465,35 +465,35 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             {signal.executionStatus === "in_profit" ? (
               <div className="flex items-center justify-between p-2 rounded-lg border border-bull/45 bg-bull/10">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Badge variant="success" size="sm" className="font-mono font-bold">
-                    TP1 HIT (+{signal.rrRatio.toFixed(1)}R)
+                  <Badge variant="success" size="sm" className="font-bold">
+                    TP1 HIT <span className="font-mono tabular-nums">(+{signal.rrRatio.toFixed(1)}R)</span>
                   </Badge>
-                  <span className="text-[11px] font-semibold text-bull truncate">
+                  <span className="text-[11px] font-mono tabular-nums font-semibold text-bull truncate">
                     +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : 0).toFixed(1)} pips
                   </span>
                 </div>
-                <Badge variant="success" size="sm" className="font-mono font-bold shrink-0">
+                <Badge variant="success" size="sm" className="font-mono tabular-nums font-bold shrink-0">
                   ~+${(signal.riskUsd * signal.rrRatio).toFixed(1)}
                 </Badge>
               </div>
             ) : signal.executionStatus === "invalidated" ? (
               <div className="flex items-center justify-between p-2 rounded-lg border border-bear/45 bg-bear/10">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Badge variant="destructive" size="sm" className="font-mono font-bold">
-                    SL HIT (-1.0R)
+                  <Badge variant="destructive" size="sm" className="font-bold">
+                    SL HIT <span className="font-mono tabular-nums">(-1.0R)</span>
                   </Badge>
-                  <span className="text-[11px] font-semibold text-bear truncate">
+                  <span className="text-[11px] font-mono tabular-nums font-semibold text-bear truncate">
                     {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : "-1R"}
                   </span>
                 </div>
-                <Badge variant="destructive" size="sm" className="font-mono font-bold shrink-0">
+                <Badge variant="destructive" size="sm" className="font-mono tabular-nums font-bold shrink-0">
                   {`-$${signal.riskUsd.toFixed(1)}`}
                 </Badge>
               </div>
             ) : signal.executionStatus === "chased" ? (
               <div className="flex items-center justify-between p-2 rounded-lg border border-warn/45 bg-warn/10">
-                <Badge variant="warning" size="sm" className="font-mono font-bold">
-                  CHASED (&gt; 65%)
+                <Badge variant="warning" size="sm" className="font-bold">
+                  CHASED <span className="font-mono tabular-nums">(&gt; 65%)</span>
                 </Badge>
                 <span className="text-[11px] font-semibold text-warn truncate">
                   Bỏ lỡ entry • Chờ setup mới
@@ -520,7 +520,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                           : "secondary"
                     }
                     size="sm"
-                    className="font-mono font-bold uppercase"
+                    className="font-bold uppercase"
                   >
                     {signal.stance.toUpperCase()}
                   </Badge>
@@ -538,7 +538,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                         : "secondary"
                   }
                   size="sm"
-                  className="font-mono font-bold shrink-0"
+                  className="font-mono tabular-nums font-bold shrink-0"
                 >
                   {signal.scorecard.totalScore}/9 ({signal.scorecard.grade})
                 </Badge>
@@ -546,40 +546,40 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             )}
 
             {/* Level Matrix */}
-            <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/60 bg-muted/30 p-1.5 font-mono text-center">
+            <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/60 bg-muted/30 p-1.5 text-center">
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground">ENTRY</span>
-                <span className="text-[11px] font-bold text-info truncate">
+                <span className="text-[11px] font-mono tabular-nums font-bold text-info truncate">
                   {signal.entryPrice > 0 ? signal.entryPrice.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
                 <span className="text-[10px] uppercase font-bold text-bear">SL</span>
-                <span className="text-[11px] font-bold text-bear truncate">
+                <span className="text-[11px] font-mono tabular-nums font-bold text-bear truncate">
                   {signal.stopLoss > 0 ? signal.stopLoss.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
                 <span className="text-[10px] uppercase font-bold text-bull">TP1</span>
-                <span className="text-[11px] font-bold text-bull truncate">
+                <span className="text-[11px] font-mono tabular-nums font-bold text-bull truncate">
                   {signal.takeProfit1 > 0 ? signal.takeProfit1.toFixed(decimals) : "---"}
                 </span>
               </div>
               <div className="flex flex-col border-l border-border/40 pl-0.5">
                 <span className="text-[10px] uppercase font-bold text-warn">R:R</span>
-                <span className="text-[11px] font-bold text-warn truncate">
+                <span className="text-[11px] font-mono tabular-nums font-bold text-warn truncate">
                   1:{signal.rrRatio > 0 ? signal.rrRatio.toFixed(1) : "0"}
                 </span>
               </div>
             </div>
 
             {/* Position Sizing Info */}
-            <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/60 bg-muted/30 text-[10px] font-mono">
+            <div className="flex items-center justify-between px-2 py-1 rounded-md border border-border/60 bg-muted/30 text-[10px]">
               <span className="text-muted-foreground">
-                Rủi ro: ${signal.riskUsd} ({signal.riskPercent}%)
+                Rủi ro: <span className="font-mono tabular-nums">${signal.riskUsd} ({signal.riskPercent}%)</span>
               </span>
               <span className="text-primary font-bold">
-                Lot: {signal.lotSize > 0 ? `${signal.lotSize} Lot` : "0.00 Lot"}
+                Lot: <span className="font-mono tabular-nums">{signal.lotSize > 0 ? `${signal.lotSize} Lot` : "0.00 Lot"}</span>
               </span>
             </div>
 
@@ -597,7 +597,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 fullWidth
                 disabled={!signal.executable}
                 onClick={handleOrderDispatch}
-                className="font-mono text-[11px] font-bold"
+                className="text-[11px] font-bold"
               >
                 <SendIcon className="size-3 shrink-0" />
                 <span>
@@ -612,7 +612,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
                 size="sm"
                 fullWidth
                 onClick={handleOpenDock}
-                className="font-mono text-[11px]"
+                className="text-[11px]"
               >
                 <ExternalLinkIcon className="size-3 text-primary shrink-0" />
                 <span>Mở chi tiết ở Dock dưới</span>
@@ -627,7 +627,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               size="sm"
               fullWidth
               onClick={handleOpenDock}
-              className="font-mono text-[11px]"
+              className="text-[11px]"
             >
               <ExternalLinkIcon className="size-3 text-primary shrink-0" />
               <span>Mở bảng điều khiển Dock dưới</span>

@@ -375,7 +375,7 @@ export function AuditAttributionSubpage({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Hiệu suất 6 chiến lược Price Action" : "Performance across 6 Price Action setups"}
             </Card.Title>
-            <Card.Action className="font-mono text-[11px] text-muted-foreground">
+            <Card.Action className="text-[11px] text-muted-foreground">
               {isVi ? "Bấm hàng để lọc sổ lệnh" : "Click row to open Trade Proof"}
             </Card.Action>
           </Card.Header>
@@ -485,7 +485,7 @@ export function AuditAttributionSubpage({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Phân tách hướng giao dịch (BUY vs SELL)" : "Direction Attribution (BUY vs SELL)"}
             </Card.Title>
-            <Card.Action className="font-mono text-[11px] text-muted-foreground">
+            <Card.Action className="text-[11px] text-muted-foreground">
               {isVi ? "Bấm để xem lệnh" : "Click to inspect trades"}
             </Card.Action>
           </Card.Header>
@@ -585,7 +585,7 @@ export function AuditAttributionSubpage({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Hiệu suất theo phiên giao dịch (UTC)" : "Session / Killzone Attribution (UTC)"}
             </Card.Title>
-            <Card.Action className="font-mono text-[11px] text-muted-foreground">
+            <Card.Action className="text-[11px] text-muted-foreground">
               {isVi ? "4 khung 24h" : "4 × 24h buckets"}
             </Card.Action>
           </Card.Header>
@@ -740,24 +740,24 @@ export function AuditAccuracySubpage({
               )}
               {isVi ? "Đánh giá tính chính xác & Ý nghĩa thống kê" : "Statistical Accuracy & Edge Significance"}
             </Card.Title>
-            <Badge variant={verdict.variant} size="sm" className="font-mono text-[11px]">
+            <Badge variant={verdict.variant} size="sm" className="text-[11px] font-medium">
               {verdict.label}
             </Badge>
           </Card.Header>
           <Card.Content className="min-w-0 flex-1 min-h-0 p-3 flex flex-col justify-between gap-3 overflow-hidden">
             {/* Wilson 95% CI vs Breakeven WR Visual Ruler */}
-            <div className="rounded-xl border border-border/70 bg-muted/15 p-3 space-y-2 font-mono tabular-nums">
+            <div className="rounded-xl border border-border/70 bg-muted/15 p-3 space-y-2 tabular-nums">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-muted-foreground">
                   {isVi ? "Khoảng tin cậy WR (95% Wilson CI):" : "Win Rate 95% Wilson CI:"}{" "}
-                  <strong className="text-foreground">
+                  <strong className="font-mono text-foreground">
                     {ciLow.toFixed(1)}% – {ciHigh.toFixed(1)}%
                   </strong>{" "}
-                  <span className="text-muted-foreground">(±{acc.wilsonCi95.halfWidthPct.toFixed(1)}%)</span>
+                  <span className="font-mono text-muted-foreground">(±{acc.wilsonCi95.halfWidthPct.toFixed(1)}%)</span>
                 </span>
                 <span>
                   {isVi ? "WR hòa vốn:" : "Breakeven WR:"}{" "}
-                  <strong className="text-warn">{analytics.breakevenWinRatePct.toFixed(1)}%</strong>
+                  <strong className="font-mono text-warn">{analytics.breakevenWinRatePct.toFixed(1)}%</strong>
                 </span>
               </div>
               <div className="relative h-3 w-full rounded-full bg-muted/60 overflow-hidden">

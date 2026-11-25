@@ -8,7 +8,7 @@ import { safeRoundRect } from "./spatial-math";
  */
 
 export const LABEL_FONT_FAMILY =
-  '"Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+  '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 export const LABEL_FONT = `500 10px ${LABEL_FONT_FAMILY}`;
 export const LABEL_HEIGHT = 16;
 export const LABEL_RADIUS = 3;

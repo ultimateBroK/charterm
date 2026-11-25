@@ -439,7 +439,7 @@ export function PlaybookAuditView({
                   aria-label={isVi ? "Lọc theo setup" : "Filter by setup"}
                   value={setupFilter}
                   onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] font-mono text-foreground"
+                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] text-foreground"
                 >
                   <option value="all">{isVi ? "Tất cả Setup" : "All Setups"}</option>
                   {SETUPS.map((s) => (
@@ -452,7 +452,7 @@ export function PlaybookAuditView({
                   aria-label={isVi ? "Lọc theo mô hình vào lệnh" : "Filter by entry model"}
                   value={modelFilter}
                   onChange={(e) => setModelFilter(e.target.value as "all" | ExecutionModel)}
-                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] font-mono text-foreground"
+                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] text-foreground"
                 >
                   <option value="all">{isVi ? "Mọi Model" : "All Models"}</option>
                   <option value="limit_ce">Limit CE 50%</option>
@@ -468,7 +468,7 @@ export function PlaybookAuditView({
             size="xs"
             disabled={scanningAll}
             onClick={() => void handleScanAllPairs()}
-            className="h-8 sm:h-7 gap-1.5 px-2.5 text-[13px] font-mono touch-manipulation"
+            className="h-8 sm:h-7 gap-1.5 px-2.5 text-[13px] font-medium touch-manipulation"
           >
             <RadarIcon className={cn("size-3.5 text-primary", scanningAll && "animate-spin")} aria-hidden="true" />
             {scanningAll
@@ -746,11 +746,11 @@ export function PlaybookAuditView({
                     </div>
 
                     <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-2 flex flex-col justify-between gap-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                      <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                         <span>{isVi ? "Dòng thời gian" : "Lifecycle"}</span>
-                        {holdDur ? <span className="text-foreground/80 normal-case">{isVi ? "Giữ" : "Hold"} {holdDur}</span> : null}
+                        {holdDur ? <span className="font-mono text-foreground/80 normal-case">{isVi ? "Giữ" : "Hold"} {holdDur}</span> : null}
                       </div>
-                      <div className="grid grid-cols-4 gap-1 font-mono tabular-nums">
+                      <div className="grid grid-cols-4 gap-1 tabular-nums">
                         {timelineSteps.map((step) => (
                           <div key={step.key} className="min-w-0">
                             <div className="flex items-center gap-1">
@@ -768,9 +768,9 @@ export function PlaybookAuditView({
                               />
                               <span className="truncate text-[10px] text-muted-foreground">{step.label}</span>
                             </div>
-                            <div className="truncate text-[11px] font-semibold text-foreground">{step.time}</div>
+                            <div className="truncate font-mono text-[11px] font-semibold text-foreground">{step.time}</div>
                             {step.meta ? (
-                              <div className="truncate text-[9.5px] text-muted-foreground">{step.meta}</div>
+                              <div className="truncate font-mono text-[9.5px] text-muted-foreground">{step.meta}</div>
                             ) : null}
                           </div>
                         ))}
@@ -789,8 +789,8 @@ export function PlaybookAuditView({
                         }
                       }}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono">
-                        <span className="uppercase tracking-wider text-muted-foreground">
+                      <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                        <span className="font-medium uppercase tracking-wider text-muted-foreground">
                           {isVi ? `Điểm 9 tiêu chí (${selectedLiveSignal.scoreTotal}/9)` : `9-Pt Scorecard (${selectedLiveSignal.scoreTotal}/9)`}
                         </span>
                         <span className="text-[10px] text-muted-foreground">
@@ -811,7 +811,7 @@ export function PlaybookAuditView({
                               onClick={() => setExpandedScoreId((prev) => (prev === item.id ? null : item.id))}
                               title={`${isVi ? item.nameVi : item.name}: ${isVi ? item.reasonVi : item.reason}`}
                               className={cn(
-                                "inline-flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer min-w-0",
+                                "inline-flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] transition-colors cursor-pointer min-w-0",
                                 passed
                                   ? "border-bull/30 bg-bull/10 text-bull"
                                   : zero
@@ -821,7 +821,7 @@ export function PlaybookAuditView({
                               )}
                             >
                               <span className="truncate">{isVi ? item.nameVi : item.name}</span>
-                              <span className="font-bold shrink-0 opacity-90">{item.score}/{item.maxScore}</span>
+                              <span className="font-mono text-[10px] font-bold shrink-0 opacity-90">{item.score}/{item.maxScore}</span>
                             </button>
                           );
                         })}
@@ -2485,7 +2485,7 @@ function BacktestAuditSection({
                     setDirectionFilter("all");
                     setSetupFilter("all");
                   }}
-                  className="inline-flex items-center gap-0.5 rounded border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-[10.5px] font-mono text-primary cursor-pointer"
+                  className="inline-flex items-center gap-0.5 rounded border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-[10.5px] font-medium text-primary cursor-pointer"
                 >
                   {isVi ? "Xóa lọc" : "Reset"}
                   <XIcon className="size-2.5" aria-hidden="true" />
@@ -2519,7 +2519,7 @@ function BacktestAuditSection({
                 aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
                 value={setupFilter}
                 onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                className="h-6 min-w-0 max-w-[11rem] rounded-md border border-border bg-background px-1.5 text-[11.5px] font-mono text-foreground"
+                className="h-6 min-w-0 max-w-[11rem] rounded-md border border-border bg-background px-1.5 text-[11.5px] text-foreground"
               >
                 <option value="all">{isVi ? "Mọi chiến lược" : "All setups"}</option>
                 {SETUPS.map((s) => (
@@ -2740,7 +2740,7 @@ function MiniPill({ active, onClick, children }: { active: boolean; onClick: () 
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "h-6 px-2 text-xs font-mono rounded-md border transition-colors",
+        "h-6 px-2 text-xs font-medium rounded-md border transition-colors",
         active
           ? "border-primary/40 bg-primary/15 text-primary font-semibold"
           : "border-transparent text-muted-foreground hover:text-foreground",

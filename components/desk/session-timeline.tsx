@@ -374,12 +374,12 @@ function Track({
             {kind === "macro" ? null : (
               <>
                 {seg.widthPct >= 8 ? (
-                  <span className="sm:hidden truncate text-[9px] font-mono font-bold uppercase tracking-tight select-none leading-none">
+                  <span className="sm:hidden truncate text-[9px] font-bold uppercase tracking-tight select-none leading-none">
                     {shortName}
                   </span>
                 ) : null}
                 {seg.widthPct >= 6 ? (
-                  <span className="hidden sm:inline truncate text-[10.5px] font-mono font-semibold uppercase select-none leading-none">
+                  <span className="hidden sm:inline truncate text-[10.5px] font-semibold uppercase select-none leading-none">
                     {seg.widthPct >= 12 ? cleanName : shortName}
                   </span>
                 ) : null}
@@ -503,11 +503,14 @@ function LiquidityProfileStrip({
         ) : null}
 
         <span
-          className="pointer-events-none absolute bottom-1 flex justify-center text-[9px] sm:text-[10px] font-mono font-bold uppercase text-primary/85 tracking-wider whitespace-nowrap"
+          className="pointer-events-none absolute bottom-1 flex justify-center text-[9px] sm:text-[10px] font-bold uppercase text-primary/85 tracking-wider whitespace-nowrap"
           style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
         >
           <span className="sm:hidden">{isVi ? "ĐỈNH" : "PEAK"}</span>
-          <span className="hidden sm:inline">{isVi ? "ĐỈNH 70%" : "PEAK 70%"}</span>
+          <span className="hidden sm:inline">
+            {isVi ? "ĐỈNH " : "PEAK "}
+            <span className="font-mono tabular-nums">70%</span>
+          </span>
         </span>
       </div>
     </div>
@@ -692,25 +695,25 @@ export function SessionTimeline({
                       : t.sessions.offHours}
                   </span>
                   {snapshot.activeKillzones.length ? (
-                    <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 font-mono text-[11px] text-primary">
+                    <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 text-[11px] text-primary">
                       {snapshot.activeKillzones.join(", ")}
                     </span>
                   ) : null}
                   {snapshot.activeMacros.length ? (
-                    <span className="rounded border border-info/40 bg-info/10 px-1.5 py-0 font-mono text-[11px] text-info">
+                    <span className="rounded border border-info/40 bg-info/10 px-1.5 py-0 text-[11px] text-info">
                       {snapshot.activeMacros.join(", ")}
                     </span>
                   ) : null}
                   {snapshot.activeSilverBullets.length ? (
-                    <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 font-mono text-[11px] text-primary">
+                    <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0 text-[11px] text-primary">
                       {snapshot.activeSilverBullets.join(", ")}
                     </span>
                   ) : null}
-                  <span className="font-mono text-foreground/90">
-                    Liq {snapshot.liquidityPct}%
+                  <span className="text-foreground/90">
+                    Liq <span className="font-mono tabular-nums">{snapshot.liquidityPct}%</span>
                   </span>
                   {snapshot.nearbyNews.length ? (
-                    <span className="rounded border border-bear/40 bg-bear/10 px-1.5 py-0 font-mono text-[11px] text-bear">
+                    <span className="rounded border border-bear/40 bg-bear/10 px-1.5 py-0 text-[11px] text-bear">
                       {t.sessions.nearbyNews}:{" "}
                       {snapshot.nearbyNews
                         .map((n) => `${n.currency} ${n.title}`)

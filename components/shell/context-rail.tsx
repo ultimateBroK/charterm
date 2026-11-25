@@ -175,7 +175,7 @@ export function ContextRail({
           {risk?.overallStatus && (
             <span
               className={cn(
-                "font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight",
+                "text-[9.5px] font-bold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight",
                 risk.overallStatus === "safe"
                   ? "text-bull bg-bull/10 border-bull/25"
                   : risk.overallStatus === "warning"
