@@ -24,6 +24,7 @@ import {
   PnlDisplay,
   VolumeDisplay,
 } from "@/components/trading/trading-atoms";
+import { TradeChronometer } from "@/components/trading/trade-chronometer";
 
 type HistoryTradesTableProps = {
   history: Mt5HistoryTrade[];
@@ -32,6 +33,7 @@ type HistoryTradesTableProps = {
   className?: string;
   onSelectSymbol?: (symbol: string) => void;
   searchTerm?: string;
+  outcomeFilter?: "all" | "win" | "loss";
   hideToolbar?: boolean;
   hideGrowthChart?: boolean;
   compact?: boolean;
@@ -46,6 +48,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   className,
   onSelectSymbol,
   searchTerm: externalSearchTerm,
+  outcomeFilter: externalOutcomeFilter,
   hideToolbar = false,
   hideGrowthChart = false,
   compact = false,
@@ -58,7 +61,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const effectiveSearchTerm = externalSearchTerm !== undefined ? externalSearchTerm : internalSearchTerm;
   const [sortField, setSortField] = useState<SortableHistoryField>("closeTime");
   const [sortAsc, setSortAsc] = useState(false);
-  const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">("all");
+  const [internalOutcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">("all");
+  const outcomeFilter = externalOutcomeFilter ?? internalOutcomeFilter;
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
 
   const filteredHistory = useMemo(() => {
@@ -188,34 +192,15 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       cell: (h) => <VolumeDisplay volume={h.volume} unit="L" size="sm" className="font-semibold" />,
     },
     {
-      id: "openPrice",
-      header: m.openPrice,
+      id: "priceRange",
+      header: isVi ? "Vào → Đóng" : "Open → Close",
       accessorKey: "openPrice",
       cell: (h) => (
-        <span className="font-mono text-muted-foreground text-[11px]">
-          {h.openPrice}
-        </span>
-      ),
-    },
-    {
-      id: "closePrice",
-      header: m.closePrice,
-      accessorKey: "closePrice",
-      cell: (h) => (
-        <span className="font-mono font-semibold text-foreground text-[11px]">
-          {h.closePrice || "-"}
-        </span>
-      ),
-    },
-    {
-      id: "openTime",
-      header: m.openTime,
-      accessorKey: "openTime",
-      sortable: true,
-      cell: (h) => (
-        <span className="font-mono text-muted-foreground text-[11px]">
-          {h.openTime ? formatToLocalDateTime(h.openTime, false) : "-"}
-        </span>
+        <div className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums whitespace-nowrap">
+          <span className="text-muted-foreground">{h.openPrice}</span>
+          <ArrowRightIcon className="size-2.5 text-muted-foreground/55 shrink-0" />
+          <span className="font-semibold text-foreground">{h.closePrice || "-"}</span>
+        </div>
       ),
     },
     {
@@ -224,17 +209,33 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       accessorKey: "closeTime",
       sortable: true,
       cell: (h) => (
-        <span className="font-mono text-muted-foreground text-[11px]">
+        <span className="font-mono text-muted-foreground text-[11px] tabular-nums whitespace-nowrap">
           {formatToLocalDateTime(h.closeTime, false)}
         </span>
+      ),
+    },
+    {
+      id: "duration",
+      header: m.duration,
+      headerClassName: "whitespace-nowrap",
+      cell: (h) => (
+        <TradeChronometer
+          openTime={h.openTime}
+          endTime={h.closeTime}
+          mode="closed"
+          locale={locale}
+          compact
+        />
       ),
     },
     {
       id: "swap",
       header: "SWAP",
       accessorKey: "swap",
+      headerClassName: "hidden lg:table-cell",
+      className: "hidden lg:table-cell",
       cell: (h) => (
-        <span className="font-mono text-muted-foreground text-[11px]">
+        <span className="font-mono text-muted-foreground text-[11px] tabular-nums">
           ${h.swap.toFixed(2)}
         </span>
       ),
@@ -245,9 +246,13 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       accessorKey: "profit",
       sortable: true,
       align: "right",
-      cell: (h) => <PnlDisplay value={h.profit + h.swap + h.commission} size="sm" />,
+      cell: (h) => {
+        const netPnl = h.profit + h.swap + h.commission;
+        const tradePct = account && validBase > 0 ? (netPnl / validBase) * 100 : null;
+        return <PnlDisplay value={netPnl} percent={tradePct} size="sm" />;
+      },
     },
-  ], [m, onSelectSymbol]);
+  ], [m, onSelectSymbol, isVi, locale, account, validBase]);
 
   const cardColumns = useMemo<ColumnDef<Mt5HistoryTrade>[]>(() => [
     {

@@ -84,7 +84,7 @@ describe("PanelUI migration static regression guards", () => {
       "components/desk/chart-settings-dialog.tsx",
       "components/mt5/trading-overview-card.tsx",
       "components/mt5/trading-overview/equity-hero-card.tsx",
-      "components/panels/terminal-canvas.tsx",
+      "components/panels/terminal-canvas/terminal-bottom-dock.tsx",
     ];
     const switchTagRe = /<Switch\b[\s\S]*?\/>/g;
     for (const rel of targets) {

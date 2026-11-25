@@ -1,0 +1,232 @@
+import { describe, expect, it } from "bun:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import {
+  computePositionCorridor,
+  PositionRangeCorridor,
+} from "./position-range-corridor";
+import { computeElapsedParts, TradeChronometer } from "./trade-chronometer";
+import { TerminalBottomDock } from "@/components/panels/terminal-canvas/terminal-bottom-dock";
+import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
+import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
+
+describe("computePositionCorridor", () => {
+  it("normalizes SELL position so moving lower advances toward TP (right)", () => {
+    const m = computePositionCorridor({
+      type: "SELL",
+      openPrice: 3562.95,
+      currentPrice: 3523.3,
+      sl: 3572.95,
+      tp: 3522.95,
+    });
+
+    expect(m.hasSl).toBe(true);
+    expect(m.hasTp).toBe(true);
+    expect(m.isFavorable).toBe(true);
+    expect(m.rMultiple).not.toBeNull();
+    expect(m.rMultiple!).toBeCloseTo(3.965, 2);
+    expect(m.tpProgressPct!).toBeCloseTo(99.125, 1);
+    expect(m.plannedRr!).toBeCloseTo(4.0, 2);
+    expect(m.currentRatio!).toBeGreaterThan(m.entryRatio!);
+    expect(m.currentRatio!).toBeGreaterThan(0.95);
+  });
+
+  it("handles BUY position in drawdown (negative R-multiple)", () => {
+    const m = computePositionCorridor({
+      type: "BUY",
+      openPrice: 1.1,
+      currentPrice: 1.095,
+      sl: 1.09,
+      tp: 1.12,
+    });
+
+    expect(m.isFavorable).toBe(false);
+    expect(m.rMultiple!).toBeCloseTo(-0.5, 2);
+    expect(m.tpProgressPct!).toBeCloseTo(-25, 1);
+    expect(m.currentRatio!).toBeLessThan(m.entryRatio!);
+  });
+
+  it("handles missing SL or TP honestly without fabricating metrics", () => {
+    const noSl = computePositionCorridor({
+      type: "BUY",
+      openPrice: 100,
+      currentPrice: 105,
+      sl: 0,
+      tp: 110,
+    });
+    expect(noSl.hasSl).toBe(false);
+    expect(noSl.rMultiple).toBeNull();
+    expect(noSl.tpProgressPct!).toBeCloseTo(50, 1);
+    expect(noSl.entryRatio).not.toBeNull();
+
+    const unbracketed = computePositionCorridor({
+      type: "SELL",
+      openPrice: 100,
+      currentPrice: 98,
+      sl: 0,
+      tp: 0,
+    });
+    expect(unbracketed.hasSl).toBe(false);
+    expect(unbracketed.hasTp).toBe(false);
+    expect(unbracketed.rMultiple).toBeNull();
+    expect(unbracketed.entryRatio).toBeNull();
+  });
+
+  it("renders PositionRangeCorridor cleanly for full and unbracketed states", () => {
+    const fullHtml = renderToString(
+      <PositionRangeCorridor
+        position={{
+          ticket: 1,
+          symbol: "XAUUSD",
+          type: "SELL",
+          volume: 0.04,
+          openPrice: 3562.95,
+          currentPrice: 3523.3,
+          sl: 3572.95,
+          tp: 3522.95,
+          profit: 118.6,
+          swap: 0,
+          commission: 0,
+          openTime: "2026-11-25T02:36:39.000Z",
+        }}
+        decimals={2}
+        locale="en"
+      />,
+    );
+    expect(fullHtml).toContain("+4.0R");
+    expect(fullHtml).toContain("99% → TP");
+    expect(fullHtml).toContain("3572.95");
+    expect(fullHtml).toContain("3522.95");
+
+    const unbracketedHtml = renderToString(
+      <PositionRangeCorridor
+        position={{
+          ticket: 2,
+          symbol: "EURUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 1.085,
+          currentPrice: 1.086,
+          sl: 0,
+          tp: 0,
+          profit: 10,
+          swap: 0,
+          commission: 0,
+          openTime: "2026-11-25T02:36:39.000Z",
+        }}
+        decimals={5}
+        locale="en"
+      />,
+    );
+    expect(unbracketedHtml).toContain("No SL");
+    expect(unbracketedHtml).toContain("Open TP");
+    expect(unbracketedHtml).toContain("Unbracketed");
+  });
+});
+
+describe("TradeChronometer", () => {
+  it("classifies scalp, intraday, and swing phases accurately", () => {
+    const start = "2026-11-25T08:00:00.000Z";
+    const scalp = computeElapsedParts(start, Date.parse("2026-11-25T08:12:05.000Z"));
+    expect(scalp?.phase).toBe("scalp");
+    expect(scalp?.formatted).toBe("00:12:05");
+
+    const intra = computeElapsedParts(start, Date.parse("2026-11-25T11:49:06.000Z"));
+    expect(intra?.phase).toBe("intraday");
+    expect(intra?.formatted).toBe("03:49:06");
+
+    const swing = computeElapsedParts(start, Date.parse("2026-11-26T10:05:09.000Z"));
+    expect(swing?.phase).toBe("swing");
+    expect(swing?.days).toBe(1);
+    expect(swing?.formatted).toBe("1d 02:05:09");
+  });
+
+  it("renders live and closed modes without emojis", () => {
+    const liveHtml = renderToString(
+      <TradeChronometer
+        openTime="2026-11-25T08:00:00.000Z"
+        endTime={Date.parse("2026-11-25T11:49:06.000Z")}
+        mode="live"
+        showOpenTime
+      />,
+    );
+    expect(liveHtml).toContain('data-slot="trade-chronometer"');
+    expect(liveHtml).toContain('data-phase="intraday"');
+    expect(liveHtml).toContain("03:49:06");
+    expect(liveHtml).toContain("INTRA");
+    expect(liveHtml).toContain("<svg");
+    expect(liveHtml).not.toContain("⏱");
+
+    const closedHtml = renderToString(
+      <TradeChronometer
+        openTime="2026-11-25T08:00:00.000Z"
+        endTime="2026-11-25T08:45:12.000Z"
+        mode="closed"
+        compact
+      />,
+    );
+    expect(closedHtml).toContain('data-mode="closed"');
+    expect(closedHtml).toContain("00:45:12");
+    expect(closedHtml).not.toContain("⏱");
+  });
+});
+
+describe("TerminalBottomDock", () => {
+  it("renders under-rail tabs, directional split, Deck/Table toggle, and zero emojis", () => {
+    const html = renderToString(
+      <TerminalBottomDock
+        activeTab="positions"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={MOCK_DEMO_POSITIONS}
+        history={MOCK_DEMO_HISTORY}
+        account={MOCK_DEMO_ACCOUNT}
+        filteredNewsEvents={[]}
+        tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    );
+
+    expect(html).toContain('data-slot="terminal-bottom-dock"');
+    expect(html).toContain('data-slot="positions-execution-deck"');
+    expect(html).toContain('data-slot="trade-chronometer"');
+    expect(html).toContain("Open Positions");
+    expect(html).toContain("Trade History");
+    expect(html).toContain("News");
+    expect(html).toContain("Deck");
+    expect(html).toContain("Table");
+    expect(html).not.toContain("⏱");
+  });
+
+  it("renders actionable empty state buttons on News tab when filtered to high impact", () => {
+    const html = renderToString(
+      <TerminalBottomDock
+        activeTab="news"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={[]}
+        history={[]}
+        filteredNewsEvents={[]}
+        tradeOverlayConfig={{ ...DEFAULT_TRADE_OVERLAY_CONFIG, newsPriorityFilter: "high" }}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Show Med+");
+    expect(html).toContain("Show All");
+  });
+});

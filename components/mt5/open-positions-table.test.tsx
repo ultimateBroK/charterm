@@ -2,7 +2,23 @@ import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { OpenPositionsTable } from "./open-positions-table";
-import type { Mt5Position } from "@/lib/mt5/types";
+import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
+
+const mockAccount: Mt5AccountSummary = {
+  login: 999999,
+  broker: "Demo",
+  server: "Demo-Live",
+  currency: "USD",
+  balance: 10_000,
+  equity: 10_550,
+  margin: 500,
+  freeMargin: 10_050,
+  marginLevel: 2110,
+  floatingProfit: 550,
+  leverage: 100,
+  isLive: false,
+  lastUpdated: "2026-10-23T14:00:00.000Z",
+};
 
 const mockPositions: Mt5Position[] = [
   {
@@ -43,26 +59,41 @@ describe("OpenPositionsTable", () => {
     expect(html).toContain("Không có vị thế nào");
   });
 
-  it("renders Open Time column in terminal variant", () => {
+  it("renders Execution Deck by default in terminal variant with SL-TP corridor and TradeChronometer (no emoji)", () => {
     const rawHtml = renderToString(
-      <OpenPositionsTable positions={mockPositions} variant="terminal" />
+      <OpenPositionsTable
+        positions={mockPositions}
+        account={mockAccount}
+        variant="terminal"
+      />,
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
+    expect(html).toContain('data-slot="positions-execution-deck"');
+    expect(html).toContain('data-slot="position-corridor"');
+    expect(html).toContain('data-slot="trade-chronometer"');
     expect(html).toContain("Thời Gian Mở");
     expect(html).toContain("EURUSD");
     expect(html).toContain("XAUUSD");
     expect(html).toContain("#101");
     expect(html).toContain("#102");
-    // Formatted time present
     expect(html).toContain("23/10/2026");
-    // Duration emoji indicator present
-    expect(html).toContain("⏱️");
+    // R-multiple (+0.7R for EURUSD, +0.5R for XAUUSD)
+    expect(html).toContain("+0.7R");
+    expect(html).toContain("+0.5R");
+    // Emoji stopwatch must be gone
+    expect(html).not.toContain("⏱️");
+    expect(html).not.toContain("⏱");
   });
 
-  it("renders Open Time column in card variant", () => {
+  it("renders Compact Table view in terminal variant with TradeChronometer", () => {
     const rawHtml = renderToString(
-      <OpenPositionsTable positions={mockPositions} variant="card" />
+      <OpenPositionsTable
+        positions={mockPositions}
+        account={mockAccount}
+        variant="terminal"
+        viewMode="table"
+      />,
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
@@ -70,6 +101,22 @@ describe("OpenPositionsTable", () => {
     expect(html).toContain("EURUSD");
     expect(html).toContain("XAUUSD");
     expect(html).toContain("23/10/2026");
-    expect(html).toContain("⏱️");
+    expect(html).toContain('data-slot="trade-chronometer"');
+    expect(html).toContain('data-slot="position-corridor"');
+    expect(html).not.toContain("⏱️");
+  });
+
+  it("renders Open Time column in card variant with TradeChronometer", () => {
+    const rawHtml = renderToString(
+      <OpenPositionsTable positions={mockPositions} variant="card" />,
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Thời Gian Mở");
+    expect(html).toContain("EURUSD");
+    expect(html).toContain("XAUUSD");
+    expect(html).toContain("23/10/2026");
+    expect(html).toContain('data-slot="trade-chronometer"');
+    expect(html).not.toContain("⏱️");
   });
 });
