@@ -24,6 +24,16 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import type { NewsEventLite } from "@/lib/signals/news-window";
 import { getAssetContractSpec } from "@/lib/market/contract-spec";
 import { getPipSize } from "@/lib/forex/instruments";
+export type BacktestSessionBucket = "asia" | "london" | "ny_am" | "ny_pm";
+
+export function classifyBacktestSession(timestampMs: number): BacktestSessionBucket {
+  const hour = new Date(timestampMs).getUTCHours();
+  if (hour < 7) return "asia";
+  if (hour < 12) return "london";
+  if (hour < 17) return "ny_am";
+  return "ny_pm";
+}
+
 export type BacktestTrade = {
   id: number;
   setup: PriceActionSetupType;
@@ -46,8 +56,12 @@ export type BacktestTrade = {
   tp1Hit?: boolean;
   pnlR: number;
   pnlUsd: number;
-  maePoints: number; // Maximum adverse excursion
-  mfePoints: number; // Maximum favorable excursion
+  maePoints: number; // Maximum adverse excursion (clamped at exit)
+  mfePoints: number; // Maximum favorable excursion (clamped at exit)
+  initialRiskDist?: number;
+  maeR?: number;
+  mfeR?: number;
+  entrySession?: BacktestSessionBucket;
   balanceAfter: number;
   barsHeld: number;
 };
@@ -64,6 +78,9 @@ export type SetupStat = {
   totalPnlUsd: number;
   expectancyR: number;
   profitFactor: number;
+  avgHoldBars?: number;
+  avgMaeR?: number;
+  avgMfeR?: number;
 };
 
 export type PriceActionBacktestResult = {
@@ -80,12 +97,15 @@ export type PriceActionBacktestResult = {
   winRate: number;
   lossRate: number;
   avgWinR: number;
+  avgLossR?: number;
   expectancyR: number;
   profitFactor: number;
   maxDrawdownPct: number;
   maxDrawdownUsd: number;
   avgMaePoints: number;
   avgMfePoints: number;
+  avgStopDistance?: number;
+  avgTp1Distance?: number;
   avgBarsHeld: number;
   gradeDistribution: {
     gradeA: number;
@@ -93,6 +113,8 @@ export type PriceActionBacktestResult = {
     gradeC: number;
     skippedTrades: number;
   };
+  executableGradeACount?: number;
+  endOfDataCount?: number;
   setupBreakdown: SetupStat[];
   equityCurve: Array<{
     timestamp: number;
@@ -193,6 +215,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   ];
 
   let gradeACount = 0;
+  let executableGradeACount = 0;
   let gradeBCount = 0;
   let gradeCCount = 0;
   let skippedTradesCount = 0;
@@ -261,6 +284,10 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     if (ddUsd > maxDrawdownUsd) maxDrawdownUsd = ddUsd;
     if (ddPct > maxDrawdownPct) maxDrawdownPct = ddPct;
 
+    const maePoints = Number(pos.maxAdverse.toFixed(4));
+    const mfePoints = Number(pos.maxFavorable.toFixed(4));
+    const safeRiskDist = Math.max(0.00001, pos.initialRiskDist);
+
     trades.push({
       id: pos.tradeId,
       setup: pos.setup,
@@ -283,8 +310,12 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
       tp1Hit: pos.tp1Hit || exitReason === "tp2_hit" || exitReason === "be_after_tp1" || exitReason === "take_profit",
       pnlR: cleanPnlR,
       pnlUsd,
-      maePoints: Number(pos.maxAdverse.toFixed(4)),
-      mfePoints: Number(pos.maxFavorable.toFixed(4)),
+      maePoints,
+      mfePoints,
+      initialRiskDist: Number(pos.initialRiskDist.toFixed(5)),
+      maeR: Number((maePoints / safeRiskDist).toFixed(3)),
+      mfeR: Number((mfePoints / safeRiskDist).toFixed(3)),
+      entrySession: classifyBacktestSession(pos.entryTimestamp),
       balanceAfter: Number(currentBalance.toFixed(2)),
       barsHeld: exitIndex - pos.entryIndex,
     });
@@ -340,8 +371,8 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             plannedRr: p.plannedRr,
             lotSize: p.lotSize,
             riskUsd: p.riskUsd,
-            maxAdverse: Math.max(0, entryPrice - currBar.low),
-            maxFavorable: Math.max(0, currBar.high - entryPrice),
+            maxAdverse: 0,
+            maxFavorable: 0,
             initialRiskDist,
             tp1Hit: false,
             tp1HitBarIndex: -1,
@@ -384,8 +415,8 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             plannedRr: p.plannedRr,
             lotSize: p.lotSize,
             riskUsd: p.riskUsd,
-            maxAdverse: Math.max(0, currBar.high - entryPrice),
-            maxFavorable: Math.max(0, entryPrice - currBar.low),
+            maxAdverse: 0,
+            maxFavorable: 0,
             initialRiskDist,
             tp1Hit: false,
             tp1HitBarIndex: -1,
@@ -397,35 +428,50 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     }
 
     // 2. Manage Active Position (50% TP1 + SL -> BE, runner to TP2)
+    // Conservative intrabar rules:
+    // - SL is always evaluated before TP1/TP2 on the same bar
+    // - Exit-bar MAE/MFE is clamped to the actual exit level (prevents post-stop wick distortion)
+    // - On a limit fill bar (i === pos.entryIndex), TP1 is only credited if the bar closed at/past TP1
     if (activePosition) {
       const pos = activePosition;
+      const isFillBar = i === pos.entryIndex;
       if (pos.direction === "buy") {
-        const adverse = Math.max(0, pos.entryPrice - currBar.low);
-        const favorable = Math.max(0, currBar.high - pos.entryPrice);
-        pos.maxAdverse = Math.max(pos.maxAdverse, adverse);
-        pos.maxFavorable = Math.max(pos.maxFavorable, favorable);
-
         if (!pos.tp1Hit) {
-          // Check SL hit first (worst-case intrabar assumption)
+          // Check SL hit first (worst-case intrabar assumption, symmetric round-trip spread)
           if (currBar.low <= pos.stopLoss) {
-            const exitPrice = pos.stopLoss - slippage;
+            const exitPrice = pos.stopLoss - halfSpread - slippage;
             const lossDist = pos.entryPrice - exitPrice;
+            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, lossDist));
             finalizeTrade(pos, i, currBar.timestamp, exitPrice, "stop_loss", -(lossDist / pos.initialRiskDist));
             activePosition = null;
-          } else if (currBar.high >= pos.takeProfit1) {
-            // Book 50% at TP1 and move SL to BE
-            const tp1Exit = pos.takeProfit1 - halfSpread;
-            const tp1R = (tp1Exit - pos.entryPrice) / pos.initialRiskDist;
-            pos.tp1Hit = true;
-            pos.tp1HitBarIndex = i;
-            pos.tp1LockedPnlR = 0.5 * tp1R;
-            pos.activeStopLoss = pos.entryPrice;
+          } else {
+            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, pos.entryPrice - currBar.low));
+            const tp1Triggered = isFillBar
+              ? currBar.close >= pos.takeProfit1
+              : currBar.high >= pos.takeProfit1;
+            if (tp1Triggered) {
+              // Book 50% at TP1 and move SL to BE
+              const tp1Exit = pos.takeProfit1 - halfSpread;
+              const tp1R = (tp1Exit - pos.entryPrice) / pos.initialRiskDist;
+              pos.tp1Hit = true;
+              pos.tp1HitBarIndex = i;
+              pos.tp1LockedPnlR = 0.5 * tp1R;
+              pos.activeStopLoss = pos.entryPrice;
 
-            if (currBar.high >= pos.takeProfit2) {
-              const tp2Exit = pos.takeProfit2 - halfSpread;
-              const tp2R = (tp2Exit - pos.entryPrice) / pos.initialRiskDist;
-              finalizeTrade(pos, i, currBar.timestamp, tp2Exit, "tp2_hit", pos.tp1LockedPnlR + 0.5 * tp2R);
-              activePosition = null;
+              const tp2Triggered = isFillBar
+                ? currBar.close >= pos.takeProfit2
+                : currBar.high >= pos.takeProfit2;
+              if (tp2Triggered) {
+                const tp2Exit = pos.takeProfit2 - halfSpread;
+                const tp2R = (tp2Exit - pos.entryPrice) / pos.initialRiskDist;
+                pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, tp2Exit - pos.entryPrice));
+                finalizeTrade(pos, i, currBar.timestamp, tp2Exit, "tp2_hit", pos.tp1LockedPnlR + 0.5 * tp2R);
+                activePosition = null;
+              } else {
+                pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, currBar.high - pos.entryPrice));
+              }
+            } else {
+              pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, currBar.high - pos.entryPrice));
             }
           }
         } else if (i > pos.tp1HitBarIndex) {
@@ -436,36 +482,50 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
           } else if (currBar.high >= pos.takeProfit2) {
             const tp2Exit = pos.takeProfit2 - halfSpread;
             const tp2R = (tp2Exit - pos.entryPrice) / pos.initialRiskDist;
+            pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, tp2Exit - pos.entryPrice));
             finalizeTrade(pos, i, currBar.timestamp, tp2Exit, "tp2_hit", pos.tp1LockedPnlR + 0.5 * tp2R);
             activePosition = null;
+          } else {
+            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, pos.entryPrice - currBar.low));
+            pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, currBar.high - pos.entryPrice));
           }
         }
       } else {
         // SELL position
-        const adverse = Math.max(0, currBar.high - pos.entryPrice);
-        const favorable = Math.max(0, pos.entryPrice - currBar.low);
-        pos.maxAdverse = Math.max(pos.maxAdverse, adverse);
-        pos.maxFavorable = Math.max(pos.maxFavorable, favorable);
-
         if (!pos.tp1Hit) {
           if (currBar.high >= pos.stopLoss) {
             const exitPrice = pos.stopLoss + halfSpread + slippage;
             const lossDist = exitPrice - pos.entryPrice;
+            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, lossDist));
             finalizeTrade(pos, i, currBar.timestamp, exitPrice, "stop_loss", -(lossDist / pos.initialRiskDist));
             activePosition = null;
-          } else if (currBar.low <= pos.takeProfit1) {
-            const tp1Exit = pos.takeProfit1 + halfSpread;
-            const tp1R = (pos.entryPrice - tp1Exit) / pos.initialRiskDist;
-            pos.tp1Hit = true;
-            pos.tp1HitBarIndex = i;
-            pos.tp1LockedPnlR = 0.5 * tp1R;
-            pos.activeStopLoss = pos.entryPrice;
+          } else {
+            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, currBar.high - pos.entryPrice));
+            const tp1Triggered = isFillBar
+              ? currBar.close <= pos.takeProfit1
+              : currBar.low <= pos.takeProfit1;
+            if (tp1Triggered) {
+              const tp1Exit = pos.takeProfit1 + halfSpread;
+              const tp1R = (pos.entryPrice - tp1Exit) / pos.initialRiskDist;
+              pos.tp1Hit = true;
+              pos.tp1HitBarIndex = i;
+              pos.tp1LockedPnlR = 0.5 * tp1R;
+              pos.activeStopLoss = pos.entryPrice;
 
-            if (currBar.low <= pos.takeProfit2) {
-              const tp2Exit = pos.takeProfit2 + halfSpread;
-              const tp2R = (pos.entryPrice - tp2Exit) / pos.initialRiskDist;
-              finalizeTrade(pos, i, currBar.timestamp, tp2Exit, "tp2_hit", pos.tp1LockedPnlR + 0.5 * tp2R);
-              activePosition = null;
+              const tp2Triggered = isFillBar
+                ? currBar.close <= pos.takeProfit2
+                : currBar.low <= pos.takeProfit2;
+              if (tp2Triggered) {
+                const tp2Exit = pos.takeProfit2 + halfSpread;
+                const tp2R = (pos.entryPrice - tp2Exit) / pos.initialRiskDist;
+                pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, pos.entryPrice - tp2Exit));
+                finalizeTrade(pos, i, currBar.timestamp, tp2Exit, "tp2_hit", pos.tp1LockedPnlR + 0.5 * tp2R);
+                activePosition = null;
+              } else {
+                pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, pos.entryPrice - currBar.low));
+              }
+            } else {
+              pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, pos.entryPrice - currBar.low));
             }
           }
         } else if (i > pos.tp1HitBarIndex) {
@@ -475,8 +535,12 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
           } else if (currBar.low <= pos.takeProfit2) {
             const tp2Exit = pos.takeProfit2 + halfSpread;
             const tp2R = (pos.entryPrice - tp2Exit) / pos.initialRiskDist;
+            pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, pos.entryPrice - tp2Exit));
             finalizeTrade(pos, i, currBar.timestamp, tp2Exit, "tp2_hit", pos.tp1LockedPnlR + 0.5 * tp2R);
             activePosition = null;
+          } else {
+            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, currBar.high - pos.entryPrice));
+            pos.maxFavorable = Math.max(pos.maxFavorable, Math.max(0, pos.entryPrice - currBar.low));
           }
         }
       }
@@ -518,6 +582,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
 
       // If signal is executable (Grade A >= 7/9, RR >= 2.0, no news)
       if (signal.executable && (signal.stance === "buy" || signal.stance === "sell")) {
+        executableGradeACount++;
         if (executionModel === "confirmation") {
           const nominalEntry = signal.entryPrice;
           const isBuy = signal.stance === "buy";
@@ -580,23 +645,29 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     finalizeTrade(pos, ltfBars.length - 1, lastBar.timestamp, exitPrice, "end_of_data", pnlR);
   }
 
-  // 3. Compute Aggregate Statistics (Playbook Section 12.2)
+  // 3. Compute Aggregate Statistics (Playbook Section 12.2 — exact realized R math)
   const totalTrades = trades.length;
-  const winTrades = trades.filter((t) => t.pnlR > 0).length;
-  const lossTrades = trades.filter((t) => t.pnlR <= 0).length;
+  const winTradesList = trades.filter((t) => t.pnlR > 0);
+  const lossTradesList = trades.filter((t) => t.pnlR <= 0);
+  const winTrades = winTradesList.length;
+  const lossTrades = lossTradesList.length;
   const winRate = totalTrades > 0 ? Number(((winTrades / totalTrades) * 100).toFixed(2)) : 0;
   const lossRate = totalTrades > 0 ? Number(((lossTrades / totalTrades) * 100).toFixed(2)) : 0;
 
-  const winTradesList = trades.filter((t) => t.pnlR > 0);
   const avgWinR =
     winTradesList.length > 0
       ? Number((winTradesList.reduce((acc, t) => acc + t.pnlR, 0) / winTradesList.length).toFixed(2))
       : 0;
+  const avgLossR =
+    lossTradesList.length > 0
+      ? Number((lossTradesList.reduce((acc, t) => acc + Math.abs(t.pnlR), 0) / lossTradesList.length).toFixed(2))
+      : 0;
 
-  // Expectancy E = (WR * R_win) - (LR * 1.0)
-  const wrDec = winRate / 100;
-  const lrDec = lossRate / 100;
-  const expectancyR = Number((wrDec * avgWinR - lrDec * 1.0).toFixed(2));
+  const totalPnlUsd = Number((currentBalance - initialBalance).toFixed(2));
+  const rawTotalPnlR = trades.reduce((acc, t) => acc + t.pnlR, 0);
+  const totalPnlR = Number(rawTotalPnlR.toFixed(2));
+  // Exact realized expectancy: mean(pnlR) === WR * avgWinR - LR * avgLossR
+  const expectancyR = totalTrades > 0 ? Number((rawTotalPnlR / totalTrades).toFixed(2)) : 0;
 
   const grossProfitUsd = trades.filter((t) => t.pnlUsd > 0).reduce((acc, t) => acc + t.pnlUsd, 0);
   const grossLossUsd = Math.abs(trades.filter((t) => t.pnlUsd < 0).reduce((acc, t) => acc + t.pnlUsd, 0));
@@ -607,8 +678,6 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
         ? 999.0
         : 0;
 
-  const totalPnlUsd = Number((currentBalance - initialBalance).toFixed(2));
-  const totalPnlR = Number(trades.reduce((acc, t) => acc + t.pnlR, 0).toFixed(2));
   const returnPct = Number(((totalPnlUsd / initialBalance) * 100).toFixed(2));
 
   const avgMaePoints =
@@ -618,6 +687,25 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   const avgMfePoints =
     totalTrades > 0
       ? Number((trades.reduce((acc, t) => acc + t.mfePoints, 0) / totalTrades).toFixed(4))
+      : 0;
+  const avgStopDistance =
+    totalTrades > 0
+      ? Number(
+          (
+            trades.reduce(
+              (acc, t) => acc + (t.initialRiskDist ?? Math.abs(t.entryPrice - t.stopLoss)),
+              0,
+            ) / totalTrades
+          ).toFixed(4),
+        )
+      : 0;
+  const avgTp1Distance =
+    totalTrades > 0
+      ? Number(
+          (
+            trades.reduce((acc, t) => acc + Math.abs(t.takeProfit1 - t.entryPrice), 0) / totalTrades
+          ).toFixed(4),
+        )
       : 0;
   const avgBarsHeld =
     totalTrades > 0
@@ -640,16 +728,19 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     const wins = sTrades.filter((t) => t.pnlR > 0).length;
     const losses = sTrades.filter((t) => t.pnlR <= 0).length;
     const wr = count > 0 ? Number(((wins / count) * 100).toFixed(2)) : 0;
-    const pnlR = Number(sTrades.reduce((acc, t) => acc + t.pnlR, 0).toFixed(2));
+    const rawSetupPnlR = sTrades.reduce((acc, t) => acc + t.pnlR, 0);
+    const pnlR = Number(rawSetupPnlR.toFixed(2));
     const pnlUsd = Number(sTrades.reduce((acc, t) => acc + t.pnlUsd, 0).toFixed(2));
 
-    const sWins = sTrades.filter((t) => t.pnlR > 0);
-    const sAvgWin = sWins.length > 0 ? sWins.reduce((acc, t) => acc + t.pnlR, 0) / sWins.length : 0;
-    const sExp = Number(((wr / 100) * sAvgWin - ((100 - wr) / 100) * 1.0).toFixed(2));
+    // Zero-trade setups have 0 expectancy (never -1.00); active setups use exact mean realized R
+    const sExp = count > 0 ? Number((rawSetupPnlR / count).toFixed(2)) : 0;
 
     const sGrossProfit = sTrades.filter((t) => t.pnlUsd > 0).reduce((acc, t) => acc + t.pnlUsd, 0);
     const sGrossLoss = Math.abs(sTrades.filter((t) => t.pnlUsd < 0).reduce((acc, t) => acc + t.pnlUsd, 0));
     const sPf = sGrossLoss > 0 ? Number((sGrossProfit / sGrossLoss).toFixed(2)) : sGrossProfit > 0 ? 999.0 : 0;
+    const avgHoldBars = count > 0 ? Math.round(sTrades.reduce((acc, t) => acc + t.barsHeld, 0) / count) : 0;
+    const avgMaeR = count > 0 ? Number((sTrades.reduce((acc, t) => acc + (t.maeR ?? 0), 0) / count).toFixed(2)) : 0;
+    const avgMfeR = count > 0 ? Number((sTrades.reduce((acc, t) => acc + (t.mfeR ?? 0), 0) / count).toFixed(2)) : 0;
 
     return {
       setup: st,
@@ -663,12 +754,16 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
       totalPnlUsd: pnlUsd,
       expectancyR: sExp,
       profitFactor: sPf,
+      avgHoldBars,
+      avgMaeR,
+      avgMfeR,
     };
   });
 
   const tp2HitCount = trades.filter((t) => t.exitReason === "tp2_hit" || t.exitReason === "take_profit").length;
   const beHitCount = trades.filter((t) => t.exitReason === "be_after_tp1").length;
   const slHitCount = trades.filter((t) => t.exitReason === "stop_loss").length;
+  const endOfDataCount = trades.filter((t) => t.exitReason === "end_of_data").length;
   const tp1ReachedCount = trades.filter((t) => t.tp1Hit).length;
   const tp1HitRatePct = totalTrades > 0 ? Number(((tp1ReachedCount / totalTrades) * 100).toFixed(1)) : 0;
   const tp2HitRatePct = totalTrades > 0 ? Number(((tp2HitCount / totalTrades) * 100).toFixed(1)) : 0;
@@ -691,12 +786,15 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     winRate,
     lossRate,
     avgWinR,
+    avgLossR,
     expectancyR,
     profitFactor,
     maxDrawdownPct: Number(maxDrawdownPct.toFixed(2)),
     maxDrawdownUsd: Number(maxDrawdownUsd.toFixed(2)),
     avgMaePoints,
     avgMfePoints,
+    avgStopDistance,
+    avgTp1Distance,
     avgBarsHeld,
     gradeDistribution: {
       gradeA: gradeACount,
@@ -704,6 +802,8 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
       gradeC: gradeCCount,
       skippedTrades: skippedTradesCount,
     },
+    executableGradeACount,
+    endOfDataCount,
     setupBreakdown,
     equityCurve,
     trades,

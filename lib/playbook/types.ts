@@ -17,6 +17,7 @@ import type {
   PriceActionBacktestResult,
   SetupStat,
 } from "@/lib/signals/price-action-backtester";
+import type { PlaybookAuditAnalytics } from "@/lib/signals/backtest-analytics";
 import type {
   SignalStatsSummary,
   TrackedSignalView,
@@ -396,9 +397,11 @@ export interface PlaybookAuditStageDetail {
     gradeC: number;
     skippedTrades: number;
   };
+  executableGradeACount: number;
   outcomeBreakdown: PlaybookOutcomeBreakdown;
   setupBreakdown: SetupStat[];
   losingStreakTable: LosingStreakProbabilityRow[];
+  analytics: PlaybookAuditAnalytics;
   recentTrades: BacktestTrade[];
 }
 

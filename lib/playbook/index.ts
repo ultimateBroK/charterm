@@ -4,6 +4,7 @@ export {
   runPlaybookPipeline,
   type DcaHazardOptions,
 } from "./pipeline";
+export type { PlaybookAuditAnalytics } from "@/lib/signals/backtest-analytics";
 export type {
   DcaHazardRow,
   DcaHazardTableResult,

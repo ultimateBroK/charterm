@@ -256,6 +256,8 @@ export interface MirrorAreaChartProps extends Omit<ComponentProps<'div'>, 'ref'>
   status?: MirrorAreaChartStatus;
   /** The plot's width ÷ height. */
   aspectRatio?: number;
+  /** Explicit pixel height for the plot container; overrides `aspectRatio` when provided. */
+  height?: number;
   /** Milliseconds for the bands to grow out. */
   animationDuration?: number;
   /** Milliseconds for the bands to settle after the data changes. */
@@ -285,6 +287,7 @@ const MirrorAreaChartRoot = forwardRef<MirrorAreaChartHandle, MirrorAreaChartPro
     curve = 'monotone',
     status = 'ready',
     aspectRatio = 1.6,
+    height,
     animationDuration = 700,
     domainDuration = 500,
     onActiveIndexChange,
@@ -659,7 +662,11 @@ const MirrorAreaChartRoot = forwardRef<MirrorAreaChartHandle, MirrorAreaChartPro
               data-slot="mirror-area-chart-plot"
               data-revealing={!loading && revealedKey !== chartKey ? '' : undefined}
               className={slotClasses.plot()}
-              style={{ aspectRatio, ['--mirror-reveal' as string]: `${animationDuration}ms`, ['--mirror-baseline' as string]: `${baselineY}px` }}
+              style={{
+                ...(height !== undefined ? { height } : { aspectRatio }),
+                ['--mirror-reveal' as string]: `${animationDuration}ms`,
+                ['--mirror-baseline' as string]: `${baselineY}px`,
+              }}
               onAnimationEnd={(event) => {
                 if (event.animationName === 'panelui-mirror-reveal') setRevealedKey(chartKey);
               }}
@@ -694,7 +701,7 @@ const MirrorAreaChartRoot = forwardRef<MirrorAreaChartHandle, MirrorAreaChartPro
                   definition={definition}
                   renderer={renderer}
                   ariaLabel={summary}
-                  aspectRatio={aspectRatio}
+                  aspectRatio={height !== undefined && width > 0 ? width / height : aspectRatio}
                   initialWidth={width}
                   className={slotClasses.chart()}
                   onFocusChange={onFocusChange}

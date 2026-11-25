@@ -44,6 +44,7 @@ import {
   runPriceActionBacktest,
   type PriceActionBacktestResult,
 } from "@/lib/signals/price-action-backtester";
+import { computeAuditAnalytics } from "@/lib/signals/backtest-analytics";
 import {
   DEFAULT_PRICE_ACTION_STRATEGIES,
   type CandidateSetup,
@@ -1403,13 +1404,25 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
 
   const avgMae = backtest.avgMaePoints;
   const avgMfe = backtest.avgMfePoints;
-  const maeRatio = stopDistance > 0 ? avgMae / stopDistance : 0;
-  const mfeRatio = Math.abs(tp1 - entry) > 0 ? avgMfe / Math.abs(tp1 - entry) : 0;
+  const auditAnalytics = computeAuditAnalytics(backtest);
+  // Compare historical excursion against each historical trade's own risk/TP1 distance (not today's live bar)
+  const maeRatio = auditAnalytics.avgMaeR;
+  const mfeRatio =
+    auditAnalytics.avgTp1Distance > 0
+      ? avgMfe / auditAnalytics.avgTp1Distance
+      : Math.abs(tp1 - entry) > 0
+        ? avgMfe / Math.abs(tp1 - entry)
+        : 0;
+  // Compute single-pass rounded winRatePct directly from winTrades / totalTrades (avoids double-rounding drift)
+  const exactWinRatePct =
+    backtest.totalTrades > 0
+      ? Number(((backtest.winTrades / backtest.totalTrades) * 100).toFixed(1))
+      : 0;
   const stage8: PlaybookAuditStageDetail = {
     totalTrades: backtest.totalTrades,
     winTrades: backtest.winTrades,
     lossTrades: backtest.lossTrades,
-    winRatePct: Number(backtest.winRate.toFixed(1)),
+    winRatePct: exactWinRatePct,
     expectancyR: backtest.expectancyR,
     profitFactor: backtest.profitFactor,
     maxDrawdownPct: backtest.maxDrawdownPct,
@@ -1453,6 +1466,11 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
           ? "MFE never reaches the target: the target may be too ambitious."
           : "MFE is close to the planned target.",
     gradeDistribution: backtest.gradeDistribution,
+    executableGradeACount:
+      backtest.executableGradeACount ??
+      (backtest.filledOrdersCount ?? 0) +
+        (backtest.invalidatedOrdersCount ?? 0) +
+        (backtest.expiredOrdersCount ?? 0),
     outcomeBreakdown: {
       tp1ReachedCount: backtest.tp1ReachedCount ?? 0,
       tp2HitCount: backtest.tp2HitCount ?? 0,
@@ -1470,6 +1488,7 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     },
     setupBreakdown: backtest.setupBreakdown,
     losingStreakTable: LOSING_STREAK_TABLE,
+    analytics: auditAnalytics,
     recentTrades: [...backtest.trades].reverse().slice(0, 100),
   };
 

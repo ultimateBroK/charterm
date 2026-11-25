@@ -204,3 +204,51 @@ test("Price Action Backtester: Friction (Spread & Slippage) Accounting", () => {
     );
   }
 });
+
+test("Price Action Backtester: Zero-trade setups have 0 expectancy (never -1.00) and exact aggregate expectancy", () => {
+  const bars = generateOscillatingBars(140);
+  const result = runPriceActionBacktest({
+    symbol: "XAUUSD",
+    ltfBars: bars,
+    initialBalance: 10_000,
+    riskPercent: 0.5,
+    minWindowSize: 20,
+  });
+
+  // Zero-trade setups must report 0 expectancy, never -1.00
+  for (const row of result.setupBreakdown) {
+    if (row.tradesCount === 0) {
+      assert.equal(row.expectancyR, 0, `Zero-trade setup ${row.setup} must have expectancyR === 0`);
+      assert.equal(row.winRate, 0);
+      assert.equal(row.profitFactor, 0);
+    } else {
+      const exactSetupExp = Number((row.totalPnlR / row.tradesCount).toFixed(2));
+      assert.ok(
+        Math.abs(row.expectancyR - exactSetupExp) <= 0.02,
+        `Setup ${row.setup} expectancy ${row.expectancyR} must match totalPnlR/tradesCount (${exactSetupExp})`,
+      );
+    }
+  }
+
+  // Aggregate expectancy must match realized totalPnlR / totalTrades
+  if (result.totalTrades > 0) {
+    const exactAggExp = Number((result.totalPnlR / result.totalTrades).toFixed(2));
+    assert.ok(
+      Math.abs(result.expectancyR - exactAggExp) <= 0.02,
+      `Aggregate expectancy ${result.expectancyR} must match totalPnlR/totalTrades (${exactAggExp})`,
+    );
+    // Every trade must have populated per-trade R-normalized MAE/MFE & session bucket
+    for (const trade of result.trades) {
+      assert.ok(typeof trade.maeR === "number" && trade.maeR >= 0);
+      assert.ok(typeof trade.mfeR === "number" && trade.mfeR >= 0);
+      assert.ok(trade.entrySession !== undefined);
+      // SL trades must not record wild post-exit wick overshoot far beyond SL+spread+slippage
+      if (trade.exitReason === "stop_loss") {
+        assert.ok(
+          (trade.maeR ?? 0) <= 1.25,
+          `Stop-loss trade #${trade.id} maeR=${trade.maeR} should be clamped at actual SL exit`,
+        );
+      }
+    }
+  }
+});

@@ -910,6 +910,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       totalSignals: number;
       filledCount: number;
       closedCount: number;
+      runningTp2Count: number;
       winCount: number;
       tp1Reached: number;
       tp2Count: number;
@@ -924,6 +925,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       totalSignals: 0,
       filledCount: 0,
       closedCount: 0,
+      runningTp2Count: 0,
       winCount: 0,
       tp1Reached: 0,
       tp2Count: 0,
@@ -939,6 +941,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       totalSignals: number;
       openCount: number;
       closedCount: number;
+      runningTp2Count: number;
       winCount: number;
       tp1Reached: number;
       slCount: number;
@@ -968,6 +971,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
         totalSignals: 0,
         openCount: 0,
         closedCount: 0,
+        runningTp2Count: 0,
         winCount: 0,
         tp1Reached: 0,
         slCount: 0,
@@ -987,6 +991,10 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       }
     }
 
+    if (st === "TP1_HIT") {
+      if (setupAgg) setupAgg.runningTp2Count++;
+      symAgg.runningTp2Count++;
+    }
     if (st === "TP1_HIT" || st === "TP2_HIT" || st === "BE_HIT") {
       if (setupAgg) setupAgg.tp1Reached++;
       symAgg.tp1Reached++;
@@ -1045,6 +1053,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
   const setupBreakdown: SignalSetupStatsRow[] = CORE_SETUPS.map((setup) => {
     const agg = setupMap.get(setup)!;
     const meta = SETUP_METADATA[setup];
+    const tp1Denom = agg.closedCount + agg.runningTp2Count;
     return {
       setup,
       section: meta.section,
@@ -1058,7 +1067,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       beCount: agg.beCount,
       slCount: agg.slCount,
       winRatePct: agg.closedCount > 0 ? round1((agg.winCount / agg.closedCount) * 100) : 0,
-      tp1HitRatePct: agg.closedCount > 0 ? round1((agg.tp1Reached / agg.closedCount) * 100) : 0,
+      tp1HitRatePct: tp1Denom > 0 ? round1((agg.tp1Reached / tp1Denom) * 100) : 0,
       slHitRatePct: agg.closedCount > 0 ? round1((agg.slCount / agg.closedCount) * 100) : 0,
       expectancyR: agg.closedCount > 0 ? round2(agg.totalPnlR / agg.closedCount) : 0,
       totalPnlR: round2(agg.totalPnlR),
@@ -1066,16 +1075,19 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
   });
 
   const symbolBreakdown: SignalSymbolStatsRow[] = Array.from(symbolMap.entries()).map(
-    ([symbol, agg]) => ({
-      symbol,
-      totalSignals: agg.totalSignals,
-      openCount: agg.openCount,
-      closedCount: agg.closedCount,
-      winRatePct: agg.closedCount > 0 ? round1((agg.winCount / agg.closedCount) * 100) : 0,
-      tp1HitRatePct: agg.closedCount > 0 ? round1((agg.tp1Reached / agg.closedCount) * 100) : 0,
-      slHitRatePct: agg.closedCount > 0 ? round1((agg.slCount / agg.closedCount) * 100) : 0,
-      totalPnlR: round2(agg.totalPnlR),
-    }),
+    ([symbol, agg]) => {
+      const tp1Denom = agg.closedCount + agg.runningTp2Count;
+      return {
+        symbol,
+        totalSignals: agg.totalSignals,
+        openCount: agg.openCount,
+        closedCount: agg.closedCount,
+        winRatePct: agg.closedCount > 0 ? round1((agg.winCount / agg.closedCount) * 100) : 0,
+        tp1HitRatePct: tp1Denom > 0 ? round1((agg.tp1Reached / tp1Denom) * 100) : 0,
+        slHitRatePct: agg.closedCount > 0 ? round1((agg.slCount / agg.closedCount) * 100) : 0,
+        totalPnlR: round2(agg.totalPnlR),
+      };
+    },
   );
 
   return {

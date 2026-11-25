@@ -1,33 +1,39 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ActivityIcon,
   AlertTriangleIcon,
   ArrowDownIcon,
   ArrowUpDownIcon,
   ArrowUpIcon,
   BanIcon,
+  BarChart3Icon,
   CameraIcon,
   CheckCircle2Icon,
-  ChevronDownIcon,
   ChevronRightIcon,
   DatabaseIcon,
   EyeOffIcon,
   HistoryIcon,
+  LayoutGridIcon,
+  ListOrderedIcon,
   LockIcon,
   RadarIcon,
   SearchIcon,
+  ShieldCheckIcon,
   XIcon,
 } from "lucide-react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import type { BacktestTrade } from "@/lib/signals/price-action-backtester";
 import {
-  computeFixedLotForBalance,
-  getAPlusRiskProfile,
   SETUP_METADATA,
   type ExecutionModel,
   type PriceActionSetupType,
 } from "@/lib/signals/price-action-engine";
+import {
+  computeAuditAnalytics,
+  computeWilsonInterval,
+} from "@/lib/signals/backtest-analytics";
 import type { SignalStatsSummary, TrackedSignalView } from "@/lib/signals/signal-lifecycle";
 import { AreaChart, type AreaChartDatum } from "@/components/panelui/area-chart";
 import { Badge } from "@/components/panelui/badge";
@@ -49,6 +55,17 @@ import {
   TableRow,
 } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
+import {
+  accuracyVerdictMeta,
+  AuditAccuracySubpage,
+  AuditAttributionSubpage,
+  LedgerPaginationBar,
+  OrderFateStrip,
+  OverviewStreakMatrixCard,
+  sqnGradeLabel,
+  useAutoPageSize,
+  useElementHeight,
+} from "./audit-analytics-panels";
 import { AuditTradeChart } from "./audit-trade-chart";
 import { formatPlaybookPrice } from "./format";
 import {
@@ -73,6 +90,8 @@ const SETUPS: Array<Exclude<PriceActionSetupType, "none">> = [
 ];
 
 type AuditSourceMode = "backtest" | "live";
+type BacktestSubPage = "overview" | "attribution" | "accuracy" | "trades";
+type LiveSubPage = "ledger" | "analytics";
 type ScopeMode = "pair" | "all";
 type StatusGroupFilter = "all" | "open" | "closed" | "invalidated";
 type BacktestExitFilter = "all" | "tp2" | "be" | "sl";
@@ -91,6 +110,8 @@ export function PlaybookAuditView({
 }) {
   // Always default to Historical Backtest Proof so traders immediately see real verified strategy performance
   const [sourceMode, setSourceMode] = useState<AuditSourceMode>("backtest");
+  const [backtestSubPage, setBacktestSubPage] = useState<BacktestSubPage>("overview");
+  const [liveSubPage, setLiveSubPage] = useState<LiveSubPage>("ledger");
 
   // Live SQLite tracker state
   const [scope, setScope] = useState<ScopeMode>("all");
@@ -233,55 +254,148 @@ export function PlaybookAuditView({
     [fetchLiveSignals, onLiveSignalsMutated, report.symbol, report.timeframe, report.trackedSignal?.id, scope],
   );
 
+  // Keyboard shortcuts 1–4 switch sub-pages instantly when not typing in an input
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (sourceMode === "backtest") {
+        if (event.key === "1") setBacktestSubPage("overview");
+        else if (event.key === "2") setBacktestSubPage("attribution");
+        else if (event.key === "3") setBacktestSubPage("accuracy");
+        else if (event.key === "4") setBacktestSubPage("trades");
+      } else {
+        if (event.key === "1") setLiveSubPage("ledger");
+        else if (event.key === "2") setLiveSubPage("analytics");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sourceMode]);
+
   return (
-    <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0">
-      {/* Mode switcher bar */}
+    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      {/* Unified Mode + Sub-page Switcher Bar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 min-w-0">
-        <div
-          role="group"
-          aria-label={isVi ? "Nguồn dữ liệu kiểm chứng" : "Audit data source"}
-          className="grid grid-cols-2 sm:flex items-center gap-1 w-full sm:w-auto min-w-0 rounded-lg border border-border/60 bg-muted/40 p-0.5"
-        >
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={sourceMode === "backtest"}
-            onClick={() => setSourceMode("backtest")}
-            className={cn(
-              "h-8 sm:h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[13px] rounded-md border transition-colors touch-manipulation",
-              sourceMode === "backtest"
-                ? "border-primary/40 bg-primary/15 text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div
+            role="group"
+            aria-label={isVi ? "Nguồn dữ liệu kiểm chứng" : "Audit data source"}
+            className="grid grid-cols-2 sm:flex items-center gap-1 w-full sm:w-auto min-w-0 rounded-lg border border-border/60 bg-muted/40 p-0.5"
           >
-            <HistoryIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="sm:hidden truncate">{isVi ? "Backtest" : "Backtest"}</span>
-            <span className="hidden sm:inline">{isVi ? "Backtest Quá Khứ (Proof)" : "Historical Backtest (Proof)"}</span>
-            <Badge variant="secondary" size="sm" className="font-mono px-1 py-0 text-xs shrink-0">
-              {report.stage8Audit.totalTrades}
-            </Badge>
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={sourceMode === "live"}
-            onClick={() => setSourceMode("live")}
-            className={cn(
-              "h-8 sm:h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[13px] rounded-md border transition-colors touch-manipulation",
-              sourceMode === "live"
-                ? "border-primary/40 bg-primary/15 text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <DatabaseIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="sm:hidden truncate">{isVi ? "Sổ lệnh Live" : "Live SQLite"}</span>
-            <span className="hidden sm:inline">{isVi ? "Sổ lệnh Live (SQLite)" : "Live Tracker (SQLite)"}</span>
-            {liveStats ? (
-              <Badge variant="outline" size="sm" className="font-mono px-1 py-0 text-xs shrink-0">
-                {liveStats.totalSignals}
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-pressed={sourceMode === "backtest"}
+              onClick={() => setSourceMode("backtest")}
+              className={cn(
+                "h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[12.5px] rounded-md border transition-colors touch-manipulation",
+                sourceMode === "backtest"
+                  ? "border-primary/40 bg-primary/15 text-primary font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <HistoryIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{isVi ? "Backtest" : "Backtest"}</span>
+              <Badge variant="secondary" size="sm" className="font-mono px-1 py-0 text-[11px] shrink-0">
+                {report.stage8Audit.totalTrades}
               </Badge>
-            ) : null}
-          </Button>
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-pressed={sourceMode === "live"}
+              onClick={() => setSourceMode("live")}
+              className={cn(
+                "h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[12.5px] rounded-md border transition-colors touch-manipulation",
+                sourceMode === "live"
+                  ? "border-primary/40 bg-primary/15 text-primary font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <DatabaseIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{isVi ? "Live SQLite" : "Live SQLite"}</span>
+              {liveStats ? (
+                <Badge variant="outline" size="sm" className="font-mono px-1 py-0 text-[11px] shrink-0">
+                  {liveStats.totalSignals}
+                </Badge>
+              ) : null}
+            </Button>
+          </div>
+
+          {/* Zero-scroll Sub-page Navigation */}
+          {sourceMode === "backtest" ? (
+            <div
+              role="tablist"
+              aria-label={isVi ? "Trang con Audit Backtest" : "Backtest Audit sub-pages"}
+              className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5"
+            >
+              <SubPageTabButton
+                active={backtestSubPage === "overview"}
+                onClick={() => setBacktestSubPage("overview")}
+                icon={<LayoutGridIcon className="size-3" aria-hidden="true" />}
+                hotkey="1"
+              >
+                {isVi ? "Tổng quan" : "Overview"}
+              </SubPageTabButton>
+              <SubPageTabButton
+                active={backtestSubPage === "attribution"}
+                onClick={() => setBacktestSubPage("attribution")}
+                icon={<BarChart3Icon className="size-3" aria-hidden="true" />}
+                hotkey="2"
+              >
+                {isVi ? "Phân tích" : "Attribution"}
+              </SubPageTabButton>
+              <SubPageTabButton
+                active={backtestSubPage === "accuracy"}
+                onClick={() => setBacktestSubPage("accuracy")}
+                icon={<ShieldCheckIcon className="size-3" aria-hidden="true" />}
+                hotkey="3"
+              >
+                {isVi ? "Độ chính xác" : "Accuracy"}
+              </SubPageTabButton>
+              <SubPageTabButton
+                active={backtestSubPage === "trades"}
+                onClick={() => setBacktestSubPage("trades")}
+                icon={<ListOrderedIcon className="size-3" aria-hidden="true" />}
+                hotkey="4"
+              >
+                {isVi ? `Sổ lệnh (${report.stage8Audit.totalTrades})` : `Trades (${report.stage8Audit.totalTrades})`}
+              </SubPageTabButton>
+            </div>
+          ) : (
+            <div
+              role="tablist"
+              aria-label={isVi ? "Trang con Sổ lệnh Live" : "Live Tracker sub-pages"}
+              className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5"
+            >
+              <SubPageTabButton
+                active={liveSubPage === "ledger"}
+                onClick={() => setLiveSubPage("ledger")}
+                icon={<ListOrderedIcon className="size-3" aria-hidden="true" />}
+                hotkey="1"
+              >
+                {isVi ? "Sổ lệnh" : "Ledger"}
+              </SubPageTabButton>
+              <SubPageTabButton
+                active={liveSubPage === "analytics"}
+                onClick={() => setLiveSubPage("analytics")}
+                icon={<ActivityIcon className="size-3" aria-hidden="true" />}
+                hotkey="2"
+              >
+                {isVi ? "Phân tích Live" : "Live Analytics"}
+              </SubPageTabButton>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
@@ -370,6 +484,7 @@ export function PlaybookAuditView({
 
       {sourceMode === "live" ? (
         <LiveTrackerSection
+          subPage={liveSubPage}
           stats={liveStats}
           signals={liveSignals}
           loading={loadingLive}
@@ -378,9 +493,15 @@ export function PlaybookAuditView({
           cancellingId={cancellingId}
           onCancelPending={(id) => void handleCancelPending(id)}
           onSelectSignal={setSelectedLiveSignal}
+          onSelectSymbolForLedger={(sym) => {
+            setLiveSubPage("ledger");
+            void sym;
+          }}
         />
       ) : (
         <BacktestAuditSection
+          subPage={backtestSubPage}
+          onSubPageChange={setBacktestSubPage}
           report={report}
           isVi={isVi}
           onSelectTrade={setSelectedTrade}
@@ -841,8 +962,18 @@ export function PlaybookAuditView({
                     </div>
                     <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">MFE / MAE</div>
-                      <div className="text-[12px] font-semibold text-bull">+{formatPlaybookPrice(selectedTrade.mfePoints, report.decimals)}</div>
-                      <div className="text-[10.5px] text-bear">-{formatPlaybookPrice(selectedTrade.maePoints, report.decimals)}</div>
+                      <div className="text-[12px] font-semibold text-bull">
+                        +{formatPlaybookPrice(selectedTrade.mfePoints, report.decimals)}
+                        {selectedTrade.mfeR != null ? (
+                          <span className="text-[10px] opacity-80 ms-1">(+{selectedTrade.mfeR.toFixed(2)}R)</span>
+                        ) : null}
+                      </div>
+                      <div className="text-[10.5px] text-bear">
+                        -{formatPlaybookPrice(selectedTrade.maePoints, report.decimals)}
+                        {selectedTrade.maeR != null ? (
+                          <span className="text-[10px] opacity-80 ms-1">(-{selectedTrade.maeR.toFixed(2)}R)</span>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{isVi ? "Thời gian giữ" : "Hold"}</div>
@@ -893,18 +1024,19 @@ function rowAccentClass(status: TrackedSignalView["status"]): string {
     case "TP2_HIT":
     case "TP1_HIT":
     case "BE_HIT":
-      return "border-l-2 border-l-emerald-500/80";
+      return "border-l-2 border-l-bull/80";
     case "SL_HIT":
-      return "border-l-2 border-l-rose-500/80";
+      return "border-l-2 border-l-bear/80";
     case "ACTIVE":
     case "PENDING":
-      return "border-l-2 border-l-amber-400/80";
+      return "border-l-2 border-l-warn/80";
     default:
       return "border-l-2 border-l-border/50 opacity-75 hover:opacity-100";
   }
 }
 
 function LiveTrackerSection({
+  subPage,
   stats,
   signals,
   loading,
@@ -912,7 +1044,9 @@ function LiveTrackerSection({
   cancellingId,
   onCancelPending,
   onSelectSignal,
+  onSelectSymbolForLedger,
 }: {
+  subPage: LiveSubPage;
   stats: SignalStatsSummary | null;
   signals: TrackedSignalView[];
   loading: boolean;
@@ -921,6 +1055,7 @@ function LiveTrackerSection({
   cancellingId: string | null;
   onCancelPending: (signalId: string) => void;
   onSelectSignal: (sig: TrackedSignalView) => void;
+  onSelectSymbolForLedger: (symbol: string) => void;
 }) {
   const [selectedSymbolCard, setSelectedSymbolCard] = useState<string | null>(null);
   const [quickTab, setQuickTab] = useState<LedgerQuickTab>("all");
@@ -928,7 +1063,9 @@ function LiveTrackerSection({
   const [searchQuery, setSearchQuery] = useState("");
   const [sortKey, setSortKey] = useState<LedgerSortKey>("time");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [showSetupBreakdown, setShowSetupBreakdown] = useState(false);
+  const [page, setPage] = useState(1);
+  const liveTableWrapRef = useRef<HTMLDivElement>(null);
+  const pageSize = useAutoPageSize(liveTableWrapRef, 46, 32, 8, 5);
 
   const s = stats;
   const total = s?.totalSignals ?? 0;
@@ -1042,12 +1179,25 @@ function LiveTrackerSection({
     [s?.setupBreakdown],
   );
 
+  const totalPages = Math.max(1, Math.ceil(visibleSignals.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedSignals = useMemo(
+    () => visibleSignals.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [pageSize, safePage, visibleSignals],
+  );
+  const startItem = visibleSignals.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const endItem = Math.min(visibleSignals.length, safePage * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [hideVoid, quickTab, searchQuery, selectedSymbolCard, sortDir, sortKey]);
+
   return (
-    <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0">
+    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       <Kpi.Group
         orientation="horizontal"
         surface
-        className="shrink-0 grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-2xl p-2.5 divide-x-0 *:px-0 sm:grid-cols-3 lg:flex lg:flex-row lg:gap-0 lg:divide-x lg:*:px-3 lg:*:first:ps-0 lg:*:last:pe-0"
+        className="shrink-0 grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl px-3 py-2 divide-x-0 *:px-0 sm:grid-cols-3 lg:flex lg:flex-row lg:gap-0 lg:divide-x lg:*:px-3 lg:*:first:ps-0 lg:*:last:pe-0"
       >
         <MetricCell
           label="Win rate"
@@ -1086,169 +1236,194 @@ function LiveTrackerSection({
         />
       </Kpi.Group>
 
-      <div className="shrink-0 grid grid-cols-1 gap-2 min-w-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
-        {total > 0 ? (
-          <div className="shrink-0 min-w-0 rounded-xl border border-border bg-card px-3 py-2 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <span className="font-medium text-foreground">
-                {isVi ? "Phân bổ kết quả kèo thực tế" : "Live signal outcome distribution"}
-              </span>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs">
-                <span className="text-bull">TP2: {s?.tp2HitCount ?? 0}</span>
-                <span className="text-primary">TP1+BE: {s?.beHitCount ?? 0}</span>
-                <span className="text-warn">{isVi ? "Đang mở" : "Open"}: {s?.openCount ?? 0}</span>
-                <span className="text-bear">SL: {s?.slHitCount ?? 0}</span>
-                <span className="text-muted-foreground">
-                  {isVi ? "Hủy/Đuổi/Hết hạn" : "Void/Chased/Exp"}: {voidTotal}
-                </span>
-              </div>
-            </div>
-            <Progress
-              value={total}
-              maxValue={total}
-              size="xs"
-              segments={outcomeSegments}
-              aria-label={isVi ? "Tỷ trọng TP2, TP1+BE, SL và hủy" : "Distribution of TP2, TP1+BE, SL, and void signals"}
-            />
-          </div>
-        ) : null}
-        {s && s.symbolBreakdown.length > 0 ? (
-          <div className="grid grid-cols-2 gap-1.5 min-w-0 sm:grid-cols-3 xl:grid-cols-5">
-            {s.symbolBreakdown.map((sym) => {
-              const isSelected = selectedSymbolCard === sym.symbol;
-              return (
-                <button
-                  type="button"
-                  key={sym.symbol}
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedSymbolCard((prev) => (prev === sym.symbol ? null : sym.symbol))}
-                  title={isVi ? `Lọc sổ lệnh theo ${sym.symbol}` : `Filter ledger by ${sym.symbol}`}
-                  className={cn(
-                    "min-w-0 text-left rounded-lg border px-2.5 py-1.5 font-mono tabular-nums transition-colors cursor-pointer",
-                    isSelected
-                      ? "border-primary/60 bg-primary/10 ring-1 ring-primary/25"
-                      : "border-border bg-card hover:border-border/80 hover:bg-muted/40",
-                  )}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-foreground">{sym.symbol}</span>
-                    <span
-                      className={cn(
-                        "text-[13px] font-semibold",
-                        sym.totalPnlR > 0 ? "text-bull" : sym.totalPnlR < 0 ? "text-bear" : "text-muted-foreground",
-                      )}
-                    >
-                      {sym.closedCount === 0 ? "—" : formatSignedR(sym.totalPnlR)}
-                    </span>
-                  </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {sym.openCount} {isVi ? "mở" : "open"} · {sym.closedCount} {isVi ? "đóng" : "cls"} ·{" "}
-                    {sym.closedCount === 0 ? "—" : `${sym.winRatePct.toFixed(0)}% WR`}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
-
-      {/* Collapsible Setup Performance Strip (gives full width to the Signal Ledger below) */}
-      <div className="shrink-0 rounded-xl border border-border bg-card overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowSetupBreakdown((prev) => !prev)}
-          aria-expanded={showSetupBreakdown}
-          className="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-muted/30 transition-colors cursor-pointer"
+      {subPage === "analytics" ? (
+        <div
+          data-testid="live-subpage-analytics"
+          className="grid grid-cols-1 gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:overflow-hidden"
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            {showSetupBreakdown ? (
-              <ChevronDownIcon className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronRightIcon className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-            )}
-            <span className="text-xs font-semibold text-foreground">
-              {isVi ? "Hiệu suất theo 6 chiến lược" : "Live performance by setup"}
-            </span>
-            <span className="font-mono text-xs text-muted-foreground">({total})</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-            {activeSetupsSummary
-              .filter((item) => (item.row?.closedCount ?? 0) > 0)
-              .slice(0, 3)
-              .map(({ setup, meta, row }) => {
-                const exp = row?.expectancyR ?? 0;
-                return (
-                  <span key={setup} className="inline-flex items-center gap-1 text-muted-foreground">
-                    <span className="text-foreground/90">{isVi ? meta.vi : meta.en}:</span>
-                    <span>{(row?.winRatePct ?? 0).toFixed(0)}%</span>
-                    <span className={cn(exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-muted-foreground")}>
-                      ({exp >= 0 ? "+" : ""}{exp.toFixed(2)}R)
-                    </span>
-                  </span>
-                );
-              })}
-          </div>
-        </button>
-        {showSetupBreakdown ? (
-          <div className="border-t border-border/60 px-3 py-2 overflow-x-auto">
-            <Table density="compact" striped className="min-w-[34rem] text-[13px]">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">{isVi ? "Tổng" : "Tot"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">{isVi ? "Đóng" : "Cls"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">WR</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">TP1%</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">SL%</TableHead>
-                  <TableHead align="end" className="h-6 py-1 font-medium">E(R)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {activeSetupsSummary.map(({ setup, meta, row }) => {
-                  const exp = row?.expectancyR ?? 0;
-                  const empty = (row?.closedCount ?? 0) === 0;
-                  const dash = <span className="text-muted-foreground">—</span>;
+          {/* Left: Outcome Distribution + Wilson CI + 5-Symbol Performance Cards */}
+          <div className="flex flex-col gap-2 min-w-0 lg:h-full lg:min-h-0">
+            <Card size="sm" as="section" className="shrink-0 rounded-2xl shadow-none">
+              <Card.Header className="py-2 px-3 border-b border-border/50">
+                <Card.Title as="h2" className="text-xs font-semibold">
+                  {isVi ? "Phân bổ kết quả & Độ tin cậy Live" : "Live Outcome Distribution & Confidence"}
+                </Card.Title>
+                <Card.Action className="font-mono text-xs text-muted-foreground">
+                  {total} {isVi ? "tín hiệu" : "signals"}
+                </Card.Action>
+              </Card.Header>
+              <Card.Content className="p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                  <span className="text-bull">TP2: {s?.tp2HitCount ?? 0}</span>
+                  <span className="text-primary">TP1+BE: {s?.beHitCount ?? 0}</span>
+                  <span className="text-warn">{isVi ? "Đang mở" : "Open"}: {s?.openCount ?? 0}</span>
+                  <span className="text-bear">SL: {s?.slHitCount ?? 0}</span>
+                  <span className="text-muted-foreground">Void: {voidTotal}</span>
+                </div>
+                {total > 0 ? (
+                  <Progress
+                    value={total}
+                    maxValue={total}
+                    size="sm"
+                    segments={outcomeSegments}
+                    aria-label={isVi ? "Tỷ trọng TP2, TP1+BE, SL và hủy" : "Distribution of TP2, TP1+BE, SL, and void signals"}
+                  />
+                ) : null}
+                {s && s.closedTradesCount > 0 ? (() => {
+                  const liveCi = computeWilsonInterval(s.winTrades, s.closedTradesCount);
+                  const livePayoff = s.avgLossR > 0 ? s.avgWinR / s.avgLossR : s.avgWinR > 0 ? 9.99 : 0;
                   return (
-                    <TableRow key={setup}>
-                      <TableCell className={cn("py-1 pr-2 truncate max-w-[14rem]", empty && "text-muted-foreground")} title={isVi ? meta.vi : meta.en}>
-                        {isVi ? meta.vi : meta.en}
-                      </TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono tabular-nums text-muted-foreground">{row?.totalSignals ?? 0}</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono tabular-nums">{row?.closedCount ?? 0}</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono tabular-nums">{empty ? dash : `${(row?.winRatePct ?? 0).toFixed(0)}%`}</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono tabular-nums text-bull">{empty ? dash : `${(row?.tp1HitRatePct ?? 0).toFixed(0)}%`}</TableCell>
-                      <TableCell align="end" className="py-1 pr-2 font-mono tabular-nums text-bear">{empty ? dash : `${(row?.slHitRatePct ?? 0).toFixed(0)}%`}</TableCell>
-                      <TableCell align="end" className={cn("py-1 font-mono tabular-nums", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
-                        {empty ? dash : exp.toFixed(2)}
-                      </TableCell>
-                    </TableRow>
+                    <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-xs tabular-nums">
+                      <div className="rounded-xl border border-border/60 bg-muted/15 px-2.5 py-2">
+                        <div className="text-[10px] uppercase text-muted-foreground">95% Wilson CI (WR)</div>
+                        <div className="font-bold text-foreground">
+                          {liveCi.lowerPct}% – {liveCi.upperPct}%
+                        </div>
+                        <div className="text-[10.5px] text-muted-foreground">±{liveCi.halfWidthPct}% ({s.closedTradesCount} cls)</div>
+                      </div>
+                      <div className="rounded-xl border border-border/60 bg-muted/15 px-2.5 py-2">
+                        <div className="text-[10px] uppercase text-muted-foreground">Avg Win / Loss</div>
+                        <div className="font-bold">
+                          <span className="text-bull">+{s.avgWinR.toFixed(2)}R</span> /{" "}
+                          <span className="text-bear">-{s.avgLossR.toFixed(2)}R</span>
+                        </div>
+                        <div className="text-[10.5px] text-muted-foreground">Payoff {livePayoff.toFixed(2)}:1</div>
+                      </div>
+                    </div>
                   );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        ) : null}
-      </div>
+                })() : null}
+              </Card.Content>
+            </Card>
 
-      {/* Full-width Upgraded Grade A Tracked Signals Ledger */}
+            <Card size="sm" as="section" className="min-w-0 lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none overflow-hidden">
+              <Card.Header className="py-2 px-3 shrink-0 border-b border-border/50">
+                <Card.Title as="h2" className="text-xs font-semibold">
+                  {isVi ? "Hiệu suất theo cặp tiền" : "Performance by Pair"}
+                </Card.Title>
+                <Card.Action className="font-mono text-[11px] text-muted-foreground">
+                  {isVi ? "Bấm cặp để mở sổ lệnh" : "Click pair for ledger"}
+                </Card.Action>
+              </Card.Header>
+              <Card.Content className="min-w-0 flex-1 min-h-0 p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 content-start overflow-hidden">
+                {s && s.symbolBreakdown.length > 0 ? (
+                  s.symbolBreakdown.map((sym) => (
+                    <button
+                      type="button"
+                      key={sym.symbol}
+                      onClick={() => {
+                        setSelectedSymbolCard(sym.symbol);
+                        onSelectSymbolForLedger(sym.symbol);
+                      }}
+                      className="min-w-0 text-left rounded-xl border border-border/70 bg-muted/15 hover:border-primary/50 hover:bg-muted/30 px-3 py-2 font-mono tabular-nums transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground">{sym.symbol}</span>
+                        <span
+                          className={cn(
+                            "text-xs font-bold",
+                            sym.totalPnlR > 0 ? "text-bull" : sym.totalPnlR < 0 ? "text-bear" : "text-muted-foreground",
+                          )}
+                        >
+                          {sym.closedCount === 0 ? "—" : formatSignedR(sym.totalPnlR)}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-muted-foreground">
+                        {sym.openCount} {isVi ? "mở" : "open"} · {sym.closedCount} {isVi ? "đóng" : "cls"}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-foreground/85">
+                        {sym.closedCount === 0 ? "—" : `WR ${sym.winRatePct.toFixed(0)}% · TP1 ${sym.tp1HitRatePct.toFixed(0)}%`}
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <p className="text-xs text-muted-foreground col-span-full">
+                    {isVi ? "Chưa có dữ liệu cặp tiền trong SQLite." : "No symbol records in SQLite yet."}
+                  </p>
+                )}
+              </Card.Content>
+            </Card>
+          </div>
+
+          {/* Right: Full 6-Setup Live Performance Table (Always Visible, Zero Scroll) */}
+          <Card size="sm" as="section" className="min-w-0 lg:h-full lg:min-h-0 flex flex-col rounded-2xl shadow-none overflow-hidden">
+            <Card.Header className="py-2 px-3 shrink-0 border-b border-border/50">
+              <Card.Title as="h2" className="text-xs font-semibold">
+                {isVi ? "Hiệu suất Live theo 6 chiến lược" : "Live Performance by 6 Setups"}
+              </Card.Title>
+              <Card.Action className="font-mono text-xs text-muted-foreground">
+                {s?.closedTradesCount ?? 0} {isVi ? "đóng" : "closed"}
+              </Card.Action>
+            </Card.Header>
+            <Card.Content className="min-w-0 flex-1 min-h-0 p-3 overflow-hidden">
+              <Table density="compact" striped className="w-full text-[12.5px]">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
+                    <TableHead align="end" className="h-7 py-1 px-1.5 font-medium">{isVi ? "Tổng" : "Tot"}</TableHead>
+                    <TableHead align="end" className="h-7 py-1 px-1.5 font-medium">{isVi ? "Đóng" : "Cls"}</TableHead>
+                    <TableHead align="end" className="h-7 py-1 px-1.5 font-medium">WR</TableHead>
+                    <TableHead align="end" className="h-7 py-1 px-1.5 font-medium">TP1%</TableHead>
+                    <TableHead align="end" className="h-7 py-1 px-1.5 font-medium">SL%</TableHead>
+                    <TableHead align="end" className="h-7 py-1 px-1.5 font-medium">E(R)</TableHead>
+                    <TableHead align="end" className="h-7 py-1 pl-1.5 font-medium">Net R</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {activeSetupsSummary.map(({ setup, meta, row }) => {
+                    const exp = row?.expectancyR ?? 0;
+                    const netR = row?.totalPnlR ?? 0;
+                    const empty = (row?.closedCount ?? 0) === 0;
+                    const dash = <span className="text-muted-foreground">—</span>;
+                    return (
+                      <TableRow key={setup}>
+                        <TableCell className={cn("py-2 pr-2 truncate max-w-[12rem]", empty && "text-muted-foreground")} title={isVi ? meta.vi : meta.en}>
+                          {isVi ? meta.vi : meta.en}
+                        </TableCell>
+                        <TableCell align="end" className="py-2 px-1.5 font-mono tabular-nums text-muted-foreground">{row?.totalSignals ?? 0}</TableCell>
+                        <TableCell align="end" className="py-2 px-1.5 font-mono tabular-nums">{row?.closedCount ?? 0}</TableCell>
+                        <TableCell align="end" className="py-2 px-1.5 font-mono tabular-nums">{empty ? dash : `${(row?.winRatePct ?? 0).toFixed(0)}%`}</TableCell>
+                        <TableCell align="end" className="py-2 px-1.5 font-mono tabular-nums text-bull">{empty ? dash : `${(row?.tp1HitRatePct ?? 0).toFixed(0)}%`}</TableCell>
+                        <TableCell align="end" className="py-2 px-1.5 font-mono tabular-nums text-bear">{empty ? dash : `${(row?.slHitRatePct ?? 0).toFixed(0)}%`}</TableCell>
+                        <TableCell align="end" className={cn("py-2 px-1.5 font-mono tabular-nums", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
+                          {empty ? dash : formatSignedR(exp)}
+                        </TableCell>
+                        <TableCell align="end" className={cn("py-2 pl-1.5 font-mono font-semibold tabular-nums", netR > 0 ? "text-bull" : netR < 0 ? "text-bear" : "text-foreground")}>
+                          {empty ? dash : formatSignedR(netR)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card.Content>
+          </Card>
+        </div>
+      ) : (
+      /* Sub-page 1 (Live): Auto-Paginated Zero-Scroll Grade A Tracked Signals Ledger */
       <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none">
-        <Card.Header className="py-2 px-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border/60">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <Card.Header className="py-1.5 px-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border/60">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Sổ lệnh Kèo Hạng A (SQLite)" : "Grade A Tracked Signals Ledger"}
             </Card.Title>
             <Badge variant="outline" size="sm" className="font-mono text-xs">
               {visibleSignals.length}/{scopedSignals.length}
             </Badge>
-            {selectedSymbolCard ? (
-              <button
-                type="button"
-                onClick={() => setSelectedSymbolCard(null)}
-                className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-xs font-mono text-primary cursor-pointer"
-              >
-                {selectedSymbolCard}
-                <XIcon className="size-3" aria-hidden="true" />
-              </button>
+            {s && s.symbolBreakdown.length > 0 ? (
+              <div className="hidden md:flex items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5">
+                <MiniPill active={selectedSymbolCard === null} onClick={() => setSelectedSymbolCard(null)}>
+                  {isVi ? "Mọi cặp" : "All"}
+                </MiniPill>
+                {s.symbolBreakdown.map((sym) => (
+                  <MiniPill
+                    key={sym.symbol}
+                    active={selectedSymbolCard === sym.symbol}
+                    onClick={() => setSelectedSymbolCard((prev) => (prev === sym.symbol ? null : sym.symbol))}
+                  >
+                    {sym.symbol}
+                  </MiniPill>
+                ))}
+              </div>
             ) : null}
           </div>
 
@@ -1304,7 +1479,8 @@ function LiveTrackerSection({
           </div>
         </Card.Header>
 
-        <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 px-0 pb-1 flex flex-col">
+        <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 px-2.5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
+          <div ref={liveTableWrapRef} className="min-w-0 flex-1 min-h-0 overflow-hidden">
           {loading && signals.length === 0 ? (
             <p className="text-xs text-muted-foreground px-3 py-4">
               {isVi ? "Đang tải sổ kèo từ SQLite..." : "Loading tracked signals from SQLite..."}
@@ -1324,11 +1500,9 @@ function LiveTrackerSection({
               density="compact"
               striped
               framed
-              maxHeight="100%"
-              containerClassName="flex-1 min-h-0"
-              className="min-w-[58rem] text-[13px]"
+              className="min-w-[58rem] text-[12.5px]"
             >
-              <TableHeader className="in-data-[sticky]:bg-card">
+              <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <SortableHead
                     label={isVi ? "Cặp / Hạng" : "Pair / Grade"}
@@ -1373,7 +1547,7 @@ function LiveTrackerSection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleSignals.map((sig) => {
+                {pagedSignals.map((sig) => {
                   const dec = priceDecimalsFor(sig.symbol);
                   const parsedSc = parseScorecardSummary(sig.scorecardJson);
                   const isCounterHtf = parsedSc.htfScore === 0;
@@ -1607,8 +1781,21 @@ function LiveTrackerSection({
               </TableBody>
             </Table>
           )}
+          </div>
+          {visibleSignals.length > 0 ? (
+            <LedgerPaginationBar
+              page={safePage}
+              totalPages={totalPages}
+              startItem={startItem}
+              endItem={endItem}
+              totalItems={visibleSignals.length}
+              onPageChange={setPage}
+              isVi={isVi}
+            />
+          ) : null}
         </Card.Content>
       </Card>
+      )}
     </div>
   );
 }
@@ -1672,10 +1859,10 @@ function MiniSignalRail({
   const isPositive = currentPct >= entryPct;
   const barColor =
     status === "SL_HIT"
-      ? "bg-rose-500"
+      ? "bg-bear"
       : status === "TP2_HIT" || status === "TP1_HIT" || status === "BE_HIT" || isPositive
-        ? "bg-emerald-500"
-        : "bg-rose-500/80";
+        ? "bg-bull"
+        : "bg-bear/80";
 
   return (
     <div
@@ -1689,7 +1876,7 @@ function MiniSignalRail({
       />
       {/* TP1 tick */}
       <span
-        className="absolute top-0 bottom-0 w-px bg-emerald-400/60 z-10"
+        className="absolute top-0 bottom-0 w-px bg-bull/60 z-10"
         style={{ left: `${tp1Pct}%` }}
       />
       {/* Progress segment */}
@@ -1701,11 +1888,19 @@ function MiniSignalRail({
   );
 }
 
+type EquityChartMode = "usd" | "r" | "dd";
+type ExcursionUnitMode = "r" | "pts";
+type BacktestSortKey = "id" | "r" | "hold" | "mfe";
+
 function BacktestAuditSection({
+  subPage,
+  onSubPageChange,
   report,
   isVi,
   onSelectTrade,
 }: {
+  subPage: BacktestSubPage;
+  onSubPageChange: (next: BacktestSubPage) => void;
   report: PlaybookTelemetryReport;
   isVi: boolean;
   onSelectTrade: (trade: BacktestTrade) => void;
@@ -1713,14 +1908,45 @@ function BacktestAuditSection({
   const audit = report.stage8Audit;
   const decimals = report.decimals;
   const ob = audit.outcomeBreakdown;
-  const [exitFilter, setExitFilter] = useState<BacktestExitFilter>("all");
-  const [setupFilter, setSetupFilter] = useState<"all" | Exclude<PriceActionSetupType, "none">>("all");
+  const analytics = useMemo(
+    () => audit.analytics ?? computeAuditAnalytics(report.backtest),
+    [audit.analytics, report.backtest],
+  );
 
-  const profile = getAPlusRiskProfile(report.symbol);
-  const fixedLot = computeFixedLotForBalance(report.accountBalance);
-  const unit = isVi ? profile.unitVi : profile.unitEn;
-  const sep = unit === "p" ? "" : " ";
-  const profileLabel = `SL ${profile.displaySl}${sep}${unit} · TP1 ${profile.displayTp1}${sep}${unit} (50% + BE) · TP2 ${profile.displayTp2}${sep}${unit} · ${fixedLot} lot`;
+  const [equityMode, setEquityMode] = useState<EquityChartMode>("usd");
+  const [excursionUnit, setExcursionUnit] = useState<ExcursionUnitMode>("r");
+  const [exitFilter, setExitFilter] = useState<BacktestExitFilter>("all");
+  const [directionFilter, setDirectionFilter] = useState<"all" | "buy" | "sell">("all");
+  const [setupFilter, setSetupFilter] = useState<"all" | Exclude<PriceActionSetupType, "none">>("all");
+  const [sortKey, setSortKey] = useState<BacktestSortKey>("id");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [tradePage, setTradePage] = useState(1);
+
+  const equitySlotRef = useRef<HTMLDivElement>(null);
+  const excursionSlotRef = useRef<HTMLDivElement>(null);
+  const funnelSlotRef = useRef<HTMLDivElement>(null);
+  const tradeTableWrapRef = useRef<HTMLDivElement>(null);
+
+  const equityChartHeight = useElementHeight(equitySlotRef, 160, 100, 320);
+  const excursionChartHeight = useElementHeight(excursionSlotRef, 160, 100, 320);
+  const funnelChartHeight = useElementHeight(funnelSlotRef, 130, 92, 280);
+  const tradePageSize = useAutoPageSize(tradeTableWrapRef, 32, 30, 12, 6);
+
+  const toggleSort = useCallback((nextKey: BacktestSortKey) => {
+    setSortKey((prev) => {
+      if (prev === nextKey) {
+        setSortDir((d) => (d === "desc" ? "asc" : "desc"));
+        return prev;
+      }
+      setSortDir("desc");
+      return nextKey;
+    });
+  }, []);
+
+  const adaptiveProfileLabel =
+    analytics.avgStopDistance > 0
+      ? `Avg SL ${formatPlaybookPrice(analytics.avgStopDistance, decimals)} · 1R : 2R (50% + BE) : 3R · ${report.riskPercent}%/tr`
+      : `1R : 2R (50% + BE) : 3R · Adaptive ATR · ${report.riskPercent}%/tr`;
 
   const periodRange =
     audit.periodStartMs && audit.periodEndMs
@@ -1728,56 +1954,167 @@ function BacktestAuditSection({
       : null;
 
   const filteredTrades = useMemo(() => {
-    return audit.recentTrades.filter((trade) => {
+    const base = audit.recentTrades.filter((trade) => {
       if (setupFilter !== "all" && trade.setup !== setupFilter) return false;
+      if (directionFilter !== "all" && trade.direction !== directionFilter) return false;
       if (exitFilter === "tp2") return trade.exitReason === "tp2_hit" || trade.exitReason === "take_profit";
       if (exitFilter === "be") return trade.exitReason === "be_after_tp1";
       if (exitFilter === "sl") return trade.exitReason === "stop_loss";
       return true;
     });
-  }, [audit.recentTrades, exitFilter, setupFilter]);
+    const mult = sortDir === "asc" ? 1 : -1;
+    return [...base].sort((a, b) => {
+      switch (sortKey) {
+        case "r":
+          return (a.pnlR - b.pnlR) * mult;
+        case "hold":
+          return (a.barsHeld - b.barsHeld) * mult;
+        case "mfe":
+          return ((a.mfeR ?? a.mfePoints) - (b.mfeR ?? b.mfePoints)) * mult;
+        case "id":
+        default:
+          return (a.id - b.id) * mult;
+      }
+    });
+  }, [audit.recentTrades, directionFilter, exitFilter, setupFilter, sortDir, sortKey]);
 
-  const equityData = useMemo<AreaChartDatum[]>(
+  const totalTradePages = Math.max(1, Math.ceil(filteredTrades.length / tradePageSize));
+  const safeTradePage = Math.min(tradePage, totalTradePages);
+  const pagedTrades = useMemo(
     () =>
-      report.backtest.equityCurve.map((point, index) => ({
-        step: `#${index + 1}`,
-        balance: Number(point.balance.toFixed(2)),
-      })),
-    [report.backtest.equityCurve],
+      filteredTrades.slice(
+        (safeTradePage - 1) * tradePageSize,
+        safeTradePage * tradePageSize,
+      ),
+    [filteredTrades, safeTradePage, tradePageSize],
   );
+  const tradeStartItem = filteredTrades.length === 0 ? 0 : (safeTradePage - 1) * tradePageSize + 1;
+  const tradeEndItem = Math.min(filteredTrades.length, safeTradePage * tradePageSize);
+
+  useEffect(() => {
+    setTradePage(1);
+  }, [directionFilter, exitFilter, setupFilter, sortDir, sortKey]);
+
+  const filteredSummary = useMemo(() => {
+    const count = filteredTrades.length;
+    const wins = filteredTrades.filter((t) => t.pnlR > 0).length;
+    const netR = filteredTrades.reduce((acc, t) => acc + t.pnlR, 0);
+    const netUsd = filteredTrades.reduce((acc, t) => acc + t.pnlUsd, 0);
+    const avgHold = count > 0 ? Math.round(filteredTrades.reduce((acc, t) => acc + t.barsHeld, 0) / count) : 0;
+    return {
+      count,
+      wrPct: count > 0 ? (wins / count) * 100 : 0,
+      netR,
+      netUsd,
+      avgHold,
+    };
+  }, [filteredTrades]);
+
+  // Equity / Cumulative R / Underwater DD% series (#0 = Initial balance before trade #1)
+  const { equityData, equityYDomain, peakBalance } = useMemo(() => {
+    let runningR = 0;
+    let peak = report.backtest.initialBalance;
+    const rows: AreaChartDatum[] = report.backtest.equityCurve.map((point, index) => {
+      runningR = index === 0 ? 0 : Number((runningR + point.pnlR).toFixed(2));
+      if (point.balance > peak) peak = point.balance;
+      return {
+        step: index === 0 ? "#0" : `#${index}`,
+        balance: Number(point.balance.toFixed(2)),
+        cumR: runningR,
+        dd: Number(point.drawdownPct.toFixed(2)),
+      };
+    });
+
+    if (rows.length < 2) {
+      return { equityData: rows, equityYDomain: undefined as [number, number] | undefined, peakBalance: peak };
+    }
+
+    if (equityMode === "usd") {
+      const vals = rows.map((r) => Number(r.balance ?? report.backtest.initialBalance));
+      const minV = Math.min(...vals, report.backtest.initialBalance);
+      const maxV = Math.max(...vals, report.backtest.initialBalance);
+      const span = Math.max(maxV - minV, report.backtest.initialBalance * 0.015);
+      const pad = span * 0.14;
+      return {
+        equityData: rows,
+        equityYDomain: [Math.floor(minV - pad), Math.ceil(maxV + pad)] as [number, number],
+        peakBalance: peak,
+      };
+    }
+    if (equityMode === "r") {
+      const vals = rows.map((r) => Number(r.cumR ?? 0));
+      const minV = Math.min(...vals, 0);
+      const maxV = Math.max(...vals, 0);
+      const span = Math.max(maxV - minV, 2);
+      const pad = span * 0.14;
+      return {
+        equityData: rows,
+        equityYDomain: [Number((minV - pad).toFixed(1)), Number((maxV + pad).toFixed(1))] as [number, number],
+        peakBalance: peak,
+      };
+    }
+    const maxDd = Math.max(1, ...rows.map((r) => Number(r.dd ?? 0)));
+    return {
+      equityData: rows,
+      equityYDomain: [0, Number((maxDd * 1.18).toFixed(1))] as [number, number],
+      peakBalance: peak,
+    };
+  }, [equityMode, report.backtest.equityCurve, report.backtest.initialBalance]);
 
   const excursionData = useMemo<MirrorAreaChartDatum[]>(
     () =>
       [...audit.recentTrades]
         .slice(0, 40)
         .reverse()
-        .map((trade) => ({
-          trade: `#${trade.id}`,
-          mfe: Number(trade.mfePoints.toFixed(decimals)),
-          mae: Number(trade.maePoints.toFixed(decimals)),
-        })),
-    [audit.recentTrades, decimals],
+        .map((trade) => {
+          const riskDist =
+            trade.initialRiskDist && trade.initialRiskDist > 0
+              ? trade.initialRiskDist
+              : Math.max(0.00001, Math.abs(trade.entryPrice - trade.stopLoss));
+          const mfeVal =
+            excursionUnit === "r"
+              ? Number((trade.mfeR ?? trade.mfePoints / riskDist).toFixed(2))
+              : Number(trade.mfePoints.toFixed(decimals));
+          const maeVal =
+            excursionUnit === "r"
+              ? Number((trade.maeR ?? trade.maePoints / riskDist).toFixed(2))
+              : Number(trade.maePoints.toFixed(decimals));
+          return {
+            trade: `#${trade.id}`,
+            mfe: mfeVal,
+            mae: maeVal,
+          };
+        }),
+    [audit.recentTrades, decimals, excursionUnit],
   );
 
   const evaluatedTotal =
     audit.gradeDistribution.gradeA + audit.gradeDistribution.gradeB + audit.gradeDistribution.gradeC;
+  const execGradeA = Math.max(
+    audit.totalTrades,
+    audit.executableGradeACount || audit.gradeDistribution.gradeA,
+  );
+  const filledCount = Math.max(audit.totalTrades, ob?.filledOrdersCount ?? audit.totalTrades);
 
   const funnelData = useMemo<FunnelDatum[]>(() => {
-    const base = Math.max(evaluatedTotal, audit.totalTrades);
+    const base = Math.max(evaluatedTotal, execGradeA, filledCount);
     if (base <= 0) return [];
     return [
-      { label: isVi ? "Tín hiệu" : "Evaluated", value: base, color: "info" },
-      { label: isVi ? "Hạng A vào" : "Grade A", value: audit.gradeDistribution.gradeA, color: "primary" },
-      { label: isVi ? "Lệnh thắng" : "Wins", value: audit.winTrades, color: "success" },
+      { label: isVi ? "Đánh giá" : "Evaluated", value: base, color: "info" },
+      { label: isVi ? "Hạng A" : "Exec A", value: execGradeA, color: "primary" },
+      { label: isVi ? "Đã khớp" : "Filled", value: filledCount, color: "warning" },
+      { label: isVi ? "Thắng" : "Wins", value: audit.winTrades, color: "success" },
     ];
-  }, [audit.gradeDistribution.gradeA, audit.totalTrades, audit.winTrades, evaluatedTotal, isVi]);
+  }, [audit.winTrades, evaluatedTotal, execGradeA, filledCount, isVi]);
 
   const netPositive = audit.netPnlUsd >= 0;
+  const accuracyMeta = accuracyVerdictMeta(analytics.accuracy.verdict, isVi);
+  const hasActiveFilter = exitFilter !== "all" || directionFilter !== "all" || setupFilter !== "all";
 
   return (
-    <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0">
-      {/* Proof Verification Strip */}
-      <div className="shrink-0 min-w-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/25 px-3 py-1.5 text-[13px]">
+    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      {/* Pinned 1: Proof Verification & Accuracy Banner */}
+      <div className="shrink-0 min-w-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/25 px-3 py-1 text-[12px]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
             <CheckCircle2Icon className="size-3.5 text-bull shrink-0" aria-hidden="true" />
@@ -1786,14 +2123,24 @@ function BacktestAuditSection({
           <Badge variant="outline" size="sm" className="font-mono">
             {report.symbol} · {report.htfTimeframe.toUpperCase()} → {report.timeframe.toUpperCase()}
           </Badge>
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="font-mono text-[11.5px] text-muted-foreground">
             {audit.sampleCandles.toLocaleString()} {isVi ? "nến đóng" : "closed bars"}
             {periodRange ? ` · ${periodRange}` : ""}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <span className="text-muted-foreground hidden xl:inline">{profileLabel}</span>
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11.5px]">
+          <span className="text-muted-foreground hidden 2xl:inline">{adaptiveProfileLabel}</span>
+          <button
+            type="button"
+            onClick={() => onSubPageChange("accuracy")}
+            className="cursor-pointer"
+            title={isVi ? "Mở trang Đánh giá độ chính xác" : "Open Accuracy Audit sub-page"}
+          >
+            <Badge variant={accuracyMeta.variant} size="sm" className="font-mono">
+              CI ±{analytics.accuracy.wilsonCi95.halfWidthPct.toFixed(1)}% · SQN {analytics.sqn.toFixed(2)}
+            </Badge>
+          </button>
           <Badge variant={netPositive ? "success" : "destructive"} size="sm" className="font-mono">
             {netPositive ? "+" : ""}{audit.netPnlUsd.toFixed(0)} USD ({netPositive ? "+" : ""}{audit.returnPct.toFixed(1)}%)
           </Badge>
@@ -1803,18 +2150,24 @@ function BacktestAuditSection({
         </div>
       </div>
 
+      {/* Pinned 2: 6-Column Institutional KPI Ribbon */}
       <Kpi.Group
         orientation="horizontal"
         surface
-        className="shrink-0 grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-2xl p-2.5 divide-x-0 *:px-0 sm:grid-cols-3 lg:flex lg:flex-row lg:gap-0 lg:divide-x lg:*:px-3 lg:*:first:ps-0 lg:*:last:pe-0"
+        className="shrink-0 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-2xl px-3 py-1.5 divide-x-0 *:px-0 sm:grid-cols-3 xl:grid-cols-6 xl:gap-0 xl:divide-x xl:*:px-3 xl:*:first:ps-0 xl:*:last:pe-0"
       >
         <MetricCell
           label="Win rate"
-          value={<RollingNumber value={audit.winRatePct / 100} format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }} />}
-          detail={`${audit.winTrades}/${audit.totalTrades || 0} ${isVi ? "lệnh thắng" : "wins"} · ${isVi ? "Tổng" : "Net"} ${formatSignedR(audit.totalPnlR)}`}
+          value={
+            <RollingNumber
+              value={audit.winRatePct / 100}
+              format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+            />
+          }
+          detail={`${audit.winTrades}/${audit.totalTrades} · CI ${analytics.accuracy.wilsonCi95.lowerPct.toFixed(0)}–${analytics.accuracy.wilsonCi95.upperPct.toFixed(0)}%`}
         />
         <MetricCell
-          label={isVi ? "Tỉ lệ cắn TP1 / TP2 / SL" : "TP1 / TP2 / SL rate"}
+          label={isVi ? "Tỉ lệ TP1 / TP2 / SL" : "TP1 / TP2 / SL"}
           value={
             <span className="font-mono text-sm">
               <span className="text-bull">{(ob?.tp1HitRatePct ?? 0).toFixed(0)}%</span>
@@ -1822,216 +2175,351 @@ function BacktestAuditSection({
               <span className="text-bear">{(ob?.slHitRatePct ?? 0).toFixed(0)}%</span>
             </span>
           }
-          detail={`TP2 ${(ob?.tp2HitRatePct ?? 0).toFixed(0)}% (${ob?.tp2HitCount ?? 0}) · TP1+BE ${ob?.beHitCount ?? 0} · SL ${ob?.slHitCount ?? 0}`}
+          detail={`TP2 ${ob?.tp2HitCount ?? 0} (${(ob?.tp2HitRatePct ?? 0).toFixed(0)}%) · BE ${ob?.beHitCount ?? 0} · SL ${ob?.slHitCount ?? 0}`}
         />
         <MetricCell
           label="Expectancy & PF"
           value={
-            <span className={cn("inline-flex items-baseline", audit.expectancyR > 0 ? "text-bull" : audit.expectancyR < 0 ? "text-bear" : "text-foreground")}>
-              <RollingNumber value={audit.expectancyR} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
-              R
+            <span
+              className={cn(
+                "inline-flex items-baseline font-mono",
+                audit.expectancyR > 0 ? "text-bull" : audit.expectancyR < 0 ? "text-bear" : "text-foreground",
+              )}
+            >
+              {formatSignedR(audit.expectancyR)}
             </span>
           }
-          detail={`PF ${audit.profitFactor} · Fill ${(ob?.fillRatePct ?? 0).toFixed(0)}% · Max DD ${audit.maxDrawdownPct.toFixed(1)}%`}
+          detail={`PF ${audit.profitFactor.toFixed(2)} · Net ${formatSignedR(audit.totalPnlR)}`}
         />
         <MetricCell
-          label={isVi ? "MAE trung bình" : "Average MAE"}
-          value={<RollingNumber value={audit.avgMaePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
-          detail={isVi ? audit.maeDiagnosticVi : audit.maeDiagnosticEn}
+          label={isVi ? "Payoff & Chất lượng" : "Payoff & SQN"}
+          value={<span className="font-mono">{analytics.payoffRatio.toFixed(2)}:1</span>}
+          detail={`SQN ${analytics.sqn.toFixed(2)} (${sqnGradeLabel(analytics.sqnGrade, isVi)}) · Edge ${analytics.edgeOverBreakevenPct >= 0 ? "+" : ""}${analytics.edgeOverBreakevenPct.toFixed(1)}%`}
         />
         <MetricCell
-          className="col-span-2 sm:col-span-1"
-          label={isVi ? "MFE trung bình" : "Average MFE"}
-          value={<RollingNumber value={audit.avgMfePoints} format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }} />}
-          detail={isVi ? audit.mfeDiagnosticVi : audit.mfeDiagnosticEn}
+          label={isVi ? "Drawdown & Phục hồi" : "Max DD & Recovery"}
+          value={<span className="font-mono text-bear">-{audit.maxDrawdownPct.toFixed(1)}%</span>}
+          detail={`RF ${analytics.recoveryFactor.toFixed(2)} · -${analytics.maxDrawdownR.toFixed(1)}R · L-Strk ${analytics.maxLossStreak}`}
+        />
+        <MetricCell
+          label={isVi ? "Biên độ MFE / MAE" : "Excursion (R)"}
+          value={
+            <span className="font-mono text-sm">
+              <span className="text-bull">+{analytics.avgMfeR.toFixed(2)}R</span>
+              <span className="text-muted-foreground mx-1">/</span>
+              <span className="text-bear">-{analytics.avgMaeR.toFixed(2)}R</span>
+            </span>
+          }
+          detail={`Win MAE -${analytics.avgWinnerMaeR.toFixed(2)}R · Loss MFE +${analytics.avgLoserMfeR.toFixed(2)}R`}
         />
       </Kpi.Group>
 
-      {(equityData.length >= 2 || excursionData.length >= 2 || funnelData.length > 0) ? (
-        <div className="shrink-0 grid grid-cols-1 gap-2 min-w-0 md:grid-cols-2 lg:grid-cols-3">
-          {equityData.length >= 2 ? (
-            <Frame variant="band" className="min-w-0 overflow-hidden">
-              <Frame.Header className="py-1 px-3">
-                <Frame.Title className="text-[13px]">{isVi ? "Đường vốn kiểm chứng" : "Backtest equity curve"}</Frame.Title>
-                <Frame.Action className="font-mono text-[13px]">
-                  {report.backtest.finalBalance.toFixed(0)} USD
-                </Frame.Action>
-              </Frame.Header>
-              <Frame.Panel className="p-2">
-                <AreaChart
-                  data={equityData}
-                  xDataKey="step"
-                  height={115}
-                  label={isVi ? "Đường vốn kiểm chứng theo lệnh" : "Backtest equity curve across trades"}
-                >
-                  <AreaChart.Grid rows={3} />
-                  <AreaChart.Area dataKey="balance" color={report.backtest.finalBalance >= report.backtest.initialBalance ? "success" : "destructive"} />
-                  <AreaChart.ReferenceLine
-                    y={report.backtest.initialBalance}
-                    color="muted-foreground"
-                    label={isVi ? "Vốn gốc" : "Initial"}
-                  />
-                  <AreaChart.XAxis ticks={4} />
-                  <AreaChart.YAxis ticks={3} format={(v) => `${Math.round(v)}`} />
-                  <AreaChart.Tooltip
-                    labels={{ balance: isVi ? "Số dư" : "Balance" }}
-                    formatValue={(v) => `${v.toFixed(2)} USD`}
-                  />
-                </AreaChart>
-              </Frame.Panel>
-            </Frame>
-          ) : null}
+      {/* Active Zero-Scroll Sub-page Canvas */}
+      {subPage === "overview" ? (
+        <div
+          data-testid="audit-subpage-overview"
+          className="grid grid-cols-1 gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:grid-cols-2 lg:grid-rows-2 lg:overflow-hidden"
+        >
+          {/* Top-Left: Full-Cell Equity / Cumulative R / DD% */}
+          <Frame variant="band" className="min-w-0 overflow-hidden h-full min-h-0 flex flex-col">
+            <Frame.Header className="py-1 px-3 gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Frame.Title className="text-xs truncate">
+                  {equityMode === "usd"
+                    ? isVi
+                      ? "Đường vốn kiểm chứng (USD)"
+                      : "Equity curve (USD)"
+                    : equityMode === "r"
+                      ? isVi
+                        ? "Lũy kế bội số R"
+                        : "Cumulative R"
+                      : isVi
+                        ? "Đường sụt giảm (DD%)"
+                        : "Drawdown (%)"}
+                </Frame.Title>
+                <div className="inline-flex items-center gap-0.5 rounded-md border border-border/60 bg-muted/40 p-0.5 shrink-0">
+                  <MiniPill active={equityMode === "usd"} onClick={() => setEquityMode("usd")}>USD</MiniPill>
+                  <MiniPill active={equityMode === "r"} onClick={() => setEquityMode("r")}>R</MiniPill>
+                  <MiniPill active={equityMode === "dd"} onClick={() => setEquityMode("dd")}>DD%</MiniPill>
+                </div>
+              </div>
+              <Frame.Action className="font-mono text-xs shrink-0">
+                {equityMode === "usd"
+                  ? `${report.backtest.finalBalance.toFixed(0)} USD`
+                  : equityMode === "r"
+                    ? formatSignedR(audit.totalPnlR)
+                    : `-${audit.maxDrawdownPct.toFixed(1)}%`}
+              </Frame.Action>
+            </Frame.Header>
+            <Frame.Panel className="px-2.5 pt-1.5 pb-1.5 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+              <div ref={equitySlotRef} className="flex-1 min-h-[120px] w-full overflow-hidden">
+                {equityData.length >= 2 ? (
+                  <AreaChart
+                    data={equityData}
+                    xDataKey="step"
+                    height={equityChartHeight}
+                    yDomain={equityYDomain}
+                    label={isVi ? "Đường vốn kiểm chứng theo lệnh" : "Backtest equity curve across trades"}
+                  >
+                    <AreaChart.Grid rows={4} />
+                    <AreaChart.Area
+                      dataKey={equityMode === "usd" ? "balance" : equityMode === "r" ? "cumR" : "dd"}
+                      color={
+                        equityMode === "dd"
+                          ? "destructive"
+                          : report.backtest.finalBalance >= report.backtest.initialBalance
+                            ? "success"
+                            : "destructive"
+                      }
+                    />
+                    {equityMode === "usd" ? (
+                      <AreaChart.ReferenceLine
+                        y={report.backtest.initialBalance}
+                        color="muted-foreground"
+                        label={isVi ? "Gốc" : "Init"}
+                      />
+                    ) : equityMode === "r" ? (
+                      <AreaChart.ReferenceLine y={0} color="muted-foreground" label="0R" />
+                    ) : null}
+                    <AreaChart.XAxis ticks={5} />
+                    <AreaChart.YAxis
+                      ticks={4}
+                      format={(v) =>
+                        equityMode === "usd"
+                          ? `${Math.round(v)}`
+                          : equityMode === "r"
+                            ? `${v >= 0 ? "+" : ""}${v.toFixed(0)}R`
+                            : `${v.toFixed(1)}%`
+                      }
+                    />
+                    <AreaChart.Tooltip
+                      labels={{
+                        balance: isVi ? "Số dư" : "Balance",
+                        cumR: isVi ? "Tổng R" : "Cum R",
+                        dd: "Drawdown",
+                      }}
+                      formatValue={(v) =>
+                        equityMode === "usd"
+                          ? `${v.toFixed(2)} USD`
+                          : equityMode === "r"
+                            ? `${v >= 0 ? "+" : ""}${v.toFixed(2)}R`
+                            : `-${v.toFixed(2)}%`
+                      }
+                    />
+                  </AreaChart>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+                    {isVi ? "Cần tối thiểu 2 lệnh để vẽ đường vốn." : "At least 2 trades required for equity curve."}
+                  </div>
+                )}
+              </div>
+              <div className="shrink-0 pt-1 mt-1 border-t border-border/50 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                <span>
+                  Peak <strong className="text-foreground">{peakBalance.toFixed(0)} USD</strong>
+                </span>
+                <span>
+                  DD Dur <strong className="text-foreground">{analytics.maxDrawdownDurationTrades}</strong> {isVi ? "lệnh" : "tr"}
+                </span>
+                <span>
+                  Sharpe <strong className="text-foreground">{analytics.sharpeR.toFixed(2)}</strong> · Sortino{" "}
+                  <strong className="text-foreground">{analytics.sortinoR.toFixed(2)}</strong>
+                </span>
+              </div>
+            </Frame.Panel>
+          </Frame>
 
-          {excursionData.length >= 2 ? (
-            <Frame variant="band" className="min-w-0 overflow-hidden">
-              <Frame.Header className="py-1 px-3">
-                <Frame.Title className="text-[13px]">{isVi ? "MFE vs MAE từng lệnh" : "MFE vs MAE excursion"}</Frame.Title>
-                <Frame.Action className="font-mono text-[13px]">
-                  {excursionData.length} {isVi ? "lệnh gần nhất" : "recent"}
-                </Frame.Action>
-              </Frame.Header>
-              <Frame.Panel className="p-2">
-                <MirrorAreaChart
-                  data={excursionData}
-                  xDataKey="trade"
-                  aspectRatio={2.85}
-                  label={isVi ? "So sánh MFE và MAE từng lệnh" : "MFE above baseline vs MAE below baseline"}
-                >
-                  <MirrorAreaChart.Grid variant="lines" spacing={2} />
-                  <MirrorAreaChart.Area dataKey="mfe" side="top" label="MFE" color="success" />
-                  <MirrorAreaChart.Area dataKey="mae" side="bottom" label="MAE" color="destructive" />
-                  <MirrorAreaChart.Baseline />
-                  <MirrorAreaChart.XAxis ticks={5} />
-                  <MirrorAreaChart.YAxis
-                    formatTop={(v) => `+${v.toFixed(decimals)}`}
-                    formatBottom={(v) => `-${v.toFixed(decimals)}`}
-                  />
-                  <MirrorAreaChart.Tooltip formatValue={(v) => v.toFixed(decimals)} />
-                </MirrorAreaChart>
-              </Frame.Panel>
-            </Frame>
-          ) : null}
+          {/* Top-Right: Full-Cell MFE vs MAE Excursion */}
+          <Frame variant="band" className="min-w-0 overflow-hidden h-full min-h-0 flex flex-col">
+            <Frame.Header className="py-1 px-3 gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Frame.Title className="text-xs truncate">
+                  {isVi ? "MFE vs MAE từng lệnh" : "MFE vs MAE excursion"}
+                </Frame.Title>
+                <div className="inline-flex items-center gap-0.5 rounded-md border border-border/60 bg-muted/40 p-0.5 shrink-0">
+                  <MiniPill active={excursionUnit === "r"} onClick={() => setExcursionUnit("r")}>R</MiniPill>
+                  <MiniPill active={excursionUnit === "pts"} onClick={() => setExcursionUnit("pts")}>
+                    {isVi ? "Giá" : "Pts"}
+                  </MiniPill>
+                </div>
+              </div>
+              <Frame.Action className="font-mono text-xs shrink-0">
+                {excursionData.length} {isVi ? "lệnh gần nhất" : "recent"}
+              </Frame.Action>
+            </Frame.Header>
+            <Frame.Panel className="px-2.5 pt-1.5 pb-1.5 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+              <div ref={excursionSlotRef} className="flex-1 min-h-[120px] w-full overflow-hidden">
+                {excursionData.length >= 2 ? (
+                  <MirrorAreaChart
+                    data={excursionData}
+                    xDataKey="trade"
+                    height={excursionChartHeight}
+                    label={isVi ? "So sánh MFE và MAE từng lệnh" : "MFE above baseline vs MAE below baseline"}
+                  >
+                    <MirrorAreaChart.Grid variant="lines" spacing={2} />
+                    <MirrorAreaChart.Area dataKey="mfe" side="top" label="MFE" color="success" />
+                    <MirrorAreaChart.Area dataKey="mae" side="bottom" label="MAE" color="destructive" />
+                    <MirrorAreaChart.Baseline />
+                    <MirrorAreaChart.XAxis ticks={6} />
+                    <MirrorAreaChart.YAxis
+                      formatTop={(v) => (excursionUnit === "r" ? `+${v.toFixed(1)}R` : `+${v.toFixed(decimals)}`)}
+                      formatBottom={(v) => (excursionUnit === "r" ? `-${v.toFixed(1)}R` : `-${v.toFixed(decimals)}`)}
+                    />
+                    <MirrorAreaChart.Tooltip
+                      formatValue={(v) => (excursionUnit === "r" ? `${v.toFixed(2)}R` : v.toFixed(decimals))}
+                    />
+                  </MirrorAreaChart>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+                    {isVi ? "Chưa đủ mẫu để đo biên độ MFE/MAE." : "Not enough trades for MFE/MAE excursion."}
+                  </div>
+                )}
+              </div>
+              <div className="shrink-0 pt-1 mt-1 border-t border-border/50 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                <span>
+                  Win MAE <strong className="text-bear">-{analytics.avgWinnerMaeR.toFixed(2)}R</strong>
+                </span>
+                <span>
+                  Loss MFE <strong className="text-warn">+{analytics.avgLoserMfeR.toFixed(2)}R</strong>
+                </span>
+                <span>
+                  {isVi ? "Hấp thụ MFE" : "Capture"}{" "}
+                  <strong className="text-bull">{analytics.winnerCaptureEfficiencyPct.toFixed(0)}%</strong>
+                </span>
+              </div>
+            </Frame.Panel>
+          </Frame>
 
-          {funnelData.length > 0 ? (
-            <Frame variant="band" className="min-w-0 overflow-hidden md:col-span-2 lg:col-span-1">
-              <Frame.Header className="py-1 px-3">
-                <Frame.Title className="text-[13px]">{isVi ? "Phễu tín hiệu → thắng" : "Qualification funnel"}</Frame.Title>
-                <Frame.Action className="font-mono text-[13px]">
-                  {audit.gradeDistribution.skippedTrades} {isVi ? "bỏ" : "skip"}
-                </Frame.Action>
-              </Frame.Header>
-              <Frame.Panel className="p-2">
-                <FunnelChart
-                  data={funnelData}
-                  height={115}
-                  label={isVi ? "Phễu chuyển đổi tín hiệu kiểm chứng" : "Backtest qualification funnel"}
-                >
-                  <FunnelChart.Stages />
-                  <FunnelChart.Labels share="top" />
-                </FunnelChart>
-              </Frame.Panel>
-            </Frame>
-          ) : null}
+          {/* Bottom-Left: Full-Cell 4-Stage Execution Funnel + Order Fate */}
+          <Frame variant="band" className="min-w-0 overflow-hidden h-full min-h-0 flex flex-col">
+            <Frame.Header className="py-1 px-3 shrink-0">
+              <Frame.Title className="text-xs">
+                {isVi ? "Phễu thực thi 4 tầng (Đánh giá → Thắng)" : "4-Stage execution funnel"}
+              </Frame.Title>
+              <Frame.Action className="font-mono text-xs">
+                {audit.gradeDistribution.skippedTrades} {isVi ? "bỏ B/C" : "B/C skip"}
+              </Frame.Action>
+            </Frame.Header>
+            <Frame.Panel className="px-2.5 pt-1.5 pb-1.5 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+              <div ref={funnelSlotRef} className="flex-1 min-h-[100px] w-full overflow-hidden">
+                {funnelData.length > 0 ? (
+                  <FunnelChart
+                    data={funnelData}
+                    height={funnelChartHeight}
+                    label={isVi ? "Phễu chuyển đổi tín hiệu kiểm chứng" : "Backtest qualification funnel"}
+                  >
+                    <FunnelChart.Stages />
+                    <FunnelChart.Labels share="top" />
+                  </FunnelChart>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+                    {isVi ? "Chưa có tín hiệu nào được đánh giá." : "No evaluated signals yet."}
+                  </div>
+                )}
+              </div>
+              <OrderFateStrip
+                filled={filledCount}
+                chased={ob?.chasedOrdersCount ?? 0}
+                expired={ob?.expiredOrdersCount ?? 0}
+                invalidated={ob?.invalidatedOrdersCount ?? 0}
+                fillRatePct={ob?.fillRatePct ?? 0}
+                isVi={isVi}
+              />
+            </Frame.Panel>
+          </Frame>
+
+          {/* Bottom-Right: Losing-Streak Probability Matrix (Live WR + 50/45/40%) + Observed Streaks */}
+          <OverviewStreakMatrixCard
+            totalTrades={audit.totalTrades}
+            losingStreakTable={audit.losingStreakTable}
+            analytics={analytics}
+            isVi={isVi}
+            onOpenAccuracy={() => onSubPageChange("accuracy")}
+          />
         </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,1.0fr)_minmax(0,0.78fr)_minmax(0,1.35fr)]">
-        <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:h-full lg:min-h-0 flex flex-col rounded-2xl shadow-none">
-          <Card.Header className="py-1.5 px-3 shrink-0">
-            <Card.Title as="h2" className="text-xs font-semibold">{isVi ? "Hiệu suất theo chiến lược" : "Performance by setup"}</Card.Title>
-            <Card.Action className="font-mono text-xs text-muted-foreground">
-              A: {audit.gradeDistribution.gradeA} · B/C: {audit.gradeDistribution.skippedTrades}
-            </Card.Action>
-          </Card.Header>
-          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 overflow-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="w-full text-[12.5px]">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-6 py-1 pr-1.5 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 px-1.5 font-medium">{isVi ? "Lệnh" : "Tr"}</TableHead>
-                  <TableHead align="end" className="h-6 py-1 px-1.5 font-medium">WR</TableHead>
-                  <TableHead align="end" className="h-6 py-1 px-1.5 font-medium">E(R)</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pl-1.5 font-medium">PF</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {SETUPS.map((setup) => {
-                  const stat = audit.setupBreakdown.find((row) => row.setup === setup);
-                  const meta = SETUP_METADATA[setup];
-                  const exp = stat?.expectancyR ?? 0;
-                  return (
-                    <TableRow key={setup}>
-                      <TableCell className="py-1 pr-1.5 truncate max-w-[8.5rem]" title={isVi ? meta.vi : meta.en}>
-                        {isVi ? meta.vi : meta.en}
-                      </TableCell>
-                      <TableCell align="end" className="py-1 px-1.5 font-mono tabular-nums">{stat?.tradesCount ?? 0}</TableCell>
-                      <TableCell align="end" className="py-1 px-1.5 font-mono tabular-nums">{(stat?.winRate ?? 0).toFixed(1)}%</TableCell>
-                      <TableCell align="end" className={cn("py-1 px-1.5 font-mono tabular-nums", exp > 0 ? "text-bull" : exp < 0 ? "text-bear" : "text-foreground")}>
-                        {exp.toFixed(2)}
-                      </TableCell>
-                      <TableCell align="end" className="py-1 pl-1.5 font-mono tabular-nums">{(stat?.profitFactor ?? 0).toFixed(2)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Card.Content>
-        </Card>
-
-        <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:h-full lg:min-h-0 flex flex-col rounded-2xl shadow-none">
-          <Card.Header className="py-1.5 px-3 shrink-0">
-            <Card.Title as="h2" className="text-xs font-semibold">
-              {isVi ? "Xác suất chuỗi thua trong 100 lệnh" : "Losing-streak probability in 100 trades"}
-            </Card.Title>
-            <Card.Description className="text-xs">
-              {isVi ? "Chuỗi thua là xác suất toán học, không phải hệ thống hỏng." : "A losing streak is math, not a broken system."}
-            </Card.Description>
-          </Card.Header>
-          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="min-w-[16rem] text-[13px]">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-6 py-1 pr-2 font-medium">WR</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">≥5</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">≥8</TableHead>
-                  <TableHead align="end" className="h-6 py-1 pr-2 font-medium">≥10</TableHead>
-                  <TableHead align="end" className="h-6 py-1 font-medium">≥12</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {audit.losingStreakTable.map((row) => (
-                  <TableRow key={row.winRatePct} className="font-mono">
-                    <TableCell className="py-1.5 pr-2 tabular-nums">{row.winRatePct}%</TableCell>
-                    <TableCell align="end" className="py-1.5 pr-2">{row.streak5Pct.toFixed(1)}%</TableCell>
-                    <TableCell align="end" className="py-1.5 pr-2">{row.streak8Pct.toFixed(1)}%</TableCell>
-                    <TableCell align="end" className="py-1.5 pr-2">{row.streak10Pct.toFixed(1)}%</TableCell>
-                    <TableCell align="end" className="py-1.5">{row.streak12Pct.toFixed(1)}%</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card.Content>
-        </Card>
-
-        <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:h-full lg:min-h-0 flex flex-col rounded-2xl shadow-none">
-          <Card.Header className="py-1.5 px-3 shrink-0 flex flex-wrap items-center justify-between gap-1.5 min-w-0">
-            <div className="min-w-0">
-              <Card.Title as="h2" className="text-xs font-semibold">
-                {isVi ? `Nhật ký Backtest (${filteredTrades.length}/${audit.totalTrades} lệnh)` : `Backtest Trade Proof (${filteredTrades.length}/${audit.totalTrades})`}
+      ) : subPage === "attribution" ? (
+        <AuditAttributionSubpage
+          audit={audit}
+          analytics={analytics}
+          isVi={isVi}
+          onDrillSetup={(setup) => {
+            setSetupFilter(setup);
+            setDirectionFilter("all");
+            setExitFilter("all");
+            onSubPageChange("trades");
+          }}
+          onDrillDirection={(dir) => {
+            setDirectionFilter(dir);
+            setSetupFilter("all");
+            setExitFilter("all");
+            onSubPageChange("trades");
+          }}
+        />
+      ) : subPage === "accuracy" ? (
+        <AuditAccuracySubpage
+          audit={audit}
+          analytics={analytics}
+          decimals={decimals}
+          riskPercent={report.riskPercent}
+          isVi={isVi}
+        />
+      ) : (
+        /* Sub-page 4: Full-Viewport Auto-Paginated Backtest Trade Proof (Zero Scroll) */
+        <Card
+          size="sm"
+          as="section"
+          data-testid="audit-subpage-trades"
+          className="min-w-0 overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none"
+        >
+          <Card.Header className="py-1.5 px-3 shrink-0 flex flex-wrap items-center justify-between gap-1.5 min-w-0 border-b border-border/50">
+            <div className="flex items-center gap-2 min-w-0">
+              <Card.Title as="h2" className="text-xs font-semibold truncate">
+                {isVi
+                  ? `Nhật ký Backtest (${filteredTrades.length}/${audit.totalTrades} lệnh)`
+                  : `Backtest Trade Proof (${filteredTrades.length}/${audit.totalTrades})`}
               </Card.Title>
+              {hasActiveFilter ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExitFilter("all");
+                    setDirectionFilter("all");
+                    setSetupFilter("all");
+                  }}
+                  className="inline-flex items-center gap-0.5 rounded border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-[10.5px] font-mono text-primary cursor-pointer"
+                >
+                  {isVi ? "Xóa lọc" : "Reset"}
+                  <XIcon className="size-2.5" aria-hidden="true" />
+                </button>
+              ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-1 min-w-0 max-w-full">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
               <div className="flex flex-wrap items-center gap-0.5 rounded-md border border-border/60 bg-muted/40 p-0.5">
-                <MiniPill active={exitFilter === "all"} onClick={() => setExitFilter("all")}>{isVi ? "Tất cả" : "All"}</MiniPill>
+                <MiniPill active={exitFilter === "all"} onClick={() => setExitFilter("all")}>
+                  {isVi ? "Tất cả" : "All"}
+                </MiniPill>
                 <MiniPill active={exitFilter === "tp2"} onClick={() => setExitFilter("tp2")}>TP2</MiniPill>
                 <MiniPill active={exitFilter === "be"} onClick={() => setExitFilter("be")}>TP1+BE</MiniPill>
                 <MiniPill active={exitFilter === "sl"} onClick={() => setExitFilter("sl")}>SL</MiniPill>
+              </div>
+              <div className="flex items-center gap-0.5 rounded-md border border-border/60 bg-muted/40 p-0.5">
+                <MiniPill
+                  active={directionFilter === "buy"}
+                  onClick={() => setDirectionFilter((prev) => (prev === "buy" ? "all" : "buy"))}
+                >
+                  BUY
+                </MiniPill>
+                <MiniPill
+                  active={directionFilter === "sell"}
+                  onClick={() => setDirectionFilter((prev) => (prev === "sell" ? "all" : "sell"))}
+                >
+                  SELL
+                </MiniPill>
               </div>
               <select
                 aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
                 value={setupFilter}
                 onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                className="h-7 sm:h-6 min-w-0 max-w-full rounded-md border border-border bg-background px-1.5 text-xs font-mono text-foreground"
+                className="h-6 min-w-0 max-w-[11rem] rounded-md border border-border bg-background px-1.5 text-[11.5px] font-mono text-foreground"
               >
                 <option value="all">{isVi ? "Mọi chiến lược" : "All setups"}</option>
                 {SETUPS.map((s) => (
@@ -2042,74 +2530,198 @@ function BacktestAuditSection({
               </select>
             </div>
           </Card.Header>
-          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 px-3 pb-2 flex flex-col">
-            {filteredTrades.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-3">
-                {isVi ? "Chưa có lệnh khớp bộ lọc này." : "No backtested trades match this filter."}
-              </p>
-            ) : (
-              <Table density="compact" striped framed maxHeight="100%" containerClassName="flex-1 min-h-0" className="min-w-[32rem] text-[13px]">
-                <TableHeader className="in-data-[sticky]:bg-card">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="h-6 py-1 pr-2 font-medium">#</TableHead>
-                    <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Vào lệnh" : "Entered"}</TableHead>
-                    <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
-                    <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Hướng" : "Side"}</TableHead>
-                    <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Kết quả" : "Exit"}</TableHead>
-                    <TableHead align="end" className="h-6 py-1 pr-2 font-medium">R</TableHead>
-                    <TableHead align="end" className="h-6 py-1 font-medium">USD</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredTrades.map((trade) => {
-                    const exitBadge = formatBacktestExitBadge(trade.exitReason, isVi);
-                    return (
-                      <TableRow
-                        key={trade.id}
-                        tabIndex={0}
-                        role="button"
-                        onClick={() => onSelectTrade(trade)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            onSelectTrade(trade);
-                          }
-                        }}
-                        className="font-mono cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <TableCell className="py-1 pr-2 text-muted-foreground">{trade.id}</TableCell>
-                        <TableCell className="py-1 pr-2 text-xs text-muted-foreground whitespace-nowrap">
-                          {formatSignalTimestamp(trade.entryTimestamp)}
-                        </TableCell>
-                        <TableCell className="py-1 pr-2 font-sans truncate max-w-[9rem]" title={isVi ? trade.setupNameVi : trade.setupNameEn}>
-                          {isVi ? trade.setupNameVi : trade.setupNameEn}
-                        </TableCell>
-                        <TableCell className="py-1 pr-2">
-                          <Badge variant={trade.direction === "buy" ? "success" : "destructive"} size="sm">
-                            {trade.direction.toUpperCase()}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-1 pr-2">
-                          <Badge variant={exitBadge.variant} size="sm">
-                            {exitBadge.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell align="end" className={cn("py-1 pr-2 font-semibold", trade.pnlR >= 0 ? "text-bull" : "text-bear")}>
-                          {formatSignedR(trade.pnlR)}
-                        </TableCell>
-                        <TableCell align="end" className={cn("py-1", trade.pnlUsd >= 0 ? "text-bull" : "text-bear")}>
-                          {trade.pnlUsd >= 0 ? "+" : ""}{trade.pnlUsd.toFixed(0)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
+
+          <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 px-2.5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
+            <div ref={tradeTableWrapRef} className="min-w-0 flex-1 min-h-0 overflow-hidden">
+              {filteredTrades.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-4 px-2">
+                  {isVi ? "Chưa có lệnh khớp bộ lọc này." : "No backtested trades match this filter."}
+                </p>
+              ) : (
+                <Table
+                  density="compact"
+                  striped
+                  framed
+                  className="min-w-[46rem] text-[12px]"
+                >
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <SortableHead
+                        label="#"
+                        active={sortKey === "id"}
+                        dir={sortDir}
+                        onClick={() => toggleSort("id")}
+                      />
+                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Vào lệnh" : "Entered"}</TableHead>
+                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
+                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Hướng" : "Side"}</TableHead>
+                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Kết quả" : "Exit"}</TableHead>
+                      <TableHead align="end" className="h-7 py-1 pr-2 font-medium">Entry → Exit</TableHead>
+                      <SortableHead
+                        label="MFE / MAE (R)"
+                        align="end"
+                        active={sortKey === "mfe"}
+                        dir={sortDir}
+                        onClick={() => toggleSort("mfe")}
+                      />
+                      <SortableHead
+                        label={isVi ? "Giữ" : "Hold"}
+                        align="end"
+                        active={sortKey === "hold"}
+                        dir={sortDir}
+                        onClick={() => toggleSort("hold")}
+                      />
+                      <SortableHead
+                        label="R"
+                        align="end"
+                        active={sortKey === "r"}
+                        dir={sortDir}
+                        onClick={() => toggleSort("r")}
+                      />
+                      <TableHead align="end" className="h-7 py-1 font-medium">USD</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pagedTrades.map((trade) => {
+                      const exitBadge = formatBacktestExitBadge(trade.exitReason, isVi);
+                      const riskDist =
+                        trade.initialRiskDist && trade.initialRiskDist > 0
+                          ? trade.initialRiskDist
+                          : Math.max(0.00001, Math.abs(trade.entryPrice - trade.stopLoss));
+                      const mfeR = trade.mfeR ?? trade.mfePoints / riskDist;
+                      const maeR = trade.maeR ?? trade.maePoints / riskDist;
+                      return (
+                        <TableRow
+                          key={trade.id}
+                          tabIndex={0}
+                          role="button"
+                          onClick={() => onSelectTrade(trade)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              onSelectTrade(trade);
+                            }
+                          }}
+                          className="font-mono cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <TableCell className="py-1 pr-2 text-muted-foreground">{trade.id}</TableCell>
+                          <TableCell className="py-1 pr-2 text-[11.5px] text-muted-foreground whitespace-nowrap">
+                            {formatSignalTimestamp(trade.entryTimestamp)}
+                          </TableCell>
+                          <TableCell
+                            className="py-1 pr-2 font-sans truncate max-w-[11rem]"
+                            title={isVi ? trade.setupNameVi : trade.setupNameEn}
+                          >
+                            {isVi ? trade.setupNameVi : trade.setupNameEn}
+                          </TableCell>
+                          <TableCell className="py-1 pr-2">
+                            <Badge variant={trade.direction === "buy" ? "success" : "destructive"} size="sm">
+                              {trade.direction.toUpperCase()}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-1 pr-2">
+                            <Badge variant={exitBadge.variant} size="sm">
+                              {exitBadge.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell align="end" className="py-1 pr-2 text-[11.5px] text-muted-foreground whitespace-nowrap tabular-nums">
+                            {formatPlaybookPrice(trade.entryPrice, decimals)} → {formatPlaybookPrice(trade.exitPrice, decimals)}
+                          </TableCell>
+                          <TableCell align="end" className="py-1 pr-2 text-[11.5px] whitespace-nowrap tabular-nums">
+                            <span className="text-bull">+{mfeR.toFixed(2)}R</span>
+                            <span className="text-muted-foreground mx-0.5">/</span>
+                            <span className="text-bear">-{maeR.toFixed(2)}R</span>
+                          </TableCell>
+                          <TableCell align="end" className="py-1 pr-2 text-[11.5px] text-muted-foreground tabular-nums">
+                            {trade.barsHeld}b
+                          </TableCell>
+                          <TableCell
+                            align="end"
+                            className={cn("py-1 pr-2 font-semibold tabular-nums", trade.pnlR >= 0 ? "text-bull" : "text-bear")}
+                          >
+                            {formatSignedR(trade.pnlR)}
+                          </TableCell>
+                          <TableCell
+                            align="end"
+                            className={cn("py-1 tabular-nums", trade.pnlUsd >= 0 ? "text-bull" : "text-bear")}
+                          >
+                            {trade.pnlUsd >= 0 ? "+" : ""}{trade.pnlUsd.toFixed(0)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+
+            <LedgerPaginationBar
+              page={safeTradePage}
+              totalPages={totalTradePages}
+              startItem={tradeStartItem}
+              endItem={tradeEndItem}
+              totalItems={filteredTrades.length}
+              onPageChange={setTradePage}
+              isVi={isVi}
+              summaryNode={
+                filteredSummary.count > 0 ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span>
+                      WR <strong className="text-foreground">{filteredSummary.wrPct.toFixed(1)}%</strong>
+                    </span>
+                    <span>
+                      {isVi ? "Giữ TB" : "Avg"} {filteredSummary.avgHold}b
+                    </span>
+                    <span className={cn("font-semibold", filteredSummary.netR >= 0 ? "text-bull" : "text-bear")}>
+                      {formatSignedR(filteredSummary.netR)}
+                    </span>
+                    <span className={cn("font-semibold", filteredSummary.netUsd >= 0 ? "text-bull" : "text-bear")}>
+                      {filteredSummary.netUsd >= 0 ? "+" : ""}{filteredSummary.netUsd.toFixed(0)} USD
+                    </span>
+                  </span>
+                ) : null
+              }
+            />
           </Card.Content>
         </Card>
-      </div>
+      )}
     </div>
+  );
+}
+
+function SubPageTabButton({
+  active,
+  onClick,
+  icon,
+  hotkey,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  hotkey: string;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        "h-7 gap-1 px-2 text-xs font-medium rounded-md border transition-colors touch-manipulation",
+        active
+          ? "border-primary/40 bg-primary/15 text-primary font-semibold"
+          : "border-transparent text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {icon}
+      <span className="whitespace-nowrap">{children}</span>
+      <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+        {hotkey}
+      </kbd>
+    </Button>
   );
 }
 
