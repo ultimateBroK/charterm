@@ -245,7 +245,7 @@ export function StrategyFingerprintCard({
           </div>
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
             <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Lỗ từng +1R" : "Hit +1R -> Loss"}</div>
-            <div className="text-xs font-mono font-bold text-amber-400">
+            <div className="text-xs font-mono font-bold text-warn">
               {sizingDna.losersReachedOneRCount} {isVi ? "lệnh" : "trades"}
             </div>
           </div>
@@ -343,8 +343,8 @@ export function StrategyFingerprintCard({
             ))}
           </div>
 
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 flex flex-col gap-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+          <div className="rounded-lg border border-warn/30 bg-warn/10 p-3 flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-warn">
               <AlertTriangleIcon className="size-3.5" />
               <span>{isVi ? "Điểm rò rỉ lợi nhuận (Leaks)" : "Detected Profit Leaks"}</span>
             </div>
@@ -388,7 +388,7 @@ export function StrategyFingerprintCard({
                 </div>
                 <div className="text-[11px] text-muted-foreground">
                   {isVi ? p.archetypeLabelVi : p.archetypeLabelEn} · Bias[H4:{p.h4Bias}, H1:{p.h1Bias}, M15:{p.m15Bias}] ·{" "}
-                  <span className={p.alignedH1 ? "text-bull" : "text-amber-400"}>
+                  <span className={p.alignedH1 ? "text-bull" : "text-warn"}>
                     {p.alignedH1 ? (isVi ? "Thuận H1" : "H1 Aligned") : (isVi ? "Ngược H1" : "Counter H1")}
                   </span>
                 </div>
@@ -464,7 +464,7 @@ export function StrategyFingerprintCard({
                   <span
                     className={cn(
                       "px-1 py-0.5 rounded text-[10px]",
-                      t.alignedH1 ? "bg-bull/15 text-bull" : "bg-amber-500/15 text-amber-400",
+                      t.alignedH1 ? "bg-bull/15 text-bull" : "bg-warn/15 text-warn",
                     )}
                   >
                     {t.alignedH1 ? "OK" : "CT"}

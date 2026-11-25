@@ -3,11 +3,10 @@
 import React from "react";
 import { DollarSign, Target, Percent, PieChart } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Kpi } from "@/components/panelui/kpi";
-import type { TradingOverviewData } from "@/lib/mt5/analytics";
-import { BentoStatCard } from "@/components/ui/bento-stat-card";
-import { ProgressMeter } from "@/components/ui/progress-meter";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
 export interface OverviewKpiBentoProps {
   data: TradingOverviewData;
@@ -19,77 +18,102 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
   const totalTrades =
     data.tradingActivity?.totalTrades ??
     data.winsCount + data.lossesCount + data.beCount;
+  const profitFactor = data.profitFactor ?? 0;
+  const pfTone = profitFactor >= 1.5 ? "good" : profitFactor >= 1.0 ? "neutral" : "bad";
+  const pfBadgeVariant = profitFactor >= 1.5 ? "success" : profitFactor >= 1.0 ? "warning" : "destructive";
+  const rrRatioPct =
+    data.lossesCount === 0 && data.winsCount > 0
+      ? 100
+      : Math.min(((data.avgRealizedRR || 0) / (data.targetRR || 2)) * 100, 100);
 
   return (
     <div className={cn("grid grid-cols-2 lg:grid-cols-4 gap-2", className)}>
       {/* Card 1: Net P&L */}
-      <BentoStatCard
-        variant="compact"
-        title="Net P&L"
-        icon={DollarSign}
-        tone={isNetProfit ? "bull" : "bear"}
-        delta={{
-          value: data.netPnLChangePercent,
-          isPercent: true,
-          label: "ROI",
-        }}
-        value={
-          <span className={isNetProfit ? "text-bull" : "text-bear"}>
-            <RollingNumber
-              value={data.netPnL}
-              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
+      <Kpi
+        surface
+        className={cn(
+          "rounded-2xl p-3 sm:p-3.5 gap-2 justify-between",
+          isNetProfit ? "border-bull/35" : "border-bear/35",
+        )}
+      >
+        <Kpi.Header>
+          <Kpi.Icon tone={isNetProfit ? "good" : "bad"} className="size-6 rounded-lg">
+            <DollarSign className="size-3.5" />
+          </Kpi.Icon>
+          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+            Net P&amp;L
+          </Kpi.Title>
+          <Kpi.Actions>
+            <Kpi.Trend
+              value={data.netPnLChangePercent}
+              variant="badge"
+              caption="ROI"
             />
-          </span>
-        }
-        sparkline={
+          </Kpi.Actions>
+        </Kpi.Header>
+
+        <Kpi.Content layout="inline" className="items-end gap-2">
+          <Kpi.Stat>
+            <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-tight", isNetProfit ? "text-bull" : "text-bear")}>
+              <RollingNumber
+                value={data.netPnL}
+                format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
+              />
+            </Kpi.Value>
+          </Kpi.Stat>
           <Kpi.Chart
             data={data.sparklineData.map((point) => point.value)}
             color={isNetProfit ? "success" : "destructive"}
             filled
-            height={24}
+            height={28}
             strokeWidth={1.5}
-            aria-label="Net P&L"
+            className="w-20 sm:w-24 shrink-0"
+            aria-label="Net P&L trend"
           />
-        }
-        footer={
-          <>
-            <span className="inline-flex items-baseline gap-1">
-              <span>Peak:</span>
-              <strong className="text-bull font-bold">
-                <RollingNumber
-                  value={data.cumulativePnl?.peak ?? 0}
-                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                  duration={380}
-                />
-              </strong>
-            </span>
-            <span className="inline-flex items-baseline gap-1">
-              <span>Trough:</span>
-              <strong className="text-bear font-bold">
-                <RollingNumber
-                  value={data.cumulativePnl?.trough ?? 0}
-                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                  duration={380}
-                />
-              </strong>
-            </span>
-          </>
-        }
-      />
+        </Kpi.Content>
+
+        <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums">
+          <span className="inline-flex items-baseline gap-1">
+            <span>Peak:</span>
+            <strong className="text-bull font-semibold font-mono">
+              <RollingNumber
+                value={data.cumulativePnl?.peak ?? 0}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                duration={380}
+              />
+            </strong>
+          </span>
+          <span className="inline-flex items-baseline gap-1">
+            <span>Trough:</span>
+            <strong className="text-bear font-semibold font-mono">
+              <RollingNumber
+                value={data.cumulativePnl?.trough ?? 0}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                duration={380}
+              />
+            </strong>
+          </span>
+        </Kpi.Footer>
+      </Kpi>
 
       {/* Card 2: Average Realized R:R */}
-      <BentoStatCard
-        variant="compact"
-        title="Avg Realized R:R"
-        icon={Target}
-        tone="info"
-        badge={
-          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-info/10 text-info border border-info/20 shrink-0">
-            Target {data.targetRR || 2}:1
-          </span>
-        }
-        value={
-          <span className="text-foreground">
+      <Kpi surface className="rounded-2xl p-3 sm:p-3.5 gap-2 justify-between">
+        <Kpi.Header>
+          <Kpi.Icon tone="neutral" className="size-6 rounded-lg bg-info/15 text-info">
+            <Target className="size-3.5" />
+          </Kpi.Icon>
+          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+            Avg Realized R:R
+          </Kpi.Title>
+          <Kpi.Actions>
+            <Badge variant="info" size="sm" className="font-mono shrink-0">
+              Target {data.targetRR || 2}:1
+            </Badge>
+          </Kpi.Actions>
+        </Kpi.Header>
+
+        <Kpi.Content layout="below" className="items-baseline gap-2">
+          <Kpi.Value className="text-xl sm:text-2xl font-bold leading-tight">
             {data.lossesCount === 0 && data.winsCount > 0 ? (
               "Max"
             ) : (
@@ -101,10 +125,8 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                 R
               </span>
             )}
-          </span>
-        }
-        subValue={
-          <span className="text-xs text-muted-foreground font-mono inline-flex items-baseline gap-1">
+          </Kpi.Value>
+          <span className="text-xs text-muted-foreground font-mono inline-flex items-baseline gap-1 shrink-0">
             <span>Ratio:</span>
             <strong className="text-info font-bold">
               {data.lossesCount === 0 && data.winsCount > 0 ? (
@@ -118,159 +140,141 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               )}
             </strong>
           </span>
-        }
-        progress={
-          <ProgressMeter
-            value={Math.min(((data.avgRealizedRR || 0) / 5) * 100, 100)}
-            tone="info"
-            showGlow
-          />
-        }
-      />
+        </Kpi.Content>
+
+        <Kpi.Progress
+          value={Math.min(((data.avgRealizedRR || 0) / 5) * 100, 100)}
+          color="info"
+          size="sm"
+          label={`Target attainment (${Math.round(rrRatioPct)}%)`}
+          className="pt-1 border-t border-border/50"
+        />
+      </Kpi>
 
       {/* Card 3: Win Rate */}
-      <BentoStatCard
-        variant="compact"
-        title="Win Rate"
-        icon={Percent}
-        tone="primary"
-        delta={{
-          value: data.winRateChangePercent ?? 0,
-          isPercent: true,
-          label: "vs wk",
-        }}
-        value={
-          <span className="text-foreground">
+      <Kpi surface className="rounded-2xl p-3 sm:p-3.5 gap-2 justify-between">
+        <Kpi.Header>
+          <Kpi.Icon tone="good" className="size-6 rounded-lg">
+            <Percent className="size-3.5" />
+          </Kpi.Icon>
+          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+            Win Rate
+          </Kpi.Title>
+          <Kpi.Actions>
+            <Kpi.Trend
+              value={data.winRateChangePercent ?? 0}
+              variant="badge"
+              caption="vs wk"
+            />
+          </Kpi.Actions>
+        </Kpi.Header>
+
+        <Kpi.Content layout="below" className="items-baseline gap-2">
+          <Kpi.Value className="text-xl sm:text-2xl font-bold leading-tight">
             <RollingNumber
               value={(data.winRatePercent ?? 0) / 100}
               format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
             />
-          </span>
-        }
-        subValue={
-          <div className="flex items-center gap-1 font-mono text-xs">
-            <span className="px-2 py-0.5 rounded bg-bull/15 text-bull font-bold inline-flex items-baseline">
+          </Kpi.Value>
+          <div className="flex items-center gap-1 font-mono text-xs shrink-0">
+            <Badge variant="success" size="sm" className="font-bold">
               <RollingNumber value={data.winsCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />W
-            </span>
-            <span className="px-2 py-0.5 rounded bg-bear/15 text-bear font-bold inline-flex items-baseline">
+            </Badge>
+            <Badge variant="destructive" size="sm" className="font-bold">
               <RollingNumber value={data.lossesCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />L
-            </span>
+            </Badge>
             {(data.beCount ?? 0) > 0 && (
-              <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-bold inline-flex items-baseline">
+              <Badge variant="secondary" size="sm" className="font-bold">
                 <RollingNumber value={data.beCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />BE
-              </span>
+              </Badge>
             )}
           </div>
-        }
-        progress={
-          <ProgressMeter
-            segments={[
-              {
-                value:
-                  totalTrades > 0
-                    ? ((data.winsCount ?? 0) / totalTrades) * 100
-                    : 0,
-                tone: "bull",
-                label: "Wins",
-              },
-              ...((data.beCount ?? 0) > 0
-                ? [
-                    {
-                      value: ((data.beCount ?? 0) / totalTrades) * 100,
-                      tone: "muted" as const,
-                      label: "BE",
-                    },
-                  ]
-                : []),
-              {
-                value:
-                  totalTrades > 0
-                    ? ((data.lossesCount ?? 0) / totalTrades) * 100
-                    : 0,
-                tone: "bear",
-                label: "Losses",
-              },
-            ]}
-          />
-        }
-      />
+        </Kpi.Content>
+
+        <Kpi.Progress
+          value={data.winRatePercent ?? 0}
+          color={
+            (data.winRatePercent ?? 0) >= 50
+              ? "success"
+              : (data.winRatePercent ?? 0) >= 35
+                ? "warning"
+                : "destructive"
+          }
+          size="sm"
+          label={`${data.winsCount ?? 0}W / ${data.lossesCount ?? 0}L`}
+          className="pt-1 border-t border-border/50"
+        />
+      </Kpi>
 
       {/* Card 4: Profit Factor */}
-      <BentoStatCard
-        variant="compact"
-        title="Profit Factor"
-        icon={PieChart}
-        tone={
-          (data.profitFactor ?? 0) >= 1.5
-            ? "bull"
-            : (data.profitFactor ?? 0) >= 1.0
-              ? "warn"
-              : "bear"
-        }
-        badge={
-          <span
-            className={cn(
-              "text-xs font-bold uppercase tracking-tight px-2 py-0.5 rounded shrink-0",
-              (data.profitFactor ?? 0) >= 1.5
-                ? "bg-bull/15 text-bull"
-                : (data.profitFactor ?? 0) >= 1.0
-                  ? "bg-warn/15 text-warn"
-                  : "bg-bear/15 text-bear",
-            )}
-          >
-            {(data.profitFactor ?? 0) >= 1.5
-              ? "EXCELLENT"
-              : (data.profitFactor ?? 0) >= 1.0
-                ? "PROFITABLE"
-                : "REDUCE RISK"}
-          </span>
-        }
-        value={
-          <span
-            className={
-              (data.profitFactor ?? 0) >= 1.0 ? "text-bull" : "text-bear"
-            }
-          >
+      <Kpi
+        surface
+        className={cn(
+          "rounded-2xl p-3 sm:p-3.5 gap-2 justify-between",
+          profitFactor >= 1.5
+            ? "border-bull/35"
+            : profitFactor >= 1.0
+              ? "border-warn/35"
+              : "border-bear/35",
+        )}
+      >
+        <Kpi.Header>
+          <Kpi.Icon tone={pfTone} className="size-6 rounded-lg">
+            <PieChart className="size-3.5" />
+          </Kpi.Icon>
+          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+            Profit Factor
+          </Kpi.Title>
+          <Kpi.Actions>
+            <Badge variant={pfBadgeVariant} size="sm" className="font-bold uppercase tracking-tight shrink-0">
+              {profitFactor >= 1.5
+                ? "EXCELLENT"
+                : profitFactor >= 1.0
+                  ? "PROFITABLE"
+                  : "REDUCE RISK"}
+            </Badge>
+          </Kpi.Actions>
+        </Kpi.Header>
+
+        <Kpi.Content layout="below" className="items-baseline gap-2">
+          <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-tight", profitFactor >= 1.0 ? "text-bull" : "text-bear")}>
             <RollingNumber
-              value={data.profitFactor ?? 0}
+              value={profitFactor}
               format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
             />
-          </span>
-        }
-        subValue={
-          <div className="text-right text-xs text-muted-foreground font-sans tabular-nums">
+          </Kpi.Value>
+          <div className="text-right text-xs text-muted-foreground font-sans tabular-nums shrink-0">
             Total:{" "}
-            <strong className="text-foreground font-semibold">
+            <strong className="text-foreground font-semibold font-mono">
               <RollingNumber value={totalTrades} />
             </strong>{" "}
             trades
           </div>
-        }
-        footer={
-          <>
-            <span className="inline-flex items-baseline gap-1">
-              <span>Avg Win:</span>
-              <strong className="text-bull font-bold">
-                <RollingNumber
-                  value={data.pnlStats?.avgWinningTrade ?? 0}
-                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                  duration={350}
-                />
-              </strong>
-            </span>
-            <span className="inline-flex items-baseline gap-1">
-              <span>Avg Loss:</span>
-              <strong className="text-bear font-bold">
-                <RollingNumber
-                  value={data.pnlStats?.avgLosingTrade ?? 0}
-                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                  duration={350}
-                />
-              </strong>
-            </span>
-          </>
-        }
-      />
+        </Kpi.Content>
+
+        <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums">
+          <span className="inline-flex items-baseline gap-1">
+            <span>Avg Win:</span>
+            <strong className="text-bull font-semibold font-mono">
+              <RollingNumber
+                value={data.pnlStats?.avgWinningTrade ?? 0}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                duration={350}
+              />
+            </strong>
+          </span>
+          <span className="inline-flex items-baseline gap-1">
+            <span>Avg Loss:</span>
+            <strong className="text-bear font-semibold font-mono">
+              <RollingNumber
+                value={data.pnlStats?.avgLosingTrade ?? 0}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                duration={350}
+              />
+            </strong>
+          </span>
+        </Kpi.Footer>
+      </Kpi>
     </div>
   );
 };

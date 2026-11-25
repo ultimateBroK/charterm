@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   InfoIcon,
   LayoutGrid,
@@ -10,732 +10,383 @@ import {
   BarChart2,
   Check,
 } from "lucide-react";
-import { Menu } from "@/components/panelui/menu";
-import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { Card } from "@/components/panelui/card";
+import { Frame } from "@/components/panelui/frame";
+import { Menu } from "@/components/panelui/menu";
+import { RadarChart, type RadarChartColor, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { cn } from "@/lib/utils";
 
-const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] };
-const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] };
-const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] };
-
-const RADAR_WEEKDAY_CONFIG = {
-  value: { label: "Profit %", colors: CYAN },
-} satisfies ChartConfig;
-
-const RADAR_SESSION_CONFIG = {
-  value: { label: "Profit %", colors: AMBER },
-} satisfies ChartConfig;
-
-const RADAR_PAIRS_CONFIG = {
-  value: { label: "Profit %", colors: PURPLE },
-} satisfies ChartConfig;
-
-const CARD =
-  "bg-card border border-border rounded-xl p-3 shadow-xs transition-colors duration-150 hover:border-primary/45 relative overflow-hidden";
-
-const RADAR_CHART_PROPS = {
-  outerRadius: "68%",
-  margin: { top: 12, right: 24, bottom: 12, left: 24 },
-};
-
-const RADAR_RADIUS_DOMAIN: [number, "auto"] = [0, "auto"];
-
-function renderWeekdayAngleTick({ payload, x, y, textAnchor }: any) {
-  const val = String(payload?.value || "");
-  const short = val.length > 3 ? val.slice(0, 3) : val;
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={textAnchor}
-      fontSize={11}
-      className="fill-muted-foreground font-semibold text-[11px]"
-    >
-      {short}
-    </text>
-  );
-}
-
-function renderSessionAngleTick({ payload, x, y, textAnchor }: any) {
-  let text = String(payload?.value || "");
-  if (text === "London/NY Overlap" || text.includes("Overlap") || text.includes("London/NY")) text = "LDN/NY";
-  else if (text === "New York") text = "NY";
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={textAnchor}
-      fontSize={11}
-      className="fill-muted-foreground font-semibold text-[11px]"
-    >
-      {text}
-    </text>
-  );
-}
-
-function renderPairsAngleTick({ payload, x, y, textAnchor }: any) {
-  let text = String(payload?.value || "");
-  text = text.replace(/[._]([a-zA-Z0-9]+)$/, "");
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={textAnchor}
-      fontSize={11}
-      className="fill-muted-foreground font-semibold text-[11px]"
-    >
-      {text}
-    </text>
-  );
-}
-
-function formatRadarTooltip(value: any, _name: any, item: any) {
-  const payload = item?.payload || {};
-  const pct =
-    typeof payload.profitPercent === "number"
-      ? payload.profitPercent
-      : typeof value === "number"
-        ? value
-        : 0;
-  const trades = payload.trades ?? 0;
-  const isPos = pct >= 0;
-  return (
-    <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-      <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
-        {isPos ? "+" : ""}
-        {pct.toFixed(2)}%
-      </div>
-      <div className="text-xs text-muted-foreground">{trades} trades</div>
-    </div>
-  );
-}
-
-function renderRadarDot(
-  dotProps: any,
-  data: any[],
-  mode: "none" | "best" | "worst" | "above_avg",
-  defaultColor = "#06b6d4"
-) {
-  const { cx, cy, payload, index } = dotProps;
-  if (!cx || !cy || !payload) return null;
-  const dotKey = `dot-${index ?? `${cx}-${cy}`}`;
-
-  if (mode === "none") {
-    return <circle key={dotKey} cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
-  }
-
-  const validItems = data.filter((d) => typeof d.profitPercent === "number");
-  if (validItems.length === 0) {
-    return <circle key={dotKey} cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
-  }
-
-  const tradedItems = validItems.filter((d) => (d.trades ?? 0) > 0);
-  const itemsToEvaluate = tradedItems.length > 0 ? tradedItems : validItems;
-
-  let shouldHighlight = false;
-
-  if (mode === "best") {
-    const maxVal = Math.max(...itemsToEvaluate.map((d) => d.profitPercent ?? 0));
-    shouldHighlight = payload.profitPercent === maxVal && (itemsToEvaluate === validItems || (payload.trades ?? 0) > 0);
-  } else if (mode === "worst") {
-    const minVal = Math.min(...itemsToEvaluate.map((d) => d.profitPercent ?? 0));
-    shouldHighlight = payload.profitPercent === minVal && (itemsToEvaluate === validItems || (payload.trades ?? 0) > 0);
-  } else if (mode === "above_avg") {
-    const total = itemsToEvaluate.reduce((acc, d) => acc + (d.profitPercent ?? 0), 0);
-    const avg = total / itemsToEvaluate.length;
-    shouldHighlight = (payload.profitPercent ?? 0) > avg && (itemsToEvaluate === validItems || (payload.trades ?? 0) > 0);
-  }
-
-  if (!shouldHighlight) {
-    return <circle key={dotKey} cx={cx} cy={cy} r={2.5} fill={defaultColor} opacity={0.3} />;
-  }
-
-  return (
-    <g key={dotKey}>
-      <circle cx={cx} cy={cy} r={7} fill="#ffffff" opacity={0.25} />
-      <circle cx={cx} cy={cy} r={4.5} fill="#ffffff" stroke="#000000" strokeWidth={1.5} />
-    </g>
-  );
-}
+type HighlightMode = "none" | "best" | "worst" | "above_avg";
 
 export interface TradingRadarCardsProps {
   radars: any;
   className?: string;
 }
 
-export const TradingRadarCards = React.memo(function TradingRadarCards({ radars, className }: TradingRadarCardsProps) {
+interface NormalizedRadarRow extends RadarChartDatum {
+  axis: string;
+  value: number;
+  highlight: number | null;
+  profitPercent: number;
+  trades: number;
+}
+
+function buildRadarRows(
+  rawData: any[],
+  mode: HighlightMode,
+  shortLabelFn: (raw: string) => string,
+): NormalizedRadarRow[] {
+  const validItems = rawData.filter((d) => typeof d.profitPercent === "number");
+  const tradedItems = validItems.filter((d) => (d.trades ?? 0) > 0);
+  const evalItems = tradedItems.length > 0 ? tradedItems : validItems;
+
+  const maxVal = evalItems.length ? Math.max(...evalItems.map((d) => d.profitPercent ?? 0)) : 0;
+  const minVal = evalItems.length ? Math.min(...evalItems.map((d) => d.profitPercent ?? 0)) : 0;
+  const avgVal = evalItems.length
+    ? evalItems.reduce((acc, d) => acc + (d.profitPercent ?? 0), 0) / evalItems.length
+    : 0;
+
+  return rawData.map((d) => {
+    const pct = typeof d.profitPercent === "number" ? d.profitPercent : 0;
+    const val = typeof d.value === "number" ? d.value : 0;
+    const isEval = evalItems === validItems || (d.trades ?? 0) > 0;
+    let isHighlighted = false;
+    if (mode === "best" && isEval) isHighlighted = pct === maxVal;
+    else if (mode === "worst" && isEval) isHighlighted = pct === minVal;
+    else if (mode === "above_avg" && isEval) isHighlighted = pct > avgVal;
+
+    return {
+      axis: shortLabelFn(String(d.label ?? "")),
+      value: val,
+      highlight: isHighlighted ? val : null,
+      profitPercent: pct,
+      trades: Number(d.trades ?? 0),
+    };
+  });
+}
+
+function shortenWeekday(raw: string): string {
+  return raw.length > 3 ? raw.slice(0, 3) : raw;
+}
+
+function shortenSession(raw: string): string {
+  if (raw === "London/NY Overlap" || raw.includes("Overlap") || raw.includes("London/NY")) return "LDN/NY";
+  if (raw === "New York") return "NY";
+  return raw;
+}
+
+function shortenPair(raw: string): string {
+  return raw.replace(/[._]([a-zA-Z0-9]+)$/, "");
+}
+
+function HighlightMenu({
+  mode,
+  onChange,
+}: {
+  mode: HighlightMode;
+  onChange: (next: HighlightMode) => void;
+}) {
+  const options: Array<{ id: HighlightMode; label: string; Icon: typeof Ban; iconClass: string }> = [
+    { id: "none", label: "None", Icon: Ban, iconClass: "text-muted-foreground" },
+    { id: "best", label: "Best", Icon: Star, iconClass: "text-warn" },
+    { id: "worst", label: "Worst", Icon: ArrowDown, iconClass: "text-bear" },
+    { id: "above_avg", label: "Above avg", Icon: BarChart2, iconClass: "text-bull" },
+  ];
+  const active = options.find((o) => o.id === mode) ?? options[0]!;
+  const ActiveIcon = active.Icon;
+
+  return (
+    <Menu>
+      <Menu.Trigger
+        render={
+          <Button
+            variant="outline"
+            size="xs"
+            className={cn(
+              "text-[11px] font-semibold gap-1.5",
+              mode !== "none"
+                ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                : "text-muted-foreground",
+            )}
+          />
+        }
+      >
+        <ActiveIcon className={cn("size-3.5", mode !== "none" ? "text-warn" : "text-muted-foreground")} />
+        <span>{active.label}</span>
+      </Menu.Trigger>
+      <Menu.Content align="end" className="w-36">
+        {options.map((opt) => {
+          const OptIcon = opt.Icon;
+          const selected = mode === opt.id;
+          return (
+            <Menu.Item
+              key={opt.id}
+              onClick={() => onChange(opt.id)}
+              className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <OptIcon className={cn("size-3.5", selected ? "text-warn" : opt.iconClass)} />
+                <span className={cn(selected ? "text-warn font-semibold" : "text-foreground")}>{opt.label}</span>
+              </div>
+              {selected && <Check className="size-3.5 text-warn" />}
+            </Menu.Item>
+          );
+        })}
+      </Menu.Content>
+    </Menu>
+  );
+}
+
+function RadarCardPanel({
+  title,
+  dotColorClass,
+  seriesColor,
+  subtitle,
+  rows,
+  mode,
+  onModeChange,
+  showStats,
+  onToggleStats,
+  bestLabel,
+  bestPercent,
+  bestTrades,
+  bestFallback,
+  worstLabel,
+  worstPercent,
+  worstTrades,
+  worstFallback,
+}: {
+  title: string;
+  dotColorClass: string;
+  seriesColor: RadarChartColor;
+  subtitle: React.ReactNode;
+  rows: NormalizedRadarRow[];
+  mode: HighlightMode;
+  onModeChange: (next: HighlightMode) => void;
+  showStats: boolean;
+  onToggleStats: () => void;
+  bestLabel?: string;
+  bestPercent?: number;
+  bestTrades?: number;
+  bestFallback?: string;
+  worstLabel?: string;
+  worstPercent?: number;
+  worstTrades?: number;
+  worstFallback?: string;
+}) {
+  return (
+    <Frame variant="band" className="rounded-2xl lg:h-full justify-between">
+      <Frame.Header className="px-3 py-2">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider min-w-0">
+          <span className={cn("size-2 rounded-full shrink-0", dotColorClass)} />
+          <Frame.Title className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
+            {title}
+          </Frame.Title>
+          <InfoIcon className="size-3.5 opacity-50 shrink-0" />
+        </div>
+        <Frame.Action className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={onToggleStats}
+            className={cn(
+              "text-[11px] font-semibold gap-1.5",
+              showStats
+                ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                : "text-muted-foreground",
+            )}
+          >
+            <LayoutGrid className="size-3.5" />
+            <span>Stats</span>
+          </Button>
+          <HighlightMenu mode={mode} onChange={onModeChange} />
+        </Frame.Action>
+      </Frame.Header>
+
+      <Frame.Panel className="rounded-xl p-3 flex-1 justify-between gap-2">
+        <div>{subtitle}</div>
+
+        <div className="my-1 flex items-center justify-center min-h-[210px]">
+          {rows.length >= 3 ? (
+            <RadarChart
+              data={rows}
+              axisKey="axis"
+              size={170}
+              label={`${title} performance radar`}
+            >
+              <RadarChart.Grid rings={4} />
+              <RadarChart.Axis fontSize={10} />
+              <RadarChart.Series
+                dataKey="value"
+                name="Profit"
+                color={seriesColor}
+                fillOpacity={0.22}
+                showDots={mode === "none"}
+              />
+              {mode !== "none" && (
+                <RadarChart.Series
+                  dataKey="highlight"
+                  name={mode === "best" ? "Best" : mode === "worst" ? "Worst" : "Above avg"}
+                  color="warning"
+                  fillOpacity={0}
+                  strokeWidth={0}
+                  showDots
+                />
+              )}
+              <RadarChart.Tooltip
+                formatValue={(v, key) => {
+                  if (key === "highlight") return `${v.toFixed(1)}`;
+                  const matched = rows.find((r) => r.value === v);
+                  return matched
+                    ? `${matched.profitPercent >= 0 ? "+" : ""}${matched.profitPercent.toFixed(2)}% (${matched.trades}t)`
+                    : `${v.toFixed(1)}`;
+                }}
+              />
+            </RadarChart>
+          ) : (
+            <span className="text-xs text-muted-foreground">Insufficient data</span>
+          )}
+        </div>
+
+        {showStats && (
+          <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-border/60">
+            <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
+              <Badge variant="success" size="sm" className="mx-auto uppercase font-bold tracking-wider">
+                BEST
+              </Badge>
+              {bestLabel ? (
+                <div className="mt-1">
+                  <div className="font-extrabold font-mono text-[12px] text-bull">
+                    {bestLabel} {(bestPercent ?? 0) >= 0 ? "+" : ""}
+                    {(bestPercent ?? 0).toFixed(2)}%
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">{bestTrades ?? 0} trades</div>
+                </div>
+              ) : (
+                <div className="font-bold text-[11px] text-bull mt-1">{bestFallback ?? "—"}</div>
+              )}
+            </Card>
+            <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
+              <Badge variant="destructive" size="sm" className="mx-auto uppercase font-bold tracking-wider">
+                WORST
+              </Badge>
+              {worstLabel ? (
+                <div className="mt-1">
+                  <div className="font-extrabold font-mono text-[12px] text-bear">
+                    {worstLabel} {(worstPercent ?? 0).toFixed(2)}%
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">{worstTrades ?? 0} trades</div>
+                </div>
+              ) : (
+                <div className="font-bold text-[11px] text-bear mt-1">{worstFallback ?? "—"}</div>
+              )}
+            </Card>
+          </div>
+        )}
+      </Frame.Panel>
+    </Frame>
+  );
+}
+
+export const TradingRadarCards = React.memo(function TradingRadarCards({
+  radars,
+  className,
+}: TradingRadarCardsProps) {
   const [showWeekdayStats, setShowWeekdayStats] = useState(true);
-  const [weekdayHighlightMode, setWeekdayHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
+  const [weekdayHighlightMode, setWeekdayHighlightMode] = useState<HighlightMode>("none");
 
   const [showSessionStats, setShowSessionStats] = useState(true);
-  const [sessionHighlightMode, setSessionHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
+  const [sessionHighlightMode, setSessionHighlightMode] = useState<HighlightMode>("none");
 
   const [showPairsStats, setShowPairsStats] = useState(true);
-  const [pairsHighlightMode, setPairsHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
+  const [pairsHighlightMode, setPairsHighlightMode] = useState<HighlightMode>("none");
 
-  const data = { radars };
-
-  const weekdayDotFn = useCallback(
-    (dotProps: any) => renderRadarDot(dotProps, radars.weekday.data, weekdayHighlightMode, "#06b6d4"),
-    [radars.weekday.data, weekdayHighlightMode]
+  const weekdayRows = useMemo(
+    () => buildRadarRows(radars.weekday.data ?? [], weekdayHighlightMode, shortenWeekday),
+    [radars.weekday.data, weekdayHighlightMode],
   );
-  const weekdayRadarProps = useMemo(
-    () => ({
-      isAnimationActive: false,
-      strokeWidth: 1.75,
-      dot: weekdayDotFn,
-      activeDot: { r: 5, fill: "#06b6d4", stroke: "#000000", strokeWidth: 1.5 },
-    }),
-    [weekdayDotFn]
+  const sessionRows = useMemo(
+    () => buildRadarRows(radars.session.data ?? [], sessionHighlightMode, shortenSession),
+    [radars.session.data, sessionHighlightMode],
   );
-
-  const sessionDotFn = useCallback(
-    (dotProps: any) => renderRadarDot(dotProps, radars.session.data, sessionHighlightMode, "#f59e0b"),
-    [radars.session.data, sessionHighlightMode]
-  );
-  const sessionRadarProps = useMemo(
-    () => ({
-      isAnimationActive: false,
-      strokeWidth: 1.75,
-      dot: sessionDotFn,
-      activeDot: { r: 5, fill: "#f59e0b", stroke: "#000000", strokeWidth: 1.5 },
-    }),
-    [sessionDotFn]
-  );
-
-  const pairsDotFn = useCallback(
-    (dotProps: any) => renderRadarDot(dotProps, radars.pairs.data, pairsHighlightMode, "#a855f7"),
-    [radars.pairs.data, pairsHighlightMode]
-  );
-  const pairsRadarProps = useMemo(
-    () => ({
-      isAnimationActive: false,
-      strokeWidth: 1.75,
-      dot: pairsDotFn,
-      activeDot: { r: 5, fill: "#a855f7", stroke: "#000000", strokeWidth: 1.5 },
-    }),
-    [pairsDotFn]
+  const pairsRows = useMemo(
+    () => buildRadarRows(radars.pairs.data ?? [], pairsHighlightMode, shortenPair),
+    [radars.pairs.data, pairsHighlightMode],
   );
 
   return (
-<div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2.5", className)}>
-        {/* Radar 1: WEEKDAY */}
-        <div className={cn(CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-          {/* Ambient Theme Radial Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-info/10 rounded-full blur-3xl pointer-events-none" />
+    <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2.5", className)}>
+      <RadarCardPanel
+        title="WEEKDAY"
+        dotColorClass="bg-info"
+        seriesColor="info"
+        subtitle={<p className="text-xs font-semibold text-bull">{radars.weekday.subtitle}</p>}
+        rows={weekdayRows}
+        mode={weekdayHighlightMode}
+        onModeChange={setWeekdayHighlightMode}
+        showStats={showWeekdayStats}
+        onToggleStats={() => setShowWeekdayStats((prev) => !prev)}
+        bestLabel={radars.weekday.bestDay}
+        bestPercent={radars.weekday.bestPercent}
+        bestTrades={radars.weekday.bestTrades}
+        bestFallback={radars.weekday.best}
+        worstLabel={radars.weekday.worstDay}
+        worstPercent={radars.weekday.worstPercent}
+        worstTrades={radars.weekday.worstTrades}
+        worstFallback={radars.weekday.worst}
+      />
 
-          <div className="relative z-10 flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
-                <span className="size-2 rounded-full bg-info animate-pulse shadow-xs" />
-                <span>WEEKDAY</span>
-                <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Independent Stats Button */}
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setShowWeekdayStats((prev) => !prev)}
-                  className={cn(
-                    "text-[11px] font-semibold gap-1.5",
-                    showWeekdayStats
-                      ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  <LayoutGrid className="size-3.5" />
-                  <span>Stats</span>
-                </Button>
+      <RadarCardPanel
+        title="SESSION PROFIT"
+        dotColorClass="bg-warn"
+        seriesColor="warning"
+        subtitle={
+          <p className="text-xs font-medium">
+            <span className="font-extrabold text-warn">{radars.session.overlapPercent ?? 30}%</span>{" "}
+            <span className="text-muted-foreground">London/NY overlap</span>
+          </p>
+        }
+        rows={sessionRows}
+        mode={sessionHighlightMode}
+        onModeChange={setSessionHighlightMode}
+        showStats={showSessionStats}
+        onToggleStats={() => setShowSessionStats((prev) => !prev)}
+        bestLabel={radars.session.bestSession}
+        bestPercent={radars.session.bestPercent}
+        bestTrades={radars.session.bestTrades}
+        bestFallback={radars.session.best}
+        worstLabel={radars.session.worstSession}
+        worstPercent={radars.session.worstPercent}
+        worstTrades={radars.session.worstTrades}
+        worstFallback={radars.session.worst}
+      />
 
-                {/* Independent Highlight Mode Dropdown */}
-                <Menu>
-                  <Menu.Trigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className={cn(
-                          "text-[11px] font-semibold gap-1.5",
-                          weekdayHighlightMode !== "none"
-                            ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                            : "text-muted-foreground"
-                        )}
-                      />
-                    }
-                  >
-                    {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
-                    {weekdayHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
-                    {weekdayHighlightMode === "worst" && <ArrowDown className="size-3.5 text-bear" />}
-                    {weekdayHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-bull" />}
-                    <span>
-                      {weekdayHighlightMode === "none"
-                        ? "None"
-                        : weekdayHighlightMode === "best"
-                        ? "Best"
-                        : weekdayHighlightMode === "worst"
-                        ? "Worst"
-                        : "Above avg"}
-                    </span>
-                  </Menu.Trigger>
-                  <Menu.Content align="end" className="w-36">
-                    <Menu.Item
-                      onClick={() => setWeekdayHighlightMode("none")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Ban className={cn("size-3.5 transition-colors", weekdayHighlightMode === "none" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
-                      </div>
-                      {weekdayHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setWeekdayHighlightMode("best")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Star className={cn("size-3.5 transition-colors", weekdayHighlightMode === "best" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
-                      </div>
-                      {weekdayHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setWeekdayHighlightMode("worst")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ArrowDown className={cn("size-3.5 transition-colors", weekdayHighlightMode === "worst" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
-                      </div>
-                      {weekdayHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setWeekdayHighlightMode("above_avg")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <BarChart2 className={cn("size-3.5 transition-colors", weekdayHighlightMode === "above_avg" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
-                      </div>
-                      {weekdayHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                  </Menu.Content>
-                </Menu>
-              </div>
-            </div>
-            <p className="text-xs font-semibold text-bull">{data.radars.weekday.subtitle}</p>
-
-            <div className="h-56 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] my-1 flex items-center justify-center">
-              <EvilRadarChart
-                data={data.radars.weekday.data}
-                config={RADAR_WEEKDAY_CONFIG}
-                chartProps={RADAR_CHART_PROPS}
-                className="h-56 sm:h-60 lg:h-full w-full aspect-auto animate-none"
-              >
-                <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
-                <EvilRadarChart.PolarAngleAxis
-                  dataKey="label"
-                  tick={renderWeekdayAngleTick}
-                />
-                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={RADAR_RADIUS_DOMAIN} />
-                <EvilRadarChart.Tooltip
-                  roundness="lg"
-                  formatter={formatRadarTooltip}
-                />
-                <EvilRadarChart.Radar
-                  dataKey="value"
-                  variant="filled"
-                  fillOpacity={0.25}
-                  isClickable
-                  radarProps={weekdayRadarProps}
-                />
-              </EvilRadarChart>
-            </div>
-          </div>
-
-          {showWeekdayStats && (
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
-                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
-                {data.radars.weekday.bestDay ? (
-                  <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-bull">
-                      {data.radars.weekday.bestDay} {(data.radars.weekday.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.weekday.bestPercent ?? 0).toFixed(2)}%
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {data.radars.weekday.bestTrades} trades
-                    </div>
-                  </div>
-                ) : (
-                  <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.weekday.best}</div>
-                )}
-              </div>
-              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
-                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
-                {data.radars.weekday.worstDay ? (
-                  <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-bear">
-                      {data.radars.weekday.worstDay} {(data.radars.weekday.worstPercent ?? 0).toFixed(2)}%
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {data.radars.weekday.worstTrades} trades
-                    </div>
-                  </div>
-                ) : (
-                  <div className="font-bold text-[11px] text-bear mt-0.5">{data.radars.weekday.worst}</div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Radar 2: SESSION PROFIT */}
-        <div className={cn(CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-          {/* Ambient Theme Radial Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-warn/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
-                <span className="size-2 rounded-full bg-warn animate-pulse shadow-xs" />
-                <span>SESSION PROFIT</span>
-                <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Independent Stats Button */}
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setShowSessionStats((prev) => !prev)}
-                  className={cn(
-                    "text-[11px] font-semibold gap-1.5",
-                    showSessionStats
-                      ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  <LayoutGrid className="size-3.5" />
-                  <span>Stats</span>
-                </Button>
-
-                {/* Independent Highlight Mode Dropdown */}
-                <Menu>
-                  <Menu.Trigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className={cn(
-                          "text-[11px] font-semibold gap-1.5",
-                          sessionHighlightMode !== "none"
-                            ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                            : "text-muted-foreground"
-                        )}
-                      />
-                    }
-                  >
-                    {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
-                    {sessionHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
-                    {sessionHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
-                    {sessionHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
-                    <span>
-                      {sessionHighlightMode === "none"
-                        ? "None"
-                        : sessionHighlightMode === "best"
-                        ? "Best"
-                        : sessionHighlightMode === "worst"
-                        ? "Worst"
-                        : "Above avg"}
-                    </span>
-                  </Menu.Trigger>
-                  <Menu.Content align="end" className="w-36">
-                    <Menu.Item
-                      onClick={() => setSessionHighlightMode("none")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Ban className={cn("size-3.5 transition-colors", sessionHighlightMode === "none" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
-                      </div>
-                      {sessionHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setSessionHighlightMode("best")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Star className={cn("size-3.5 transition-colors", sessionHighlightMode === "best" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
-                      </div>
-                      {sessionHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setSessionHighlightMode("worst")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ArrowDown className={cn("size-3.5 transition-colors", sessionHighlightMode === "worst" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
-                      </div>
-                      {sessionHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setSessionHighlightMode("above_avg")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <BarChart2 className={cn("size-3.5 transition-colors", sessionHighlightMode === "above_avg" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
-                      </div>
-                      {sessionHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                  </Menu.Content>
-                </Menu>
-              </div>
-            </div>
-            <p className="text-xs font-medium">
-              <span className="font-extrabold text-warn">{data.radars.session.overlapPercent ?? 30}%</span>{" "}
-              <span className="text-muted-foreground">London/NY overlap</span>
-            </p>
-
-            <div className="h-56 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] my-1 flex items-center justify-center">
-              <EvilRadarChart
-                data={data.radars.session.data}
-                config={RADAR_SESSION_CONFIG}
-                chartProps={RADAR_CHART_PROPS}
-                className="h-56 sm:h-60 lg:h-full w-full aspect-auto animate-none"
-              >
-                <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
-                <EvilRadarChart.PolarAngleAxis
-                  dataKey="label"
-                  tick={renderSessionAngleTick}
-                />
-                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={RADAR_RADIUS_DOMAIN} />
-                <EvilRadarChart.Tooltip
-                  roundness="lg"
-                  formatter={formatRadarTooltip}
-                />
-                <EvilRadarChart.Radar
-                  dataKey="value"
-                  variant="filled"
-                  fillOpacity={0.25}
-                  isClickable
-                  radarProps={sessionRadarProps}
-                />
-              </EvilRadarChart>
-            </div>
-          </div>
-
-          {showSessionStats && (
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
-                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
-                {data.radars.session.bestSession ? (
-                  <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-bull">
-                      {data.radars.session.bestSession} {(data.radars.session.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.session.bestPercent ?? 0).toFixed(2)}%
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {data.radars.session.bestTrades} trades
-                    </div>
-                  </div>
-                ) : (
-                  <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.session.best}</div>
-                )}
-              </div>
-              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
-                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
-                {data.radars.session.worstSession ? (
-                  <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-bear">
-                      {data.radars.session.worstSession} {(data.radars.session.worstPercent ?? 0).toFixed(2)}%
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {data.radars.session.worstTrades} trades
-                    </div>
-                  </div>
-                ) : (
-                  <div className="font-bold text-[11px] text-bear mt-0.5">{data.radars.session.worst}</div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Radar 3: PAIRS */}
-        <div className={cn(CARD, "flex flex-col justify-between lg:h-full relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
-          {/* Ambient Theme Radial Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
-                <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs" />
-                <span>PAIRS</span>
-                <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Independent Stats Button */}
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setShowPairsStats((prev) => !prev)}
-                  className={cn(
-                    "text-[11px] font-semibold gap-1.5",
-                    showPairsStats
-                      ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  <LayoutGrid className="size-3.5" />
-                  <span>Stats</span>
-                </Button>
-
-                {/* Independent Highlight Mode Dropdown */}
-                <Menu>
-                  <Menu.Trigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className={cn(
-                          "text-[11px] font-semibold gap-1.5",
-                          pairsHighlightMode !== "none"
-                            ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                            : "text-muted-foreground"
-                        )}
-                      />
-                    }
-                  >
-                    {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
-                    {pairsHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
-                    {pairsHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
-                    {pairsHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
-                    <span>
-                      {pairsHighlightMode === "none"
-                        ? "None"
-                        : pairsHighlightMode === "best"
-                        ? "Best"
-                        : pairsHighlightMode === "worst"
-                        ? "Worst"
-                        : "Above avg"}
-                    </span>
-                  </Menu.Trigger>
-                  <Menu.Content align="end" className="w-36">
-                    <Menu.Item
-                      onClick={() => setPairsHighlightMode("none")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Ban className={cn("size-3.5 transition-colors", pairsHighlightMode === "none" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
-                      </div>
-                      {pairsHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setPairsHighlightMode("best")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Star className={cn("size-3.5 transition-colors", pairsHighlightMode === "best" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
-                      </div>
-                      {pairsHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setPairsHighlightMode("worst")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ArrowDown className={cn("size-3.5 transition-colors", pairsHighlightMode === "worst" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
-                      </div>
-                      {pairsHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => setPairsHighlightMode("above_avg")}
-                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
-                    >
-                      <div className="flex items-center gap-2">
-                        <BarChart2 className={cn("size-3.5 transition-colors", pairsHighlightMode === "above_avg" ? "text-warn" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
-                      </div>
-                      {pairsHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
-                    </Menu.Item>
-                  </Menu.Content>
-                </Menu>
-              </div>
-            </div>
-            <p className="text-xs font-medium">
-              <span className="font-extrabold text-primary">{data.radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
-              <span className="text-muted-foreground">leads with {data.radars.pairs.leadPercent ?? 0}%</span>
-            </p>
-
-            <div className="h-56 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] my-1 flex items-center justify-center">
-              <EvilRadarChart
-                data={data.radars.pairs.data}
-                config={RADAR_PAIRS_CONFIG}
-                chartProps={RADAR_CHART_PROPS}
-                className="h-56 sm:h-60 lg:h-full w-full aspect-auto animate-none"
-              >
-                <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.25} strokeDasharray="3 3" />
-                <EvilRadarChart.PolarAngleAxis
-                  dataKey="label"
-                  tick={renderPairsAngleTick}
-                />
-                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={RADAR_RADIUS_DOMAIN} />
-                <EvilRadarChart.Tooltip
-                  roundness="lg"
-                  formatter={formatRadarTooltip}
-                />
-                <EvilRadarChart.Radar
-                  dataKey="value"
-                  variant="filled"
-                  fillOpacity={0.25}
-                  isClickable
-                  radarProps={pairsRadarProps}
-                />
-              </EvilRadarChart>
-            </div>
-          </div>
-
-          {showPairsStats && (
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border relative z-10 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
-                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
-                {data.radars.pairs.bestPair ? (
-                  <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-bull">
-                      {data.radars.pairs.bestPair} {(data.radars.pairs.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.pairs.bestPercent ?? 0).toFixed(2)}%
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {data.radars.pairs.bestTrades} trades
-                    </div>
-                  </div>
-                ) : (
-                  <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.pairs.best}</div>
-                )}
-              </div>
-              <div className="bg-muted/50 border border-border p-2 rounded-xl text-center">
-                <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
-                {data.radars.pairs.worstPair ? (
-                  <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-bear">
-                      {data.radars.pairs.worstPair} {(data.radars.pairs.worstPercent ?? 0) > 0 ? "+" : ""}{(data.radars.pairs.worstPercent ?? 0).toFixed(2)}%
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {data.radars.pairs.worstTrades} trades
-                    </div>
-                  </div>
-                ) : (
-                  <div className="font-bold text-[11px] text-bear mt-0.5">{data.radars.pairs.worst}</div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      <RadarCardPanel
+        title="PAIRS"
+        dotColorClass="bg-primary"
+        seriesColor="primary"
+        subtitle={
+          <p className="text-xs font-medium">
+            <span className="font-extrabold text-primary">{radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
+            <span className="text-muted-foreground">leads with {radars.pairs.leadPercent ?? 0}%</span>
+          </p>
+        }
+        rows={pairsRows}
+        mode={pairsHighlightMode}
+        onModeChange={setPairsHighlightMode}
+        showStats={showPairsStats}
+        onToggleStats={() => setShowPairsStats((prev) => !prev)}
+        bestLabel={radars.pairs.bestPair}
+        bestPercent={radars.pairs.bestPercent}
+        bestTrades={radars.pairs.bestTrades}
+        bestFallback={radars.pairs.best}
+        worstLabel={radars.pairs.worstPair}
+        worstPercent={radars.pairs.worstPercent}
+        worstTrades={radars.pairs.worstTrades}
+        worstFallback={radars.pairs.worst}
+      />
+    </div>
   );
 });

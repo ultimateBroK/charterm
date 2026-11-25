@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, memo } from "react";
+import { useState, useMemo, useEffect, memo } from "react";
 import {
   SearchIcon,
   ClockIcon,
@@ -13,8 +13,12 @@ import {
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Frame } from "@/components/panelui/frame";
+import { Input } from "@/components/panelui/input";
+import { Pagination } from "@/components/panelui/pagination";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -66,6 +70,12 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const [internalOutcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">("all");
   const outcomeFilter = externalOutcomeFilter ?? internalOutcomeFilter;
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
+  const PAGE_SIZE = 25;
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [effectiveSearchTerm, outcomeFilter]);
 
   const filteredHistory = useMemo(() => {
     const term = effectiveSearchTerm.trim().toLowerCase();
@@ -446,6 +456,13 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
 
   const showSplitGrowth = !hideGrowthChart && !compact;
   const filteredProfitPct = validBase > 0 ? (filteredProfit / validBase) * 100 : 0;
+  const totalPages = Math.max(1, Math.ceil(sortedHistory.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedHistory = useMemo(() => {
+    if (compact || sortedHistory.length <= PAGE_SIZE) return sortedHistory;
+    const start = (safePage - 1) * PAGE_SIZE;
+    return sortedHistory.slice(start, start + PAGE_SIZE);
+  }, [compact, safePage, sortedHistory]);
 
   return (
     <div
@@ -462,33 +479,34 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         </div>
       )}
 
-      <div
+      <Frame
+        variant={compact ? "band" : "default"}
         className={cn(
           "flex flex-col min-w-0",
           showSplitGrowth
-            ? "lg:col-span-7 xl:col-span-8 lg:min-h-0 lg:h-full bg-card border border-border rounded-2xl overflow-hidden"
+            ? "lg:col-span-7 xl:col-span-8 lg:min-h-0 lg:h-full rounded-2xl"
             : compact
-              ? "bg-card/85 border border-border rounded-xl p-3 sm:p-3.5 space-y-3"
-              : "bg-card border border-border rounded-2xl overflow-hidden",
+              ? "rounded-2xl"
+              : "rounded-2xl",
         )}
       >
         {/* Pinned Workbench Header synced with Left Growth Panel */}
-        <div
+        <Frame.Header
           className={cn(
             "flex flex-wrap items-center justify-between gap-2 shrink-0",
-            compact ? "" : "px-3 py-2 border-b border-border/60 bg-muted/15 min-h-[42px]",
+            compact ? "px-3 py-2" : "px-3.5 py-2.5 min-h-[42px]",
           )}
         >
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
+            <Frame.Title className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
               {m.tabHistory}
-            </h3>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted/60 text-[11px] font-mono text-foreground tabular-nums">
+            </Frame.Title>
+            <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
               <RollingNumber value={filteredHistory.length} format={{ maximumFractionDigits: 0 }} className="font-mono" />
               {filteredHistory.length !== totalTrades ? (
                 <span className="text-muted-foreground">/ {totalTrades}</span>
               ) : null}
-            </span>
+            </Badge>
 
             {/* Outcome Quick Filter */}
             <ButtonGroup aria-label={isVi ? "Lọc kết quả" : "Outcome filter"}>
@@ -513,17 +531,21 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </ButtonGroup>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="relative">
-              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-              <input
+          <Frame.Action className="flex items-center gap-2 shrink-0">
+            <Input.Group className="w-36 sm:w-44">
+              <Input.Addon align="start" className="ps-2">
+                <SearchIcon className="size-3.5 text-muted-foreground" />
+              </Input.Addon>
+              <Input
+                size="sm"
                 type="text"
+                aria-label={m.searchPlaceholder}
                 placeholder={m.searchPlaceholder}
                 value={effectiveSearchTerm}
                 onChange={(e) => setInternalSearchTerm(e.target.value)}
-                className="bg-muted/30 border border-border/70 h-7 w-36 sm:w-44 rounded-lg pl-7 pr-2.5 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="h-7 text-[11px]"
               />
-            </div>
+            </Input.Group>
 
             <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"}>
               <Button
@@ -549,14 +571,14 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 <span className="hidden sm:inline">{isVi ? "Thẻ" : "Cards"}</span>
               </Button>
             </ButtonGroup>
-          </div>
-        </div>
+          </Frame.Action>
+        </Frame.Header>
 
         {/* Internal Scrollable Region (keeps outer page lock at 100dvh on desktop) */}
-        <div
+        <Frame.Panel
           className={cn(
-            "min-h-0 flex flex-col",
-            compact ? "max-h-[420px]" : "flex-1 overflow-hidden",
+            "min-h-0 flex flex-col divide-y-0",
+            compact ? "max-h-[420px] rounded-xl" : "flex-1 overflow-hidden",
           )}
         >
           {viewMode === "cards" ? (
@@ -566,13 +588,13 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               aria-label={m.tabHistory}
               className="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-2.5 scrollbar-thin"
             >
-              {sortedHistory.length === 0 ? (
+              {paginatedHistory.length === 0 ? (
                 <div className="py-12 text-center text-xs text-muted-foreground">
                   {m.noHistory}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 content-start">
-                  {sortedHistory.map((h, idx) => {
+                  {paginatedHistory.map((h, idx) => {
                     const netPnl = h.profit + h.swap + h.commission;
                     const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi, serverOffsetHours);
                     const openTimeStr = h.openTime ? formatToLocalDateTime(h.openTime, false, serverOffsetHours) : "-";
@@ -629,33 +651,49 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               stickyHeader
               maxHeight="100%"
               scrollLabel={m.tabHistory}
-              data={sortedHistory}
+              data={paginatedHistory}
               columns={cardColumns}
               rowKey={(h, idx) => `history-table-${h.ticket}-${idx}`}
               emptyText={m.noHistory}
               containerClassName="flex-1 min-h-0 h-full border-0 rounded-none bg-transparent"
             />
           )}
-        </div>
+        </Frame.Panel>
 
-        {/* Pinned Summary Footer */}
+        {/* Pinned Summary + Pagination Footer */}
         {!compact && (
-          <div className="shrink-0 px-3 py-1.5 border-t border-border/60 bg-muted/20 flex items-center justify-between gap-2 text-[11px] font-mono">
-            <div className="flex items-center gap-2 text-muted-foreground">
+          <Frame.Footer className="shrink-0 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="flex items-center gap-3 text-muted-foreground">
               <span className="inline-flex items-baseline gap-1">
                 <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
                 <span>{isVi ? "thắng" : "W"} ·</span>
                 <RollingNumber value={filteredLosses} format={{ maximumFractionDigits: 0 }} duration={240} />
                 <span>{isVi ? "thua" : "L"}</span>
               </span>
+              <span className="inline-flex items-center gap-1">
+                <span>{isVi ? "Tổng lọc:" : "Filtered Net:"}</span>
+                <PnlDisplay value={filteredProfit} percent={filteredProfitPct} size="sm" animated />
+              </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-muted-foreground">{isVi ? "Tổng lọc:" : "Filtered Net:"}</span>
-              <PnlDisplay value={filteredProfit} percent={filteredProfitPct} size="sm" animated />
-            </div>
-          </div>
+
+            {sortedHistory.length > PAGE_SIZE && (
+              <Pagination
+                count={totalPages}
+                page={safePage}
+                onPageChange={setPage}
+                size="sm"
+                className="w-auto"
+              >
+                <Pagination.Status
+                  page={safePage}
+                  pageSize={PAGE_SIZE}
+                  total={sortedHistory.length}
+                />
+              </Pagination>
+            )}
+          </Frame.Footer>
         )}
-      </div>
+      </Frame>
     </div>
   );
 });

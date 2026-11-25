@@ -16,6 +16,7 @@ import { formatShortUtcDate, parseCalendarDateMs } from "@/lib/mt5/daily-analyti
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
@@ -207,19 +208,19 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
     formatCurrency(v, { showSign: true, currencySymbol: "$" });
 
   return (
-    <section
+    <Frame
+      variant="band"
+      render={<section />}
       aria-label={isVi ? "Đường vốn tích luỹ theo ngày" : "Daily Net Cumulative P&L"}
-      className="bg-card/80 border border-border rounded-xl flex flex-col justify-between overflow-hidden min-w-0"
+      className="rounded-2xl justify-between min-w-0"
     >
       {/* Header */}
-      <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/75 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
-            {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
-          </h3>
-        </div>
+      <Frame.Header className="px-3.5 py-2 flex-wrap gap-2">
+        <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+          {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
+        </Frame.Title>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <Frame.Action className="flex items-center gap-1.5 flex-wrap">
           <ButtonGroup aria-label="Timeframe">
             {(["1D", "1W", "1M", "1Y", "All"] as const).map((tf) => (
               <Button
@@ -337,11 +338,11 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
             </PopoverContent>
           </Popover>
-        </div>
-      </header>
+        </Frame.Action>
+      </Frame.Header>
 
       {/* Main Chart (>= 300px tall) */}
-      <div className="px-2 pt-2">
+      <Frame.Panel className="rounded-xl px-2 pt-2">
         <div className="h-[300px] w-full relative">
           <EvilAreaChart
             data={computedCumulativeData.points}
@@ -552,10 +553,10 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             </div>
           </div>
         )}
-      </div>
+      </Frame.Panel>
 
       {/* Compact Inline Hero Footer */}
-      <footer className="flex items-center gap-4 flex-wrap px-3 py-2 border-t border-border/75 text-[11px] text-muted-foreground">
+      <Frame.Footer className="flex items-center gap-4 flex-wrap px-3 py-2 text-[11px] text-muted-foreground">
         <span className="inline-flex items-baseline gap-1">
           <span>Peak</span>
           <strong className="font-mono text-foreground font-semibold">
@@ -597,7 +598,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             />
           </strong>
         </span>
-      </footer>
-    </section>
+      </Frame.Footer>
+    </Frame>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
+import { BarChart } from "@/components/panelui/bar-chart";
+import { Badge } from "@/components/panelui/badge";
+import { Frame } from "@/components/panelui/frame";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
-import { WEEKLY_CONFIG } from "./shared-constants";
 
 export interface WeeklyDistCardProps {
   data: TradingOverviewData;
@@ -11,47 +12,57 @@ export interface WeeklyDistCardProps {
 }
 
 /**
- * Compact Weekly Trade Distribution rail card (max 160px chart height).
+ * Compact Weekly Trade Distribution rail card using PanelUI Frame + BarChart.
  */
 export function WeeklyDistCard({ data, isVi }: WeeklyDistCardProps) {
   const shortWeekly = React.useMemo(
     () =>
       data.weeklyDistribution.map((row) => ({
-        ...row,
         shortDay: row.day.slice(0, 3),
+        wins: row.wins,
+        losses: row.losses,
       })),
-    [data.weeklyDistribution]
+    [data.weeklyDistribution],
   );
 
   return (
-    <section className="bg-card/80 border border-border rounded-xl overflow-hidden min-w-0">
-      <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/75">
-        <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+    <Frame variant="band" className="rounded-2xl min-w-0">
+      <Frame.Header className="px-3 py-1.5">
+        <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
           {isVi ? "Phân bổ tuần" : "Weekly distribution"}
-        </h4>
-        <span className="text-[11px] font-mono text-muted-foreground shrink-0">
-          <span className="text-bull font-semibold">{data.winsCount}W</span>
-          {" · "}
-          <span className="text-bear font-semibold">{data.lossesCount}L</span>
-        </span>
-      </header>
+        </Frame.Title>
+        <Frame.Action className="flex items-center gap-1 font-mono">
+          <Badge variant="success" size="sm">
+            {data.winsCount}W
+          </Badge>
+          <Badge variant="destructive" size="sm">
+            {data.lossesCount}L
+          </Badge>
+        </Frame.Action>
+      </Frame.Header>
 
-      <div className="p-2">
-        <div className="h-[150px] w-full">
-          <EvilBarChart
-            data={shortWeekly}
-            config={WEEKLY_CONFIG}
-            className="h-[150px] w-full"
-            barGap={3}
-          >
-            <EvilBarChart.XAxis dataKey="shortDay" />
-            <EvilBarChart.YAxis allowDecimals={false} />
-            <EvilBarChart.Tooltip roundness="lg" />
-            <EvilBarChart.Bar dataKey="wins" radius={3} isClickable barProps={{ maxBarSize: 18 }} />
-            <EvilBarChart.Bar dataKey="losses" radius={3} isClickable barProps={{ maxBarSize: 18 }} />
-          </EvilBarChart>
-        </div>
-      </div>
-    </section>
+      <Frame.Panel className="rounded-xl p-2.5">
+        <BarChart
+          data={shortWeekly}
+          xDataKey="shortDay"
+          aspectRatio={2.35}
+          barGap={0.28}
+          barWidth={18}
+          label={isVi ? "Phân bổ lệnh thắng thua theo ngày trong tuần" : "Weekly win and loss distribution"}
+        >
+          <BarChart.Grid rows={3} />
+          <BarChart.Bar dataKey="wins" color="success" />
+          <BarChart.Bar dataKey="losses" color="destructive" />
+          <BarChart.XAxis />
+          <BarChart.YAxis ticks={3} />
+          <BarChart.Tooltip
+            labels={{
+              wins: isVi ? "Thắng" : "Wins",
+              losses: isVi ? "Thua" : "Losses",
+            }}
+          />
+        </BarChart>
+      </Frame.Panel>
+    </Frame>
   );
 }

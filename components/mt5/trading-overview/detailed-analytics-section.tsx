@@ -9,32 +9,19 @@ import {
   FlameIcon,
   CoinsIcon,
 } from "lucide-react";
-import { ReferenceLine, ReferenceDot } from "recharts";
-import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
-import { EvilPieChart } from "@/components/evilcharts/charts/recharts-pie-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { formatCurrency } from "@/lib/mt5/format";
 import { TradingRadarCards } from "../trading-radar-cards";
+import { Badge } from "@/components/panelui/badge";
+import { BarChart } from "@/components/panelui/bar-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { cn } from "@/lib/utils";
-
-const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
-const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] };
-const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] };
-const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] };
-const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] };
-
-const WIN_LOSS_CONFIG = {
-  Win: { label: "Win", colors: EMERALD },
-  Loss: { label: "Loss", colors: ROSE },
-} satisfies ChartConfig;
-
-const CARD =
-  "bg-card/80 border border-border rounded-xl p-3.5 sm:p-4 relative overflow-hidden";
+import { Card } from "@/components/panelui/card";
+import { Frame } from "@/components/panelui/frame";
+import { PieChart } from "@/components/panelui/pie-chart";
+import { Stat } from "@/components/panelui/stat";
 
 export interface DetailedAnalyticsSectionProps {
   data: TradingOverviewData;
@@ -48,8 +35,8 @@ export interface DetailedAnalyticsSectionProps {
 }
 
 /**
- * Detailed analytics: Net Daily P&L, Institutional Expectancy Matrix,
- * Long/Short breakdown, and Radar cards.
+ * Detailed analytics: Net Daily P&L, Expectancy Matrix,
+ * Long/Short breakdown (PanelUI BarChart + PieChart + Frame), and Radar cards.
  */
 export function DetailedAnalyticsSection({
   data,
@@ -70,15 +57,12 @@ export function DetailedAnalyticsSection({
     if (rawPoints.length === 0) {
       return { points: [], bestDayDate: null, worstDayDate: null, bestDayVal: 0, worstDayVal: 0 };
     }
-    const pnlVals = rawPoints.map((p) => p.pnl);
     let maxVal = -Infinity;
     let minVal = Infinity;
     let bestDayDate: string | null = null;
     let worstDayDate: string | null = null;
 
-    const enriched = rawPoints.map((p, i) => {
-      const window7 = pnlVals.slice(Math.max(0, i - 6), i + 1);
-      const ma7 = window7.reduce((a, b) => a + b, 0) / window7.length;
+    const enriched = rawPoints.map((p) => {
       if (p.pnl > maxVal) {
         maxVal = p.pnl;
         bestDayDate = p.date;
@@ -89,10 +73,8 @@ export function DetailedAnalyticsSection({
       }
       return {
         date: p.date,
-        pnl: p.pnl,
         pnlPos: p.pnl >= 0 ? p.pnl : 0,
         pnlNeg: p.pnl < 0 ? p.pnl : 0,
-        ma7: parseFloat(ma7.toFixed(2)),
       };
     });
 
@@ -104,16 +86,6 @@ export function DetailedAnalyticsSection({
       worstDayVal: minVal < 0 ? minVal : 0,
     };
   }, [data.dailyPnl.points]);
-
-  const DAILY_CONFIG = useMemo(
-    () =>
-      ({
-        pnlPos: { label: "Profit", colors: EMERALD },
-        pnlNeg: { label: "Loss", colors: ROSE },
-        ma7: { label: "7-Day MA", colors: PURPLE },
-      }) satisfies ChartConfig,
-    []
-  );
 
   const computedLongShortStats = useMemo(() => {
     if (directionFilter === "All") return data.longShortStats;
@@ -153,6 +125,14 @@ export function DetailedAnalyticsSection({
     };
   }, [data.longShortStats, history, directionFilter]);
 
+  const winLossPieData = useMemo(
+    () => [
+      { label: isVi ? "Thắng" : "Win", value: computedLongShortStats.win.totalWinners, color: "success" as const },
+      { label: isVi ? "Thua" : "Loss", value: computedLongShortStats.loss.totalLosers, color: "destructive" as const },
+    ],
+    [computedLongShortStats.loss.totalLosers, computedLongShortStats.win.totalWinners, isVi],
+  );
+
   return (
     <div className="space-y-2.5">
       {collapsible && (
@@ -177,157 +157,188 @@ export function DetailedAnalyticsSection({
       {(expanded || !collapsible) && (
         <div className="space-y-2.5">
           {/* Net Daily P&L */}
-          <div className={CARD}>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          <Frame variant="band" className="rounded-2xl">
+            <Frame.Header className="px-3.5 py-2">
+              <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                 Net Daily P&amp;L
-              </h4>
-              <span className="text-[11px] font-mono text-muted-foreground">
-                {data.dailyPnl.daysCount} {isVi ? "ngày" : "days"}
-              </span>
-            </div>
-            <div className="h-56 w-full">
-              <EvilComposedChart data={computedDailyPnlData.points} config={DAILY_CONFIG} className="h-56 w-full">
-                <EvilComposedChart.XAxis dataKey="date" />
-                <EvilComposedChart.YAxis tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`)} />
-                <EvilComposedChart.Tooltip roundness="lg" />
-                <EvilComposedChart.Bar dataKey="pnlPos" radius={4} barProps={{ stackId: "pnl", maxBarSize: 36 }} />
-                <EvilComposedChart.Bar dataKey="pnlNeg" radius={4} barProps={{ stackId: "pnl", maxBarSize: 36 }} />
-                <EvilComposedChart.Line dataKey="ma7" strokeVariant="dashed" curveType="monotone" />
-                <ReferenceLine y={0} strokeDasharray="3 3" stroke="#9ca3af" />
+              </Frame.Title>
+              <Frame.Action className="flex items-center gap-2 font-mono text-[11px]">
                 {computedDailyPnlData.bestDayDate && (
-                  <ReferenceDot x={computedDailyPnlData.bestDayDate} y={computedDailyPnlData.bestDayVal} r={4} fill="#00df81" stroke="#03624c" strokeWidth={2} />
+                  <Badge variant="success" size="sm">
+                    Best: +${computedDailyPnlData.bestDayVal.toFixed(0)}
+                  </Badge>
                 )}
                 {computedDailyPnlData.worstDayDate && (
-                  <ReferenceDot x={computedDailyPnlData.worstDayDate} y={computedDailyPnlData.worstDayVal} r={4} fill="#f43f5e" stroke="#be123c" strokeWidth={2} />
+                  <Badge variant="destructive" size="sm">
+                    Worst: -${Math.abs(computedDailyPnlData.worstDayVal).toFixed(0)}
+                  </Badge>
                 )}
-              </EvilComposedChart>
-            </div>
-          </div>
+                <span className="text-muted-foreground">
+                  {data.dailyPnl.daysCount} {isVi ? "ngày" : "days"}
+                </span>
+              </Frame.Action>
+            </Frame.Header>
+
+            <Frame.Panel className="rounded-xl p-3">
+              {computedDailyPnlData.points.length > 0 ? (
+                <BarChart
+                  data={computedDailyPnlData.points}
+                  xDataKey="date"
+                  stacked
+                  aspectRatio={3.4}
+                  barGap={0.22}
+                  barWidth={28}
+                  label="Net Daily P&L"
+                >
+                  <BarChart.Grid rows={4} />
+                  <BarChart.Bar dataKey="pnlPos" color="success" />
+                  <BarChart.Bar dataKey="pnlNeg" color="destructive" />
+                  <BarChart.XAxis ticks={8} />
+                  <BarChart.YAxis
+                    ticks={4}
+                    format={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`)}
+                  />
+                  <BarChart.Tooltip
+                    labels={{
+                      pnlPos: isVi ? "Lãi ngày" : "Daily Profit",
+                      pnlNeg: isVi ? "Lỗ ngày" : "Daily Loss",
+                    }}
+                    formatValue={(v) => (v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `+$${v.toFixed(2)}`)}
+                  />
+                </BarChart>
+              ) : (
+                <div className="h-36 flex items-center justify-center text-xs text-muted-foreground">
+                  {isVi ? "Chưa có dữ liệu P&L ngày." : "No daily P&L data yet."}
+                </div>
+              )}
+            </Frame.Panel>
+          </Frame>
 
           {/* Expectancy Matrix */}
-          <div className={CARD}>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          <Frame variant="band" className="rounded-2xl">
+            <Frame.Header className="px-3.5 py-2">
+              <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                 {isVi ? "Ma trận hiệu suất & kỳ vọng" : "Performance & Expectancy Matrix"}
-              </h4>
-              <span className="text-[11px] font-mono text-muted-foreground">
+              </Frame.Title>
+              <Frame.Action className="text-[11px] font-mono text-muted-foreground">
                 {data.tradingActivity.totalTrades} {isVi ? "lệnh" : "trades"} · {data.tradingActivity.tradingDays} {isVi ? "ngày" : "days"}
-              </span>
-            </div>
+              </Frame.Action>
+            </Frame.Header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-              <div className="p-3 rounded-xl border border-border/80 bg-background/40 space-y-1.5 text-[12px]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-bull uppercase">
-                  <TrendingUpIcon className="size-3.5" />
-                  <span>{isVi ? "Lợi nhuận & Expectancy" : "Profit & Expectancy"}</span>
-                </div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Profit Factor</span><strong className="font-mono">{data.profitFactor.toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Expectancy</span><strong className="font-mono">{expectancy >= 0 ? "+" : ""}${expectancy.toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Recovery Factor</span><strong className="font-mono">{recoveryFactor.toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily PnL</span><strong className="font-mono">${data.pnlStats.avgDailyPnL.toFixed(2)}</strong></div>
-              </div>
+            <Frame.Panel className="rounded-xl p-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                <Card size="sm" className="p-3 rounded-xl space-y-1.5 text-[12px] shadow-none bg-background/40">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-bull uppercase">
+                    <TrendingUpIcon className="size-3.5" />
+                    <span>{isVi ? "Lợi nhuận & Expectancy" : "Profit & Expectancy"}</span>
+                  </div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Profit Factor</span><strong className="font-mono">{data.profitFactor.toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Expectancy</span><strong className="font-mono">{expectancy >= 0 ? "+" : ""}${expectancy.toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Recovery Factor</span><strong className="font-mono">{recoveryFactor.toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily PnL</span><strong className="font-mono">${data.pnlStats.avgDailyPnL.toFixed(2)}</strong></div>
+                </Card>
 
-              <div className="p-3 rounded-xl border border-border/80 bg-background/40 space-y-1.5 text-[12px]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-info uppercase">
-                  <Target className="size-3.5" />
-                  <span>{isVi ? "Động học Thắng/Thua" : "Win / Loss Dynamics"}</span>
-                </div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Win Rate</span><strong className="font-mono">{data.winRatePercent.toFixed(1)}%</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Avg Win</span><strong className="font-mono text-bull">+${(data.pnlStats.avgWinningTrade || 0).toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Avg Loss</span><strong className="font-mono text-bear">-${Math.abs(data.pnlStats.avgLosingTrade || 0).toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Payoff Ratio</span><strong className="font-mono">{payoffRatio.toFixed(2)}:1</strong></div>
-              </div>
+                <Card size="sm" className="p-3 rounded-xl space-y-1.5 text-[12px] shadow-none bg-background/40">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-info uppercase">
+                    <Target className="size-3.5" />
+                    <span>{isVi ? "Động học Thắng/Thua" : "Win / Loss Dynamics"}</span>
+                  </div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Win Rate</span><strong className="font-mono">{data.winRatePercent.toFixed(1)}%</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Win</span><strong className="font-mono text-bull">+${(data.pnlStats.avgWinningTrade || 0).toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Loss</span><strong className="font-mono text-bear">-${Math.abs(data.pnlStats.avgLosingTrade || 0).toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Payoff Ratio</span><strong className="font-mono">{payoffRatio.toFixed(2)}:1</strong></div>
+                </Card>
 
-              <div className="p-3 rounded-xl border border-border/80 bg-background/40 space-y-1.5 text-[12px]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase">
-                  <FlameIcon className="size-3.5" />
-                  <span>{isVi ? "Chuỗi & Kỷ lục" : "Streaks & Records"}</span>
-                </div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Max Win Streak</span><strong className="font-mono text-bull">{data.streaksAndPatterns.maxWinStreak}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Max Loss Streak</span><strong className="font-mono text-bear">{data.streaksAndPatterns.maxLossStreak}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Best Trade</span><strong className="font-mono text-bull">+{formatCurrency(data.performanceOverview.bestTrade)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Worst Trade</span><strong className="font-mono text-bear">-{formatCurrency(Math.abs(data.performanceOverview.worstTrade))}</strong></div>
-              </div>
+                <Card size="sm" className="p-3 rounded-xl space-y-1.5 text-[12px] shadow-none bg-background/40">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase">
+                    <FlameIcon className="size-3.5" />
+                    <span>{isVi ? "Chuỗi & Kỷ lục" : "Streaks & Records"}</span>
+                  </div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Max Win Streak</span><strong className="font-mono text-bull">{data.streaksAndPatterns.maxWinStreak}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Max Loss Streak</span><strong className="font-mono text-bear">{data.streaksAndPatterns.maxLossStreak}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Best Trade</span><strong className="font-mono text-bull">+{formatCurrency(data.performanceOverview.bestTrade)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Worst Trade</span><strong className="font-mono text-bear">-{formatCurrency(Math.abs(data.performanceOverview.worstTrade))}</strong></div>
+                </Card>
 
-              <div className="p-3 rounded-xl border border-border/80 bg-background/40 space-y-1.5 text-[12px]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-warn uppercase">
-                  <CoinsIcon className="size-3.5" />
-                  <span>{isVi ? "Khối lượng & Phí" : "Volume & Fees"}</span>
-                </div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily Vol</span><strong className="font-mono">{data.tradingActivity.avgDailyVolume.toFixed(2)} lot</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><strong className="font-mono text-bear">-${Math.abs(data.costsAndFees.totalCommissions).toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Swap</span><strong className="font-mono">${(data.costsAndFees?.totalSwap ?? 0).toFixed(2)}</strong></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Account Age</span><strong className="font-mono">{accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays}d` : "—"}</strong></div>
+                <Card size="sm" className="p-3 rounded-xl space-y-1.5 text-[12px] shadow-none bg-background/40">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-warn uppercase">
+                    <CoinsIcon className="size-3.5" />
+                    <span>{isVi ? "Khối lượng & Phí" : "Volume & Fees"}</span>
+                  </div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily Vol</span><strong className="font-mono">{data.tradingActivity.avgDailyVolume.toFixed(2)} lot</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><strong className="font-mono text-bear">-${Math.abs(data.costsAndFees.totalCommissions).toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Swap</span><strong className="font-mono">${(data.costsAndFees?.totalSwap ?? 0).toFixed(2)}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Account Age</span><strong className="font-mono">{accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays}d` : "—"}</strong></div>
+                </Card>
               </div>
-            </div>
-          </div>
+            </Frame.Panel>
+          </Frame>
 
           {/* Long/Short Trades */}
-          <div className={CARD}>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          <Frame variant="band" className="rounded-2xl">
+            <Frame.Header className="px-3.5 py-2">
+              <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                 Long / Short Trades
-              </h4>
-              <ButtonGroup aria-label="Direction filter">
-                {(["All", "Long", "Short"] as const).map((dir) => (
-                  <Button
-                    key={dir}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={directionFilter === dir}
-                    onClick={() => setDirectionFilter(dir)}
-                    className="h-6 px-2.5 text-[11px] font-semibold"
-                  >
-                    {dir}
-                  </Button>
-                ))}
-              </ButtonGroup>
-            </div>
+              </Frame.Title>
+              <Frame.Action>
+                <ButtonGroup aria-label="Direction filter">
+                  {(["All", "Long", "Short"] as const).map((dir) => (
+                    <Button
+                      key={dir}
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={directionFilter === dir}
+                      onClick={() => setDirectionFilter(dir)}
+                      className="h-6 px-2.5 text-[11px] font-semibold"
+                    >
+                      {dir}
+                    </Button>
+                  ))}
+                </ButtonGroup>
+              </Frame.Action>
+            </Frame.Header>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-              <div className="md:col-span-4 flex flex-col items-center">
-                <span className="text-[11px] text-muted-foreground">Total: {computedLongShortStats.totalTrades}</span>
-                <div className="h-32 w-full">
-                  <EvilPieChart
-                    data={[
-                      { name: "Win", value: computedLongShortStats.win.totalWinners },
-                      { name: "Loss", value: computedLongShortStats.loss.totalLosers },
-                    ]}
-                    dataKey="value"
-                    nameKey="name"
-                    config={WIN_LOSS_CONFIG}
-                    className="h-32 w-full"
+            <Frame.Panel className="rounded-xl p-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div className="md:col-span-4 flex flex-col items-center">
+                  <PieChart
+                    data={winLossPieData}
+                    size={152}
+                    innerRadius={0.62}
+                    padAngle={2}
+                    label={isVi ? "Tỷ lệ Thắng / Thua" : "Win / Loss Breakdown"}
                   >
-                    <EvilPieChart.Pie
-                      startAngle={180}
-                      endAngle={0}
-                      innerRadius={48}
-                      outerRadius={66}
-                      paddingAngle={2}
-                      isClickable
-                      pieProps={{ cx: "50%", cy: "78%", isAnimationActive: false }}
-                    />
-                  </EvilPieChart>
+                    <PieChart.Slices cornerRadius={4} />
+                    <PieChart.Center defaultLabel={isVi ? "Tổng" : "Trades"} />
+                    <PieChart.Legend />
+                  </PieChart>
+                </div>
+
+                <div className="md:col-span-8 grid grid-cols-2 gap-3 text-[12px]">
+                  <Card size="sm" className="p-3 rounded-xl space-y-1.5 shadow-none bg-background/40">
+                    <Stat className="mb-1">
+                      <Stat.Content>
+                        <Stat.Label className="text-[11px] font-bold text-bull uppercase">Win Stats</Stat.Label>
+                      </Stat.Content>
+                    </Stat>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Winners</span><strong className="font-mono">{computedLongShortStats.win.totalWinners}</strong></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Best Win</span><strong className="font-mono text-bull">${computedLongShortStats.win.bestWin}</strong></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Avg Win</span><strong className="font-mono text-bull">${computedLongShortStats.win.avgWin}</strong></div>
+                  </Card>
+                  <Card size="sm" className="p-3 rounded-xl space-y-1.5 shadow-none bg-background/40">
+                    <Stat className="mb-1">
+                      <Stat.Content>
+                        <Stat.Label className="text-[11px] font-bold text-bear uppercase">Loss Stats</Stat.Label>
+                      </Stat.Content>
+                    </Stat>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Losers</span><strong className="font-mono">{computedLongShortStats.loss.totalLosers}</strong></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Worst Loss</span><strong className="font-mono text-bear">-${Math.abs(computedLongShortStats.loss.worstLoss)}</strong></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Avg Loss</span><strong className="font-mono text-bear">-${Math.abs(computedLongShortStats.loss.avgLoss)}</strong></div>
+                  </Card>
                 </div>
               </div>
-
-              <div className="md:col-span-8 grid grid-cols-2 gap-3 text-[12px]">
-                <div className="p-3 rounded-xl border border-border/80 bg-background/40 space-y-1">
-                  <div className="text-[11px] font-bold text-bull mb-1">Win Stats</div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Winners</span><strong className="font-mono">{computedLongShortStats.win.totalWinners}</strong></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Best Win</span><strong className="font-mono text-bull">${computedLongShortStats.win.bestWin}</strong></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Win</span><strong className="font-mono text-bull">${computedLongShortStats.win.avgWin}</strong></div>
-                </div>
-                <div className="p-3 rounded-xl border border-border/80 bg-background/40 space-y-1">
-                  <div className="text-[11px] font-bold text-bear mb-1">Loss Stats</div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Losers</span><strong className="font-mono">{computedLongShortStats.loss.totalLosers}</strong></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Worst Loss</span><strong className="font-mono text-bear">-${Math.abs(computedLongShortStats.loss.worstLoss)}</strong></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Loss</span><strong className="font-mono text-bear">-${Math.abs(computedLongShortStats.loss.avgLoss)}</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
+            </Frame.Panel>
+          </Frame>
 
           <TradingRadarCards radars={data.radars} />
         </div>

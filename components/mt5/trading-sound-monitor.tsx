@@ -265,9 +265,9 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
           event.kind === "manual_close_loss" ||
           (typeof event.profit === "number" && event.profit < 0);
         const dotClass = isProfit
-          ? "bg-emerald-500"
+          ? "bg-bull"
           : isLoss
-            ? "bg-rose-500"
+            ? "bg-bear"
             : "bg-primary";
 
         return (
@@ -293,9 +293,9 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
               <span
                 className={`font-mono font-semibold tabular-nums shrink-0 ${
                   event.profit > 0
-                    ? "text-emerald-500"
+                    ? "text-bull"
                     : event.profit < 0
-                      ? "text-rose-500"
+                      ? "text-bear"
                       : "text-muted-foreground"
                 }`}
               >
