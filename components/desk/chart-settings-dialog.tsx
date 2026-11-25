@@ -26,6 +26,10 @@ import type {
   TradeOverlayDensity,
 } from "@/lib/desk/trade-overlays";
 import {
+  DEFAULT_RIGHT_MARGIN_PRESET,
+  type RightMarginPreset,
+} from "@/lib/desk/chart-viewport";
+import {
   SlidersHorizontalIcon,
   ActivityIcon,
   LayersIcon,
@@ -68,6 +72,9 @@ export type ChartSettingsDialogProps = {
   // Trade Overlay Settings
   tradeOverlayConfig: TradeOverlayConfig;
   onTradeOverlayConfigChange: (config: TradeOverlayConfig) => void;
+  // Right Margin Preset
+  rightMarginPreset?: RightMarginPreset;
+  onRightMarginPresetChange?: (preset: RightMarginPreset) => void;
 };
 
 const INDICATOR_DETAILS: Array<{
@@ -169,6 +176,8 @@ export function ChartSettingsDialog({
   onIndicatorsChange,
   tradeOverlayConfig,
   onTradeOverlayConfigChange,
+  rightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
+  onRightMarginPresetChange,
 }: ChartSettingsDialogProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -806,6 +815,53 @@ export function ChartSettingsDialog({
                         );
                       })}
                     </div>
+                  </div>
+
+                  {/* Right Margin & Floating Position HUD */}
+                  {onRightMarginPresetChange && (
+                    <div className="px-3 py-2 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+                        {isVi ? "Lề phải" : "Right Margin"}
+                      </span>
+                      <div className="grid grid-cols-3 gap-1 w-48">
+                        {(
+                          [
+                            { id: "compact", labelVi: "Gọn 15%", labelEn: "Compact" },
+                            { id: "balanced", labelVi: "Chuẩn 30%", labelEn: "Balanced" },
+                            { id: "wide", labelVi: "Rộng 45%", labelEn: "Wide" },
+                          ] as const
+                        ).map((opt) => {
+                          const selected = rightMarginPreset === opt.id;
+                          return (
+                            <Button
+                              key={opt.id}
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onRightMarginPresetChange(opt.id)}
+                              className={cn(
+                                "h-7 px-1.5 rounded-md text-[11px]",
+                                selected
+                                  ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                                  : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {isVi ? opt.labelVi : opt.labelEn}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <span className="text-[11px] font-medium text-foreground truncate">
+                      {isVi ? "Thẻ vị thế nổi" : "Position HUD"}
+                    </span>
+                    <Switch
+                      label={isVi ? "Thẻ vị thế nổi" : "Position HUD"}
+                      checked={tradeOverlayConfig.showPositionHud}
+                      onCheckedChange={() => handleOverlayToggle("showPositionHud")}
+                    />
                   </div>
                 </div>
               </div>

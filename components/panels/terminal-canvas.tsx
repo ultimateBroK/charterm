@@ -112,12 +112,17 @@ import {
 import { cn } from "@/lib/utils";
 import {
   chartPanelMinSize,
+  DEFAULT_RIGHT_MARGIN_PRESET,
   dockStripPx,
+  effectiveVisibleBarsForWidth,
   isPhoneLayoutViewport,
+  loadRightMarginPreset,
   PHONE_CHROME_H,
   PHONE_CHROME_MIN0,
   PHONE_CHROME_SIZE,
-  visibleBarsForWidth,
+  rightMarginBarsForWidth,
+  saveRightMarginPreset,
+  type RightMarginPreset,
 } from "@/lib/desk/chart-viewport";
 import {
   type IndicatorVisibility,
@@ -268,7 +273,23 @@ export function TerminalCanvas({
   const [dockStrip, setDockStrip] = useState(32);
   const [chartMin, setChartMin] = useState<"58%" | "40%">("40%");
   const [chartVisibleBars, setChartVisibleBars] = useState(140);
+  const [rightMarginPreset, setRightMarginPreset] = useState<RightMarginPreset>(
+    DEFAULT_RIGHT_MARGIN_PRESET,
+  );
+  const rightMarginPresetRef = useRef<RightMarginPreset>(DEFAULT_RIGHT_MARGIN_PRESET);
+  const [chartExtraRightBars, setChartExtraRightBars] = useState(() =>
+    rightMarginBarsForWidth(1440, DEFAULT_RIGHT_MARGIN_PRESET),
+  );
   const dockStripRef = useRef(32);
+
+  const handleRightMarginPresetChange = useCallback((nextPreset: RightMarginPreset) => {
+    setRightMarginPreset(nextPreset);
+    rightMarginPresetRef.current = nextPreset;
+    saveRightMarginPreset(nextPreset);
+    const width = typeof window !== "undefined" ? window.innerWidth : 1440;
+    setChartVisibleBars(effectiveVisibleBarsForWidth(width, nextPreset));
+    setChartExtraRightBars(rightMarginBarsForWidth(width, nextPreset));
+  }, []);
 
   const ensurePanelFlexBasisZero = useCallback(() => {
     if (typeof document === "undefined") return;
@@ -286,17 +307,26 @@ export function TerminalCanvas({
   }, []);
 
   useEffect(() => {
+    const savedPreset = loadRightMarginPreset();
+    setRightMarginPreset(savedPreset);
+    rightMarginPresetRef.current = savedPreset;
+
     const readViewport = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
       const coarse = window.matchMedia("(pointer: coarse)").matches;
       const phone = isPhoneLayoutViewport(width, height);
       const strip = dockStripPx(width, height, coarse);
+      const preset = rightMarginPresetRef.current;
       dockStripRef.current = strip;
       setDockStrip(strip);
       setChartMin(chartPanelMinSize(width, height));
       setChartVisibleBars((prev) => {
-        const next = visibleBarsForWidth(width);
+        const next = effectiveVisibleBarsForWidth(width, preset);
+        return prev === next ? prev : next;
+      });
+      setChartExtraRightBars((prev) => {
+        const next = rightMarginBarsForWidth(width, preset);
         return prev === next ? prev : next;
       });
       return { phone, strip };
@@ -349,8 +379,13 @@ export function TerminalCanvas({
     const heightQuery = window.matchMedia("(max-height: 520px)");
     const coarseQuery = window.matchMedia("(pointer: coarse)");
     const onBars = () => {
+      const preset = rightMarginPresetRef.current;
       setChartVisibleBars((prev) => {
-        const next = visibleBarsForWidth(window.innerWidth);
+        const next = effectiveVisibleBarsForWidth(window.innerWidth, preset);
+        return prev === next ? prev : next;
+      });
+      setChartExtraRightBars((prev) => {
+        const next = rightMarginBarsForWidth(window.innerWidth, preset);
         return prev === next ? prev : next;
       });
     };
@@ -1329,7 +1364,11 @@ export function TerminalCanvas({
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
             {/* On-Chart Position HUD Overlay (bottom-left on mobile, top-right next to price scale on sm+) */}
-            {tradeOverlayConfig.showPositionHud && currentSymbolPositions.length > 0 && (
+            {tradeOverlayConfig.showPositionHud &&
+              (!tradeOverlayConfig.showPositions ||
+                tradeOverlayConfig.entryStyle === "none" ||
+                tradeOverlayConfig.density === "detailed") &&
+              currentSymbolPositions.length > 0 && (
               <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];
@@ -1569,7 +1608,7 @@ export function TerminalCanvas({
                   decimals={decimals}
                   visibleBars={chartVisibleBars}
                   className="h-full w-full"
-                  extraRightBars={12}
+                  extraRightBars={chartExtraRightBars}
                   countdownTarget={chartCountdownTarget}
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
@@ -1707,6 +1746,8 @@ export function TerminalCanvas({
         onIndicatorsChange={handleIndicatorsChange}
         tradeOverlayConfig={tradeOverlayConfig}
         onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
+        rightMarginPreset={rightMarginPreset}
+        onRightMarginPresetChange={handleRightMarginPresetChange}
       />
     </div>
   );
