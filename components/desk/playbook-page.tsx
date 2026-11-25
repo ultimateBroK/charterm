@@ -1,19 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
-  BanIcon,
-  BarChart3Icon,
   BookOpenCheckIcon,
-  ChevronDownIcon,
-  ClockIcon,
-  RadioIcon,
-  RefreshCwIcon,
-  SlidersHorizontalIcon,
-  Volume2Icon,
-  VolumeXIcon,
 } from "lucide-react";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import {
@@ -46,31 +37,19 @@ import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator"
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
 import { PlaybookScorecardView } from "./playbook/playbook-scorecard-view";
 import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
 import { PlaybookAuditView } from "./playbook/playbook-audit-view";
-import { PlaybookScoreRing } from "./playbook/playbook-stage-visuals";
-import { PlaybookSymbolPicker } from "./playbook/playbook-symbol-picker";
+import { PlaybookCommandDeck } from "./playbook/playbook-command-deck";
 import {
   applyLivePlaybookState,
-  formatPlaybookPrice,
   mergePlaybookLiveCandles,
 } from "./playbook/format";
-import {
-  formatSignalClock,
-  formatSignalTimestamp,
-  formatSignedR,
-  signalStatusBadgeVariant,
-} from "./playbook/signal-status";
 import { EmptyState } from "./empty-state";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
-import { RollingNumber } from "@/components/panelui/rolling-number";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const FIXED_HTF = "h1";
 const FIXED_TIMEFRAME = "m5";
@@ -600,11 +579,9 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         : { variant: "warning" as const, label: isVi ? "CHỜ" : "WAIT" };
   }, [isVi, tracked, verdict]);
 
-  const [configOpen, setConfigOpen] = useState(false);
   const activeTab: PlaybookTab =
     tab === "scorecard" || tab === "sizing" || tab === "audit" ? tab : "funnel";
   const activeSubPage = SUB_PAGES.find((item) => item.id === activeTab) ?? SUB_PAGES[0];
-  const activeModel = MODELS.find((model) => model.id === executionModel) ?? MODELS[0];
 
   const shownEntry = tracked ? tracked.entryPrice : (displayReport?.stage7Sizing.entryPrice ?? 0);
   const shownSl = tracked
@@ -646,199 +623,37 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
       data-testid="playbook-page"
       className="flex flex-col min-w-0 w-full lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden p-1.5 sm:p-2 gap-1.5"
     >
-      {/* Unified single-row command ribbon (replaces 3 stacked bars to maximize center canvas) */}
-      <header
-        aria-label={`${isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"} · ${isVi ? activeSubPage.vi : activeSubPage.en}`}
-        className="shrink-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 rounded-xl border border-border/80 bg-card/90 px-2 py-1 min-w-0"
-      >
-        <h1 className="sr-only">
-          {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
-        </h1>
-
-        {/* Left: Asset-grouped Symbol Picker + H1->M5 Model Popover */}
-        <div className="flex items-center gap-1 shrink-0">
-          <PlaybookSymbolPicker
-            symbol={symbol}
-            isVi={isVi}
-            onSelect={(nextSymbol) => pushSearch({ symbol: nextSymbol })}
-          />
-
-          <Popover open={configOpen} onOpenChange={setConfigOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="xs"
-                className="h-7 gap-1 px-2 font-mono text-[10.5px] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-                aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
-              >
-                <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                <span>{FIXED_TIMEFRAME_LABEL}</span>
-                <span className="hidden sm:inline text-muted-foreground/60">·</span>
-                <span className="hidden sm:inline text-muted-foreground">{isVi ? activeModel.vi : activeModel.en}</span>
-                <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
-              <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                <span className="font-semibold text-foreground">
-                  {isVi ? "Thiết lập Playbook" : "Playbook Setup"}
-                </span>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {symbol} · {FIXED_TIMEFRAME_LABEL}
-                </span>
-              </div>
-
-              <SetupRow label={isVi ? "Mô hình vào lệnh" : "Entry model"}>
-                {MODELS.map((model) => (
-                  <Choice key={model.id} active={executionModel === model.id} onClick={() => pushSearch({ model: model.id })}>
-                    {isVi ? model.vi : model.en}
-                  </Choice>
-                ))}
-              </SetupRow>
-            </PopoverContent>
-          </Popover>
-        </div>
-
-        {/* Center: Compact Live Signal + Inline Tabular Levels + SL->TP2 Progress */}
-        {verdict && displayReport ? (
-          <div
-            data-testid="playbook-verdict"
-            className="flex items-center justify-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden"
-          >
-            {stanceBadge ? (
-              <Badge
-                variant={stanceBadge.variant}
-                size="sm"
-                dot={verdict.executable || tracked?.isValid}
-                className="shrink-0 font-mono font-bold px-1.5"
-                title={
-                  tracked
-                    ? isVi
-                      ? tracked.setupNameVi
-                      : tracked.setupNameEn
-                    : isVi
-                      ? verdict.verdictTitleVi
-                      : verdict.verdictTitleEn
-                }
-              >
-                {stanceBadge.label}
-              </Badge>
-            ) : null}
-
-            <div className="hidden md:flex items-center gap-1.5 border-x border-border/60 px-2 min-w-0">
-              <InlineLevelChip label="E" value={shownEntry} decimals={displayReport.decimals} />
-              <InlineLevelChip
-                label={shownSlLabel}
-                value={shownSl}
-                decimals={displayReport.decimals}
-                toneClass={tracked?.status === "TP1_HIT" ? "text-warn" : "text-bear"}
-              />
-              <InlineLevelChip label="TP1" value={shownTp1} decimals={displayReport.decimals} toneClass="text-bull" />
-              <InlineLevelChip label="TP2" value={shownTp2} decimals={displayReport.decimals} toneClass="text-bull" className="hidden 2xl:inline-flex" />
-              <InlineLevelChip label="LOT" value={shownLot} decimals={2} className="hidden xl:inline-flex" />
-            </div>
-
-            {tracked ? (
-              <SignalLifecycleStrip
-                signal={tracked}
-                currentPrice={displayReport.currentPrice}
-                decimals={displayReport.decimals}
-                isVi={isVi}
-                isLive={isStreamConnected}
-                cancelling={cancelling}
-                onCancel={() => void handleCancelPending(tracked.id)}
-              />
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* Right: A+ Circular Ring + Live WR + Sound + Reload */}
-        <div className="flex items-center gap-1 shrink-0">
-          {verdict ? (
-            <button
-              type="button"
-              onClick={() => handleTabChange("scorecard")}
-              title={
-                isVi
-                  ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để xem Scorecard`
-                  : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Scorecard`
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-muted/25 px-1.5 py-0.5 hover:border-primary/50 transition-colors"
-            >
-              <PlaybookScoreRing score={verdict.totalScore} maxScore={9} grade={verdict.grade} className="size-6" />
-              <span className="font-mono text-[10px] font-bold text-foreground hidden sm:inline">
-                {verdict.grade}
-              </span>
-            </button>
-          ) : null}
-
-          {quickStats ? (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => handleTabChange("audit")}
-              title={
-                isVi
-                  ? `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} lệnh)`
-                  : `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} trades)`
-              }
-              className="hidden sm:inline-flex h-7 gap-1 px-1.5 font-mono text-[10px] border border-border/60 bg-muted/25 text-muted-foreground hover:text-foreground"
-            >
-              <BarChart3Icon className="size-3 text-primary shrink-0" aria-hidden="true" />
-              <span className="text-foreground font-semibold">{quickStats.wr.toFixed(0)}%</span>
-            </Button>
-          ) : null}
-
-          <Button
-            variant="outline"
-            size="icon-xs"
-            onClick={handleToggleSoundQuick}
-            aria-label={
-              soundSettings.enabled
-                ? isVi
-                  ? "Tắt âm thanh thông báo Playbook"
-                  : "Mute Playbook alert sounds"
-                : isVi
-                  ? "Bật âm thanh thông báo Playbook"
-                  : "Unmute Playbook alert sounds"
-            }
-            aria-pressed={soundSettings.enabled}
-            title={
-              soundSettings.enabled
-                ? isVi
-                  ? "Âm thanh Playbook: Đang bật"
-                  : "Playbook alerts: ON"
-                : isVi
-                  ? "Âm thanh Playbook: Đang tắt"
-                  : "Playbook alerts: MUTED"
-            }
-            className={cn(
-              "size-7 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
-              soundSettings.enabled
-                ? "text-primary hover:not-disabled:text-primary"
-                : "text-muted-foreground hover:not-disabled:text-foreground",
-            )}
-          >
-            {soundSettings.enabled ? (
-              <Volume2Icon className="size-3.5" aria-hidden="true" />
-            ) : (
-              <VolumeXIcon className="size-3.5" aria-hidden="true" />
-            )}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="icon-xs"
-            onClick={() => void load({ bypassCache: true })}
-            disabled={loading}
-            aria-label={isVi ? "Tải lại nến" : "Reload bars"}
-            title={isVi ? "Tải lại nến" : "Reload bars"}
-            className="size-7 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-          >
-            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
-          </Button>
-        </div>
-      </header>
+      {/* Avionics Telemetry Command Deck (container-query responsive across phone/tablet/desktop/ultrawide) */}
+      <PlaybookCommandDeck
+        symbol={symbol}
+        onSelectSymbol={(nextSymbol) => pushSearch({ symbol: nextSymbol })}
+        timeframeLabel={FIXED_TIMEFRAME_LABEL}
+        executionModel={executionModel}
+        models={MODELS}
+        onSelectModel={(model) => pushSearch({ model })}
+        activeSubPageLabel={isVi ? activeSubPage.vi : activeSubPage.en}
+        isVi={isVi}
+        verdict={verdict}
+        displayReport={displayReport}
+        tracked={tracked}
+        stanceBadge={stanceBadge}
+        shownEntry={shownEntry}
+        shownSl={shownSl}
+        shownSlLabel={shownSlLabel}
+        shownTp1={shownTp1}
+        shownTp2={shownTp2}
+        shownLot={shownLot}
+        quickStats={quickStats}
+        isStreamConnected={isStreamConnected}
+        cancelling={cancelling}
+        onCancelPending={(signalId) => void handleCancelPending(signalId)}
+        onOpenScorecard={() => handleTabChange("scorecard")}
+        onOpenAudit={() => handleTabChange("audit")}
+        soundEnabled={soundSettings.enabled}
+        onToggleSound={handleToggleSoundQuick}
+        loading={loading}
+        onReload={() => void load({ bypassCache: true })}
+      />
 
       {loading && !displayReport ? (
         <Frame variant="band" className="shrink-0">
@@ -921,225 +736,5 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         </div>
       ) : null}
     </div>
-  );
-}
-
-function SignalLifecycleStrip({
-  signal,
-  currentPrice,
-  decimals,
-  isVi,
-  isLive,
-  cancelling,
-  onCancel,
-}: {
-  signal: TrackedSignalView;
-  currentPrice: number;
-  decimals: number;
-  isVi: boolean;
-  isLive: boolean;
-  cancelling: boolean;
-  onCancel: () => void;
-}) {
-  const variant = signalStatusBadgeVariant(signal.status);
-  const isRunning = signal.status === "ACTIVE" || signal.status === "TP1_HIT";
-  const rrTone =
-    signal.floatingRr > 0 ? "text-bull" : signal.floatingRr < 0 ? "text-bear" : "text-muted-foreground";
-
-  const entryTimeStr = signal.entryFilledAt
-    ? formatSignalTimestamp(signal.entryFilledAt)
-    : formatSignalTimestamp(signal.confirmedBarTime);
-  const tp1ClockStr = signal.tp1HitAt ? formatSignalClock(signal.tp1HitAt) : "";
-  const closedClockStr = signal.isTerminal && signal.hitTime ? formatSignalClock(signal.hitTime) : "";
-
-  return (
-    <div
-      data-testid="playbook-lifecycle-strip"
-      className="flex items-center gap-1.5 min-w-0 text-[10.5px]"
-    >
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 rounded-md"
-            title={isVi ? signal.validitySummaryVi : signal.validitySummaryEn}
-          >
-            <Badge variant={variant} size="sm" dot={isRunning ? "pulse" : false} className="font-mono cursor-pointer">
-              {isVi ? signal.statusLabelVi : signal.statusLabelEn}
-            </Badge>
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="center" className="w-72 p-3 space-y-2 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-foreground">
-              {isVi ? signal.setupNameVi : signal.setupNameEn}
-            </span>
-            {isLive && !signal.isTerminal ? (
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] text-bull">
-                <RadioIcon className="size-3" aria-hidden="true" />
-                {formatPlaybookPrice(currentPrice, decimals)}
-              </span>
-            ) : null}
-          </div>
-          <p className="text-[11px] leading-snug text-muted-foreground">
-            {isVi ? signal.validitySummaryVi : signal.validitySummaryEn}
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted-foreground pt-1 border-t border-border/50">
-            <span>{entryTimeStr}</span>
-            {tp1ClockStr ? <span className="text-bull">· TP1 {tp1ClockStr}</span> : null}
-            {closedClockStr ? <span>· {isVi ? "Đóng" : "Closed"} {closedClockStr}</span> : null}
-          </div>
-          {signal.status === "PENDING" ? (
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={cancelling}
-              onClick={onCancel}
-              className="w-full h-7 gap-1 text-[11px] text-muted-foreground hover:text-bear hover:border-bear/40"
-            >
-              <BanIcon className="size-3" aria-hidden="true" />
-              {isVi ? "Hủy lệnh chờ" : "Cancel pending order"}
-            </Button>
-          ) : null}
-        </PopoverContent>
-      </Popover>
-
-      <span
-        data-testid="playbook-entry-timestamp"
-        className="hidden 2xl:inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground shrink-0"
-      >
-        <ClockIcon className="size-2.5 shrink-0" aria-hidden="true" />
-        <span>
-          {signal.entryFilledAt
-            ? isVi
-              ? `Vào lệnh ${entryTimeStr}`
-              : `In ${entryTimeStr}`
-            : isVi
-              ? `Phát kèo ${entryTimeStr}`
-              : `Sig ${entryTimeStr}`}
-        </span>
-      </span>
-
-      {signal.awaitingNewSetup ? (
-        <Badge variant="outline" size="sm" className="shrink-0 text-[10px] hidden xl:inline-flex">
-          {isVi ? "Đang chờ setup mới" : "Awaiting new setup"}
-        </Badge>
-      ) : null}
-
-      {/* Compact SL -> E -> TP1 -> TP2 visual needle */}
-      <div
-        className="hidden sm:flex items-center w-20 xl:w-24 shrink-0"
-        title={`SL → E → TP1 → TP2 (${formatSignedR(signal.floatingRr)})`}
-      >
-        <div className="relative h-1.5 w-full rounded-full bg-muted overflow-visible">
-          <div
-            className="absolute inset-y-0 left-0 rounded-l-full bg-bear/40"
-            style={{ width: `${signal.progress.entryPct}%` }}
-          />
-          <div
-            className="absolute inset-y-0 right-0 rounded-r-full bg-bull/30"
-            style={{ left: `${signal.progress.entryPct}%` }}
-          />
-          <span
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2.5 w-0.5 rounded-full",
-              signal.progress.beActive ? "bg-warn" : "bg-primary",
-            )}
-            style={{ left: `${signal.progress.entryPct}%` }}
-          />
-          <span
-            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2 w-0.5 rounded-full bg-bull"
-            style={{ left: `${signal.progress.tp1Pct}%` }}
-          />
-          <span
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rounded-full border border-background",
-              signal.status === "SL_HIT" || signal.status === "INVALIDATED"
-                ? "bg-bear"
-                : signal.status === "TP1_HIT" || signal.status === "TP2_HIT" || signal.status === "BE_HIT"
-                  ? "bg-bull"
-                  : "bg-foreground",
-            )}
-            style={{ left: `${signal.progress.currentPct}%` }}
-          />
-        </div>
-      </div>
-
-      {signal.isFilled ? (
-        <span className={cn("font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0", rrTone)}>
-          {formatSignedR(signal.floatingRr)}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function InlineLevelChip({
-  label,
-  value,
-  decimals,
-  toneClass,
-  className,
-}: {
-  label: string;
-  value: number;
-  decimals: number;
-  toneClass?: string;
-  className?: string;
-}) {
-  return (
-    <span className={cn("inline-flex items-baseline gap-1 font-mono text-[11px] tabular-nums whitespace-nowrap", className)}>
-      <span className="text-[9.5px] uppercase text-muted-foreground">{label}</span>
-      <span className={cn("font-semibold", toneClass ?? "text-foreground")}>
-        <RollingNumber
-          value={value}
-          format={{
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals,
-            useGrouping: false,
-          }}
-          duration={240}
-        />
-      </span>
-    </span>
-  );
-}
-
-function SetupRow({
-  label,
-  className,
-  children,
-}: {
-  label: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn("space-y-1.5", className)}>
-      <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button
-      variant="ghost"
-      size="xs"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "min-h-8 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[11px] font-mono rounded-md border transition-colors touch-manipulation",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
-        active
-          ? "border-primary/40 bg-primary/15 text-primary font-semibold hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-          : "border-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-background/70"
-      )}
-    >
-      {children}
-    </Button>
   );
 }

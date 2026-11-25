@@ -11,6 +11,7 @@ import {
   BarChart3Icon,
   CameraIcon,
   CheckCircle2Icon,
+  ChevronDownIcon,
   ChevronRightIcon,
   DatabaseIcon,
   EyeOffIcon,
@@ -21,6 +22,7 @@ import {
   RadarIcon,
   SearchIcon,
   ShieldCheckIcon,
+  SlidersHorizontalIcon,
   XIcon,
 } from "lucide-react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
@@ -46,6 +48,7 @@ import { MirrorAreaChart, type MirrorAreaChartDatum } from "@/components/panelui
 import { Progress, type ProgressSegment } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Sheet } from "@/components/panelui/sheet";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -55,6 +58,12 @@ import {
   TableRow,
 } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
+import {
+  AuditLiveHeroTelemetry,
+  BacktestTradeMobileCard,
+  ForensicSignalRail,
+  LiveSignalMobileCard,
+} from "./audit-live-deck";
 import {
   accuracyVerdictMeta,
   AuditAccuracySubpage,
@@ -93,7 +102,6 @@ type AuditSourceMode = "backtest" | "live";
 type BacktestSubPage = "overview" | "attribution" | "accuracy" | "trades";
 type LiveSubPage = "ledger" | "analytics";
 type ScopeMode = "pair" | "all";
-type StatusGroupFilter = "all" | "open" | "closed" | "invalidated";
 type BacktestExitFilter = "all" | "tp2" | "be" | "sl";
 
 export function PlaybookAuditView({
@@ -117,8 +125,9 @@ export function PlaybookAuditView({
   const [scope, setScope] = useState<ScopeMode>("all");
   const [setupFilter, setSetupFilter] = useState<"all" | Exclude<PriceActionSetupType, "none">>("all");
   const [modelFilter, setModelFilter] = useState<"all" | ExecutionModel>("all");
-  const [statusGroup, setStatusGroup] = useState<StatusGroupFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<"live" | "shadow" | "all">("live");
+  const [selectedSymbolCard, setSelectedSymbolCard] = useState<string | null>(null);
+  const [liveFiltersOpen, setLiveFiltersOpen] = useState(false);
   const [liveSignals, setLiveSignals] = useState<TrackedSignalView[]>([]);
   const [liveStats, setLiveStats] = useState<SignalStatsSummary | null>(report.liveStats ?? null);
   const [loadingLive, setLoadingLive] = useState(false);
@@ -130,6 +139,9 @@ export function PlaybookAuditView({
   const [selectedTrade, setSelectedTrade] = useState<BacktestTrade | null>(null);
   const [expandedScoreId, setExpandedScoreId] = useState<string | null>(null);
 
+  const activeLiveFilterCount =
+    (scope === "pair" ? 1 : 0) + (setupFilter !== "all" ? 1 : 0) + (modelFilter !== "all" ? 1 : 0);
+
   const fetchLiveSignals = useCallback(async () => {
     setLoadingLive(true);
     try {
@@ -138,7 +150,7 @@ export function PlaybookAuditView({
         timeframe: scope === "pair" ? report.timeframe : "all",
         setup: setupFilter,
         executionModel: modelFilter,
-        statusGroup,
+        statusGroup: "all",
         source: sourceFilter,
         limit: "100",
       });
@@ -155,7 +167,7 @@ export function PlaybookAuditView({
     } finally {
       setLoadingLive(false);
     }
-  }, [modelFilter, report.symbol, report.timeframe, scope, setupFilter, sourceFilter, statusGroup]);
+  }, [modelFilter, report.symbol, report.timeframe, scope, setupFilter, sourceFilter]);
 
   useEffect(() => {
     if (sourceMode !== "live") return;
@@ -283,9 +295,12 @@ export function PlaybookAuditView({
   }, [sourceMode]);
 
   return (
-    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      {/* Unified Mode + Sub-page Switcher Bar */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 min-w-0">
+    <div className="@container/audit flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      {/* Unified Forensic Telemetry Mode + Sub-page Switcher Bar */}
+      <div
+        data-testid="audit-command-bar"
+        className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-card/95 px-2.5 py-1.5 min-w-0"
+      >
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div
             role="group"
@@ -398,68 +413,115 @@ export function PlaybookAuditView({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 w-full @[820px]/audit:w-auto min-w-0">
           {sourceMode === "live" ? (
             <>
-              <div className="flex flex-wrap items-center gap-0.5 max-w-full rounded-lg border border-border/60 bg-muted/40 p-0.5">
-                <MiniPill active={scope === "pair"} onClick={() => setScope("pair")}>
-                  {report.symbol}
-                </MiniPill>
-                <MiniPill active={scope === "all"} onClick={() => setScope("all")}>
-                  {isVi ? "Tất cả 5 cặp" : "All 5 pairs"}
-                </MiniPill>
-              </div>
-              <div className="flex flex-wrap items-center gap-0.5 max-w-full rounded-lg border border-border/60 bg-muted/40 p-0.5">
+              <div className="flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/60 p-0.5">
                 <MiniPill active={sourceFilter === "live"} onClick={() => setSourceFilter("live")}>
                   Live
                 </MiniPill>
                 <MiniPill active={sourceFilter === "shadow"} onClick={() => setSourceFilter("shadow")}>
-                  {isVi ? "Shadow (thua xếp hạng)" : "Shadow (lost ranking)"}
+                  {isVi ? "Shadow" : "Shadow"}
                 </MiniPill>
                 <MiniPill active={sourceFilter === "all"} onClick={() => setSourceFilter("all")}>
                   {isVi ? "Gộp" : "Both"}
                 </MiniPill>
               </div>
-              <div className="flex flex-wrap items-center gap-0.5 max-w-full rounded-lg border border-border/60 bg-muted/40 p-0.5">
-                <MiniPill active={statusGroup === "all"} onClick={() => setStatusGroup("all")}>
-                  {isVi ? "Tất cả" : "All"}
-                </MiniPill>
-                <MiniPill active={statusGroup === "open"} onClick={() => setStatusGroup("open")}>
-                  {isVi ? "Đang mở" : "Open"}
-                </MiniPill>
-                <MiniPill active={statusGroup === "closed"} onClick={() => setStatusGroup("closed")}>
-                  {isVi ? "Đã đóng" : "Closed"}
-                </MiniPill>
-                <MiniPill active={statusGroup === "invalidated"} onClick={() => setStatusGroup("invalidated")}>
-                  {isVi ? "Hủy/Hết hạn" : "Void"}
-                </MiniPill>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:flex sm:items-center min-w-0">
-                <select
-                  aria-label={isVi ? "Lọc theo setup" : "Filter by setup"}
-                  value={setupFilter}
-                  onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] text-foreground"
-                >
-                  <option value="all">{isVi ? "Tất cả Setup" : "All Setups"}</option>
-                  {SETUPS.map((s) => (
-                    <option key={s} value={s}>
-                      {isVi ? SETUP_METADATA[s].vi : SETUP_METADATA[s].en}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={isVi ? "Lọc theo mô hình vào lệnh" : "Filter by entry model"}
-                  value={modelFilter}
-                  onChange={(e) => setModelFilter(e.target.value as "all" | ExecutionModel)}
-                  className="h-8 sm:h-7 w-full sm:w-auto min-w-0 rounded-md border border-border bg-background px-2 text-[13px] text-foreground"
-                >
-                  <option value="all">{isVi ? "Mọi Model" : "All Models"}</option>
-                  <option value="limit_ce">Limit CE 50%</option>
-                  <option value="confirmation">{isVi ? "Xác nhận" : "Confirmation"}</option>
-                  <option value="retest">Retest</option>
-                </select>
-              </div>
+
+              <Popover open={liveFiltersOpen} onOpenChange={setLiveFiltersOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className={cn(
+                      "h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-mono rounded-lg border transition-colors touch-manipulation",
+                      activeLiveFilterCount > 0
+                        ? "border-primary/45 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
+                        : "border-border/75 bg-background/60 text-foreground hover:not-disabled:bg-muted/40",
+                    )}
+                    aria-label={isVi ? "Bộ lọc dữ liệu Live" : "Live audit filters"}
+                  >
+                    <SlidersHorizontalIcon className="size-3 shrink-0" aria-hidden="true" />
+                    <span>{isVi ? "Bộ lọc" : "Filters"}</span>
+                    {activeLiveFilterCount > 0 ? (
+                      <Badge variant="default" size="sm" className="h-4 px-1 text-[10px] font-mono">
+                        {activeLiveFilterCount}
+                      </Badge>
+                    ) : null}
+                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-[min(23rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
+                  <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                    <span className="font-semibold text-foreground">
+                      {isVi ? "Bộ lọc Sổ lệnh Live" : "Live Ledger Filters"}
+                    </span>
+                    {activeLiveFilterCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setScope("all");
+                          setSetupFilter("all");
+                          setModelFilter("all");
+                        }}
+                        className="font-mono text-[10.5px] text-primary hover:underline cursor-pointer"
+                      >
+                        {isVi ? "Đặt lại" : "Reset"}
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-muted-foreground">
+                      {isVi ? "Phạm vi cặp tiền" : "Pair scope"}
+                    </div>
+                    <div className="flex flex-wrap gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
+                      <MiniPill active={scope === "all"} onClick={() => setScope("all")}>
+                        {isVi ? "Tất cả 5 cặp" : "All 5 pairs"}
+                      </MiniPill>
+                      <MiniPill active={scope === "pair"} onClick={() => setScope("pair")}>
+                        {report.symbol}
+                      </MiniPill>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-muted-foreground">
+                      {isVi ? "Chiến lược (Setup)" : "Setup"}
+                    </div>
+                    <div className="flex flex-wrap gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
+                      <MiniPill active={setupFilter === "all"} onClick={() => setSetupFilter("all")}>
+                        {isVi ? "Tất cả" : "All"}
+                      </MiniPill>
+                      {SETUPS.map((s) => (
+                        <MiniPill key={s} active={setupFilter === s} onClick={() => setSetupFilter(s)}>
+                          {isVi ? SETUP_METADATA[s].vi : SETUP_METADATA[s].en}
+                        </MiniPill>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-muted-foreground">
+                      {isVi ? "Mô hình vào lệnh" : "Entry model"}
+                    </div>
+                    <div className="flex flex-wrap gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
+                      <MiniPill active={modelFilter === "all"} onClick={() => setModelFilter("all")}>
+                        {isVi ? "Tất cả" : "All"}
+                      </MiniPill>
+                      <MiniPill active={modelFilter === "limit_ce"} onClick={() => setModelFilter("limit_ce")}>
+                        Limit CE 50%
+                      </MiniPill>
+                      <MiniPill active={modelFilter === "confirmation"} onClick={() => setModelFilter("confirmation")}>
+                        {isVi ? "Xác nhận" : "Confirmation"}
+                      </MiniPill>
+                      <MiniPill active={modelFilter === "retest"} onClick={() => setModelFilter("retest")}>
+                        Retest
+                      </MiniPill>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </>
           ) : null}
 
@@ -468,7 +530,7 @@ export function PlaybookAuditView({
             size="xs"
             disabled={scanningAll}
             onClick={() => void handleScanAllPairs()}
-            className="h-8 sm:h-7 gap-1.5 px-2.5 text-[13px] font-medium touch-manipulation"
+            className="h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-medium border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 touch-manipulation"
           >
             <RadarIcon className={cn("size-3.5 text-primary", scanningAll && "animate-spin")} aria-hidden="true" />
             {scanningAll
@@ -490,12 +552,14 @@ export function PlaybookAuditView({
           loading={loadingLive}
           decimals={report.decimals}
           isVi={isVi}
+          selectedSymbolCard={selectedSymbolCard}
+          onSelectSymbolCard={setSelectedSymbolCard}
           cancellingId={cancellingId}
           onCancelPending={(id) => void handleCancelPending(id)}
           onSelectSignal={setSelectedLiveSignal}
           onSelectSymbolForLedger={(sym) => {
+            setSelectedSymbolCard(sym);
             setLiveSubPage("ledger");
-            void sym;
           }}
         />
       ) : (
@@ -1041,6 +1105,8 @@ function LiveTrackerSection({
   signals,
   loading,
   isVi,
+  selectedSymbolCard,
+  onSelectSymbolCard,
   cancellingId,
   onCancelPending,
   onSelectSignal,
@@ -1052,12 +1118,13 @@ function LiveTrackerSection({
   loading: boolean;
   decimals: number;
   isVi: boolean;
+  selectedSymbolCard: string | null;
+  onSelectSymbolCard: (symbol: string | null | ((prev: string | null) => string | null)) => void;
   cancellingId: string | null;
   onCancelPending: (signalId: string) => void;
   onSelectSignal: (sig: TrackedSignalView) => void;
   onSelectSymbolForLedger: (symbol: string) => void;
 }) {
-  const [selectedSymbolCard, setSelectedSymbolCard] = useState<string | null>(null);
   const [quickTab, setQuickTab] = useState<LedgerQuickTab>("all");
   const [hideVoid, setHideVoid] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -1065,7 +1132,7 @@ function LiveTrackerSection({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const liveTableWrapRef = useRef<HTMLDivElement>(null);
-  const pageSize = useAutoPageSize(liveTableWrapRef, 46, 32, 8, 5);
+  const pageSize = useAutoPageSize(liveTableWrapRef, 46, 30, 10, 4, signals.length > 0);
 
   const s = stats;
   const total = s?.totalSignals ?? 0;
@@ -1193,48 +1260,8 @@ function LiveTrackerSection({
   }, [hideVoid, quickTab, searchQuery, selectedSymbolCard, sortDir, sortKey]);
 
   return (
-    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      <Kpi.Group
-        orientation="horizontal"
-        surface
-        className="shrink-0 grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl px-3 py-2 divide-x-0 *:px-0 sm:grid-cols-3 lg:flex lg:flex-row lg:gap-0 lg:divide-x lg:*:px-3 lg:*:first:ps-0 lg:*:last:pe-0"
-      >
-        <MetricCell
-          label="Win rate"
-          value={
-            <RollingNumber
-              value={(s?.winRatePct ?? 0) / 100}
-              format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-            />
-          }
-          detail={`${s?.winTrades ?? 0}/${s?.closedTradesCount ?? 0} ${isVi ? "lệnh đóng" : "closed"}`}
-        />
-        <MetricCell
-          label={isVi ? "Tỉ lệ cắn TP1 / TP2" : "TP1 / TP2 hit rate"}
-          value={<span className="text-bull font-mono">{(s?.tp1HitRatePct ?? 0).toFixed(1)}%</span>}
-          detail={`TP2 ${(s?.tp2HitRatePct ?? 0).toFixed(1)}% (${s?.tp2HitCount ?? 0}) · BE ${(s?.beHitRatePct ?? 0).toFixed(1)}% (${s?.beHitCount ?? 0})`}
-        />
-        <MetricCell
-          label={isVi ? "Tỉ lệ dính SL" : "SL hit rate"}
-          value={<span className="text-bear font-mono">{(s?.slHitRatePct ?? 0).toFixed(1)}%</span>}
-          detail={`${s?.slHitCount ?? 0} SL · MFE +${(s?.avgMfePips ?? 0).toFixed(1)}p / MAE -${(s?.avgMaePips ?? 0).toFixed(1)}p`}
-        />
-        <MetricCell
-          label={isVi ? "Tỉ lệ khớp (Fill)" : "Entry fill rate"}
-          value={<span className="font-mono">{(s?.fillRatePct ?? 0).toFixed(1)}%</span>}
-          detail={`${s?.filledCount ?? 0} ${isVi ? "khớp" : "filled"} · ${voidTotal} ${isVi ? "hụt/hủy" : "void"} · ${s?.openCount ?? 0} ${isVi ? "mở" : "open"}`}
-        />
-        <MetricCell
-          className="col-span-2 sm:col-span-1"
-          label="Expectancy"
-          value={
-            <span className={cn("font-mono", (s?.expectancyR ?? 0) > 0 ? "text-bull" : (s?.expectancyR ?? 0) < 0 ? "text-bear" : "text-foreground")}>
-              {formatSignedR(s?.expectancyR ?? 0)}
-            </span>
-          }
-          detail={`PF ${(s?.profitFactor ?? 0).toFixed(2)} · ${isVi ? "Tổng" : "Net"} ${formatSignedR(s?.totalPnlR ?? 0)}`}
-        />
-      </Kpi.Group>
+    <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      <AuditLiveHeroTelemetry stats={s} isVi={isVi} />
 
       {subPage === "analytics" ? (
         <div
@@ -1311,7 +1338,7 @@ function LiveTrackerSection({
                       type="button"
                       key={sym.symbol}
                       onClick={() => {
-                        setSelectedSymbolCard(sym.symbol);
+                        onSelectSymbolCard(sym.symbol);
                         onSelectSymbolForLedger(sym.symbol);
                       }}
                       className="min-w-0 text-left rounded-xl border border-border/70 bg-muted/15 hover:border-primary/50 hover:bg-muted/30 px-3 py-2 font-mono tabular-nums transition-colors cursor-pointer"
@@ -1399,10 +1426,15 @@ function LiveTrackerSection({
           </Card>
         </div>
       ) : (
-      /* Sub-page 1 (Live): Auto-Paginated Zero-Scroll Grade A Tracked Signals Ledger */
-      <Card size="sm" as="section" className="min-w-0 overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none">
-        <Card.Header className="py-1.5 px-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border/60">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+      /* Sub-page 1 (Live): Auto-Paginated Forensic Grade A Tracked Signals Ledger */
+      <Card
+        size="sm"
+        as="section"
+        data-testid="audit-live-ledger"
+        className="min-w-0 overflow-hidden lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl shadow-none"
+      >
+        <Card.Header className="py-2 px-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border/60">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Sổ lệnh Kèo Hạng A (SQLite)" : "Grade A Tracked Signals Ledger"}
             </Card.Title>
@@ -1410,15 +1442,15 @@ function LiveTrackerSection({
               {visibleSignals.length}/{scopedSignals.length}
             </Badge>
             {s && s.symbolBreakdown.length > 0 ? (
-              <div className="hidden md:flex items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5">
-                <MiniPill active={selectedSymbolCard === null} onClick={() => setSelectedSymbolCard(null)}>
+              <div className="flex items-center gap-0.5 overflow-x-auto max-w-full rounded-lg border border-border/60 bg-muted/40 p-0.5">
+                <MiniPill active={selectedSymbolCard === null} onClick={() => onSelectSymbolCard(null)}>
                   {isVi ? "Mọi cặp" : "All"}
                 </MiniPill>
                 {s.symbolBreakdown.map((sym) => (
                   <MiniPill
                     key={sym.symbol}
                     active={selectedSymbolCard === sym.symbol}
-                    onClick={() => setSelectedSymbolCard((prev) => (prev === sym.symbol ? null : sym.symbol))}
+                    onClick={() => onSelectSymbolCard((prev) => (prev === sym.symbol ? null : sym.symbol))}
                   >
                     {sym.symbol}
                   </MiniPill>
@@ -1427,7 +1459,7 @@ function LiveTrackerSection({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             {/* Quick status tabs with counts */}
             <div className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5">
               <MiniPill active={quickTab === "all"} onClick={() => setQuickTab("all")}>
@@ -1442,7 +1474,13 @@ function LiveTrackerSection({
               <MiniPill active={quickTab === "sl"} onClick={() => setQuickTab("sl")}>
                 SL {tabCounts.sl}
               </MiniPill>
-              <MiniPill active={quickTab === "void"} onClick={() => setQuickTab("void")}>
+              <MiniPill
+                active={quickTab === "void"}
+                onClick={() => {
+                  setQuickTab("void");
+                  setHideVoid(false);
+                }}
+              >
                 Void {tabCounts.void}
               </MiniPill>
             </div>
@@ -1452,7 +1490,13 @@ function LiveTrackerSection({
               variant="ghost"
               size="xs"
               aria-pressed={hideVoid}
-              onClick={() => setHideVoid((prev) => !prev)}
+              onClick={() =>
+                setHideVoid((prev) => {
+                  const next = !prev;
+                  if (next && quickTab === "void") setQuickTab("all");
+                  return next;
+                })
+              }
               className={cn(
                 "h-7 gap-1 px-2 text-xs font-mono rounded-md border",
                 hideVoid
@@ -1465,7 +1509,7 @@ function LiveTrackerSection({
             </Button>
 
             {/* Quick search */}
-            <div className="relative">
+            <div className="relative flex-1 @[520px]/audit:flex-none">
               <SearchIcon className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" aria-hidden="true" />
               <input
                 type="search"
@@ -1473,14 +1517,14 @@ function LiveTrackerSection({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label={isVi ? "Tìm kèo trong sổ lệnh" : "Search signals ledger"}
                 placeholder={isVi ? "Tìm cặp, setup..." : "Filter pair, setup..."}
-                className="h-7 w-36 sm:w-44 rounded-md border border-border bg-background pl-6 pr-2 text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-primary/50"
+                className="h-7 w-full @[520px]/audit:w-44 rounded-md border border-border bg-background pl-6 pr-2 text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-primary/50"
               />
             </div>
           </div>
         </Card.Header>
 
         <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 px-2.5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
-          <div ref={liveTableWrapRef} className="min-w-0 flex-1 min-h-0 overflow-hidden">
+          <div ref={liveTableWrapRef} className="min-w-0 flex-1 min-h-0 overflow-hidden flex flex-col">
           {loading && signals.length === 0 ? (
             <p className="text-xs text-muted-foreground px-3 py-4">
               {isVi ? "Đang tải sổ kèo từ SQLite..." : "Loading tracked signals from SQLite..."}
@@ -1496,11 +1540,25 @@ function LiveTrackerSection({
                   : "No signals match the current ledger filter. Try clearing search or toggling 'Hide Void'."}
             </p>
           ) : (
+            <>
+            <div className="@[920px]/audit:hidden space-y-1.5 overflow-y-auto pr-0.5 flex-1 min-h-0">
+              {pagedSignals.map((sig) => (
+                <LiveSignalMobileCard
+                  key={sig.id}
+                  signal={sig}
+                  isVi={isVi}
+                  cancellingId={cancellingId}
+                  onCancelPending={onCancelPending}
+                  onSelect={onSelectSignal}
+                />
+              ))}
+            </div>
+
+            <div className="hidden @[920px]/audit:block min-w-0 flex-1 min-h-0 rounded-xl border border-border/65 bg-background/35 overflow-auto">
             <Table
               density="compact"
               striped
-              framed
-              className="min-w-[58rem] text-[12.5px]"
+              className="min-w-[58rem] text-[12.5px] [&_th:first-child]:ps-3.5 [&_td:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 [&_td:last-child]:pe-3.5"
             >
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -1599,7 +1657,7 @@ function LiveTrackerSection({
                           <span
                             className={cn(
                               isCounterHtf
-                                ? "text-amber-400 font-semibold"
+                                ? "text-warn font-semibold"
                                 : parsedSc.htfScore === 2
                                   ? "text-bull"
                                   : "text-muted-foreground",
@@ -1663,7 +1721,7 @@ function LiveTrackerSection({
                         <div className="text-foreground font-medium">
                           {formatPlaybookPrice(sig.entryPrice, dec)}
                           {hasFillDiff && sig.entryFilledPrice != null ? (
-                            <span className="text-[11px] text-amber-400 ms-1" title={isVi ? "Giá khớp thực tế" : "Actual fill price"}>
+                            <span className="text-[11px] text-warn ms-1" title={isVi ? "Giá khớp thực tế" : "Actual fill price"}>
                               ({formatPlaybookPrice(sig.entryFilledPrice, dec)})
                             </span>
                           ) : null}
@@ -1675,11 +1733,11 @@ function LiveTrackerSection({
                         </div>
                       </TableCell>
 
-                      {/* 5. Mini Progress Rail & MFE / MAE */}
+                      {/* 5. Forensic Progress Rail & MFE / MAE */}
                       <TableCell align="end" className="py-1.5 pr-2 whitespace-nowrap">
                         {sig.isFilled ? (
                           <div className="flex flex-col items-end gap-1">
-                            <MiniSignalRail
+                            <ForensicSignalRail
                               currentPct={sig.progress.currentPct}
                               entryPct={sig.progress.entryPct}
                               tp1Pct={sig.progress.tp1Pct}
@@ -1698,31 +1756,33 @@ function LiveTrackerSection({
                         )}
                       </TableCell>
 
-                      {/* 6. Result (R & Pips) */}
+                      {/* 6. Result (R & Pips Pill Well) */}
                       <TableCell align="end" className="py-1.5 pr-2 whitespace-nowrap">
-                        <div
+                        <span
                           className={cn(
-                            "font-semibold",
+                            "inline-flex flex-col items-end rounded-lg border px-2 py-0.5 tabular-nums",
                             !sig.isFilled
-                              ? "text-muted-foreground"
+                              ? "border-transparent text-muted-foreground"
                               : sig.floatingRr > 0
-                                ? "text-bull"
+                                ? "border-bull/30 bg-bull/10 text-bull"
                                 : sig.floatingRr < 0
-                                  ? "text-bear"
-                                  : "text-foreground",
+                                  ? "border-bear/30 bg-bear/10 text-bear"
+                                  : "border-border/60 bg-background/60 text-foreground",
                           )}
                         >
-                          {sig.isFilled ? formatSignedR(sig.floatingRr) : "—"}
-                        </div>
-                        {sig.isFilled && sig.floatingPips !== 0 ? (
-                          <div className="text-[11px] text-muted-foreground">
-                            {sig.floatingPips > 0 ? "+" : ""}
-                            {sig.floatingPips.toFixed(1)}p
-                          </div>
-                        ) : null}
+                          <span className="font-semibold leading-tight">
+                            {sig.isFilled ? formatSignedR(sig.floatingRr) : "—"}
+                          </span>
+                          {sig.isFilled && sig.floatingPips !== 0 ? (
+                            <span className="text-[10px] text-muted-foreground leading-none mt-0.5">
+                              {sig.floatingPips > 0 ? "+" : ""}
+                              {sig.floatingPips.toFixed(1)}p
+                            </span>
+                          ) : null}
+                        </span>
                       </TableCell>
 
-                      {/* 7. Timeline (Live tick vs bar replay + duration) */}
+                      {/* 7. Timeline (Live tick vs bar replay + localized duration) */}
                       <TableCell align="end" className="py-1.5 pr-2 whitespace-nowrap">
                         <div
                           className={cn(
@@ -1745,7 +1805,7 @@ function LiveTrackerSection({
                         </div>
                         <div className="text-[11px] text-muted-foreground">
                           {sig.entryFilledAt && holdDur
-                            ? `${waitDur ? `chờ ${waitDur} · ` : ""}${isVi ? "giữ" : "hold"} ${holdDur}`
+                            ? `${waitDur ? `${isVi ? "chờ" : "wait"} ${waitDur} · ` : ""}${isVi ? "giữ" : "hold"} ${holdDur}`
                             : sig.entryFilledAt && waitDur
                               ? `${isVi ? "khớp sau" : "filled"} +${waitDur}`
                               : holdDur
@@ -1780,6 +1840,8 @@ function LiveTrackerSection({
                 })}
               </TableBody>
             </Table>
+            </div>
+            </>
           )}
           </div>
           {visibleSignals.length > 0 ? (
@@ -1843,51 +1905,6 @@ function SortableHead({
   );
 }
 
-function MiniSignalRail({
-  currentPct,
-  entryPct,
-  tp1Pct,
-  status,
-}: {
-  currentPct: number;
-  entryPct: number;
-  tp1Pct: number;
-  status: TrackedSignalView["status"];
-}) {
-  const fillStart = Math.min(entryPct, currentPct);
-  const fillWidth = Math.max(2, Math.abs(currentPct - entryPct));
-  const isPositive = currentPct >= entryPct;
-  const barColor =
-    status === "SL_HIT"
-      ? "bg-bear"
-      : status === "TP2_HIT" || status === "TP1_HIT" || status === "BE_HIT" || isPositive
-        ? "bg-bull"
-        : "bg-bear/80";
-
-  return (
-    <div
-      className="relative h-1.5 w-24 rounded-full bg-muted/70 overflow-hidden"
-      aria-hidden="true"
-    >
-      {/* Entry anchor tick */}
-      <span
-        className="absolute top-0 bottom-0 w-px bg-foreground/50 z-10"
-        style={{ left: `${entryPct}%` }}
-      />
-      {/* TP1 tick */}
-      <span
-        className="absolute top-0 bottom-0 w-px bg-bull/60 z-10"
-        style={{ left: `${tp1Pct}%` }}
-      />
-      {/* Progress segment */}
-      <span
-        className={cn("absolute top-0 bottom-0 rounded-full", barColor)}
-        style={{ left: `${fillStart}%`, width: `${fillWidth}%` }}
-      />
-    </div>
-  );
-}
-
 type EquityChartMode = "usd" | "r" | "dd";
 type ExcursionUnitMode = "r" | "pts";
 type BacktestSortKey = "id" | "r" | "hold" | "mfe";
@@ -1930,7 +1947,7 @@ function BacktestAuditSection({
   const equityChartHeight = useElementHeight(equitySlotRef, 160, 100, 320);
   const excursionChartHeight = useElementHeight(excursionSlotRef, 160, 100, 320);
   const funnelChartHeight = useElementHeight(funnelSlotRef, 130, 92, 280);
-  const tradePageSize = useAutoPageSize(tradeTableWrapRef, 32, 30, 12, 6);
+  const tradePageSize = useAutoPageSize(tradeTableWrapRef, 32, 30, 12, 6, audit.recentTrades.length > 0);
 
   const toggleSort = useCallback((nextKey: BacktestSortKey) => {
     setSortKey((prev) => {
@@ -2515,34 +2532,74 @@ function BacktestAuditSection({
                   SELL
                 </MiniPill>
               </div>
-              <select
-                aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
-                value={setupFilter}
-                onChange={(e) => setSetupFilter(e.target.value as "all" | Exclude<PriceActionSetupType, "none">)}
-                className="h-6 min-w-0 max-w-[11rem] rounded-md border border-border bg-background px-1.5 text-[11.5px] text-foreground"
-              >
-                <option value="all">{isVi ? "Mọi chiến lược" : "All setups"}</option>
-                {SETUPS.map((s) => (
-                  <option key={s} value={s}>
-                    {isVi ? SETUP_METADATA[s].vi : SETUP_METADATA[s].en}
-                  </option>
-                ))}
-              </select>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
+                    className={cn(
+                      "h-6 gap-1 px-2 text-[11.5px] font-mono rounded-md border",
+                      setupFilter !== "all"
+                        ? "border-primary/45 bg-primary/10 text-primary"
+                        : "border-border bg-background text-foreground",
+                    )}
+                  >
+                    <span className="truncate max-w-[9rem]">
+                      {setupFilter === "all"
+                        ? isVi
+                          ? "Mọi chiến lược"
+                          : "All setups"
+                        : isVi
+                          ? SETUP_METADATA[setupFilter].vi
+                          : SETUP_METADATA[setupFilter].en}
+                    </span>
+                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-64 p-2 space-y-1.5 text-xs">
+                  <div className="text-[11px] font-medium text-muted-foreground px-1">
+                    {isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <MiniPill active={setupFilter === "all"} onClick={() => setSetupFilter("all")}>
+                      {isVi ? "Mọi chiến lược" : "All setups"}
+                    </MiniPill>
+                    {SETUPS.map((s) => (
+                      <MiniPill key={s} active={setupFilter === s} onClick={() => setSetupFilter(s)}>
+                        {isVi ? SETUP_METADATA[s].vi : SETUP_METADATA[s].en}
+                      </MiniPill>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </Card.Header>
 
           <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 px-2.5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
-            <div ref={tradeTableWrapRef} className="min-w-0 flex-1 min-h-0 overflow-hidden">
+            <div ref={tradeTableWrapRef} className="min-w-0 flex-1 min-h-0 overflow-hidden flex flex-col">
               {filteredTrades.length === 0 ? (
                 <p className="text-xs text-muted-foreground py-4 px-2">
                   {isVi ? "Chưa có lệnh khớp bộ lọc này." : "No backtested trades match this filter."}
                 </p>
               ) : (
+                <>
+                <div className="@[820px]/audit:hidden space-y-1.5 overflow-y-auto pr-0.5 flex-1 min-h-0">
+                  {pagedTrades.map((trade) => (
+                    <BacktestTradeMobileCard
+                      key={trade.id}
+                      trade={trade}
+                      decimals={decimals}
+                      isVi={isVi}
+                      onSelect={onSelectTrade}
+                    />
+                  ))}
+                </div>
+                <div className="hidden @[820px]/audit:block min-w-0 flex-1 min-h-0 rounded-xl border border-border/65 bg-background/35 overflow-auto">
                 <Table
                   density="compact"
                   striped
-                  framed
-                  className="min-w-[46rem] text-[12px]"
+                  className="min-w-[46rem] text-[12px] [&_th:first-child]:ps-3.5 [&_td:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 [&_td:last-child]:pe-3.5"
                 >
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
@@ -2652,6 +2709,8 @@ function BacktestAuditSection({
                     })}
                   </TableBody>
                 </Table>
+                </div>
+                </>
               )}
             </div>
 

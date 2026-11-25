@@ -80,6 +80,8 @@ export function useElementHeight(
 
 /**
  * Calculates how many table rows fit cleanly inside a card body without scrolling.
+ * Measures actual rendered thead and tbody row heights when available so dynamic
+ * 2-line rows fill the container edge-to-edge without leaving a bottom gap.
  */
 export function useAutoPageSize(
   ref: RefObject<HTMLElement | null>,
@@ -87,6 +89,7 @@ export function useAutoPageSize(
   headerHeightPx = 30,
   fallback = 10,
   minRows = 5,
+  measureDep?: unknown,
 ): number {
   const [pageSize, setPageSize] = useState(fallback);
 
@@ -94,16 +97,31 @@ export function useAutoPageSize(
     const node = ref.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     const measure = () => {
-      const available = node.clientHeight - headerHeightPx - 4;
-      if (available <= 0) return;
-      const rows = Math.max(minRows, Math.floor(available / rowHeightPx));
+      if (node.clientHeight <= 0) return;
+      const theadHeight = node.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+      const rowHeights = Array.from(node.querySelectorAll("tbody tr"))
+        .map((el) => el.getBoundingClientRect().height)
+        .filter((h) => h > 16);
+      const effectiveHeader = theadHeight > 12 ? theadHeight : headerHeightPx;
+      const effectiveRow =
+        rowHeights.length > 0
+          ? rowHeights.reduce((sum, h) => sum + h, 0) / rowHeights.length
+          : rowHeightPx;
+
+      const available = node.clientHeight - effectiveHeader - 2;
+      if (available <= 0 || effectiveRow <= 0) return;
+      const rows = Math.max(minRows, Math.floor(available / effectiveRow));
       setPageSize((prev) => (prev !== rows ? rows : prev));
     };
     measure();
+    const rafId = typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame(measure) : 0;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
-    return () => observer.disconnect();
-  }, [headerHeightPx, minRows, ref, rowHeightPx]);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [headerHeightPx, measureDep, minRows, ref, rowHeightPx]);
 
   return pageSize;
 }

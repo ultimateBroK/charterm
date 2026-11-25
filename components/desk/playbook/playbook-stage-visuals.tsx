@@ -53,7 +53,7 @@ export function PlaybookScoreRing({
 
   return (
     <div className={cn("relative inline-flex items-center justify-center size-8 shrink-0", className)}>
-      <svg viewBox="0 0 32 32" className="size-8 -rotate-90" aria-hidden="true">
+      <svg viewBox="0 0 32 32" className="size-full -rotate-90" aria-hidden="true">
         <circle
           cx="16"
           cy="16"
@@ -74,7 +74,7 @@ export function PlaybookScoreRing({
           className={cn("transition-all duration-300", strokeClass)}
         />
       </svg>
-      <span className={cn("absolute font-mono text-[11px] font-bold leading-none tabular-nums", textClass)}>
+      <span className={cn("absolute font-mono text-[10px] font-bold leading-none tabular-nums", textClass)}>
         {score}
       </span>
     </div>

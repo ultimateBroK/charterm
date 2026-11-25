@@ -871,4 +871,255 @@ describe("Playbook page SSR", () => {
     expect(parsed.htfScore).toBe(0);
     expect(parsed.items).toHaveLength(1);
   });
+
+  it("renders the responsive Avionics PlaybookCommandDeck with all 5 levels visible across breakpoints and no duplicate visible R", async () => {
+    const confirmedTs = fixture.recentCandles![fixture.recentCandles!.length - 2]!.timestamp;
+    const activeRecord: TrackedSignalRecord = {
+      id: "sig-active-deck",
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h1",
+      executionModel: "limit_ce",
+      setup: "smc_a_sequence",
+      setupNameVi: "Chuỗi A SMC",
+      setupNameEn: "SMC Sequence A",
+      stance: "sell",
+      confirmedBarTime: confirmedTs,
+      entryPrice: 3524.64,
+      entryMin: 3524.0,
+      entryMax: 3525.2,
+      stopLoss: 3541.52,
+      activeStopLoss: 3541.52,
+      takeProfit1: 3490.88,
+      takeProfit2: 3474.0,
+      rrRatio: 2.0,
+      lotSize: 0.05,
+      riskUsd: 50,
+      riskPercent: 0.5,
+      accountBalance: 10_000,
+      scoreTotal: 6,
+      scoreGrade: "B",
+      scorecardJson: "{}",
+      status: "ACTIVE",
+      entryFilledAt: confirmedTs + 5 * 60 * 1000,
+      entryFilledPrice: 3524.64,
+      tp1HitAt: null,
+      invalidationReason: null,
+      barsElapsed: 1,
+      maxPendingBars: 10,
+      currentPrice: 3510.0,
+      hitPrice: null,
+      hitTime: null,
+      pnlPips: null,
+      realizedRr: null,
+      maxFavorablePips: null,
+      maxAdversePips: null,
+      dispatchedToTelegram: false,
+      dispatchedToMt5: false,
+      mt5Ticket: null,
+      notesVi: [],
+      createdAt: new Date(confirmedTs).toISOString(),
+      evaluatedAt: null,
+    };
+    const activeFixture: PlaybookTelemetryReport = {
+      ...fixture,
+      currentPrice: 3510.0,
+      trackedSignal: decorateTrackedSignal(activeRecord),
+    };
+
+    const htmlEn = await (async () => {
+      const root = createRootRoute({
+        component: () => (
+          <I18nProvider locale="en">
+            <PlaybookPage initialReport={activeFixture} />
+          </I18nProvider>
+        ),
+      });
+      const router = createRouter({
+        routeTree: root,
+        history: createMemoryHistory({ initialEntries: ["/playbook"] }),
+      });
+      await router.load();
+      return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+    })();
+
+    expect(htmlEn).toContain("@container/deck");
+    expect(htmlEn).toContain('data-testid="playbook-verdict"');
+    expect(htmlEn).toContain('data-testid="playbook-lifecycle-strip"');
+    expect(htmlEn).toContain('data-testid="playbook-entry-timestamp"');
+    expect(htmlEn).toContain('data-testid="playbook-live-r"');
+    expect(htmlEn).not.toContain("hidden md:flex");
+    expect(htmlEn).not.toContain("hidden 2xl:inline-flex");
+    expect(htmlEn).not.toContain("sm:absolute");
+    expect(htmlEn).toContain(">E<");
+    expect(htmlEn).toContain(">SL<");
+    expect(htmlEn).toContain(">TP1<");
+    expect(htmlEn).toContain(">TP2<");
+    expect(htmlEn).toContain(">LOT<");
+
+    // Visible badge shows FILLED without duplicating +0.87R; +0.87R appears visibly once in playbook-live-r
+    expect(htmlEn).toContain('<span aria-hidden="true">FILLED</span>');
+    const headerSlice = htmlEn.slice(
+      htmlEn.indexOf('data-testid="playbook-verdict"'),
+      htmlEn.indexOf('data-testid="playbook-tab"'),
+    );
+    const visibleText = headerSlice
+      .replace(/<span class="sr-only">[^<]*<\/span>/g, "")
+      .replace(/<[^>]+>/g, " ");
+    expect(visibleText.match(/\+0\.87R/g) ?? []).toHaveLength(1);
+    expect(headerSlice).not.toMatch(/aria-hidden="true">[^<]*\+0\.87R/);
+  });
+
+  it("renders the Forensic Audit UI with @container/audit, semantic tokens, and bilingual Live cards", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { PlaybookAuditView } = await import("@/components/desk/playbook/playbook-audit-view");
+    const { AuditLiveHeroTelemetry, LiveSignalMobileCard } = await import(
+      "@/components/desk/playbook/audit-live-deck"
+    );
+
+    const auditViewEn = renderToString(<PlaybookAuditView report={fixture} isVi={false} />).replace(
+      /<!--.*?-->/g,
+      "",
+    );
+    expect(auditViewEn).toContain("@container/audit");
+    expect(auditViewEn).toContain('data-testid="audit-command-bar"');
+    expect(auditViewEn).toContain('data-testid="audit-subpage-overview"');
+    expect(auditViewEn).toContain("Losing-streak probability in 100 trades");
+
+    const auditViewVi = renderToString(<PlaybookAuditView report={fixture} isVi={true} />).replace(
+      /<!--.*?-->/g,
+      "",
+    );
+    expect(auditViewVi).toContain("Xác suất chuỗi thua trong 100 lệnh");
+
+    const confirmedTs = fixture.recentCandles![fixture.recentCandles!.length - 4]!.timestamp;
+    const filledClosedSignal = decorateTrackedSignal({
+      id: "sig-audit-card",
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h1",
+      executionModel: "limit_ce",
+      setup: "trend_pullback",
+      setupNameVi: "Trend Pullback",
+      setupNameEn: "Trend Pullback",
+      stance: "sell",
+      confirmedBarTime: confirmedTs,
+      entryPrice: 3524.64,
+      entryMin: 3524.0,
+      entryMax: 3525.2,
+      stopLoss: 3541.52,
+      activeStopLoss: 3541.52,
+      takeProfit1: 3490.88,
+      takeProfit2: 3474.0,
+      rrRatio: 2.0,
+      lotSize: 0.05,
+      riskUsd: 50,
+      riskPercent: 0.5,
+      accountBalance: 10_000,
+      scoreTotal: 7,
+      scoreGrade: "A",
+      scorecardJson: JSON.stringify({
+        htfBias: "bearish",
+        items: [{ id: "htf_structure", name: "HTF", nameVi: "HTF", maxScore: 2, score: 0, reason: "Counter", reasonVi: "Ngược" }],
+      }),
+      status: "TP2_HIT",
+      entryFilledAt: confirmedTs + 12 * 60 * 1000,
+      entryFilledPrice: 3524.64,
+      tp1HitAt: confirmedTs + 30 * 60 * 1000,
+      invalidationReason: null,
+      barsElapsed: 3,
+      maxPendingBars: 10,
+      currentPrice: 3474.0,
+      hitPrice: 3474.0,
+      hitTime: new Date(confirmedTs + 85 * 60 * 1000).toISOString(),
+      pnlPips: 422.0,
+      realizedRr: 2.5,
+      maxFavorablePips: 507,
+      maxAdversePips: 53,
+      dispatchedToTelegram: false,
+      dispatchedToMt5: false,
+      mt5Ticket: null,
+      notesVi: [],
+      createdAt: new Date(confirmedTs).toISOString(),
+      evaluatedAt: new Date(confirmedTs + 85 * 60 * 1000).toISOString(),
+    });
+
+    const heroHtml = renderToString(
+      <AuditLiveHeroTelemetry
+        stats={{
+          totalSignals: 59,
+          openCount: 4,
+          pendingCount: 2,
+          activeCount: 1,
+          runningTp2Count: 1,
+          closedTradesCount: 38,
+          filledCount: 40,
+          invalidatedCount: 5,
+          chasedCount: 4,
+          expiredCount: 6,
+          cancelledCount: 4,
+          winTrades: 17,
+          lossTrades: 21,
+          tp1ReachedCount: 18,
+          tp2HitCount: 12,
+          beHitCount: 5,
+          slHitCount: 21,
+          winRatePct: 44.7,
+          tp1HitRatePct: 46.2,
+          tp2HitRatePct: 31.6,
+          beHitRatePct: 13.2,
+          slHitRatePct: 55.3,
+          fillRatePct: 67.8,
+          totalPnlR: 13.99,
+          expectancyR: 0.37,
+          profitFactor: 1.67,
+          avgWinR: 1.9,
+          avgLossR: 1.0,
+          avgMfePips: 165.4,
+          avgMaePips: 63.7,
+          symbolBreakdown: [],
+          setupBreakdown: [],
+        }}
+        isVi={false}
+      />,
+    );
+    expect(heroHtml).toContain('data-testid="audit-live-hero-kpi"');
+    expect(heroHtml).toContain("+0.37R");
+    expect(heroHtml).toContain("+13.99R");
+
+    const cardEn = renderToString(
+      <LiveSignalMobileCard
+        signal={filledClosedSignal}
+        isVi={false}
+        cancellingId={null}
+        onCancelPending={() => {}}
+        onSelect={() => {}}
+      />,
+    );
+    expect(cardEn).toContain("wait 12m");
+    expect(cardEn).toContain("hold 1h13m");
+    expect(cardEn).not.toContain("chờ");
+
+    const cardVi = renderToString(
+      <LiveSignalMobileCard
+        signal={filledClosedSignal}
+        isVi={true}
+        cancellingId={null}
+        onCancelPending={() => {}}
+        onSelect={() => {}}
+      />,
+    );
+    expect(cardVi).toContain("chờ 12m");
+    expect(cardVi).toContain("giữ 1h13m");
+
+    for (const rel of [
+      "components/desk/playbook/playbook-audit-view.tsx",
+      "components/desk/playbook/audit-live-deck.tsx",
+    ]) {
+      const src = readFileSync(join(process.cwd(), rel), "utf8");
+      expect(src).not.toMatch(/text-amber-[0-9]+/);
+      expect(src).not.toContain("sm:absolute");
+    }
+  });
 });

@@ -39,10 +39,14 @@ export function PlaybookSymbolPicker({
   symbol,
   isVi,
   onSelect,
+  stanceTone = null,
+  className,
 }: {
   symbol: string;
   isVi: boolean;
   onSelect: (nextSymbol: string) => void;
+  stanceTone?: "buy" | "sell" | "wait" | null;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -80,6 +84,15 @@ export function PlaybookSymbolPicker({
     setQuery("");
   };
 
+  const spineToneClass =
+    stanceTone === "buy"
+      ? "bg-bull"
+      : stanceTone === "sell"
+        ? "bg-bear"
+        : stanceTone === "wait"
+          ? "bg-warn"
+          : "bg-primary";
+
   return (
     <Popover
       open={open}
@@ -94,10 +107,14 @@ export function PlaybookSymbolPicker({
           size="xs"
           data-testid="playbook-symbol-picker-trigger"
           aria-label={isVi ? "Chọn mã tài sản" : "Select symbol"}
-          className="h-7 gap-1.5 px-2 font-mono text-[11px] border-primary/40 bg-primary/10 hover:not-disabled:bg-primary/16 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
+          className={cn(
+            "h-9 @[1180px]/deck:h-8 gap-1.5 px-2 rounded-lg font-mono text-[11px] border-border/75 bg-background/70 hover:not-disabled:border-primary/50 hover:not-disabled:bg-muted/40 active:scale-[0.98] transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
+            className,
+          )}
         >
-          <span className="font-bold text-primary tracking-tight">{symbol}</span>
-          <span className="hidden sm:inline rounded bg-background/70 px-1 py-0.5 text-[9px] font-medium text-muted-foreground border border-border/50 leading-none">
+          <span className={cn("w-[3px] h-4 rounded-full shrink-0", spineToneClass)} aria-hidden="true" />
+          <span className="font-bold text-foreground tracking-tight">{symbol}</span>
+          <span className="hidden @[400px]/deck:inline-flex rounded bg-muted/70 px-1 py-0.5 text-[9px] font-medium text-muted-foreground border border-border/50 leading-none">
             {activeAssetLabel}
           </span>
           <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
