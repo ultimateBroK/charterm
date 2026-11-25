@@ -32,6 +32,74 @@ export function visibleBarsForWidth(width: number): number {
   return 140;
 }
 
+export type RightMarginPreset = "compact" | "balanced" | "wide";
+
+export const DEFAULT_RIGHT_MARGIN_PRESET: RightMarginPreset = "balanced";
+export const RIGHT_MARGIN_PREF_KEY = "desk_chart_right_margin_v1";
+
+const RIGHT_MARGIN_TABLE: Record<ChartDensity, Record<RightMarginPreset, number>> = {
+  phone: { compact: 8, balanced: 14, wide: 20 },
+  tablet: { compact: 14, balanced: 28, wide: 42 },
+  desk: { compact: 22, balanced: 44, wide: 68 },
+};
+
+/** Right-edge future whitespace (bars) adapted to viewport density and preset. */
+export function rightMarginBarsForWidth(
+  width: number,
+  preset: RightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
+): number {
+  return RIGHT_MARGIN_TABLE[chartDensity(width)][preset];
+}
+
+/**
+ * Visible bar span including the right margin. Wide mode expands total span so
+ * the right rail stays generous without cramping historical candles.
+ */
+export function effectiveVisibleBarsForWidth(
+  width: number,
+  preset: RightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
+): number {
+  const base = visibleBarsForWidth(width);
+  if (preset !== "wide") return base;
+  const extra =
+    rightMarginBarsForWidth(width, "wide") - rightMarginBarsForWidth(width, "balanced");
+  return base + Math.round(extra * 0.8);
+}
+
+function getViewportStorage(): Storage | null {
+  if (typeof window !== "undefined" && window.localStorage) {
+    return window.localStorage;
+  }
+  if (typeof localStorage !== "undefined") {
+    return localStorage;
+  }
+  return null;
+}
+
+export function loadRightMarginPreset(): RightMarginPreset {
+  const storage = getViewportStorage();
+  if (!storage) return DEFAULT_RIGHT_MARGIN_PRESET;
+  try {
+    const raw = storage.getItem(RIGHT_MARGIN_PREF_KEY);
+    if (raw === "compact" || raw === "balanced" || raw === "wide") {
+      return raw;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return DEFAULT_RIGHT_MARGIN_PRESET;
+}
+
+export function saveRightMarginPreset(preset: RightMarginPreset): void {
+  const storage = getViewportStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(RIGHT_MARGIN_PREF_KEY, preset);
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 export function isPhoneLayoutViewport(width: number, height: number): boolean {
   return width <= DOCK_SPLIT_MAX_WIDTH || height <= SHORT_PLOT_MAX_HEIGHT;
 }

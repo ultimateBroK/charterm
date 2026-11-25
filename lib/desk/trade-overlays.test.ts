@@ -207,12 +207,16 @@ describe("buildTradeOverlays - Open Positions", () => {
     expect(resRay.levels.length).toBe(0);
     const slSeg = resRay.segments.find((s) => s.id === "pos-sl-101");
     const tpSeg = resRay.segments.find((s) => s.id === "pos-tp-101");
+    const entrySeg = resRay.segments.find((s) => s.id === "pos-ray-101");
+    expect(entrySeg?.labelLane).toBe("position");
     expect(slSeg?.label).toBe("SL (-10.50 pts)");
     expect(slSeg?.extend).toBe("right");
     expect(slSeg?.labelPosition).toBe("right");
+    expect(slSeg?.labelLane).toBe("position");
     expect(tpSeg?.label).toBe("TP (+24.50 pts)");
     expect(tpSeg?.extend).toBe("right");
     expect(tpSeg?.labelPosition).toBe("right");
+    expect(tpSeg?.labelLane).toBe("position");
 
     // Detailed mode includes ticket and exact SL/TP prices
     const resDetailed = buildTradeOverlays({
@@ -500,7 +504,22 @@ describe("buildTradeOverlays - Closed History Trades", () => {
     expect(res.segments.length).toBe(0);
   });
 
-  it("omits pnl label when showHistoryPnlLabel is false", () => {
+  it("omits pnl label when showHistoryPnlLabel is false and uses hover visibility in sleek mode", () => {
+    const resSleek = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+    expect(resSleek.segments[0]?.labelVisibility).toBe("hover");
+
+    const resDetailed = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { density: "detailed" },
+    });
+    expect(resDetailed.segments[0]?.labelVisibility).toBe("always");
+
     const res = buildTradeOverlays({
       history,
       symbol: "XAUUSD",
@@ -803,14 +822,14 @@ describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {
 
   it("saves and reloads custom preferences including showPositionHud", () => {
     saveTradeOverlayPrefs({
-      showPositionHud: false,
+      showPositionHud: true,
       showPositions: false,
       historyLimit: 50,
       showHistoryPnlLabel: false,
     });
 
     const loaded = loadTradeOverlayPrefs();
-    expect(loaded.showPositionHud).toBe(false);
+    expect(loaded.showPositionHud).toBe(true);
     expect(loaded.showPositions).toBe(false);
     expect(loaded.showHistory).toBe(true); // preserved default
     expect(loaded.historyLimit).toBe(50);

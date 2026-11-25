@@ -51,7 +51,7 @@ export type TradeOverlayConfig = {
 };
 
 export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
-  showPositionHud: true,
+  showPositionHud: false,
   showPositions: true,
   showHistory: true,
   historyLimit: 0,
@@ -806,6 +806,7 @@ export function buildTradeOverlays(
             labelBorderColor: posPnlBorderColor,
             glassBorderColor: posPnlBorderColor,
             labelColor: posPnlColor,
+            labelLane: "position",
             kind: "ray",
           });
         }
@@ -837,6 +838,7 @@ export function buildTradeOverlays(
               labelColor: isDark ? "#fda4af" : "#b91c1c",
               labelBgColor: isDark ? "rgba(136, 19, 55, 0.85)" : "rgba(255, 241, 242, 0.95)",
               glassBorderColor: isDark ? "rgba(244, 63, 94, 0.45)" : "rgba(220, 38, 38, 0.4)",
+              labelLane: "position",
               kind: "ray",
             });
           }
@@ -866,6 +868,7 @@ export function buildTradeOverlays(
               labelColor: isDark ? "#6ee7b7" : "#047857",
               labelBgColor: isDark ? "rgba(6, 78, 59, 0.85)" : "rgba(240, 253, 244, 0.95)",
               glassBorderColor: isDark ? "rgba(16, 185, 129, 0.45)" : "rgba(5, 150, 105, 0.4)",
+              labelLane: "position",
               kind: "ray",
             });
           }
@@ -984,6 +987,7 @@ export function buildTradeOverlays(
             ? (isDark ? "rgba(16, 185, 129, 0.48)" : "rgba(5, 150, 105, 0.35)")
             : (isDark ? "rgba(244, 63, 94, 0.48)" : "rgba(220, 38, 38, 0.35)"),
           labelColor: isWin ? histWinLabelColor : histLossLabelColor,
+          labelVisibility: config.density === "detailed" ? "always" : "hover",
           kind: "custom",
         });
       }

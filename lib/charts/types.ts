@@ -74,6 +74,8 @@ export type TradingBox = {
   borderStyle?: "solid" | "dashed" | "dotted";
   borderWidth?: number;
   label?: string;
+  /** Compact rail tag (e.g. "-BB", "+OB") used in the right-margin label rail */
+  compactLabel?: string;
   labelAlign?:
     | "top-left"
     | "top-center"
@@ -176,6 +178,10 @@ export type TradingSegment = {
   labelBorderColor?: string;
   /** Optional hairline border color for Obsidian Glass segment capsules */
   glassBorderColor?: string;
+  /** Right-margin label rail lane assignment */
+  labelLane?: "position" | "analysis" | "inline";
+  /** Controls whether the segment label renders statically or only on hover */
+  labelVisibility?: "always" | "hover";
   kind?: "bos" | "choch" | "mss" | "trendline" | "liquidity" | "ray" | "vertical" | "custom";
 };
 

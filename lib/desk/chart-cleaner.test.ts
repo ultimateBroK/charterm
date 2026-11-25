@@ -224,7 +224,9 @@ describe("Chart Cleaner Suite", () => {
       const bbs = boxes.filter((b) => b.kind === "breaker");
       assert.equal(obs.length, 3);
       assert.equal(bbs.length, 2);
-      assert.ok(obs.every((b) => b.endTime === lastT + step * 4));
+      assert.ok(obs.every((b) => b.endTime === lastT + step * 12));
+      assert.ok(obs.every((b) => b.compactLabel === "+OB"));
+      assert.ok(bbs.every((b) => b.compactLabel === "-BB"));
       const mitOb = obs.find((b) => b.top === 2138);
       assert.ok(mitOb);
       assert.equal(mitOb!.borderStyle, "dotted");
@@ -276,13 +278,13 @@ describe("Chart Cleaner Suite", () => {
       const inZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2174);
       const outOfZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2138);
       assert.ok(inZoneOb && outOfZoneOb);
-      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.16)");
+      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.09)");
       assert.equal(inZoneOb.borderColor, "rgba(52, 211, 153, 0.88)");
       assert.equal(inZoneOb.borderStyle, undefined);
       assert.equal(inZoneOb.borderWidth, 1.25);
       assert.equal(inZoneOb.proximity, 1);
 
-      assert.equal(outOfZoneOb.color, "rgba(16, 185, 129, 0.08)");
+      assert.equal(outOfZoneOb.color, "rgba(16, 185, 129, 0.04)");
       assert.equal(outOfZoneOb.borderColor, "rgba(52, 211, 153, 0.45)");
       assert.equal(outOfZoneOb.borderStyle, "dotted");
     });
@@ -959,6 +961,9 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(liqSegments.length, 3);
       assert.ok(liqSegments.some((s) => s.label?.includes("BSL EQH")));
       assert.ok(liqSegments.some((s) => s.label?.includes("ĐANG QUÉT SSL")));
+      const unsweptSeg = liqSegments.find((s) => s.id === "liq-eqh-1");
+      assert.equal(unsweptSeg?.extend, "right");
+      assert.equal(unsweptSeg?.labelLane, "analysis");
 
       const markers = buildCleanMarkers({
         indicators: PRESETS.smc_blocks,
@@ -976,6 +981,56 @@ describe("Chart Cleaner Suite", () => {
         liquiditySweeps: mockLiquiditySweeps,
       });
       assert.equal(disabledMarkers.length, 0);
+    });
+
+    it("prunes distant active pivot labels when currentPrice is supplied and softens killzone fill alpha", () => {
+      const boxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: PRESETS.key_levels,
+        candles: sampleCandles,
+      });
+      const kz = boxes.find((b) => b.subKind === "killzone");
+      assert.ok(kz);
+      assert.ok(kz!.color.includes("0.035"));
+
+      const mockPivot = {
+        history: [
+          {
+            periodKey: "2026-07-21",
+            startTs: 1710000000,
+            endTs: 1710086400,
+            levels: {
+              pivot: 2170,
+              r1: 2180,
+              r2: 2195,
+              r3: 2220,
+              r4: 2260,
+              r5: 2300,
+              s1: 2155,
+              s2: 2140,
+              s3: 2115,
+              s4: 2080,
+              s5: 2040,
+            },
+          },
+        ],
+      };
+
+      const segments = buildCleanSegments({
+        pivot: mockPivot,
+        indicators: PRESETS.pivots,
+        candles: sampleCandles,
+        currentPrice: 2172,
+        atrValue: 4,
+        decimals: 2,
+      });
+      assert.equal(segments.length, 11);
+      assert.ok(segments.every((s) => s.labelLane === "analysis" && s.extend === "right"));
+      const r5 = segments.find((s) => s.id === "pp-2026-07-21-R5");
+      const r1 = segments.find((s) => s.id === "pp-2026-07-21-R1");
+      assert.equal(r1?.label, "R1 2180.00");
+      assert.equal(r5?.label, undefined);
+      assert.ok((r5?.opacity ?? 1) <= 0.16);
     });
   });
 });

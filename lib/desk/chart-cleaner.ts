@@ -567,7 +567,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       lastCandle && prevCandle ? Math.max(60, lastCandle.time - prevCandle.time) : 0;
     const resolveSmcEndTime = (block: SmcTaggedBlock) => {
       if (barStepSec > 0 && block.endTime >= currentChartTime - barStepSec) {
-        return currentChartTime + barStepSec * 4;
+        return currentChartTime + barStepSec * 12;
       }
       return block.endTime;
     };
@@ -593,11 +593,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: resolveSmcEndTime(ob),
-        color: isMit ? "rgba(16, 185, 129, 0.08)" : "rgba(16, 185, 129, 0.16)",
+        color: isMit ? "rgba(16, 185, 129, 0.04)" : "rgba(16, 185, 129, 0.09)",
         borderColor: isMit ? "rgba(52, 211, 153, 0.45)" : "rgba(52, 211, 153, 0.88)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "+OB (Demand)" : "+OB (Cầu)",
+        compactLabel: "+OB",
         labelColor: "#6EE7B7",
         labelAlign: "bottom-left",
         midline: true,
@@ -620,11 +621,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: resolveSmcEndTime(ob),
-        color: isMit ? "rgba(244, 63, 94, 0.08)" : "rgba(244, 63, 94, 0.16)",
+        color: isMit ? "rgba(244, 63, 94, 0.04)" : "rgba(244, 63, 94, 0.09)",
         borderColor: isMit ? "rgba(251, 113, 133, 0.45)" : "rgba(251, 113, 133, 0.88)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "-OB (Supply)" : "-OB (Cung)",
+        compactLabel: "-OB",
         labelColor: "#FDA4AF",
         labelAlign: "top-left",
         midline: true,
@@ -647,11 +649,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: resolveSmcEndTime(bb),
-        color: isMit ? "rgba(56, 189, 248, 0.08)" : "rgba(56, 189, 248, 0.15)",
+        color: isMit ? "rgba(56, 189, 248, 0.035)" : "rgba(56, 189, 248, 0.08)",
         borderColor: isMit ? "rgba(56, 189, 248, 0.45)" : "rgba(56, 189, 248, 0.88)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "+BB (Support)" : "+BB (Đỡ)",
+        compactLabel: "+BB",
         labelColor: "#7DD3FC",
         labelAlign: "top-left",
         midline: true,
@@ -674,11 +677,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: resolveSmcEndTime(bb),
-        color: isMit ? "rgba(245, 158, 11, 0.08)" : "rgba(245, 158, 11, 0.15)",
+        color: isMit ? "rgba(245, 158, 11, 0.035)" : "rgba(245, 158, 11, 0.08)",
         borderColor: isMit ? "rgba(251, 191, 36, 0.45)" : "rgba(251, 191, 36, 0.88)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "-BB (Resist)" : "-BB (Cản)",
+        compactLabel: "-BB",
         labelColor: "#FCD34D",
         labelAlign: "bottom-left",
         midline: true,
@@ -696,21 +700,21 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
   // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
   if (indicators.kz && suite?.killzones && isKillzoneVisibleTimeframe(options.timeframe)) {
     for (const kz of suite.killzones) {
-      let col = "rgba(59, 130, 246, 0.12)";
-      let borderCol = "rgba(96, 165, 250, 0.72)";
+      let col = "rgba(59, 130, 246, 0.035)";
+      let borderCol = "rgba(96, 165, 250, 0.42)";
       let txtCol = "#93C5FD";
 
       if (kz.name === "London") {
-        col = "rgba(239, 68, 68, 0.12)";
-        borderCol = "rgba(248, 113, 113, 0.72)";
+        col = "rgba(239, 68, 68, 0.035)";
+        borderCol = "rgba(248, 113, 113, 0.42)";
         txtCol = "#FCA5A5";
       } else if (kz.name === "NY AM") {
-        col = "rgba(16, 185, 129, 0.12)";
-        borderCol = "rgba(52, 211, 153, 0.72)";
+        col = "rgba(16, 185, 129, 0.035)";
+        borderCol = "rgba(52, 211, 153, 0.42)";
         txtCol = "#6EE7B7";
       } else if (kz.name === "NY PM") {
-        col = "rgba(168, 85, 247, 0.12)";
-        borderCol = "rgba(192, 132, 252, 0.72)";
+        col = "rgba(168, 85, 247, 0.035)";
+        borderCol = "rgba(192, 132, 252, 0.42)";
         txtCol = "#D8B4FE";
       }
 
@@ -1132,6 +1136,39 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           t2 = t1 + (candleStep * 6 || 3600);
         }
 
+        const activeEntries: Array<{ key: string; val: number; prox?: number }> = [];
+        for (const spec of PIVOT_LEVELS_SPEC) {
+          const val = spec.getter(h.levels);
+          if (typeof val === "number" && !isNaN(val)) {
+            activeEntries.push({
+              key: spec.key,
+              val,
+              prox: isCurrent && proxScale ? computePriceProximity(val, val, proxScale) : undefined,
+            });
+          }
+        }
+        const hasCurrentPrice =
+          typeof options.currentPrice === "number" &&
+          Number.isFinite(options.currentPrice) &&
+          options.currentPrice > 0;
+        let nearestPivotKeys: Set<string> | null = null;
+        if (isCurrent && hasCurrentPrice) {
+          const refPrice = options.currentPrice!;
+          const above = activeEntries
+            .filter((e) => e.val > refPrice)
+            .sort((a, b) => a.val - b.val)
+            .slice(0, 2);
+          const below = activeEntries
+            .filter((e) => e.val <= refPrice)
+            .sort((a, b) => b.val - a.val)
+            .slice(0, 2);
+          nearestPivotKeys = new Set([
+            ...above.map((e) => e.key),
+            ...below.map((e) => e.key),
+            ...activeEntries.filter((e) => (e.prox ?? 0) >= 0.72).map((e) => e.key),
+          ]);
+        }
+
         for (const spec of PIVOT_LEVELS_SPEC) {
           const val = spec.getter(h.levels);
           if (typeof val === "number" && !isNaN(val)) {
@@ -1155,6 +1192,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
                   ? Math.max(tierOpacity, 0.85 + 0.15 * curProx)
                   : Math.min(tierOpacity, 0.16 + 0.42 * curProx)
                 : tierOpacity;
+            const keepActiveLabel = isCurrent && (!nearestPivotKeys || nearestPivotKeys.has(spec.key));
+            const finalOpacity = isCurrent
+              ? keepActiveLabel
+                ? curOpacity
+                : Math.min(curOpacity, 0.16)
+              : inGlowZone
+                ? 0.58
+                : 0.22;
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -1164,11 +1209,12 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               color: spec.color,
               lineWidth: curProx !== undefined ? (curProx >= 0.85 ? 1.5 : 1.1) : inGlowZone ? 1.25 : 1,
               lineStyle: isCurrent ? "solid" : inGlowZone ? "dashed" : "dotted",
-              opacity: isCurrent ? curOpacity : inGlowZone ? 0.58 : 0.22,
+              opacity: finalOpacity,
               fadeStart: isCurrent,
               glow: isCurrent ? (curProx !== undefined && curProx >= 0.85) : inGlowZone,
               ...(curProx !== undefined ? { proximity: curProx } : {}),
-              label: isCurrent ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
+              ...(isCurrent ? { extend: "right" as const, labelLane: "analysis" as const } : {}),
+              label: keepActiveLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
               labelPosition: "right",
               labelColor: spec.color,
               labelBgColor: "rgba(19, 23, 34, 0.88)",
@@ -1190,6 +1236,31 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         t2 = t1 + (candleStep * 6 || 3600);
       }
 
+      const fallbackEntries: Array<{ key: string; val: number }> = [];
+      for (const spec of PIVOT_LEVELS_SPEC) {
+        const val = spec.getter(pivot);
+        if (typeof val === "number" && !isNaN(val)) {
+          fallbackEntries.push({ key: spec.key, val });
+        }
+      }
+      const hasCurrentPrice =
+        typeof options.currentPrice === "number" &&
+        Number.isFinite(options.currentPrice) &&
+        options.currentPrice > 0;
+      let nearestPivotKeys: Set<string> | null = null;
+      if (hasCurrentPrice) {
+        const refPrice = options.currentPrice!;
+        const above = fallbackEntries
+          .filter((e) => e.val > refPrice)
+          .sort((a, b) => a.val - b.val)
+          .slice(0, 2);
+        const below = fallbackEntries
+          .filter((e) => e.val <= refPrice)
+          .sort((a, b) => b.val - a.val)
+          .slice(0, 2);
+        nearestPivotKeys = new Set([...above.map((e) => e.key), ...below.map((e) => e.key)]);
+      }
+
       for (const spec of PIVOT_LEVELS_SPEC) {
         const val = spec.getter(pivot);
         if (typeof val === "number" && !isNaN(val)) {
@@ -1201,6 +1272,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
                 : spec.key === "R3" || spec.key === "S3"
                   ? 0.42
                   : 0.26;
+          const keepLabel = !nearestPivotKeys || nearestPivotKeys.has(spec.key);
           segments.push({
             id: `pp-${periodKey}-${spec.key}`,
             t1,
@@ -1210,9 +1282,11 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             color: spec.color,
             lineWidth: 1,
             lineStyle: "solid",
-            opacity: tierOpacity,
+            opacity: keepLabel ? tierOpacity : Math.min(tierOpacity, 0.16),
             fadeStart: true,
-            label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
+            extend: "right",
+            labelLane: "analysis",
+            label: keepLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
             labelPosition: "right",
             labelColor: spec.color,
             labelBgColor: "rgba(19, 23, 34, 0.88)",
@@ -1267,6 +1341,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           glow: htfProx !== undefined && htfProx >= 0.85,
           ...(htfProx !== undefined ? { proximity: htfProx } : {}),
           extend: "right",
+          labelLane: "analysis",
           label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
           labelPosition: "right",
           labelColor: item.color,
@@ -1288,7 +1363,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
         : 300;
     const rayStartFloor = lastCandle ? lastCandle.time - candleStep * 48 : 0;
-    const rayEndTs = (lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000)) + candleStep * 3;
+    const rayEndTs = (lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000)) + candleStep * 6;
 
     for (const pool of [...unsweptBsl, ...unsweptSsl]) {
       const isBsl = pool.side === "buy_side";
@@ -1315,6 +1390,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         fadeStart: true,
         glow: isHot,
         proximity: prox,
+        extend: "right",
+        labelLane: "analysis",
         label: `${compactTag} ${formatPivotPrice(pool.level, options.decimals)}`,
         labelPosition: "right",
         labelColor: color,
@@ -1338,6 +1415,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         lineStyle: "solid",
         opacity: 0.95,
         glow: true,
+        extend: "right",
+        labelLane: "analysis",
         label: isEn
           ? `⚡ SWEEPING ${sideTag} — WAIT CLOSE`
           : `⚡ ĐANG QUÉT ${sideTag} — CHỜ ĐÓNG NẾN`,
