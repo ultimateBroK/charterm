@@ -5,7 +5,6 @@ import { Link } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
   CalendarIcon,
-  ClockIcon,
   MessageSquareIcon,
   RefreshCwIcon,
 } from "lucide-react";
@@ -23,7 +22,7 @@ import {
   utcMinuteOfDay,
   windowMinuteOfDay,
 } from "@/lib/forex/sessions/definitions";
-import { formatDuration } from "@/lib/forex/sessions/window-math";
+import { windowProgress } from "@/lib/forex/sessions/window-math";
 import { useI18n } from "@/lib/i18n";
 import { formatTimePair, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
@@ -74,11 +73,13 @@ export function MacroPulseBar({
     () => todayEvents.filter((e) => e.impact === "high").length,
     [todayEvents],
   );
+
   const ictState = useMemo(() => {
     if (!nowDate || isClosed) {
       return {
         sessions: [] as string[],
         killzone: null as string | null,
+        killzonePct: 0,
       };
     }
 
@@ -86,11 +87,18 @@ export function MacroPulseBar({
     const sessions = FOREX_SESSIONS.filter((w) => isInWindow(utcMin, w)).map(
       (w) => w.label,
     );
-    const killzone =
-      ICT_KILLZONES.find((w) => isInWindow(windowMinuteOfDay(nowDate, w), w))
-        ?.label ?? null;
+    const kzWindow =
+      ICT_KILLZONES.find((w) => isInWindow(windowMinuteOfDay(nowDate, w), w)) ??
+      null;
+    const kzProgress = kzWindow
+      ? windowProgress(windowMinuteOfDay(nowDate, kzWindow), kzWindow) ?? 0
+      : 0;
 
-    return { sessions, killzone };
+    return {
+      sessions,
+      killzone: kzWindow?.label ?? null,
+      killzonePct: Math.round(kzProgress * 100),
+    };
   }, [nowDate, isClosed]);
 
   const hazardState = useMemo(() => {
@@ -136,10 +144,11 @@ export function MacroPulseBar({
   }, [todayEvents, nowMs]);
 
   const sessionSummary = ictState.sessions.length
-    ? ictState.sessions.join(" · ")
+    ? ictState.sessions.join(" × ")
     : isClosed
       ? t.sessions.marketClosed
       : t.sessions.offHours;
+
   const mobileSessionSummary = ictState.sessions.length
     ? ictState.sessions
         .map((s) =>
@@ -153,157 +162,154 @@ export function MacroPulseBar({
                   ? "SYD"
                   : s,
         )
-        .join(" · ")
+        .join("×")
     : sessionSummary;
 
-  const hazardBadgeClass =
+  const hazardToneClass =
     hazardState.kind === "hazard"
-      ? "border-bear/50 bg-bear/10 text-bear hover:bg-bear/15"
+      ? "bg-bear/10 text-bear hover:bg-bear/15"
       : hazardState.kind === "upcoming" && hazardState.deltaMin <= 60
-        ? "border-warn/40 bg-warn/10 text-warn hover:bg-warn/15"
-        : "border-border bg-muted/40 text-muted-foreground hover:text-foreground";
+        ? "bg-warn/10 text-warn hover:bg-warn/15"
+        : "text-muted-foreground hover:bg-muted/30 hover:text-foreground";
 
   return (
     <header
-      className="rounded-xl border border-border bg-card px-2.5 py-1 md:px-3 md:py-1.5 shrink-0"
+      className="rounded-xl border border-border bg-card overflow-hidden shrink-0"
       data-macro-tab={activeTab}
     >
-      <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-2">
-        {/* Row 1 (mobile) / Left Cluster (desktop): Clock + Market State + Active Session/Killzone */}
-        <div className="flex items-center justify-between gap-2 min-w-0 md:justify-start">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="flex items-baseline gap-1.5 shrink-0">
-              <div className="flex items-baseline gap-1">
-                <span className="font-sans text-[13px] md:text-base font-semibold tracking-tight tabular-nums text-foreground">
-                  <TimeFlow time={clock.utc7} duration={280} />
-                </span>
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  {LABEL_UTC7}
-                </span>
-              </div>
-              <span className="hidden xl:inline text-border/70">·</span>
-              <div className="hidden xl:flex items-baseline gap-1">
-                <span className="font-sans text-[13px] font-medium tabular-nums text-muted-foreground">
-                  <TimeFlow time={clock.utc} duration={280} />
-                </span>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground/75">
-                  {LABEL_UTC}
-                </span>
-              </div>
+      {/* Desktop Observatory Meridian Strip */}
+      <div className="hidden md:flex items-stretch divide-x divide-border/60">
+        {/* Chamber 1: Meridian Clock + Market Status */}
+        <div className="flex items-center gap-3 px-3 py-1.5 shrink-0">
+          <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-1">
+              <span className="font-mono text-[15px] font-bold tracking-tight tabular-nums text-foreground">
+                <TimeFlow time={clock.utc7} duration={280} />
+              </span>
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-primary">
+                {LABEL_UTC7}
+              </span>
             </div>
-
-            <span
-              title={closedReason ?? undefined}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 max-w-[210px] sm:max-w-[280px] truncate",
-                isClosed
-                  ? "border-warn/40 bg-warn/10 text-warn"
-                  : "border-primary/40 bg-primary/10 text-primary",
-              )}
-            >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full shrink-0",
-                  isClosed ? "bg-warn" : "bg-primary",
-                )}
-              />
-              <span className="truncate">
-                {isClosed
-                  ? closedReason ?? t.sessions.marketClosed
-                  : t.sessions.deskOpen}
+            <span className="text-border/80">/</span>
+            <div className="hidden xl:flex items-baseline gap-1">
+              <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+                <TimeFlow time={clock.utc} duration={280} />
               </span>
-            </span>
-
-            {/* Active Session & Killzone (omitted when market is closed so closed status isn't duplicated) */}
-            {(!isClosed || ictState.sessions.length > 0) && (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground truncate min-w-0">
-                <ClockIcon className="size-3 text-muted-foreground shrink-0 hidden sm:inline" />
-                <span className="truncate">
-                  <span className="sm:hidden">{mobileSessionSummary}</span>
-                  <span className="hidden sm:inline">{sessionSummary}</span>
-                  {ictState.killzone ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {ictState.killzone}
-                    </span>
-                  ) : null}
-                </span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground/75">
+                {LABEL_UTC}
               </span>
-            )}
+            </div>
           </div>
 
-          {/* Mobile Row 1 Refresh button */}
-          <Button
-            variant="outline"
-            size="icon-xs"
-            className="md:hidden"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            aria-label={t.common.refresh}
-            title={t.common.refresh}
+          <span
+            title={closedReason ?? undefined}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+              isClosed
+                ? "border-warn/35 bg-warn/10 text-warn"
+                : "border-primary/35 bg-primary/10 text-primary",
+            )}
           >
-            <RefreshCwIcon
-              className={cn("size-3.5", isRefreshing && "animate-spin")}
+            <span
+              className={cn(
+                "size-1.5 rounded-full shrink-0",
+                isClosed ? "bg-warn" : "bg-primary",
+              )}
             />
-          </Button>
+            <span className="max-w-[160px] truncate">
+              {isClosed ? closedReason ?? t.sessions.marketClosed : t.sessions.deskOpen}
+            </span>
+          </span>
         </div>
 
-        {/* Row 2 (mobile) / Right Cluster (desktop): Tier-1 News + Tier-1 Count (mobile) + Actions (desktop) */}
-        <div className="flex items-center justify-between gap-2 min-w-0 md:justify-end">
-          <Link
-            to="/macro"
-            search={{ tab: "calendar" }}
-            title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] transition-colors min-w-0 max-w-full",
-              hazardBadgeClass,
-            )}
-          >
-            {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
-              <AlertTriangleIcon className="size-3.5 shrink-0" />
-            ) : (
-              <CalendarIcon className="size-3.5 shrink-0" />
-            )}
+        {/* Chamber 2: Active Session Window & Killzone Elapsed Hairline */}
+        <div className="relative flex flex-1 min-w-0 items-center justify-between gap-2 px-3 py-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
+              {isVi ? "Phiên" : "Window"}
+            </span>
+            <span className="truncate text-[12px] font-semibold text-foreground">
+              {sessionSummary}
+            </span>
+            {ictState.killzone ? (
+              <span className="rounded bg-primary/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-primary shrink-0">
+                {ictState.killzone}
+              </span>
+            ) : null}
+          </div>
+          {ictState.killzone ? (
+            <span className="hidden xl:inline font-mono text-[10px] tabular-nums text-muted-foreground shrink-0">
+              {ictState.killzonePct}%
+            </span>
+          ) : null}
+          {ictState.killzone ? (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/30"
+            >
+              <div
+                className="h-full bg-primary/80 transition-[width] duration-500"
+                style={{ width: `${Math.max(4, ictState.killzonePct)}%` }}
+              />
+            </div>
+          ) : null}
+        </div>
 
-            {hazardState.kind === "hazard" && hazardState.event ? (
-              <span className="truncate font-mono font-semibold">
-                {t.sessions.newsHazardPrefix} · {hazardState.event.currency}{" "}
-                {hazardState.event.title}
-              </span>
-            ) : hazardState.kind === "upcoming" && hazardState.event ? (
-              <span className="truncate font-medium">
-                {t.sessions.nextTier1Prefix}:{" "}
-                <span className="font-mono font-semibold">
-                  {hazardState.event.currency}
-                </span>{" "}
-                {hazardState.event.title} ·{" "}
-                <span className="font-mono tabular-nums inline-flex items-baseline gap-1">
-                  <span>{isVi ? "còn" : "in"}</span>
-                  <DurationFlow
-                    totalMinutes={hazardState.deltaMin}
-                    locale={isVi ? "vi" : "en"}
-                    className="font-mono"
-                  />
-                </span>
-              </span>
-            ) : hazardState.kind === "none" ? (
-              <span className="font-medium truncate">
-                {t.sessions.noTier1Today}
-              </span>
-            ) : (
-              <span className="font-medium truncate">
-                {t.sessions.newsClear}
-              </span>
-            )}
-          </Link>
+        {/* Chamber 3: Macro Hazard Telegraph */}
+        <Link
+          to="/macro"
+          search={{ tab: "calendar" }}
+          title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
+          className={cn(
+            "flex items-center gap-2 px-3 py-1.5 text-[11px] transition-colors min-w-0 max-w-[340px]",
+            hazardToneClass,
+          )}
+        >
+          {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
+            <AlertTriangleIcon className="size-3.5 shrink-0" />
+          ) : (
+            <CalendarIcon className="size-3.5 shrink-0" />
+          )}
 
-          <span className="md:hidden shrink-0 inline-flex items-baseline gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
-            <span>Tier-1:</span>
-            <RollingNumber value={highTodayCount} className="font-mono font-semibold text-foreground" />
-            <span>{isVi ? "hôm nay" : "today"}</span>
-          </span>
+          {hazardState.kind === "hazard" && hazardState.event ? (
+            <span className="truncate font-mono font-semibold">
+              {t.sessions.newsHazardPrefix} · {hazardState.event.currency}{" "}
+              {hazardState.event.title}
+            </span>
+          ) : hazardState.kind === "upcoming" && hazardState.event ? (
+            <span className="truncate font-medium">
+              {t.sessions.nextTier1Prefix}:{" "}
+              <span className="font-mono font-semibold">
+                {hazardState.event.currency}
+              </span>{" "}
+              {hazardState.event.title} ·{" "}
+              <span className="font-mono tabular-nums inline-flex items-baseline gap-1">
+                <span>{isVi ? "còn" : "in"}</span>
+                <DurationFlow
+                  totalMinutes={hazardState.deltaMin}
+                  locale={isVi ? "vi" : "en"}
+                  className="font-mono"
+                />
+              </span>
+            </span>
+          ) : hazardState.kind === "none" ? (
+            <span className="truncate font-medium">
+              {t.sessions.noTier1Today}
+            </span>
+          ) : (
+            <span className="truncate font-medium">{t.sessions.newsClear}</span>
+          )}
 
-          <ButtonGroup aria-label={t.common.refresh} className="hidden md:flex shrink-0">
+          {highTodayCount > 0 ? (
+            <span className="ml-auto rounded border border-border/70 bg-background/60 px-1.5 py-0 font-mono text-[10px] font-semibold tabular-nums text-foreground shrink-0">
+              T1:<RollingNumber value={highTodayCount} />
+            </span>
+          ) : null}
+        </Link>
+
+        {/* Chamber 4: Actions */}
+        <div className="flex items-center px-2.5 py-1.5 shrink-0">
+          <ButtonGroup aria-label={t.common.refresh}>
             <Button
               variant="outline"
               size="xs"
@@ -324,6 +330,90 @@ export function MacroPulseBar({
               <span>{t.common.chat}</span>
             </Button>
           </ButtonGroup>
+        </div>
+      </div>
+
+      {/* Mobile Compact 2-Row Strip (< md) */}
+      <div className="flex flex-col md:hidden divide-y divide-border/50">
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-baseline gap-1 shrink-0">
+              <span className="font-mono text-[13px] font-bold tracking-tight tabular-nums text-foreground">
+                <TimeFlow time={clock.utc7} duration={280} />
+              </span>
+              <span className="font-mono text-[10px] uppercase text-primary">
+                +7
+              </span>
+            </div>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap shrink-0",
+                isClosed
+                  ? "bg-warn/10 text-warn"
+                  : "bg-primary/10 text-primary",
+              )}
+            >
+              <span
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  isClosed ? "bg-warn" : "bg-primary",
+                )}
+              />
+              {isClosed ? t.sessions.marketClosed : t.sessions.deskOpen}
+            </span>
+            {(!isClosed || ictState.sessions.length > 0) && (
+              <span className="truncate font-mono text-[11px] font-medium text-muted-foreground">
+                {mobileSessionSummary}
+              </span>
+            )}
+          </div>
+
+          <Button
+            variant="outline"
+            size="icon-xs"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label={t.common.refresh}
+            title={t.common.refresh}
+          >
+            <RefreshCwIcon
+              className={cn("size-3.5", isRefreshing && "animate-spin")}
+            />
+          </Button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1">
+          <Link
+            to="/macro"
+            search={{ tab: "calendar" }}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] min-w-0 flex-1",
+              hazardToneClass,
+            )}
+          >
+            {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
+              <AlertTriangleIcon className="size-3 shrink-0" />
+            ) : (
+              <CalendarIcon className="size-3 shrink-0" />
+            )}
+            <span className="truncate">
+              {hazardState.kind === "hazard" && hazardState.event
+                ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
+                : hazardState.kind === "upcoming" && hazardState.event
+                  ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
+                  : hazardState.kind === "none"
+                    ? t.sessions.noTier1Today
+                    : t.sessions.newsClear}
+            </span>
+          </Link>
+
+          <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-muted-foreground whitespace-nowrap">
+            T1:{" "}
+            <RollingNumber
+              value={highTodayCount}
+              className="font-semibold text-foreground"
+            />
+          </span>
         </div>
       </div>
     </header>

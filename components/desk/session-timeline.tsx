@@ -31,8 +31,9 @@ import { useI18n } from "@/lib/i18n";
 import { formatEventTimeShortPair, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
-const MACRO_ACTIVE_COLOR = "bg-info/30 border border-info/60 text-info";
-const MACRO_INACTIVE_COLOR = "bg-info/15 border border-info/35 text-info/80";
+const MACRO_ACTIVE_COLOR =
+  "bg-info/45 border border-info text-info shadow-[0_0_8px_color-mix(in_oklab,var(--info)_40%,transparent)]";
+const MACRO_INACTIVE_COLOR = "bg-info/25 border border-info/55 text-info/90";
 /** Labels under map — every 3 hours + end of day */
 const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
 const MINOR_HOURS = Array.from({ length: 25 }, (_, i) => i);
@@ -51,47 +52,75 @@ function tickTransform(h: number): string {
   return "translateX(-50%)";
 }
 
-/**
- * Shared hour ruler under session tracks.
- * Major labels every 3h; minor ticks every 1h; second row = UTC+7.
- */
-const CHRONO_ROW_GRID = "grid grid-cols-[76px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)]";
+const CHRONO_ROW_GRID =
+  "grid grid-cols-[54px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)]";
 const CHRONO_GUTTER_CELL =
   "flex items-center justify-between gap-1 border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 min-w-0";
 
 function NewsLane({
   label,
+  shortLabel,
   pins,
 }: {
   label: string;
+  shortLabel: string;
   pins: TimelineNewsPin[];
 }) {
   const [openPinId, setOpenPinId] = useState<string | null>(null);
 
+  // Stagger pins into lane 0 or 1 when consecutive pins sit within 7% horizontally
+  const lanePins = useMemo(() => {
+    let lastLeft0 = -100;
+    let lastLeft1 = -100;
+    return pins.map((pin) => {
+      let lane = 0;
+      if (pin.leftPct - lastLeft0 < 7.5) {
+        lane = 1;
+        lastLeft1 = pin.leftPct;
+      } else {
+        lastLeft0 = pin.leftPct;
+      }
+      const needsTwoLanes = lastLeft1 > -100;
+      return { pin, lane, needsTwoLanes };
+    });
+  }, [pins]);
+
+  const hasTwoLanes = lanePins.some((p) => p.lane === 1);
+
   return (
     <div className={cn(CHRONO_ROW_GRID, "border-b border-border/40 shrink-0")}>
       <div className={cn(CHRONO_GUTTER_CELL, "py-1")}>
-        <span className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wide sm:tracking-wider text-muted-foreground uppercase">
+        <span className="sm:hidden text-[9.5px] font-semibold tracking-wide text-muted-foreground uppercase">
+          {shortLabel}
+        </span>
+        <span className="hidden sm:inline text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase truncate">
           {label}
         </span>
         {pins.length > 0 ? (
-          <span className="rounded bg-muted/70 px-1 py-px font-mono text-[10px] font-semibold text-foreground/80 tabular-nums shrink-0">
+          <span className="rounded bg-muted/70 px-1 py-px font-mono text-[9.5px] sm:text-[10px] font-semibold text-foreground/80 tabular-nums shrink-0">
             {pins.length}
           </span>
         ) : null}
       </div>
 
-      <div className="relative h-6 sm:h-7">
-        {pins.map((pin) => {
+      <div className={cn("relative", hasTwoLanes ? "h-10 sm:h-11" : "h-6 sm:h-7")}>
+        {lanePins.map(({ pin, lane }) => {
           const isHigh = pin.highestImpact === "high";
           const isOpen = openPinId === pin.id;
           const alignRight = pin.leftPct > 72;
-          const alignLeft = pin.leftPct < 20;
+          const alignLeft = pin.leftPct < 22;
 
           return (
             <div
               key={pin.id}
-              className="absolute inset-y-0 z-20 flex items-center"
+              className={cn(
+                "absolute z-20 flex items-center",
+                hasTwoLanes
+                  ? lane === 0
+                    ? "top-0.5 h-[18px]"
+                    : "bottom-0.5 h-[18px]"
+                  : "inset-y-0",
+              )}
               style={{ left: `${pin.leftPct}%`, transform: "translateX(-50%)" }}
               onMouseEnter={() => setOpenPinId(pin.id)}
               onMouseLeave={() =>
@@ -108,7 +137,7 @@ function NewsLane({
                 }
                 aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
                 className={cn(
-                  "h-4.5 sm:h-5 px-1.5 py-0 text-[10px] sm:text-[11px] font-mono font-bold leading-none",
+                  "h-4 sm:h-5 px-1 sm:px-1.5 py-0 text-[9.5px] sm:text-[10.5px] font-mono font-bold leading-none",
                   isHigh
                     ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
                     : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
@@ -122,7 +151,7 @@ function NewsLane({
               {isOpen ? (
                 <div
                   className={cn(
-                    "absolute bottom-7 z-40 w-64 rounded-lg border border-border bg-popover p-2 text-[11px] text-popover-foreground shadow-lg",
+                    "absolute bottom-6 z-40 w-60 sm:w-64 rounded-lg border border-border bg-popover p-2 text-[11px] text-popover-foreground shadow-lg",
                     alignRight
                       ? "right-0"
                       : alignLeft
@@ -144,7 +173,7 @@ function NewsLane({
                             </span>
                             <span
                               className={cn(
-                                "rounded px-1 py-0 text-[11px] font-bold uppercase",
+                                "rounded px-1 py-0 text-[10px] font-bold uppercase",
                                 ev.impact === "high"
                                   ? "bg-bear/15 text-bear"
                                   : "bg-warn/15 text-warn",
@@ -153,7 +182,7 @@ function NewsLane({
                               {ev.currency}
                             </span>
                           </div>
-                          <div className="text-[12.5px] font-medium leading-snug text-foreground">
+                          <div className="text-[12px] font-medium leading-snug text-foreground">
                             {ev.title}
                           </div>
                         </div>
@@ -170,14 +199,10 @@ function NewsLane({
   );
 }
 
-/**
- * Shared hour ruler under session tracks.
- * Major labels every 3h; minor ticks every 1h; second row = UTC+7.
- */
 function HourAxis() {
   return (
     <div className={cn(CHRONO_ROW_GRID, "bg-card/25 select-none shrink-0")}>
-      <div className="flex flex-col justify-center gap-0.5 border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 py-1 font-mono text-[9.5px] sm:text-[10.5px] uppercase leading-tight">
+      <div className="flex flex-col justify-center gap-0.5 border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 py-1 font-mono text-[9px] sm:text-[10.5px] uppercase leading-tight">
         <span className="font-semibold text-muted-foreground">{LABEL_UTC}</span>
         <span className="font-semibold text-primary">{LABEL_UTC7}</span>
       </div>
@@ -211,7 +236,7 @@ function HourAxis() {
             <span
               key={`u-${h}`}
               className={cn(
-                "absolute font-mono text-[10px] sm:text-[11px] font-semibold tabular-nums leading-none",
+                "absolute font-mono text-[9.5px] sm:text-[11px] font-semibold tabular-nums leading-none",
                 h === 0 || h === 12 || h === 24
                   ? "text-foreground/90"
                   : "text-muted-foreground",
@@ -233,7 +258,7 @@ function HourAxis() {
             return (
               <span
                 key={`v-${h}`}
-                className="absolute font-mono text-[10px] sm:text-[11px] font-medium tabular-nums leading-none text-primary"
+                className="absolute font-mono text-[9.5px] sm:text-[11px] font-medium tabular-nums leading-none text-primary"
                 style={{
                   left: `${hourPct(h)}%`,
                   transform: tickTransform(h),
@@ -254,6 +279,7 @@ const MOBILE_SHORT_LABELS: Record<string, string> = {
   Tokyo: "TYO",
   London: "LDN",
   "New York": "NY",
+  Asia: "ASIA",
   "Asian Range": "ASIA",
   "London Open": "LDN",
   "NY AM": "NY1",
@@ -273,17 +299,21 @@ function shortMacroLabel(label: string): string {
 
 function Track({
   label,
+  shortLabel,
   windows,
   kind,
   isClosed,
   baseDate,
 }: {
   label: string;
+  shortLabel: string;
   windows: SessionWindow[];
   kind: "session" | "killzone" | "macro";
   isClosed?: boolean;
   baseDate: Date;
 }) {
+  const [hoveredMacroKey, setHoveredMacroKey] = useState<string | null>(null);
+
   const packedSegments = useMemo(() => {
     const items = windows.flatMap((w) => {
       const utcWin = toUtcClockWindow(w, baseDate);
@@ -323,6 +353,7 @@ function Track({
       return { ...item, lane };
     });
   }, [windows, baseDate, kind, isClosed]);
+
   const twoLanes = kind !== "macro" && packedSegments.some((item) => item.lane === 1);
 
   return (
@@ -330,7 +361,13 @@ function Track({
       <div className={cn(CHRONO_GUTTER_CELL, "py-1")}>
         <span
           title={label}
-          className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase truncate"
+          className="sm:hidden text-[9.5px] font-semibold tracking-wide text-muted-foreground uppercase"
+        >
+          {shortLabel}
+        </span>
+        <span
+          title={label}
+          className="hidden sm:inline text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase truncate"
         >
           {label}
         </span>
@@ -340,53 +377,94 @@ function Track({
         className={cn(
           "relative transition-all",
           kind === "macro"
-            ? "h-5 sm:h-5 xl:h-6"
+            ? "h-6 sm:h-6 xl:h-7"
             : twoLanes
               ? "h-11 sm:h-11 xl:h-12 [@media(max-height:740px)]:h-10"
               : "h-7 sm:h-7 xl:h-8",
         )}
       >
-        {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => (
-          <div
-            key={key}
-            title={tooltip}
-            className={cn(
-              "absolute rounded-md transition-all flex items-center justify-center px-0.5 sm:px-1 overflow-hidden",
-              twoLanes
-                ? lane === 0
-                  ? "top-1 bottom-[calc(50%+1.5px)]"
-                  : "top-[calc(50%+1.5px)] bottom-1"
-                : "top-1 bottom-1",
-              kind === "macro"
-                ? isActive
-                  ? MACRO_ACTIVE_COLOR
-                  : MACRO_INACTIVE_COLOR
-                : isActive
+        {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => {
+          if (kind === "macro") {
+            const centerPct = seg.leftPct + seg.widthPct / 2;
+            const alignRight = centerPct > 72;
+            const alignLeft = centerPct < 24;
+            return (
+              <div
+                key={key}
+                className="absolute inset-y-0 z-20 flex items-center"
+                style={{ left: `${centerPct}%`, transform: "translateX(-50%)" }}
+                onMouseEnter={() => setHoveredMacroKey(key)}
+                onMouseLeave={() =>
+                  setHoveredMacroKey((curr) => (curr === key ? null : curr))
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setHoveredMacroKey((curr) => (curr === key ? null : key));
+                }}
+              >
+                <button
+                  type="button"
+                  title={tooltip}
+                  aria-label={tooltip}
+                  className={cn(
+                    "h-3.5 w-[7px] sm:w-[9px] rounded-[3px] transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
+                    isActive ? MACRO_ACTIVE_COLOR : MACRO_INACTIVE_COLOR,
+                    isClosed && "opacity-55 grayscale",
+                  )}
+                />
+                {hoveredMacroKey === key ? (
+                  <div
+                    className={cn(
+                      "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[10.5px] font-mono text-popover-foreground shadow-md",
+                      alignRight
+                        ? "right-0"
+                        : alignLeft
+                          ? "left-0"
+                          : "left-1/2 -translate-x-1/2",
+                    )}
+                  >
+                    <span className="font-semibold text-info">{shortName}</span>
+                    <span className="text-muted-foreground"> · {tooltip}</span>
+                  </div>
+                ) : null}
+              </div>
+            );
+          }
+
+          return (
+            <div
+              key={key}
+              title={tooltip}
+              className={cn(
+                "absolute rounded-md transition-all flex items-center justify-center px-0.5 sm:px-1 overflow-hidden",
+                twoLanes
+                  ? lane === 0
+                    ? "top-1 bottom-[calc(50%+1.5px)]"
+                    : "top-[calc(50%+1.5px)] bottom-1"
+                  : "top-1 bottom-1",
+                isActive
                   ? "border border-primary/70 bg-primary/20 text-primary font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
                   : "border border-border/60 bg-muted/30 text-muted-foreground",
-              isClosed && "opacity-65 grayscale",
-            )}
-            style={{
-              left: `${seg.leftPct}%`,
-              width: `${Math.max(seg.widthPct, kind === "macro" ? 0.8 : 0.4)}%`,
-            }}
-          >
-            {kind === "macro" ? null : (
-              <>
-                {seg.widthPct >= 8 ? (
-                  <span className="sm:hidden truncate text-[9px] font-bold uppercase tracking-tight select-none leading-none">
-                    {shortName}
-                  </span>
-                ) : null}
-                {seg.widthPct >= 6 ? (
-                  <span className="hidden sm:inline truncate text-[10.5px] font-semibold uppercase select-none leading-none">
-                    {seg.widthPct >= 12 ? cleanName : shortName}
-                  </span>
-                ) : null}
-              </>
-            )}
-          </div>
-        ))}
+                isClosed && "opacity-65 grayscale",
+              )}
+              style={{
+                left: `${seg.leftPct}%`,
+                width: `${Math.max(seg.widthPct, 0.4)}%`,
+              }}
+            >
+              {seg.widthPct >= 6 ? (
+                <span className="sm:hidden truncate text-[8.5px] font-bold uppercase tracking-tight select-none leading-none">
+                  {shortName}
+                </span>
+              ) : null}
+              {seg.widthPct >= 6 ? (
+                <span className="hidden sm:inline truncate text-[10.5px] font-semibold uppercase select-none leading-none">
+                  {seg.widthPct >= 12 ? cleanName : shortName}
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -433,7 +511,7 @@ function LiquidityProfileStrip({
 
   const regimeLabel = isClosed
     ? isVi
-      ? "Nghỉ cuối tuần"
+      ? "Nghỉ"
       : "Closed"
     : activeV >= 0.85
       ? isVi
@@ -441,23 +519,26 @@ function LiquidityProfileStrip({
         : "LDN–NY Peak"
       : activeV >= 0.5
         ? isVi
-          ? "Thanh khoản cao"
+          ? "Cao"
           : "High Liq"
         : isVi
           ? "Tích lũy"
           : "Range";
 
   return (
-    <div className={cn(CHRONO_ROW_GRID, "flex-1 min-h-[54px] border-b border-border/40")}>
+    <div className={cn(CHRONO_ROW_GRID, "flex-1 min-h-[72px] border-b border-border/40")}>
       <div className="flex flex-col justify-between border-r border-border/50 bg-card/35 px-1.5 sm:px-2.5 py-1.5 min-w-0">
-        <span className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wide sm:tracking-wider text-muted-foreground uppercase leading-tight">
+        <span className="sm:hidden text-[9.5px] font-semibold tracking-wide text-muted-foreground uppercase leading-tight">
+          LIQ
+        </span>
+        <span className="hidden sm:inline text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase leading-tight">
           {isVi ? "Thanh khoản" : "Liquidity"}
         </span>
         <div className="flex flex-col gap-0.5">
-          <span className="font-mono text-sm sm:text-base font-bold text-primary tabular-nums leading-none">
+          <span className="font-mono text-xs sm:text-base font-bold text-primary tabular-nums leading-none">
             {Math.round(activeV * 100)}%
           </span>
-          <span className="text-[9.5px] sm:text-[10px] font-medium text-muted-foreground leading-tight">
+          <span className="text-[9px] sm:text-[10px] font-medium text-muted-foreground leading-tight truncate">
             {regimeLabel}
           </span>
         </div>
@@ -468,6 +549,17 @@ function LiquidityProfileStrip({
         <div className="pointer-events-none absolute inset-x-0 top-1/4 border-t border-border/20" />
         <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border/25" />
         <div className="pointer-events-none absolute inset-x-0 top-3/4 border-t border-border/20" />
+
+        {/* Subtle right-edge axis scale */}
+        <span className="hidden sm:block pointer-events-none absolute right-1.5 top-1/4 -translate-y-1/2 font-mono text-[9px] text-muted-foreground/45 tabular-nums">
+          75%
+        </span>
+        <span className="hidden sm:block pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 font-mono text-[9px] text-muted-foreground/45 tabular-nums">
+          50%
+        </span>
+        <span className="hidden sm:block pointer-events-none absolute right-1.5 top-3/4 -translate-y-1/2 font-mono text-[9px] text-muted-foreground/45 tabular-nums">
+          25%
+        </span>
 
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -493,7 +585,6 @@ function LiquidityProfileStrip({
           />
         </svg>
 
-        {/* Crisp HTML circle dot aligned 1:1 with the continuous live beam */}
         {hasLiveClock && !isClosed ? (
           <span
             aria-hidden
@@ -503,7 +594,7 @@ function LiquidityProfileStrip({
         ) : null}
 
         <span
-          className="pointer-events-none absolute bottom-1 flex justify-center text-[9px] sm:text-[10px] font-bold uppercase text-primary/85 tracking-wider whitespace-nowrap"
+          className="pointer-events-none absolute bottom-1 flex justify-center text-[8.5px] sm:text-[10px] font-bold uppercase text-primary/85 tracking-wider whitespace-nowrap"
           style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
         >
           <span className="sm:hidden">{isVi ? "ĐỈNH" : "PEAK"}</span>
@@ -565,7 +656,7 @@ export function SessionTimeline({
   const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!onInspectMinute) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const gutterW = rect.width < 640 ? 76 : 96;
+    const gutterW = rect.width < 640 ? 54 : 88;
     const x = e.clientX - rect.left - gutterW;
     const trackW = rect.width - gutterW;
     if (x < 0 || trackW <= 0) return;
@@ -584,8 +675,7 @@ export function SessionTimeline({
         )}
       >
         {/* Continuous Shared 24h Background Grid + Peak Band + Live Laser + Crosshair */}
-        <div className="pointer-events-none absolute inset-y-0 left-[76px] sm:left-[96px] right-0 z-10">
-          {/* Shared 24h vertical ticks */}
+        <div className="pointer-events-none absolute inset-y-0 left-[54px] sm:left-[88px] right-0 z-10">
           {MINOR_HOURS.map((h) => {
             if (h === 0 || h === 24) return null;
             const major = h % 3 === 0;
@@ -601,7 +691,7 @@ export function SessionTimeline({
             );
           })}
 
-          {/* Continuous LDN–NY Overlap Peak Corridor (13:00–16:00 UTC) */}
+          {/* Continuous LDN-NY Overlap Peak Corridor (13:00-16:00 UTC) */}
           <div
             className="absolute inset-y-0 bg-primary/[0.045] border-x border-dashed border-primary/20"
             style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
@@ -647,6 +737,7 @@ export function SessionTimeline({
 
         <Track
           label={isVi ? "Phiên" : "Sessions"}
+          shortLabel={isVi ? "PHIÊN" : "SESS"}
           windows={FOREX_SESSIONS}
           kind="session"
           isClosed={isClosed}
@@ -654,6 +745,7 @@ export function SessionTimeline({
         />
         <Track
           label="Killzone"
+          shortLabel="KZ"
           windows={ICT_KILLZONES}
           kind="killzone"
           isClosed={isClosed}
@@ -661,6 +753,7 @@ export function SessionTimeline({
         />
         <Track
           label="Macros"
+          shortLabel="MAC"
           windows={ICT_MACROS}
           kind="macro"
           isClosed={isClosed}
@@ -668,13 +761,14 @@ export function SessionTimeline({
         />
         <NewsLane
           label={isVi ? "Tin" : "News"}
+          shortLabel={isVi ? "TIN" : "NEWS"}
           pins={resolvedPins}
         />
 
         <HourAxis />
       </div>
 
-      {/* 24h Scrubber — fixed height even when inspecting so timeline never jumps or scrolls */}
+      {/* 24h Scrubber */}
       {onInspectMinute ? (
         <div className="space-y-1 rounded-lg border border-border/70 bg-background/70 px-2.5 py-1 shrink-0">
           <div className="flex min-h-[22px] items-center justify-between gap-2">
