@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Dialog } from "@/components/panelui/dialog";
+import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Sheet } from "@/components/panelui/sheet";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
@@ -180,55 +181,58 @@ export function SettingsShell({
           onSelect={handleSelectDeck}
         />
 
-        <main
-          ref={stageRef}
-          className="@container flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-clip overscroll-contain px-3.5 py-3 sm:px-5 sm:py-3.5"
+        <ScrollArea
+          viewportRef={stageRef}
+          className="flex-1 min-w-0 min-h-0"
+          viewportClassName="@container overscroll-contain px-3.5 py-3 sm:px-5 sm:py-3.5"
         >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeDeck}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto w-full max-w-[840px] min-w-0 pb-1"
-            >
-              {activeDeck === "desk" && (
-                <DeskDisplayDeck
-                  settings={settings}
-                  onChange={onChange}
-                  highlightedSection={highlightedSection}
-                />
-              )}
-              {activeDeck === "ai" && (
-                <AiCopilotDeck
-                  settings={settings}
-                  onChange={onChange}
-                  modelId={modelId}
-                  highlightedSection={highlightedSection}
-                />
-              )}
-              {activeDeck === "audio" && (
-                <AudioStudioDeck
-                  settings={settings}
-                  onChange={onChange}
-                  channel={audioChannel}
-                  onChannelChange={setAudioChannel}
-                  highlightedSection={highlightedSection}
-                />
-              )}
-              {activeDeck === "mt5" && (
-                <Mt5BridgeDeck highlightedSection={highlightedSection} />
-              )}
-              {activeDeck === "telegram" && (
-                <TelegramBotDeck
-                  isDesktop={isDesktop}
-                  highlightedSection={highlightedSection}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </main>
+          <main className="min-w-0">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeDeck}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="mx-auto w-full max-w-[840px] min-w-0 pb-1"
+              >
+                {activeDeck === "desk" && (
+                  <DeskDisplayDeck
+                    settings={settings}
+                    onChange={onChange}
+                    highlightedSection={highlightedSection}
+                  />
+                )}
+                {activeDeck === "ai" && (
+                  <AiCopilotDeck
+                    settings={settings}
+                    onChange={onChange}
+                    modelId={modelId}
+                    highlightedSection={highlightedSection}
+                  />
+                )}
+                {activeDeck === "audio" && (
+                  <AudioStudioDeck
+                    settings={settings}
+                    onChange={onChange}
+                    channel={audioChannel}
+                    onChannelChange={setAudioChannel}
+                    highlightedSection={highlightedSection}
+                  />
+                )}
+                {activeDeck === "mt5" && (
+                  <Mt5BridgeDeck highlightedSection={highlightedSection} />
+                )}
+                {activeDeck === "telegram" && (
+                  <TelegramBotDeck
+                    isDesktop={isDesktop}
+                    highlightedSection={highlightedSection}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </ScrollArea>
       </div>
 
       {/* Mobile thumb-first bottom dock (< 640px) */}
