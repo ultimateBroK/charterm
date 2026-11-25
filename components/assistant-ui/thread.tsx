@@ -24,6 +24,8 @@ import {
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/panelui/button";
+import { Message } from "@/components/panelui/message";
+import { Usage } from "@/components/panelui/usage";
 import { cn } from "@/lib/utils";
 import {
   ActionBarMorePrimitive,
@@ -293,6 +295,56 @@ const Composer: FC = () => {
   );
 };
 
+const ThreadContextUsage: FC = () => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const isRunning = useAuiState((s) => s.thread.isRunning);
+  const { userTokens, assistantTokens } = useAuiState((s) => {
+    let uChars = 0;
+    let aChars = 0;
+    for (const msg of s.thread.messages) {
+      let chars = 0;
+      for (const part of msg.content) {
+        if (part.type === "text" && "text" in part) {
+          chars += part.text.length;
+        }
+      }
+      if (msg.role === "user") uChars += chars;
+      else aChars += chars;
+    }
+    return {
+      userTokens: Math.ceil(uChars / 4),
+      assistantTokens: Math.ceil(aChars / 4),
+    };
+  });
+
+  const systemTokens = 2_400;
+  const limit = 128_000;
+  const hasMessages = userTokens + assistantTokens > 0;
+
+  return (
+    <Usage
+      limit={limit}
+      state={isRunning ? "active" : hasMessages ? "done" : "idle"}
+      label={isVi ? "Ngữ cảnh phiên" : "Session context"}
+      segments={[
+        { label: isVi ? "Hệ thống & Công cụ" : "System & Tools", value: systemTokens },
+        { label: isVi ? "Tin nhắn của bạn" : "User prompts", value: userTokens },
+        { label: isVi ? "Phản hồi AI" : "Assistant replies", value: assistantTokens },
+      ]}
+    >
+      <Usage.Trigger variant="ring" className="size-7" />
+      <Usage.Content side="top" align="start">
+        <Usage.Summary
+          label={isVi ? "Cửa sổ ngữ cảnh (ước tính)" : "Context window (est.)"}
+          unit="tokens"
+        />
+        <Usage.Breakdown freeLabel={isVi ? "Còn trống" : "Available"} />
+      </Usage.Content>
+    </Usage>
+  );
+};
+
 const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
   onPark,
   onCancel,
@@ -301,7 +353,10 @@ const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
 
   return (
     <div className="aui-composer-action-wrapper relative flex items-center justify-between px-1 pb-0.5">
-      <ComposerAddAttachment />
+      <div className="flex items-center gap-1">
+        <ComposerAddAttachment />
+        <ThreadContextUsage />
+      </div>
       <div className="flex items-center gap-2">
         <AuiIf condition={(s) => s.thread.capabilities.dictation}>
           <AuiIf condition={(s) => s.composer.dictation == null}>
@@ -435,67 +490,71 @@ const AssistantMessage: FC = () => {
       data-role="assistant"
       className="fade-in slide-in-from-bottom-1 animate-in relative mx-auto w-full max-w-(--thread-max-width) duration-150"
     >
-      <div
-        data-slot="aui_assistant-message-content"
-        className="text-foreground px-1.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere]"
-      >
-        <MessagePrimitive.GroupedParts
-          groupBy={groupPartByType({
-            reasoning: ["group-chainOfThought", "group-reasoning"],
-            "tool-call": ["group-chainOfThought", "group-tool"],
-          })}
-        >
-          {({ part, children }) => {
-            switch (part.type) {
-              case "group-chainOfThought":
-                return <div data-slot="aui_chain-of-thought">{children}</div>;
-              case "group-tool":
-                return (
-                  <ToolGroupRoot variant="ghost">
-                    <ToolGroupTrigger
-                      count={part.indices.length}
-                      active={part.status.type === "running"}
-                    />
-                    <ToolGroupContent>{children}</ToolGroupContent>
-                  </ToolGroupRoot>
-                );
-              case "group-reasoning": {
-                const running = part.status.type === "running";
-                return (
-                  <ReasoningRoot streaming={running}>
-                    <ReasoningTrigger active={running} />
-                    <ReasoningContent aria-busy={running}>
-                      <ReasoningText>{children}</ReasoningText>
-                    </ReasoningContent>
-                  </ReasoningRoot>
-                );
-              }
-              case "text":
-                return <MarkdownText />;
-              case "reasoning":
-                return <Reasoning {...part} />;
-              case "tool-call":
-                return part.toolUI ?? <ToolFallbackComponent {...part} />;
-              case "data":
-                return part.dataRendererUI;
-              case "indicator":
-                return <AssistantWorkingIndicator />;
-              default:
-                return null;
-            }
-          }}
-        </MessagePrimitive.GroupedParts>
-        <MessageError />
-      </div>
+      <Message from="assistant" className="gap-2">
+        <Message.Content className="w-full gap-1">
+          <Message.Bubble
+            data-slot="aui_assistant-message-content"
+            className="text-foreground px-1.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere]"
+          >
+            <MessagePrimitive.GroupedParts
+              groupBy={groupPartByType({
+                reasoning: ["group-chainOfThought", "group-reasoning"],
+                "tool-call": ["group-chainOfThought", "group-tool"],
+              })}
+            >
+              {({ part, children }) => {
+                switch (part.type) {
+                  case "group-chainOfThought":
+                    return <div data-slot="aui_chain-of-thought">{children}</div>;
+                  case "group-tool":
+                    return (
+                      <ToolGroupRoot variant="ghost">
+                        <ToolGroupTrigger
+                          count={part.indices.length}
+                          active={part.status.type === "running"}
+                        />
+                        <ToolGroupContent>{children}</ToolGroupContent>
+                      </ToolGroupRoot>
+                    );
+                  case "group-reasoning": {
+                    const running = part.status.type === "running";
+                    return (
+                      <ReasoningRoot streaming={running}>
+                        <ReasoningTrigger active={running} />
+                        <ReasoningContent aria-busy={running}>
+                          <ReasoningText>{children}</ReasoningText>
+                        </ReasoningContent>
+                      </ReasoningRoot>
+                    );
+                  }
+                  case "text":
+                    return <MarkdownText />;
+                  case "reasoning":
+                    return <Reasoning {...part} />;
+                  case "tool-call":
+                    return part.toolUI ?? <ToolFallbackComponent {...part} />;
+                  case "data":
+                    return part.dataRendererUI;
+                  case "indicator":
+                    return <AssistantWorkingIndicator />;
+                  default:
+                    return null;
+                }
+              }}
+            </MessagePrimitive.GroupedParts>
+            <MessageError />
+          </Message.Bubble>
 
-      <div
-        data-slot="aui_assistant-message-footer"
-        className={cn("ml-2 flex items-center gap-2", ACTION_BAR_HEIGHT)}
-      >
-        <BranchPicker />
-        <AssistantActionBar />
-        <MessageTiming />
-      </div>
+          <Message.Footer
+            data-slot="aui_assistant-message-footer"
+            className={cn("ml-1 flex items-center gap-2", ACTION_BAR_HEIGHT)}
+          >
+            <BranchPicker />
+            <AssistantActionBar />
+            <MessageTiming />
+          </Message.Footer>
+        </Message.Content>
+      </Message>
     </MessagePrimitive.Root>
   );
 };
@@ -583,9 +642,13 @@ const UserMessage: FC = () => {
       <UserMessageAttachments />
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
-        <div className="aui-user-message-content peer bg-muted/60 text-foreground rounded-xl px-3.5 py-2 text-sm leading-relaxed break-words [overflow-wrap:anywhere] empty:hidden border border-border/35 shadow-2xs dark:bg-primary/12 dark:border-primary/25 dark:ring-1 dark:ring-primary/15 dark:text-foreground">
-          <MessagePrimitive.Parts />
-        </div>
+        <Message from="user" className="w-auto justify-end">
+          <Message.Content className="max-w-none items-end">
+            <Message.Bubble className="aui-user-message-content peer bg-muted/70 text-foreground rounded-[1.125rem] rounded-se-sm px-3.5 py-2 text-sm leading-relaxed break-words [overflow-wrap:anywhere] empty:hidden border border-border/45 shadow-2xs dark:bg-primary/12 dark:border-primary/25 dark:ring-1 dark:ring-primary/15 dark:text-foreground">
+              <MessagePrimitive.Parts />
+            </Message.Bubble>
+          </Message.Content>
+        </Message>
         <div className="aui-user-action-bar-wrapper absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 pr-2 peer-empty:hidden">
           <UserActionBar />
         </div>

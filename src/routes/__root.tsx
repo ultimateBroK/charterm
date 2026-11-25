@@ -6,10 +6,11 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "sonner";
+import { Toast } from "@/components/panelui/toast";
 import { Tooltip } from "@/components/panelui/tooltip";
 import { PwaRegister } from "@/components/pwa-register";
 import { getBrand } from "@/lib/brand";
+import { appToaster } from "@/lib/ui/toaster";
 import "@/app/globals.css";
 
 const brand = getBrand();
@@ -97,8 +98,13 @@ function RootComponent() {
           storageKey="charterm-theme"
         >
           <Tooltip.Provider delay={300}>
-            <Outlet />
-            <Toaster richColors position="top-center" />
+            <Toast.Provider
+              position="top-center"
+              effect="timer"
+              toastManager={appToaster}
+            >
+              <Outlet />
+            </Toast.Provider>
           </Tooltip.Provider>
         </ThemeProvider>
         <Scripts />

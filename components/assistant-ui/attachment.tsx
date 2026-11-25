@@ -35,11 +35,7 @@ function useShallow<S, U extends Record<string, unknown>>(selector: (state: S) =
 }
 import { Tooltip } from "@/components/panelui/tooltip";
 import { Dialog } from "@/components/panelui/dialog";
-import {
-  Avatar,
-  AvatarImage,
-  AvatarFallback,
-} from "@/components/ui/avatar";
+import { Avatar } from "@/components/panelui/avatar";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { cn } from "@/lib/utils";
 
@@ -130,16 +126,15 @@ const AttachmentThumb: FC = () => {
   const src = useAttachmentSrc();
 
   return (
-    <Avatar className="aui-attachment-tile-avatar h-full w-full rounded-none">
-      <AvatarImage
-        src={src}
-        alt="Attachment preview"
-        className="aui-attachment-tile-image object-cover"
-      />
-      <AvatarFallback>
+    <Avatar
+      src={src}
+      alt="Attachment preview"
+      shape="square"
+      fallback={
         <FileText className="aui-attachment-tile-fallback-icon text-muted-foreground size-8" />
-      </AvatarFallback>
-    </Avatar>
+      }
+      className="aui-attachment-tile-avatar size-full rounded-none"
+    />
   );
 };
 

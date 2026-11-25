@@ -24,6 +24,7 @@ import {
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { ScrollArea } from "@/components/panelui/scroll-area";
 import {
   Popover,
   PopoverContent,
@@ -146,9 +147,9 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
           : "opacity-100",
       )}
     >
-      <div className="flex h-full w-full flex-col min-w-[200px]">
+      <ScrollArea className="flex-1 min-h-0 w-full min-w-[200px]">
         <ThreadList />
-      </div>
+      </ScrollArea>
 
       {/* Resizable Drag Handle */}
       {!collapsed && (
@@ -210,9 +211,9 @@ const DrawerThreadPopover: FC = () => {
         <div className="flex h-9 items-center justify-between border-b border-border/30 px-3 text-xs font-semibold text-foreground">
           <span>{t.chat.threads}</span>
         </div>
-        <div className="max-h-[320px] overflow-y-auto p-2" onClick={handleListClick}>
+        <ScrollArea className="max-h-[320px]" viewportClassName="p-2" onClick={handleListClick}>
           <ThreadList />
-        </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );
@@ -270,9 +271,9 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
         <div className="flex h-12 items-center border-b border-border px-4 text-sm font-medium">
           <Sheet.Title className="text-sm font-medium">{t.chat.threads}</Sheet.Title>
         </div>
-        <div className="relative flex-1 overflow-y-auto p-3" onClick={handleListClick}>
+        <ScrollArea className="relative flex-1 min-h-0" viewportClassName="p-3" onClick={handleListClick}>
           <ThreadList />
-        </div>
+        </ScrollArea>
       </Sheet.Content>
     </Sheet>
   );
