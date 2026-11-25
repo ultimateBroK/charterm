@@ -36,7 +36,7 @@ export const CHART_COLORS = {
 } as const;
 
 export const CHART_FONT =
-  "'IBM Plex Mono', ui-monospace, 'DejaVu Sans Mono', monospace";
+  "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', 'Barlow', ui-monospace, 'DejaVu Sans Mono', monospace";
 
 export type PositionChartLevels = {
   type: "BUY" | "SELL";
