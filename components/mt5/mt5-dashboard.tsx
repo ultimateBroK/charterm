@@ -67,6 +67,7 @@ export function Mt5Dashboard() {
   const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [localLoading, setLocalLoading] = useState(false);
   const [localSource, setLocalSource] = useState<string>("demo");
+  const [localServerOffsetHours, setLocalServerOffsetHours] = useState<number | undefined>(undefined);
   const [, setConsecutiveErrors] = useState<number>(0);
 
   const {
@@ -143,6 +144,9 @@ export function Mt5Dashboard() {
         setLocalPositions(data.positions || []);
         setLocalHistory(data.history || []);
         setLocalSource(data.connected === false ? "disconnected" : data.source || "cached");
+        if (typeof data.serverOffsetHours === "number" && Number.isFinite(data.serverOffsetHours)) {
+          setLocalServerOffsetHours(data.serverOffsetHours);
+        }
         setConsecutiveErrors(0);
       } else if (data.connected === false) {
         setConsecutiveErrors((prev) => {
@@ -182,6 +186,7 @@ export function Mt5Dashboard() {
   const history = shared ? shared.history : localHistory;
   const loading = shared ? shared.loading : localLoading;
   const source = shared ? shared.source : localSource;
+  const serverOffsetHours = shared ? shared.serverOffsetHours : localServerOffsetHours;
   const autoRefreshSec = shared ? shared.autoRefreshSec : localAutoRefreshSec;
   const isLiveConnected = shared ? shared.isLiveConnected : source === "mt5-mcp" || source === "live";
 
@@ -324,7 +329,7 @@ export function Mt5Dashboard() {
                 aria-pressed={isActive}
                 onClick={() => handleSelectTab(tab.id)}
                 className={cn(
-                  "h-8 pointer-coarse:min-h-10 sm:h-7 gap-1.5 px-2.5 text-xs select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
+                  "h-8 pointer-coarse:min-h-10 sm:h-7.5 gap-1.5 px-2.5 text-[13px] select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                   isActive
                     ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
@@ -378,10 +383,21 @@ export function Mt5Dashboard() {
       )}
 
       {activeTab === "positions" && (
-        <OpenPositionsTable positions={positions} className="lg:flex-1 lg:min-h-0" />
+        <OpenPositionsTable
+          positions={positions}
+          account={account}
+          serverOffsetHours={serverOffsetHours}
+          className="lg:flex-1 lg:min-h-0"
+        />
       )}
 
-      {activeTab === "history" && <HistoryTradesTable history={history} account={account} />}
+      {activeTab === "history" && (
+        <HistoryTradesTable
+          history={history}
+          account={account}
+          serverOffsetHours={serverOffsetHours}
+        />
+      )}
 
       {activeTab === "strategy" && (
         <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">

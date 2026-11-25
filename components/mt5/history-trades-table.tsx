@@ -29,6 +29,7 @@ import { TradeChronometer } from "@/components/trading/trade-chronometer";
 type HistoryTradesTableProps = {
   history: Mt5HistoryTrade[];
   account?: Mt5AccountSummary;
+  serverOffsetHours?: number;
   variant?: "card" | "terminal";
   className?: string;
   onSelectSymbol?: (symbol: string) => void;
@@ -44,6 +45,7 @@ type SortableHistoryField = keyof Mt5HistoryTrade;
 export const HistoryTradesTable = memo(function HistoryTradesTable({
   history,
   account,
+  serverOffsetHours,
   variant = "card",
   className,
   onSelectSymbol,
@@ -210,7 +212,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       sortable: true,
       cell: (h) => (
         <span className="font-mono text-muted-foreground text-[11px] tabular-nums whitespace-nowrap">
-          {formatToLocalDateTime(h.closeTime, false)}
+          {formatToLocalDateTime(h.closeTime, false, serverOffsetHours)}
         </span>
       ),
     },
@@ -222,6 +224,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         <TradeChronometer
           openTime={h.openTime}
           endTime={h.closeTime}
+          serverOffsetHours={serverOffsetHours}
           mode="closed"
           locale={locale}
           compact
@@ -252,7 +255,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         return <PnlDisplay value={netPnl} percent={tradePct} size="sm" />;
       },
     },
-  ], [m, onSelectSymbol, isVi, locale, account, validBase]);
+  ], [m, onSelectSymbol, isVi, locale, account, validBase, serverOffsetHours]);
 
   const cardColumns = useMemo<ColumnDef<Mt5HistoryTrade>[]>(() => [
     {
@@ -308,7 +311,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       align: "center",
       cell: (h) => (
         <span className="text-[11px] font-mono text-muted-foreground whitespace-nowrap">
-          {formatToLocalDateTime(h.closeTime, false)}
+          {formatToLocalDateTime(h.closeTime, false, serverOffsetHours)}
         </span>
       ),
     },
@@ -317,7 +320,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       header: m.duration,
       align: "center",
       cell: (h) => {
-        const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi);
+        const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi, serverOffsetHours);
         return (
           <span className="font-mono text-[11px] text-foreground whitespace-nowrap">
             {durationText || "00:00:00"}
@@ -337,7 +340,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         return <PnlDisplay value={netPnl} percent={tradePct} showIcon size="sm" />;
       },
     },
-  ], [m, isVi, validBase]);
+  ], [m, isVi, validBase, serverOffsetHours]);
 
   if (variant === "terminal") {
     return (
@@ -418,7 +421,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                       <span className="font-semibold text-foreground">{h.closePrice || "-"}</span>
                     </span>
                     <span className="shrink-0 truncate">
-                      {formatToLocalDateTime(h.closeTime, false)}
+                      {formatToLocalDateTime(h.closeTime, false, serverOffsetHours)}
                     </span>
                   </div>
                 </div>
@@ -571,9 +574,9 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 content-start">
                   {sortedHistory.map((h, idx) => {
                     const netPnl = h.profit + h.swap + h.commission;
-                    const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi);
-                    const openTimeStr = h.openTime ? formatToLocalDateTime(h.openTime, false) : "-";
-                    const closeTimeStr = formatToLocalDateTime(h.closeTime, false);
+                    const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi, serverOffsetHours);
+                    const openTimeStr = h.openTime ? formatToLocalDateTime(h.openTime, false, serverOffsetHours) : "-";
+                    const closeTimeStr = formatToLocalDateTime(h.closeTime, false, serverOffsetHours);
                     const tradePct = (netPnl / validBase) * 100;
 
                     return (

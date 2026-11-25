@@ -1678,6 +1678,7 @@ export function TerminalCanvas({
             positions={positions}
             history={history}
             account={account}
+            serverOffsetHours={serverOffsetHours}
             filteredNewsEvents={filteredNewsEvents}
             tradeOverlayConfig={tradeOverlayConfig}
             onTradeOverlayConfigChange={handleTradeOverlayConfigChange}

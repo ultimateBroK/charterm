@@ -24,7 +24,7 @@ export interface ElapsedDurationParts {
 export function computeElapsedParts(
   openTime?: string | null,
   endTime?: number | string | null,
-  serverOffsetHours = 3,
+  serverOffsetHours?: number,
 ): ElapsedDurationParts | null {
   if (!openTime) return null;
   const startMs = parseTimeToUtcMs(openTime, serverOffsetHours);
@@ -177,6 +177,8 @@ export interface TradeChronometerProps {
   openTime?: string | null;
   /** End timestamp: live epoch ms when mode="live", or ISO/MT5 closeTime string when mode="closed". */
   endTime?: number | string | null;
+  /** Live MT5 broker server UTC offset in hours (falls back to DST-aware MetaQuotes EET/EEST when omitted). */
+  serverOffsetHours?: number;
   mode?: "live" | "closed";
   locale?: "vi" | "en";
   /** Display formatted open timestamp above the chronometer capsule. */
@@ -191,6 +193,7 @@ export interface TradeChronometerProps {
 export const TradeChronometer = React.memo(function TradeChronometer({
   openTime,
   endTime,
+  serverOffsetHours,
   mode = "live",
   locale = "en",
   showOpenTime = false,
@@ -199,13 +202,13 @@ export const TradeChronometer = React.memo(function TradeChronometer({
   className,
 }: TradeChronometerProps) {
   const parts = React.useMemo(
-    () => computeElapsedParts(openTime, endTime),
-    [openTime, endTime],
+    () => computeElapsedParts(openTime, endTime, serverOffsetHours),
+    [openTime, endTime, serverOffsetHours],
   );
 
   const openTimeStr = React.useMemo(
-    () => (showOpenTime && openTime ? formatToLocalDateTime(openTime, false) : ""),
-    [showOpenTime, openTime],
+    () => (showOpenTime && openTime ? formatToLocalDateTime(openTime, false, serverOffsetHours) : ""),
+    [showOpenTime, openTime, serverOffsetHours],
   );
 
   if (!parts) {

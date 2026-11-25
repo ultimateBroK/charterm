@@ -141,6 +141,30 @@ describe("TradeChronometer", () => {
     expect(swing?.formatted).toBe("1d 02:05:09");
   });
 
+  it("aligns winter MT5 broker time (UTC+2) and explicit serverOffsetHours without +1h drift", () => {
+    // 2026-11-25 is winter time (EET = UTC+2): broker 14:51:11 == 12:51:11 UTC == 19:51:11 VN (UTC+7)
+    const nowMs = Date.parse("2026-11-25T12:52:46.000Z"); // 19:52:46 VN (+00:01:35 elapsed)
+    const winterAuto = computeElapsedParts("2026.11.25 14:51:11", nowMs);
+    expect(winterAuto?.formatted).toBe("00:01:35");
+    expect(winterAuto?.phase).toBe("scalp");
+
+    const explicitOffset = computeElapsedParts("2026.11.25 14:51:11", nowMs, 2);
+    expect(explicitOffset?.formatted).toBe("00:01:35");
+
+    const html = renderToString(
+      <TradeChronometer
+        openTime="2026.11.25 14:51:11"
+        endTime={nowMs}
+        serverOffsetHours={2}
+        mode="live"
+        showOpenTime
+      />,
+    );
+    expect(html).toContain("25/11/2026 19:51:11");
+    expect(html).toContain("00:01:35");
+    expect(html).toContain("SCALP");
+  });
+
   it("renders live and closed modes without emojis", () => {
     const liveHtml = renderToString(
       <TradeChronometer

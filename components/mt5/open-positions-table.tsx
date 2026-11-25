@@ -23,6 +23,7 @@ export type PositionsViewMode = "deck" | "table";
 type OpenPositionsTableProps = {
   positions: Mt5Position[];
   account?: Mt5AccountSummary;
+  serverOffsetHours?: number;
   variant?: "card" | "terminal";
   viewMode?: PositionsViewMode;
   className?: string;
@@ -46,6 +47,7 @@ function getSignedPriceDelta(pos: Mt5Position): number {
 export const OpenPositionsTable = memo(function OpenPositionsTable({
   positions,
   account,
+  serverOffsetHours,
   variant = "card",
   viewMode,
   className,
@@ -105,14 +107,14 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       let valA: string | number = a[sortField] ?? 0;
       let valB: string | number = b[sortField] ?? 0;
       if (sortField === "openTime") {
-        valA = a.openTime ? parseTimeToUtcMs(a.openTime) : 0;
-        valB = b.openTime ? parseTimeToUtcMs(b.openTime) : 0;
+        valA = a.openTime ? parseTimeToUtcMs(a.openTime, serverOffsetHours) : 0;
+        valB = b.openTime ? parseTimeToUtcMs(b.openTime, serverOffsetHours) : 0;
       }
       if (valA < valB) return sortAsc ? -1 : 1;
       if (valA > valB) return sortAsc ? 1 : -1;
       return 0;
     });
-  }, [filteredPositions, sortField, sortAsc]);
+  }, [filteredPositions, sortField, sortAsc, serverOffsetHours]);
 
   const { totalVolume, totalProfit } = useMemo(() => {
     let vol = 0;
@@ -286,6 +288,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           <TradeChronometer
             openTime={pos.openTime}
             endTime={nowMs}
+            serverOffsetHours={serverOffsetHours}
             mode="live"
             locale={locale}
             showOpenTime
@@ -308,7 +311,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     );
 
     return baseCols;
-  }, [m, onSelectSymbol, variant, nowMs, locale, isVi, equityBase]);
+  }, [m, onSelectSymbol, variant, nowMs, locale, isVi, equityBase, serverOffsetHours]);
 
   if (variant === "terminal") {
     return (
@@ -434,6 +437,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       <TradeChronometer
                         openTime={pos.openTime}
                         endTime={nowMs}
+                        serverOffsetHours={serverOffsetHours}
                         mode="live"
                         locale={locale}
                         compact
@@ -593,6 +597,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                             <TradeChronometer
                               openTime={pos.openTime}
                               endTime={nowMs}
+                              serverOffsetHours={serverOffsetHours}
                               mode="live"
                               locale={locale}
                               showOpenTime
@@ -750,15 +755,15 @@ function TerminalEmptyPositions({
       <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
         <LayersIcon className="size-4" />
       </div>
-      <div className="space-y-0.5">
-        <p className="text-xs font-medium text-foreground/85">
+      <div className="space-y-1">
+        <p className="text-[13px] font-semibold text-foreground/90">
           {hasFilter
             ? emptyText
             : isVi
               ? "Chưa có vị thế nào đang mở"
               : "No active market exposure"}
         </p>
-        <p className="font-mono text-[10.5px] text-muted-foreground/75">
+        <p className="font-sans text-xs text-muted-foreground">
           {hasFilter
             ? isVi
               ? "Xóa từ khóa tìm kiếm để xem toàn bộ vị thế."

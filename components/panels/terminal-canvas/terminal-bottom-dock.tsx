@@ -52,6 +52,7 @@ export interface TerminalBottomDockProps {
   positions: Mt5Position[];
   history: Mt5HistoryTrade[];
   account?: Mt5AccountSummary;
+  serverOffsetHours?: number;
   filteredNewsEvents: DeskCalendarEvent[];
   tradeOverlayConfig: TradeOverlayConfig;
   onTradeOverlayConfigChange: (next: TradeOverlayConfig) => void;
@@ -82,6 +83,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   positions,
   history,
   account,
+  serverOffsetHours,
   filteredNewsEvents,
   tradeOverlayConfig,
   onTradeOverlayConfigChange,
@@ -886,6 +888,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           <OpenPositionsTable
             positions={positions}
             account={account}
+            serverOffsetHours={serverOffsetHours}
             searchTerm={searchTerm}
             viewMode={positionsViewMode}
             hideToolbar
@@ -907,6 +910,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             <HistoryTradesTable
               history={history}
               account={account}
+              serverOffsetHours={serverOffsetHours}
               searchTerm={searchTerm}
               outcomeFilter={historyOutcomeFilter}
               hideToolbar

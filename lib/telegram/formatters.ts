@@ -5,6 +5,7 @@ import type {
   Mt5AccountSummary,
 } from "@/lib/mt5/types";
 import { classifyMt5CloseReason } from "@/lib/mt5/trade-events";
+import { parseTradeDate } from "@/lib/mt5/prop-firm-reset";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
 // Telegram Animated Custom Emoji IDs (built-in sticker set, no Fragment needed)
@@ -63,37 +64,18 @@ export function inferPriceDigits(price: number, fallback = 2): number {
 
 /**
  * Formats MT5 datetime string (e.g. "2026.08.09 11:25:17" or ISO string) to standardized local time (Asia/Ho_Chi_Minh / UTC+7).
+ * When `serverOffsetHours` is omitted, bare MT5 server timestamps are converted using DST-aware Forex broker time (America/New_York + 7h: UTC+2 winter / UTC+3 summer).
  */
-export function formatToLocalDateTime(timeInput?: string, includeTimezone = true, serverOffsetHours = 3): string {
+export function formatToLocalDateTime(
+  timeInput?: string,
+  includeTimezone = true,
+  serverOffsetHours?: number,
+): string {
   if (!timeInput) return "";
 
   try {
-    const trimmed = timeInput.trim();
-
-    // Check if format is MT5 local date (YYYY.MM.DD HH:mm:ss, YYYY-MM-DD HH:mm:ss, etc.) without explicit offset
-    const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
-    if (match && !trimmed.endsWith("Z") && !/[+-]\d{2}:?\d{2}$/.test(trimmed)) {
-      const [, y, m, d, hh, mm, ss] = match;
-      const utcMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss) - serverOffsetHours * 3600 * 1000;
-      const utcDate = new Date(utcMs);
-
-      const localStr = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Ho_Chi_Minh",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }).format(utcDate).replace(",", "");
-
-      return includeTimezone ? `${localStr} (UTC+7)` : localStr;
-    }
-
-    // Standard ISO string or timestamp with explicit timezone
-    const date = new Date(trimmed);
-    if (!isNaN(date.getTime())) {
+    const date = parseTradeDate(timeInput, serverOffsetHours);
+    if (date && !isNaN(date.getTime())) {
       const localStr = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Ho_Chi_Minh",
         year: "numeric",
@@ -114,43 +96,15 @@ export function formatToLocalDateTime(timeInput?: string, includeTimezone = true
 
 /**
  * Parses MT5 broker server time or ISO timestamp to UTC milliseconds.
- * By default, broker server time is assumed to be UTC+3 (standard Forex broker server offset).
+ * When `serverOffsetHours` is provided, uses that exact offset; otherwise falls back to DST-aware MetaQuotes server time (UTC+2 winter / UTC+3 summer).
  */
 export function parseTimeToUtcMs(
   timeInput?: string | number | null,
-  serverOffsetHours = 3,
+  serverOffsetHours?: number,
 ): number {
   if (timeInput == null || timeInput === "") return NaN;
-
-  if (typeof timeInput === "number") {
-    return timeInput > 1e11 ? timeInput : timeInput * 1000;
-  }
-
-  const trimmed = String(timeInput).trim();
-  if (!trimmed) return NaN;
-
-  // 1. Numeric epoch (seconds or ms as string)
-  if (/^\d{10,}$/.test(trimmed)) {
-    const num = parseInt(trimmed, 10);
-    return num > 1e11 ? num : num * 1000;
-  }
-
-  // 2. Explicit ISO with 'Z' or timezone offset (+HH:mm / -HH:mm)
-  if (trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
-    const parsed = Date.parse(trimmed);
-    return isNaN(parsed) ? NaN : parsed;
-  }
-
-  // 3. Broker server date string without timezone: "YYYY.MM.DD HH:mm:ss", "YYYY-MM-DD HH:mm:ss", or "YYYY-MM-DDTHH:mm:ss"
-  const match = trimmed.match(
-    /^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/
-  );
-  if (match) {
-    const [, y, m, d, hh, mm, ss] = match.map((v) => parseInt(v, 10));
-    return Date.UTC(y, m - 1, d, hh, mm, ss) - serverOffsetHours * 3600 * 1000;
-  }
-
-  return new Date(trimmed).getTime();
+  const date = parseTradeDate(timeInput, serverOffsetHours);
+  return date ? date.getTime() : NaN;
 }
 
 /**
@@ -161,7 +115,7 @@ export function formatTradeDuration(
   openTimeStr?: string,
   closeTimeStr?: string,
   isVi = true,
-  serverOffsetHours = 3,
+  serverOffsetHours?: number,
 ): string {
   if (!openTimeStr) return "";
   const effectiveCloseStr = closeTimeStr || new Date().toISOString();
