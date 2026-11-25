@@ -1,0 +1,147 @@
+import { describe, expect, it } from "bun:test";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import React from "react";
+import { renderToString } from "react-dom/server";
+
+import { I18nProvider } from "@/lib/i18n";
+import { DEFAULT_LAB_SETTINGS } from "@/lib/lab-settings";
+import { ThemeProvider } from "@/components/theme-provider";
+import {
+  resolveInitialDeck,
+  searchSettingsIndex,
+} from "./settings-types";
+import { SettingsShell } from "./settings-shell";
+import { DeskDisplayDeck } from "./decks/desk-display-deck";
+import { AiCopilotDeck } from "./decks/ai-copilot-deck";
+import { AudioStudioDeck } from "./decks/audio-studio-deck";
+import { PlaybookSoundPanel } from "./decks/playbook-sound-panel";
+
+function walkTsxFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      out.push(...walkTsxFiles(full));
+    } else if (full.endsWith(".tsx") && !full.endsWith(".test.tsx")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+describe("Charterm Settings Command Deck", () => {
+  it("maps legacy SettingsTab and explicit defaultDeck accurately", () => {
+    expect(resolveInitialDeck(undefined, "general")).toBe("desk");
+    expect(resolveInitialDeck(undefined, "integrations")).toBe("mt5");
+    expect(resolveInitialDeck("audio", "integrations")).toBe("audio");
+    expect(resolveInitialDeck("telegram")).toBe("telegram");
+  });
+
+  it("searches settings across English and Vietnamese (with or without diacritics)", () => {
+    expect(searchSettingsIndex("")).toEqual([]);
+    expect(searchSettingsIndex("kokoro").some((r) => r.deck === "audio")).toBe(true);
+    expect(searchSettingsIndex("telegram").some((r) => r.deck === "telegram")).toBe(true);
+    expect(searchSettingsIndex("giao dien").some((r) => r.sectionId === "desk-appearance")).toBe(true);
+    expect(searchSettingsIndex("ngôn ngữ").some((r) => r.sectionId === "desk-language")).toBe(true);
+    expect(searchSettingsIndex("api key").some((r) => r.deck === "ai")).toBe(true);
+    expect(searchSettingsIndex("wav").some((r) => r.deck === "audio")).toBe(true);
+    expect(searchSettingsIndex("zzzz-not-a-setting")).toEqual([]);
+  });
+
+  it("renders SettingsShell inline with telemetry header, desktop rail, tablet bar, and mobile dock", () => {
+    const html = renderToString(
+      <ThemeProvider defaultTheme="dark">
+        <I18nProvider locale="vi">
+          <SettingsShell
+            settings={DEFAULT_LAB_SETTINGS}
+            onChange={() => {}}
+            modelId="deepseek-flash"
+            mode="inline"
+            onClose={() => {}}
+          />
+        </I18nProvider>
+      </ThemeProvider>,
+    );
+    expect(html).toContain('data-testid="settings-command-deck"');
+    expect(html).toContain("Cài đặt");
+    expect(html).not.toContain("Command Deck");
+    expect(html).toContain("Desk &amp; Hiển thị");
+    expect(html).toContain("Audio Studio");
+    expect(html).toContain("MT5 Bridge");
+    expect(html).toContain("Telegram Bot");
+  });
+
+  it("renders DeskDisplayDeck with Obsidian & Paper swatches and all 17 AI tools count", () => {
+    const html = renderToString(
+      <ThemeProvider defaultTheme="dark">
+        <I18nProvider locale="en">
+          <DeskDisplayDeck
+            settings={DEFAULT_LAB_SETTINGS}
+            onChange={() => {}}
+            highlightedSection={null}
+          />
+        </I18nProvider>
+      </ThemeProvider>,
+    );
+    expect(html).toContain("AMOLED Obsidian");
+    expect(html).toContain("Bone Paper Light");
+    expect(html).toContain("Registered AI Copilot Tools (17)");
+  });
+
+  it("renders AiCopilotDeck and AudioStudioDeck cleanly without raw range inputs", () => {
+    const aiHtml = renderToString(
+      <I18nProvider locale="en">
+        <AiCopilotDeck
+          settings={DEFAULT_LAB_SETTINGS}
+          onChange={() => {}}
+          modelId="deepseek-flash"
+          highlightedSection={null}
+        />
+      </I18nProvider>,
+    );
+    expect(aiHtml).toContain("AI Provider");
+    expect(aiHtml).toContain("API Key");
+    expect(aiHtml).toContain('role="switch"');
+
+    const audioHtml = renderToString(
+      <I18nProvider locale="en">
+        <AudioStudioDeck
+          settings={DEFAULT_LAB_SETTINGS}
+          onChange={() => {}}
+          channel="mt5"
+          onChannelChange={() => {}}
+          highlightedSection={null}
+        />
+      </I18nProvider>,
+    );
+    expect(audioHtml).toContain("MT5 Live");
+    expect(audioHtml).toContain("Playbook");
+    expect(audioHtml).toContain('data-slot="slider"');
+
+    const playbookHtml = renderToString(
+      <I18nProvider locale="en">
+        <PlaybookSoundPanel settings={DEFAULT_LAB_SETTINGS} onChange={() => {}} />
+      </I18nProvider>,
+    );
+    expect(playbookHtml).toContain('data-slot="slider"');
+    expect(playbookHtml).toContain('data-variant="fill"');
+    expect(playbookHtml).toContain('role="switch"');
+  });
+
+  it("uses exclusively PanelUI primitives and semantic border tokens across all settings files", () => {
+    const files = [
+      ...walkTsxFiles(join(process.cwd(), "components/settings")),
+      join(process.cwd(), "components/layout/settings-sheet.tsx"),
+      join(process.cwd(), "components/layout/settings-sheet-body.tsx"),
+      join(process.cwd(), "components/layout/trading-sound-section.tsx"),
+    ];
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      expect(src).not.toMatch(/@\/components\/ui\/(sheet|label|tabs|switch|tooltip|popover)/);
+      expect(src).not.toMatch(/\b(?:dark:)?border-white\/(?:\[\d*\.?\d+\]|\d+)\b/);
+      expect(src).not.toContain('type="range"');
+    }
+  });
+});
