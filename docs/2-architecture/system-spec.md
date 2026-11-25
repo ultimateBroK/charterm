@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm runs on **TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun**, pairing a 5-layer WebGL2 chart (`AuroraChart`), **38 PanelUI Web primitives**, sub-millisecond **Rust FFI SMC math**, a local **Neural TTS Audio Desk**, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm runs on **TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun**, pairing a 5-layer WebGL2 chart (`AuroraChart`), **52 PanelUI Web primitives**, sub-millisecond **Rust FFI SMC math**, a local **Neural TTS Audio Desk**, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -11,7 +11,7 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 38 Primitives)"]
+    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 52 Primitives)"]
         HUBS["5 Hubs: / · /macro · /portfolio · /playbook · /chat"]
         CHART["AuroraChart (5-Layer WebGL2 + 2D)<br/>Replay · Docked Drawings · Strategy Dock · MtfHud"]
         AUDIO["Client Audio Queue<br/>7 Trading / 9 Playbook Packs · Sequential Playback"]
@@ -48,7 +48,7 @@ flowchart TB
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API multiplexer (`api.$.ts`), 308 redirects (`$.tsx`). |
 | **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, Vela Bar Replay, docked header drawing toolbar, Strategy Dock, MT5 bottom tray, `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `MtfHud`, `ContextRail`, 230° `ChallengeMeters`. |
 | **Aurora WebGL2 Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | 5-layer GPU instanced SDF candle renderer, `Float64Array` buffer, single-pass `label-layer.ts`, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
-| **PanelUI Design System** | `components/panelui/*` (**38 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
+| **PanelUI Design System** | `components/panelui/*` (**52 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
 | **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | Live 8-stage Price Action funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) + tracked signal lifecycle (`/api/desk/playbook/signals`). |
 | **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Compiled Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
 | **Audio & Neural TTS** | `lib/audio/*`, `app/api/audio/tts/route.ts`, `scripts/tts_worker.py` | 7 Trading / 9 Playbook sound packs, sequential cue playback, local Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis. |
@@ -62,9 +62,9 @@ flowchart TB
 
 ---
 
-## 3. PanelUI Web Design Language (`components/panelui/` — 38 Primitives)
+## 3. PanelUI Web Design Language (`components/panelui/` — 52 Primitives)
 
-Charterm's interface is standardized on **38 PanelUI Web primitives** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
+Charterm's interface is standardized on **52 PanelUI Web primitives** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
 1. **Color Is a Role, Never a Value**: UI chrome uses semantic roles (`primary`, `info`, `success`, `warning`, `destructive`) rather than raw Tailwind palette overrides or hardcoded hex fills.
 2. **Concentric Tray & Panel Geometry**: `Frame` nests rounded inner panels concentrically inside outer trays (`default`, `band`, `inset`, `plain`), preventing double borders.
@@ -76,9 +76,9 @@ Charterm's interface is standardized on **38 PanelUI Web primitives** built over
 8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
 <details>
-<summary><b>All 38 PanelUI primitives in <code>components/panelui/</code></b></summary>
+<summary><b>All 52 PanelUI primitives in <code>components/panelui/</code></b></summary>
 
-`alert` · `area-chart` · `badge` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `card` · `chip` · `combobox` · `command` · `dialog` · `field` · `frame` · `funnel-chart` · `heatmap-chart` · `input` · `kpi` · `label` · `menu` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `progress` · `radar-chart` · `range-meter` · `rolling-number` · `select` · `sheet` · `slider` · `spinner` · `stat` · `switch` · `table` · `tabs` · `textarea` · `tooltip`
+`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `card` · `checkbox` · `chip` · `choice-cards` · `combobox` · `command` · `day-grid` · `dialog` · `field` · `frame` · `funnel-chart` · `heatmap-chart` · `input` · `kpi` · `label` · `menu` · `message` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `progress` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `select` · `sheet` · `slider` · `spinner` · `stat` · `switch` · `table` · `tabs` · `textarea` · `toast` · `toolbar` · `tooltip` · `usage`
 
 </details>
 

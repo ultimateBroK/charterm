@@ -4,13 +4,27 @@ import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { Alert } from "./alert";
+import { AlertDialog } from "./alert-dialog";
+import { Avatar } from "./avatar";
+import { BarChart } from "./bar-chart";
+import { Checkbox } from "./checkbox";
+import { ChoiceCards } from "./choice-cards";
 import { Command } from "./command";
+import { DayGrid } from "./day-grid";
 import { Input } from "./input";
 import { Menu } from "./menu";
+import { Message } from "./message";
+import { Pagination } from "./pagination";
+import { PieChart } from "./pie-chart";
+import { RadioGroup } from "./radio-group";
+import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
 import { Switch } from "./switch";
 import { Tabs } from "./tabs";
+import { Toast } from "./toast";
+import { Toolbar } from "./toolbar";
 import { Tooltip } from "./tooltip";
+import { Usage } from "./usage";
 
 describe("PanelUI newly installed primitives & theme token parity", () => {
   it("renders Alert, Switch, Tabs, Input, Select, Menu, Tooltip, and Command SSR cleanly", () => {
@@ -87,5 +101,103 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
       "utf8",
     );
     expect(dialogSrc).not.toContain("#030405");
+  });
+
+  it("renders all 14 newly installed PanelUI components SSR cleanly", () => {
+    const html = renderToString(
+      <Toast.Provider position="top-center" effect="timer">
+        <div className="space-y-2">
+          <Avatar name="Charterm Desk" size="md" shape="square" />
+          <ScrollArea className="h-20">
+            <div>Scrollable content</div>
+          </ScrollArea>
+          <AlertDialog>
+            <AlertDialog.Trigger>Reset</AlertDialog.Trigger>
+            <AlertDialog.Content tone="destructive">
+              <AlertDialog.Title>Confirm reset</AlertDialog.Title>
+              <AlertDialog.Description>Cannot undo</AlertDialog.Description>
+              <AlertDialog.Footer>
+                <AlertDialog.Cancel />
+                <AlertDialog.Action>Confirm</AlertDialog.Action>
+              </AlertDialog.Footer>
+            </AlertDialog.Content>
+          </AlertDialog>
+          <BarChart data={[{ day: "Mon", wins: 3, losses: 1 }]} xDataKey="day">
+            <BarChart.Grid />
+            <BarChart.Bar dataKey="wins" color="success" />
+            <BarChart.Bar dataKey="losses" color="destructive" />
+            <BarChart.XAxis />
+          </BarChart>
+          <PieChart
+            data={[
+              { label: "Win", value: 7, color: "success" },
+              { label: "Loss", value: 3, color: "destructive" },
+            ]}
+            size={140}
+            innerRadius={0.6}
+          >
+            <PieChart.Slices />
+            <PieChart.Center />
+          </PieChart>
+          <DayGrid
+            cells={[
+              { level: 0, label: "Day 1" },
+              { level: 3, label: "Day 2" },
+            ]}
+            columns={7}
+            color="success"
+          />
+          <Pagination count={5} page={2} onPageChange={() => {}}>
+            <Pagination.Status page={2} pageSize={25} total={120} />
+          </Pagination>
+          <Toolbar orientation="horizontal" aria-label="Draw">
+            <Toolbar.Group defaultValue="cursor" aria-label="Tools">
+              <Toolbar.Tool value="cursor" label="Cursor" shortcut="Esc">
+                <span>C</span>
+              </Toolbar.Tool>
+            </Toolbar.Group>
+            <Toolbar.Separator />
+            <Toolbar.Button label="Undo">
+              <span>U</span>
+            </Toolbar.Button>
+          </Toolbar>
+          <Message from="assistant">
+            <Message.Content>
+              <Message.Bubble>
+                <Message.BubbleContent>Setup verified</Message.BubbleContent>
+              </Message.Bubble>
+            </Message.Content>
+          </Message>
+          <Usage limit={128_000} value={4_000} label="Session context">
+            <Usage.Trigger variant="ring" />
+            <Usage.Content>
+              <Usage.Summary label="Context" unit="tokens" />
+            </Usage.Content>
+          </Usage>
+          <ChoiceCards defaultValue="dark" aria-label="Theme">
+            <ChoiceCards.Item value="dark">
+              <ChoiceCards.Media>
+                <span>D</span>
+              </ChoiceCards.Media>
+              <ChoiceCards.Label>AMOLED</ChoiceCards.Label>
+            </ChoiceCards.Item>
+          </ChoiceCards>
+          <RadioGroup defaultValue="structure" aria-label="Stop placement">
+            <RadioGroup.Card value="structure">
+              <RadioGroup.CardBody>
+                <RadioGroup.CardTitle>Structure</RadioGroup.CardTitle>
+              </RadioGroup.CardBody>
+            </RadioGroup.Card>
+          </RadioGroup>
+          <Checkbox checked label="HTF Bias" color="success" />
+        </div>
+      </Toast.Provider>,
+    );
+
+    expect(html).toContain("Scrollable content");
+    expect(html).toContain("Setup verified");
+    expect(html).toContain("AMOLED");
+    expect(html).toContain("Structure");
+    expect(html).toContain('role="checkbox"');
   });
 });

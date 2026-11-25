@@ -204,9 +204,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (38) and includes Mermaid diagrams", () => {
+  test("system-spec.md matches live PanelUI primitive count (52) and includes Mermaid diagrams", () => {
     const primitiveCount = countPanelUiPrimitives();
-    expect(primitiveCount).toBe(38);
+    expect(primitiveCount).toBe(52);
 
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
     expect(spec).toContain(`${primitiveCount}`);
