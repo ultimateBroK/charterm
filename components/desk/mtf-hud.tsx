@@ -11,6 +11,7 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
 } from "lucide-react";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
@@ -114,12 +115,14 @@ function MtfHudImpl({
   const totalTfs = mtf.timeframes.length || 10;
   const isOverallBull = mtf.bullCount >= Math.ceil(totalTfs * 0.6);
   const isOverallBear = mtf.bullCount <= Math.floor(totalTfs * 0.4);
-  const accentColor = isOverallBull ? "#10b981" : isOverallBear ? "#f43f5e" : "#f59e0b";
+  const ratingBadgeVariant = isOverallBull ? "success" : isOverallBear ? "destructive" : "warning";
+  const accentToneClass = isOverallBull ? "text-bull" : isOverallBear ? "text-bear" : "text-warn";
+  const accentBarClass = isOverallBull ? "bg-bull" : isOverallBear ? "bg-bear" : "bg-warn";
 
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-xl border border-border-strong bg-background/90 dark:bg-black/92 shadow-[0_20px_56px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
+        "pointer-events-auto absolute z-20 rounded-xl border border-border bg-popover/95 text-popover-foreground shadow-lg overflow-hidden transition-all duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
         dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-10",
         forcedOpen === true && "w-[min(19.5rem,calc(100vw-1.25rem))]",
         forcedOpen === false && "w-auto",
@@ -127,122 +130,108 @@ function MtfHudImpl({
         className
       )}
     >
-      {/* Semantic top glow hairline */}
-      <div
-        aria-hidden
-        className="h-[1.5px] w-full shrink-0"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${accentColor} 50%, transparent 100%)`,
-        }}
-      />
+      {/* Semantic top rail */}
+        <div aria-hidden className={cn("h-0.5 w-full shrink-0", accentBarClass)} />
 
-      {/* Row 1: Compact Header (No overlapping controls) */}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border-subtle">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <ActivityIcon className="size-3.5 shrink-0" style={{ color: accentColor }} />
-          <span className="font-mono text-[11px] font-bold tracking-wider uppercase text-foreground truncate">
-            {isVi ? "Đồng Thuận MTF" : "MTF Confluence"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          {/* Compact rating pill when collapsed */}
-          {(forcedOpen === false || forcedOpen === null) && (
-            <span
-              className={cn(
-                "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none inline-flex items-center gap-1 border border-border-subtle",
-                forcedOpen === null && "md:hidden",
-              )}
-              style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
-            >
-              <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: mtf.ratingColor }} />
-              <span>{mtf.bullCount}/{totalTfs}</span>
-            </span>
-          )}
-
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => setDockLeft((v) => !v)}
-            className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06] touch-manipulation"
-            title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
-            aria-label="Switch side"
-          >
-            <ArrowLeftRightIcon className="size-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => {
-              setForcedOpen((current) => {
-                const wide = window.matchMedia("(min-width: 768px)").matches;
-                const isOpen = current === true || (current === null && wide);
-                return !isOpen;
-              });
-            }}
-            className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06] touch-manipulation"
-            title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
-            aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
-          >
-            {forcedOpen === null ? (
-              <>
-                <ChevronUpIcon className="hidden size-3.5 md:block" />
-                <ChevronDownIcon className="size-3.5 md:hidden" />
-              </>
-            ) : forcedOpen ? (
-              <ChevronUpIcon className="size-3.5" />
-            ) : (
-              <ChevronDownIcon className="size-3.5" />
-            )}
-          </Button>
-        </div>
-      </div>
-
-      {/* Body */}
-      <div
-        className={cn(
-          "flex flex-col gap-2.5 p-3 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin",
-          forcedOpen === null && "max-md:hidden",
-          forcedOpen === false && "hidden",
-        )}
-      >
-        {/* Hero Confluence Meter + 10-Segment Spectrum Bar */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide border border-border-subtle"
-              style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
-            >
-              <span
-                className="size-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: mtf.ratingColor, boxShadow: `0 0 8px ${mtf.ratingColor}` }}
-              />
-              <span>{mtf.ratingText}</span>
-            </span>
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-              <span className="font-bold text-foreground">
-                <RollingNumber value={mtf.bullCount} format={{ maximumFractionDigits: 0 }} duration={260} />
-                /{totalTfs}
-              </span>{" "}
-              {isVi ? "Tăng" : "Bull"}
+        {/* Row 1: Compact Header (No overlapping controls) */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border-subtle">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <ActivityIcon className={cn("size-3.5 shrink-0", accentToneClass)} />
+            <span className="font-mono text-[11px] font-bold tracking-wider uppercase text-foreground truncate">
+              {isVi ? "Đồng Thuận MTF" : "MTF Confluence"}
             </span>
           </div>
 
-          {/* 10-segment laser spectrum bar */}
-          <div className="grid grid-cols-10 gap-1 pt-0.5" aria-hidden>
-            {mtf.timeframes.map((t) => (
-              <span
-                key={`bar-${t.tf}`}
+          <div className="flex items-center gap-1 shrink-0">
+            {/* Compact rating pill when collapsed */}
+            {(forcedOpen === false || forcedOpen === null) && (
+              <Badge
+                variant={ratingBadgeVariant}
+                size="sm"
+                dot
                 className={cn(
-                  "h-1 rounded-full transition-colors",
-                  t.isBull
-                    ? "bg-bull/90 shadow-[0_0_6px_color-mix(in_oklab,var(--bull)_50%,transparent)]"
-                    : "bg-bear/90 shadow-[0_0_6px_color-mix(in_oklab,var(--bear)_50%,transparent)]"
+                  "font-mono text-[10px] font-bold",
+                  forcedOpen === null && "md:hidden",
                 )}
-              />
-            ))}
+              >
+                {mtf.bullCount}/{totalTfs}
+              </Badge>
+            )}
+
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => setDockLeft((v) => !v)}
+              className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground touch-manipulation"
+              title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
+              aria-label="Switch side"
+            >
+              <ArrowLeftRightIcon className="size-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => {
+                setForcedOpen((current) => {
+                  const wide = window.matchMedia("(min-width: 768px)").matches;
+                  const isOpen = current === true || (current === null && wide);
+                  return !isOpen;
+                });
+              }}
+              className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground touch-manipulation"
+              title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+              aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
+            >
+              {forcedOpen === null ? (
+                <>
+                  <ChevronUpIcon className="hidden size-3.5 md:block" />
+                  <ChevronDownIcon className="size-3.5 md:hidden" />
+                </>
+              ) : forcedOpen ? (
+                <ChevronUpIcon className="size-3.5" />
+              ) : (
+                <ChevronDownIcon className="size-3.5" />
+              )}
+            </Button>
           </div>
         </div>
+
+        {/* Body */}
+        <div
+          className={cn(
+            "flex flex-col gap-2.5 p-3 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin",
+            forcedOpen === null && "max-md:hidden",
+            forcedOpen === false && "hidden",
+          )}
+        >
+          {/* Hero Confluence Meter + 10-Segment Spectrum Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant={ratingBadgeVariant} size="sm" dot className="font-mono text-[10px] font-bold tracking-wide">
+                {mtf.ratingText}
+              </Badge>
+              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                <span className="font-bold text-foreground">
+                  <RollingNumber value={mtf.bullCount} format={{ maximumFractionDigits: 0 }} duration={260} />
+                  /{totalTfs}
+                </span>{" "}
+                {isVi ? "Tăng" : "Bull"}
+              </span>
+            </div>
+
+            {/* 10-segment spectrum bar */}
+            <div className="grid grid-cols-10 gap-1 pt-0.5" aria-hidden>
+              {mtf.timeframes.map((t) => (
+                <span
+                  key={`bar-${t.tf}`}
+                  className={cn(
+                    "h-1 rounded-full transition-colors",
+                    t.isBull ? "bg-bull" : "bg-bear"
+                  )}
+                />
+              ))}
+            </div>
+          </div>
 
         {/* 2x5 Timeframe Matrix (Flat Obsidian Glass Tiles — No Nested Boxes) */}
         <div className="grid grid-cols-5 gap-1.5 pt-1 border-t border-border-subtle">

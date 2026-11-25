@@ -20,6 +20,7 @@ import type { NewsPriorityFilter, TradeOverlayConfig } from "@/lib/desk/trade-ov
 import { OpenPositionsTable, type PositionsViewMode } from "@/components/mt5/open-positions-table";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Input } from "@/components/panelui/input";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
@@ -228,10 +229,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   return (
     <div
       data-slot="terminal-bottom-dock"
-      className="flex flex-col h-full w-full min-h-0 bg-background/60 dark:bg-black/90"
+      className="flex flex-col h-full w-full min-h-0 bg-card/85"
     >
       {/* Unified Machined Dock Header */}
-      <div className="flex flex-col border-b border-border/55 shrink-0 bg-card/35 dark:bg-black/85 backdrop-blur-md text-xs select-none">
+      <div className="flex flex-col border-b border-border/70 shrink-0 bg-muted/45 text-xs select-none">
         <div
           className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-9 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
         >
@@ -333,8 +334,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
                 {/* Directional Side Split */}
                 {filteredPositions.length > 0 && (
-                  <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] border border-border/55 bg-muted/25 font-mono text-[10.5px] font-semibold tabular-nums"
+                  <Badge
+                    variant="outline"
+                    size="sm"
+                    className="gap-1 px-1.5 font-mono text-[10.5px] font-semibold tabular-nums"
                     title={isVi ? "Tỷ lệ lệnh Mua / Bán" : "Long / Short split"}
                   >
                     {longCount > 0 && <span className="text-bull">{longCount}L</span>}
@@ -342,7 +345,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       <span className="text-border-strong">/</span>
                     )}
                     {shortCount > 0 && <span className="text-bear">{shortCount}S</span>}
-                  </span>
+                  </Badge>
                 )}
 
                 <span className="inline-flex items-baseline gap-1">
@@ -359,15 +362,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </span>
                 </span>
 
-                <div
-                  className={cn(
-                    "px-2 py-0.5 rounded-[5px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center gap-1.5 border",
+                <Badge
+                  variant={
                     dockPositionsProfit > 0
-                      ? "bg-bull/12 text-bull border-bull/25"
+                      ? "success"
                       : dockPositionsProfit < 0
-                        ? "bg-bear/12 text-bear border-bear/25"
-                        : "bg-muted/30 text-muted-foreground border-border/50",
-                  )}
+                        ? "destructive"
+                        : "outline"
+                  }
+                  size="sm"
+                  className="px-2 font-mono text-[11px] font-semibold tabular-nums"
                 >
                   <RollingNumber
                     value={dockPositionsProfit}
@@ -386,16 +390,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       {dockPositionsEquityPct.toFixed(2)}%)
                     </span>
                   )}
-                </div>
+                </Badge>
               </div>
             ) : (
               <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
                 {/* Outcome Quick Filter */}
-                <div
-                  role="group"
-                  aria-label={isVi ? "Lọc kết quả lệnh" : "Outcome filter"}
-                  className="inline-flex items-center rounded-[5px] border border-border/55 bg-muted/20 p-0.5"
-                >
+                <ButtonGroup aria-label={isVi ? "Lọc kết quả lệnh" : "Outcome filter"}>
                   {(
                     [
                       { id: "all", label: isVi ? "Tất cả" : "All" },
@@ -405,27 +405,24 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   ).map((opt) => {
                     const active = historyOutcomeFilter === opt.id;
                     return (
-                      <button
+                      <Button
                         key={opt.id}
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         aria-pressed={active}
                         onClick={() => setHistoryOutcomeFilter(opt.id)}
                         className={cn(
-                          "px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium transition-colors cursor-pointer",
-                          active
-                            ? opt.id === "win"
-                              ? "bg-bull/15 text-bull font-semibold"
-                              : opt.id === "loss"
-                                ? "bg-bear/15 text-bear font-semibold"
-                                : "bg-foreground/12 text-foreground font-semibold"
-                            : "text-muted-foreground hover:text-foreground",
+                          "h-5 px-1.5 text-[10px] font-medium",
+                          active && opt.id === "win" && "text-bull",
+                          active && opt.id === "loss" && "text-bear",
                         )}
                       >
                         {opt.label}
-                      </button>
+                      </Button>
                     );
                   })}
-                </div>
+                </ButtonGroup>
 
                 <span className="hidden lg:inline-flex items-baseline gap-1">
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
@@ -444,13 +441,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </span>
                 </span>
 
-                <div
-                  className={cn(
-                    "px-2 py-0.5 rounded-[5px] text-[11px] font-semibold font-mono tabular-nums inline-flex items-center border",
-                    dockHistoryNetPnl >= 0
-                      ? "bg-bull/12 text-bull border-bull/25"
-                      : "bg-bear/12 text-bear border-bear/25",
-                  )}
+                <Badge
+                  variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
+                  size="sm"
+                  className="px-2 font-mono text-[11px] font-semibold tabular-nums"
                 >
                   <RollingNumber
                     value={dockHistoryNetPnl}
@@ -463,7 +457,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     }}
                     duration={320}
                   />
-                </div>
+                </Badge>
               </div>
             )}
           </div>
@@ -472,42 +466,41 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
             {/* Deck / Table Switcher (Open Positions desktop only) */}
             {activeTab === "positions" && !isChartMaximized && (
-              <div
-                role="group"
+              <ButtonGroup
                 aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}
-                className="hidden sm:inline-flex items-center rounded-[6px] border border-border/60 bg-card/70 p-0.5"
+                className="hidden sm:flex"
               >
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   aria-pressed={positionsViewMode === "deck"}
                   onClick={() => handleViewModeChange("deck")}
                   title={isVi ? "Chế độ Execution Deck (SL↔TP trực quan)" : "Execution Deck view (SL↔TP corridor)"}
                   className={cn(
-                    "inline-flex items-center gap-1 h-5 px-1.5 rounded-[4px] text-[10px] transition-colors cursor-pointer",
-                    positionsViewMode === "deck"
-                      ? "bg-primary/15 text-primary font-semibold"
-                      : "text-muted-foreground hover:text-foreground",
+                    "h-5 px-1.5 gap-1 text-[10px]",
+                    positionsViewMode === "deck" && "text-primary font-semibold",
                   )}
                 >
                   <Rows3Icon className="size-3" />
                   <span className="hidden xl:inline">Deck</span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   aria-pressed={positionsViewMode === "table"}
                   onClick={() => handleViewModeChange("table")}
                   title={isVi ? "Chế độ Bảng gọn" : "Compact Table view"}
                   className={cn(
-                    "inline-flex items-center gap-1 h-5 px-1.5 rounded-[4px] text-[10px] transition-colors cursor-pointer",
-                    positionsViewMode === "table"
-                      ? "bg-primary/15 text-primary font-semibold"
-                      : "text-muted-foreground hover:text-foreground",
+                    "h-5 px-1.5 gap-1 text-[10px]",
+                    positionsViewMode === "table" && "text-primary font-semibold",
                   )}
                 >
                   <Table2Icon className="size-3" />
                   <span className="hidden xl:inline">{isVi ? "Bảng" : "Table"}</span>
-                </button>
-              </div>
+                </Button>
+              </ButtonGroup>
             )}
 
             {/* Quick News & Trade Display Filter Popover */}
@@ -516,7 +509,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 <Button
                   variant="outline"
                   size="xs"
-                  className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-[6px] border-border/70 bg-card/70 text-[10.5px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
+                  className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-lg border-border/70 bg-card/70 text-[10.5px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
                   title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                 >
                   <span
@@ -525,10 +518,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       !tradeOverlayConfig.showTimelineNews
                         ? "bg-muted-foreground/40"
                         : tradeOverlayConfig.newsPriorityFilter === "high"
-                          ? "bg-rose-500"
+                          ? "bg-bear"
                           : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                            ? "bg-amber-400"
-                            : "bg-sky-400",
+                            ? "bg-warn"
+                            : "bg-info",
                     )}
                   />
                   <span className="hidden md:inline">
@@ -570,7 +563,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-72 p-3 rounded-xl border border-border-strong bg-background/95 dark:bg-black/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] z-50 space-y-3 text-xs"
+                className="w-72 p-3 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg z-50 space-y-3 text-xs"
               >
                 <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -819,13 +812,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     Vol <span className="font-mono tabular-nums">{dockPositionsVolume.toFixed(2)}L</span>
                   </span>
                 </span>
-                <div
-                  className={cn(
-                    "px-2 py-0.5 rounded-[5px] text-[11px] font-mono font-semibold tabular-nums inline-flex items-center shrink-0 border",
-                    dockPositionsProfit >= 0
-                      ? "bg-bull/15 text-bull border-bull/25"
-                      : "bg-bear/15 text-bear border-bear/25",
-                  )}
+                <Badge
+                  variant={dockPositionsProfit >= 0 ? "success" : "destructive"}
+                  size="sm"
+                  className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
                 >
                   <RollingNumber
                     value={dockPositionsProfit}
@@ -838,7 +828,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     }}
                     duration={320}
                   />
-                </div>
+                </Badge>
               </>
             ) : (
               <>
@@ -854,13 +844,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     WR <span className="font-mono tabular-nums font-semibold text-bull">{dockHistoryWinRate.toFixed(1)}%</span>
                   </span>
                 </span>
-                <div
-                  className={cn(
-                    "px-2 py-0.5 rounded-[5px] text-[11px] font-mono font-semibold tabular-nums inline-flex items-center shrink-0 border",
-                    dockHistoryNetPnl >= 0
-                      ? "bg-bull/15 text-bull border-bull/25"
-                      : "bg-bear/15 text-bear border-bear/25",
-                  )}
+                <Badge
+                  variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
+                  size="sm"
+                  className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
                 >
                   <RollingNumber
                     value={dockHistoryNetPnl}
@@ -873,7 +860,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     }}
                     duration={320}
                   />
-                </div>
+                </Badge>
               </>
             )}
           </div>

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
-  Loader2Icon,
   RotateCcwIcon,
   CalendarIcon,
   ArrowUpRightIcon,
@@ -20,8 +19,11 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
+import { Spinner } from "@/components/panelui/spinner";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
 import type {
   TradingBox,
@@ -1277,8 +1279,8 @@ export function AuroraChart({
         }
         legendCloseCtrlRef.current.setValue(hover.close, "number");
         legendCloseRef.current.className = hover.isUp
-          ? "inline-flex items-center font-mono leading-none font-semibold text-emerald-500 tabular-nums"
-          : "inline-flex items-center font-mono leading-none font-semibold text-rose-500 tabular-nums";
+          ? "inline-flex items-center font-mono leading-none font-semibold text-bull tabular-nums"
+          : "inline-flex items-center font-mono leading-none font-semibold text-bear tabular-nums";
       }
       if (legendChangeRef.current) {
         if (!legendChangeCtrlRef.current) {
@@ -1286,8 +1288,8 @@ export function AuroraChart({
         }
         legendChangeCtrlRef.current.setValue(hover.changeStr, "number");
         legendChangeRef.current.className = hover.isUp
-          ? "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-emerald-500 tabular-nums"
-          : "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-rose-500 tabular-nums";
+          ? "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-bull tabular-nums"
+          : "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-bear tabular-nums";
       }
     } else {
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
@@ -2724,27 +2726,24 @@ export function AuroraChart({
 
       {/* Layer 5: DOM HUD Legend (z-5) */}
       <div className="pointer-events-none absolute left-1.5 top-1.5 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
-        <span
+        <Badge
           ref={legendTitleRef}
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-background/80 px-2 py-0.5 text-[11px] tracking-wider uppercase text-muted-foreground backdrop-blur-md shadow-xs dark:bg-black/70"
+          variant={isWebGLSupported ? "success" : "warning"}
+          size="sm"
+          dot
+          className="hidden sm:inline-flex font-mono text-[11px] tracking-wider uppercase"
         >
-          <span
-            className={cn(
-              "inline-block size-1.5 rounded-full",
-              isWebGLSupported ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" : "bg-amber-400",
-            )}
-          />
           <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
-        </span>
+        </Badge>
         {isLoadingOlder ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background/85 px-2 py-0.5 text-xs text-amber-500 font-medium animate-pulse backdrop-blur-md shadow-xs dark:bg-black/75">
-            <Loader2Icon className="size-3 animate-spin" />
+          <Badge variant="warning" size="sm" className="gap-1.5 font-medium">
+            <Spinner size="sm" variant="ring" className="size-3" />
             <span>Đang tải nến lịch sử…</span>
-          </span>
+          </Badge>
         ) : null}
         <div
           ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border bg-background/90 px-2.5 py-1 font-mono leading-none text-xs backdrop-blur-md shadow-xs sm:flex-nowrap sm:gap-2.5 dark:bg-black/75"
+          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-border bg-card/95 px-2.5 py-1 font-mono leading-none text-xs shadow-xs sm:flex-nowrap sm:gap-2.5"
         >
           <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0 leading-none" />
           <span className="inline-flex items-center shrink-0 leading-none">
@@ -2788,7 +2787,7 @@ export function AuroraChart({
         return (
           <div
             className={cn(
-              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground px-2.5 py-1 rounded-md bg-background/85 dark:bg-black/75 backdrop-blur-md border border-border shadow-xs",
+              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground px-2.5 py-1 rounded-lg bg-card/95 border border-border shadow-xs",
               marks.length > 0 ? "bottom-[56px]" : "bottom-8",
             )}
           >
@@ -2796,36 +2795,27 @@ export function AuroraChart({
               <span key={l.key} className="inline-flex items-center gap-1.5">
                 <span
                   className="inline-block size-1.5 rounded-full"
-                  style={{ background: l.color, boxShadow: `0 0 6px ${l.color}` }}
+                  style={{ background: l.color }}
                 />
                 {l.key.toUpperCase()}
               </span>
             ))}
             {bbOn ? (
               <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block size-1.5 rounded-full"
-                  style={{ background: "rgba(148, 163, 184, 0.85)" }}
-                />
+                <span className="inline-block size-1.5 rounded-full bg-muted-foreground" />
                 BB
               </span>
             ) : null}
             {pivotSegs > 0 ? (
               <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block size-1.5 rounded-full"
-                  style={{ background: "rgba(251, 140, 0, 0.95)", boxShadow: "0 0 6px rgba(251, 140, 0, 0.7)" }}
-                />
+                <span className="inline-block size-1.5 rounded-full bg-warn" />
                 Fib pivots
               </span>
             ) : null}
             {paneLabels.map((label) => (
-              <span
-                key={label}
-                className="inline-flex items-center gap-1 rounded bg-muted/40 px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase"
-              >
+              <Badge key={label} variant="secondary" size="sm" className="h-4 px-1.5 text-[10px] uppercase">
                 {label}
-              </span>
+              </Badge>
             ))}
             <span className="font-mono tabular-nums opacity-85 font-medium">
               {candles.length} bars
@@ -2851,35 +2841,29 @@ export function AuroraChart({
               top: Math.max(82, hoveredMarkInfo.y - 12),
             }}
           >
-            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border-strong bg-background/95 dark:bg-black/95 backdrop-blur-xl px-3 py-2.5 text-xs shadow-lg dark:shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
+            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg">
               {newsItems.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                     <span>Tin tức ({newsItems.length})</span>
-                    <span className="text-rose-600 dark:text-rose-400">News</span>
+                    <span className="text-bear">News</span>
                   </div>
                   {newsItems.slice(0, 3).map((m) => {
                     const imp = String(m.data?.impact ?? "").toUpperCase();
+                    const impVariant = imp === "HIGH" ? "destructive" : imp === "MEDIUM" ? "warning" : "info";
                     const accent = m.glyph?.color || (isDark ? "#ff4660" : "#dc2626");
                     return (
-                      <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1.5 border border-border-subtle">
+                      <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/45 px-2 py-1.5 border border-border-subtle">
                         <div className="flex items-center gap-1.5">
                           <span
                             className="inline-block size-2 rounded-full shrink-0"
-                            style={{ background: accent, boxShadow: `0 0 8px ${accent}` }}
+                            style={{ background: accent }}
                           />
                           <span className="font-semibold text-[11px] text-foreground truncate flex-1">{m.title}</span>
                           {imp && (
-                            <span
-                              className="px-1 py-0.2 rounded text-[10px] font-bold uppercase shrink-0 border"
-                              style={{
-                                color: accent,
-                                borderColor: colorToRgba(accent, 0.35),
-                                backgroundColor: colorToRgba(accent, 0.12),
-                              }}
-                            >
+                            <Badge variant={impVariant} size="sm" className="h-4 px-1 text-[9.5px] uppercase font-bold">
                               {imp}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         {m.tooltip && (
@@ -2898,13 +2882,13 @@ export function AuroraChart({
                 <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border-subtle")}>
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                     <span>Lịch sử lệnh ({tradeItems.length})</span>
-                    <span className="text-emerald-600 dark:text-emerald-400">MT5</span>
+                    <span className="text-bull">MT5</span>
                   </div>
                   {tradeItems.slice(0, 3).map((m) => {
                     const pnlStr = m.data?.profit ? String(m.data.profit) : "";
                     const isLoss = pnlStr.startsWith("-");
                     return (
-                      <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 dark:bg-white/[0.04] px-2 py-1 border border-border-subtle text-[11px]">
+                      <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/45 px-2 py-1 border border-border-subtle text-[11px]">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className="inline-block size-1.5 rounded-full shrink-0"
@@ -2913,7 +2897,7 @@ export function AuroraChart({
                           <span className="truncate text-foreground">{m.title}</span>
                         </div>
                         {pnlStr && (
-                          <span className={cn("font-mono font-bold tabular-nums shrink-0", isLoss ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
+                          <span className={cn("font-mono font-bold tabular-nums shrink-0", isLoss ? "text-bear" : "text-bull")}>
                             {pnlStr}
                           </span>
                         )}
@@ -2928,7 +2912,7 @@ export function AuroraChart({
 
               {otherItems.map((m) => (
                 <div key={m.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border-subtle">
-                  <span className="inline-block size-1.5 rounded-full shrink-0" style={{ background: m.glyph?.color || "#a855f7" }} />
+                  <span className="inline-block size-1.5 rounded-full shrink-0 bg-info" />
                   <span className="truncate text-foreground/90">{m.title}</span>
                 </div>
               ))}
@@ -2984,7 +2968,7 @@ export function AuroraChart({
             <Dialog.Content
               variant="plain"
               className={cn(
-                "dark:bg-black border-border-strong shadow-2xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]",
+                "bg-popover border-border shadow-xl",
                 hasBothColumns ? "sm:max-w-3xl" : "sm:max-w-lg",
               )}
             >
@@ -2995,12 +2979,12 @@ export function AuroraChart({
                   background: `linear-gradient(90deg, transparent 0%, ${leadColor} 50%, transparent 100%)`,
                 }}
               />
-              <Dialog.Header className="border-b border-border-subtle bg-muted/20 dark:bg-[#030405] px-5 py-3.5">
+              <Dialog.Header className="border-b border-border-subtle bg-muted/35 px-5 py-3.5">
                 <div className="flex items-center justify-between gap-3 pr-8">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className="size-2.5 rounded-full shrink-0"
-                      style={{ background: leadColor, boxShadow: `0 0 10px ${leadColor}` }}
+                      style={{ background: leadColor }}
                     />
                     <Dialog.Title className="text-sm font-bold tracking-tight truncate">
                       {headerTag}
@@ -3029,7 +3013,7 @@ export function AuroraChart({
                           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                             Tin Tức ({newsList.length})
                           </span>
-                          <span className="text-[10px] text-rose-600 dark:text-rose-400/90">Calendar</span>
+                          <span className="text-[10px] text-bear">Calendar</span>
                         </div>
                       )}
                       <div className="space-y-2">
@@ -3040,50 +3024,36 @@ export function AuroraChart({
                           const actual = String(m.data?.actual ?? "-");
                           const previous = String(m.data?.previous ?? "-");
                           const cleanTitle = ccy ? m.title.replace(`[${ccy}] `, "") : m.title;
-                          const accent = m.glyph?.color || "#ef4444";
+                          const impVariant = imp === "HIGH" ? "destructive" : imp === "MEDIUM" ? "warning" : "info";
 
                           return (
                             <div
                               key={m.id}
-                              className="rounded-xl border border-border-subtle bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
+                              className="rounded-xl border border-border-subtle bg-card p-3 space-y-2.5"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   {ccy && (
-                                    <span
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase border shrink-0"
-                                      style={{
-                                        color: accent,
-                                        borderColor: `${accent}55`,
-                                        backgroundColor: `${accent}16`,
-                                      }}
-                                    >
+                                    <Badge variant={impVariant} size="sm" className="font-mono font-bold uppercase shrink-0">
                                       {ccy}
-                                    </span>
+                                    </Badge>
                                   )}
                                   <span className="text-xs font-semibold text-foreground leading-snug">
                                     {cleanTitle}
                                   </span>
                                 </div>
-                                <span
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 border"
-                                  style={{
-                                    color: accent,
-                                    borderColor: `${accent}40`,
-                                    backgroundColor: `${accent}12`,
-                                  }}
-                                >
+                                <Badge variant={impVariant} size="sm" className="uppercase shrink-0">
                                   {imp}
-                                </span>
+                                </Badge>
                               </div>
 
-                              <div className="grid grid-cols-3 gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border-subtle p-2 text-[11px]">
+                              <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/45 border border-border-subtle p-2 text-[11px]">
                                 <div className="flex flex-col">
                                   <span className="text-[9px] uppercase text-muted-foreground">Thực tế</span>
                                   <span
                                     className={cn(
                                       "font-mono font-bold tabular-nums mt-0.5",
-                                      actual !== "-" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+                                      actual !== "-" ? "text-bull" : "text-muted-foreground",
                                     )}
                                   >
                                     {actual}
@@ -3113,7 +3083,7 @@ export function AuroraChart({
                           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                             Lịch Sử Lệnh ({tradeList.length})
                           </span>
-                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400/90">MT5 Execution</span>
+                          <span className="text-[10px] text-bull">MT5 Execution</span>
                         </div>
                       )}
                       <div className="space-y-2">
@@ -3136,38 +3106,28 @@ export function AuroraChart({
                           return (
                             <div
                               key={m.id}
-                              className="rounded-xl border border-border-subtle bg-muted/25 dark:bg-white/[0.03] p-3 space-y-2.5"
+                              className="rounded-xl border border-border-subtle bg-card p-3 space-y-2.5"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 font-mono min-w-0">
-                                  <span
-                                    className={cn(
-                                      "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border shrink-0",
-                                      isBuy
-                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35"
-                                        : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/35",
-                                    )}
-                                  >
+                                  <Badge variant={isBuy ? "success" : "destructive"} size="sm" className="font-mono font-bold uppercase shrink-0">
                                     {side} {vol}
-                                  </span>
+                                  </Badge>
                                   <span className="text-xs font-semibold text-foreground truncate">{ticket}</span>
                                 </div>
                                 {profit && (
-                                  <span
-                                    className={cn(
-                                      "px-2 py-0.5 rounded-md font-mono text-xs font-bold tabular-nums border shrink-0",
-                                      isLoss
-                                        ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/35"
-                                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35",
-                                    )}
+                                  <Badge
+                                    variant={isLoss ? "destructive" : "success"}
+                                    size="sm"
+                                    className="font-mono font-bold tabular-nums shrink-0"
                                   >
                                     {profit}
-                                  </span>
+                                  </Badge>
                                 )}
                               </div>
 
                               {openNum != null ? (
-                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-background/50 dark:bg-black/50 border border-border-subtle px-2.5 py-2">
+                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-muted/45 border border-border-subtle px-2.5 py-2">
                                   <div className="flex flex-col">
                                     <span className="text-[9px] uppercase text-muted-foreground">Giá vào</span>
                                     <span className="text-xs font-mono font-bold text-foreground tabular-nums">
@@ -3178,14 +3138,14 @@ export function AuroraChart({
                                     <span
                                       className={cn(
                                         "text-[10px] font-mono font-bold tabular-nums",
-                                        ptsDiff != null && ptsDiff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+                                        ptsDiff != null && ptsDiff >= 0 ? "text-bull" : "text-bear",
                                       )}
                                     >
                                       {ptsDiff != null
                                         ? `${ptsDiff >= 0 ? "+" : ""}${ptsDiff.toFixed(decimals)} pts`
                                         : "→"}
                                     </span>
-                                    <div className="mt-0.5 h-px w-12 bg-border/70 dark:bg-white/[0.14]" />
+                                    <div className="mt-0.5 h-px w-12 bg-border" />
                                   </div>
                                   <div className="flex flex-col items-end">
                                     <span className="text-[9px] uppercase text-muted-foreground">Giá đóng</span>
@@ -3195,7 +3155,7 @@ export function AuroraChart({
                                   </div>
                                 </div>
                               ) : m.detail ? (
-                                <div className="rounded-lg bg-background/50 dark:bg-black/50 border border-border-subtle px-2.5 py-2 text-[11px] text-muted-foreground whitespace-pre-wrap">
+                                <div className="rounded-lg bg-muted/45 border border-border-subtle px-2.5 py-2 text-[11px] text-muted-foreground whitespace-pre-wrap">
                                   {m.detail}
                                 </div>
                               ) : null}
@@ -3213,12 +3173,9 @@ export function AuroraChart({
                     {otherList.map((m) => (
                       <div
                         key={m.id}
-                        className="rounded-xl border border-border-subtle bg-muted/25 dark:bg-white/[0.03] px-3 py-2.5 flex items-start gap-2.5"
+                        className="rounded-xl border border-border-subtle bg-card px-3 py-2.5 flex items-start gap-2.5"
                       >
-                        <span
-                          className="mt-1 size-2 rounded-full shrink-0"
-                          style={{ background: m.glyph?.color || "#a855f7" }}
-                        />
+                        <span className="mt-1 size-2 rounded-full shrink-0 bg-info" />
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-foreground">{m.title}</div>
                           {m.detail && (
@@ -3233,7 +3190,7 @@ export function AuroraChart({
                 )}
               </Dialog.Body>
 
-              <Dialog.Footer className="border-t border-border-subtle bg-muted/20 dark:bg-[#030405] px-4 py-2.5 justify-end">
+              <Dialog.Footer className="border-t border-border-subtle bg-muted/35 px-4 py-2.5 justify-end">
                 <Dialog.Close
                   render={
                     <Button
@@ -3283,7 +3240,7 @@ export function AuroraChart({
         <div
           role="menu"
           aria-label={isVi ? "Menu tùy chọn biểu đồ" : "Chart context menu"}
-          className="absolute z-[30] flex w-56 flex-col rounded-xl border border-border bg-popover/95 backdrop-blur-xl p-1 text-xs shadow-lg"
+          className="absolute z-[30] flex w-56 flex-col rounded-xl border border-border bg-popover p-1 text-xs text-popover-foreground shadow-lg"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -3302,7 +3259,7 @@ export function AuroraChart({
                 }
                 setContextMenu(null);
               }}
-              className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+              className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
             >
               <CopyIcon className="size-3.5 text-muted-foreground" />
               <span>{isVi ? "Sao chép" : "Copy"} {contextMenu.price.toFixed(decimals)}</span>
@@ -3321,13 +3278,13 @@ export function AuroraChart({
                     : "Bar replay started from selected candle",
                 );
               }}
-              className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-warn"
+              className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-warn"
             >
               <HistoryIcon className="size-3.5" />
               <span>{isVi ? "Tua nến từ đây (Replay)" : "Replay from here"}</span>
             </Button>
           )}
-          <hr className="my-1 border-border" />
+          <div className="mx-1 my-1 h-px bg-border" role="separator" />
           <Button
             variant="ghost"
             size="sm"
@@ -3335,7 +3292,7 @@ export function AuroraChart({
               handleResetAutoYOnly();
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <span className="inline-flex items-center gap-2">
               <RotateCcwIcon className="size-3.5 text-muted-foreground" />
@@ -3351,7 +3308,7 @@ export function AuroraChart({
               updatePriceScale({ mode: nextMode });
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <span>{isVi ? "Thang đo Logarit (Log)" : "Logarithmic (Log)"}</span>
             {effectivePriceScale.mode === "logarithmic" && <CheckIcon className="size-3.5 text-primary" />}
@@ -3364,7 +3321,7 @@ export function AuroraChart({
               updatePriceScale({ mode: nextMode });
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <span>{isVi ? "Phần trăm (%)" : "Percentage (%)"}</span>
             {effectivePriceScale.mode === "percentage" && <CheckIcon className="size-3.5 text-primary" />}
@@ -3376,12 +3333,12 @@ export function AuroraChart({
               updatePriceScale({ invertScale: !effectivePriceScale.invertScale });
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <span>{isVi ? "Đảo ngược trục giá" : "Invert Price Scale"}</span>
             {effectivePriceScale.invertScale && <CheckIcon className="size-3.5 text-primary" />}
           </Button>
-          <hr className="my-1 border-border" />
+          <div className="mx-1 my-1 h-px bg-border" role="separator" />
           <Button
             variant="ghost"
             size="sm"
@@ -3389,10 +3346,13 @@ export function AuroraChart({
               handleJumpToLive();
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
-            <ChevronsRightIcon className="size-3.5 text-muted-foreground" />
-            <span>{isVi ? "Về nến mới nhất (G)" : "Jump to Latest (G)"}</span>
+            <span className="inline-flex items-center gap-2">
+              <ChevronsRightIcon className="size-3.5 text-muted-foreground" />
+              <span>{isVi ? "Về nến mới nhất" : "Jump to Latest"}</span>
+            </span>
+            <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">G</kbd>
           </Button>
           <Button
             variant="ghost"
@@ -3401,12 +3361,15 @@ export function AuroraChart({
               handleResetScale();
               setContextMenu(null);
             }}
-            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
-            <RotateCcwIcon className="size-3.5 text-muted-foreground" />
-            <span>{isVi ? "Đặt lại góc nhìn (R)" : "Reset View (R)"}</span>
+            <span className="inline-flex items-center gap-2">
+              <RotateCcwIcon className="size-3.5 text-muted-foreground" />
+              <span>{isVi ? "Đặt lại góc nhìn" : "Reset View"}</span>
+            </span>
+            <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">R</kbd>
           </Button>
-          <hr className="my-1 border-border" />
+          <div className="mx-1 my-1 h-px bg-border" role="separator" />
           <Button
             variant="ghost"
             size="sm"
@@ -3414,7 +3377,7 @@ export function AuroraChart({
               setContextMenu(null);
               void handleCopySnapshot();
             }}
-            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <CopyIcon className="size-3.5 text-muted-foreground" />
             <span>{isVi ? "Sao chép ảnh (PNG)" : "Copy Snapshot (PNG)"}</span>
@@ -3426,14 +3389,14 @@ export function AuroraChart({
               setContextMenu(null);
               handleDownloadSnapshot();
             }}
-            className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-foreground"
+            className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
           >
             <CameraIcon className="size-3.5 text-muted-foreground" />
             <span>{isVi ? "Lưu ảnh (PNG)" : "Save Snapshot (PNG)"}</span>
           </Button>
           {drawings.length > 0 && (
             <>
-              <hr className="my-1 border-border" />
+              <div className="mx-1 my-1 h-px bg-border" role="separator" />
               <Button
                 variant="ghost"
                 size="sm"
@@ -3441,7 +3404,7 @@ export function AuroraChart({
                   handleClearDrawings();
                   setContextMenu(null);
                 }}
-                className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs font-normal text-bear"
+                className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2Icon className="size-3.5" />
                 <span>{isVi ? `Xóa hình vẽ (${drawings.length})` : `Clear drawings (${drawings.length})`}</span>
@@ -3453,14 +3416,15 @@ export function AuroraChart({
 
       {/* Smart Viewport Controls: % / Log / Auto Y-Scale / Jump to Live / Reset View (z-10) */}
       {showScaleReset && (
-        <div
+        <ButtonGroup
+          aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
           className={cn(
-            "absolute right-[64px] sm:right-[72px] z-[10] flex items-center gap-1",
+            "absolute right-[64px] sm:right-[72px] z-[10] border border-border bg-popover/95 shadow-sm",
             marks.length > 0 ? "bottom-[56px] sm:bottom-[58px]" : "bottom-8 sm:bottom-9",
           )}
         >
           <Button
-            variant="outline"
+            variant="ghost"
             size="xs"
             aria-pressed={effectivePriceScale.mode === "percentage"}
             onClick={() =>
@@ -3470,17 +3434,12 @@ export function AuroraChart({
             }
             title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
             aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
-            className={cn(
-              "hidden sm:inline-flex px-1.5 text-[10px] shadow-sm touch-manipulation",
-              effectivePriceScale.mode === "percentage"
-                ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                : "bg-background/95 text-muted-foreground",
-            )}
+            className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
           >
             %
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="xs"
             aria-pressed={effectivePriceScale.mode === "logarithmic"}
             onClick={() =>
@@ -3490,63 +3449,59 @@ export function AuroraChart({
             }
             title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
             aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
-            className={cn(
-              "hidden sm:inline-flex px-1.5 text-[10px] shadow-sm touch-manipulation",
-              effectivePriceScale.mode === "logarithmic"
-                ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                : "bg-background/95 text-muted-foreground",
-            )}
+            className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
           >
             Log
           </Button>
           {effectivePriceScale.invertScale && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="xs"
               aria-pressed={true}
               onClick={() => updatePriceScale({ invertScale: false })}
               title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
               aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
-              className="px-1.5 text-[10px] font-bold border-warn/50 bg-warn/15 text-warn shadow-sm touch-manipulation"
+              className="h-6 px-1.5 font-mono text-[10px] font-bold text-warn touch-manipulation"
             >
               Inv
             </Button>
           )}
           {isManualYScale && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="xs"
+              aria-pressed={true}
               onClick={handleResetAutoYOnly}
               title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
               aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-              className="px-2 text-[10px] font-semibold border-primary/40 bg-background/95 text-primary shadow-sm touch-manipulation"
+              className="h-6 px-2 font-mono text-[10px] font-semibold text-primary touch-manipulation"
             >
               Auto
             </Button>
           )}
           {isAwayFromLive && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon-xs"
               onClick={handleJumpToLive}
               title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
               aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
-              className="size-11 pointer-fine:size-7 bg-background/95 shadow-sm touch-manipulation"
+              className="size-10 pointer-fine:size-6 touch-manipulation"
             >
               <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
             </Button>
           )}
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon-xs"
             onClick={handleResetScale}
             title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
             aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
-            className="size-11 pointer-fine:size-7 bg-background/95 text-muted-foreground shadow-sm touch-manipulation"
+            className="size-10 pointer-fine:size-6 text-muted-foreground touch-manipulation"
           >
             <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
           </Button>
-        </div>
+        </ButtonGroup>
       )}
     </div>
   );
