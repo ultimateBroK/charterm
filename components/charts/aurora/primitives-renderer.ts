@@ -209,6 +209,20 @@ export function renderGrid(
   ctx.restore();
 }
 
+const RIGHT_RAIL_MIN_PX = 180;
+const POS_LANE_RESERVE_PX = 138;
+
+function computeRightMarginBounds(times: Float64Array, viewport: ViewportState) {
+  const { plotWidth } = viewport.dimensions;
+  const lastCandleX =
+    times.length > 0
+      ? logicalToScreenX(times.length - 1, viewport.logicalRange, plotWidth)
+      : plotWidth;
+  const marginLeftX = lastCandleX + 10;
+  const rightMarginPx = plotWidth - marginLeftX;
+  return { lastCandleX, marginLeftX, rightMarginPx };
+}
+
 /**
  * Renders SMC Primitives (FVG, Order Blocks, Dealing Ranges, Midline CE 50%, Glass).
  */
@@ -219,9 +233,11 @@ export function renderBoxes(
   times: Float64Array,
   mainPlotHeight: number,
   pass: "all" | "fill" | "overlay" = "all",
+  options?: { reservePositionLane?: boolean },
 ): void {
   if (!boxes || boxes.length === 0) return;
   const { plotWidth } = viewport.dimensions;
+  const { lastCandleX, marginLeftX, rightMarginPx } = computeRightMarginBounds(times, viewport);
 
   ctx.save();
   // Clip strictly to main plot area
@@ -456,49 +472,69 @@ export function renderBoxes(
         ctx.lineWidth = b.borderWidth ?? (hasPriceBounds ? 1.1 : 1);
 
         if (hasPriceBounds) {
-          // Top & bottom High/Low rails
-          const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
-          ctx.globalAlpha = (b.glassStyle ? 0.65 : 1) * borderScale;
-          ctx.setLineDash(hDash);
-          ctx.beginPath();
-          ctx.moveTo(xLeft, snap(minY));
-          ctx.lineTo(xRight, snap(minY));
-          ctx.moveTo(xLeft, snap(maxY));
-          ctx.lineTo(xRight, snap(maxY));
-          ctx.stroke();
+          if (isKillzone) {
+            // Killzone ribbon: crisp 3px top bar + thin High/Low rails (no heavy side cages)
+            const ribbonH = Math.min(3, boxHeight);
+            ctx.fillStyle = colorToRgba(strokeColor, 0.55 * borderScale);
+            ctx.fillRect(xLeft, snap(minY), boxWidth, ribbonH);
 
-          if (b.glassStyle && boxWidth >= 16 && boxHeight >= 16) {
-            // Precision corner bracket ticks instead of full dotted side cages
-            const armY = Math.min(10, boxHeight * 0.28);
-            const sxL = snap(xLeft);
-            const sxR = snap(xRight);
-            ctx.globalAlpha = 0.85 * borderScale;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.moveTo(sxL, minY);
-            ctx.lineTo(sxL, minY + armY);
-            ctx.moveTo(sxR, minY);
-            ctx.lineTo(sxR, minY + armY);
-            ctx.moveTo(sxL, maxY);
-            ctx.lineTo(sxL, maxY - armY);
-            ctx.moveTo(sxR, maxY);
-            ctx.lineTo(sxR, maxY - armY);
-            ctx.stroke();
-          } else {
-            // Subtle vertical time window bounds between High and Low
-            ctx.globalAlpha = 0.65 * borderScale;
+            ctx.strokeStyle = strokeColor;
             ctx.lineWidth = 1;
-            ctx.setLineDash(DASH_DOTTED);
+            ctx.globalAlpha = 0.42 * borderScale;
+            ctx.setLineDash(DASH_DASHED);
             ctx.beginPath();
-            ctx.moveTo(snap(xLeft), minY);
-            ctx.lineTo(snap(xLeft), maxY);
-            ctx.moveTo(snap(xRight), minY);
-            ctx.lineTo(snap(xRight), maxY);
+            ctx.moveTo(xLeft, snap(minY));
+            ctx.lineTo(xRight, snap(minY));
+            ctx.moveTo(xLeft, snap(maxY));
+            ctx.lineTo(xRight, snap(maxY));
             ctx.stroke();
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
+          } else {
+            // Top & bottom High/Low rails
+            const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
+            ctx.globalAlpha = (b.glassStyle ? 0.65 : 1) * borderScale;
+            ctx.setLineDash(hDash);
+            ctx.beginPath();
+            ctx.moveTo(xLeft, snap(minY));
+            ctx.lineTo(xRight, snap(minY));
+            ctx.moveTo(xLeft, snap(maxY));
+            ctx.lineTo(xRight, snap(maxY));
+            ctx.stroke();
+
+            if (b.glassStyle && boxWidth >= 16 && boxHeight >= 16) {
+              // Precision corner bracket ticks instead of full dotted side cages
+              const armY = Math.min(10, boxHeight * 0.28);
+              const sxL = snap(xLeft);
+              const sxR = snap(xRight);
+              ctx.globalAlpha = 0.85 * borderScale;
+              ctx.lineWidth = 1.25;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(sxL, minY);
+              ctx.lineTo(sxL, minY + armY);
+              ctx.moveTo(sxR, minY);
+              ctx.lineTo(sxR, minY + armY);
+              ctx.moveTo(sxL, maxY);
+              ctx.lineTo(sxL, maxY - armY);
+              ctx.moveTo(sxR, maxY);
+              ctx.lineTo(sxR, maxY - armY);
+              ctx.stroke();
+            } else {
+              // Subtle vertical time window bounds between High and Low
+              ctx.globalAlpha = 0.65 * borderScale;
+              ctx.lineWidth = 1;
+              ctx.setLineDash(DASH_DOTTED);
+              ctx.beginPath();
+              ctx.moveTo(snap(xLeft), minY);
+              ctx.lineTo(snap(xLeft), maxY);
+              ctx.moveTo(snap(xRight), minY);
+              ctx.lineTo(snap(xRight), maxY);
+              ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
           }
-          ctx.globalAlpha = 1;
-          ctx.setLineDash([]);
         } else {
           // Full-height vertical session boundaries
           ctx.globalAlpha = borderScale;
@@ -522,15 +558,14 @@ export function renderBoxes(
           const isSessionDimmed = sessionProx < 0.35;
           if (visibleRight - visibleLeft > 36) {
             if (isKillzone && hasPriceBounds) {
-              const rawY = minY >= LABEL_HEIGHT + 4 ? minY - LABEL_HEIGHT - 2 : minY + 3;
+              const rawY = minY >= LABEL_HEIGHT + 4 ? minY - LABEL_HEIGHT - 2 : minY + 5;
               const labelY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, rawY));
               submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, labelY, LABEL_PRIORITY.session, {
                 color: isSessionDimmed
                   ? colorToRgba(b.labelColor || "#94a3b8", 0.48)
-                  : b.labelColor || "rgba(226, 232, 240, 0.92)",
-                dot: isSessionDimmed ? undefined : (b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)"),
-                background: isSessionDimmed ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.78)" : undefined)),
-                border: !isSessionDimmed && b.glassStyle ? colorToRgba(b.borderColor || b.labelColor || "#94a3b8", 0.32) : undefined,
+                  : b.labelColor || "rgba(226, 232, 240, 0.88)",
+                dot: isSessionDimmed ? undefined : (b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.72)"),
+                background: isSessionDimmed ? null : (b.labelBgColor ?? "rgba(8, 10, 14, 0.48)"),
               });
             } else {
               submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
@@ -696,7 +731,7 @@ export function renderBoxes(
         if (isBreaker) {
           // Breaker Block: airy translucent flip channel (no solid OB gradient or diagonal hatch)
           ctx.globalAlpha = isMitigated ? 0.35 : 0.25 + 0.75 * prox;
-          ctx.fillStyle = colorToRgba(b.color, isMitigated ? 0.04 : 0.075);
+          ctx.fillStyle = colorToRgba(b.color, isMitigated ? 0.025 : 0.055);
           ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
         } else {
           ctx.globalAlpha = fillAlphaScale;
@@ -718,7 +753,7 @@ export function renderBoxes(
             ctx.clip();
             ctx.strokeStyle = borderColor;
             ctx.lineWidth = 1;
-            ctx.globalAlpha = 0.055 * (0.4 + 0.6 * prox);
+            ctx.globalAlpha = 0.028 * (0.4 + 0.6 * prox);
             ctx.setLineDash([]);
             const step = 9;
             const totalDiag = boxWidth + boxHeight;
@@ -819,33 +854,56 @@ export function renderBoxes(
         }
         ctx.globalAlpha = 1;
 
-        // Right-aligned label near the current-time end of the box (OB uses solid dot; BB omits dot for distinction)
+        // Right-aligned label: push live OB/BB tags into the right-margin analysis rail when space permits
         if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
+          const useRailPlacement = xRight >= lastCandleX - 2 && rightMarginPx >= RIGHT_RAIL_MIN_PX;
+          const displayLabel = useRailPlacement ? (b.compactLabel ?? b.label) : b.label;
           const labelDot = isBreaker || isMitigated || isDimZone ? undefined : borderColor;
-          const { w: labelW } = measureFlatLabel(ctx, b.label, {
+          const { w: labelW } = measureFlatLabel(ctx, displayLabel, {
             dot: labelDot,
           });
-          const visibleRight = Math.min(xRight, plotWidth);
-          const badgeX =
-            boxWidth >= labelW + 16
-              ? Math.max(xLeft + 7, visibleRight - labelW - 6)
-              : Math.max(xLeft + (isMitigated ? 4 : 7), 4);
-          const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
-          const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
-          if (badgeX + labelW <= visibleRight) {
-            submitFlatLabel(ctx, b.label, badgeX, badgeY, LABEL_PRIORITY.box, {
-              color: isMitigated
-                ? "rgba(248, 250, 252, 0.4)"
-                : isDimZone
-                  ? colorToRgba(b.labelColor || borderColor, 0.48)
-                  : b.labelColor || "rgba(248, 250, 252, 0.94)",
-              dot: labelDot,
-              background: isMitigated || isDimZone ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.8)" : undefined)),
-              border:
-                !isMitigated && !isDimZone && b.glassStyle
-                  ? colorToRgba(borderColor, isBreaker ? 0.52 : 0.35)
-                  : undefined,
-            });
+          const labelStyle = {
+            color: isMitigated
+              ? "rgba(248, 250, 252, 0.4)"
+              : isDimZone
+                ? colorToRgba(b.labelColor || borderColor, 0.48)
+                : b.labelColor || "rgba(248, 250, 252, 0.94)",
+            dot: labelDot,
+            background: isMitigated || isDimZone ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.8)" : undefined)),
+            border:
+              !isMitigated && !isDimZone && b.glassStyle
+                ? colorToRgba(borderColor, isBreaker ? 0.52 : 0.35)
+                : undefined,
+          };
+
+          if (useRailPlacement) {
+            const laneRightX =
+              options?.reservePositionLane && rightMarginPx >= 215
+                ? plotWidth - POS_LANE_RESERVE_PX
+                : plotWidth - 6;
+            const badgeX = Math.max(
+              marginLeftX,
+              Math.min(laneRightX - labelW, Math.max(marginLeftX, xRight - labelW - 4)),
+            );
+            const rawBadgeY = (minY + maxY) / 2 - LABEL_HEIGHT / 2;
+            const badgeY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, rawBadgeY));
+            if (badgeX + labelW <= laneRightX + 2) {
+              submitFlatLabel(ctx, displayLabel, badgeX, badgeY, LABEL_PRIORITY.box, labelStyle, {
+                nudge: true,
+                maxNudgePx: 44,
+              });
+            }
+          } else {
+            const visibleRight = Math.min(xRight, plotWidth);
+            const badgeX =
+              boxWidth >= labelW + 16
+                ? Math.max(xLeft + 7, visibleRight - labelW - 6)
+                : Math.max(xLeft + (isMitigated ? 4 : 7), 4);
+            const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
+            const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
+            if (badgeX + labelW <= visibleRight) {
+              submitFlatLabel(ctx, displayLabel, badgeX, badgeY, LABEL_PRIORITY.box, labelStyle);
+            }
           }
         }
       }
@@ -1228,6 +1286,11 @@ export function renderSegments(
 ): void {
   if (!segments || segments.length === 0) return;
   const { plotWidth } = viewport.dimensions;
+  const { lastCandleX, marginLeftX, rightMarginPx } = computeRightMarginBounds(times, viewport);
+  const useTwoColRail = rightMarginPx >= RIGHT_RAIL_MIN_PX;
+  const hasPosLane = segments.some(
+    (s) => s.labelLane === "position" || Boolean(s.id?.startsWith("pos-")),
+  );
 
   ctx.save();
   ctx.beginPath();
@@ -1253,10 +1316,21 @@ export function renderSegments(
 
     if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
 
+    const isPosSeg = seg.labelLane === "position" || Boolean(seg.id?.startsWith("pos-"));
+    const isAnalysisRail =
+      !isPosSeg &&
+      (seg.labelLane === "analysis" ||
+        seg.kind === "liquidity" ||
+        Boolean(seg.id?.startsWith("htf-")) ||
+        Boolean(seg.id?.startsWith("pp-")));
+
     // Handle extensions
     if (seg.extend === "right" || seg.extend === "both") {
       if (Math.abs(y2 - y1) < 0.001) {
         x2 = plotWidth + 20;
+        if (useTwoColRail && isAnalysisRail && hasPosLane && rightMarginPx >= 215) {
+          x2 = Math.min(x2, plotWidth - POS_LANE_RESERVE_PX + 2);
+        }
       } else {
         const slope = (y2 - y1) / (x2 - x1 || 1);
         const targetX = plotWidth + 20;
@@ -1288,9 +1362,17 @@ export function renderSegments(
       Math.abs(x2 - x1) > 6
     ) {
       const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-      grad.addColorStop(0, colorToRgba(seg.color, 0.14));
-      grad.addColorStop(0.55, colorToRgba(seg.color, 0.45));
-      grad.addColorStop(1, colorToRgba(seg.color, 0.92));
+      if (Math.abs(y2 - y1) < 0.5 && x1 < lastCandleX && x2 > lastCandleX + 8) {
+        const tLast = Math.max(0.05, Math.min(0.92, (lastCandleX - x1) / (x2 - x1)));
+        grad.addColorStop(0, colorToRgba(seg.color, 0.08));
+        grad.addColorStop(tLast, colorToRgba(seg.color, 0.18));
+        grad.addColorStop(Math.min(1, tLast + 0.08), colorToRgba(seg.color, 0.78));
+        grad.addColorStop(1, colorToRgba(seg.color, 0.92));
+      } else {
+        grad.addColorStop(0, colorToRgba(seg.color, 0.14));
+        grad.addColorStop(0.55, colorToRgba(seg.color, 0.45));
+        grad.addColorStop(1, colorToRgba(seg.color, 0.92));
+      }
       ctx.strokeStyle = grad;
     } else {
       ctx.strokeStyle = seg.color;
@@ -1350,7 +1432,7 @@ export function renderSegments(
     ctx.globalAlpha = 1;
 
     // Label badge
-    if (seg.label) {
+    if (seg.label && seg.labelVisibility !== "hover") {
       let prefix = "";
       let sep = "";
       let suffix = "";
@@ -1415,7 +1497,19 @@ export function renderSegments(
       }
 
       if (shouldDrawLabel) {
-        const bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2)));
+        let bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2)));
+        let placementOpts: { nudge?: boolean; maxNudgePx?: number } | undefined;
+        if (useTwoColRail && isAnalysisRail) {
+          if (hasPosLane && rightMarginPx >= 215) {
+            bx = Math.round(Math.max(marginLeftX, plotWidth - POS_LANE_RESERVE_PX - bw));
+          } else {
+            bx = Math.round(Math.max(marginLeftX, plotWidth - bw - 6));
+          }
+          placementOpts = { nudge: true, maxNudgePx: 44 };
+        } else if (useTwoColRail && isPosSeg) {
+          bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(marginLeftX, lx - bw / 2)));
+          placementOpts = { nudge: true, maxNudgePx: 44 };
+        }
         const by = Math.round(Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2)));
         const isDark = theme ? theme.isDark !== false : true;
         const accent = seg.labelColor || seg.color;
@@ -1465,7 +1559,7 @@ export function renderSegments(
             c.fillText(segText, bx + 5, textY);
           }
           c.restore();
-        });
+        }, placementOpts);
       }
     }
     ctx.restore();
@@ -1776,44 +1870,45 @@ export function renderMarkers(
 
     if (m.shape === "arrowUp") {
       ctx.beginPath();
-      ctx.moveTo(x, y - 6);
-      ctx.lineTo(x - 5, y + 4);
-      ctx.lineTo(x + 5, y + 4);
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x - 4, y + 3);
+      ctx.lineTo(x + 4, y + 3);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (m.shape === "arrowDown") {
       ctx.beginPath();
-      ctx.moveTo(x, y + 6);
-      ctx.lineTo(x - 5, y - 4);
-      ctx.lineTo(x + 5, y - 4);
+      ctx.moveTo(x, y + 5);
+      ctx.lineTo(x - 4, y - 3);
+      ctx.lineTo(x + 4, y - 3);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (m.shape === "circle") {
       ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else {
-      ctx.fillRect(x - 4, y - 4, 8, 8);
-      ctx.strokeRect(x - 4, y - 4, 8, 8);
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+      ctx.strokeRect(x - 3, y - 3, 6, 6);
     }
 
     if (m.text) {
-      ctx.font = `700 11px ${LABEL_FONT_FAMILY}`;
+      ctx.font = `600 10px ${LABEL_FONT_FAMILY}`;
       const textMetrics = ctx.measureText(m.text);
       const textWidth = Math.ceil(textMetrics.width);
-      const textHeight = 14;
+      const textHeight = 13;
       const ix = Math.round(x);
-      const textY = Math.round(m.position === "aboveBar" ? y - 14 : y + 14);
+      const textY = Math.round(m.position === "aboveBar" ? y - 13 : y + 13);
       const boxX = ix - Math.floor(textWidth / 2) - 4;
       const boxY = textY - textHeight / 2;
       const boxW = textWidth + 8;
       const labelText = m.text;
       const labelColor = m.color;
-      const bgFill = isDark ? "rgba(10, 14, 23, 0.88)" : "rgba(255, 255, 255, 0.94)";
-      const borderStroke = colorToRgba(m.color, isDark ? 0.5 : 0.75);
+      const bgFill = isDark ? "rgba(8, 10, 14, 0.72)" : "rgba(255, 255, 255, 0.90)";
+      const isLiveSweep = labelText.includes("...");
+      const borderStroke = isLiveSweep ? colorToRgba(m.color, isDark ? 0.45 : 0.7) : null;
 
       submitLabel(
         ctx,
@@ -1821,16 +1916,18 @@ export function renderMarkers(
         LABEL_PRIORITY.swing,
         (c) => {
           c.save();
-          c.font = `700 11px ${LABEL_FONT_FAMILY}`;
+          c.font = `600 10px ${LABEL_FONT_FAMILY}`;
           c.textAlign = "center";
           c.textBaseline = "middle";
           c.fillStyle = bgFill;
-          c.strokeStyle = borderStroke;
-          c.lineWidth = 1;
           c.beginPath();
           safeRoundRect(c, boxX, boxY, boxW, textHeight, 3);
           c.fill();
-          c.stroke();
+          if (borderStroke) {
+            c.strokeStyle = borderStroke;
+            c.lineWidth = 1;
+            c.stroke();
+          }
           c.fillStyle = labelColor;
           c.fillText(labelText, ix, textY);
           c.restore();

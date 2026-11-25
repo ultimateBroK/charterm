@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { findHoveredBox, HUDController } from "./hud-controller";
+import { findHoveredBox, findHoveredSegment, HUDController } from "./hud-controller";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "./scale-renderer";
-import type { AuroraTheme, ViewportState } from "./types";
+import type { AuroraTheme, TradingSegment, ViewportState } from "./types";
 describe("ScaleRenderer & HUDController", () => {
   it("snaps pixel values to 0.5 boundary", () => {
     expect(snap(10.1)).toBe(10.5);
@@ -495,5 +495,40 @@ describe("ScaleRenderer & HUDController", () => {
     for (const t of ticks) {
       expect(t.text.includes(":")).toBe(false);
     }
+  });
+
+  it("findHoveredSegment detects hover-only closed history segments near cursor", () => {
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 700,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const segments: TradingSegment[] = [
+      {
+        id: "hist-1",
+        x1: 2,
+        y1: 150,
+        x2: 6,
+        y2: 150,
+        color: "#f43f5e",
+        label: "-$42.56",
+        labelVisibility: "hover",
+        kind: "custom",
+      },
+    ];
+    // logical 4 => x = 280, price 150 => y = 237
+    expect(findHoveredSegment(segments, viewport, times, 474, 280, 240)?.id).toBe("hist-1");
+    expect(findHoveredSegment(segments, viewport, times, 474, 280, 100)).toBeNull();
   });
 });

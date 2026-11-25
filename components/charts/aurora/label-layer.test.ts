@@ -83,4 +83,37 @@ describe("label-layer path isolation", () => {
     expect(drawn).toEqual(["outside-hud"]);
     expect(dropped).toBe(1);
   });
+
+  it("vertically nudges colliding labels when nudge is enabled and respects maxNudgePx", () => {
+    const translations: Array<{ label: string; dy: number }> = [];
+    let activeDy = 0;
+    const noop = () => {};
+    const ctx = {
+      save: () => {
+        activeDy = 0;
+      },
+      restore: () => {
+        activeDy = 0;
+      },
+      translate: (_dx: number, dy: number) => {
+        activeDy = dy;
+      },
+      beginPath: noop,
+      rect: noop,
+      clip: noop,
+    } as unknown as CanvasRenderingContext2D;
+
+    beginLabelFrame();
+    submitLabel(ctx, { x: 200, y: 100, w: 60, h: 16 }, 80, () => translations.push({ label: "primary", dy: activeDy }), { nudge: true });
+    submitLabel(ctx, { x: 200, y: 102, w: 60, h: 16 }, 60, () => translations.push({ label: "nudged", dy: activeDy }), { nudge: true, maxNudgePx: 30 });
+    submitLabel(ctx, { x: 200, y: 102, w: 60, h: 16 }, 40, () => translations.push({ label: "tight", dy: activeDy }), { nudge: true, maxNudgePx: 8 });
+    const dropped = flushLabels(ctx, 400, 300);
+
+    expect(translations.some((t) => t.label === "primary" && t.dy === 0)).toBe(true);
+    const nudged = translations.find((t) => t.label === "nudged");
+    expect(nudged).toBeDefined();
+    expect(Math.abs(nudged!.dy)).toBeGreaterThanOrEqual(16);
+    expect(translations.some((t) => t.label === "tight")).toBe(false);
+    expect(dropped).toBe(1);
+  });
 });

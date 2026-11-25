@@ -37,9 +37,18 @@ export interface LabelRect {
   h: number;
 }
 
+export interface LabelPlacementOptions {
+  /** Allow vertical nudging to resolve rail collisions instead of dropping immediately. */
+  nudge?: boolean;
+  /** Maximum vertical shift in pixels when nudging. Defaults to 42. */
+  maxNudgePx?: number;
+}
+
 interface QueuedLabel extends LabelRect {
   priority: number;
   draw: (ctx: CanvasRenderingContext2D) => void;
+  nudge?: boolean;
+  maxNudgePx?: number;
 }
 
 let frameQueue: QueuedLabel[] | null = null;
@@ -71,12 +80,19 @@ export function submitLabel(
   rect: LabelRect,
   priority: number,
   draw: (ctx: CanvasRenderingContext2D) => void,
+  options?: LabelPlacementOptions,
 ): void {
   if (!frameQueue) {
     draw(ctx);
     return;
   }
-  frameQueue.push({ ...rect, priority, draw });
+  frameQueue.push({
+    ...rect,
+    priority,
+    draw,
+    ...(options?.nudge ? { nudge: true } : {}),
+    ...(options?.maxNudgePx !== undefined ? { maxNudgePx: options.maxNudgePx } : {}),
+  });
 }
 
 function overlaps(a: LabelRect, b: LabelRect, gap: number): boolean {
@@ -105,12 +121,42 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
   ctx.rect(0, 0, plotWidth, plotHeight);
   ctx.clip();
   for (const { label } of ordered) {
-    if (placed.some((p) => overlaps(p, label, 2))) {
-      dropped++;
-      continue;
+    let resolvedRect: LabelRect = { x: label.x, y: label.y, w: label.w, h: label.h };
+    let appliedDy = 0;
+
+    if (placed.some((p) => overlaps(p, resolvedRect, 2))) {
+      if (!label.nudge) {
+        dropped++;
+        continue;
+      }
+      const maxNudge = Math.max(4, label.maxNudgePx ?? 42);
+      const minY = 4;
+      const maxY = Math.max(minY, plotHeight - label.h - 4);
+      let foundSlot = false;
+      for (let dist = 4; dist <= maxNudge; dist += 4) {
+        for (const sign of [1, -1]) {
+          const candY = Math.max(minY, Math.min(maxY, label.y + sign * dist));
+          const candRect: LabelRect = { x: label.x, y: candY, w: label.w, h: label.h };
+          if (!placed.some((p) => overlaps(p, candRect, 2))) {
+            resolvedRect = candRect;
+            appliedDy = candY - label.y;
+            foundSlot = true;
+            break;
+          }
+        }
+        if (foundSlot) break;
+      }
+      if (!foundSlot) {
+        dropped++;
+        continue;
+      }
     }
-    placed.push(label);
+
+    placed.push(resolvedRect);
     ctx.save();
+    if (appliedDy !== 0 && typeof ctx.translate === "function") {
+      ctx.translate(0, appliedDy);
+    }
     ctx.beginPath();
     label.draw(ctx);
     ctx.restore();
@@ -194,10 +240,11 @@ export function submitFlatLabel(
   y: number,
   priority: number,
   style: FlatLabelStyle,
+  options?: LabelPlacementOptions,
 ): LabelRect {
   const { w, h } = measureFlatLabel(ctx, text, style);
   const rect = { x, y, w, h };
-  submitLabel(ctx, rect, priority, (c) => drawFlatLabel(c, text, x, y, style));
+  submitLabel(ctx, rect, priority, (c) => drawFlatLabel(c, text, x, y, style), options);
   return rect;
 }
 

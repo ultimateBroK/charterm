@@ -15,6 +15,7 @@ import type {
   PriceRange,
   TradingBox,
   TradingCandle,
+  TradingSegment,
   ViewportState,
 } from "./types";
 import { colorToRgba } from "./primitives-renderer";
@@ -73,6 +74,68 @@ export function findHoveredBox(
       best = b;
       bestPriority = priority;
       bestSpan = span;
+    }
+  }
+  return best;
+}
+
+function pointToSegmentDist(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-6) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/**
+ * Finds the closest hover-only labeled segment (e.g. closed history trade connector)
+ * near the pointer cursor for 60fps hover-to-reveal.
+ */
+export function findHoveredSegment(
+  segments: TradingSegment[] | undefined,
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+  pointerX: number | null,
+  pointerY: number | null,
+): TradingSegment | null {
+  if (!segments || segments.length === 0 || pointerX == null || pointerY == null) {
+    return null;
+  }
+  const { plotWidth } = viewport.dimensions;
+  let best: TradingSegment | null = null;
+  let bestDist = Infinity;
+
+  for (const seg of segments) {
+    if (!seg.label || seg.labelVisibility !== "hover") continue;
+    const l1 = seg.x1 ?? (seg.t1 != null ? timeToLogical(seg.t1, times) : null);
+    const l2 = seg.x2 ?? (seg.t2 != null ? timeToLogical(seg.t2, times) : null);
+    if (l1 == null || l2 == null) continue;
+
+    const x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
+    const y1 = priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
+    const x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
+    const y2 = priceToScreenY(seg.y2, viewport.priceRange, mainPlotHeight);
+    if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) {
+      continue;
+    }
+
+    const segDist = pointToSegmentDist(pointerX, pointerY, x1, y1, x2, y2);
+    const exitDist = Math.hypot(pointerX - x2, pointerY - y2);
+    if (segDist <= 12 || exitDist <= 16) {
+      const score = Math.min(segDist, exitDist);
+      if (score < bestDist) {
+        bestDist = score;
+        best = seg;
+      }
     }
   }
   return best;
@@ -305,6 +368,7 @@ export class HUDController {
     candleCount?: number,
     boxes?: TradingBox[],
     mainPlotHeight?: number,
+    segments?: TradingSegment[],
   ): void {
     const { plotWidth, plotHeight } = viewport.dimensions;
     const activeMainH = mainPlotHeight ?? plotHeight;
@@ -406,6 +470,72 @@ export class HUDController {
           }
           ctx.restore();
         }
+      }
+    }
+
+    // 2.5 Hover-to-Reveal for closed history trade segments
+    if (
+      segments &&
+      segments.length > 0 &&
+      this.crosshairX != null &&
+      this.crosshairY != null &&
+      this.crosshairY <= activeMainH
+    ) {
+      const hoveredSeg = findHoveredSegment(
+        segments,
+        viewport,
+        times,
+        activeMainH,
+        this.crosshairX,
+        this.crosshairY,
+      );
+      if (hoveredSeg && hoveredSeg.label) {
+        const l1 = hoveredSeg.x1 ?? (hoveredSeg.t1 != null ? timeToLogical(hoveredSeg.t1, times) : 0);
+        const l2 = hoveredSeg.x2 ?? (hoveredSeg.t2 != null ? timeToLogical(hoveredSeg.t2, times) : 0);
+        const x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
+        const y1 = priceToScreenY(hoveredSeg.y1, viewport.priceRange, activeMainH);
+        const x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
+        const y2 = priceToScreenY(hoveredSeg.y2, viewport.priceRange, activeMainH);
+        const accent = hoveredSeg.labelColor || hoveredSeg.color;
+
+        ctx.save();
+        ctx.strokeStyle = colorToRgba(accent, 0.92);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        if (typeof ctx.arc === "function") {
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(x1, y1, 3, 0, Math.PI * 2);
+          ctx.arc(x2, y2, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (typeof ctx.measureText === "function") {
+          ctx.font = LABEL_FONT;
+          const tw = Math.ceil(ctx.measureText(hoveredSeg.label).width);
+          const pw = tw + 12;
+          const ph = 18;
+          const px = Math.round(Math.min(plotWidth - pw - 6, Math.max(6, x2 + 6)));
+          const py = Math.round(Math.min(activeMainH - ph - 6, Math.max(6, y2 - ph / 2)));
+          ctx.fillStyle =
+            hoveredSeg.labelBgColor ??
+            (theme.isDark !== false ? "rgba(8, 10, 14, 0.92)" : "rgba(255, 255, 255, 0.96)");
+          ctx.beginPath();
+          safeRoundRect(ctx, px, py, pw, ph, LABEL_RADIUS);
+          ctx.fill();
+          ctx.strokeStyle = hoveredSeg.glassBorderColor ?? colorToRgba(accent, 0.55);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = accent;
+          ctx.textBaseline = "middle";
+          ctx.fillText(hoveredSeg.label, px + 6, Math.round(py + ph / 2));
+        }
+        ctx.restore();
       }
     }
 

@@ -606,7 +606,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
     renderBoxes(ctx, [kzBox], baseViewport, times, 474);
 
-    // Price range 100..200 over 474px => 175..125 spans 50% height (237px), NOT full 474px
+    // Must contain a ribbon bar + subtle fill
     const kzFill = fills.find((f) => f.rect && f.color === "rgba(239, 68, 68, 0.12)");
     expect(kzFill?.rect).toBeDefined();
     expect(kzFill!.rect!.h).toBeCloseTo(237, 0);
@@ -828,5 +828,112 @@ describe("TradingView Indicator Drawings Renderer", () => {
     const ys = denseMock.paths.map((p) => p.toY);
     expect(Math.min(...ys)).toBeLessThan(150);
     expect(Math.max(...ys)).toBeGreaterThan(300);
+  });
+
+  it("separates analysis and position labels into two right-margin columns and suppresses hover-only segment labels", () => {
+    const { ctx, texts } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 15 },
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 1000,
+        plotWidth: 935,
+      },
+    };
+    const segments: TradingSegment[] = [
+      {
+        id: "htf-pwl",
+        x1: 2,
+        y1: 150,
+        x2: 14,
+        y2: 150,
+        color: "#2563EB",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "PWL 150.00",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "ray",
+      },
+      {
+        id: "pos-ray-1",
+        x1: 5,
+        y1: 150,
+        x2: 9,
+        y2: 150,
+        color: "#10b981",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "BUY 0.10L",
+        labelPosition: "right",
+        labelLane: "position",
+        kind: "ray",
+      },
+      {
+        id: "hist-seg-1",
+        x1: 2,
+        y1: 130,
+        x2: 6,
+        y2: 165,
+        color: "#10b981",
+        label: "+$42.50",
+        labelVisibility: "hover",
+        kind: "custom",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, wideMarginViewport, times, 474, theme);
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    const pwlText = texts.find((t) => t.text === "PWL 150.00");
+    const posText = texts.find((t) => t.text === "BUY 0.10L");
+    expect(pwlText).toBeDefined();
+    expect(posText).toBeDefined();
+    // Position label sits in far-right column; analysis label sits to its left
+    expect(posText!.x).toBeGreaterThan(pwlText!.x + 40);
+    // Hover-only history label is omitted from static render
+    expect(texts.some((t) => t.text === "+$42.50")).toBe(false);
+  });
+
+  it("places live OB/BB compactLabel into the right-margin analysis rail when right margin is wide", () => {
+    const { ctx, texts } = createMockCtx();
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 15 },
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 1000,
+        plotWidth: 935,
+      },
+    };
+    const liveBb: TradingBox = {
+      id: "smc-bear-bb-0",
+      top: 170,
+      bottom: 140,
+      startBarIndex: 2,
+      endBarIndex: 13,
+      color: "rgba(245, 158, 11, 0.08)",
+      borderColor: "rgba(251, 191, 36, 0.88)",
+      label: "-BB (Resist)",
+      compactLabel: "-BB",
+      labelColor: "#FCD34D",
+      kind: "breaker",
+      direction: "bear",
+    };
+
+    beginLabelFrame();
+    renderBoxes(ctx, [liveBb], wideMarginViewport, times, 474, "overlay", {
+      reservePositionLane: true,
+    });
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    const railLabel = texts.find((t) => t.text === "-BB");
+    expect(railLabel).toBeDefined();
+    // Placed right of last candle (logical 9 -> x = 9/15 * 935 = 561) and left of position reserve
+    expect(railLabel!.x).toBeGreaterThan(561);
+    expect(railLabel!.x).toBeLessThan(935 - 138);
   });
 });

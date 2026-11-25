@@ -826,7 +826,12 @@ export function AuroraChart({
         });
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)
-        renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay");
+        const reservePositionLane = segments.some(
+          (s) => s.labelLane === "position" || Boolean(s.id?.startsWith("pos-")),
+        );
+        renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay", {
+          reservePositionLane,
+        });
 
         // Indicator Lines
         renderLines(ctx, lines, vp, layout.times, totalPlotH);
@@ -949,6 +954,7 @@ export function AuroraChart({
           layout.count,
           boxes,
           totalPlotH,
+          segments,
         );
         renderDrawingHud(ctx, {
           viewport: vp,
@@ -999,6 +1005,7 @@ export function AuroraChart({
       countdown: currentCountdown,
       panes: currentPanes,
       boxes: currentBoxes,
+      segments: currentSegments,
     } = renderStateRef.current;
 
     // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
@@ -1016,6 +1023,7 @@ export function AuroraChart({
         layout.count,
         currentBoxes,
         totalPlotH,
+        currentSegments,
       );
       renderDrawingHud(ctx, {
         viewport: vp,
@@ -1599,12 +1607,12 @@ export function AuroraChart({
     if (!kinematicsRef.current) return;
     const layout = bufferRef.current.getLayout();
     if (layout.count > 0 && hasInitializedRangeRef.current) {
-      const to = layout.count + (extraRightBars ?? 12);
+      const to = layout.count + resolvedExtraRightBars;
       const from = to - visibleBars;
       kinematicsRef.current.setRange({ from, to }, false);
       drawFrameRef.current();
     }
-  }, [visibleBars, extraRightBars]);
+  }, [visibleBars, resolvedExtraRightBars]);
 
   // Setup HUD Controller
   useEffect(() => {
@@ -1998,19 +2006,19 @@ export function AuroraChart({
     if (!kinematicsRef.current || layout.count === 0) return;
 
     kinematicsRef.current.resetPriceScale();
-    const to = layout.count + (extraRightBars ?? 12);
+    const to = layout.count + resolvedExtraRightBars;
     const from = to - visibleBars;
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
-  }, [visibleBars, extraRightBars]);
+  }, [visibleBars, resolvedExtraRightBars]);
 
   const handleJumpToLive = useCallback(() => {
     const layout = bufferRef.current.getLayout();
     if (!kinematicsRef.current || layout.count === 0) return;
     const current = kinematicsRef.current.getLogicalRange();
     const span = Math.max(10, current.to - current.from);
-    const to = layout.count + (extraRightBars ?? 12);
+    const to = layout.count + resolvedExtraRightBars;
     kinematicsRef.current.setRange({ from: to - span, to }, false);
-  }, [extraRightBars]);
+  }, [resolvedExtraRightBars]);
 
   const handleResetAutoYOnly = useCallback(() => {
     kinematicsRef.current?.resetPriceScale();
