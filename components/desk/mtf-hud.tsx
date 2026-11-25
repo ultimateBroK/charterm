@@ -236,8 +236,8 @@ function MtfHudImpl({
                 className={cn(
                   "h-1 rounded-full transition-colors",
                   t.isBull
-                    ? "bg-emerald-400/90 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
-                    : "bg-rose-500/90 shadow-[0_0_6px_rgba(244,63,94,0.5)]"
+                    ? "bg-bull/90 shadow-[0_0_6px_color-mix(in_oklab,var(--bull)_50%,transparent)]"
+                    : "bg-bear/90 shadow-[0_0_6px_color-mix(in_oklab,var(--bear)_50%,transparent)]"
                 )}
               />
             ))}
@@ -261,30 +261,30 @@ function MtfHudImpl({
                   "relative overflow-hidden h-auto flex-col items-center justify-center py-1.5 px-1 min-h-10 pointer-fine:min-h-0 gap-0.5 rounded-lg font-mono transition-all touch-manipulation",
                   !onSelectTimeframe && "cursor-default",
                   t.isBull
-                    ? "bg-emerald-500/[0.08] border-emerald-500/25 text-emerald-300 hover:not-disabled:bg-emerald-500/[0.16] hover:not-disabled:border-emerald-400/45"
-                    : "bg-rose-500/[0.08] border-rose-500/25 text-rose-300 hover:not-disabled:bg-rose-500/[0.16] hover:not-disabled:border-rose-400/45",
+                    ? "bg-bull/10 border-bull/25 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:border-bull/45"
+                    : "bg-bear/10 border-bear/25 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:border-bear/45",
                   isActive && "border-foreground/55 bg-foreground/[0.09] shadow-xs"
                 )}
               >
                 {isActive && (
                   <span
                     aria-hidden
-                    className="absolute right-1 top-1 size-1 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.9)]"
+                    className="absolute right-1 top-1 size-1 rounded-full bg-foreground shadow-xs"
                   />
                 )}
                 <span className={cn("text-[10px] leading-none", isActive ? "font-black text-foreground" : "font-semibold")}>
                   {t.name}
                 </span>
                 {t.isBull ? (
-                  <ArrowUpIcon className="size-2.5 text-emerald-400" />
+                  <ArrowUpIcon className="size-2.5 text-bull" />
                 ) : (
-                  <ArrowDownIcon className="size-2.5 text-rose-400" />
+                  <ArrowDownIcon className="size-2.5 text-bear" />
                 )}
                 <span
                   aria-hidden
                   className={cn(
                     "absolute inset-x-1.5 bottom-0 h-[1.5px] rounded-full",
-                    t.isBull ? "bg-emerald-400/75" : "bg-rose-500/75"
+                    t.isBull ? "bg-bull/75" : "bg-bear/75"
                   )}
                 />
               </Button>
@@ -314,9 +314,9 @@ function MtfHudImpl({
           const suggestedTf = mtf.suggestedTf ? mapScaleToTimeframe(mtf.suggestedTf) : "h4";
 
           return (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[10px] text-warn">
               <div className="flex items-center gap-1.5 min-w-0">
-                <AlertTriangleIcon className="size-3 text-amber-400 shrink-0" />
+                <AlertTriangleIcon className="size-3 text-warn shrink-0" />
                 <span className="font-medium truncate">{conflictMessage}</span>
               </div>
               {onSelectTimeframe && (
@@ -324,10 +324,10 @@ function MtfHudImpl({
                   variant="outline"
                   size="xs"
                   onClick={() => onSelectTimeframe(suggestedTf)}
-                  className="h-5 px-1.5 rounded bg-amber-500/20 hover:not-disabled:bg-amber-500/30 text-amber-100 text-[10px] font-mono font-bold border-amber-500/40 gap-1 shrink-0"
+                  className="h-5 px-1.5 rounded bg-warn/15 hover:not-disabled:bg-warn/25 text-warn text-[10px] font-mono font-bold border-warn/30 gap-1 shrink-0"
                   title={isVi ? `Chuyển sang ${suggestedTf.toUpperCase()}` : `Switch to ${suggestedTf.toUpperCase()}`}
                 >
-                  <ZapIcon className="size-2.5 text-amber-400 shrink-0" />
+                  <ZapIcon className="size-2.5 text-warn shrink-0" />
                   <span>{suggestedTf.toUpperCase()}</span>
                 </Button>
               )}
@@ -354,8 +354,8 @@ function MtfHudImpl({
                   className={cn(
                     "px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0",
                     ema89.isAbove
-                      ? "bg-emerald-500/12 text-emerald-400 border-emerald-500/30"
-                      : "bg-rose-500/12 text-rose-400 border-rose-500/30"
+                      ? "bg-bull/10 text-bull border-bull/25"
+                      : "bg-bear/10 text-bear border-bear/25"
                   )}
                 >
                   {ema89.isAbove ? (isVi ? "Trên EMA (+)" : "Above (+)") : (isVi ? "Dưới EMA (-)" : "Below (-)")}
@@ -365,7 +365,7 @@ function MtfHudImpl({
             {currentKz && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground">{isVi ? "Phiên ICT" : "ICT Session"}</span>
-                <span className="font-semibold text-cyan-700 dark:text-cyan-300 tabular-nums">
+                <span className="font-semibold text-info tabular-nums">
                   {currentKz.name} · Δ {currentKz.range}
                 </span>
               </div>

@@ -13,14 +13,18 @@ import {
   Table2Icon,
   XIcon,
 } from "lucide-react";
-import { ARC_SPRING, SPRING_SNAPPY } from "@/lib/motion";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import type { NewsPriorityFilter, TradeOverlayConfig } from "@/lib/desk/trade-overlays";
 import { OpenPositionsTable, type PositionsViewMode } from "@/components/mt5/open-positions-table";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Input } from "@/components/panelui/input";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Switch } from "@/components/panelui/switch";
+import { Tabs } from "@/components/panelui/tabs";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import {
   Popover,
@@ -231,76 +235,63 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         <div
           className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-9 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
         >
-          {/* Left: Architectural Under-Rail Tabs + Live Exposure Ribbon */}
+          {/* Left: PanelUI Underline Tabs + Live Exposure Ribbon */}
           <div className="flex items-center gap-2.5 min-w-0 flex-1 h-full">
-            <div
-              role="tablist"
-              aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
-              className="inline-flex items-stretch gap-0.5 h-full min-w-0 max-w-full overflow-x-auto scrollbar-none"
+            <Tabs
+              variant="underline"
+              value={activeTab}
+              onValueChange={(next) => {
+                onTabChange(next as BottomDockTab);
+                if (isChartMaximized) onToggleMaximizeChart();
+              }}
+              className="gap-0 h-full min-w-0 max-w-full"
             >
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const TabIcon = tab.Icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={(e) => {
-                      onTabChange(tab.id);
-                      e.currentTarget.scrollIntoView({
-                        behavior: "smooth",
-                        inline: "nearest",
-                        block: "nearest",
-                      });
-                      if (isChartMaximized) onToggleMaximizeChart();
-                    }}
-                    className={cn(
-                      `relative inline-flex items-center gap-1.5 px-2 sm:px-2.5 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] font-medium transition-colors shrink-0 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 focus-visible:ring-inset`,
-                      isActive
-                        ? "text-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <TabIcon
+              <Tabs.List
+                aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
+                className="h-full gap-0.5 shadow-none"
+              >
+                {tabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  const TabIcon = tab.Icon;
+                  return (
+                    <Tabs.Trigger
+                      key={tab.id}
+                      value={tab.id}
+                      onClick={(e) => {
+                        e.currentTarget.scrollIntoView({
+                          behavior: "smooth",
+                          inline: "nearest",
+                          block: "nearest",
+                        });
+                        if (isChartMaximized) onToggleMaximizeChart();
+                      }}
                       className={cn(
-                        "size-3.5 shrink-0 transition-colors",
-                        isActive ? "text-primary" : "text-muted-foreground/75",
-                      )}
-                    />
-                    {tab.labelShort !== tab.labelFull ? (
-                      <>
-                        <span className="hidden sm:inline">{tab.labelFull}</span>
-                        <span className="sm:hidden">{tab.labelShort}</span>
-                      </>
-                    ) : (
-                      <span>{tab.labelFull}</span>
-                    )}
-                    <span
-                      className={cn(
-                        "px-1.5 py-px rounded-[4px] font-mono text-[10px] tabular-nums leading-tight transition-colors",
-                        isActive
-                          ? "bg-primary/15 text-primary border border-primary/25"
-                          : "bg-muted/45 text-muted-foreground/85 border border-transparent",
+                        `h-full px-2 sm:px-2.5 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1.5`,
+                        isActive && "font-semibold",
                       )}
                     >
-                      {tab.count}
-                    </span>
-
-                    {isActive && (
-                      <motion.span
-                        layoutId="terminal-dock-tab-rail"
-                        initial={false}
-                        transition={ARC_SPRING.morph}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-primary"
+                      <TabIcon
+                        className={cn(
+                          "size-3.5 shrink-0 transition-colors",
+                          isActive ? "text-primary" : "text-muted-foreground/75",
+                        )}
                       />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      {tab.labelShort !== tab.labelFull ? (
+                        <>
+                          <span className="hidden sm:inline">{tab.labelFull}</span>
+                          <span className="sm:hidden">{tab.labelShort}</span>
+                        </>
+                      ) : (
+                        <span>{tab.labelFull}</span>
+                      )}
+                      <Tabs.Badge className="h-4 min-w-4 px-1 text-[10px] font-mono">
+                        {tab.count}
+                      </Tabs.Badge>
+                    </Tabs.Trigger>
+                  );
+                })}
+              </Tabs.List>
+            </Tabs>
 
             {/* Hairline Vertical Divider */}
             <div className="hidden sm:block h-4 w-px bg-border/60 shrink-0" />
@@ -313,10 +304,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     className={cn(
                       "size-1.5 rounded-full",
                       tradeOverlayConfig.newsPriorityFilter === "high"
-                        ? "bg-rose-500"
+                        ? "bg-bear"
                         : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                          ? "bg-amber-400"
-                          : "bg-sky-400",
+                          ? "bg-warn"
+                          : "bg-info",
                     )}
                   />
                   <span className="text-foreground font-semibold">
@@ -617,20 +608,20 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         {
                           id: "high",
                           label: isVi ? "Tin đỏ" : "Red",
-                          dot: "bg-rose-500",
-                          activeCls: "border-rose-500/50 bg-rose-500/15 text-rose-300 font-bold",
+                          dot: "bg-bear",
+                          activeCls: "border-bear/45 bg-bear/15 text-bear font-bold",
                         },
                         {
                           id: "medium_high",
                           label: isVi ? "Đỏ+Cam" : "Med+",
-                          dot: "bg-amber-400",
-                          activeCls: "border-amber-500/50 bg-amber-500/15 text-amber-300 font-bold",
+                          dot: "bg-warn",
+                          activeCls: "border-warn/45 bg-warn/15 text-warn font-bold",
                         },
                         {
                           id: "all",
                           label: isVi ? "Tất cả" : "All",
-                          dot: "bg-sky-400",
-                          activeCls: "border-sky-500/50 bg-sky-500/15 text-sky-300 font-bold",
+                          dot: "bg-info",
+                          activeCls: "border-info/45 bg-info/15 text-info font-bold",
                         },
                       ] as Array<{
                         id: NewsPriorityFilter;
@@ -719,27 +710,34 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             </Popover>
 
             {/* Quick Search */}
-            <div className="relative hidden sm:flex items-center">
-              <SearchIcon className="absolute left-2 size-3 text-muted-foreground/70 pointer-events-none" />
-              <input
+            <Input.Group className="hidden sm:flex w-36 md:w-44">
+              <Input.Addon align="start" className="ps-2">
+                <SearchIcon className="size-3 text-muted-foreground/70" />
+              </Input.Addon>
+              <Input
+                size="sm"
                 type="text"
+                aria-label={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
                 placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
                 value={searchTerm}
                 onChange={(e) => onSearchTermChange(e.target.value)}
-                className="w-32 md:w-40 h-8 pointer-fine:h-6 text-[11px] font-mono rounded-[6px] border border-border/70 bg-card/70 pl-6.5 pr-5.5 text-foreground placeholder:font-sans placeholder:text-muted-foreground/65 focus:outline-none focus:border-primary/60 transition-colors"
+                className="h-8 pointer-fine:h-6 text-[11px] font-mono placeholder:font-sans"
               />
               {searchTerm && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => onSearchTermChange("")}
-                  className="absolute right-0.5 size-5 rounded-[4px] text-muted-foreground"
-                  title={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                >
-                  <XIcon className="size-2.5" />
-                </Button>
+                <Input.Addon align="end" className="pe-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => onSearchTermChange("")}
+                    className="size-5 rounded-[4px] text-muted-foreground"
+                    title={isVi ? "Xóa tìm kiếm" : "Clear search"}
+                    aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
+                  >
+                    <XIcon className="size-2.5" />
+                  </Button>
+                </Input.Addon>
               )}
-            </div>
+            </Input.Group>
 
             {/* Collapse / Expand Toggle */}
             <Button
@@ -784,10 +782,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     className={cn(
                       "size-1.5 rounded-full shrink-0",
                       tradeOverlayConfig.newsPriorityFilter === "high"
-                        ? "bg-rose-500"
+                        ? "bg-bear"
                         : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                          ? "bg-amber-400"
-                          : "bg-sky-400",
+                          ? "bg-warn"
+                          : "bg-info",
                     )}
                   />
                   <span className="text-foreground font-semibold truncate">
@@ -922,7 +920,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       )}
 
       {!isChartMaximized && activeTab === "news" && (
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-2.5 space-y-1.5">
+        <ScrollArea className="flex-1 min-h-0" viewportClassName="p-2.5 space-y-1.5">
           {shownNews.length === 0 ? (
             <div className="flex h-full min-h-[116px] flex-col items-center justify-center gap-2.5 px-4 py-5 text-center">
               <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
@@ -974,7 +972,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         newsPriorityFilter: "medium_high",
                       })
                     }
-                    className="h-6 px-2.5 text-[11px] border-amber-500/35 text-amber-300 hover:bg-amber-500/10"
+                    className="h-6 px-2.5 text-[11px] border-warn/35 text-warn hover:bg-warn/10"
                   >
                     {isVi ? "Mở Đỏ + Cam" : "Show Med+"}
                   </Button>
@@ -1002,15 +1000,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               const isHigh = ev.impact === "high";
               const isMed = ev.impact === "medium";
               const stripeCls = isHigh
-                ? "bg-rose-500"
+                ? "bg-bear"
                 : isMed
-                  ? "bg-amber-400"
-                  : "bg-sky-400";
-              const badgeCls = isHigh
-                ? "text-rose-400 border-rose-500/35 bg-rose-500/10"
-                : isMed
-                  ? "text-amber-400 border-amber-500/35 bg-amber-500/10"
-                  : "text-sky-400 border-sky-500/35 bg-sky-500/10";
+                  ? "bg-warn"
+                  : "bg-info";
+              const badgeVariant = isHigh ? "destructive" : isMed ? "warning" : "info";
               const eventMs = new Date(ev.at).getTime();
               const minutesUntil = Number.isFinite(eventMs)
                 ? Math.round((eventMs - newsNowMs) / 60_000)
@@ -1033,14 +1027,13 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     className={cn("absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full", stripeCls)}
                   />
                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.5 rounded-[4px] text-[10px] font-mono font-bold uppercase border shrink-0",
-                        badgeCls,
-                      )}
+                    <Badge
+                      variant={badgeVariant}
+                      size="sm"
+                      className="text-[10px] font-mono font-bold uppercase shrink-0"
                     >
                       {ev.currency}
-                    </span>
+                    </Badge>
                     <span className="font-medium text-foreground truncate">{ev.title}</span>
                   </div>
 
@@ -1081,7 +1074,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               );
             })
           )}
-        </div>
+        </ScrollArea>
       )}
     </div>
   );

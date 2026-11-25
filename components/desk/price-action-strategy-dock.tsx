@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { deskToast as toast } from "@/lib/ui/toaster";
 import type { UsePriceActionStrategyReturn } from "@/components/panels/terminal-canvas/use-price-action-strategy";
 import type { TradingCandle } from "@/lib/charts/types";
 import {

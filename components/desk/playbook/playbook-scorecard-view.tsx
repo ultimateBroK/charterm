@@ -16,6 +16,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
+import { Checkbox } from "@/components/panelui/checkbox";
 import { Frame } from "@/components/panelui/frame";
 import { RadarChart, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -249,20 +250,31 @@ export function PlaybookScorecardView({
                 </Frame.Content>
                 <Frame.Actions className="justify-between sm:justify-end">
                   {manual ? (
-                    <ButtonGroup aria-label={isVi ? item.nameVi : item.name}>
-                      {Array.from({ length: item.maxScore + 1 }, (_, value) => (
-                        <Button
-                          key={value}
-                          variant="ghost"
-                          size="xs"
-                          aria-pressed={score === value}
-                          onClick={() => setScores((prev) => ({ ...prev, [item.id]: value }))}
-                          className="min-h-9 pointer-fine:min-h-0 pointer-fine:h-5.5 min-w-7 pointer-fine:min-w-6 px-1.5 text-[13px] font-mono touch-manipulation"
-                        >
-                          {value}
-                        </Button>
-                      ))}
-                    </ButtonGroup>
+                    item.maxScore === 1 ? (
+                      <Checkbox
+                        checked={score === 1}
+                        color="success"
+                        label={isVi ? item.nameVi : item.name}
+                        onCheckedChange={(checked) =>
+                          setScores((prev) => ({ ...prev, [item.id]: checked ? 1 : 0 }))
+                        }
+                      />
+                    ) : (
+                      <ButtonGroup aria-label={isVi ? item.nameVi : item.name}>
+                        {Array.from({ length: item.maxScore + 1 }, (_, value) => (
+                          <Button
+                            key={value}
+                            variant="ghost"
+                            size="xs"
+                            aria-pressed={score === value}
+                            onClick={() => setScores((prev) => ({ ...prev, [item.id]: value }))}
+                            className="min-h-9 pointer-fine:min-h-0 pointer-fine:h-5.5 min-w-7 pointer-fine:min-w-6 px-1.5 text-[13px] font-mono touch-manipulation"
+                          >
+                            {value}
+                          </Button>
+                        ))}
+                      </ButtonGroup>
+                    )
                   ) : null}
                   <Badge
                     variant={score >= item.maxScore ? "success" : score > 0 ? "warning" : "outline"}

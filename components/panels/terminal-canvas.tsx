@@ -1093,10 +1093,10 @@ export function TerminalCanvas({
                   />
                   {isMarketClosed ? (
                     <div
-                      className={`inline-flex items-center gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0`}
+                      className={`inline-flex items-center gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border border-bear/30 bg-bear/15 font-mono text-xs text-bear font-semibold shrink-0`}
                       title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
                     >
-                      <MoonIcon className="size-3 text-rose-400 shrink-0" />
+                      <MoonIcon className="size-3 text-bear shrink-0" />
                       <span>{isVi ? "Đóng cửa" : "Closed"}</span>
                     </div>
                   ) : (
@@ -1348,7 +1348,7 @@ export function TerminalCanvas({
               <div className="@[520px]/toolbar:hidden shrink-0">
                 {isMarketClosed ? (
                   <div
-                    className={`inline-flex h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2 font-mono text-xs font-semibold text-rose-400`}
+                    className={`inline-flex h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} items-center gap-1 rounded-md border border-bear/30 bg-bear/15 px-2 font-mono text-xs font-semibold text-bear`}
                     title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
                   >
                     <MoonIcon className="size-3 shrink-0" />
@@ -1639,7 +1639,7 @@ export function TerminalCanvas({
                         return (
                           <div
                             key={`live-sweep-pill-${live.id}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full border border-amber-500/50 bg-amber-500/15 dark:bg-black/85 backdrop-blur-md text-amber-400 font-mono text-[10px] font-bold shadow-lg"
+                            className="inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full border border-warn/30 bg-warn/15 dark:bg-black/85 backdrop-blur-md text-warn font-mono text-[10px] font-bold shadow-lg"
                           >
                             <ZapIcon className="size-3 shrink-0 animate-pulse" />
                             <span>
@@ -1654,7 +1654,7 @@ export function TerminalCanvas({
                       <div
                         key={`sl-warn-pill-${warn.ticket}`}
                         title={isVi ? warn.reasonVi : warn.reasonEn}
-                        className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full border border-rose-500/50 bg-rose-500/15 dark:bg-black/85 backdrop-blur-md text-rose-400 font-mono text-[10px] font-bold shadow-lg"
+                        className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full border border-bear/30 bg-bear/15 dark:bg-black/85 backdrop-blur-md text-bear font-mono text-[10px] font-bold shadow-lg"
                       >
                         <ShieldAlertIcon className="size-3 shrink-0" />
                         <span>

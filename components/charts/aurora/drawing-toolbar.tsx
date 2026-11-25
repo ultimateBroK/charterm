@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useEffect, useRef } from "react";
+import React, { memo, useEffect, useState } from "react";
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
@@ -16,6 +16,10 @@ import {
   TrendingUpIcon,
   XIcon,
 } from "lucide-react";
+import { AlertDialog } from "@/components/panelui/alert-dialog";
+import { Badge } from "@/components/panelui/badge";
+import { Button } from "@/components/panelui/button";
+import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { ChartDrawingTool, MagnetMode } from "./drawings";
@@ -76,69 +80,17 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 }: AuroraDrawingToolbarProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(true);
 
-  // Roving tabindex fallback only when native focusgroup is unsupported
   useEffect(() => {
-    const bar = toolbarRef.current;
-    if (!bar || !isOpen) return;
-    if (typeof HTMLElement !== "undefined" && "focusGroup" in HTMLElement.prototype) return;
-
-    const getItems = () =>
-      Array.from(bar.querySelectorAll<HTMLButtonElement>("button:not([data-skip-roving])"));
-
-    const items = getItems();
-    items.forEach((btn, idx) => {
-      btn.tabIndex = idx === 0 ? 0 : -1;
-    });
-
-    const onFocusIn = (e: FocusEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target || target.tagName !== "BUTTON") return;
-      getItems().forEach((btn) => {
-        btn.tabIndex = btn === target ? 0 : -1;
-      });
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      const list = getItems();
-      const current = list.indexOf(document.activeElement as HTMLButtonElement);
-      if (current < 0) return;
-
-      const isVertical = window.matchMedia("(min-width: 640px)").matches;
-      let delta = 0;
-      if (isVertical) {
-        if (e.key === "ArrowDown") delta = 1;
-        else if (e.key === "ArrowUp") delta = -1;
-      } else {
-        if (e.key === "ArrowRight") delta = 1;
-        else if (e.key === "ArrowLeft") delta = -1;
-      }
-
-      if (e.key === "Home") {
-        e.preventDefault();
-        list[0]?.focus();
-        return;
-      }
-      if (e.key === "End") {
-        e.preventDefault();
-        list[list.length - 1]?.focus();
-        return;
-      }
-      if (delta !== 0) {
-        e.preventDefault();
-        const nextIdx = (current + delta + list.length) % list.length;
-        list[nextIdx]?.focus();
-      }
-    };
-
-    bar.addEventListener("focusin", onFocusIn);
-    bar.addEventListener("keydown", onKeyDown);
-    return () => {
-      bar.removeEventListener("focusin", onFocusIn);
-      bar.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen]);
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(min-width: 640px)");
+    setIsDesktop(mql.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
 
   const magnetLabel =
     magnetMode === "strong"
@@ -160,50 +112,53 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         {statusMessage}
       </p>
 
-      {/* Standalone fallback trigger rail docked cleanly on middle-left edge (never over live right-side candles) */}
+      {/* Standalone fallback trigger rail docked cleanly on middle-left edge */}
       {!hideFloatingTriggers && !isOpen && (
         <div
           data-slot="aurora-drawing-triggers"
-          className="pointer-events-auto absolute left-2 top-1/2 -translate-y-1/2 z-[12] flex flex-col items-center gap-1 rounded-xl border border-border bg-popover/90 p-1 shadow-md backdrop-blur-md"
+          className="pointer-events-auto absolute left-2 top-1/2 -translate-y-1/2 z-[12]"
         >
-          <button
-            type="button"
-            onClick={() => onSelectTool(activeTool === "measure" ? "cursor" : "measure")}
-            aria-pressed={activeTool === "measure"}
-            aria-label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
-            title={isVi ? "Thước đo giá & nến (hoặc giữ Shift + Kéo chuột)" : "Measure price & bars (or hold Shift + Drag)"}
-            className={cn(
-              "inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation",
-              activeTool === "measure"
-                ? "border-info/55 bg-info/15 text-info font-semibold"
-                : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-            )}
+          <Toolbar
+            variant="floating"
+            size="sm"
+            orientation="vertical"
+            aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
+            className="backdrop-blur-md"
           >
-            <RulerIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="sr-only">{isVi ? "Đo" : "Measure"}</span>
-          </button>
+            <Toolbar.Button
+              label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
+              onClick={() => onSelectTool(activeTool === "measure" ? "cursor" : "measure")}
+              aria-pressed={activeTool === "measure"}
+              className={cn(
+                activeTool === "measure" && "bg-info/15 text-info",
+              )}
+            >
+              <RulerIcon aria-hidden="true" />
+              <span className="sr-only">{isVi ? "Đo" : "Measure"}</span>
+            </Toolbar.Button>
 
-          <button
-            type="button"
-            onClick={onToggleOpen}
-            aria-pressed={isOpen}
-            aria-label={isVi ? "Công cụ vẽ biểu đồ (Alt+D)" : "Chart drawing tools (Alt+D)"}
-            title={isVi ? "Công cụ vẽ & đo đạc biểu đồ (Alt+D)" : "Drawing & measurement tools (Alt+D)"}
-            className={cn(
-              "relative inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation",
-              activeTool !== "cursor"
-                ? "border-primary/50 bg-primary/15 text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-            )}
-          >
-            <PenToolIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="sr-only">{isVi ? "Vẽ" : "Draw"}</span>
-            {drawingCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex size-3.5 items-center justify-center rounded-full bg-primary text-[9px] font-mono font-bold tabular-nums text-primary-foreground">
-                {drawingCount}
-              </span>
-            )}
-          </button>
+            <Toolbar.Button
+              label={isVi ? "Công cụ vẽ biểu đồ (Alt+D)" : "Chart drawing tools (Alt+D)"}
+              onClick={onToggleOpen}
+              aria-pressed={isOpen}
+              className={cn(
+                "relative",
+                activeTool !== "cursor" && "bg-primary/15 text-primary",
+              )}
+            >
+              <PenToolIcon aria-hidden="true" />
+              <span className="sr-only">{isVi ? "Vẽ" : "Draw"}</span>
+              {drawingCount > 0 && (
+                <Badge
+                  variant="default"
+                  size="sm"
+                  className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-[9px] font-mono"
+                >
+                  {drawingCount}
+                </Badge>
+              )}
+            </Toolbar.Button>
+          </Toolbar>
         </div>
       )}
 
@@ -213,148 +168,135 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           <span className="text-muted-foreground">
             {isVi ? "Đã chọn hình vẽ" : "Drawing selected"}
           </span>
-          <button
+          <Button
             type="button"
+            variant="destructive"
+            size="xs"
             onClick={onDeleteSelected}
             aria-label={isVi ? "Xóa hình vẽ đã chọn (Delete)" : "Delete selected drawing (Delete)"}
             title={isVi ? "Xóa hình vẽ đã chọn (Delete / Backspace)" : "Delete selected drawing (Delete / Backspace)"}
-            className="inline-flex min-h-6 min-w-6 items-center gap-1 rounded border border-bear/40 bg-bear/15 px-1.5 py-0.5 text-[10px] font-semibold text-bear hover:bg-bear/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-5 gap-1 px-1.5 text-[10px]"
           >
             <Trash2Icon className="size-3" aria-hidden="true" />
             <span>{isVi ? "Xóa" : "Delete"}</span>
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Collapsible Vertical Left Rail (Desktop) / Compact Bottom-Center Rail (Mobile) */}
       {isOpen && (
-        <div
-          ref={toolbarRef}
-          role="toolbar"
+        <Toolbar
+          variant="floating"
+          size="sm"
+          orientation={isDesktop ? "vertical" : "horizontal"}
           aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-          aria-orientation="vertical"
-          {...({ focusgroup: "toolbar wrap block" } as Record<string, string>)}
           className={cn(
-            "pointer-events-auto absolute z-[14] flex items-center gap-1 rounded-xl border border-border bg-popover/95 p-1 shadow-lg backdrop-blur-md",
-            "bottom-9 left-1/2 -translate-x-1/2 flex-row max-w-[calc(100%-1rem)] overflow-x-auto scrollbar-none",
-            "sm:bottom-auto sm:left-2.5 sm:top-1/2 sm:-translate-x-0 sm:-translate-y-1/2 sm:flex-col sm:max-w-none",
+            "pointer-events-auto absolute z-[14] backdrop-blur-md",
+            "bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)] overflow-x-auto scrollbar-none",
+            "sm:bottom-auto sm:left-2.5 sm:top-1/2 sm:-translate-x-0 sm:-translate-y-1/2 sm:max-w-none",
           )}
         >
-          <div
-            role="group"
+          <Toolbar.Group
+            value={activeTool}
+            onValueChange={(next) => onSelectTool(next as ChartDrawingTool)}
             aria-label={isVi ? "Công cụ vẽ" : "Drawing tools"}
-            className="flex flex-row sm:flex-col items-center gap-0.5"
           >
             {TOOLS.map((tool) => {
               const Icon = tool.Icon;
-              const isPressed = activeTool === tool.id;
               const label = isVi ? tool.labelVi : tool.labelEn;
+              const isSelected = activeTool === tool.id;
               return (
-                <button
+                <Toolbar.Tool
                   key={tool.id}
-                  type="button"
-                  aria-pressed={isPressed}
-                  aria-label={label}
-                  title={tool.shortcut ? `${label} [${tool.shortcut}]` : label}
-                  onClick={() => onSelectTool(tool.id)}
-                  className={cn(
-                    "inline-flex min-h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation",
-                    isPressed
-                      ? "border-primary/55 bg-primary/18 text-primary shadow-xs"
-                      : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                  )}
+                  value={tool.id}
+                  label={label}
+                  shortcut={tool.shortcut}
                 >
-                  <Icon className={cn("size-3.5", !isPressed && tool.iconClass)} aria-hidden="true" />
-                </button>
+                  <Icon className={cn(!isSelected && tool.iconClass)} aria-hidden="true" />
+                </Toolbar.Tool>
               );
             })}
-          </div>
+          </Toolbar.Group>
 
-          <span
-            role="separator"
-            aria-orientation="horizontal"
-            className="h-4 w-px sm:h-px sm:w-5 bg-border shrink-0"
-          />
+          <Toolbar.Separator />
 
-          <div
-            role="group"
-            aria-label={isVi ? "Hút nến và lịch sử" : "Magnet and history"}
-            className="flex flex-row sm:flex-col items-center gap-0.5"
+          <Toolbar.Button
+            label={
+              isVi
+                ? `Hút nến OHLC: ${magnetLabel} (Alt+M · giữ Ctrl)`
+                : `OHLC Magnet: ${magnetLabel} (Alt+M · hold Ctrl)`
+            }
+            aria-pressed={magnetMode !== "off"}
+            onClick={onCycleMagnet}
+            className={cn(
+              magnetMode === "strong"
+                ? "bg-primary/18 text-primary"
+                : magnetMode === "weak"
+                  ? "bg-info/15 text-info"
+                  : undefined,
+            )}
           >
-            <button
-              type="button"
-              aria-pressed={magnetMode !== "off"}
-              aria-label={
-                isVi
-                  ? `Chế độ hút nến OHLC: ${magnetLabel}`
-                  : `OHLC Magnet mode: ${magnetLabel}`
-              }
-              title={
-                isVi
-                  ? `Hút nến OHLC: ${magnetLabel} (Alt+M · giữ Ctrl để hút mạnh)`
-                  : `OHLC Magnet: ${magnetLabel} (Alt+M · hold Ctrl for strong snap)`
-              }
-              onClick={onCycleMagnet}
-              className={cn(
-                "inline-flex min-h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation",
-                magnetMode === "strong"
-                  ? "border-primary/55 bg-primary/18 text-primary"
-                  : magnetMode === "weak"
-                    ? "border-info/55 bg-info/15 text-info"
-                    : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-              )}
-            >
-              <MagnetIcon className="size-3.5" aria-hidden="true" />
-            </button>
+            <MagnetIcon aria-hidden="true" />
+          </Toolbar.Button>
 
-            <button
-              type="button"
-              aria-disabled={!canUndo}
-              aria-label={isVi ? "Hoàn tác nét vẽ (Ctrl+Z)" : "Undo drawing (Ctrl+Z)"}
-              title={isVi ? "Hoàn tác (Ctrl+Z)" : "Undo (Ctrl+Z)"}
-              onClick={() => {
-                if (canUndo) onUndo();
-              }}
-              className={cn(
-                "inline-flex min-h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation",
-                canUndo
-                  ? "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  : "text-muted-foreground/35 cursor-not-allowed",
-              )}
-            >
-              <RotateCcwIcon className="size-3.5" aria-hidden="true" />
-            </button>
+          <Toolbar.Button
+            label={isVi ? "Hoàn tác (Ctrl+Z)" : "Undo (Ctrl+Z)"}
+            disabled={!canUndo}
+            onClick={() => {
+              if (canUndo) onUndo();
+            }}
+          >
+            <RotateCcwIcon aria-hidden="true" />
+          </Toolbar.Button>
 
-            <button
-              type="button"
-              aria-disabled={!hasDrawings}
-              aria-label={isVi ? "Xóa tất cả hình vẽ" : "Clear all drawings"}
-              title={isVi ? "Xóa tất cả hình vẽ" : "Clear all drawings"}
-              onClick={() => {
-                if (hasDrawings) onClearDrawings();
-              }}
-              className={cn(
-                "inline-flex min-h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation",
-                hasDrawings
-                  ? "text-bear/80 hover:bg-bear/15 hover:text-bear"
-                  : "text-muted-foreground/35 cursor-not-allowed",
-              )}
-            >
-              <Trash2Icon className="size-3.5" aria-hidden="true" />
-            </button>
+          <Toolbar.Button
+            label={isVi ? "Xóa tất cả hình vẽ" : "Clear all drawings"}
+            disabled={!hasDrawings}
+            onClick={() => {
+              if (hasDrawings) setConfirmClearOpen(true);
+            }}
+            className={hasDrawings ? "text-bear/85 hover:bg-bear/15 hover:text-bear" : undefined}
+          >
+            <Trash2Icon aria-hidden="true" />
+          </Toolbar.Button>
 
-            <button
-              type="button"
-              aria-label={isVi ? "Đóng thanh công cụ vẽ" : "Close drawing toolbar"}
-              title={isVi ? "Đóng thanh công cụ vẽ" : "Close drawing toolbar"}
-              onClick={onToggleOpen}
-              className="inline-flex min-h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation"
-            >
-              <XIcon className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+          <Toolbar.Button
+            label={isVi ? "Đóng thanh công cụ vẽ" : "Close drawing toolbar"}
+            onClick={onToggleOpen}
+          >
+            <XIcon aria-hidden="true" />
+          </Toolbar.Button>
+        </Toolbar>
       )}
+
+      {/* Confirmation AlertDialog before clearing all chart drawings */}
+      <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+        <AlertDialog.Content tone="destructive" size="sm">
+          <AlertDialog.Media>
+            <Trash2Icon />
+          </AlertDialog.Media>
+          <AlertDialog.Title>
+            {isVi ? "Xóa tất cả hình vẽ?" : "Clear all drawings?"}
+          </AlertDialog.Title>
+          <AlertDialog.Description>
+            {isVi
+              ? `Thao tác này sẽ xóa ${drawingCount} hình vẽ phân tích trên biểu đồ hiện tại.`
+              : `This will remove ${drawingCount} chart drawing${drawingCount === 1 ? "" : "s"} from the current chart.`}
+          </AlertDialog.Description>
+          <AlertDialog.Footer>
+            <AlertDialog.Cancel>{isVi ? "Hủy" : "Cancel"}</AlertDialog.Cancel>
+            <AlertDialog.Action
+              color="destructive"
+              onClick={() => {
+                onClearDrawings();
+                setConfirmClearOpen(false);
+              }}
+            >
+              {isVi ? "Xóa tất cả" : "Clear all"}
+            </AlertDialog.Action>
+          </AlertDialog.Footer>
+        </AlertDialog.Content>
+      </AlertDialog>
     </>
   );
 });

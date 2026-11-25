@@ -7,13 +7,14 @@ import {
   SkipBackIcon,
   SkipForwardIcon,
   XIcon,
-  FastForwardIcon,
   HistoryIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Slider } from "@/components/panelui/slider";
 import type { UseBarReplayReturn } from "./use-bar-replay";
 import { toUnixMillis } from "@/lib/forex/candle";
 
@@ -62,14 +63,16 @@ export const ReplayToolbar = memo(function ReplayToolbar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[calc(100%-1rem)] rounded-lg border border-amber-500/40 bg-background/95 px-2.5 sm:px-3 py-1.5 shadow-xl backdrop-blur-md text-xs text-foreground animate-in slide-in-from-top-2 duration-150",
+        "flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[calc(100%-1rem)] rounded-lg border border-warn/40 bg-background/95 px-2.5 sm:px-3 py-1.5 shadow-xl backdrop-blur-md text-xs text-foreground animate-in slide-in-from-top-2 duration-150",
         className,
       )}
     >
       {/* Badge Mode */}
-      <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-amber-500 pr-1 border-r border-border/50">
-        <HistoryIcon className="size-3.5 animate-pulse" />
-        <span>BAR REPLAY</span>
+      <div className="pr-1.5 border-r border-border/50">
+        <Badge variant="warning" size="sm" className="gap-1 font-mono font-bold">
+          <HistoryIcon className="size-3 animate-pulse" />
+          <span>BAR REPLAY</span>
+        </Badge>
       </div>
 
       <ButtonGroup aria-label="Bar replay controls">
@@ -95,7 +98,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
             className={cn(
               "h-9 pointer-fine:h-7 gap-1.5 touch-manipulation",
               isPlaying &&
-                "bg-amber-500 text-black hover:not-disabled:bg-amber-400 font-semibold",
+                "bg-warn text-warning-foreground hover:not-disabled:bg-warn/90 font-semibold",
             )}
           >
             {isPlaying ? (
@@ -142,15 +145,22 @@ export const ReplayToolbar = memo(function ReplayToolbar({
       </ButtonGroup>
 
       {/* Progress slider & Current Time info */}
-      <div className="flex items-center gap-2 pl-1 border-l border-border/50">
-        <input
-          type="range"
-          min={1}
-          max={Math.max(1, totalBars - 1)}
-          value={cursorIndex}
-          onChange={(e) => jumpToIndex(Number(e.target.value))}
-          className="h-6 pointer-fine:h-1.5 w-20 sm:w-32 cursor-pointer accent-amber-500 touch-manipulation"
-        />
+      <div className="flex items-center gap-2.5 pl-1.5 border-l border-border/50">
+        <div className="w-24 sm:w-32">
+          <Slider
+            variant="line"
+            size="sm"
+            color="warning"
+            label="Replay position"
+            showValue={false}
+            min={1}
+            max={Math.max(1, totalBars - 1)}
+            value={cursorIndex}
+            onValueChange={(next) =>
+              jumpToIndex(Number(Array.isArray(next) ? next[0] : next))
+            }
+          />
+        </div>
         <div className="flex flex-col font-mono text-[10px] leading-tight">
           <span className="text-foreground font-semibold">{formattedTime}</span>
           <span className="text-muted-foreground text-[9px] inline-flex items-baseline">

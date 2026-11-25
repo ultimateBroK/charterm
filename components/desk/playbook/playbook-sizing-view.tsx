@@ -9,6 +9,7 @@ import { Button } from "@/components/panelui/button";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
+import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Slider } from "@/components/panelui/slider";
 import {
@@ -95,32 +96,32 @@ export function PlaybookSizingView({
           </Card.Header>
 
           <Card.Content className="px-3 pb-2 space-y-2 min-w-0">
-            <div
-              role="group"
+            <RadioGroup
+              orientation="horizontal"
+              value={stopId}
+              onValueChange={(next) => setStopId(String(next) as typeof stopId)}
               aria-label={isVi ? "Bốn cách đặt stop" : "Four stop placements"}
-              className="grid grid-cols-2 gap-1 rounded-lg border border-border/60 bg-muted/40 p-1 sm:inline-flex sm:w-fit sm:max-w-full sm:flex-wrap sm:gap-0.5"
+              className="grid grid-cols-2 gap-1.5"
             >
-              {sizing.stopPlacementOptions.map((option) => {
-                const active = stopId === option.id;
-                return (
-                  <Button
-                    key={option.id}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={active}
-                    onClick={() => setStopId(option.id)}
-                    className={cn(
-                      "min-h-9 pointer-fine:min-h-0 pointer-fine:h-6 px-2 text-[13px] font-medium rounded-md border transition-colors touch-manipulation truncate",
-                      active
-                        ? "border-primary/40 bg-primary/15 text-primary font-semibold"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {isVi ? option.nameVi : option.nameEn}
-                  </Button>
-                );
-              })}
-            </div>
+              {sizing.stopPlacementOptions.map((option) => (
+                <RadioGroup.Card
+                  key={option.id}
+                  value={option.id}
+                  appearance="filled"
+                  color="primary"
+                  className="p-2 gap-2 rounded-xl items-center"
+                >
+                  <RadioGroup.CardBody>
+                    <RadioGroup.CardTitle className="text-xs font-medium truncate">
+                      {isVi ? option.nameVi : option.nameEn}
+                    </RadioGroup.CardTitle>
+                  </RadioGroup.CardBody>
+                  <RadioGroup.CardAside className="text-[11px] font-mono text-muted-foreground">
+                    {option.rrToTp1.toFixed(1)}R
+                  </RadioGroup.CardAside>
+                </RadioGroup.Card>
+              ))}
+            </RadioGroup>
 
             {selected ? (
               <>

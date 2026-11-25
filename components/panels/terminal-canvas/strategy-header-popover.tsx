@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { deskToast as toast } from "@/lib/ui/toaster";
 import {
   Popover,
   PopoverContent,
