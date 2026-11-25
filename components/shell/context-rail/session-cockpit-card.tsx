@@ -166,7 +166,7 @@ export function SessionCockpitCard({
   return (
     <section className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-card-foreground">
       {/* Header — title + live market status + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-[10.5px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <ClockIcon className="size-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">
@@ -174,16 +174,16 @@ export function SessionCockpitCard({
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="normal-case text-[10px] text-muted-foreground/90 whitespace-nowrap inline-flex items-baseline gap-1">
+          <span className="normal-case text-[11px] text-muted-foreground/90 whitespace-nowrap inline-flex items-baseline gap-1">
             <span>VN</span>
             <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium" />
           </span>
           {isClosed ? (
-            <span className="text-[9.5px] px-1.5 py-0.5 rounded border border-warn/30 bg-warn/10 text-warn font-bold leading-none whitespace-nowrap">
+            <span className="text-[11px] px-1.5 py-0.5 rounded border border-warn/30 bg-warn/10 text-warn font-semibold leading-none whitespace-nowrap">
               {isVi ? "ĐÓNG" : "CLOSED"}
             </span>
           ) : (
-            <span className="text-[9.5px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-bold leading-none inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="text-[11px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-semibold leading-none inline-flex items-center gap-1 whitespace-nowrap">
               <span className="size-1.5 rounded-full bg-bull" />
               <span>{isVi ? "MỞ" : "OPEN"}</span>
             </span>
@@ -224,14 +224,14 @@ export function SessionCockpitCard({
       {!isCollapsed && (
         <div className="flex flex-col gap-1.5 animate-in fade-in-50 duration-200">
           {isClosed ? (
-            <div className="p-2 rounded-lg bg-muted/25 border border-border-subtle text-[10.5px] text-muted-foreground/90 leading-snug">
+            <div className="p-2 rounded-lg bg-muted/25 border border-border-subtle text-xs text-muted-foreground/90 leading-snug">
               <span>
                 {closedReason ||
                   (isVi
                     ? "Thị trường Forex tạm đóng cửa vào cuối tuần."
                     : "Forex market is closed for the weekend.")}
               </span>
-              <div className="mt-1 text-[10.5px] text-primary font-medium">
+              <div className="mt-1 text-xs text-primary font-medium">
                 {isVi
                   ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
                   : "Reopens: 05:00 Monday (VN · UTC+7)"}
@@ -247,14 +247,14 @@ export function SessionCockpitCard({
                     <div
                       key={pill.id}
                       className={cn(
-                        "flex flex-col px-1.5 py-1 rounded-lg border text-center transition-colors",
+                        "flex flex-col px-1.5 py-1.5 rounded-lg border text-center transition-colors",
                         active
                           ? "bg-bull/12 border-bull/35 text-bull"
                           : "bg-muted/20 border-border-subtle text-muted-foreground hover:bg-muted/35",
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
                     >
-                      <div className="flex items-center justify-between text-[10.5px] font-mono font-bold leading-none">
+                      <div className="flex items-center justify-between text-[11px] font-mono font-bold leading-none">
                         <span>{pill.code}</span>
                         <span
                           className={cn(
@@ -267,7 +267,7 @@ export function SessionCockpitCard({
                       </div>
                       <span
                         className={cn(
-                          "text-[9.5px] mt-1 leading-none font-medium",
+                          "text-[11px] mt-1 leading-none font-medium",
                           !active && "font-mono tabular-nums",
                         )}
                       >
@@ -279,15 +279,15 @@ export function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone & Overlap Compact Ledger — zero forced 155px clipping */}
-              <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle text-[10.5px]">
-                <div className="flex items-center justify-between gap-2 px-2 py-1">
+              <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle text-xs">
+                <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                   <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
                     <ZapIcon className="size-3 text-warn shrink-0" />
                     <span>Killzone:</span>
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <Badge variant="warning" size="sm" dot="pulse" className="h-4.5 px-1.5 text-[9.5px] font-bold shrink-0">
+                    <Badge variant="warning" size="sm" dot="pulse" className="h-5 px-1.5 text-[11px] font-semibold shrink-0">
                       {activeKillzones.map((k) => k.label).join(", ")}
                     </Badge>
                   ) : nextKz ? (
@@ -319,13 +319,13 @@ export function SessionCockpitCard({
                 </div>
 
                 {/* Overlap & UTC Reference */}
-                <div className="flex items-center justify-between gap-2 px-2 py-1 text-[10px]">
+                <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-[11px]">
                   <span className="text-muted-foreground flex items-center gap-1 whitespace-nowrap">
                     <FlameIcon className="size-3 text-bear shrink-0" />
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <Badge variant="success" size="sm" dot="pulse" className="h-4.5 px-1.5 text-[9.5px] font-bold shrink-0">
+                    <Badge variant="success" size="sm" dot="pulse" className="h-5 px-1.5 text-[11px] font-semibold shrink-0">
                       <FlameIcon className="size-2.5 shrink-0" />
                       <span>
                         {isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}
@@ -340,7 +340,7 @@ export function SessionCockpitCard({
 
                 {/* Active Silver Bullet Window */}
                 {activeSb && (
-                  <div className="flex items-center justify-between px-2 py-1 text-[10px] text-primary">
+                  <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-primary">
                     <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
                       <RadioIcon className="w-3 h-3 animate-spin shrink-0" />
                       <span>Silver Bullet:</span>

@@ -111,7 +111,7 @@ export function BentoStatCard({
         <div
           className={cn(
             "text-2xl sm:text-3xl font-semibold sm:font-bold font-sans tracking-tight tabular-nums leading-tight sm:truncate",
-            isCompact && "text-lg sm:text-2xl",
+            isCompact && "text-lg sm:text-xl",
           )}
         >
           {value}
@@ -133,7 +133,7 @@ export function BentoStatCard({
 
       {/* 4. Footer */}
       {footer && (
-        <div className={cn("mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs border-t border-border/40 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-[11px] sm:text-xs")}>
+        <div className={cn("mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs border-t border-border/40 pt-2 text-muted-foreground font-sans tabular-nums", isCompact && "mt-1.5 pt-1.5 text-xs")}>
           {footer}
         </div>
       )}

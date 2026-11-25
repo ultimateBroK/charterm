@@ -123,7 +123,7 @@ export function NewsRadarCard({
   return (
     <section className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-card-foreground">
       {/* Header — single line with title on left, red badge + chevron on right */}
-      <div className="flex items-center justify-between gap-1.5 text-[10.5px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <CalendarIcon className="size-3.5 text-warn shrink-0" />
           <span className="tracking-wider truncate">
@@ -133,7 +133,7 @@ export function NewsRadarCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
-            <Badge variant="destructive" size="sm" className="h-4.5 px-1.5 text-[9.5px] font-mono font-bold">
+            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-[11px] font-sans font-semibold">
               <RollingNumber value={redCount} className="font-mono" />
               <span>{isVi ? "ĐỎ" : "RED"}</span>
             </Badge>
@@ -175,7 +175,7 @@ export function NewsRadarCard({
       {hasActiveLockout && (
         <Alert tone="destructive" variant="plain" className="px-2.5 py-1.5">
           <Alert.Icon />
-          <Alert.Title className="font-mono text-[10px] font-bold">
+          <Alert.Title className="font-sans text-xs font-semibold">
             {isVi
               ? "KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!"
               : "LOCKOUT: No trading around red news (±2m)!"}

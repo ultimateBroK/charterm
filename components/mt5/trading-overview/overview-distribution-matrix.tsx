@@ -23,17 +23,17 @@ export const OverviewDistributionMatrix: React.FC<
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-bull animate-pulse shrink-0" />
-            <span className="text-xs sm:text-sm font-bold text-foreground truncate">
+            <span className="text-sm font-semibold text-foreground truncate">
               {isVi ? "Phân Bổ Giao Dịch Tuần" : "Weekly Trade Distribution"}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-mono shrink-0">
-            <span className="px-2 py-0.5 rounded bg-bull/10 text-bull font-bold border border-bull/20">
-              {data.winsCount} {isVi ? "Thắng" : "Wins"}
+          <div className="flex items-center gap-1.5 text-xs font-sans tabular-nums shrink-0">
+            <span className="px-2 py-0.5 rounded bg-bull/10 text-bull font-semibold border border-bull/20">
+              <span className="font-mono">{data.winsCount}</span> {isVi ? "Thắng" : "Wins"}
             </span>
-            <span className="px-2 py-0.5 rounded bg-bear/10 text-bear font-bold border border-bear/20">
-              {data.lossesCount} {isVi ? "Thua" : "Losses"}
+            <span className="px-2 py-0.5 rounded bg-bear/10 text-bear font-semibold border border-bear/20">
+              <span className="font-mono">{data.lossesCount}</span> {isVi ? "Thua" : "Losses"}
             </span>
           </div>
         </div>
@@ -45,8 +45,14 @@ export const OverviewDistributionMatrix: React.FC<
             className="h-44 lg:h-full w-full aspect-auto"
             barGap={4}
           >
-            <EvilBarChart.XAxis dataKey="day" />
-            <EvilBarChart.YAxis allowDecimals={false} />
+            <EvilBarChart.XAxis
+              dataKey="day"
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+            />
+            <EvilBarChart.YAxis
+              allowDecimals={false}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+            />
             <EvilBarChart.Tooltip roundness="lg" />
             <EvilBarChart.Bar
               dataKey="wins"
@@ -78,31 +84,31 @@ export const OverviewDistributionMatrix: React.FC<
           return (
             <div
               key={sess.name}
-              className="bg-card relative overflow-hidden rounded-xl border border-border p-2.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group"
+              className="bg-card relative overflow-hidden rounded-xl border border-border p-3 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group"
             >
-              <div className="flex items-center justify-between text-xs gap-1">
-                <div className="flex items-center gap-1.5 font-bold text-foreground truncate text-xs sm:text-[13px]">
+              <div className="flex items-center justify-between text-xs gap-1.5">
+                <div className="flex items-center gap-1.5 font-semibold text-foreground truncate text-[13px] sm:text-sm">
                   <span className="text-sm">{sess.flag}</span>
                   <span className="truncate">{sess.name}</span>
                 </div>
                 {sess.timeRangeUtc7 && (
-                  <span className="text-[11px] text-bull font-mono font-bold shrink-0">
+                  <span className="text-xs text-muted-foreground font-mono font-medium shrink-0 tabular-nums">
                     {sess.timeRangeUtc7 === "Khác" && !isVi ? "Other" : sess.timeRangeUtc7}
                   </span>
                 )}
               </div>
 
-              <div className="my-1.5 flex items-baseline justify-between gap-1">
+              <div className="my-2 flex items-baseline justify-between gap-1.5">
                 <div
                   className={cn(
-                    "text-base sm:text-lg font-black font-mono tracking-tight flex items-center gap-0.5",
+                    "text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight flex items-center gap-1",
                     isProfit && "text-bull",
                     isLoss && "text-bear",
                     !isProfit && !isLoss && "text-foreground",
                   )}
                 >
-                  {isProfit && <TrendingUpIcon className="size-3.5" />}
-                  {isLoss && <TrendingDownIcon className="size-3.5" />}
+                  {isProfit && <TrendingUpIcon className="size-4" />}
+                  {isLoss && <TrendingDownIcon className="size-4" />}
                   <span>
                     {sess.profitPercent > 0 ? "+" : ""}
                     {sess.profitPercent.toFixed(2)}%
@@ -110,7 +116,7 @@ export const OverviewDistributionMatrix: React.FC<
                 </div>
                 <span
                   className={cn(
-                    "text-[11px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0",
+                    "text-[11px] font-sans font-semibold uppercase px-1.5 py-0.5 rounded shrink-0",
                     isProfit && "text-bull bg-bull/10 border border-bull/20",
                     isLoss && "text-bear bg-bear/10 border border-bear/20",
                     !isProfit && !isLoss && "text-muted-foreground bg-secondary/50",
@@ -120,18 +126,18 @@ export const OverviewDistributionMatrix: React.FC<
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 border-t border-border/70 font-mono">
+              <div className="flex items-center justify-between text-xs text-muted-foreground pt-1.5 border-t border-border/70 font-sans tabular-nums">
                 <span>
-                  {sess.trades} {isVi ? "lệnh" : "trades"}
+                  <span className="font-mono text-foreground/85">{sess.trades}</span> {isVi ? "lệnh" : "trades"}
                 </span>
                 <span
                   className={cn(
-                    "font-bold",
+                    "font-semibold",
                     isProfit && "text-bull",
                     isLoss && "text-bear",
                   )}
                 >
-                  {sess.winRate.toFixed(0)}% Win
+                  <span className="font-mono">{sess.winRate.toFixed(0)}%</span> Win
                 </span>
               </div>
             </div>

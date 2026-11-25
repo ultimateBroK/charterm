@@ -141,7 +141,7 @@ export function CommandBar({
                 className="inline-flex items-center justify-center gap-2 min-h-9 pointer-fine:min-h-7 min-w-9 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
                 <ProductLogo markClassName="size-[18px]" showName={false} />
-                <span className="font-semibold text-xs tracking-tight hidden sm:inline">
+                <span className="font-semibold text-[13px] tracking-tight hidden sm:inline">
                   {brand.name}
                 </span>
               </Breadcrumb.Link>
@@ -199,8 +199,8 @@ export function CommandBar({
                         active={active}
                         render={<NavAnchor to={tab.href} />}
                         className={cn(
-                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-1.5 sm:px-2.5 lg:px-3 text-[11px] sm:text-xs font-medium touch-manipulation",
-                          "data-active:bg-card data-active:ring-1 data-active:ring-border data-active:shadow-xs data-active:text-foreground forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
+                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-2.5 lg:px-3 text-xs sm:text-[13px] font-medium touch-manipulation",
+                          "data-active:bg-card data-active:ring-1 data-active:ring-border data-active:shadow-xs data-active:text-foreground data-active:font-semibold forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
                           !active && "text-muted-foreground hover:text-foreground"
                         )}
                       >

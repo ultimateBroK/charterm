@@ -165,8 +165,8 @@ export function ContextRail({
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Fixed Pinned Cockpit Header with Live Phase Telemetry & Collapse Button */}
-      <div className="flex items-center justify-between gap-2 h-8.5 px-2.5 border-b border-border-subtle shrink-0 bg-card">
-        <div className="flex items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-[11px] uppercase tracking-wider">
+      <div className="flex items-center justify-between gap-2 h-9 px-2.5 border-b border-border-subtle shrink-0 bg-card">
+        <div className="flex items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-xs uppercase tracking-wider">
           <span className="size-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span className="truncate">{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
@@ -175,7 +175,7 @@ export function ContextRail({
           {risk?.overallStatus && (
             <span
               className={cn(
-                "text-[9.5px] font-bold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight",
+                "text-[11px] font-semibold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight",
                 risk.overallStatus === "safe"
                   ? "text-bull bg-bull/10 border-bull/25"
                   : risk.overallStatus === "warning"

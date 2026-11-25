@@ -107,7 +107,7 @@ export function PlaybookFunnelView({
         "grid grid-cols-1 gap-1.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden",
         chartExpanded
           ? "lg:grid-cols-1"
-          : "lg:grid-cols-[minmax(0,1fr)_19.5rem] xl:grid-cols-[minmax(0,1fr)_21rem]",
+          : "lg:grid-cols-[minmax(0,1fr)_21.5rem] xl:grid-cols-[minmax(0,1fr)_23.5rem]",
       )}
     >
       {/* Centerpiece: Full-bleed Interactive Price Action Canvas with Floating Edge HUD */}
@@ -122,18 +122,18 @@ export function PlaybookFunnelView({
             className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 border-b border-border/55 bg-card/55 px-2.5 py-1.5"
           >
             {/* Top-left Telemetry Pill */}
-            <div className="inline-flex flex-wrap items-center gap-1 min-w-0">
-              <span className="font-mono text-[11px] font-bold tracking-tight text-foreground mr-0.5">
+            <div className="inline-flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="font-mono text-xs font-bold tracking-tight text-foreground mr-0.5">
                 {report.symbol}·{report.timeframe.toUpperCase()}
               </span>
-              <Badge variant={biasBadgeVariant} size="sm" className="font-mono text-[10px] px-1.5 py-0">
+              <Badge variant={biasBadgeVariant} size="sm" className="font-sans text-[11px] font-semibold px-1.5 py-0">
                 {structure.htfTimeframe.toUpperCase()} {structure.htfBias === "bullish" ? "BULL" : structure.htfBias === "bearish" ? "BEAR" : "FLAT"}
               </Badge>
-              <Badge variant={structure.inOteZone ? "success" : "outline"} size="sm" className="font-mono text-[10px] px-1.5 py-0">
+              <Badge variant={structure.inOteZone ? "success" : "outline"} size="sm" className="font-sans text-[11px] font-medium px-1.5 py-0">
                 {structure.inOteZone ? "OTE" : structure.zone.toUpperCase()}
               </Badge>
               {structure.lastBreakType !== "NONE" ? (
-                <Badge variant="outline" size="sm" className="hidden sm:inline-flex font-mono text-[10px] px-1.5 py-0">
+                <Badge variant="outline" size="sm" className="hidden sm:inline-flex font-mono text-[11px] px-1.5 py-0">
                   {structure.lastBreakType}
                 </Badge>
               ) : null}
@@ -142,7 +142,7 @@ export function PlaybookFunnelView({
                   variant={signalStatusBadgeVariant(report.trackedSignal.status)}
                   size="sm"
                   dot={report.trackedSignal.status === "ACTIVE" || report.trackedSignal.status === "TP1_HIT" ? "pulse" : false}
-                  className="text-[10px] font-medium px-1.5 py-0"
+                  className="text-[11px] font-medium px-1.5 py-0"
                 >
                   {signalStatusShortLabel(report.trackedSignal.status, isVi)}
                 </Badge>
@@ -166,7 +166,7 @@ export function PlaybookFunnelView({
                       aria-pressed={active}
                       onClick={() => setLayer(option.id)}
                       className={cn(
-                        "h-6 px-2 text-[11px] font-medium rounded-md border transition-colors touch-manipulation",
+                        "h-6 px-2 text-xs font-medium rounded-md border transition-colors touch-manipulation",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75",
                         active
                           ? "border-primary/45 bg-primary/18 text-primary font-semibold hover:not-disabled:bg-primary/24 hover:not-disabled:text-primary"
@@ -258,14 +258,14 @@ export function PlaybookFunnelView({
               variant={report.stage4Timing.isInKillzone ? "success" : "outline"}
               size="sm"
               dot={report.stage4Timing.isInKillzone ? "pulse" : false}
-              className="text-[10px] font-medium"
+              className="text-[11px] font-medium"
             >
               {report.stage4Timing.activeKillzoneLabel ?? (isVi ? "Ngoài KZ" : "Out KZ")}
             </Badge>
             <Badge
               variant={report.stage4Timing.hasHighImpactNewsSoon ? "destructive" : "secondary"}
               size="sm"
-              className="text-[10px] font-medium"
+              className="text-[11px] font-medium"
             >
               {report.stage4Timing.hasHighImpactNewsSoon
                 ? isVi
@@ -275,7 +275,7 @@ export function PlaybookFunnelView({
                   ? "Tin sạch"
                   : "Clear"}
             </Badge>
-            <span className="hidden md:inline font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="hidden md:inline font-mono text-[11px] text-muted-foreground tabular-nums">
               {report.stage4Timing.vnTimeFormatted} · {report.stage4Timing.nyTimeFormatted}
             </span>
           </div>
@@ -321,7 +321,7 @@ export function PlaybookFunnelView({
                         : "border-border/45 bg-background/45 text-muted-foreground hover:border-border hover:text-foreground",
                     )}
                   >
-                    <span className="font-mono text-[10px] font-semibold leading-none tabular-nums">
+                    <span className="font-mono text-[11px] font-semibold leading-none tabular-nums">
                       {stage.stageNumber}
                     </span>
                     <span
@@ -341,10 +341,10 @@ export function PlaybookFunnelView({
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <ActiveGateIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="font-mono text-[10px] font-bold text-primary shrink-0">
+                  <span className="font-mono text-xs font-bold text-primary shrink-0">
                     0{activeStage.stageNumber}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[9.5px] font-medium uppercase tracking-wider text-muted-foreground shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground shrink-0">
                     <span
                       className={cn(
                         "size-1.5 rounded-full",
@@ -359,16 +359,16 @@ export function PlaybookFunnelView({
                 <Badge
                   variant={statusToBadgeVariant(activeStage.status)}
                   size="sm"
-                  className="text-[10px] font-medium shrink-0"
+                  className="text-[11px] font-medium shrink-0"
                 >
                   {isVi ? activeStage.statusLabelVi : activeStage.statusLabelEn}
                 </Badge>
               </div>
 
-              <h2 className="text-[12.5px] font-semibold leading-snug text-foreground">
+              <h2 className="text-sm font-semibold leading-snug text-foreground">
                 {isVi ? activeStage.titleVi : activeStage.titleEn}
               </h2>
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-xs leading-snug text-muted-foreground">
                 {isVi ? activeStage.questionVi : activeStage.questionEn}
               </p>
             </div>
@@ -385,7 +385,7 @@ export function PlaybookFunnelView({
             />
 
             {/* Flat Hairline Key-Value Telemetry Strip */}
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-border/45 py-2">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-border/45 py-2.5">
               {activeStage.metrics.slice(0, 4).map((item, idx, arr) => (
                 <div
                   key={item.id}
@@ -395,12 +395,12 @@ export function PlaybookFunnelView({
                     arr.length === 3 && idx === 2 && "col-span-2",
                   )}
                 >
-                  <dt className="text-[9.5px] uppercase tracking-wider text-muted-foreground leading-tight">
+                  <dt className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground leading-tight">
                     {isVi ? item.labelVi : item.labelEn}
                   </dt>
                   <dd
                     className={cn(
-                      "mt-0.5 font-mono text-[11px] font-semibold tabular-nums leading-snug break-words",
+                      "mt-0.5 font-mono text-xs font-semibold tabular-nums leading-snug break-words",
                       metricTone(item.tone),
                     )}
                   >
@@ -430,7 +430,7 @@ export function PlaybookFunnelView({
               >
                 <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
               </Button>
-              <span className="font-mono text-[10px] font-semibold text-foreground tabular-nums px-1">
+              <span className="font-mono text-xs font-semibold text-foreground tabular-nums px-1">
                 {passCount}/{report.stages.length}
               </span>
               <Button
@@ -448,20 +448,20 @@ export function PlaybookFunnelView({
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-[10px] font-mono font-medium text-warn hover:bg-warn/16 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn/60"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-[11px] font-sans font-semibold text-warn hover:bg-warn/16 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn/60"
                 >
                   <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
                   <span>{isVi ? "Mục 13 · Lỗi" : "Sec 13 · Tip"}</span>
                 </button>
               </PopoverTrigger>
-              <PopoverContent side="left" align="end" className="w-72 p-3 space-y-2 text-xs">
-                <div className="font-semibold text-foreground">
+              <PopoverContent side="left" align="end" className="w-76 p-3 space-y-2 text-xs">
+                <div className="font-semibold text-[13px] text-foreground">
                   {isVi ? activeStage.questionVi : activeStage.questionEn}
                 </div>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   {isVi ? activeStage.verdictVi : activeStage.verdictEn}
                 </p>
-                <div className="rounded-lg border border-warn/30 bg-warn/8 p-2 text-[11px] leading-snug text-foreground/90">
+                <div className="rounded-lg border border-warn/30 bg-warn/8 p-2 text-xs leading-snug text-foreground/90">
                   <span className="font-semibold text-warn">
                     {isVi ? "Lỗi (Mục 13): " : "Miss (Sec 13): "}
                   </span>

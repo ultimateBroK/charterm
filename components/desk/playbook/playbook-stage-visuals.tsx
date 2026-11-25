@@ -74,7 +74,7 @@ export function PlaybookScoreRing({
           className={cn("transition-all duration-300", strokeClass)}
         />
       </svg>
-      <span className={cn("absolute font-mono text-[10px] font-bold leading-none tabular-nums", textClass)}>
+      <span className={cn("absolute font-mono text-[11px] font-bold leading-none tabular-nums", textClass)}>
         {score}
       </span>
     </div>
@@ -108,7 +108,7 @@ export function DealingRangeMiniRibbon({
 
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <span className="font-mono text-[10px] text-muted-foreground tabular-nums hidden sm:inline">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums hidden sm:inline">
         {formatPlaybookPrice(low, decimals)}
       </span>
       <div className="relative h-4 w-32 sm:w-40 flex items-center shrink-0">
@@ -141,12 +141,12 @@ export function DealingRangeMiniRibbon({
           />
         </svg>
       </div>
-      <span className="font-mono text-[10px] text-muted-foreground tabular-nums hidden sm:inline">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums hidden sm:inline">
         {formatPlaybookPrice(high, decimals)}
       </span>
       <span
         className={cn(
-          "font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded border tabular-nums shrink-0",
+          "font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border tabular-nums shrink-0",
           inOteZone
             ? "border-bull/40 bg-bull/12 text-bull"
             : p < 48
@@ -173,7 +173,7 @@ interface StageCheckChip {
 /** Crisp, wrap-safe completion pill strip showing what passed vs waiting in each stage. */
 function StageCheckStrip({ items }: { items: StageCheckChip[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2 py-1.5 text-[10.5px]">
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2 py-1.5 text-[11px]">
       {items.map((item) => {
         const Icon =
           item.tone === "pass"
@@ -321,15 +321,15 @@ function Stage1StructureVisual({
           </defs>
 
           {/* HI / LO boundary pills */}
-          <rect x="12" y="7" width="22" height="13" rx="3" className="fill-bear/16 stroke-bear/45" strokeWidth="0.75" />
-          <text x="23" y="16" textAnchor="middle" className="fill-bear font-mono text-[7.5px] font-bold">HI</text>
-          <text x="39" y="16.5" className="fill-bear font-mono text-[8.5px] font-semibold tabular-nums">
+          <rect x="12" y="5" width="24" height="15" rx="3.5" className="fill-bear/16 stroke-bear/45" strokeWidth="0.75" />
+          <text x="24" y="15.5" textAnchor="middle" className="fill-bear font-sans text-[9px] font-bold">HI</text>
+          <text x="41" y="16" className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
             {formatPlaybookPrice(s.dealingRangeHigh, dec)}
           </text>
 
-          <rect x="12" y="156" width="22" height="13" rx="3" className="fill-bull/16 stroke-bull/45" strokeWidth="0.75" />
-          <text x="23" y="165" textAnchor="middle" className="fill-bull font-mono text-[7.5px] font-bold">LO</text>
-          <text x="39" y="165.5" className="fill-bull font-mono text-[8.5px] font-semibold tabular-nums">
+          <rect x="12" y="155" width="24" height="15" rx="3.5" className="fill-bull/16 stroke-bull/45" strokeWidth="0.75" />
+          <text x="24" y="165.5" textAnchor="middle" className="fill-bull font-sans text-[9px] font-bold">LO</text>
+          <text x="41" y="166" className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
             {formatPlaybookPrice(s.dealingRangeLow, dec)}
           </text>
 
@@ -337,10 +337,10 @@ function Stage1StructureVisual({
           <rect x="12" y={topY} width="128" height={spanY / 2} rx="4" fill={`url(#${uid}-prem)`} className="stroke-bear/30" strokeWidth="0.9" />
           <rect x="12" y={eqY} width="128" height={spanY / 2} rx="4" fill={`url(#${uid}-disc)`} className="stroke-bull/30" strokeWidth="0.9" />
 
-          <text x="18" y={topY + 12} className="fill-bear/75 font-mono text-[7.5px] font-semibold uppercase tracking-wider">
+          <text x="18" y={topY + 13} className="fill-bear/85 font-sans text-[9px] font-semibold uppercase tracking-wider">
             PREMIUM
           </text>
-          <text x="18" y={botY - 6} className="fill-bull/75 font-mono text-[7.5px] font-semibold uppercase tracking-wider">
+          <text x="18" y={botY - 6} className="fill-bull/85 font-sans text-[9px] font-semibold uppercase tracking-wider">
             DISCOUNT
           </text>
 
@@ -356,33 +356,38 @@ function Stage1StructureVisual({
           />
           <text
             x="20"
-            y={oteY + oteH / 2 + 3}
-            className={cn("font-mono text-[8px] font-bold", s.inOteZone ? "fill-bull" : "fill-warn")}
+            y={oteY + oteH / 2 + 3.5}
+            className={cn("font-mono text-[9px] font-bold", s.inOteZone ? "fill-bull" : "fill-warn")}
           >
             OTE 0.62–0.79
           </text>
 
-          {/* Equilibrium 50% line */}
-          <line x1="10" y1={eqY} x2="144" y2={eqY} className="stroke-foreground/45" strokeWidth="1" strokeDasharray="3 2.5" />
-          <text x="148" y={eqY + 3} className="fill-muted-foreground font-mono text-[8px] tabular-nums">
-            50% {formatPlaybookPrice(s.equilibrium, dec)}
+          {/* Equilibrium 50% line + non-overlapping EQ tag inside range */}
+          <line x1="10" y1={eqY} x2="144" y2={eqY} className="stroke-foreground/50" strokeWidth="1" strokeDasharray="3 2.5" />
+          <text
+            x="136"
+            y={priceY < eqY ? eqY + 11 : eqY - 4}
+            textAnchor="end"
+            className="fill-muted-foreground font-mono text-[8.5px] font-medium tabular-nums"
+          >
+            EQ {formatPlaybookPrice(s.equilibrium, dec)}
           </text>
 
-          {/* Live price rail + NOW % pill (clears EQ label at 50% by sitting in its own tag) */}
+          {/* Live price rail + NOW % pill (clears EQ label completely) */}
           <line x1="10" y1={priceY} x2="144" y2={priceY} className="stroke-foreground/85" strokeWidth="1.2" />
           {isLive ? (
             <circle cx="140" cy={priceY} r="6.5" className="fill-foreground/20 motion-safe:animate-ping" />
           ) : null}
           <circle cx="140" cy={priceY} r="3.4" className="fill-foreground stroke-background" strokeWidth="1.2" />
-          <rect x="147" y={priceY - 7} width="34" height="14" rx="3.5" className="fill-foreground stroke-background" strokeWidth="0.8" />
-          <text x="164" y={priceY + 2.8} textAnchor="middle" className="fill-background font-mono text-[8px] font-bold tabular-nums">
+          <rect x="147" y={priceY - 8} width="38" height="16" rx="4" className="fill-foreground stroke-background" strokeWidth="0.8" />
+          <text x="166" y={priceY + 3.2} textAnchor="middle" className="fill-background font-mono text-[9px] font-bold tabular-nums">
             {s.positionInRangePct.toFixed(0)}%
           </text>
 
           {/* HTF Direction Vector Card on right (x: 192..254) */}
-          <g transform="translate(222, 58)">
-            <rect x="-30" y="-32" width="60" height="72" rx="8" className="fill-muted/25 stroke-border/70" strokeWidth="1" />
-            <text x="0" y="-17" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase tracking-wider">
+          <g transform="translate(224, 58)">
+            <rect x="-32" y="-34" width="64" height="76" rx="8" className="fill-muted/25 stroke-border/70" strokeWidth="1" />
+            <text x="0" y="-17" textAnchor="middle" className="fill-muted-foreground font-sans text-[8.5px] font-semibold uppercase tracking-wider">
               {s.htfTimeframe} BIAS
             </text>
             {s.htfBias === "bullish" ? (
@@ -392,22 +397,22 @@ function Stage1StructureVisual({
             ) : (
               <path d="M-12 4 L12 4" fill="none" strokeWidth="2.2" strokeLinecap="round" className={biasStroke} />
             )}
-            <text x="0" y="30" textAnchor="middle" className={cn("font-mono text-[8px] font-bold uppercase", biasFill)}>
+            <text x="0" y="32" textAnchor="middle" className={cn("font-mono text-[9.5px] font-bold uppercase", biasFill)}>
               {s.lastBreakType}
             </text>
           </g>
 
           {/* 5-dot break checklist summary inside right bottom */}
           <g transform="translate(192, 114)">
-            <text x="30" y="10" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase">
+            <text x="32" y="10" textAnchor="middle" className="fill-muted-foreground font-sans text-[8.5px] font-semibold uppercase tracking-wide">
               {isVi ? "PHÁ CẤU TRÚC" : "BREAK CHECKS"}
             </text>
             {s.structureChecklist.map((item, idx) => (
               <circle
                 key={item.id}
-                cx={8 + idx * 11}
-                cy="24"
-                r="3.5"
+                cx={10 + idx * 11}
+                cy="25"
+                r="3.6"
                 className={item.passed ? "fill-bull" : "fill-muted stroke-border"}
                 strokeWidth={item.passed ? 0 : 1}
               >
@@ -419,7 +424,7 @@ function Stage1StructureVisual({
       </div>
 
       <StageCheckStrip items={chips} />
-      <div className="flex items-center justify-between gap-2 px-0.5 text-[10.5px] text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
         <span className={cn("font-semibold uppercase", biasTone)}>
           {isVi ? "Checklist phá cấu trúc" : "Break checks"} <span className="font-mono tabular-nums">{s.structureChecklistScore}/{s.structureChecklist.length}</span>
         </span>
@@ -1846,15 +1851,15 @@ export function PlaybookStageQuickStrip({
         {report.stage1Structure.structureChecklist.map((item, idx) => (
           <div
             key={item.id}
-            className="flex items-start justify-between gap-2 py-1.5 text-[10.5px] leading-snug min-w-0"
+            className="flex items-start justify-between gap-2.5 py-2 text-xs leading-relaxed min-w-0"
           >
             <span className="min-w-0 text-muted-foreground">
-              <span className="font-mono text-[9.5px] text-foreground/55 me-1.5">0{idx + 1}</span>
+              <span className="font-mono text-[11px] text-foreground/60 me-1.5">0{idx + 1}</span>
               {isVi ? item.questionVi : item.questionEn}
             </span>
             <span
               className={cn(
-                "mt-1 size-1.5 rounded-full shrink-0",
+                "mt-1.5 size-1.5 rounded-full shrink-0",
                 item.passed ? "bg-bull" : "bg-warn/75",
               )}
               aria-label={item.passed ? "Yes" : "No"}
@@ -1869,7 +1874,7 @@ export function PlaybookStageQuickStrip({
     const zones = report.stage2Poi.activeZones.slice(0, 4);
     if (!zones.length) {
       return (
-        <div className="py-2 text-[11px] text-muted-foreground text-center">
+        <div className="py-2 text-xs text-muted-foreground text-center">
           {isVi ? "Chưa có POI gần giá" : "No active POI zones"}
         </div>
       );
@@ -1879,16 +1884,16 @@ export function PlaybookStageQuickStrip({
         {zones.map((z) => (
           <div
             key={z.id}
-            className="flex items-center justify-between gap-2 py-1.5 text-[11px] min-w-0"
+            className="flex items-center justify-between gap-2 py-2 text-xs min-w-0"
           >
             <span className={cn("font-semibold min-w-0", z.direction === "bull" ? "text-bull" : z.direction === "bear" ? "text-bear" : "text-foreground")}>
               {POI_SHORT_KIND[z.kind] ?? z.kind}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10.5px] text-foreground tabular-nums">{formatPlaybookPrice(z.midpoint, dec)}</span>
+              <span className="font-mono text-xs text-foreground tabular-nums">{formatPlaybookPrice(z.midpoint, dec)}</span>
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-[9.5px] font-medium",
+                  "px-1.5 py-0.5 rounded text-[11px] font-medium",
                   z.freshnessScore >= 2 ? "bg-bull/15 text-bull" : "bg-muted text-muted-foreground",
                 )}
               >
@@ -1913,10 +1918,10 @@ export function PlaybookStageQuickStrip({
         {rows.map((r) => (
           <div
             key={r.k}
-            className="flex items-center justify-between gap-2 py-1.5 text-[11px] min-w-0"
+            className="flex items-center justify-between gap-2 py-2 text-xs min-w-0"
           >
             <span className="text-muted-foreground font-medium shrink-0">{r.k}</span>
-            <span className="font-mono text-[10.5px] text-foreground font-semibold tabular-nums text-right">{r.v}</span>
+            <span className="font-mono text-xs text-foreground font-semibold tabular-nums text-right">{r.v}</span>
           </div>
         ))}
       </div>
@@ -1930,7 +1935,7 @@ export function PlaybookStageQuickStrip({
         {kzs.map((kz) => (
           <div
             key={kz.id}
-            className="flex items-center justify-between gap-2 py-1.5 text-[11px] min-w-0"
+            className="flex items-center justify-between gap-2 py-2 text-xs min-w-0"
           >
             <span className={cn("inline-flex items-center gap-1.5 min-w-0", kz.active ? "text-bull font-semibold" : "text-muted-foreground")}>
               <span
@@ -1942,7 +1947,7 @@ export function PlaybookStageQuickStrip({
               />
               {kz.label}
             </span>
-            <span className="font-mono text-[10.5px] text-foreground/80 tabular-nums shrink-0">{kz.vnHours}</span>
+            <span className="font-mono text-xs text-foreground/85 tabular-nums shrink-0">{kz.vnHours}</span>
           </div>
         ))}
       </div>
@@ -1956,14 +1961,14 @@ export function PlaybookStageQuickStrip({
           <div
             key={m.model}
             className={cn(
-              "flex items-center justify-between gap-2 py-1.5 text-[11px] min-w-0",
+              "flex items-center justify-between gap-2 py-2 text-xs min-w-0",
               m.recommended && "text-primary",
             )}
           >
             <span className={cn("font-medium min-w-0 leading-snug", m.recommended ? "text-primary" : "text-foreground")}>
               {isVi ? m.nameVi : m.nameEn}
             </span>
-            <span className="font-mono text-[10.5px] text-bull font-semibold tabular-nums shrink-0">1:{m.rrRatio.toFixed(1)}</span>
+            <span className="font-mono text-xs text-bull font-semibold tabular-nums shrink-0">1:{m.rrRatio.toFixed(1)}</span>
           </div>
         ))}
       </div>
@@ -1979,7 +1984,7 @@ export function PlaybookStageQuickStrip({
           return (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-2 py-1.5 text-[11px] leading-snug min-w-0"
+              className="flex items-center justify-between gap-2 py-2 text-xs leading-snug min-w-0"
             >
               <span className="inline-flex items-center gap-1.5 min-w-0 text-muted-foreground">
                 <span
@@ -1993,7 +1998,7 @@ export function PlaybookStageQuickStrip({
               </span>
               <span
                 className={cn(
-                  "font-mono text-[10.5px] font-bold shrink-0 tabular-nums",
+                  "font-mono text-xs font-bold shrink-0 tabular-nums",
                   full ? "text-bull" : partial ? "text-warn" : "text-muted-foreground",
                 )}
               >
@@ -2012,10 +2017,10 @@ export function PlaybookStageQuickStrip({
         {report.stage7Sizing.stopPlacementOptions.slice(0, 4).map((opt) => (
           <div
             key={opt.id}
-            className="flex items-center justify-between gap-2 py-1.5 text-[11px] leading-snug min-w-0"
+            className="flex items-center justify-between gap-2 py-2 text-xs leading-snug min-w-0"
           >
             <span className="text-muted-foreground min-w-0">{isVi ? opt.nameVi : opt.nameEn}</span>
-            <div className="flex items-center gap-2 shrink-0 font-mono text-[10.5px]">
+            <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
               <span className="text-foreground font-semibold tabular-nums">{opt.lotSize.toFixed(2)}L</span>
               <span className="text-bull tabular-nums">1:{opt.rrToTp1.toFixed(1)}</span>
             </div>
@@ -2027,17 +2032,17 @@ export function PlaybookStageQuickStrip({
 
   const gd = report.stage8Audit.gradeDistribution;
   return (
-    <div className="grid grid-cols-3 divide-x divide-border/40 border-y border-border/40 py-1.5 text-[11px]">
+    <div className="grid grid-cols-3 divide-x divide-border/40 border-y border-border/40 py-2 text-xs">
       <div className="px-2 text-center">
-        <div className="text-[9.5px] text-muted-foreground">A</div>
+        <div className="text-[11px] text-muted-foreground">A</div>
         <div className="font-mono font-bold text-bull tabular-nums">{gd.gradeA}</div>
       </div>
       <div className="px-2 text-center">
-        <div className="text-[9.5px] text-muted-foreground">B</div>
+        <div className="text-[11px] text-muted-foreground">B</div>
         <div className="font-mono font-bold text-warn tabular-nums">{gd.gradeB}</div>
       </div>
       <div className="px-2 text-center">
-        <div className="text-[9.5px] text-muted-foreground">Skip</div>
+        <div className="text-[11px] text-muted-foreground">Skip</div>
         <div className="font-mono font-bold text-muted-foreground tabular-nums">{gd.skippedTrades}</div>
       </div>
     </div>

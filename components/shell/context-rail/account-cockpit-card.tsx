@@ -220,16 +220,16 @@ export function AccountCockpitCard({
     ];
 
   return (
-    <section className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-card-foreground">
+    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground">
       {/* Header — title + broker inline + LIVE + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-[10.5px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <WalletIcon className="size-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">
             {isVi ? "Tài Khoản" : "Account"}
           </span>
           <span
-            className="normal-case font-normal text-[10px] text-muted-foreground/75 truncate"
+            className="normal-case font-normal text-[11px] text-muted-foreground/85 truncate"
             title={brokerName}
           >
             · {brokerName}
@@ -237,7 +237,7 @@ export function AccountCockpitCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="h-4.5 px-1.5 text-[9.5px] font-bold">
+          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="h-5 px-1.5 text-[11px] font-semibold">
             LIVE
           </Badge>
           <Button
@@ -276,17 +276,17 @@ export function AccountCockpitCard({
       {/* Hero Equity Row — full width, crisp contrast */}
       <div className="flex items-baseline justify-between gap-2 px-0.5">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="text-[21px] leading-none font-bold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
+          <span className="text-[22px] leading-none font-bold font-sans tracking-tight text-foreground tabular-nums whitespace-nowrap">
             <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
           </span>
-          <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
             {isVi ? "Vốn thực" : "Equity"}
           </span>
         </div>
 
         <div
           className={cn(
-            "flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold tabular-nums border shrink-0 whitespace-nowrap",
+            "flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-mono font-semibold tabular-nums border shrink-0 whitespace-nowrap",
             floating > 0
               ? "text-bull bg-bull/12 border-bull/25"
               : floating < 0
@@ -303,7 +303,7 @@ export function AccountCockpitCard({
             value={floating}
             format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
           />
-          <span className="text-[10px] opacity-80">
+          <span className="text-[11px] opacity-85">
             {Math.abs(floatingPct) < 0.05 ? (
               "(0.0%)"
             ) : (
@@ -329,19 +329,19 @@ export function AccountCockpitCard({
       <div className="flex flex-col gap-1.5 px-2 py-1.5 rounded-lg bg-muted/25 border border-border-subtle">
         <div className="flex items-center justify-between gap-2">
           <span
-            className="font-semibold text-foreground text-[11px] leading-tight"
+            className="font-semibold text-foreground text-xs leading-tight"
             title={`${firmName} · ${modelDisplayName}`}
           >
             {firmName}
           </span>
-          <Badge variant={phaseMeta.variant} size="sm" className="h-4.5 px-1.5 text-[9.5px] font-bold shrink-0">
+          <Badge variant={phaseMeta.variant} size="sm" className="h-5 px-1.5 text-[11px] font-semibold shrink-0">
             {phaseMeta.label}
           </Badge>
         </div>
 
         {/* Phase Quick Switcher + Target */}
         <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle">
-          <span className="text-[9.5px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
+          <span className="text-[11px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
             {isVi ? "Chuyển Phase:" : "Phase:"}
           </span>
           <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
@@ -357,7 +357,7 @@ export function AccountCockpitCard({
                   onClick={() => handleSwitchPhase(p.id)}
                   title={p.tooltip}
                   className={cn(
-                    "h-5 px-2 text-[10px] font-bold whitespace-nowrap",
+                    "h-5.5 px-2 text-[11px] font-semibold whitespace-nowrap",
                     isActive
                       ? p.id === "phase1"
                         ? "text-info"
@@ -378,44 +378,44 @@ export function AccountCockpitCard({
       </div>
 
       {!isCollapsed && (
-        <div className="flex flex-col gap-1.5 animate-in fade-in-50 duration-200">
+        <div className="flex flex-col gap-2 animate-in fade-in-50 duration-200">
           {/* Compact Recessed 2x2 Hairline Ledger — stacked label/value so VN labels + 6-figure balances never clip */}
-          <div className="grid grid-cols-2 rounded-lg bg-muted/20 border border-border-subtle divide-x divide-border-subtle text-[10.5px]">
+          <div className="grid grid-cols-2 rounded-lg bg-muted/20 border border-border-subtle divide-x divide-border-subtle text-xs">
             <div className="flex flex-col divide-y divide-border-subtle min-w-0">
-              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
-                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
+                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
                   {isVi ? "Số dư (Balance)" : "Balance"}
                 </span>
-                <span className="font-mono font-semibold tabular-nums text-[11px] leading-tight text-foreground whitespace-nowrap">
+                <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
                   <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
-                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
+                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
                   {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
                 </span>
-                <span className="font-mono font-semibold tabular-nums text-[11px] leading-tight text-foreground whitespace-nowrap">
+                <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
                   <RollingNumber value={freeMargin} format={{ style: "currency", currency: "USD" }} />
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col divide-y divide-border-subtle min-w-0">
-              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
-                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
+                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
                   {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
                 </span>
-                <span className="font-mono font-semibold tabular-nums text-[11px] leading-tight text-foreground whitespace-nowrap">
+                <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
                   <RollingNumber value={margin} format={{ style: "currency", currency: "USD" }} />
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2 py-1 min-w-0">
-                <span className="text-muted-foreground text-[9.5px] leading-none whitespace-nowrap">
+              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
+                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
                   {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
                 </span>
                 <span
                   className={cn(
-                    "font-semibold text-[11px] leading-tight whitespace-nowrap",
+                    "font-semibold text-xs leading-tight whitespace-nowrap",
                     margin === 0
                       ? "text-bull"
                       : marginLevel > 300
@@ -444,7 +444,7 @@ export function AccountCockpitCard({
 
           {/* Slim 1-Row Margin Utilization Bar */}
           <div className="flex flex-col gap-1 px-0.5">
-            <div className="flex items-center justify-between text-[10px]">
+            <div className="flex items-center justify-between text-[11px]">
               <span className="text-muted-foreground font-medium whitespace-nowrap">
                 {isVi ? "Sử dụng ký quỹ:" : "Margin Util:"}
               </span>
@@ -457,7 +457,7 @@ export function AccountCockpitCard({
                 </span>
                 <span
                   className={cn(
-                    "text-[10px] font-medium",
+                    "text-[11px] font-medium",
                     marginUtilPct < 30
                       ? "text-bull"
                       : marginUtilPct < 70

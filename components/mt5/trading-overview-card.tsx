@@ -629,12 +629,12 @@ export function TradingOverviewCard({
 
   return (
     <div className={cn("flex flex-col gap-1.5 min-w-0 lg:min-h-0 lg:overflow-hidden text-foreground font-sans selection:bg-bull/20", className)}>
-      {/* Viewport-locked Overview Lens Bar */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/85 px-2 py-1">
+      {/* Viewport-locked Overview Lens Bar — slim level-3 strip distinct from parent MT5 tabs */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-1 py-0.5">
         <div
           role="group"
           aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}
-          className="flex flex-wrap items-center gap-1 rounded-xl border border-border/50 bg-muted/50 dark:bg-white/[0.03] p-1 w-full sm:w-auto"
+          className="flex flex-wrap items-center gap-1 w-full sm:w-auto"
         >
           {overviewLenses.map((lens) => {
             const LensIcon = lens.icon;
@@ -648,35 +648,37 @@ export function TradingOverviewCard({
                 aria-pressed={active}
                 onClick={() => setOverviewLens(lens.id)}
                 className={cn(
-                  "h-7 pointer-coarse:min-h-9 sm:pointer-coarse:min-h-7 gap-1.5 px-2.5 text-[11px] rounded-lg border transition-colors shrink-0 touch-manipulation",
+                  "h-7 pointer-coarse:min-h-9 sm:pointer-coarse:min-h-7 gap-1.5 px-2.5 text-xs rounded-lg border transition-colors shrink-0 touch-manipulation",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                   active
                     ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-background/70 dark:hover:not-disabled:bg-white/[0.06]"
+                    : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
                 )}
               >
-                <LensIcon className="size-3 shrink-0" />
+                <LensIcon className="size-3.5 shrink-0" />
                 <span>{lens.label}</span>
               </Button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono">
+        <div className="flex items-center gap-2 shrink-0 text-xs font-sans tabular-nums">
           {positions.length > 0 && onNavigateTab && (
             <Button
               variant="outline"
               size="xs"
               onClick={() => onNavigateTab("positions")}
-              className="text-[11px] font-semibold gap-1.5"
+              className="text-xs font-semibold gap-1.5"
             >
-              <LayersIcon className="size-3 text-bull" />
+              <LayersIcon className="size-3.5 text-bull" />
               <span>{positions.length} {isVi ? "vị thế mở" : "open"}</span>
               <ArrowRightIcon className="size-3 text-muted-foreground" />
             </Button>
           )}
-          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-muted/40 border border-border/60 text-muted-foreground">
-            {data.tradingActivity.totalTrades} {isVi ? "lệnh" : "trades"} · PF {data.profitFactor.toFixed(2)}
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-muted/40 border border-border/60 text-muted-foreground">
+            <span><strong className="font-mono text-foreground/90">{data.tradingActivity.totalTrades}</strong> {isVi ? "lệnh" : "trades"}</span>
+            <span className="opacity-45">·</span>
+            <span>PF <strong className="font-mono text-foreground/90">{data.profitFactor.toFixed(2)}</strong></span>
           </span>
         </div>
       </div>

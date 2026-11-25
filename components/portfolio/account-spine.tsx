@@ -230,9 +230,9 @@ export function AccountSpine({
     ? fmtUsd(floatingProfit, true)
     : flatLabel;
 
-  const shell = "h-full rounded-xl p-2.5 sm:px-3 sm:py-2 gap-1.5 shadow-none min-w-0";
-  const valueSize = "text-lg sm:text-[22px] font-bold leading-none";
-  const footerPad = "pt-1 text-[11px]";
+  const shell = "h-full rounded-xl p-2.5 sm:px-3 sm:py-2.5 gap-1.5 shadow-none min-w-0";
+  const valueSize = "text-xl sm:text-2xl font-bold leading-none";
+  const footerPad = "pt-1.5 text-xs";
   const bottomCluster = "mt-auto flex flex-col gap-1.5";
 
   return (
@@ -248,7 +248,7 @@ export function AccountSpine({
             <Kpi.Icon tone="neutral" className="rounded-md size-5">
               <WalletIcon />
             </Kpi.Icon>
-            <Kpi.Title className="text-[11px] uppercase tracking-wider">
+            <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
               <span className="sm:hidden">{isVi ? "Số dư" : "Balance"}</span>
               <span className="hidden sm:inline">{m.balanceEquity}</span>
             </Kpi.Title>
@@ -256,7 +256,7 @@ export function AccountSpine({
               {!isLiveConnected ? (
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold uppercase border",
+                    "px-1.5 py-0.5 rounded text-[11px] font-sans font-semibold uppercase border",
                     source === "disconnected"
                       ? "bg-bear/10 text-bear border-bear/30"
                       : "bg-muted text-muted-foreground border-border/50"
@@ -275,7 +275,7 @@ export function AccountSpine({
                   {overview.netPnLChangePercent.toFixed(1)}%
                 </span>
               ) : (
-                <span className="hidden sm:inline-block rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <span className="hidden sm:inline-block rounded bg-secondary px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground">
                   {risk.brandTheme.firmName}
                 </span>
               )}
@@ -291,7 +291,7 @@ export function AccountSpine({
                   duration={420}
                 />
               </Kpi.Value>
-              <span className="hidden md:block text-[11px] text-muted-foreground truncate">
+              <span className="hidden md:block text-xs text-muted-foreground truncate">
                 {isBalanceSameAsEquity ? (
                   isVi ? "Số dư khớp Equity" : "Balance matches Equity"
                 ) : (
@@ -358,8 +358,9 @@ export function AccountSpine({
               )}
 
               {Math.abs(netFees) > 0.05 ? (
-                <span className="font-mono text-muted-foreground shrink-0">
-                  {isVi ? "Phí:" : "Fees:"} {fmtUsd(netFees)}
+                <span className="text-muted-foreground shrink-0">
+                  {isVi ? "Phí:" : "Fees:"}{" "}
+                  <strong className="font-mono font-medium text-foreground/85">{fmtUsd(netFees)}</strong>
                 </span>
               ) : (
                 <span className="text-muted-foreground shrink-0">
@@ -385,7 +386,7 @@ export function AccountSpine({
             >
               <TrendingUpIcon className={cn(((hasPositions && !isProfitable) || (!hasPositions && avgTradePnl < 0)) && "rotate-180")} />
             </Kpi.Icon>
-            <Kpi.Title className="text-[11px] uppercase tracking-wider">
+            <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
               {hasPositions
                 ? isVi
                   ? "Vị thế đang mở"
@@ -398,7 +399,7 @@ export function AccountSpine({
               {hasPositions ? (
                 <Kpi.Trend value={pnlPercent} variant="badge" />
               ) : (
-                <span className="rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-muted text-muted-foreground">
+                <span className="rounded px-1.5 py-0.5 text-[11px] font-sans font-medium bg-muted text-muted-foreground">
                   {isVi ? `Không mở lệnh (${flatLabel})` : `No open (${flatLabel})`}
                 </span>
               )}
@@ -422,7 +423,7 @@ export function AccountSpine({
                       duration={350}
                     />
                   </Kpi.Value>
-                  <span className="text-[11px] text-muted-foreground truncate">
+                  <span className="text-xs text-muted-foreground truncate">
                     {positions.length} {isVi ? "vị thế mở" : "open"} · {openLotsTotal.toFixed(2)} lots
                   </span>
                 </>
@@ -442,11 +443,11 @@ export function AccountSpine({
                         duration={350}
                       />
                     </Kpi.Value>
-                    <span className="text-[11px] text-muted-foreground shrink-0">
+                    <span className="text-xs text-muted-foreground shrink-0">
                       {isVi ? "/ lệnh" : "/ trade"}
                     </span>
                   </div>
-                  <span className="text-[11px] text-muted-foreground truncate">
+                  <span className="text-xs text-muted-foreground truncate">
                     {bestSessionName && bestSessionName !== "—" && bestSessionName !== "None" ? (
                       <>
                         {isVi ? "Phiên tốt nhất:" : "Best session:"}{" "}
@@ -471,7 +472,7 @@ export function AccountSpine({
             </div>
 
             {margin > 0 && marginLevel > 0 && (
-              <span className="hidden xl:inline text-[11px] font-mono text-muted-foreground tabular-nums">
+              <span className="hidden xl:inline text-xs font-mono text-muted-foreground tabular-nums">
                 Level {marginLevel.toFixed(0)}%
               </span>
             )}
@@ -543,14 +544,14 @@ export function AccountSpine({
             >
               <ActivityIcon />
             </Kpi.Icon>
-            <Kpi.Title className="text-[11px] uppercase tracking-wider">
+            <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
               {isVi ? "Kỷ luật & Hành vi" : "Discipline & Habits"}
             </Kpi.Title>
             <Kpi.Actions>
               {totalBiasTrades > 0 && Math.abs(shadowDelta) >= 1 ? (
                 <span
                   className={cn(
-                    "rounded px-1.5 py-0.5 text-[10.5px] font-mono font-semibold tabular-nums",
+                    "rounded px-1.5 py-0.5 text-[11px] font-sans font-semibold tabular-nums",
                     shadowDelta > 0 ? "bg-warn/15 text-warn" : "bg-bull/15 text-bull"
                   )}
                   title={
@@ -559,11 +560,12 @@ export function AccountSpine({
                       : "Shadow Audit P&L difference vs actual"
                   }
                 >
-                  {isVi ? "Lệch" : "Shadow"} {fmtUsd(shadowDelta, true)}
+                  {isVi ? "Lệch" : "Shadow"}{" "}
+                  <span className="font-mono">{fmtUsd(shadowDelta, true)}</span>
                 </span>
               ) : totalBiasTrades > 0 ? (
-                <span className="rounded px-1.5 py-0.5 text-[10.5px] font-mono font-semibold bg-bull/15 text-bull">
-                  {Math.round(disciplineRate)}% {isVi ? "chuẩn" : "clean"}
+                <span className="rounded px-1.5 py-0.5 text-[11px] font-sans font-semibold bg-bull/15 text-bull">
+                  <span className="font-mono">{Math.round(disciplineRate)}%</span> {isVi ? "chuẩn" : "clean"}
                 </span>
               ) : null}
             </Kpi.Actions>
@@ -580,18 +582,18 @@ export function AccountSpine({
                   )}
                 </Kpi.Value>
                 {totalBiasTrades > 0 && (
-                  <span className="text-[11px] font-mono text-muted-foreground">/100</span>
+                  <span className="text-xs font-mono text-muted-foreground">/100</span>
                 )}
                 {hasDurations && (
-                  <span className="hidden xl:inline text-[11px] text-muted-foreground ml-1.5 truncate">
+                  <span className="hidden xl:inline text-xs text-muted-foreground ml-1.5 truncate">
                     {isVi ? `Thắng ${avgWinDur} · Lỗ ${avgLossDur}` : `Win ${avgWinDur} · Loss ${avgLossDur}`}
                   </span>
                 )}
               </div>
               <span
                 className={cn(
-                  "text-[11px] truncate",
-                  topHabit.isAlert ? "text-warn" : "text-muted-foreground"
+                  "text-xs truncate",
+                  topHabit.isAlert ? "text-warn font-medium" : "text-muted-foreground"
                 )}
                 title={topHabit.label}
               >
@@ -645,7 +647,7 @@ export function AccountSpine({
       </div>
 
       {/* Mobile folded sub-line (< 768px) */}
-      <div className="md:hidden mt-1.5 px-1 text-[11px] font-mono text-muted-foreground truncate">
+      <div className="md:hidden mt-1.5 px-1 text-xs font-sans text-muted-foreground truncate tabular-nums">
         {hasPositions ? floatingMobileText : isVi ? "Chưa mở lệnh" : "No open trades"} · {positions.length}{" "}
         {isVi ? "vị thế" : "open"} · {isVi ? "Kỷ luật" : "Discipline"}{" "}
         {totalBiasTrades > 0 ? `${disciplineScore}/100` : "—"}
