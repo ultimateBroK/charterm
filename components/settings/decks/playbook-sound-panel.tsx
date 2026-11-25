@@ -254,10 +254,10 @@ export function PlaybookSoundPanel({
   return (
     <section
       data-testid="playbook-sound-settings"
-      className="@container space-y-3"
+      className="@container space-y-2.5"
     >
       {/* Master Header */}
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           {sound.enabled ? (
             <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
@@ -289,7 +289,7 @@ export function PlaybookSoundPanel({
       {/* Main Console Card */}
       <div
         className={cn(
-          "rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-4 transition-opacity",
+          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 space-y-3 transition-opacity",
           !sound.enabled && "opacity-55",
         )}
       >
@@ -423,7 +423,7 @@ export function PlaybookSoundPanel({
         )}
 
         {/* 5 Playbook Event Mixer Rows */}
-        <div className="space-y-1.5 border-t border-border-subtle pt-3">
+        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-1.5 border-t border-border-subtle pt-2.5">
           {PLAYBOOK_SOUND_ROWS.map((row) => {
             const checked = sound[row.key];
             const customName = customClips[row.kind];

@@ -178,23 +178,12 @@ export function AiCopilotDeck({
   const isKeyDirty = inputKey !== apiKey;
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">
-          {isVi ? "AI Copilot & Model" : "AI Copilot & Model"}
-        </h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {isVi
-            ? "Chọn nhà cung cấp, model suy luận và lưu API key cục bộ trên trình duyệt."
-            : "Configure provider, reasoning model, and browser-local API key vault."}
-        </p>
-      </div>
-
+    <div className="space-y-2.5">
       {/* 1. Provider & Model Card */}
       <section
         data-setting-section="ai-provider"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-4 transition-shadow",
+          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 space-y-3 transition-shadow",
           highlightedSection === "ai-provider" && "ring-2 ring-primary/60",
         )}
       >
@@ -467,7 +456,7 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-thinking"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-shadow",
+          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 flex items-center justify-between gap-3 transition-shadow",
           highlightedSection === "ai-thinking" && "ring-2 ring-primary/60",
         )}
       >
@@ -495,7 +484,7 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-apikey"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-3 transition-shadow",
+          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 space-y-2.5 transition-shadow",
           highlightedSection === "ai-apikey" && "ring-2 ring-primary/60",
         )}
       >

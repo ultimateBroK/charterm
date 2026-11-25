@@ -68,7 +68,7 @@ function SettingsSkeleton({ mode }: { mode: "dialog" | "sheet" }) {
       variant="plain"
       showClose={false}
       blur={true}
-      className="w-[min(96vw,1060px)] max-w-[1060px] h-[min(86dvh,760px)] p-0 rounded-[22px] overflow-hidden"
+      className="w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] p-0 rounded-[22px] overflow-hidden"
     >
       <Dialog.Title className="sr-only">{t.settings.title}</Dialog.Title>
       {skeletonBody}

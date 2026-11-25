@@ -182,7 +182,7 @@ export function SettingsShell({
 
         <main
           ref={stageRef}
-          className="@container flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-clip overscroll-contain px-3.5 py-4 sm:px-6 sm:py-5"
+          className="@container flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-clip overscroll-contain px-3.5 py-3 sm:px-5 sm:py-3.5"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -191,7 +191,7 @@ export function SettingsShell({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto w-full max-w-[840px] min-w-0 pb-4"
+              className="mx-auto w-full max-w-[840px] min-w-0 pb-1"
             >
               {activeDeck === "desk" && (
                 <DeskDisplayDeck
@@ -272,7 +272,7 @@ export function SettingsShell({
       showClose={false}
       blur={true}
       className={cn(
-        "w-[min(96vw,1060px)] max-w-[1060px] h-[min(86dvh,760px)] max-h-[calc(100dvh-2rem)]",
+        "w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] max-h-[calc(100dvh-2rem)]",
         "p-0 rounded-[22px] overflow-hidden border border-border-strong bg-popover dark:bg-background",
       )}
     >

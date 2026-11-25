@@ -94,38 +94,164 @@ export function SettingsHeader({
   const showDropdown = searchFocused && searchQuery.trim().length > 0;
 
   return (
-    <header className="relative z-20 shrink-0 border-b border-border bg-card/80 px-3.5 py-2.5 sm:px-5 sm:py-3">
-      {/* Row 1: Identity + Live Telemetry + Close */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+    <header className="relative z-20 shrink-0 border-b border-border bg-card/80 px-3.5 py-2 sm:px-4 sm:py-2.5">
+      {/* Unified Single-Row Telemetry + Search Header on md+, wraps cleanly on mobile */}
+      <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3">
+        {/* Left: Title + Live Clock */}
+        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm sm:text-[15px] font-semibold tracking-tight text-foreground">
                 {isVi ? "Cài đặt" : "Settings"}
               </h2>
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shrink-0">
                 <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
                 <span>{DECK_LABEL[activeDeck][isVi ? "vi" : "en"]}</span>
               </span>
             </div>
             <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-              <DualClock variant="inline" live className="text-[10px] sm:text-[11px]" />
+              <DualClock variant="inline" live className="text-[10px]" />
             </div>
           </div>
         </div>
 
-        {/* Right telemetry pills & Close */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Active AI Engine pill (desktop/tablet) */}
+        {/* Center: Instant Search Bar (inline on md+, full-width row 2 on < md) */}
+        <div className="relative order-3 md:order-2 w-full md:flex-1 md:max-w-[380px] min-w-0">
+          <Input.Group
+            size={isMobile ? "md" : "sm"}
+            className="bg-background/80 border-border rounded-xl"
+          >
+            <Input.Addon align="start">
+              <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            </Input.Addon>
+            <Input
+              ref={inputRef}
+              type="search"
+              value={searchQuery}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => {
+                window.setTimeout(() => setSearchFocused(false), 140);
+              }}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (!showDropdown) return;
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setActiveResultIdx((i) => Math.min(i + 1, Math.max(0, results.length - 1)));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActiveResultIdx((i) => Math.max(0, i - 1));
+                } else if (e.key === "Enter" && results[activeResultIdx]) {
+                  e.preventDefault();
+                  handleSelectEntry(results[activeResultIdx]);
+                } else if (e.key === "Escape") {
+                  e.stopPropagation();
+                  onSearchQueryChange("");
+                  setSearchFocused(false);
+                }
+              }}
+              placeholder={
+                isVi
+                  ? "Tìm cài đặt: giao diện, kokoro, telegram..."
+                  : "Search settings: theme, kokoro, telegram..."
+              }
+              aria-label={isVi ? "Tìm kiếm cài đặt" : "Search settings"}
+              autoComplete="off"
+              spellCheck={false}
+              className="text-xs [&::-webkit-search-cancel-button]:hidden"
+            />
+            <Input.Addon align="end">
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSearchQueryChange("");
+                    inputRef.current?.focus();
+                  }}
+                  aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
+                  className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                >
+                  <XIcon className="size-3.5" aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd className="hidden sm:inline-flex items-center font-mono text-[10px] text-muted-foreground">
+                  /
+                </kbd>
+              )}
+            </Input.Addon>
+          </Input.Group>
+
+          {/* Instant Search Results Popover */}
+          {showDropdown && (
+            <div
+              role="listbox"
+              aria-label={isVi ? "Kết quả tìm kiếm cài đặt" : "Settings search results"}
+              className="absolute inset-x-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-border-strong bg-popover p-1.5 shadow-lg"
+            >
+              {results.length === 0 ? (
+                <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                  {isVi
+                    ? `Không tìm thấy mục nào khớp "${searchQuery.trim()}". Thử: audio, mt5, model, ngôn ngữ.`
+                    : `No settings matched "${searchQuery.trim()}". Try: audio, mt5, model, language.`}
+                </p>
+              ) : (
+                results.map((entry, idx) => {
+                  const selected = idx === activeResultIdx;
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectEntry(entry);
+                      }}
+                      onMouseEnter={() => setActiveResultIdx(idx)}
+                      className={cn(
+                        "w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer min-h-[44px] sm:min-h-0",
+                        selected
+                          ? "bg-primary/12 text-foreground"
+                          : "text-foreground/90 hover:bg-muted/60",
+                      )}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium leading-snug">
+                          {isVi ? entry.titleVi : entry.titleEn}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                          {isVi ? entry.hintVi : entry.hintEn}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                          {DECK_LABEL[entry.deck][isVi ? "vi" : "en"]}
+                        </span>
+                        {selected && (
+                          <CornerDownLeftIcon
+                            className="hidden sm:block size-3 text-primary"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Telemetry pills & Close */}
+        <div className="order-2 md:order-3 flex items-center gap-1.5 shrink-0">
           <span
-            className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1 text-[11px] font-mono text-muted-foreground max-w-[200px]"
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1 text-[11px] font-mono text-muted-foreground max-w-[180px]"
             title={`${providerMeta?.label ?? settings.provider}: ${settings.modelId}`}
           >
             <CpuIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
             <span className="truncate text-foreground">{settings.modelId || providerMeta?.label}</span>
           </span>
 
-          {/* Quick Audio Mute Button */}
           <Button
             type="button"
             variant="ghost"
@@ -158,7 +284,6 @@ export function SettingsHeader({
             </span>
           </Button>
 
-          {/* Close button */}
           {onClose && (
             <Button
               type="button"
@@ -172,134 +297,6 @@ export function SettingsHeader({
             </Button>
           )}
         </div>
-      </div>
-
-      {/* Row 2: Instant Search Bar */}
-      <div className="relative mt-2.5">
-        <Input.Group
-          size={isMobile ? "md" : "sm"}
-          className="bg-background/80 border-border rounded-xl"
-        >
-          <Input.Addon align="start">
-            <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          </Input.Addon>
-          <Input
-            ref={inputRef}
-            type="search"
-            value={searchQuery}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => {
-              // Defer blur so click on dropdown item fires before closing
-              window.setTimeout(() => setSearchFocused(false), 140);
-            }}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (!showDropdown) return;
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setActiveResultIdx((i) => Math.min(i + 1, Math.max(0, results.length - 1)));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActiveResultIdx((i) => Math.max(0, i - 1));
-              } else if (e.key === "Enter" && results[activeResultIdx]) {
-                e.preventDefault();
-                handleSelectEntry(results[activeResultIdx]);
-              } else if (e.key === "Escape") {
-                e.stopPropagation();
-                onSearchQueryChange("");
-                setSearchFocused(false);
-              }
-            }}
-            placeholder={
-              isVi
-                ? "Tìm cài đặt: giao diện, kokoro, api key, telegram, wav..."
-                : "Search settings: theme, kokoro, api key, telegram, wav..."
-            }
-            aria-label={isVi ? "Tìm kiếm cài đặt" : "Search settings"}
-            autoComplete="off"
-            spellCheck={false}
-            className="text-xs sm:text-[13px] [&::-webkit-search-cancel-button]:hidden"
-          />
-          <Input.Addon align="end">
-            {searchQuery ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onSearchQueryChange("");
-                  inputRef.current?.focus();
-                }}
-                aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-              >
-                <XIcon className="size-3.5" aria-hidden="true" />
-              </button>
-            ) : (
-              <kbd className="hidden sm:inline-flex items-center font-mono text-[10px] text-muted-foreground">
-                /
-              </kbd>
-            )}
-          </Input.Addon>
-        </Input.Group>
-
-        {/* Instant Search Results Popover */}
-        {showDropdown && (
-          <div
-            role="listbox"
-            aria-label={isVi ? "Kết quả tìm kiếm cài đặt" : "Settings search results"}
-            className="absolute inset-x-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-border-strong bg-popover p-1.5 shadow-lg"
-          >
-            {results.length === 0 ? (
-              <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                {isVi
-                  ? `Không tìm thấy mục nào khớp "${searchQuery.trim()}". Thử: audio, mt5, model, ngôn ngữ.`
-                  : `No settings matched "${searchQuery.trim()}". Try: audio, mt5, model, language.`}
-              </p>
-            ) : (
-              results.map((entry, idx) => {
-                const selected = idx === activeResultIdx;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      handleSelectEntry(entry);
-                    }}
-                    onMouseEnter={() => setActiveResultIdx(idx)}
-                    className={cn(
-                      "w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer min-h-[44px] sm:min-h-0",
-                      selected
-                        ? "bg-primary/12 text-foreground"
-                        : "text-foreground/90 hover:bg-muted/60",
-                    )}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium leading-snug">
-                        {isVi ? entry.titleVi : entry.titleEn}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
-                        {isVi ? entry.hintVi : entry.hintEn}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                        {DECK_LABEL[entry.deck][isVi ? "vi" : "en"]}
-                      </span>
-                      {selected && (
-                        <CornerDownLeftIcon
-                          className="hidden sm:block size-3 text-primary"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        )}
       </div>
     </header>
   );

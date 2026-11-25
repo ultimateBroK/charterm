@@ -48,24 +48,12 @@ export function DeskDisplayDeck({
   const currentTheme = mounted ? resolvedTheme : "dark";
 
   return (
-    <div className="space-y-4">
-      {/* Section Heading */}
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">
-          {isVi ? "Desk & Hiển thị" : "Desk & Display"}
-        </h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {isVi
-            ? "Giao diện, ngôn ngữ bàn làm việc, đồng hồ phiên và ứng dụng PWA."
-            : "Visual theme, desk language, live session clock, and standalone PWA."}
-        </p>
-      </div>
-
+    <div className="space-y-2.5">
       {/* 1. Appearance Swatch Cards */}
       <section
         data-setting-section="desk-appearance"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-3 transition-shadow",
+          "rounded-2xl border border-border bg-card p-3 space-y-2.5 transition-shadow",
           highlightedSection === "desk-appearance" && "ring-2 ring-primary/60",
         )}
       >
@@ -106,7 +94,7 @@ export function DeskDisplayDeck({
             {/* Miniature terminal preview */}
             <div
               aria-hidden="true"
-              className="h-14 w-full rounded-lg border border-border p-2 flex flex-col justify-between overflow-hidden"
+              className="h-10 w-full rounded-lg border border-border p-1.5 flex flex-col justify-between overflow-hidden"
               style={{ backgroundColor: "#000000" }}
             >
               <div className="flex items-center justify-between">
@@ -157,7 +145,7 @@ export function DeskDisplayDeck({
           >
             <div
               aria-hidden="true"
-              className="h-14 w-full rounded-lg border border-border p-2 flex flex-col justify-between overflow-hidden"
+              className="h-10 w-full rounded-lg border border-border p-1.5 flex flex-col justify-between overflow-hidden"
               style={{ backgroundColor: "#f8f9fa" }}
             >
               <div className="flex items-center justify-between">
