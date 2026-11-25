@@ -813,11 +813,17 @@ export function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
-        // Protect top-left DOM HUD (engine pill / OHLC strip) and bottom timeline rail from canvas label collisions
+        // Protect top-left DOM HUD (engine pill / OHLC strip), bottom timeline rail, and bottom-right viewport controls (% Log Reset) from canvas label collisions
         reserveLabelRect({ x: 4, y: 4, w: 220, h: 42 });
         if (marks && marks.length > 0) {
           reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 24), w: plotWidth, h: 24 });
         }
+        reserveLabelRect({
+          x: Math.max(0, plotWidth - 116),
+          y: Math.max(0, totalPlotH - (marks && marks.length > 0 ? 52 : 34)),
+          w: 116,
+          h: 34,
+        });
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)
         renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay");
@@ -2712,7 +2718,7 @@ export function AuroraChart({
       <div className="pointer-events-none absolute left-1.5 top-1.5 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
         <span
           ref={legendTitleRef}
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-background/80 px-2 py-0.5 text-[10px] tracking-wider uppercase text-muted-foreground backdrop-blur-md shadow-xs dark:bg-black/70"
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-background/80 px-2 py-0.5 text-[11px] tracking-wider uppercase text-muted-foreground backdrop-blur-md shadow-xs dark:bg-black/70"
         >
           <span
             className={cn(
@@ -2723,14 +2729,14 @@ export function AuroraChart({
           <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
         </span>
         {isLoadingOlder ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background/85 px-2 py-0.5 text-[11px] text-amber-500 font-medium animate-pulse backdrop-blur-md shadow-xs dark:bg-black/75">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background/85 px-2 py-0.5 text-xs text-amber-500 font-medium animate-pulse backdrop-blur-md shadow-xs dark:bg-black/75">
             <Loader2Icon className="size-3 animate-spin" />
             <span>Đang tải nến lịch sử…</span>
           </span>
         ) : null}
         <div
           ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border bg-background/90 px-2.5 py-0.5 font-mono leading-none text-[11px] backdrop-blur-md shadow-xs sm:flex-nowrap sm:gap-2.5 dark:bg-black/75"
+          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border bg-background/90 px-2.5 py-1 font-mono leading-none text-xs backdrop-blur-md shadow-xs sm:flex-nowrap sm:gap-2.5 dark:bg-black/75"
         >
           <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0 leading-none" />
           <span className="inline-flex items-center shrink-0 leading-none">
@@ -2774,7 +2780,7 @@ export function AuroraChart({
         return (
           <div
             className={cn(
-              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2.5 py-1 rounded-md bg-background/85 dark:bg-black/75 backdrop-blur-md border border-border shadow-xs",
+              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground px-2.5 py-1 rounded-md bg-background/85 dark:bg-black/75 backdrop-blur-md border border-border shadow-xs",
               marks.length > 0 ? "bottom-[56px]" : "bottom-8",
             )}
           >
@@ -2808,7 +2814,7 @@ export function AuroraChart({
             {paneLabels.map((label) => (
               <span
                 key={label}
-                className="inline-flex items-center gap-1 rounded bg-muted/40 px-1.5 py-0.5 text-[9px] font-medium tracking-wide uppercase"
+                className="inline-flex items-center gap-1 rounded bg-muted/40 px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase"
               >
                 {label}
               </span>

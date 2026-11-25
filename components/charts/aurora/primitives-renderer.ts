@@ -362,9 +362,9 @@ export function renderBoxes(
             }
             const subTitle = `⏳ ${reopenStr}`;
 
-            ctx.font = `700 10px ${LABEL_FONT_FAMILY}`;
+            ctx.font = `700 11px ${LABEL_FONT_FAMILY}`;
             const tw1 = Math.ceil(ctx.measureText(title).width);
-            ctx.font = `500 10px ${LABEL_FONT_FAMILY}`;
+            ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
             const tw2 = Math.ceil(ctx.measureText(subTitle).width);
             const hudW = Math.max(220, Math.max(tw1, tw2) + 24);
             const hudH = 46;
@@ -388,7 +388,7 @@ export function renderBoxes(
             ctx.fillText(title, hudX + 12, hudY + 19);
 
             // Line 2: Đếm ngược / thời gian mở lại
-            ctx.font = `400 10px ${LABEL_FONT_FAMILY}`;
+            ctx.font = `400 11px ${LABEL_FONT_FAMILY}`;
             ctx.fillStyle = "rgba(226, 232, 240, 0.68)";
             ctx.fillText(subTitle, hudX + 12, hudY + 36);
           }
@@ -963,7 +963,7 @@ export function renderBoxes(
             submitFlatLabel(ctx, lvl.label, Math.max(xLeft + 4, 4), lvlY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
               color: lvl.color || borderColor,
               background: null,
-              font: `400 9px ${LABEL_FONT_FAMILY}`,
+              font: `400 10.5px ${LABEL_FONT_FAMILY}`,
             });
           }
         }
@@ -988,7 +988,7 @@ export function renderBoxes(
           submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
             color: b.midlineColor || borderColor,
             background: null,
-            font: `400 9px ${LABEL_FONT_FAMILY}`,
+            font: `400 10.5px ${LABEL_FONT_FAMILY}`,
           });
         }
         ctx.restore();
@@ -1801,7 +1801,7 @@ export function renderMarkers(
     }
 
     if (m.text) {
-      ctx.font = `700 10px ${LABEL_FONT_FAMILY}`;
+      ctx.font = `700 11px ${LABEL_FONT_FAMILY}`;
       const textMetrics = ctx.measureText(m.text);
       const textWidth = Math.ceil(textMetrics.width);
       const textHeight = 14;
@@ -1821,7 +1821,7 @@ export function renderMarkers(
         LABEL_PRIORITY.swing,
         (c) => {
           c.save();
-          c.font = `700 10px ${LABEL_FONT_FAMILY}`;
+          c.font = `700 11px ${LABEL_FONT_FAMILY}`;
           c.textAlign = "center";
           c.textBaseline = "middle";
           c.fillStyle = bgFill;
@@ -1918,7 +1918,7 @@ export function renderSubPanes(
         ctx.stroke();
 
         if (r.title) {
-          ctx.font = `500 10px ${LABEL_FONT_FAMILY}`;
+          ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
           ctx.fillStyle = r.color;
           ctx.fillText(r.title, 4, Math.round(y - 2));
         }
@@ -1966,7 +1966,7 @@ export function renderSubPanes(
 
     // Pane label tag
     if (pane.label) {
-      ctx.font = `700 10px ${LABEL_FONT_FAMILY}`;
+      ctx.font = `700 11px ${LABEL_FONT_FAMILY}`;
       ctx.fillStyle = theme.textMuted;
       ctx.fillText(pane.label, 6, Math.round(top + 14));
     }
@@ -2411,7 +2411,7 @@ export function renderTimelineMarks(
       }
 
       ctx.fillStyle = theme?.text || (isDark ? "#f8fafc" : "#0f172a");
-      ctx.font = `700 10px ${LABEL_FONT_FAMILY}`;
+      ctx.font = `700 11px ${LABEL_FONT_FAMILY}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(count), Math.round(x), Math.round(markY));
@@ -2472,7 +2472,7 @@ export function renderTimelineMarks(
       ctx.stroke();
 
       ctx.fillStyle = color;
-      ctx.font = `700 9px ${LABEL_FONT_FAMILY}`;
+      ctx.font = `700 10.5px ${LABEL_FONT_FAMILY}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(label, Math.round(x), Math.round(markY));

@@ -603,9 +603,9 @@ export function renderMeasureOverlay(
   const sign = stats.priceDelta >= 0 ? "+" : "";
   const line1 = `${sign}${stats.priceDelta.toFixed(decimals)} (${sign}${stats.percentDelta.toFixed(2)}%) · ${sign}${stats.pointsDelta.toFixed(0)} pts`;
   const line2 = `${stats.barsCount} bars · ${stats.durationStr}`;
-  ctx.font = `600 10px ${LABEL_FONT_FAMILY}`;
+  ctx.font = `600 11px ${LABEL_FONT_FAMILY}`;
   const tw1 = ctx.measureText(line1).width;
-  ctx.font = `500 10px ${LABEL_FONT_FAMILY}`;
+  ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
   const tw2 = ctx.measureText(line2).width;
   const pillW = Math.ceil(Math.max(tw1, tw2) + 18);
   const pillH = 36;
@@ -624,11 +624,11 @@ export function renderMeasureOverlay(
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `600 10px ${LABEL_FONT_FAMILY}`;
+  ctx.font = `600 11px ${LABEL_FONT_FAMILY}`;
   ctx.fillStyle = accent;
   ctx.fillText(line1, Math.round(pillX + pillW / 2), pillY + 12);
 
-  ctx.font = `500 10px ${LABEL_FONT_FAMILY}`;
+  ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
   ctx.fillStyle = theme.textMuted;
   ctx.fillText(line2, Math.round(pillX + pillW / 2), pillY + 25);
 

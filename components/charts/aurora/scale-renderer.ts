@@ -10,9 +10,9 @@ import {
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { LABEL_FONT_FAMILY } from "./label-layer";
 
-const SCALE_FONT = `500 10px ${LABEL_FONT_FAMILY}`;
-const SCALE_FONT_BOLD = `700 10px ${LABEL_FONT_FAMILY}`;
-const SCALE_FONT_SM = `500 10px ${LABEL_FONT_FAMILY}`;
+const SCALE_FONT = `500 11px ${LABEL_FONT_FAMILY}`;
+const SCALE_FONT_BOLD = `700 11px ${LABEL_FONT_FAMILY}`;
+const SCALE_FONT_SM = `500 11px ${LABEL_FONT_FAMILY}`;
 
 export { snap };
 import type {
