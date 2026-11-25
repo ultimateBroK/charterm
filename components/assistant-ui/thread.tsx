@@ -66,6 +66,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   type ComponentType,
   type FC,
 } from "react";
@@ -299,10 +300,12 @@ const ThreadContextUsage: FC = () => {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const isRunning = useAuiState((s) => s.thread.isRunning);
-  const { userTokens, assistantTokens } = useAuiState((s) => {
+  const messages = useAuiState((s) => s.thread.messages);
+
+  const { userTokens, assistantTokens } = useMemo(() => {
     let uChars = 0;
     let aChars = 0;
-    for (const msg of s.thread.messages) {
+    for (const msg of messages) {
       let chars = 0;
       for (const part of msg.content) {
         if (part.type === "text" && "text" in part) {
@@ -316,22 +319,27 @@ const ThreadContextUsage: FC = () => {
       userTokens: Math.ceil(uChars / 4),
       assistantTokens: Math.ceil(aChars / 4),
     };
-  });
+  }, [messages]);
 
   const systemTokens = 2_400;
   const limit = 128_000;
   const hasMessages = userTokens + assistantTokens > 0;
+
+  const segments = useMemo(
+    () => [
+      { label: isVi ? "Hệ thống & Công cụ" : "System & Tools", value: systemTokens },
+      { label: isVi ? "Tin nhắn của bạn" : "User prompts", value: userTokens },
+      { label: isVi ? "Phản hồi AI" : "Assistant replies", value: assistantTokens },
+    ],
+    [isVi, userTokens, assistantTokens],
+  );
 
   return (
     <Usage
       limit={limit}
       state={isRunning ? "active" : hasMessages ? "done" : "idle"}
       label={isVi ? "Ngữ cảnh phiên" : "Session context"}
-      segments={[
-        { label: isVi ? "Hệ thống & Công cụ" : "System & Tools", value: systemTokens },
-        { label: isVi ? "Tin nhắn của bạn" : "User prompts", value: userTokens },
-        { label: isVi ? "Phản hồi AI" : "Assistant replies", value: assistantTokens },
-      ]}
+      segments={segments}
     >
       <Usage.Trigger variant="ring" className="size-7" />
       <Usage.Content side="top" align="start">
