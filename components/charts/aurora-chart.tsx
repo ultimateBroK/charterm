@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
   Loader2Icon,
   RotateCcwIcon,
@@ -961,11 +964,16 @@ export function AuroraChart({
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
 
+  // Redraw chart synchronously on theme change so View Transitions capture the new canvas frame immediately
+  useIsomorphicLayoutEffect(() => {
+    drawFrameRef.current();
+  }, [theme]);
+
   // Redraw primitives whenever visual/overlay props update without re-attaching kinematics
   // (`candles` updates are handled separately with O(1) same-bar fast path below)
   useEffect(() => {
     drawFrame();
-  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, polylines, bands, panes, marks, theme, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
+  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, polylines, bands, panes, marks, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {

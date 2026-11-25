@@ -83,7 +83,7 @@ export function DeskDisplayDeck({
             type="button"
             role="radio"
             aria-checked={currentTheme === "dark"}
-            onClick={() => setTheme("dark")}
+            onClick={(e) => setTheme("dark", { event: e })}
             className={cn(
               "group flex flex-col gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
               currentTheme === "dark"
@@ -135,7 +135,7 @@ export function DeskDisplayDeck({
             type="button"
             role="radio"
             aria-checked={currentTheme === "light"}
-            onClick={() => setTheme("light")}
+            onClick={(e) => setTheme("light", { event: e })}
             className={cn(
               "group flex flex-col gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
               currentTheme === "light"
