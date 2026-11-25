@@ -220,7 +220,7 @@ export function AccountCockpitCard({
     ];
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground">
+    <section className="flex flex-col gap-2 p-2.5 text-card-foreground">
       {/* Header — title + broker inline + LIVE + chevron */}
       <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">

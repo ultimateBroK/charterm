@@ -159,7 +159,7 @@ export function ContextRail({
   return (
     <div
       className={cn(
-        "relative flex flex-col w-full h-full max-h-full rounded-xl overflow-hidden select-none z-20 bg-background border border-border",
+        "relative flex flex-col w-full h-full max-h-full rounded-xl overflow-hidden select-none z-20 bg-card border border-border",
         className,
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
@@ -213,7 +213,7 @@ export function ContextRail({
       <div
         ref={scrollContainerRef}
         onScroll={checkScrollOverflow}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-1.5 flex flex-col gap-1.5 pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col divide-y divide-border-subtle pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
       >
         {/* 1. Account & Capital Cockpit */}
         <AccountCockpitCard account={account} risk={risk ?? null} />

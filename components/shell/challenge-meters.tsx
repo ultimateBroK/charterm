@@ -190,7 +190,7 @@ export function ChallengeMeters({
   return (
     <section
       className={cn(
-        "flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-card-foreground",
+        "flex flex-col gap-1.5 p-2.5 text-card-foreground",
         className
       )}
     >

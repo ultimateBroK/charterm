@@ -59,6 +59,16 @@ describe("PanelUI migration static regression guards", () => {
       "components/shell/context-rail/news-radar-card.tsx",
       "components/shell/context-rail/session-cockpit-card.tsx",
       "components/shell/challenge-meters.tsx",
+      "components/charts/aurora-chart.tsx",
+      "components/charts/desk-chart-frame.tsx",
+      "components/desk/desk-symbol-picker.tsx",
+      "components/desk/mtf-hud.tsx",
+      "components/panels/terminal-canvas.tsx",
+      "components/panels/terminal-canvas/terminal-bottom-dock.tsx",
+      "components/panels/terminal-canvas/replay-toolbar.tsx",
+      "components/desk/playbook/playbook-funnel-view.tsx",
+      "components/desk/playbook/playbook-command-deck.tsx",
+      "components/desk/playbook/audit-trade-chart.tsx",
     ];
     const paletteRe =
       /\b(bg|text|border|ring)-(emerald|amber|rose|red|green|blue|sky|cyan|indigo|violet|purple|zinc|slate)-[0-9]+/;
