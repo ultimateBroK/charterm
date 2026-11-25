@@ -200,4 +200,13 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
     expect(html).toContain("Structure");
     expect(html).toContain('role="checkbox"');
   });
+
+  it("keeps ThreadContextUsage useAuiState selector referentially stable (no React #185 loop)", () => {
+    const threadSrc = readFileSync(
+      join(process.cwd(), "components/assistant-ui/thread.tsx"),
+      "utf8",
+    );
+    expect(threadSrc).toContain("const messages = useAuiState((s) => s.thread.messages);");
+    expect(threadSrc).not.toMatch(/useAuiState\(\(s\)\s*=>\s*\{[\s\S]*?return\s*\{\s*userTokens/);
+  });
 });
