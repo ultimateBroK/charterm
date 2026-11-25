@@ -44,7 +44,6 @@ import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
-import { SettingsSheet } from "./settings-sheet";
 import { useDeskContext } from "./desk-providers";
 const THREAD_RAIL_KEY = "charterm:thread-rail-collapsed";
 const LEGACY_THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";

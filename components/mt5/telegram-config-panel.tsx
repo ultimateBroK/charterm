@@ -446,10 +446,10 @@ export function TelegramConfigPanel({
 
       {/* Live MT5 Dispatch (Compact) */}
       <div className="p-3 rounded-xl border border-info/30 bg-info/5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
-            <span className="text-xs font-bold text-foreground truncate">
+            <span className="text-xs font-bold text-foreground leading-snug">
               {m.tgManualPushSectionTitle}
             </span>
           </div>
@@ -509,10 +509,10 @@ export function TelegramConfigPanel({
 
       {/* Test & Demo Alerts (Compact) */}
       <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
-            <span className="text-xs font-bold text-foreground truncate">
+            <span className="text-xs font-bold text-foreground leading-snug">
               {m.tgTestSectionTitle}
             </span>
           </div>
@@ -561,13 +561,13 @@ export function TelegramConfigPanel({
 
   /* ── Section 2: Events & Display Settings ── */
   const displaySettingsSection = (
-    <div className="space-y-3 min-w-0">
+    <div className="@container space-y-3 min-w-0">
       {/* Group 1: Notification Triggers */}
       <div className="rounded-xl border border-border bg-muted/25 overflow-hidden">
-        <div className="px-3 py-2 bg-muted/45 border-b border-border flex items-center justify-between gap-2">
+        <div className="px-3 py-2 bg-muted/45 border-b border-border flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <BellIcon className="size-3.5 text-info" />
-            {m.tgSectionEvents}
+            <BellIcon className="size-3.5 text-info shrink-0" />
+            <span>{m.tgSectionEvents}</span>
           </span>
           <Select
             value={config.language}
@@ -590,7 +590,7 @@ export function TelegramConfigPanel({
           </Select>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-x-1 p-1">
+        <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5">
           <ToggleRow
             label={m.tgNotifyOpening}
             checked={config.notifyTradeOpening}
@@ -623,7 +623,7 @@ export function TelegramConfigPanel({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 p-1 sm:gap-x-1">
+        <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5">
           <ToggleRow
             label={m.tgShowStopLoss}
             checked={config.showStopLoss}
@@ -760,8 +760,8 @@ function ToggleRow({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-muted/40 rounded-lg transition-colors">
-      <span className="text-[11px] font-medium text-foreground truncate">{label}</span>
+    <div className="px-2.5 py-1.5 flex items-center justify-between gap-3 hover:bg-muted/40 rounded-lg transition-colors">
+      <span className="text-[11px] font-medium text-foreground leading-snug">{label}</span>
       <Switch
         size="xs"
         checked={checked}

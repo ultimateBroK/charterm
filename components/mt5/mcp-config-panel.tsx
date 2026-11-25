@@ -373,9 +373,9 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
 
         {/* Bridge Spec & Test CTA */}
         <div className="mt-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-border">
-          <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
-            <ShieldCheckIcon className="size-3.5 text-bull shrink-0" />
-            <span className="truncate">{m.mcpSafetyNotice}</span>
+          <div className="text-[11px] text-muted-foreground flex items-start sm:items-center gap-1.5 min-w-0 leading-snug">
+            <ShieldCheckIcon className="size-3.5 text-bull shrink-0 mt-0.5 sm:mt-0" />
+            <span>{m.mcpSafetyNotice}</span>
           </div>
 
           <Button

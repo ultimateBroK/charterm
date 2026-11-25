@@ -148,12 +148,15 @@ export function DeskShell({
   const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
 
-  // Global Command Palette shortcut (Ctrl+K / Cmd+K) kept lightweight here so CommandPalette chunk loads lazily
+  // Global Command Palette (Ctrl/Cmd+K) & Settings Command Deck (Ctrl/Cmd+,)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+        e.preventDefault();
+        setSettingsOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKey);

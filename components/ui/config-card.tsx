@@ -105,12 +105,12 @@ export function ConfigCard({
             </div>
           )}
           <div className="min-w-0">
-            <Frame.Title className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-2">
-              <span className="truncate">{title}</span>
+            <Frame.Title className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-2 leading-snug">
+              <span>{title}</span>
               {badge ? <span className="shrink-0">{badge}</span> : null}
             </Frame.Title>
             {description ? (
-              <Frame.Description className="text-xs mt-0.5 line-clamp-1">
+              <Frame.Description className="text-xs mt-1 leading-relaxed">
                 {description}
               </Frame.Description>
             ) : null}
