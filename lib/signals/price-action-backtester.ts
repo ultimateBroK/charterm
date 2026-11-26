@@ -21,6 +21,7 @@ import {
   SETUP_METADATA,
 } from "./price-action-engine";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
 import type { NewsEventLite } from "@/lib/signals/news-window";
 import { getAssetContractSpec } from "@/lib/market/contract-spec";
 import { getPipSize } from "@/lib/forex/instruments";
@@ -161,15 +162,17 @@ export type PriceActionBacktestOptions = {
 function getPointInTimeHtfBars(
   htfBars: OhlcBar[] | undefined,
   timestamp: number,
+  htfTimeframe?: string,
   maxCount = 60
 ): OhlcBar[] | undefined {
   if (!htfBars || htfBars.length === 0) return undefined;
+  const htfMs = TIMEFRAME_MS[(htfTimeframe ?? "h1").toLowerCase()] ?? 60 * 60 * 1000;
   let low = 0;
   let high = htfBars.length - 1;
   let idx = -1;
   while (low <= high) {
     const mid = (low + high) >> 1;
-    if (htfBars[mid]!.timestamp <= timestamp) {
+    if (htfBars[mid]!.timestamp + htfMs <= timestamp) {
       idx = mid;
       low = mid + 1;
     } else {
@@ -553,7 +556,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     if (!activePosition && !pendingOrder) {
       const windowStart = Math.max(0, i - 150);
       const windowBars = ltfBars.slice(windowStart, i + 1);
-      const currentHtfBars = getPointInTimeHtfBars(options.htfBars, currBar.timestamp, 60);
+      const currentHtfBars = getPointInTimeHtfBars(options.htfBars, currBar.timestamp, options.htfTimeframe, 60);
       const signal = generatePriceActionSignal({
         symbol,
         ltfBars: windowBars,

@@ -14,27 +14,31 @@ export class BreakoutRetestStrategy implements PriceActionSetupStrategy {
       signalCandle,
       recentHigh,
       recentLow,
+      priorRangeHigh,
+      priorRangeLow,
       executionModel,
       atr,
       decimals,
     } = context;
 
     const candidates: CandidateSetup[] = [];
+    const rangeHigh = priorRangeHigh ?? recentHigh;
+    const rangeLow = priorRangeLow ?? recentLow;
 
     const isDisplacementBar =
       ltfPa.lastCandle.isDisplacement ||
       signalCandle.high - signalCandle.low > atr * 1.2;
 
     // Bullish Breakout
-    if (isDisplacementBar && signalCandle.close > recentHigh) {
-      const brokenLevel = recentHigh;
+    if (isDisplacementBar && signalCandle.close > rangeHigh) {
+      const brokenLevel = rangeHigh;
       let entry = signalCandle.close;
       if (executionModel === "retest") entry = brokenLevel;
       else if (executionModel === "limit_ce")
         entry = (signalCandle.close + brokenLevel) / 2;
       const sl = Number((brokenLevel - atr * 1.1).toFixed(decimals));
       const riskDist = Math.abs(entry - sl);
-      const rangeHeight = Math.abs(recentHigh - recentLow);
+      const rangeHeight = Math.abs(rangeHigh - rangeLow);
       const tp1 = Number(
         (entry + Math.max(rangeHeight, riskDist * 2.1)).toFixed(decimals),
       );
@@ -70,15 +74,15 @@ export class BreakoutRetestStrategy implements PriceActionSetupStrategy {
     }
 
     // Bearish Breakdown
-    if (isDisplacementBar && signalCandle.close < recentLow) {
-      const brokenLevel = recentLow;
+    if (isDisplacementBar && signalCandle.close < rangeLow) {
+      const brokenLevel = rangeLow;
       let entry = signalCandle.close;
       if (executionModel === "retest") entry = brokenLevel;
       else if (executionModel === "limit_ce")
         entry = (signalCandle.close + brokenLevel) / 2;
       const sl = Number((brokenLevel + atr * 1.1).toFixed(decimals));
       const riskDist = Math.abs(sl - entry);
-      const rangeHeight = Math.abs(recentHigh - recentLow);
+      const rangeHeight = Math.abs(rangeHigh - rangeLow);
       const tp1 = Number(
         (entry - Math.max(rangeHeight, riskDist * 2.1)).toFixed(decimals),
       );

@@ -158,9 +158,20 @@ test("Price Action Backtester: Phantom Limit Fill Prevention (No-touch entry doe
     { timestamp: 1700000000000 + 28 * 60000, open: 2025, high: 2040, low: 2020, close: 2035 },
   ];
 
+  const htfBullish: OhlcBar[] = Array.from({ length: 6 }, (_, i) => ({
+    timestamp: 1700000000000 - (6 - i) * 3600_000,
+    open: 1900 + i * 15,
+    high: 1920 + i * 15,
+    low: 1895 + i * 15,
+    close: 1915 + i * 15,
+  }));
+
   const result = runPriceActionBacktest({
     symbol: "XAUUSD",
     ltfBars: phantomBars,
+    htfBars: htfBullish,
+    timeframe: "m1",
+    htfTimeframe: "h1",
     initialBalance: 10_000,
     riskPercent: 0.5,
     executionModel: "limit_ce",
@@ -251,4 +262,60 @@ test("Price Action Backtester: Zero-trade setups have 0 expectancy (never -1.00)
       }
     }
   }
+});
+
+test("Price Action Backtester: Excludes unclosed HTF bars (strict no-lookahead)", () => {
+  const startMs = Date.UTC(2026, 9, 1, 8, 0, 0);
+  const m15 = 15 * 60 * 1000;
+  const h1 = 60 * 60 * 1000;
+
+  // 28 M15 bars (7 hours)
+  const ltfBars: OhlcBar[] = Array.from({ length: 28 }, (_, i) => ({
+    timestamp: startMs + i * m15,
+    open: 2000 + (i % 3),
+    high: 2005 + (i % 3),
+    low: 1995 + (i % 3),
+    close: 2002 + (i % 3),
+  }));
+  // Make bar 23 (13:45) a clear bullish breakout above prior 20-bar range
+  ltfBars[23] = { timestamp: startMs + 23 * m15, open: 2002, high: 2016, low: 2001, close: 2015 };
+
+  // Earlier closed H1 bars are strongly bullish; the H1 bar opening at 13:00 (closes at 14:00) is sharply bearish!
+  const closedBullishHtf: OhlcBar[] = [
+    { timestamp: startMs - 4 * h1, open: 1940, high: 1960, low: 1935, close: 1955 },
+    { timestamp: startMs - 3 * h1, open: 1955, high: 1975, low: 1950, close: 1970 },
+    { timestamp: startMs - 2 * h1, open: 1970, high: 1990, low: 1965, close: 1985 },
+    { timestamp: startMs - 1 * h1, open: 1985, high: 2005, low: 1980, close: 2000 },
+    { timestamp: startMs + 0 * h1, open: 2000, high: 2020, low: 1995, close: 2015 },
+    // Unclosed at bar 23 (13:45): opened at 13:00 (startMs + 5*h1), closes at 14:00
+    { timestamp: startMs + 5 * h1, open: 2015, high: 2016, low: 1900, close: 1905 },
+  ];
+
+  const withUnclosedTail = runPriceActionBacktest({
+    symbol: "XAUUSD",
+    ltfBars,
+    htfBars: closedBullishHtf,
+    timeframe: "m15",
+    htfTimeframe: "h1",
+    executionModel: "confirmation",
+    minWindowSize: 20,
+  });
+
+  const withoutUnclosedTail = runPriceActionBacktest({
+    symbol: "XAUUSD",
+    ltfBars,
+    htfBars: closedBullishHtf.slice(0, -1),
+    timeframe: "m15",
+    htfTimeframe: "h1",
+    executionModel: "confirmation",
+    minWindowSize: 20,
+  });
+
+  // At bar 23 (13:45), the 13:00-14:00 H1 bar has not closed yet, so both runs must behave identically up through bar 23
+  const tradesUpTo23A = withUnclosedTail.trades.filter((t) => t.entryIndex <= 23);
+  const tradesUpTo23B = withoutUnclosedTail.trades.filter((t) => t.entryIndex <= 23);
+  assert.deepEqual(
+    tradesUpTo23A.map((t) => ({ setup: t.setup, dir: t.direction, idx: t.entryIndex })),
+    tradesUpTo23B.map((t) => ({ setup: t.setup, dir: t.direction, idx: t.entryIndex })),
+  );
 });

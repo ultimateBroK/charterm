@@ -489,10 +489,11 @@ export function advanceSignalLifecycle(
             invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
             break;
           }
-          if (bar.high >= record.takeProfit1) {
+          // On the limit fill bar, TP1/TP2 are only credited if the bar closed at/beyond target
+          if (bar.close >= record.takeProfit1) {
             tp1HitAt = eventTs;
             activeStopLoss = entryFilledPrice;
-            if (bar.high >= record.takeProfit2) {
+            if (bar.close >= record.takeProfit2) {
               status = "TP2_HIT";
               hitPrice = record.takeProfit2;
               hitTime = new Date(eventTs).toISOString();
@@ -552,10 +553,11 @@ export function advanceSignalLifecycle(
             invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
             break;
           }
-          if (bar.low <= record.takeProfit1) {
+          // On the limit fill bar, TP1/TP2 are only credited if the bar closed at/beyond target
+          if (bar.close <= record.takeProfit1) {
             tp1HitAt = eventTs;
             activeStopLoss = entryFilledPrice;
-            if (bar.low <= record.takeProfit2) {
+            if (bar.close <= record.takeProfit2) {
               status = "TP2_HIT";
               hitPrice = record.takeProfit2;
               hitTime = new Date(eventTs).toISOString();

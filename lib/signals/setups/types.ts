@@ -42,6 +42,10 @@ export type PriceActionSetupContext = {
   htfBias: "bullish" | "bearish" | "neutral";
   recentHigh: number;
   recentLow: number;
+  priorRangeHigh?: number;
+  priorRangeLow?: number;
+  priorTrapHigh?: number;
+  priorTrapLow?: number;
   bslTarget: number;
   sslTarget: number;
   activeBullFvgs: any[];

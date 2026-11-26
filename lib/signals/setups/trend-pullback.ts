@@ -45,11 +45,11 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
     const isPinbarBull = ltfPa.patterns.some((p) => p.id === "pinbar_bull");
     const isPinbarBear = ltfPa.patterns.some((p) => p.id === "pinbar_bear");
 
-    // Buy Pullback
+    // Buy Pullback: require actual bullish reaction candle (not mere FVG presence)
     if (
       htfBias === "bullish" &&
       isDiscount &&
-      (isBullCandle || isPinbarBull || activeBullFvgs.length > 0)
+      (isBullCandle || isPinbarBull)
     ) {
       const sl = Number(
         (Math.min(signalCandle.low, prevBar.low) - atrBuffer).toFixed(decimals),
@@ -98,11 +98,11 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
       });
     }
 
-    // Sell Pullback
+    // Sell Pullback: require actual bearish reaction candle (not mere FVG presence)
     if (
       htfBias === "bearish" &&
       isPremium &&
-      (isBearCandle || isPinbarBear || activeBearFvgs.length > 0)
+      (isBearCandle || isPinbarBear)
     ) {
       const sl = Number(
         (Math.max(signalCandle.high, prevBar.high) + atrBuffer).toFixed(decimals),

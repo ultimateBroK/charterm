@@ -317,4 +317,15 @@ describe("signal-lifecycle state machine", () => {
     expect(res.status).toBe("INVALIDATED");
     expect(res.entryFilledAt).toBeNull();
   });
+
+  it("does not award TP1_HIT on the limit fill bar when candle wicks to TP1 but closes below TP1", () => {
+    const rec = makeRecord(); // BUY entry=2000, SL=1990, TP1=2020
+    const bars: OhlcBar[] = [
+      bar(1, 2002, 2022, 1999, 2010), // fills limit at 2000, wicks above TP1 2020, closes at 2010 < TP1
+    ];
+    const res = advanceSignalLifecycle(rec, bars);
+    expect(res.status).toBe("ACTIVE");
+    expect(res.entryFilledAt).toBe(T0 + 1 * M15);
+    expect(res.tp1HitAt).toBeNull();
+  });
 });

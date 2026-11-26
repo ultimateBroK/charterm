@@ -14,51 +14,55 @@ export class FalseBreakoutStrategy implements PriceActionSetupStrategy {
       prevBar,
       recentHigh,
       recentLow,
+      priorTrapHigh,
+      priorTrapLow,
       executionModel,
       atrBuffer,
       decimals,
     } = context;
 
     const candidates: CandidateSetup[] = [];
+    const rangeHigh = priorTrapHigh ?? recentHigh;
+    const rangeLow = priorTrapLow ?? recentLow;
 
     const isFailedBreakLow =
-      prevBar.low < recentLow &&
-      signalCandle.close > recentLow &&
+      prevBar.low < rangeLow &&
+      signalCandle.close > rangeLow &&
       signalCandle.close > signalCandle.open;
     const isFailedBreakHigh =
-      prevBar.high > recentHigh &&
-      signalCandle.close < recentHigh &&
+      prevBar.high > rangeHigh &&
+      signalCandle.close < rangeHigh &&
       signalCandle.close < signalCandle.open;
 
     // Bear Trap (Buy)
     if (isFailedBreakLow) {
       const trapLow = prevBar.low;
       let entry = signalCandle.close;
-      if (executionModel === "retest") entry = recentLow;
-      else if (executionModel === "limit_ce") entry = (recentLow + trapLow) / 2;
+      if (executionModel === "retest") entry = rangeLow;
+      else if (executionModel === "limit_ce") entry = (rangeLow + trapLow) / 2;
       const sl = Number((trapLow - atrBuffer).toFixed(decimals));
       const riskDist = Math.abs(entry - sl);
-      const eq = (recentHigh + recentLow) / 2;
+      const eq = (rangeHigh + rangeLow) / 2;
       const tp1 = Number(
         Math.max(eq, entry + riskDist * 2.0).toFixed(decimals),
       );
       const tp1Dist = Math.abs(tp1 - entry);
       const tp2 = Number(
-        Math.max(recentHigh, tp1 + Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+        Math.max(rangeHigh, tp1 + Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
       );
 
       candidates.push({
         setup: "false_breakout",
         direction: "buy",
         entryPrice: Number(entry.toFixed(decimals)),
-        entryMin: Number(Math.min(entry, recentLow).toFixed(decimals)),
+        entryMin: Number(Math.min(entry, rangeLow).toFixed(decimals)),
         entryMax: Number(
           Math.max(entry, signalCandle.close + atrBuffer * 0.3).toFixed(decimals),
         ),
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
-        zoneFreshness: "tested_multiple",
+        zoneFreshness: "tested_once",
         hasLiquiditySweepOrDol: true,
         invalidationEn: `Price breaks below false break trap low ${trapLow.toFixed(decimals)}`,
         invalidationVi: `Giá xuyên thủng đáy bẫy phá vỡ giả ${trapLow.toFixed(decimals)}`,
@@ -79,17 +83,17 @@ export class FalseBreakoutStrategy implements PriceActionSetupStrategy {
     if (isFailedBreakHigh) {
       const trapHigh = prevBar.high;
       let entry = signalCandle.close;
-      if (executionModel === "retest") entry = recentHigh;
-      else if (executionModel === "limit_ce") entry = (recentHigh + trapHigh) / 2;
+      if (executionModel === "retest") entry = rangeHigh;
+      else if (executionModel === "limit_ce") entry = (rangeHigh + trapHigh) / 2;
       const sl = Number((trapHigh + atrBuffer).toFixed(decimals));
       const riskDist = Math.abs(sl - entry);
-      const eq = (recentHigh + recentLow) / 2;
+      const eq = (rangeHigh + rangeLow) / 2;
       const tp1 = Number(
         Math.min(eq, entry - riskDist * 2.0).toFixed(decimals),
       );
       const tp1Dist = Math.abs(entry - tp1);
       const tp2 = Number(
-        Math.min(recentLow, tp1 - Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
+        Math.min(rangeLow, tp1 - Math.max(riskDist * 1.5, tp1Dist * 0.5)).toFixed(decimals),
       );
 
       candidates.push({
@@ -99,11 +103,11 @@ export class FalseBreakoutStrategy implements PriceActionSetupStrategy {
         entryMin: Number(
           Math.min(entry, signalCandle.close - atrBuffer * 0.3).toFixed(decimals),
         ),
-        entryMax: Number(Math.max(entry, recentHigh).toFixed(decimals)),
+        entryMax: Number(Math.max(entry, rangeHigh).toFixed(decimals)),
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
-        zoneFreshness: "tested_multiple",
+        zoneFreshness: "tested_once",
         hasLiquiditySweepOrDol: true,
         invalidationEn: `Price breaks above false break trap high ${trapHigh.toFixed(decimals)}`,
         invalidationVi: `Giá xuyên thủng đỉnh bẫy phá vỡ giả ${trapHigh.toFixed(decimals)}`,

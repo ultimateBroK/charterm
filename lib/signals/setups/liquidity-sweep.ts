@@ -40,9 +40,11 @@ export class LiquiditySweepStrategy implements PriceActionSetupStrategy {
       lowerShadow >= candleRange * 0.55 &&
       signalCandle.close >= signalCandle.low + candleRange * 0.55;
 
-    // Buy Sweep
+    // Buy Sweep: require genuine liquidity sweep + rejection wick/pinbar
     if (
-      (hasLongLowerWick || isPinbarBull || (hasLowSweep && !hasLongUpperWick)) &&
+      hasLowSweep &&
+      (hasLongLowerWick || isPinbarBull) &&
+      !hasLongUpperWick &&
       (signalCandle.close > signalCandle.open ||
         ltfPa.lastCandle.closeThird === "top_third" ||
         hasLongLowerWick)
@@ -100,9 +102,11 @@ export class LiquiditySweepStrategy implements PriceActionSetupStrategy {
       });
     }
 
-    // Sell Sweep
+    // Sell Sweep: require genuine liquidity sweep + rejection wick/pinbar
     if (
-      (hasLongUpperWick || isPinbarBear || (hasHighSweep && !hasLongLowerWick)) &&
+      hasHighSweep &&
+      (hasLongUpperWick || isPinbarBear) &&
+      !hasLongLowerWick &&
       (signalCandle.close < signalCandle.open ||
         ltfPa.lastCandle.closeThird === "bottom_third" ||
         hasLongUpperWick)

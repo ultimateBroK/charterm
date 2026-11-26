@@ -49,6 +49,7 @@ export const FIXED_A_PLUS_SL_PIPS = 100;  // Default Gold (XAUUSD = 10.00 / 10 g
 export const FIXED_A_PLUS_TP1_PIPS = 200; // 2.0R
 export const FIXED_A_PLUS_TP2_PIPS = 300; // 3.0R
 export const FIXED_LOT_PER_10K = 0.05;    // 10k -> 0.05, 25k -> 0.125, 50k -> 0.25, 100k -> 0.50
+export const MIN_EXECUTABLE_SCORE = 8;    // Strict A+ execution gate (>= 8/9)
 
 export interface APlusRiskProfile {
   slPips: number;
@@ -530,6 +531,12 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const recentBars = confirmedBars.slice(-20);
   const recentHigh = Math.max(...recentBars.map((b) => b.high));
   const recentLow = Math.min(...recentBars.map((b) => b.low));
+  const priorRangeBars = confirmedBars.length > 1 ? confirmedBars.slice(-21, -1) : recentBars;
+  const priorRangeHigh = Math.max(...priorRangeBars.map((b) => b.high));
+  const priorRangeLow = Math.min(...priorRangeBars.map((b) => b.low));
+  const priorTrapBars = confirmedBars.length > 2 ? confirmedBars.slice(-22, -2) : priorRangeBars;
+  const priorTrapHigh = Math.max(...priorTrapBars.map((b) => b.high));
+  const priorTrapLow = Math.min(...priorTrapBars.map((b) => b.low));
 
   // Opposing liquidity targets
   const bslTarget = ltfSmc.drawOnLiquidity?.bsl?.level ?? recentHigh;
@@ -667,6 +674,10 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     htfBias,
     recentHigh,
     recentLow,
+    priorRangeHigh,
+    priorRangeLow,
+    priorTrapHigh,
+    priorTrapLow,
     bslTarget,
     sslTarget,
     activeBullFvgs,
@@ -755,9 +766,17 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
       continue;
     }
 
-    // 1. Qualified Grade A (requires HTF aligned or neutral — blocks strictly counter-trend)
-    const isCurrentA = scorecard.grade === "A" && rr >= 1.95 && htfScore >= 1;
-    const isBestA = bestScorecard.grade === "A" && bestRr >= 1.95 && bestHtfScore >= 1;
+    // 1. Qualified Grade A+ (requires score >= 8/9 and HTF aligned or neutral — blocks strictly counter-trend)
+    const isCurrentA =
+      scorecard.grade === "A" &&
+      scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
+      rr >= 1.95 &&
+      htfScore >= 1;
+    const isBestA =
+      bestScorecard.grade === "A" &&
+      bestScorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
+      bestRr >= 1.95 &&
+      bestHtfScore >= 1;
     if (isCurrentA && !isBestA) {
       bestCandidate = c;
       bestScorecard = scorecard;
@@ -848,10 +867,10 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const lotSize = computeFixedLotForBalance(accountBalance);
 
   // 8. Gatekeeper & real-time execution status evaluation (Section 7.1, 8.2, 9.2)
-  // Blocks strictly counter-trend signals (htfScore === 0) from becoming executable Grade A
+  // Blocks strictly counter-trend signals (htfScore === 0) and sub-8/9 setups from becoming executable
   const isAQualified =
     bestScorecard.grade === "A" &&
-    bestScorecard.totalScore >= 7 &&
+    bestScorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
     bestHtfScore >= 1 &&
     actualRr >= 1.95 &&
     !hasHighImpactNewsSoon;
@@ -1051,7 +1070,13 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     const losers = [...new Set(candidates.map((c) => c.setup))].filter((x) => x !== winnerSetup);
     const alternatives = losers
       .map((setup) => generatePriceActionSignal({ ...input, onlySetup: setup }))
-      .filter((a) => a.executable && a.scorecard.grade === "A" && a.setup !== "none");
+      .filter(
+        (a) =>
+          a.executable &&
+          a.scorecard.grade === "A" &&
+          a.scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
+          a.setup !== "none",
+      );
     if (alternatives.length > 0) result.alternatives = alternatives;
   }
   return result;

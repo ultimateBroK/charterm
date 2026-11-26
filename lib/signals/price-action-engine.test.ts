@@ -140,15 +140,25 @@ test("Price Action Engine: Setup 6.3 (Liquidity Sweep Reversal) Bearish", () => 
   ];
 
   const ltfBars = makeBars(specs);
+  const bearishHtf = makeBars([
+    [2120, 2125, 2100, 2105],
+    [2105, 2110, 2085, 2090],
+    [2090, 2095, 2070, 2075],
+    [2075, 2080, 2050, 2055],
+    [2055, 2060, 2030, 2035],
+    [2035, 2040, 2010, 2015],
+  ]);
 
   const signal = generatePriceActionSignal({
     symbol: "XAUUSD",
     ltfBars,
+    htfBars: bearishHtf,
     timeframe: "m15",
     isKillzone: true,
   });
 
   assert.equal(signal.stance, "sell");
+  assert.ok(signal.scorecard.totalScore >= 8);
   assert.ok(signal.setup === "liquidity_sweep_reversal" || signal.setup === "smc_a_sequence");
   assert.ok(signal.stopLoss > signal.entryPrice, "Stop loss must be above entry for Sell");
   assert.ok(signal.takeProfit1 < signal.entryPrice, "Take profit must be below entry for Sell");
@@ -285,13 +295,22 @@ test("Price Action Engine: Setup 6.5 (False Breakout / Trap)", () => {
   ];
 
   const ltfBars = makeBars(specs);
+  const bullishHtf = makeBars([
+    [90, 94, 89, 93],
+    [93, 97, 92, 96],
+    [96, 100, 95, 99],
+    [99, 103, 98, 102],
+    [102, 106, 101, 105],
+  ]);
   const signal = generatePriceActionSignal({
     symbol: "EURUSD",
     ltfBars,
+    htfBars: bullishHtf,
     isKillzone: true,
   });
 
   assert.equal(signal.stance, "buy");
+  assert.ok(signal.scorecard.totalScore >= 8);
   assert.ok(signal.setup === "false_breakout" || signal.setup === "liquidity_sweep_reversal" || signal.setup === "smc_a_sequence");
   assert.ok(signal.stopLoss < signal.entryPrice);
   assert.ok(signal.takeProfit1 > signal.entryPrice);
@@ -650,4 +669,92 @@ test("Price Action Engine: Structural/ATR-Adaptive 1R:2R:3R clamps stops to [1.8
   });
   assert.equal(counterSig.executable, false, "Counter-trend signal against bearish HTF must not be executable");
   assert.equal(counterSig.stance, "wait");
+});
+
+test("Price Action Engine: Revives breakout_retest & false_breakout, tightens bare-wick sweep, and enforces 8/9 gate", () => {
+  const bullishHtf = makeBars([
+    [1960, 1980, 1955, 1975],
+    [1975, 1995, 1970, 1990],
+    [1990, 2010, 1985, 2005],
+    [2005, 2025, 2000, 2020],
+    [2020, 2040, 2015, 2035],
+  ]);
+
+  // 1. Breakout Retest must trigger when signalCandle closes cleanly above prior 20-bar range high
+  const rangeBars: Array<[number, number, number, number]> = Array.from({ length: 12 }, (_, idx) => [
+    2000 + (idx % 2 === 0 ? 0 : 1),
+    2005,
+    1998,
+    2001,
+  ]);
+  rangeBars.push([2001, 2016, 2001, 2015]); // displacement breakout above 2005
+  const breakoutSig = generatePriceActionSignal({
+    symbol: "XAUUSD",
+    ltfBars: makeBars(rangeBars),
+    htfBars: bullishHtf,
+    onlySetup: "breakout_retest",
+    isKillzone: true,
+    isLiveBarUnclosed: false,
+  });
+  assert.equal(breakoutSig.setup, "breakout_retest");
+  assert.equal(breakoutSig.stance, "buy");
+  assert.equal(breakoutSig.executable, true);
+
+  // 2. False Breakout must trigger explicitly when prevBar pierces priorTrapLow and signalCandle reclaims inside
+  const trapSpecs: Array<[number, number, number, number]> = [
+    ...Array.from({ length: 10 }, () => [100, 102, 98, 100] as [number, number, number, number]),
+    [99, 100, 95, 99],
+    [99, 103.5, 98.8, 103],
+  ];
+  const trapSig = generatePriceActionSignal({
+    symbol: "XAUUSD",
+    ltfBars: makeBars(trapSpecs),
+    htfBars: bullishHtf,
+    onlySetup: "false_breakout",
+    isKillzone: true,
+    isLiveBarUnclosed: false,
+  });
+  assert.equal(trapSig.setup, "false_breakout");
+  assert.equal(trapSig.stance, "buy");
+  assert.ok(trapSig.scorecard.totalScore >= 8);
+  assert.equal(trapSig.executable, true);
+
+  // 3. Bare long-wick candle inside a range WITHOUT sweeping a swing/key level must NOT trigger liquidity_sweep_reversal
+  const bareWickSpecs: Array<[number, number, number, number]> = [
+    [2000, 2010, 1980, 2002], // deep prior low at 1980 (unswept)
+    [2002, 2008, 1995, 2003],
+    [2003, 2009, 1996, 2004],
+    [2004, 2008, 1997, 2002],
+    [2002, 2007, 1996, 2001],
+    [2001, 2006, 1995, 2002],
+    [2002, 2007, 1996, 2003],
+    [2003, 2008, 1997, 2002],
+    [2002, 2006, 1996, 2001],
+    [2001, 2005, 1995, 2000],
+    // Long lower wick inside range (low 1996 > 1995 & 1980 — no liquidity sweep)
+    [1999, 2003, 1996, 2002.5],
+  ];
+  const noSweepSig = generatePriceActionSignal({
+    symbol: "XAUUSD",
+    ltfBars: makeBars(bareWickSpecs),
+    htfBars: bullishHtf,
+    onlySetup: "liquidity_sweep_reversal",
+    isKillzone: true,
+    isLiveBarUnclosed: false,
+  });
+  assert.equal(noSweepSig.executable, false);
+  assert.equal(noSweepSig.stance, "wait");
+
+  // 4. Score 7/9 (Grade A on paper) must be blocked by MIN_EXECUTABLE_SCORE = 8 gatekeeper
+  const score7Sig = generatePriceActionSignal({
+    symbol: "XAUUSD",
+    ltfBars: makeBars(trapSpecs),
+    // No HTF bars -> neutral HTF (1 pt) -> score = 7/9
+    onlySetup: "false_breakout",
+    isKillzone: true,
+    isLiveBarUnclosed: false,
+  });
+  assert.equal(score7Sig.scorecard.totalScore, 7);
+  assert.equal(score7Sig.executable, false);
+  assert.equal(score7Sig.stance, "wait");
 });

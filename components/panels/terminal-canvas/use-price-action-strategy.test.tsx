@@ -264,19 +264,25 @@ describe("usePriceActionStrategy Hook", () => {
     }));
 
     let captured: UsePriceActionStrategyReturn | undefined;
-    renderToString(
-      <QueryClientProvider client={queryClient}>
-        <StrategyTestConsumer
-          candles={candles}
-          isEnabled={true}
-          livePrice={2048}
-          isLiveBarUnclosed={true}
-          onCapture={(r) => {
-            captured = r;
-          }}
-        />
-      </QueryClientProvider>
-    );
+    const realDateNow = Date.now;
+    Date.now = () => Date.UTC(2026, 9, 1, 14, 0, 0); // NY AM Killzone (deterministic)
+    try {
+      renderToString(
+        <QueryClientProvider client={queryClient}>
+          <StrategyTestConsumer
+            candles={candles}
+            isEnabled={true}
+            livePrice={2048}
+            isLiveBarUnclosed={true}
+            onCapture={(r) => {
+              captured = r;
+            }}
+          />
+        </QueryClientProvider>
+      );
+    } finally {
+      Date.now = realDateNow;
+    }
 
     expect(captured).toBeDefined();
     expect(captured?.signal?.executionStatus).toBe("in_profit");
@@ -335,19 +341,25 @@ describe("usePriceActionStrategy Hook", () => {
     }));
 
     let captured: UsePriceActionStrategyReturn | undefined;
-    renderToString(
-      <QueryClientProvider client={queryClient}>
-        <StrategyTestConsumer
-          candles={candles}
-          isEnabled={true}
-          livePrice={1992}
-          isLiveBarUnclosed={true}
-          onCapture={(r) => {
-            captured = r;
-          }}
-        />
-      </QueryClientProvider>
-    );
+    const realDateNow = Date.now;
+    Date.now = () => Date.UTC(2026, 9, 1, 14, 0, 0); // NY AM Killzone (deterministic)
+    try {
+      renderToString(
+        <QueryClientProvider client={queryClient}>
+          <StrategyTestConsumer
+            candles={candles}
+            isEnabled={true}
+            livePrice={1992}
+            isLiveBarUnclosed={true}
+            onCapture={(r) => {
+              captured = r;
+            }}
+          />
+        </QueryClientProvider>
+      );
+    } finally {
+      Date.now = realDateNow;
+    }
 
     expect(captured).toBeDefined();
     expect(captured?.signal?.executionStatus).toBe("invalidated");
