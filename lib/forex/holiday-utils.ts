@@ -5,49 +5,16 @@
  * Crypto (BTC, ETH) trades 24/7 — holiday detection only applies to
  * traditional forex/metals/indices.
  */
-import { isSymbolMarketClosed } from "./market-schedule";
+import { getSymbolMarketStatus, isSymbolMarketClosed } from "./market-schedule";
 
 
-/** Major forex market holidays (US + UK bank holidays) — date-only (UTC) */
-const FOREX_HOLIDAYS: ReadonlySet<string> = new Set([
-  // US Holidays (CME/NYSE closed)
+/** Global full-day forex market closures (New Year's Day & Christmas) — date-only (UTC) */
+const GLOBAL_FULL_CLOSURE_HOLIDAYS: ReadonlySet<string> = new Set([
   "2026-01-01", // New Year's Day
-  "2026-01-19", // Martin Luther King Jr. Day
-  "2026-02-16", // Presidents' Day
-  "2026-04-03", // Good Friday
-  "2026-05-25", // Memorial Day
-  "2026-06-19", // Juneteenth
-  "2026-07-03", // Independence Day (observed)
-  "2026-09-07", // Labor Day
-  "2026-11-26", // Thanksgiving
   "2026-12-25", // Christmas Day
-
-  // UK Holidays (LSE closed)
-  "2026-04-06", // Easter Monday
-  "2026-05-04", // Early May Bank Holiday
-  "2026-05-25", // Spring Bank Holiday
-  "2026-08-31", // Summer Bank Holiday
-  "2026-12-28", // Boxing Day (observed)
-
-  // 2027 US
   "2027-01-01", // New Year's Day
-  "2027-01-18", // MLK Day
-  "2027-02-15", // Presidents' Day
-  "2027-03-26", // Good Friday
-  "2027-05-31", // Memorial Day
-  "2027-06-18", // Juneteenth (observed)
-  "2027-07-05", // Independence Day (observed)
-  "2027-09-06", // Labor Day
-  "2027-11-25", // Thanksgiving
   "2027-12-24", // Christmas (observed)
-
-  // 2027 UK
-  "2027-03-29", // Easter Monday
-  "2027-05-03", // Early May Bank Holiday
-  "2027-05-31", // Spring Bank Holiday
-  "2027-08-30", // Summer Bank Holiday
-  "2027-12-27", // Christmas (observed)
-  "2027-12-28", // Boxing Day
+  "2027-12-25", // Christmas Day
 ]);
 
 const HOLIDAY_NAMES: Record<string, { vi: string; en: string }> = {
@@ -136,9 +103,24 @@ export function isWeekend(date: Date = new Date()): boolean {
   return utcDay === 0 || utcDay === 6;
 }
 
-/** True if date is a major forex holiday */
+/** True if date is a global full-day forex holiday (New Year / Christmas) */
 export function isForexHoliday(date: Date = new Date()): boolean {
-  return FOREX_HOLIDAYS.has(dateKey(date));
+  return GLOBAL_FULL_CLOSURE_HOLIDAYS.has(dateKey(date));
+}
+
+/** Returns regional or global holiday metadata for the UTC date if applicable */
+export function getRegionalHolidayInfo(
+  date: Date = new Date(),
+): { date: string; vi: string; en: string; isFullClosure: boolean } | null {
+  const key = dateKey(date);
+  const info = HOLIDAY_NAMES[key];
+  if (!info) return null;
+  return {
+    date: key,
+    vi: info.vi,
+    en: info.en,
+    isFullClosure: GLOBAL_FULL_CLOSURE_HOLIDAYS.has(key),
+  };
 }
 
 /** True if market is closed — weekend OR holiday (symbol-aware if provided) */
@@ -195,6 +177,7 @@ export interface MarketStatusInfo {
   dateStrVN: string;
   isWeekendClosed: boolean;
   isHolidayClosed: boolean;
+  isHolidayNotice?: boolean;
   isMarketClosed: boolean;
   isFridayClosingSoon: boolean;
   closingTimeStr: string;
@@ -248,6 +231,7 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
   const rawWeekendClosed = isFriAfterClose || isSat || isSunBeforeOpen;
   const key = dateKey(now);
   const rawHolidayClosed = isForexHoliday(now);
+  const regionalHoliday = getRegionalHolidayInfo(now);
   const holidayInfo = HOLIDAY_NAMES[key] || null;
   const holidayName = holidayInfo ? `${holidayInfo.vi} (${holidayInfo.en})` : null;
 
@@ -255,14 +239,22 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
   let holidayClosed = rawHolidayClosed;
   let marketClosed = weekendClosed || holidayClosed;
   let symBreak = false;
+  let symHolidayNotice = false;
+  let symCountdownTimeVN: string | null = null;
 
   if (symbol) {
-    const symStatus = isSymbolMarketClosed(symbol, now);
-    weekendClosed = symStatus.status === "weekend_closed";
-    holidayClosed = symStatus.status === "holiday_closed";
-    symBreak = symStatus.status === "daily_break";
-    marketClosed = symStatus.isClosed;
+    const symDetail = getSymbolMarketStatus(symbol, now, "vi");
+    weekendClosed = symDetail.status === "weekend_closed";
+    holidayClosed = symDetail.status === "holiday_closed";
+    symBreak = symDetail.status === "daily_break";
+    symHolidayNotice = symDetail.status === "holiday_early_close";
+    marketClosed = symDetail.isClosed;
+    symCountdownTimeVN = symDetail.countdown?.timeVN ?? null;
+  } else if (holidayClosed && !weekendClosed) {
+    symCountdownTimeVN = getSymbolMarketStatus("EURUSD", now, "vi").countdown?.timeVN ?? null;
   }
+
+  const isHolidayNotice = symHolidayNotice || (!marketClosed && Boolean(regionalHoliday && !regionalHoliday.isFullClosure));
 
   // Friday closing soon check: Friday before 17:00 NY
   const isFridayClosingSoon = nyWeekday === "Fri" && nyMinutes < 17 * 60;
@@ -276,9 +268,11 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
   const closingTimeStr = isSummerDst
     ? "04:00 sáng Thứ Bảy (UTC+7)"
     : "05:00 sáng Thứ Bảy (UTC+7)";
-  const reopenTimeStr = isSummerDst
+  const defaultWeekendReopen = isSummerDst
     ? "04:00 sáng Thứ Hai (UTC+7)"
     : "05:00 sáng Thứ Hai (UTC+7)";
+  const reopenTimeStr =
+    !weekendClosed && symCountdownTimeVN ? symCountdownTimeVN : defaultWeekendReopen;
 
   let statusLabel = "🟢 ĐANG MỞ CỬA GIAO DỊCH BÌNH THƯỜNG";
   let reason: string | null = null;
@@ -292,6 +286,8 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
   } else if (weekendClosed) {
     reason = "Đang nghỉ cuối tuần (Thị trường đóng cửa)";
     statusLabel = "🔴 ĐANG NGHỈ CUỐI TUẦN (Thị trường đóng cửa)";
+  } else if (isHolidayNotice && holidayName) {
+    statusLabel = `🟡 ĐANG MỞ CỬA — NGHỈ LỄ KHU VỰC (${holidayName}) · Thanh khoản mỏng`;
   } else if (isFridayClosingSoon && !symbol?.toUpperCase().includes("BTC") && !symbol?.toUpperCase().includes("ETH")) {
     statusLabel = `🟡 SẮP ĐÓNG CỬA TUẦN (Còn ~${closingHoursLeft} tiếng ${closingMinsLeft} phút - Đóng cửa lúc ${closingTimeStr})`;
   }
@@ -312,7 +308,11 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
     );
   } else if (holidayClosed) {
     promptLines.push(
-      `  ⚠️ QUY TẮC BẮT BUỘC: Nêu rõ thị trường đang NGHỈ LỄ (${holidayName || key}), không có phiên giao dịch live cho Forex/Vàng/Chỉ số. Crypto (BTCUSD, ETHUSD) vẫn giao dịch 24/7.`,
+      `  ⚠️ QUY TẮC BẮT BUỘC: Nêu rõ thị trường đang NGHỈ LỄ (${holidayName || key}), dự kiến mở lại lúc ${reopenTimeStr}. Crypto (BTCUSD, ETHUSD) vẫn giao dịch 24/7.`,
+    );
+  } else if (isHolidayNotice && holidayName) {
+    promptLines.push(
+      `  ⚠️ LƯU Ý NGHỈ LỄ KHU VỰC: Thị trường VẪN ĐANG MỞ CỬA nhưng có lịch nghỉ lễ (${holidayName}) — thanh khoản phiên Mỹ có thể mỏng và CME có thể đóng cửa sớm.`,
     );
   } else if (isFridayClosingSoon) {
     promptLines.push(
@@ -327,6 +327,7 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
     dateStrVN,
     isWeekendClosed: weekendClosed,
     isHolidayClosed: holidayClosed,
+    isHolidayNotice,
     isMarketClosed: marketClosed,
     isFridayClosingSoon,
     closingTimeStr,

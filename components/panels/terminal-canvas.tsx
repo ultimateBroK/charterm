@@ -475,9 +475,10 @@ export function TerminalCanvas({
     liveSource,
     isMarketClosed,
     marketClosedReason,
+    isLiveFeedActive,
     handleLoadOlderCandles,
     isLoadingOlder,
-  } = useTerminalStreamData({ symbol, timeframe, dataSource });
+  } = useTerminalStreamData({ symbol, timeframe, dataSource, locale: isVi ? "vi" : "en" });
   const refreshIntervalMs =
     timeframe === "m5"
       ? 180_000
@@ -870,6 +871,7 @@ export function TerminalCanvas({
                   symbol={symbol}
                   indicators={indicators}
                   onIndicatorsChange={handleIndicatorsChange}
+                  isLiveFeedActive={isLiveFeedActive}
                 />
               </>
             }

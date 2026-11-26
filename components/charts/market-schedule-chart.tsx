@@ -595,6 +595,13 @@ function StatusBadge({ status, isVi }: { status: MarketStatusKind; isVi: boolean
           {isVi ? "ĐANG MỞ CỬA" : "MARKET OPEN"}
         </span>
       );
+    case "holiday_early_close":
+      return (
+        <span className="flex items-center gap-1.5 rounded-full border border-warn/40 bg-warn/15 px-3 py-1 text-xs font-bold text-warn">
+          <span className="size-2 rounded-full bg-warn" />
+          {isVi ? "LỄ · ĐÓNG SỚM" : "HOLIDAY · EARLY CLOSE"}
+        </span>
+      );
     case "weekend_closed":
       return (
         <span className="flex items-center gap-1.5 rounded-full border border-bear/40 bg-bear/15 px-3 py-1 text-xs font-bold text-bear">
@@ -636,6 +643,7 @@ function getSegmentStyle(status: MarketStatusKind) {
         dot: "bg-bull",
       };
     case "daily_break":
+    case "holiday_early_close":
       return {
         bg: "bg-warn/25 hover:bg-warn/35",
         border: "border border-warn/50",

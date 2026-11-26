@@ -111,12 +111,35 @@ describe("Symbol Market Schedule Engine", () => {
       assert.equal(eurusdSat.status, "weekend_closed");
     });
 
-    it("handles CME holidays for Metals (Good Friday 2026-04-03)", () => {
+    it("handles CME holidays for Metals (Good Friday full closure & Thanksgiving early close)", () => {
       const goodFriday = new Date("2026-04-03T15:00:00Z");
       const xauHol = isSymbolMarketClosed("XAUUSD", goodFriday);
       assert.equal(xauHol.isClosed, true);
       assert.equal(xauHol.status, "holiday_closed");
       assert.match(xauHol.reason ?? "", /Thứ Sáu Tốt Lành|Good Friday/i);
+
+      // Thanksgiving 2026-11-26 06:31 UTC = 13:31 VN = 01:31 EST -> OPEN with early-close notice
+      const thanksMorning = new Date("2026-11-26T06:31:00Z");
+      const xauThanksMorning = isSymbolMarketClosed("XAUUSD", thanksMorning);
+      assert.equal(xauThanksMorning.isClosed, false);
+      assert.equal(xauThanksMorning.status, "holiday_early_close");
+
+      // Thanksgiving 2026-11-26 20:00 UTC = 15:00 EST -> CLOSED during 14:30-18:00 EST halt
+      const thanksHalt = new Date("2026-11-26T20:00:00Z");
+      const xauThanksHalt = isSymbolMarketClosed("XAUUSD", thanksHalt);
+      assert.equal(xauThanksHalt.isClosed, true);
+      assert.equal(xauThanksHalt.status, "holiday_closed");
+
+      // Thanksgiving 2026-11-26 23:15 UTC = 18:15 EST -> REOPENED
+      const thanksReopen = new Date("2026-11-26T23:15:00Z");
+      const xauThanksReopen = isSymbolMarketClosed("XAUUSD", thanksReopen);
+      assert.equal(xauThanksReopen.isClosed, false);
+      assert.equal(xauThanksReopen.status, "open");
+
+      // Spot Forex stays open on Thanksgiving with regional thin-liquidity status
+      const eurThanks = isSymbolMarketClosed("EURUSD", thanksMorning);
+      assert.equal(eurThanks.isClosed, false);
+      assert.equal(eurThanks.status, "holiday_early_close");
     });
   });
 
@@ -154,6 +177,22 @@ describe("Symbol Market Schedule Engine", () => {
       assert.equal(status.isClosed, false);
       assert.equal(status.status, "open");
       assert.equal(status.countdown, null);
+    });
+
+    it("computes accurate early-close and same-day reopen countdowns on Thanksgiving", () => {
+      const morning = new Date("2026-11-26T06:31:00Z"); // 01:31 EST
+      const sOpen = getSymbolMarketStatus("XAUUSD", morning, "en");
+      assert.equal(sOpen.isClosed, false);
+      assert.equal(sOpen.status, "holiday_early_close");
+      assert.equal(sOpen.countdown?.type, "close");
+      assert.equal(sOpen.countdown?.timeVN, "2026-11-27 02:30 (UTC+7)");
+
+      const halt = new Date("2026-11-26T20:00:00Z"); // 15:00 EST
+      const sHalt = getSymbolMarketStatus("XAUUSD", halt, "en");
+      assert.equal(sHalt.isClosed, true);
+      assert.equal(sHalt.status, "holiday_closed");
+      assert.equal(sHalt.countdown?.type, "reopen");
+      assert.equal(sHalt.countdown?.timeVN, "2026-11-27 06:00 (UTC+7)");
     });
   });
 

@@ -124,5 +124,14 @@ describe("symbol-aware overloads", () => {
     assert.equal(info.isWeekendClosed, false);
     assert.match(info.statusLabel, /MỞ CỬA GIAO DỊCH BÌNH THƯỜNG/);
   });
+
+  it("treats Thanksgiving 2026-11-26 morning VN as open with regional holiday notice", () => {
+    const thanksgivingMorning = new Date("2026-11-26T06:31:00.000Z");
+    const info = getMarketStatusInfo(thanksgivingMorning, "XAUUSD");
+    assert.equal(info.isMarketClosed, false);
+    assert.equal(info.isHolidayClosed, false);
+    assert.equal(info.isHolidayNotice, true);
+    assert.match(info.holidayName ?? "", /Thanksgiving/);
+  });
 });
 

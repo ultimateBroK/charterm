@@ -19,6 +19,7 @@ export interface UseTerminalStreamDataOptions {
   symbol: string;
   timeframe: string;
   dataSource: ForexDataSource;
+  locale?: "vi" | "en";
 }
 
 export function getSourceFamily(source?: string | null): "mt5" | "gate" | null {
@@ -292,6 +293,7 @@ export function useTerminalStreamData({
   symbol,
   timeframe,
   dataSource,
+  locale = "vi",
 }: UseTerminalStreamDataOptions) {
   const refreshIntervalMs =
     timeframe === "m5"
@@ -331,8 +333,16 @@ export function useTerminalStreamData({
     return () => clearInterval(interval);
   }, [symbol]);
 
-  const isMarketClosed = marketStatus.isClosed;
-  const marketClosedReason = marketStatus.reason;
+  const isLiveFeedActive = Boolean(
+    liveCandle &&
+      typeof liveCandle.timestamp === "number" &&
+      Date.now() - liveCandle.timestamp < 90_000,
+  );
+  const isHolidayLiveOverride =
+    marketStatus.status === "holiday_closed" && isLiveFeedActive;
+  const isMarketClosed = marketStatus.isClosed && !isHolidayLiveOverride;
+  const marketClosedReason =
+    locale === "en" ? marketStatus.localeReason.en : marketStatus.localeReason.vi;
 
   const lastRefetchRef = useRef<number>(0);
   const lastBypassRefetchRef = useRef<number>(0);
@@ -556,6 +566,9 @@ export function useTerminalStreamData({
     liveSource,
     isMarketClosed,
     marketClosedReason,
+    marketStatusKind: marketStatus.status,
+    isHolidayLiveOverride,
+    isLiveFeedActive,
     handleLoadOlderCandles,
     isLoadingOlder,
   };

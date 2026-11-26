@@ -468,7 +468,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             {activeTab === "positions" && !isChartMaximized && (
               <ButtonGroup
                 aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}
-                className="hidden sm:flex"
+                className="hidden sm:flex h-9 pointer-fine:h-6 p-0.5! rounded-lg! border border-border/70 bg-card/70 items-center"
               >
                 <Button
                   type="button"
@@ -478,7 +478,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   onClick={() => handleViewModeChange("deck")}
                   title={isVi ? "Chế độ Execution Deck (SL↔TP trực quan)" : "Execution Deck view (SL↔TP corridor)"}
                   className={cn(
-                    "h-5 px-1.5 gap-1 text-[10px]",
+                    "h-full px-1.5 gap-1 rounded-[6px]! text-[10.5px]",
                     positionsViewMode === "deck" && "text-primary font-semibold",
                   )}
                 >
@@ -493,7 +493,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   onClick={() => handleViewModeChange("table")}
                   title={isVi ? "Chế độ Bảng gọn" : "Compact Table view"}
                   className={cn(
-                    "h-5 px-1.5 gap-1 text-[10px]",
+                    "h-full px-1.5 gap-1 rounded-[6px]! text-[10.5px]",
                     positionsViewMode === "table" && "text-primary font-semibold",
                   )}
                 >
@@ -703,9 +703,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             </Popover>
 
             {/* Quick Search */}
-            <Input.Group className="hidden sm:flex w-36 md:w-44">
-              <Input.Addon align="start" className="ps-2">
-                <SearchIcon className="size-3 text-muted-foreground/70" />
+            <Input.Group
+              size="sm"
+              className="hidden sm:flex w-36 md:w-44 h-9 pointer-fine:h-6 rounded-lg border-border/70 bg-card/70 shadow-none dark:bg-card/70"
+            >
+              <Input.Addon align="start" className="px-0 ps-2 pe-1.5 me-0">
+                <SearchIcon className="size-3 text-muted-foreground/75" />
               </Input.Addon>
               <Input
                 size="sm"
@@ -714,15 +717,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
                 value={searchTerm}
                 onChange={(e) => onSearchTermChange(e.target.value)}
-                className="h-8 pointer-fine:h-6 text-[11px] font-mono placeholder:font-sans"
+                className="h-full ps-0! pe-2! text-[11px] leading-none font-mono placeholder:font-sans placeholder:text-[11px]"
               />
               {searchTerm && (
-                <Input.Addon align="end" className="pe-1">
+                <Input.Addon align="end" className="px-0 pe-1 ms-0">
                   <Button
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => onSearchTermChange("")}
-                    className="size-5 rounded-[4px] text-muted-foreground"
+                    className="size-4 rounded-[4px] text-muted-foreground"
                     title={isVi ? "Xóa tìm kiếm" : "Clear search"}
                     aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
                   >
@@ -737,7 +740,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               variant="outline"
               size="icon-xs"
               onClick={onToggleMaximizeChart}
-              className="size-9 pointer-fine:size-6 rounded-[6px] border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
+              className="size-9 pointer-fine:size-6 rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
               title={
                 isChartMaximized
                   ? isVi

@@ -22,6 +22,7 @@ import {
   isInSessionWindow,
   nyMinuteOfDay,
 } from "@/lib/forex/sessions";
+import { marketClosedReason } from "@/lib/forex/holiday-utils";
 
 export type SessionCockpitCardProps = {
   sessionData?: DeskSessionResponse | null;
@@ -75,7 +76,17 @@ export function SessionCockpitCard({
   }, []);
 
   const isClosed = sessionData?.isClosed ?? false;
-  const closedReason = sessionData?.closedReason;
+  const holidayNotice = useMemo(() => {
+    if (isClosed) return null;
+    return isVi ? sessionData?.holidayNotice : sessionData?.holidayNoticeEn;
+  }, [isClosed, isVi, sessionData?.holidayNotice, sessionData?.holidayNoticeEn]);
+  const closedReason = useMemo(() => {
+    if (!isClosed) return null;
+    if (isVi) {
+      return sessionData?.closedReason ?? marketClosedReason(now, "vi", sessionData?.symbol);
+    }
+    return sessionData?.closedReasonEn ?? marketClosedReason(now, "en", sessionData?.symbol);
+  }, [isClosed, isVi, now, sessionData?.closedReason, sessionData?.closedReasonEn, sessionData?.symbol]);
   const activeSessions = sessionData?.sessions ?? [];
   const activeKillzones = sessionData?.killzones ?? [];
   const silverBullets = sessionData?.silverBullets ?? [];
@@ -183,9 +194,19 @@ export function SessionCockpitCard({
               {isVi ? "ĐÓNG" : "CLOSED"}
             </span>
           ) : (
-            <span className="text-[11px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-semibold leading-none inline-flex items-center gap-1 whitespace-nowrap">
-              <span className="size-1.5 rounded-full bg-bull" />
-              <span>{isVi ? "MỞ" : "OPEN"}</span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              {holidayNotice && (
+                <span
+                  className="text-[10px] px-1 py-0.5 rounded border border-warn/35 bg-warn/10 text-warn font-semibold leading-none"
+                  title={holidayNotice}
+                >
+                  {isVi ? "LỄ" : "HOL"}
+                </span>
+              )}
+              <span className="text-[11px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-semibold leading-none inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="size-1.5 rounded-full bg-bull" />
+                <span>{isVi ? "MỞ" : "OPEN"}</span>
+              </span>
             </span>
           )}
           <Button
@@ -232,13 +253,25 @@ export function SessionCockpitCard({
                     : "Forex market is closed for the weekend.")}
               </span>
               <div className="mt-1 text-xs text-primary font-medium">
-                {isVi
-                  ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
-                  : "Reopens: 05:00 Monday (VN · UTC+7)"}
+                {sessionData?.reopenTimeVN
+                  ? `${isVi ? "Mở lại" : "Reopens"}: ${sessionData.reopenTimeVN}`
+                  : isVi
+                    ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
+                    : "Reopens: 05:00 Monday (VN · UTC+7)"}
+                {(isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) && (
+                  <span className="text-[11px] text-muted-foreground ml-1.5 font-mono">
+                    ({isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn})
+                  </span>
+                )}
               </div>
             </div>
           ) : (
             <>
+              {holidayNotice && (
+                <div className="px-2 py-1 rounded-lg bg-warn/10 border border-warn/30 text-[11px] text-warn font-medium leading-snug">
+                  {holidayNotice}
+                </div>
+              )}
               {/* 4-Pill World Session Matrix — compact avionics switches */}
               <div className="grid grid-cols-4 gap-1">
                 {FOREX_PILLS.map((pill) => {

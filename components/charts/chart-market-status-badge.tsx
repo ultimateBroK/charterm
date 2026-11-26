@@ -36,6 +36,7 @@ export interface ChartMarketStatusBadgeProps {
   symbol: string;
   indicators?: IndicatorVisibility;
   onIndicatorsChange?: (indicators: IndicatorVisibility) => void;
+  isLiveFeedActive?: boolean;
   className?: string;
 }
 
@@ -43,6 +44,7 @@ export function ChartMarketStatusBadge({
   symbol,
   indicators,
   onIndicatorsChange,
+  isLiveFeedActive = false,
   className,
 }: ChartMarketStatusBadgeProps) {
   const { locale } = useI18n();
@@ -61,6 +63,11 @@ export function ChartMarketStatusBadge({
   const status = useMemo(() => getSymbolMarketStatus(symbol, nowDate, locale), [symbol, nowDate, locale]);
   const weekly = useMemo(() => getSymbolWeeklySchedule(symbol, "utc7", nowDate), [symbol, nowDate]);
   const holidays = useMemo(() => getSymbolUpcomingHolidays(symbol, 4, nowDate), [symbol, nowDate]);
+
+  const isHolidayLiveOverride = status.status === "holiday_closed" && isLiveFeedActive;
+  const effectiveStatus: MarketStatusKind = isHolidayLiveOverride ? "holiday_early_close" : status.status;
+  const effectiveClosed =
+    effectiveStatus !== "open" && effectiveStatus !== "holiday_early_close";
 
   const handleToggleBreaks = (checked: boolean) => {
     if (indicators && onIndicatorsChange) {
@@ -81,43 +88,57 @@ export function ChartMarketStatusBadge({
           size="xs"
           className={cn(
             `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-md text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
-            status.status === "open"
+            effectiveStatus === "open"
               ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
-              : status.status === "weekend_closed"
-                ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
-                : status.status === "daily_break"
-                  ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                  : status.status === "holiday_closed"
-                    ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
-                    : "text-muted-foreground",
+              : effectiveStatus === "holiday_early_close"
+                ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                : effectiveStatus === "weekend_closed"
+                  ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
+                  : effectiveStatus === "daily_break"
+                    ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                    : effectiveStatus === "holiday_closed"
+                      ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
+                      : "text-muted-foreground",
             className,
           )}
           title={
-            status.isClosed
+            effectiveClosed
               ? isVi
                 ? `Thị trường đóng cửa: ${status.localeReason.vi}`
                 : `Market closed: ${status.localeReason.en}`
-              : isVi
-                ? `Thị trường đang mở cửa (${profile.exchange})`
-                : `Market open (${profile.exchange})`
+              : effectiveStatus === "holiday_early_close"
+                ? (isVi ? status.localeReason.vi : status.localeReason.en) ??
+                  (isVi ? "Đang mở cửa ngày lễ (thanh khoản mỏng)" : "Holiday session open (thin liquidity)")
+                : isVi
+                  ? `Thị trường đang mở cửa (${profile.exchange})`
+                  : `Market open (${profile.exchange})`
           }
         >
-          {status.status === "open" ? (
+          {effectiveStatus === "open" ? (
             <>
               <span className="size-1.5 rounded-full bg-bull shrink-0" />
               <span className="hidden min-[440px]:inline">{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
             </>
-          ) : status.status === "weekend_closed" ? (
+          ) : effectiveStatus === "holiday_early_close" ? (
+            <>
+              <CalendarIcon className="size-3 text-warn shrink-0" />
+              <span className="hidden min-[440px]:inline">
+                {isHolidayLiveOverride
+                  ? (isVi ? "Lễ · Live" : "Holiday · Live")
+                  : (isVi ? "Lễ · Đóng sớm" : "Holiday · Open")}
+              </span>
+            </>
+          ) : effectiveStatus === "weekend_closed" ? (
             <>
               <MoonIcon className="size-3 text-bear shrink-0" />
               <span className="hidden min-[440px]:inline">{isVi ? "Nghỉ Cuối Tuần" : "Weekend Break"}</span>
             </>
-          ) : status.status === "daily_break" ? (
+          ) : effectiveStatus === "daily_break" ? (
             <>
               <ClockIcon className="size-3 text-warn shrink-0" />
               <span className="hidden min-[440px]:inline">{isVi ? "Bảo Trì Giữa Ngày" : "Daily Break"}</span>
             </>
-          ) : status.status === "holiday_closed" ? (
+          ) : effectiveStatus === "holiday_closed" ? (
             <>
               <CalendarIcon className="size-3 text-info shrink-0" />
               <span className="hidden min-[440px]:inline">{isVi ? "Nghỉ Lễ Sàn" : "Holiday Halt"}</span>
@@ -155,19 +176,26 @@ export function ChartMarketStatusBadge({
             </div>
           </div>
 
-          <StatusBadgeMini status={status.status} isVi={isVi} />
+          <StatusBadgeMini status={effectiveStatus} isVi={isVi} />
         </div>
 
         {/* Live Reason / Countdown Banner */}
         <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-1">
           <div className="text-xs font-bold text-foreground">
-            {status.isClosed
+            {effectiveClosed
               ? isVi
                 ? status.localeReason.vi
                 : status.localeReason.en
-              : isVi
-                ? "Thị trường đang mở cửa giao dịch bình thường"
-                : "Market is open for active trading"}
+              : effectiveStatus === "holiday_early_close"
+                ? isHolidayLiveOverride
+                  ? isVi
+                    ? `Sàn đang phát nến trực tiếp (${status.localeReason.vi})`
+                    : `Live broker feed active (${status.localeReason.en})`
+                  : (isVi ? status.localeReason.vi : status.localeReason.en) ??
+                    (isVi ? "Đang mở cửa ngày lễ (thanh khoản mỏng)" : "Holiday session open (thin liquidity)")
+                : isVi
+                  ? "Thị trường đang mở cửa giao dịch bình thường"
+                  : "Market is open for active trading"}
           </div>
 
           {status.countdown ? (
@@ -254,7 +282,7 @@ export function ChartMarketStatusBadge({
                         ? "bg-bull/35"
                         : seg.status === "weekend_closed"
                           ? "bg-bear/30"
-                          : seg.status === "daily_break"
+                          : seg.status === "daily_break" || seg.status === "holiday_early_close"
                             ? "bg-warn/35"
                             : seg.status === "holiday_closed"
                               ? "bg-info/35"
@@ -286,7 +314,19 @@ export function ChartMarketStatusBadge({
             <div className="grid grid-cols-2 gap-1.5">
               {holidays.slice(0, 2).map((h) => (
                 <div key={h.date} className="rounded border border-border/60 bg-muted/30 p-1.5 text-[10px]">
-                  <div className="font-mono font-bold text-foreground">{h.date}</div>
+                  <div className="flex items-center justify-between gap-1 font-mono font-bold text-foreground">
+                    <span>{h.date}</span>
+                    <span
+                      className={cn(
+                        "text-[9px] font-sans px-1 rounded",
+                        h.status === "early_close" ? "bg-warn/15 text-warn" : "bg-info/15 text-info",
+                      )}
+                    >
+                      {h.status === "early_close"
+                        ? isVi ? "Đóng sớm" : "Early"
+                        : isVi ? "Nghỉ" : "Closed"}
+                    </span>
+                  </div>
                   <div className="text-muted-foreground truncate">{isVi ? h.nameVi : h.nameEn}</div>
                 </div>
               ))}
@@ -320,6 +360,12 @@ function StatusBadgeMini({ status, isVi }: { status: MarketStatusKind; isVi: boo
       return (
         <Badge variant="success" size="sm" dot="pulse" className="font-bold text-[10px]">
           {isVi ? "ĐANG MỞ CỬA" : "OPEN"}
+        </Badge>
+      );
+    case "holiday_early_close":
+      return (
+        <Badge variant="warning" size="sm" dot="pulse" className="font-bold text-[10px]">
+          {isVi ? "LỄ · MỞ CỬA" : "HOLIDAY OPEN"}
         </Badge>
       );
     case "weekend_closed":

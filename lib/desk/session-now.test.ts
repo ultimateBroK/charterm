@@ -50,4 +50,22 @@ describe("buildSessionNow", () => {
     assert.equal(xau.isClosed, true);
     assert.ok(xau.closedReason != null);
   });
+
+  it("keeps Spot Forex open with regional holidayNotice on Thanksgiving and closes on Christmas with reopenTimeVN", () => {
+    const thanksgiving = new Date("2026-11-26T06:31:00.000Z"); // 13:31 VN, Tokyo active
+    const res = buildSessionNow(thanksgiving);
+    assert.equal(res.isClosed, false);
+    assert.equal(res.marketStatus, "holiday_early_close");
+    assert.ok(res.sessions.length > 0);
+    assert.ok(res.holidayNotice?.includes("Lễ Tạ Ơn"));
+    assert.ok(res.holidayNoticeEn?.includes("Thanksgiving"));
+
+    const christmas = new Date("2026-12-25T09:00:00.000Z");
+    const xmasRes = buildSessionNow(christmas);
+    assert.equal(xmasRes.isClosed, true);
+    assert.equal(xmasRes.marketStatus, "holiday_closed");
+    assert.ok(xmasRes.closedReason?.includes("Nghỉ Lễ 2026-12-25"));
+    assert.ok(xmasRes.closedReasonEn?.includes("Christmas Day"));
+    assert.ok(xmasRes.reopenTimeVN != null);
+  });
 });

@@ -27,6 +27,7 @@ export type AssetClass =
 
 export type MarketStatusKind =
   | "open"
+  | "holiday_early_close"
   | "weekend_closed"
   | "daily_break"
   | "holiday_closed"
@@ -136,41 +137,71 @@ interface RawHoliday {
   nameVi: string;
   nameEn: string;
   status?: "closed" | "early_close";
+  /** Exchange-local minute of day when Metals/Energy halt early (e.g. 14*60+30 = 14:30 NY) */
+  earlyCloseMin?: number;
+  /** Exchange-local minute of day when US Equity Indices / JPN225 / USIDX halt early (e.g. 13*60 = 13:00 NY) */
+  equityEarlyCloseMin?: number;
+  /** Exchange-local minute of day when trading reopens same evening (e.g. 18*60 = 18:00 NY) */
+  reopenMin?: number;
 }
 
-/** CME Holidays (Metals, US Indices, Energy, JPN225) */
+/** CME Holidays (Metals, US Indices, Energy, JPN225) — reflects real CME Globex full closures vs early-close schedules */
 const CME_HOLIDAYS: RawHoliday[] = [
   // 2026
-  { date: "2026-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day" },
-  { date: "2026-01-19", nameVi: "Ngày Martin Luther King Jr.", nameEn: "Martin Luther King Jr. Day" },
-  { date: "2026-02-16", nameVi: "Ngày Tổng Thống", nameEn: "Presidents' Day" },
-  { date: "2026-04-03", nameVi: "Thứ Sáu Tốt Lành", nameEn: "Good Friday" },
-  { date: "2026-05-25", nameVi: "Lễ Tưởng Niệm (Memorial Day)", nameEn: "Memorial Day" },
-  { date: "2026-06-19", nameVi: "Ngày Juneteenth", nameEn: "Juneteenth" },
-  { date: "2026-07-03", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)" },
-  { date: "2026-09-07", nameVi: "Lễ Lao Động", nameEn: "Labor Day" },
-  { date: "2026-11-26", nameVi: "Lễ Tạ Ơn (Thanksgiving)", nameEn: "Thanksgiving Day" },
-  { date: "2026-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day" },
+  { date: "2026-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day", status: "closed" },
+  { date: "2026-01-19", nameVi: "Ngày Martin Luther King Jr.", nameEn: "Martin Luther King Jr. Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2026-02-16", nameVi: "Ngày Tổng Thống", nameEn: "Presidents' Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2026-04-03", nameVi: "Thứ Sáu Tốt Lành", nameEn: "Good Friday", status: "closed" },
+  { date: "2026-05-25", nameVi: "Lễ Tưởng Niệm (Memorial Day)", nameEn: "Memorial Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2026-06-19", nameVi: "Ngày Juneteenth", nameEn: "Juneteenth", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60 },
+  { date: "2026-07-03", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60 },
+  { date: "2026-09-07", nameVi: "Lễ Lao Động", nameEn: "Labor Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2026-11-26", nameVi: "Lễ Tạ Ơn (Thanksgiving)", nameEn: "Thanksgiving Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2026-11-27", nameVi: "Sau Lễ Tạ Ơn (Đóng sớm)", nameEn: "Day After Thanksgiving", status: "early_close", earlyCloseMin: 13 * 60 + 45, equityEarlyCloseMin: 13 * 60 + 15 },
+  { date: "2026-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day", status: "closed" },
   // 2027
-  { date: "2027-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day" },
-  { date: "2027-01-18", nameVi: "Ngày Martin Luther King Jr.", nameEn: "MLK Day" },
-  { date: "2027-02-15", nameVi: "Ngày Tổng Thống", nameEn: "Presidents' Day" },
-  { date: "2027-03-26", nameVi: "Thứ Sáu Tốt Lành", nameEn: "Good Friday" },
-  { date: "2027-05-31", nameVi: "Lễ Tưởng Niệm", nameEn: "Memorial Day" },
-  { date: "2027-06-18", nameVi: "Ngày Juneteenth (nghỉ bù)", nameEn: "Juneteenth (observed)" },
-  { date: "2027-07-05", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)" },
-  { date: "2027-09-06", nameVi: "Lễ Lao Động", nameEn: "Labor Day" },
-  { date: "2027-11-25", nameVi: "Lễ Tạ Ơn", nameEn: "Thanksgiving" },
-  { date: "2027-12-24", nameVi: "Lễ Giáng Sinh (nghỉ bù)", nameEn: "Christmas Day (observed)" },
+  { date: "2027-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day", status: "closed" },
+  { date: "2027-01-18", nameVi: "Ngày Martin Luther King Jr.", nameEn: "MLK Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2027-02-15", nameVi: "Ngày Tổng Thống", nameEn: "Presidents' Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2027-03-26", nameVi: "Thứ Sáu Tốt Lành", nameEn: "Good Friday", status: "closed" },
+  { date: "2027-05-31", nameVi: "Lễ Tưởng Niệm", nameEn: "Memorial Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2027-06-18", nameVi: "Ngày Juneteenth (nghỉ bù)", nameEn: "Juneteenth (observed)", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60 },
+  { date: "2027-07-05", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2027-09-06", nameVi: "Lễ Lao Động", nameEn: "Labor Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2027-11-25", nameVi: "Lễ Tạ Ơn", nameEn: "Thanksgiving", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
+  { date: "2027-11-26", nameVi: "Sau Lễ Tạ Ơn (Đóng sớm)", nameEn: "Day After Thanksgiving", status: "early_close", earlyCloseMin: 13 * 60 + 45, equityEarlyCloseMin: 13 * 60 + 15 },
+  { date: "2027-12-24", nameVi: "Lễ Giáng Sinh (nghỉ bù)", nameEn: "Christmas Day (observed)", status: "closed" },
 ];
 
-/** Forex Global Interbank Holidays */
+/** Forex Global Interbank Holidays (only New Year & Christmas are full-day closures; US/UK holidays are thin-liquidity notices) */
 const FOREX_GLOBAL_HOLIDAYS: RawHoliday[] = [
-  { date: "2026-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day" },
-  { date: "2026-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day" },
-  { date: "2027-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day" },
-  { date: "2027-12-24", nameVi: "Lễ Giáng Sinh (nghỉ bù)", nameEn: "Christmas Day (observed)" },
-  { date: "2027-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day" },
+  { date: "2026-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day", status: "closed" },
+  { date: "2026-01-19", nameVi: "Ngày Martin Luther King Jr.", nameEn: "Martin Luther King Jr. Day", status: "early_close" },
+  { date: "2026-02-16", nameVi: "Ngày Tổng Thống", nameEn: "Presidents' Day", status: "early_close" },
+  { date: "2026-04-03", nameVi: "Thứ Sáu Tốt Lành", nameEn: "Good Friday", status: "early_close" },
+  { date: "2026-04-06", nameVi: "Thứ Hai Phục Sinh", nameEn: "Easter Monday", status: "early_close" },
+  { date: "2026-05-04", nameVi: "Nghỉ Lễ Ngân Hàng Anh", nameEn: "Early May Bank Holiday", status: "early_close" },
+  { date: "2026-05-25", nameVi: "Lễ Tưởng Niệm (US/UK)", nameEn: "Memorial Day / UK Spring Bank", status: "early_close" },
+  { date: "2026-06-19", nameVi: "Ngày Juneteenth", nameEn: "Juneteenth", status: "early_close" },
+  { date: "2026-07-03", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)", status: "early_close" },
+  { date: "2026-08-31", nameVi: "Nghỉ Lễ Mùa Hè Anh", nameEn: "UK Summer Bank Holiday", status: "early_close" },
+  { date: "2026-09-07", nameVi: "Lễ Lao Động Mỹ", nameEn: "US Labor Day", status: "early_close" },
+  { date: "2026-11-26", nameVi: "Lễ Tạ Ơn (Thanksgiving)", nameEn: "Thanksgiving Day", status: "early_close" },
+  { date: "2026-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day", status: "closed" },
+  { date: "2027-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day", status: "closed" },
+  { date: "2027-01-18", nameVi: "Ngày MLK", nameEn: "MLK Day", status: "early_close" },
+  { date: "2027-02-15", nameVi: "Ngày Tổng Thống", nameEn: "Presidents' Day", status: "early_close" },
+  { date: "2027-03-26", nameVi: "Thứ Sáu Tốt Lành", nameEn: "Good Friday", status: "early_close" },
+  { date: "2027-03-29", nameVi: "Thứ Hai Phục Sinh", nameEn: "Easter Monday", status: "early_close" },
+  { date: "2027-05-03", nameVi: "Nghỉ Lễ Ngân Hàng Anh", nameEn: "Early May Bank Holiday", status: "early_close" },
+  { date: "2027-05-31", nameVi: "Lễ Tưởng Niệm (US/UK)", nameEn: "Memorial Day / UK Spring Bank", status: "early_close" },
+  { date: "2027-06-18", nameVi: "Ngày Juneteenth (nghỉ bù)", nameEn: "Juneteenth (observed)", status: "early_close" },
+  { date: "2027-07-05", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)", status: "early_close" },
+  { date: "2027-08-30", nameVi: "Nghỉ Lễ Mùa Hè Anh", nameEn: "UK Summer Bank Holiday", status: "early_close" },
+  { date: "2027-09-06", nameVi: "Lễ Lao Động Mỹ", nameEn: "US Labor Day", status: "early_close" },
+  { date: "2027-11-25", nameVi: "Lễ Tạ Ơn", nameEn: "Thanksgiving", status: "early_close" },
+  { date: "2027-12-24", nameVi: "Lễ Giáng Sinh (nghỉ bù)", nameEn: "Christmas Day (observed)", status: "closed" },
+  { date: "2027-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day", status: "closed" },
 ];
 
 /** UK LSE Holidays (UK100) */
@@ -484,89 +515,49 @@ export function isSymbolMarketClosed(
 
   // Parse exchange local time
   const t = parseTimeInTz(date, profile.timezone);
-
-  // 2. Exchange Holiday Check
-  const holiday = findHoliday(profile.symbol, t.dateKey);
-  if (holiday) {
-    const vi = `Nghỉ Lễ ${t.dateKey} (${holiday.nameVi})`;
-    const en = `Market Holiday ${t.dateKey} (${holiday.nameEn})`;
-    return {
-      isClosed: true,
-      status: "holiday_closed",
-      reason: vi,
-      localeReason: { vi, en },
-    };
-  }
-
-  // 3. Asset-Specific Weekend & Maintenance Rules
   const day = t.isoDay; // 1 = Mon ... 5 = Fri, 6 = Sat, 7 = Sun
   const m = t.minuteOfDay;
 
-  // A. Forex 24/5: Open Sun 17:00 NY to Fri 17:00 NY (No daily break)
+  // 2. Weekend rules take precedence so Sat/Sun or Fri >= close never evaluate as open
   if (profile.assetClass === "forex") {
-    // Friday after 17:00 NY (1020m)
     if (day === 5 && m >= 1020) {
       const vi = "Tối Thứ Sáu — Thị trường Forex đóng cửa nghỉ cuối tuần (17:00 New York)";
       const en = "Friday evening — Forex market closed for weekend (17:00 NY)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Saturday all day
     if (day === 6) {
       const vi = "Thứ Bảy — Thị trường Forex đóng cửa nghỉ cuối tuần";
       const en = "Saturday — Forex market closed for weekend";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Sunday before 17:00 NY (1020m)
     if (day === 7 && m < 1020) {
       const vi = "Chủ Nhật — Thị trường Forex chưa mở cửa (Mở lúc 17:00 New York)";
       const en = "Sunday — Forex market closed (Opens at 17:00 NY)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
-  }
-
-  // B. Metals (XAUUSD, XAGUSD), Commodities, US Indices, JPN225, USIDX:
-  // 23/5: Opens Sun 18:00 NY, Closes Fri 17:00 NY. Daily break 17:00 - 18:00 NY Mon-Thu.
-  if (
+  } else if (
     profile.assetClass === "metals" ||
     profile.assetClass === "commodities" ||
     profile.assetClass === "indices_us" ||
     profile.assetClass === "indices_asia" ||
     profile.assetClass === "index_currency"
   ) {
-    // Weekend closure: Fri >= 17:00 NY
     if (day === 5 && m >= 1020) {
       const vi = `Tối Thứ Sáu — ${profile.name} đóng cửa nghỉ cuối tuần (17:00 New York)`;
       const en = `Friday evening — ${profile.name} closed for weekend (17:00 NY)`;
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Saturday all day
     if (day === 6) {
       const vi = `Thứ Bảy — ${profile.name} đóng cửa nghỉ cuối tuần`;
       const en = `Saturday — ${profile.name} closed for weekend`;
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Sunday before 18:00 NY (1080m)
     if (day === 7 && m < 1080) {
       const vi = `Chủ Nhật — ${profile.name} chưa mở cửa (Mở lúc 18:00 New York)`;
       const en = `Sunday — ${profile.name} closed (Opens at 18:00 NY)`;
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Daily maintenance halt: Mon-Thu 17:00 to 18:00 NY (1020m to 1080m)
-    if (day >= 1 && day <= 4 && m >= 1020 && m < 1080) {
-      const vi = "Nghỉ bảo trì kỹ thuật giữa ngày (17:00 - 18:00 New York)";
-      const en = "Daily maintenance break (17:00 - 18:00 New York)";
-      return { isClosed: true, status: "daily_break", reason: vi, localeReason: { vi, en } };
-    }
-    return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
-  }
-
-  // C. GER40 (DAX 40 Germany - Eurex):
-  // Active trading Mon-Fri 02:15 to 22:00 CET (135m to 1320m).
-  // Weekend: Fri >= 22:00 to Mon < 02:15 CET.
-  // Overnight break: Mon-Thu 22:00 to 02:15 CET.
-  if (profile.symbol === "GER40") {
-    // Friday evening after 22:00 CET
+  } else if (profile.symbol === "GER40") {
     if (day === 5 && m >= 1320) {
       const vi = "Tối Thứ Sáu — GER40 đóng cửa nghỉ cuối tuần (22:00 Frankfurt)";
       const en = "Friday evening — GER40 closed for weekend (22:00 Frankfurt)";
@@ -577,31 +568,12 @@ export function isSymbolMarketClosed(
       const en = "Weekend — GER40 closed for weekend";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Monday morning before 02:15 CET
     if (day === 1 && m < 135) {
       const vi = "Sáng Thứ Hai — GER40 chưa mở cửa phiên tuần mới (02:15 Frankfurt)";
       const en = "Monday morning — GER40 closed before weekly open (02:15 Frankfurt)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
-    // Overnight break Tue-Fri before 02:15 CET
-    if (day >= 2 && day <= 5 && m < 135) {
-      const vi = "Nghỉ qua đêm giữa các phiên (Đóng 22:00 - Mở 02:15 Frankfurt)";
-      const en = "Overnight daily break (Closed 22:00 - Opens 02:15 Frankfurt)";
-      return { isClosed: true, status: "daily_break", reason: vi, localeReason: { vi, en } };
-    }
-    // Mon-Thu after 22:00 CET
-    if (day >= 1 && day <= 4 && m >= 1320) {
-      const vi = "Nghỉ qua đêm giữa các phiên (Đóng 22:00 - Mở 02:15 Frankfurt)";
-      const en = "Overnight daily break (Closed 22:00 - Opens 02:15 Frankfurt)";
-      return { isClosed: true, status: "daily_break", reason: vi, localeReason: { vi, en } };
-    }
-    return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
-  }
-
-  // D. UK100 (FTSE 100 London):
-  // Active trading Mon-Fri 01:00 to 21:00 London (60m to 1260m).
-  // Weekend: Fri >= 21:00 to Mon < 01:00 London.
-  if (profile.symbol === "UK100") {
+  } else if (profile.symbol === "UK100") {
     if (day === 5 && m >= 1260) {
       const vi = "Tối Thứ Sáu — UK100 đóng cửa nghỉ cuối tuần (21:00 London)";
       const en = "Friday evening — UK100 closed for weekend (21:00 London)";
@@ -617,6 +589,98 @@ export function isSymbolMarketClosed(
       const en = "Monday morning — UK100 closed before weekly open (01:00 London)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
+  }
+
+  // 3. Exchange Holiday Check (Full closure vs Early close vs Regional Thin Liquidity)
+  const holiday = findHoliday(profile.symbol, t.dateKey);
+  if (holiday) {
+    const hStatus = holiday.status ?? "closed";
+    if (hStatus === "closed") {
+      const vi = `Nghỉ Lễ ${t.dateKey} (${holiday.nameVi})`;
+      const en = `Market Holiday ${t.dateKey} (${holiday.nameEn})`;
+      return {
+        isClosed: true,
+        status: "holiday_closed",
+        reason: vi,
+        localeReason: { vi, en },
+      };
+    }
+
+    const isEquityClass =
+      profile.assetClass === "indices_us" ||
+      profile.assetClass === "indices_asia" ||
+      profile.assetClass === "index_currency";
+    const cutoffMin = isEquityClass
+      ? (holiday.equityEarlyCloseMin ?? holiday.earlyCloseMin)
+      : holiday.earlyCloseMin;
+
+    if (cutoffMin === undefined) {
+      const vi = `Nghỉ lễ khu vực ${t.dateKey} (${holiday.nameVi}) — Thanh khoản mỏng`;
+      const en = `Regional Holiday ${t.dateKey} (${holiday.nameEn}) — Thin Liquidity`;
+      return {
+        isClosed: false,
+        status: "holiday_early_close",
+        reason: vi,
+        localeReason: { vi, en },
+      };
+    }
+
+    const cutoffStr = formatTime(cutoffMin);
+    if (m < cutoffMin) {
+      const vi = `Lễ ${holiday.nameVi} — Đóng sớm ${cutoffStr} NY (Thanh khoản mỏng)`;
+      const en = `${holiday.nameEn} — Early Close ${cutoffStr} NY (Thin Liquidity)`;
+      return {
+        isClosed: false,
+        status: "holiday_early_close",
+        reason: vi,
+        localeReason: { vi, en },
+      };
+    }
+
+    if (holiday.reopenMin === undefined || m < holiday.reopenMin) {
+      const vi = `Nghỉ Lễ ${t.dateKey} (${holiday.nameVi}) — Tạm đóng sớm từ ${cutoffStr} NY`;
+      const en = `Market Holiday ${t.dateKey} (${holiday.nameEn}) — Early Close Halt (${cutoffStr} NY)`;
+      return {
+        isClosed: true,
+        status: "holiday_closed",
+        reason: vi,
+        localeReason: { vi, en },
+      };
+    }
+    // Past same-day reopenMin (e.g. >= 18:00 NY): trading has resumed normally
+  }
+
+  // 4. Asset-Specific Daily Maintenance & Off-Hours Rules
+  if (
+    profile.assetClass === "metals" ||
+    profile.assetClass === "commodities" ||
+    profile.assetClass === "indices_us" ||
+    profile.assetClass === "indices_asia" ||
+    profile.assetClass === "index_currency"
+  ) {
+    if (day >= 1 && day <= 4 && m >= 1020 && m < 1080) {
+      const vi = "Nghỉ bảo trì kỹ thuật giữa ngày (17:00 - 18:00 New York)";
+      const en = "Daily maintenance break (17:00 - 18:00 New York)";
+      return { isClosed: true, status: "daily_break", reason: vi, localeReason: { vi, en } };
+    }
+    return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
+  }
+
+  if (profile.symbol === "GER40") {
+    if (day >= 2 && day <= 5 && m < 135) {
+      const vi = "Nghỉ qua đêm giữa các phiên (Đóng 22:00 - Mở 02:15 Frankfurt)";
+      const en = "Overnight daily break (Closed 22:00 - Opens 02:15 Frankfurt)";
+      return { isClosed: true, status: "daily_break", reason: vi, localeReason: { vi, en } };
+    }
+    if (day >= 1 && day <= 4 && m >= 1320) {
+      const vi = "Nghỉ qua đêm giữa các phiên (Đóng 22:00 - Mở 02:15 Frankfurt)";
+      const en = "Overnight daily break (Closed 22:00 - Opens 02:15 Frankfurt)";
+      return { isClosed: true, status: "daily_break", reason: vi, localeReason: { vi, en } };
+    }
+    return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
+  }
+
+  if (profile.symbol === "UK100") {
     if (day >= 2 && day <= 5 && m < 60) {
       const vi = "Nghỉ ngoài phiên qua đêm (Đóng 21:00 - Mở 01:00 London)";
       const en = "Overnight off-hours break (Closed 21:00 - Opens 01:00 London)";
@@ -677,19 +741,26 @@ function findNextTransition(
   const currentStatus = isSymbolMarketClosed(symbol, fromTime);
   const targetType: "reopen" | "close" = currentStatus.isClosed ? "reopen" : "close";
 
-  // Step forward in 5-minute increments up to 7 days
-  const startMs = fromTime.getTime();
+  // Step forward in 5-minute increments up to 8 days, then refine to exact 1-minute boundary
+  const startMs = Math.floor(fromTime.getTime() / 60_000) * 60_000;
   const maxMs = startMs + 8 * 86400 * 1000;
   let currMs = startMs + 60 * 1000; // start 1 min later
 
+  const matchesTarget = (d: Date) => {
+    const s = isSymbolMarketClosed(symbol, d);
+    return (targetType === "reopen" && !s.isClosed) || (targetType === "close" && s.isClosed);
+  };
+
   while (currMs < maxMs) {
-    const testDate = new Date(currMs);
-    const testStatus = isSymbolMarketClosed(symbol, testDate);
-    if (targetType === "reopen" && !testStatus.isClosed) {
-      return { targetDate: testDate, type: "reopen" };
-    }
-    if (targetType === "close" && testStatus.isClosed) {
-      return { targetDate: testDate, type: "close" };
+    if (matchesTarget(new Date(currMs))) {
+      // Refine backward to exact minute transition (max 4 steps of 1 minute)
+      let exactMs = currMs;
+      for (let step = 0; step < 4; step++) {
+        const candidate = exactMs - 60_000;
+        if (candidate <= startMs || !matchesTarget(new Date(candidate))) break;
+        exactMs = candidate;
+      }
+      return { targetDate: new Date(exactMs), type: targetType };
     }
     currMs += 5 * 60 * 1000;
   }
@@ -811,6 +882,8 @@ function getSegmentLabels(
   switch (status) {
     case "open":
       return { labelVi: `Mở cửa giao dịch (${span})`, labelEn: `Market Open (${span})` };
+    case "holiday_early_close":
+      return { labelVi: `Nghỉ lễ · Đóng sớm (${span})`, labelEn: `Holiday · Early Close (${span})` };
     case "daily_break":
       return { labelVi: `Bảo trì kỹ thuật (${span})`, labelEn: `Daily Maintenance (${span})` };
     case "weekend_closed":

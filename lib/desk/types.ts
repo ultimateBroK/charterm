@@ -105,7 +105,14 @@ export type DeskSessionResponse = {
   nowUtc: string;
   minuteOfDay: number;
   isClosed: boolean;
+  marketStatus?: "open" | "holiday_early_close" | "weekend_closed" | "daily_break" | "holiday_closed" | "off_hours";
   closedReason: string | null;
+  closedReasonEn?: string | null;
+  holidayNotice?: string | null;
+  holidayNoticeEn?: string | null;
+  reopenTimeVN?: string | null;
+  reopenCountdownVi?: string | null;
+  reopenCountdownEn?: string | null;
   symbol?: string;
   sessions: DeskActiveWindow[];
   killzones: DeskActiveWindow[];
