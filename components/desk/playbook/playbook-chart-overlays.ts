@@ -4,13 +4,14 @@ import type {
   TradingCandle,
   TradingLevel,
   TradingMarker,
+  TradingSegment,
 } from "@/lib/charts/types";
+import { computePriceProximity, createProximityScale } from "@/lib/desk/chart-cleaner";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import type { BacktestTrade } from "@/lib/signals/price-action-backtester";
 import type { TrackedSignalView } from "@/lib/signals/signal-lifecycle";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { formatPlaybookPrice } from "./format";
-import { formatSignalClock } from "./signal-status";
 
 export type PlaybookChartLayer = "all" | "structure" | "poi" | "execution";
 
@@ -19,6 +20,119 @@ export interface PlaybookChartOverlays {
   bands: TradingBand[];
   levels: TradingLevel[];
   markers: TradingMarker[];
+  segments: TradingSegment[];
+}
+
+interface PlaybookOverlayPalette {
+  analysisBg: string;
+  analysisBorder: string;
+  htfLevel: string;
+  liqHot: string;
+  liqHotBorder: string;
+  liqBsl: string;
+  liqSsl: string;
+  structBull: string;
+  structBear: string;
+  entryLine: string;
+  entryLabel: string;
+  entryBg: string;
+  entryBorder: string;
+  beLine: string;
+  beLabel: string;
+  beBg: string;
+  beBorder: string;
+  slLine: string;
+  slLabel: string;
+  slBg: string;
+  slBorder: string;
+  tp1Line: string;
+  tp1Label: string;
+  tp1Bg: string;
+  tp1Border: string;
+  tp2Line: string;
+  tp2Label: string;
+  tp2Bg: string;
+  tp2Border: string;
+  mutedLine: string;
+  mutedLabel: string;
+  mutedBg: string;
+  mutedBorder: string;
+}
+
+function resolvePlaybookPalette(isDark: boolean): PlaybookOverlayPalette {
+  if (isDark) {
+    return {
+      analysisBg: "rgba(19, 23, 34, 0.88)",
+      analysisBorder: "rgba(255, 255, 255, 0.12)",
+      htfLevel: "#D97706",
+      liqHot: "#F59E0B",
+      liqHotBorder: "rgba(245, 158, 11, 0.45)",
+      liqBsl: "#FB7185",
+      liqSsl: "#2DD4BF",
+      structBull: "#10b981",
+      structBear: "#f43f5e",
+      entryLine: "#3b82f6",
+      entryLabel: "#93c5fd",
+      entryBg: "rgba(30, 58, 138, 0.86)",
+      entryBorder: "rgba(59, 130, 246, 0.52)",
+      beLine: "#f59e0b",
+      beLabel: "#fcd34d",
+      beBg: "rgba(120, 53, 15, 0.86)",
+      beBorder: "rgba(245, 158, 11, 0.52)",
+      slLine: "#f43f5e",
+      slLabel: "#fda4af",
+      slBg: "rgba(136, 19, 55, 0.85)",
+      slBorder: "rgba(244, 63, 94, 0.48)",
+      tp1Line: "#10b981",
+      tp1Label: "#6ee7b7",
+      tp1Bg: "rgba(6, 78, 59, 0.85)",
+      tp1Border: "rgba(16, 185, 129, 0.48)",
+      tp2Line: "#22c55e",
+      tp2Label: "#86efac",
+      tp2Bg: "rgba(6, 78, 59, 0.88)",
+      tp2Border: "rgba(34, 197, 94, 0.5)",
+      mutedLine: "rgba(148, 163, 184, 0.55)",
+      mutedLabel: "#cbd5e1",
+      mutedBg: "rgba(15, 23, 42, 0.84)",
+      mutedBorder: "rgba(148, 163, 184, 0.35)",
+    };
+  }
+
+  return {
+    analysisBg: "rgba(255, 255, 255, 0.95)",
+    analysisBorder: "rgba(148, 163, 184, 0.42)",
+    htfLevel: "#B45309",
+    liqHot: "#D97706",
+    liqHotBorder: "rgba(217, 119, 6, 0.45)",
+    liqBsl: "#E11D48",
+    liqSsl: "#0D9488",
+    structBull: "#059669",
+    structBear: "#dc2626",
+    entryLine: "#2563eb",
+    entryLabel: "#1d4ed8",
+    entryBg: "rgba(239, 246, 255, 0.95)",
+    entryBorder: "rgba(37, 99, 235, 0.42)",
+    beLine: "#d97706",
+    beLabel: "#b45309",
+    beBg: "rgba(255, 251, 235, 0.95)",
+    beBorder: "rgba(217, 119, 6, 0.45)",
+    slLine: "#dc2626",
+    slLabel: "#b91c1c",
+    slBg: "rgba(255, 241, 242, 0.95)",
+    slBorder: "rgba(220, 38, 38, 0.42)",
+    tp1Line: "#059669",
+    tp1Label: "#047857",
+    tp1Bg: "rgba(240, 253, 244, 0.95)",
+    tp1Border: "rgba(5, 150, 105, 0.42)",
+    tp2Line: "#16a34a",
+    tp2Label: "#15803d",
+    tp2Bg: "rgba(240, 253, 244, 0.95)",
+    tp2Border: "rgba(22, 163, 74, 0.42)",
+    mutedLine: "rgba(100, 116, 139, 0.65)",
+    mutedLabel: "#475569",
+    mutedBg: "rgba(248, 250, 252, 0.94)",
+    mutedBorder: "rgba(148, 163, 184, 0.45)",
+  };
 }
 
 function snapToCandleTimeSec(candles: TradingCandle[], rawTs: number | string | null | undefined): number | undefined {
@@ -45,24 +159,29 @@ function snapToCandleTimeSec(candles: TradingCandle[], rawTs: number | string | 
 }
 
 /**
- * Maps Playbook 8-stage telemetry + tracked signal lifecycle onto AuroraChart primitives
- * (Dealing Range, OTE band, structure break, POI boxes, live/terminal Entry-SL-BE-TP levels & markers).
+ * Maps Playbook 8-stage telemetry + tracked signal lifecycle onto Terminal-grade AuroraChart primitives
+ * (Dealing Range, OTE band, BOS/CHoCH/MSS Right Ray, POI boxes with OB rail labels, PDH/PDL & BSL/SSL rays,
+ * and right-margin Position rays + markers).
  */
 export function buildPlaybookChartOverlays(
   report: PlaybookTelemetryReport,
   candles: TradingCandle[],
   isVi: boolean,
   layer: PlaybookChartLayer = "all",
+  options?: { isDark?: boolean },
 ): PlaybookChartOverlays {
   const boxes: TradingBox[] = [];
   const bands: TradingBand[] = [];
   const levels: TradingLevel[] = [];
   const markers: TradingMarker[] = [];
+  const segments: TradingSegment[] = [];
 
   if (candles.length === 0) {
-    return { boxes, bands, levels, markers };
+    return { boxes, bands, levels, markers, segments };
   }
 
+  const isDark = options?.isDark !== false;
+  const palette = resolvePlaybookPalette(isDark);
   const decimals = report.decimals;
   const structure = report.stage1Structure;
   const poi = report.stage2Poi;
@@ -79,8 +198,13 @@ export function buildPlaybookChartOverlays(
   const candleSpan = Math.max(1e-6, candleMax - candleMin);
   const inChartContext = (price: number) =>
     Number.isFinite(price) &&
+    price > 0 &&
     price >= candleMin - candleSpan * 0.65 &&
     price <= candleMax + candleSpan * 0.65;
+
+  const currentPrice = candles[candles.length - 1]!.close;
+  const atrValue = report.stage3Candle?.atr14 || report.stage4Timing?.atr14 || undefined;
+  const proxScale = createProximityScale(currentPrice, candles, atrValue);
 
   const showStructure = layer === "all" || layer === "structure";
   const showPoi = layer === "all" || layer === "poi";
@@ -90,7 +214,9 @@ export function buildPlaybookChartOverlays(
   const lastBarTime = candles[candles.length - 1]!.time;
   const barStepSec =
     candles.length >= 2 ? Math.max(60, lastBarTime - candles[candles.length - 2]!.time) : 300;
-  const boxHorizonTime = lastBarTime + barStepSec * 5;
+  const structureHorizonTime = lastBarTime + barStepSec * 4;
+  const poiHorizonTime = lastBarTime + barStepSec * 12;
+  const rayEndTime = lastBarTime + barStepSec * 6;
 
   const rangeStartTime = candles[Math.max(0, candles.length - 72)]?.time;
   const oteStartTime = candles[Math.max(0, candles.length - 18)]?.time;
@@ -108,7 +234,7 @@ export function buildPlaybookChartOverlays(
         {
           ratio: 0.5,
           label: `EQ 50% (${formatPlaybookPrice(structure.equilibrium, decimals)})`,
-          color: "rgba(148, 163, 184, 0.72)",
+          color: isDark ? "rgba(148, 163, 184, 0.72)" : "rgba(71, 85, 105, 0.78)",
           dashed: true,
         },
       ];
@@ -117,7 +243,7 @@ export function buildPlaybookChartOverlays(
         internalLevels.push({
           ratio: ratioFor(structure.ote618),
           label: "0.618 OTE",
-          color: "rgba(245, 158, 11, 0.75)",
+          color: isDark ? "rgba(245, 158, 11, 0.75)" : "rgba(217, 119, 6, 0.85)",
           dashed: true,
         });
       }
@@ -125,7 +251,7 @@ export function buildPlaybookChartOverlays(
         internalLevels.push({
           ratio: ratioFor(structure.ote705),
           label: "0.705",
-          color: "rgba(245, 158, 11, 0.85)",
+          color: isDark ? "rgba(245, 158, 11, 0.85)" : "rgba(217, 119, 6, 0.92)",
           dashed: true,
         });
       }
@@ -133,7 +259,7 @@ export function buildPlaybookChartOverlays(
         internalLevels.push({
           ratio: ratioFor(structure.ote79),
           label: "0.79 OTE",
-          color: "rgba(245, 158, 11, 0.75)",
+          color: isDark ? "rgba(245, 158, 11, 0.75)" : "rgba(217, 119, 6, 0.85)",
           dashed: true,
         });
       }
@@ -143,14 +269,14 @@ export function buildPlaybookChartOverlays(
         top: drHigh,
         bottom: drLow,
         startTime: rangeStartTime,
-        endTime: boxHorizonTime,
+        endTime: structureHorizonTime,
         extendRight: false,
-        color: "rgba(148, 163, 184, 0.02)",
-        borderColor: "rgba(148, 163, 184, 0.20)",
+        color: isDark ? "rgba(148, 163, 184, 0.02)" : "rgba(100, 116, 139, 0.03)",
+        borderColor: isDark ? "rgba(148, 163, 184, 0.20)" : "rgba(100, 116, 139, 0.28)",
         borderStyle: "dotted",
         label: `Dealing Range (${structure.htfTimeframe.toUpperCase()})`,
         labelAlign: "top-left",
-        labelColor: "rgba(148, 163, 184, 0.9)",
+        labelColor: isDark ? "rgba(148, 163, 184, 0.9)" : "rgba(71, 85, 105, 0.92)",
         kind: "dealing_range",
         internalLevels,
       });
@@ -170,14 +296,14 @@ export function buildPlaybookChartOverlays(
         top: oteHigh,
         bottom: oteLow,
         startTime: oteStartTime,
-        endTime: boxHorizonTime,
+        endTime: structureHorizonTime,
         extendRight: false,
-        color: "rgba(245, 158, 11, 0.05)",
-        borderColor: "rgba(245, 158, 11, 0.26)",
+        color: isDark ? "rgba(245, 158, 11, 0.05)" : "rgba(217, 119, 6, 0.06)",
+        borderColor: isDark ? "rgba(245, 158, 11, 0.26)" : "rgba(217, 119, 6, 0.34)",
         borderStyle: "dashed",
         label: "OTE 0.618–0.79",
         labelAlign: "top-right",
-        labelColor: "#fbbf24",
+        labelColor: isDark ? "#fbbf24" : "#b45309",
         kind: "custom",
       });
     }
@@ -187,11 +313,35 @@ export function buildPlaybookChartOverlays(
       structure.lastBreakType !== "NONE" &&
       inChartContext(structure.lastBreakLevel)
     ) {
-      levels.push({
-        price: structure.lastBreakLevel,
-        title: `${structure.lastBreakType} ${formatPlaybookPrice(structure.lastBreakLevel, decimals)}`,
-        color: structure.lastBreakDirection === "bear" ? "#f43f5e" : "#10b981",
-        dashed: true,
+      const lvl = structure.lastBreakLevel;
+      const prox = computePriceProximity(lvl, lvl, proxScale);
+      const breakColor = structure.lastBreakDirection === "bear" ? palette.structBear : palette.structBull;
+      const breakOriginSec =
+        snapToCandleTimeSec(candles, structure.lastBreakOriginTimestamp ?? structure.lastBreakTimestamp) ??
+        candles[Math.max(0, candles.length - 24)]!.time;
+      const t1 = Math.min(breakOriginSec, lastBarTime);
+
+      segments.push({
+        id: "playbook-struct-break",
+        t1,
+        t2: rayEndTime,
+        y1: lvl,
+        y2: lvl,
+        color: breakColor,
+        lineWidth: prox >= 0.85 ? 1.5 : 1.1,
+        lineStyle: "dashed",
+        opacity: prox >= 0.65 ? Number((0.86 + 0.14 * prox).toFixed(2)) : Number((0.22 + 0.45 * prox).toFixed(2)),
+        fadeStart: true,
+        glow: prox >= 0.85,
+        proximity: prox,
+        extend: "right",
+        labelLane: "analysis",
+        label: `${structure.lastBreakType} • ${formatPlaybookPrice(lvl, decimals)}`,
+        labelPosition: "right",
+        labelColor: breakColor,
+        labelBgColor: palette.analysisBg,
+        glassBorderColor: palette.analysisBorder,
+        kind: "ray",
       });
     }
   }
@@ -220,6 +370,14 @@ export function buildPlaybookChartOverlays(
         return zone.direction === "bear" ? "Bear FVG" : "Bull FVG";
       }
       return isVi ? zone.labelVi : zone.labelEn;
+    };
+
+    const compactZoneLabel = (zone: (typeof poi.activeZones)[number]) => {
+      const isBear = zone.direction === "bear";
+      if (zone.kind === "OB_FVG_CONFLUENCE") return "OB+FVG";
+      if (zone.kind === "OB") return isBear ? "-OB" : "+OB";
+      if (zone.kind === "FVG") return isBear ? "-FVG" : "+FVG";
+      return shortZoneLabel(zone);
     };
 
     const candidates = poi.activeZones
@@ -272,19 +430,21 @@ export function buildPlaybookChartOverlays(
       const isFvg = zone.kind === "FVG";
       const fillColor = isBear
         ? isFvg
-          ? "rgba(244, 63, 94, 0.12)"
-          : "rgba(244, 63, 94, 0.14)"
+          ? "rgba(244, 63, 94, 0.10)"
+          : "rgba(244, 63, 94, 0.12)"
         : isFvg
-          ? "rgba(16, 185, 129, 0.12)"
-          : "rgba(16, 185, 129, 0.14)";
+          ? "rgba(16, 185, 129, 0.10)"
+          : "rgba(16, 185, 129, 0.12)";
       const borderColor = isBear
         ? isFvg
-          ? "rgba(251, 113, 133, 0.56)"
-          : "rgba(251, 113, 133, 0.72)"
+          ? isDark ? "rgba(251, 113, 133, 0.56)" : "rgba(225, 29, 72, 0.65)"
+          : isDark ? "rgba(251, 113, 133, 0.78)" : "rgba(225, 29, 72, 0.80)"
         : isFvg
-          ? "rgba(52, 211, 153, 0.56)"
-          : "rgba(52, 211, 153, 0.72)";
-      const midlineColor = isBear ? "rgba(251, 113, 133, 0.42)" : "rgba(52, 211, 153, 0.42)";
+          ? isDark ? "rgba(52, 211, 153, 0.56)" : "rgba(5, 150, 105, 0.65)"
+          : isDark ? "rgba(52, 211, 153, 0.78)" : "rgba(5, 150, 105, 0.80)";
+      const midlineColor = isBear
+        ? isDark ? "rgba(251, 113, 133, 0.42)" : "rgba(225, 29, 72, 0.48)"
+        : isDark ? "rgba(52, 211, 153, 0.42)" : "rgba(5, 150, 105, 0.48)";
 
       let startTime = poiStartTime;
       if (zone.originTimestamp != null && zone.originTimestamp > 0) {
@@ -296,7 +456,7 @@ export function buildPlaybookChartOverlays(
         }
       }
 
-      let endTime = boxHorizonTime;
+      let endTime = poiHorizonTime;
       if (zone.endTimestamp != null && zone.endTimestamp > 0) {
         const snappedEnd = snapToCandleTimeSec(candles, zone.endTimestamp);
         if (snappedEnd != null && snappedEnd >= (startTime ?? firstBarTime)) {
@@ -304,7 +464,7 @@ export function buildPlaybookChartOverlays(
         }
       }
 
-      const proximity = Math.max(0.25, Math.min(1, 1 - zone.distancePoints / Math.max(candleSpan * 0.45, 1e-6)));
+      const proximity = computePriceProximity(zone.low, zone.high, proxScale);
 
       boxes.push({
         id: `playbook-poi-${zone.id}`,
@@ -318,8 +478,10 @@ export function buildPlaybookChartOverlays(
         borderWidth: isFvg ? 1 : 1.25,
         borderStyle: zone.freshnessScore === 0 ? "dashed" : "solid",
         label: shortZoneLabel(zone),
+        compactLabel: compactZoneLabel(zone),
         labelAlign: isBear ? "top-left" : "bottom-left",
-        labelColor: isBear ? "#fda4af" : "#6ee7b7",
+        labelColor: isBear ? (isDark ? "#fda4af" : "#be123c") : (isDark ? "#6ee7b7" : "#047857"),
+        labelBgColor: isDark ? undefined : "rgba(255, 255, 255, 0.92)",
         midline: true,
         midlineLabel: isFvg ? "CE 50%" : "50% MT",
         midlineColor,
@@ -330,21 +492,84 @@ export function buildPlaybookChartOverlays(
       });
     }
 
-    if (inChartContext(poi.pdh)) {
-      levels.push({
-        price: poi.pdh,
-        title: `PDH ${formatPlaybookPrice(poi.pdh, decimals)}`,
-        color: "#fb923c",
-        dashed: true,
+    const pushHtfRay = (id: string, name: "PDH" | "PDL", price: number) => {
+      const prox = computePriceProximity(price, price, proxScale);
+      const opacity = prox >= 0.65 ? 0.86 + 0.14 * prox : 0.18 + 0.42 * prox;
+      segments.push({
+        id,
+        t1: lastBarTime,
+        t2: rayEndTime,
+        y1: price,
+        y2: price,
+        color: palette.htfLevel,
+        lineWidth: prox >= 0.85 ? 1.5 : 1,
+        lineStyle: "dashed",
+        opacity: Number(opacity.toFixed(2)),
+        fadeStart: true,
+        glow: prox >= 0.85,
+        proximity: prox,
+        extend: "right",
+        labelLane: "analysis",
+        label: `${name} • ${formatPlaybookPrice(price, decimals)}`,
+        labelPosition: "right",
+        labelColor: palette.htfLevel,
+        labelBgColor: palette.analysisBg,
+        glassBorderColor: palette.analysisBorder,
+        kind: "ray",
       });
+    };
+
+    const hasPdh = inChartContext(poi.pdh);
+    const hasPdl = inChartContext(poi.pdl);
+    if (hasPdh) {
+      pushHtfRay("playbook-htf-pdh", "PDH", poi.pdh);
     }
-    if (inChartContext(poi.pdl)) {
-      levels.push({
-        price: poi.pdl,
-        title: `PDL ${formatPlaybookPrice(poi.pdl, decimals)}`,
-        color: "#38bdf8",
-        dashed: true,
+    if (hasPdl) {
+      pushHtfRay("playbook-htf-pdl", "PDL", poi.pdl);
+    }
+
+    const dedupeTol = candleSpan * 0.015;
+    const liqStartTime = candles[Math.max(0, candles.length - 24)]!.time;
+    const pushLiquidityRay = (id: string, tag: "BSL" | "SSL", price: number, isBsl: boolean) => {
+      const prox = computePriceProximity(price, price, proxScale);
+      const isHot = prox >= 0.8;
+      const color = isHot ? palette.liqHot : isBsl ? palette.liqBsl : palette.liqSsl;
+      segments.push({
+        id,
+        t1: Math.min(liqStartTime, lastBarTime),
+        t2: rayEndTime,
+        y1: price,
+        y2: price,
+        color,
+        lineWidth: isHot ? 1.25 : 1,
+        lineStyle: "dashed",
+        opacity: Number((0.24 + 0.56 * prox).toFixed(2)),
+        fadeStart: true,
+        glow: isHot,
+        proximity: prox,
+        extend: "right",
+        labelLane: "analysis",
+        label: `${tag} • ${formatPlaybookPrice(price, decimals)}`,
+        labelPosition: "right",
+        labelColor: color,
+        labelBgColor: palette.analysisBg,
+        glassBorderColor: isHot ? palette.liqHotBorder : palette.analysisBorder,
+        kind: "liquidity",
       });
+    };
+
+    if (
+      inChartContext(poi.bslTarget) &&
+      !(hasPdh && Math.abs(poi.bslTarget - poi.pdh) <= dedupeTol)
+    ) {
+      pushLiquidityRay("playbook-liq-bsl", "BSL", poi.bslTarget, true);
+    }
+
+    if (
+      inChartContext(poi.sslTarget) &&
+      !(hasPdl && Math.abs(poi.sslTarget - poi.pdl) <= dedupeTol)
+    ) {
+      pushLiquidityRay("playbook-liq-ssl", "SSL", poi.sslTarget, false);
     }
   }
 
@@ -352,9 +577,10 @@ export function buildPlaybookChartOverlays(
     if (tracked && tracked.entryPrice > 0 && tracked.stopLoss > 0) {
       const trackedOverlays = buildTrackedSignalChartOverlays(tracked, candles, decimals, isVi, {
         filterPrice: inChartContext,
+        isDark,
       });
       boxes.push(...trackedOverlays.boxes);
-      levels.push(...trackedOverlays.levels);
+      segments.push(...trackedOverlays.segments);
       markers.push(...trackedOverlays.markers);
     } else if (sizing.entryPrice > 0 && sizing.stopLoss > 0) {
       const isExecutable = report.topVerdict.executable;
@@ -379,47 +605,102 @@ export function buildPlaybookChartOverlays(
           });
         }
 
+        const planT1 = rrStartTime ?? lastBarTime;
+        const planT2 = Math.max(planT1, lastBarTime);
+
         if (inChartContext(sizing.entryPrice)) {
-          levels.push({
-            price: sizing.entryPrice,
-            title: `${isExecutable ? "Entry" : "Plan"} ${formatPlaybookPrice(sizing.entryPrice, decimals)}`,
-            color: "#3b82f6",
-            dashed: !isExecutable,
+          segments.push({
+            id: "playbook-plan-entry",
+            t1: planT1,
+            t2: planT2,
+            y1: sizing.entryPrice,
+            y2: sizing.entryPrice,
+            color: palette.entryLine,
+            lineWidth: isExecutable ? 1.35 : 1.1,
+            lineStyle: isExecutable ? "solid" : "dashed",
+            endpoint: "circle",
+            extend: "right",
+            labelLane: "position",
+            label: `${isExecutable ? "Entry" : "Plan"} • ${formatPlaybookPrice(sizing.entryPrice, decimals)}`,
+            labelPosition: "right",
+            labelColor: palette.entryLabel,
+            labelBgColor: palette.entryBg,
+            glassBorderColor: palette.entryBorder,
+            kind: "ray",
           });
         }
         if (inChartContext(sizing.stopLoss)) {
-          levels.push({
-            price: sizing.stopLoss,
-            title: `SL ${formatPlaybookPrice(sizing.stopLoss, decimals)}`,
-            color: "#f43f5e",
-            dashed: true,
+          segments.push({
+            id: "playbook-plan-sl",
+            t1: planT1,
+            t2: planT2,
+            y1: sizing.stopLoss,
+            y2: sizing.stopLoss,
+            color: palette.slLine,
+            lineWidth: 1,
+            lineStyle: "dashed",
+            opacity: 0.9,
+            extend: "right",
+            labelLane: "position",
+            label: `SL • ${formatPlaybookPrice(sizing.stopLoss, decimals)}`,
+            labelPosition: "right",
+            labelColor: palette.slLabel,
+            labelBgColor: palette.slBg,
+            glassBorderColor: palette.slBorder,
+            kind: "ray",
           });
         }
         if (sizing.takeProfit1 > 0 && inChartContext(sizing.takeProfit1)) {
-          levels.push({
-            price: sizing.takeProfit1,
-            title: `TP1 ${formatPlaybookPrice(sizing.takeProfit1, decimals)}`,
-            color: "#10b981",
-            dashed: true,
+          segments.push({
+            id: "playbook-plan-tp1",
+            t1: planT1,
+            t2: planT2,
+            y1: sizing.takeProfit1,
+            y2: sizing.takeProfit1,
+            color: palette.tp1Line,
+            lineWidth: 1,
+            lineStyle: "dashed",
+            opacity: 0.9,
+            extend: "right",
+            labelLane: "position",
+            label: `TP1 • ${formatPlaybookPrice(sizing.takeProfit1, decimals)}`,
+            labelPosition: "right",
+            labelColor: palette.tp1Label,
+            labelBgColor: palette.tp1Bg,
+            glassBorderColor: palette.tp1Border,
+            kind: "ray",
           });
         }
         if (isExecutable && sizing.takeProfit2 > 0 && inChartContext(sizing.takeProfit2)) {
-          levels.push({
-            price: sizing.takeProfit2,
-            title: `TP2 ${formatPlaybookPrice(sizing.takeProfit2, decimals)}`,
-            color: "#22c55e",
-            dashed: true,
+          segments.push({
+            id: "playbook-plan-tp2",
+            t1: planT1,
+            t2: planT2,
+            y1: sizing.takeProfit2,
+            y2: sizing.takeProfit2,
+            color: palette.tp2Line,
+            lineWidth: 1,
+            lineStyle: "dashed",
+            opacity: 0.9,
+            extend: "right",
+            labelLane: "position",
+            label: `TP2 • ${formatPlaybookPrice(sizing.takeProfit2, decimals)}`,
+            labelPosition: "right",
+            labelColor: palette.tp2Label,
+            labelBgColor: palette.tp2Bg,
+            glassBorderColor: palette.tp2Border,
+            kind: "ray",
           });
         }
       }
     }
   }
 
-  return { boxes, bands, levels, markers };
+  return { boxes, bands, levels, markers, segments };
 }
 
 /**
- * Builds Entry, SL, BE, TP1, TP2 levels, RR projection box, and lifecycle markers
+ * Builds Entry, SL, BE, TP1, TP2 Right Ray segments, RR projection box, and lifecycle markers
  * for a single tracked Playbook signal (used in both the Funnel chart and Audit drawer).
  */
 export function buildTrackedSignalChartOverlays(
@@ -427,24 +708,31 @@ export function buildTrackedSignalChartOverlays(
   candles: TradingCandle[],
   decimals: number,
   isVi: boolean,
-  options?: { filterPrice?: (price: number) => boolean; showTerminalBox?: boolean },
+  options?: { filterPrice?: (price: number) => boolean; showTerminalBox?: boolean; isDark?: boolean },
 ): PlaybookChartOverlays {
   const boxes: TradingBox[] = [];
   const levels: TradingLevel[] = [];
   const markers: TradingMarker[] = [];
+  const segments: TradingSegment[] = [];
 
   if (candles.length === 0 || tracked.entryPrice <= 0 || tracked.stopLoss <= 0) {
-    return { boxes, bands: [], levels, markers };
+    return { boxes, bands: [], levels, markers, segments };
   }
 
+  const isDark = options?.isDark !== false;
+  const palette = resolvePlaybookPalette(isDark);
   const allowPrice = options?.filterPrice ?? ((price: number) => Number.isFinite(price) && price > 0);
   const isBuy = tracked.stance === "buy";
   const isTerminal = tracked.isTerminal;
   const isBe = tracked.status === "TP1_HIT" || tracked.status === "BE_HIT";
-  const fallbackAnchor = candles[Math.max(0, candles.length - 10)]?.time;
+  const lastBarTime = candles[candles.length - 1]!.time;
+  const fallbackAnchor = candles[Math.max(0, candles.length - 10)]!.time;
   const startAnchor =
     snapToCandleTimeSec(candles, tracked.entryFilledAt ?? tracked.confirmedBarTime) ?? fallbackAnchor;
   const endAnchor = isTerminal ? snapToCandleTimeSec(candles, tracked.hitTime) : undefined;
+  const segT1 = startAnchor;
+  const segT2 = Math.max(segT1, endAnchor ?? lastBarTime);
+  const segExtend: TradingSegment["extend"] = isTerminal ? "none" : "right";
 
   if ((!isTerminal || options?.showTerminalBox) && tracked.takeProfit1 > 0 && allowPrice(tracked.entryPrice)) {
     const targetForBox = tracked.status === "TP1_HIT" ? tracked.takeProfit2 : tracked.takeProfit1;
@@ -467,97 +755,130 @@ export function buildTrackedSignalChartOverlays(
     });
   }
 
-  const confirmClock = formatSignalClock(tracked.confirmedBarTime);
-  const fillClock = formatSignalClock(tracked.entryFilledAt);
-  const tp1Clock = formatSignalClock(tracked.tp1HitAt);
-  const hitClock = formatSignalClock(tracked.hitTime);
-
   const entryTag =
     tracked.status === "PENDING"
-      ? isVi
-        ? `Entry (Chờ từ ${confirmClock || "—"})`
-        : `Entry (Pending ${confirmClock || "—"})`
+      ? isVi ? "Entry Chờ" : "Entry Pend"
       : tracked.status === "ACTIVE"
-        ? isVi
-          ? `Entry (Vào ${fillClock || confirmClock || "—"})`
-          : `Entry (Filled ${fillClock || confirmClock || "—"})`
+        ? "Entry"
         : tracked.status === "TP1_HIT"
-          ? isVi
-            ? `Entry / SL→BE (Vào ${fillClock || confirmClock || "—"})`
-            : `Entry / SL→BE (${fillClock || confirmClock || "—"})`
+          ? "E/BE"
           : tracked.status === "BE_HIT"
-            ? isVi
-              ? `BE (Hòa vốn ${hitClock || "—"})`
-              : `BE (Closed ${hitClock || "—"})`
-            : isVi
-              ? `Entry (Đã đóng ${hitClock || "—"})`
-              : `Entry (Ended ${hitClock || "—"})`;
+            ? isVi ? "BE Đóng" : "BE Hit"
+            : isVi ? "Entry Đóng" : "Entry End";
 
   if (allowPrice(tracked.entryPrice)) {
-    levels.push({
-      price: tracked.entryPrice,
-      title: `${entryTag} ${formatPlaybookPrice(tracked.entryPrice, decimals)}`,
-      color: isBe ? "#f59e0b" : isTerminal ? "rgba(148, 163, 184, 0.55)" : "#3b82f6",
-      dashed: tracked.status === "PENDING" || isTerminal,
+    const entryColor = isBe ? palette.beLine : isTerminal ? palette.mutedLine : palette.entryLine;
+    segments.push({
+      id: "playbook-exec-entry",
+      t1: segT1,
+      t2: segT2,
+      y1: tracked.entryPrice,
+      y2: tracked.entryPrice,
+      color: entryColor,
+      lineWidth: isTerminal ? 1 : 1.35,
+      lineStyle: tracked.status === "PENDING" || isTerminal ? "dashed" : "solid",
+      opacity: isTerminal ? 0.65 : 1,
+      endpoint: "circle",
+      extend: segExtend,
+      labelLane: "position",
+      label: `${entryTag} • ${formatPlaybookPrice(tracked.entryPrice, decimals)}`,
+      labelPosition: "right",
+      labelColor: isBe ? palette.beLabel : isTerminal ? palette.mutedLabel : palette.entryLabel,
+      labelBgColor: isBe ? palette.beBg : isTerminal ? palette.mutedBg : palette.entryBg,
+      glassBorderColor: isBe ? palette.beBorder : isTerminal ? palette.mutedBorder : palette.entryBorder,
+      kind: "ray",
     });
   }
 
   if (allowPrice(tracked.stopLoss)) {
-    const slTag =
-      tracked.status === "SL_HIT"
-        ? isVi ? "SL (ĐÃ DÍNH)" : "SL (HIT)"
-        : tracked.status === "INVALIDATED"
-          ? isVi ? "SL (PHÁ TRƯỚC KHỚP)" : "SL (PRE-FILL)"
-          : isBe
-            ? isVi ? "SL gốc (Đã dời BE)" : "Orig SL (Moved BE)"
-            : "SL";
-    levels.push({
-      price: tracked.stopLoss,
-      title: `${slTag} ${formatPlaybookPrice(tracked.stopLoss, decimals)}`,
-      color:
-        tracked.status === "SL_HIT"
-          ? "#f43f5e"
-          : isBe || isTerminal
-            ? "rgba(244, 63, 94, 0.42)"
-            : "#f43f5e",
-      dashed: tracked.status !== "SL_HIT",
+    const slHit = tracked.status === "SL_HIT";
+    const slTag = slHit
+      ? isVi ? "SL ĐÃ DÍNH" : "SL HIT"
+      : tracked.status === "INVALIDATED"
+        ? isVi ? "SL HỦY" : "SL VOID"
+        : isBe
+          ? isVi ? "SL gốc" : "Orig SL"
+          : "SL";
+    const isDimSl = isBe || (isTerminal && !slHit);
+    segments.push({
+      id: "playbook-exec-sl",
+      t1: segT1,
+      t2: segT2,
+      y1: tracked.stopLoss,
+      y2: tracked.stopLoss,
+      color: isDimSl ? (isDark ? "rgba(244, 63, 94, 0.42)" : "rgba(220, 38, 38, 0.45)") : palette.slLine,
+      lineWidth: slHit ? 1.4 : 1,
+      lineStyle: slHit ? "solid" : "dashed",
+      opacity: isDimSl ? 0.42 : 0.9,
+      extend: segExtend,
+      labelLane: "position",
+      label: `${slTag} • ${formatPlaybookPrice(tracked.stopLoss, decimals)}`,
+      labelPosition: "right",
+      labelColor: isDimSl ? palette.mutedLabel : palette.slLabel,
+      labelBgColor: isDimSl ? palette.mutedBg : palette.slBg,
+      glassBorderColor: isDimSl ? palette.mutedBorder : palette.slBorder,
+      kind: "ray",
     });
   }
 
   if (tracked.takeProfit1 > 0 && allowPrice(tracked.takeProfit1)) {
-    const tp1Tag =
-      tracked.status === "TP1_HIT" || tracked.status === "TP2_HIT" || tracked.status === "BE_HIT"
-        ? isVi ? "TP1 50% (ĐÃ CẮN)" : "TP1 50% (HIT)"
-        : "TP1 (50%)";
-    levels.push({
-      price: tracked.takeProfit1,
-      title: `${tp1Tag} ${formatPlaybookPrice(tracked.takeProfit1, decimals)}`,
-      color: isTerminal && tracked.status !== "TP2_HIT" && tracked.status !== "BE_HIT"
-        ? "rgba(16, 185, 129, 0.35)"
-        : "#10b981",
-      dashed: tracked.status !== "TP1_HIT",
+    const tp1Hit = tracked.status === "TP1_HIT" || tracked.status === "TP2_HIT" || tracked.status === "BE_HIT";
+    const tp1Tag = tp1Hit ? (isVi ? "TP1 ĐÃ CẮN" : "TP1 HIT") : "TP1 50%";
+    const isDimTp1 = isTerminal && tracked.status !== "TP2_HIT" && tracked.status !== "BE_HIT";
+    segments.push({
+      id: "playbook-exec-tp1",
+      t1: segT1,
+      t2: segT2,
+      y1: tracked.takeProfit1,
+      y2: tracked.takeProfit1,
+      color: isDimTp1 ? (isDark ? "rgba(16, 185, 129, 0.35)" : "rgba(5, 150, 105, 0.4)") : palette.tp1Line,
+      lineWidth: tracked.status === "TP1_HIT" ? 1.35 : 1,
+      lineStyle: tracked.status === "TP1_HIT" ? "solid" : "dashed",
+      opacity: isDimTp1 ? 0.45 : 0.9,
+      extend: segExtend,
+      labelLane: "position",
+      label: `${tp1Tag} • ${formatPlaybookPrice(tracked.takeProfit1, decimals)}`,
+      labelPosition: "right",
+      labelColor: isDimTp1 ? palette.mutedLabel : palette.tp1Label,
+      labelBgColor: isDimTp1 ? palette.mutedBg : palette.tp1Bg,
+      glassBorderColor: isDimTp1 ? palette.mutedBorder : palette.tp1Border,
+      kind: "ray",
     });
   }
 
   if (tracked.takeProfit2 > 0 && allowPrice(tracked.takeProfit2)) {
-    const tp2Tag =
-      tracked.status === "TP2_HIT"
-        ? isVi ? "TP2 (ĐÃ CẮN)" : "TP2 (HIT)"
-        : tracked.status === "TP1_HIT"
-          ? isVi ? "TP2 (Đang gồng)" : "TP2 (Runner)"
-          : "TP2";
-    levels.push({
-      price: tracked.takeProfit2,
-      title: `${tp2Tag} ${formatPlaybookPrice(tracked.takeProfit2, decimals)}`,
-      color:
-        tracked.status === "TP2_HIT" || tracked.status === "TP1_HIT"
-          ? "#22c55e"
-          : isTerminal
-            ? "rgba(34, 197, 94, 0.35)"
-            : "#22c55e",
-      dashed: tracked.status !== "TP2_HIT",
+    const tp2Hit = tracked.status === "TP2_HIT";
+    const tp2Tag = tp2Hit
+      ? isVi ? "TP2 ĐÃ CẮN" : "TP2 HIT"
+      : tracked.status === "TP1_HIT"
+        ? isVi ? "TP2 Gồng" : "TP2 Run"
+        : "TP2";
+    const isDimTp2 = isTerminal && !tp2Hit;
+    segments.push({
+      id: "playbook-exec-tp2",
+      t1: segT1,
+      t2: segT2,
+      y1: tracked.takeProfit2,
+      y2: tracked.takeProfit2,
+      color: isDimTp2 ? (isDark ? "rgba(34, 197, 94, 0.35)" : "rgba(22, 163, 74, 0.4)") : palette.tp2Line,
+      lineWidth: tp2Hit || tracked.status === "TP1_HIT" ? 1.35 : 1,
+      lineStyle: tp2Hit ? "solid" : "dashed",
+      opacity: isDimTp2 ? 0.45 : 0.9,
+      extend: segExtend,
+      labelLane: "position",
+      label: `${tp2Tag} • ${formatPlaybookPrice(tracked.takeProfit2, decimals)}`,
+      labelPosition: "right",
+      labelColor: isDimTp2 ? palette.mutedLabel : palette.tp2Label,
+      labelBgColor: isDimTp2 ? palette.mutedBg : palette.tp2Bg,
+      glassBorderColor: isDimTp2 ? palette.mutedBorder : palette.tp2Border,
+      kind: "ray",
     });
   }
+
+  const confirmClock = formatClockShort(tracked.confirmedBarTime);
+  const fillClock = formatClockShort(tracked.entryFilledAt);
+  const tp1Clock = formatClockShort(tracked.tp1HitAt);
+  const hitClock = formatClockShort(tracked.hitTime);
 
   const confirmSec = snapToCandleTimeSec(candles, tracked.confirmedBarTime);
   const filledSec = snapToCandleTimeSec(candles, tracked.entryFilledAt);
@@ -626,31 +947,46 @@ export function buildTrackedSignalChartOverlays(
     });
   }
 
-  return { boxes, bands: [], levels, markers };
+  return { boxes, bands: [], levels, markers, segments };
+}
+
+function formatClockShort(raw: number | string | null | undefined): string {
+  if (raw == null) return "";
+  const ms = typeof raw === "number" ? (raw < 1e11 ? raw * 1000 : raw) : Date.parse(raw);
+  if (!Number.isFinite(ms) || ms <= 0) return "";
+  const d = new Date(ms);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 /**
- * Builds Entry, SL, TP1, TP2 levels, RR box, and entry/exit markers for a backtest trade.
+ * Builds Entry, SL, TP1, TP2 Right Ray segments, RR box, and entry/exit markers for a backtest trade.
  */
 export function buildBacktestTradeChartOverlays(
   trade: BacktestTrade,
   candles: TradingCandle[],
   decimals: number,
   isVi: boolean,
+  options?: { isDark?: boolean },
 ): PlaybookChartOverlays {
   const boxes: TradingBox[] = [];
   const levels: TradingLevel[] = [];
   const markers: TradingMarker[] = [];
+  const segments: TradingSegment[] = [];
 
   if (candles.length === 0 || trade.entryPrice <= 0 || trade.stopLoss <= 0) {
-    return { boxes, bands: [], levels, markers };
+    return { boxes, bands: [], levels, markers, segments };
   }
 
+  const isDark = options?.isDark !== false;
+  const palette = resolvePlaybookPalette(isDark);
   const isBuy = trade.direction === "buy";
+  const lastBarTime = candles[candles.length - 1]!.time;
   const entrySec = snapToCandleTimeSec(candles, trade.entryTimestamp);
   const exitSec = snapToCandleTimeSec(candles, trade.exitTimestamp);
-  const entryClock = formatSignalClock(trade.entryTimestamp);
-  const exitClock = formatSignalClock(trade.exitTimestamp);
+  const entryClock = formatClockShort(trade.entryTimestamp);
+  const exitClock = formatClockShort(trade.exitTimestamp);
 
   if (trade.takeProfit1 > 0 && entrySec) {
     boxes.push({
@@ -671,32 +1007,91 @@ export function buildBacktestTradeChartOverlays(
     });
   }
 
-  levels.push({
-    price: trade.entryPrice,
-    title: `Entry ${formatPlaybookPrice(trade.entryPrice, decimals)}`,
-    color: "#3b82f6",
-    dashed: false,
+  const t1 = entrySec ?? candles[0]!.time;
+  const t2 = Math.max(t1, exitSec ?? lastBarTime);
+  const extend: TradingSegment["extend"] = exitSec ? "none" : "right";
+
+  segments.push({
+    id: `bt-entry-${trade.id}`,
+    t1,
+    t2,
+    y1: trade.entryPrice,
+    y2: trade.entryPrice,
+    color: palette.entryLine,
+    lineWidth: 1.35,
+    lineStyle: "solid",
+    endpoint: "circle",
+    extend,
+    labelLane: "position",
+    label: `Entry • ${formatPlaybookPrice(trade.entryPrice, decimals)}`,
+    labelPosition: "right",
+    labelColor: palette.entryLabel,
+    labelBgColor: palette.entryBg,
+    glassBorderColor: palette.entryBorder,
+    kind: "ray",
   });
-  levels.push({
-    price: trade.stopLoss,
-    title: `SL ${formatPlaybookPrice(trade.stopLoss, decimals)}`,
-    color: "#f43f5e",
-    dashed: trade.exitReason !== "stop_loss",
+
+  segments.push({
+    id: `bt-sl-${trade.id}`,
+    t1,
+    t2,
+    y1: trade.stopLoss,
+    y2: trade.stopLoss,
+    color: palette.slLine,
+    lineWidth: trade.exitReason === "stop_loss" ? 1.35 : 1,
+    lineStyle: trade.exitReason === "stop_loss" ? "solid" : "dashed",
+    opacity: 0.9,
+    extend,
+    labelLane: "position",
+    label: `SL • ${formatPlaybookPrice(trade.stopLoss, decimals)}`,
+    labelPosition: "right",
+    labelColor: palette.slLabel,
+    labelBgColor: palette.slBg,
+    glassBorderColor: palette.slBorder,
+    kind: "ray",
   });
+
   if (trade.takeProfit1 > 0) {
-    levels.push({
-      price: trade.takeProfit1,
-      title: `TP1 ${formatPlaybookPrice(trade.takeProfit1, decimals)}`,
-      color: "#10b981",
-      dashed: !trade.tp1Hit,
+    segments.push({
+      id: `bt-tp1-${trade.id}`,
+      t1,
+      t2,
+      y1: trade.takeProfit1,
+      y2: trade.takeProfit1,
+      color: palette.tp1Line,
+      lineWidth: trade.tp1Hit ? 1.35 : 1,
+      lineStyle: trade.tp1Hit ? "solid" : "dashed",
+      opacity: 0.9,
+      extend,
+      labelLane: "position",
+      label: `TP1 • ${formatPlaybookPrice(trade.takeProfit1, decimals)}`,
+      labelPosition: "right",
+      labelColor: palette.tp1Label,
+      labelBgColor: palette.tp1Bg,
+      glassBorderColor: palette.tp1Border,
+      kind: "ray",
     });
   }
+
   if (trade.takeProfit2 > 0) {
-    levels.push({
-      price: trade.takeProfit2,
-      title: `TP2 ${formatPlaybookPrice(trade.takeProfit2, decimals)}`,
-      color: "#22c55e",
-      dashed: trade.exitReason !== "tp2_hit",
+    segments.push({
+      id: `bt-tp2-${trade.id}`,
+      t1,
+      t2,
+      y1: trade.takeProfit2,
+      y2: trade.takeProfit2,
+      color: palette.tp2Line,
+      lineWidth: trade.exitReason === "tp2_hit" ? 1.35 : 1,
+      lineStyle: trade.exitReason === "tp2_hit" ? "solid" : "dashed",
+      opacity: 0.9,
+      extend,
+      labelLane: "position",
+      label: `TP2 • ${formatPlaybookPrice(trade.takeProfit2, decimals)}`,
+      labelPosition: "right",
+      labelColor: palette.tp2Label,
+      labelBgColor: palette.tp2Bg,
+      glassBorderColor: palette.tp2Border,
+      kind: "ray",
     });
   }
 
@@ -734,5 +1129,5 @@ export function buildBacktestTradeChartOverlays(
     });
   }
 
-  return { boxes, bands: [], levels, markers };
+  return { boxes, bands: [], levels, markers, segments };
 }

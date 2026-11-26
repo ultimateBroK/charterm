@@ -202,17 +202,25 @@ describe("Playbook page SSR", () => {
     expect(funnelVi).not.toContain("Risk per trade");
   });
 
-  it("builds Playbook AuroraChart overlays with layer filtering", () => {
+  it("builds Playbook AuroraChart overlays with Terminal Right Rays and layer filtering", () => {
     const candles = toPlaybookTradingCandles(fixture.recentCandles);
     expect(candles.length).toBeGreaterThan(0);
 
     const allOverlays = buildPlaybookChartOverlays(fixture, candles, true, "all");
+    expect(allOverlays.levels).toHaveLength(0);
     expect(allOverlays.boxes.some((b) => b.id === "playbook-dealing-range")).toBe(true);
     expect(allOverlays.boxes.some((b) => b.id === "playbook-ote-zone")).toBe(true);
+    expect(
+      allOverlays.segments.some(
+        (s) => s.labelLane === "analysis" && s.extend === "right" && s.labelPosition === "right",
+      ),
+    ).toBe(true);
 
     const structOnly = buildPlaybookChartOverlays(fixture, candles, false, "structure");
+    expect(structOnly.levels).toHaveLength(0);
     expect(structOnly.boxes.every((b) => !b.id.startsWith("playbook-poi-"))).toBe(true);
     expect(structOnly.boxes.some((b) => b.id === "playbook-dealing-range")).toBe(true);
+    expect(structOnly.segments.every((s) => s.id === "playbook-struct-break")).toBe(true);
   });
 
   it("anchors POI boxes to originTimestamp, caps density, and drops overlapping/mitigated clutter", () => {
@@ -332,6 +340,7 @@ describe("Playbook page SSR", () => {
     const poiBoxes = allOverlays.boxes.filter((b) => b.id.startsWith("playbook-poi-"));
     expect(poiBoxes.length).toBe(1);
     expect(poiBoxes[0]!.id).toBe("playbook-poi-ob-confluence");
+    expect(poiBoxes[0]!.compactLabel).toBe("OB+FVG");
     expect(poiBoxes[0]!.startTime).toBe(recentCandleSec);
     expect(poiBoxes[0]!.startTime).not.toBe(arbitraryIdx28Sec);
     expect(poiBoxes[0]!.extendRight).toBe(false);
@@ -342,6 +351,28 @@ describe("Playbook page SSR", () => {
     expect(poiLayerBoxes.length).toBeLessThanOrEqual(3);
     expect(poiLayerBoxes.some((b) => b.id === "playbook-poi-ob-mitigated")).toBe(false);
     expect(poiLayerBoxes.some((b) => b.id === "playbook-poi-fvg-stale")).toBe(true);
+
+    // POI layer emits PDH/PDL and BSL/SSL Right Rays into analysis lane, deduping overlapping targets
+    const dedupReport: PlaybookTelemetryReport = {
+      ...syntheticReport,
+      stage2Poi: {
+        ...syntheticReport.stage2Poi,
+        pdh: mid + 8,
+        pdl: mid - 8,
+        bslTarget: mid + 8.01,
+        sslTarget: mid - 12,
+      },
+    };
+    const dedupPoi = buildPlaybookChartOverlays(dedupReport, candles, false, "poi");
+    expect(dedupPoi.levels).toHaveLength(0);
+    expect(dedupPoi.segments.some((s) => s.id === "playbook-htf-pdh" && s.labelLane === "analysis")).toBe(true);
+    expect(dedupPoi.segments.some((s) => s.id === "playbook-htf-pdl" && s.labelLane === "analysis")).toBe(true);
+    expect(dedupPoi.segments.some((s) => s.id === "playbook-liq-bsl")).toBe(false);
+    const sslSeg = dedupPoi.segments.find((s) => s.id === "playbook-liq-ssl");
+    expect(sslSeg).toBeDefined();
+    expect(sslSeg!.labelLane).toBe("analysis");
+    expect(sslSeg!.proximity).toBeGreaterThanOrEqual(0);
+    expect(sslSeg!.proximity).toBeLessThanOrEqual(1);
   });
 
   it("deduplicates same-impulse stacked POIs in runPlaybookPipeline and records originTimestamp", () => {
@@ -459,8 +490,9 @@ describe("Playbook page SSR", () => {
 
     const candles = toPlaybookTradingCandles(trackedFixture.recentCandles);
     const overlays = buildPlaybookChartOverlays(trackedFixture, candles, true, "all");
+    expect(overlays.levels).toHaveLength(0);
     expect(overlays.markers.length).toBeGreaterThanOrEqual(2);
-    expect(overlays.levels.some((lvl) => lvl.title.includes("ĐÃ DÍNH"))).toBe(true);
+    expect(overlays.segments.some((s) => s.labelLane === "position" && s.label?.includes("ĐÃ DÍNH"))).toBe(true);
 
     const directLiveOverlays = buildTrackedSignalChartOverlays(
       trackedFixture.trackedSignal!,
@@ -470,8 +502,23 @@ describe("Playbook page SSR", () => {
       { showTerminalBox: true },
     );
     expect(directLiveOverlays.boxes).toHaveLength(1);
-    expect(directLiveOverlays.levels.length).toBeGreaterThanOrEqual(4);
+    expect(directLiveOverlays.levels).toHaveLength(0);
+    expect(directLiveOverlays.segments.length).toBeGreaterThanOrEqual(4);
+    expect(directLiveOverlays.segments.every((s) => s.labelLane === "position")).toBe(true);
+    expect(directLiveOverlays.segments.find((s) => s.id === "playbook-exec-entry")?.endpoint).toBe("circle");
     expect(directLiveOverlays.markers.length).toBeGreaterThanOrEqual(2);
+
+    const lightTrackedOverlays = buildTrackedSignalChartOverlays(
+      trackedFixture.trackedSignal!,
+      candles,
+      2,
+      true,
+      { isDark: false },
+    );
+    const darkTrackedBg = directLiveOverlays.segments.find((s) => s.id === "playbook-exec-sl")?.labelBgColor;
+    const lightTrackedBg = lightTrackedOverlays.segments.find((s) => s.id === "playbook-exec-sl")?.labelBgColor;
+    expect(lightTrackedBg).toBeDefined();
+    expect(lightTrackedBg).not.toBe(darkTrackedBg);
 
     const btOverlays = buildBacktestTradeChartOverlays(
       {
@@ -506,7 +553,9 @@ describe("Playbook page SSR", () => {
       true,
     );
     expect(btOverlays.boxes).toHaveLength(1);
-    expect(btOverlays.levels).toHaveLength(4);
+    expect(btOverlays.levels).toHaveLength(0);
+    expect(btOverlays.segments).toHaveLength(4);
+    expect(btOverlays.segments.every((s) => s.labelLane === "position")).toBe(true);
     expect(btOverlays.markers).toHaveLength(2);
   });
 

@@ -84,6 +84,8 @@ export interface PlaybookStructureStageDetail {
   lastBreakType: "BOS" | "CHoCH" | "MSS" | "NONE";
   lastBreakDirection: "bull" | "bear" | "none";
   lastBreakLevel: number | null;
+  lastBreakOriginTimestamp?: number | null;
+  lastBreakTimestamp?: number | null;
   dealingRangeLow: number;
   dealingRangeHigh: number;
   equilibrium: number;

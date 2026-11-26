@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIcon,
   AlertTriangleIcon,
@@ -35,6 +35,14 @@ import {
 } from "./format";
 import { buildPlaybookChartOverlays, type PlaybookChartLayer } from "./playbook-chart-overlays";
 import {
+  DEFAULT_RIGHT_MARGIN_PRESET,
+  chartDensity,
+  effectiveVisibleBarsForWidth,
+  loadRightMarginPreset,
+  rightMarginBarsForWidth,
+  type RightMarginPreset,
+} from "@/lib/desk/chart-viewport";
+import {
   DealingRangeMiniRibbon,
   PlaybookStageQuickStrip,
   PlaybookStageVisual,
@@ -62,6 +70,37 @@ const GATE_META: Record<
   8: { vi: "Audit", en: "Audit", Icon: ActivityIcon },
 };
 
+function computePlaybookChartViewport(
+  width: number,
+  expanded: boolean,
+  preset: RightMarginPreset,
+): { visibleBars: number; extraRightBars: number } {
+  if (expanded) {
+    return {
+      visibleBars: effectiveVisibleBarsForWidth(width, preset),
+      extraRightBars: rightMarginBarsForWidth(width, preset),
+    };
+  }
+  const density = chartDensity(width);
+  if (density === "phone") {
+    return {
+      visibleBars: 52,
+      extraRightBars: rightMarginBarsForWidth(width, preset),
+    };
+  }
+  if (density === "tablet") {
+    return {
+      visibleBars: 80,
+      extraRightBars: rightMarginBarsForWidth(width, preset),
+    };
+  }
+  const extra = Math.max(34, rightMarginBarsForWidth(width, preset) - 6);
+  return {
+    visibleBars: 96 + Math.max(0, extra - 38),
+    extraRightBars: extra,
+  };
+}
+
 export function PlaybookFunnelView({
   report,
   isVi,
@@ -79,6 +118,25 @@ export function PlaybookFunnelView({
   const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
   const [chartActiveDrawingTool, setChartActiveDrawingTool] = useState<ChartDrawingTool>("cursor");
   const [chartDrawingCount, setChartDrawingCount] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState<number>(1440);
+  const [rightMarginPreset, setRightMarginPreset] = useState<RightMarginPreset>(
+    DEFAULT_RIGHT_MARGIN_PRESET,
+  );
+
+  useEffect(() => {
+    setRightMarginPreset(loadRightMarginPreset());
+    const onResize = () => {
+      setViewportWidth(window.innerWidth);
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const chartViewport = useMemo(
+    () => computePlaybookChartViewport(viewportWidth, chartExpanded, rightMarginPreset),
+    [viewportWidth, chartExpanded, rightMarginPreset],
+  );
 
   const decimals = report.decimals;
   const structure = report.stage1Structure;
@@ -86,8 +144,8 @@ export function PlaybookFunnelView({
   const tradingCandles = useMemo(() => toPlaybookTradingCandles(report.recentCandles), [report.recentCandles]);
   const latestCandle = tradingCandles.length > 0 ? tradingCandles[tradingCandles.length - 1] : null;
   const overlays = useMemo(
-    () => buildPlaybookChartOverlays(report, tradingCandles, isVi, layer),
-    [isVi, layer, report, tradingCandles],
+    () => buildPlaybookChartOverlays(report, tradingCandles, isVi, layer, { isDark }),
+    [isDark, isVi, layer, report, tradingCandles],
   );
 
   const passCount = report.stages.filter((s) => s.status === "pass").length;
@@ -295,12 +353,13 @@ export function PlaybookFunnelView({
               onDrawingCountChange={setChartDrawingCount}
               boxes={overlays.boxes}
               bands={overlays.bands}
+              segments={overlays.segments}
               levels={overlays.levels}
               markers={overlays.markers}
               fitContainerHeight={true}
               height={480}
-              visibleBars={76}
-              extraRightBars={12}
+              visibleBars={chartViewport.visibleBars}
+              extraRightBars={chartViewport.extraRightBars}
               decimals={decimals}
               countdownTarget={countdownTarget}
               isDark={isDark}

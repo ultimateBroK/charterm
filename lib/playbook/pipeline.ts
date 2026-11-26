@@ -1045,6 +1045,10 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     lastBreakType,
     lastBreakDirection: lastEvent?.direction ?? "none",
     lastBreakLevel: lastEvent?.level ?? null,
+    lastBreakOriginTimestamp:
+      lastEvent != null ? (ltfBars[lastEvent.swingIndex]?.timestamp ?? null) : null,
+    lastBreakTimestamp:
+      lastEvent != null ? (ltfBars[lastEvent.brokenIndex]?.timestamp ?? null) : null,
     dealingRangeLow: rangeLow,
     dealingRangeHigh: rangeHigh,
     equilibrium,
