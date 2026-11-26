@@ -321,5 +321,27 @@ describe("GestureKinematicsController", () => {
         raf.cleanup();
       }
     });
+
+    it("preserves right-anchored bar spacing on horizontal resize and skips RAF when silent", () => {
+      const raf = setupMockRaf();
+      try {
+        const controller = new GestureKinematicsController({ onViewportChange: () => {} });
+        controller.setDimensions(1000, 500, 1, 60, 26); // plotWidth = 940
+        controller.setRange({ from: 100, to: 200 }, true); // span = 100 -> 9.4 px/bar
+        controller.step(1000);
+
+        controller.setDimensions(700, 500, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        }); // plotWidth = 640
+
+        const nextRange = controller.getLogicalRange();
+        expect(nextRange.to).toBe(200);
+        expect(nextRange.to - nextRange.from).toBeCloseTo((100 * 640) / 940, 2);
+        expect(raf.getPendingCount()).toBe(0);
+      } finally {
+        raf.cleanup();
+      }
+    });
   });
 });

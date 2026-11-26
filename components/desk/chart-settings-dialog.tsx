@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
-import { Dialog } from "@/components/panelui/dialog";
+import { Sheet } from "@/components/panelui/sheet";
 import { Badge } from "@/components/panelui/badge";
 import { Tabs } from "@/components/panelui/tabs";
 import { Switch } from "@/components/panelui/switch";
@@ -49,6 +49,7 @@ import {
   CheckCircle2Icon,
   LightbulbIcon,
   NewspaperIcon,
+  XIcon,
 } from "lucide-react";
 import { renderPresetIcon, renderIndicatorIcon } from "@/components/desk/preset-icon";
 
@@ -241,33 +242,54 @@ export function ChartSettingsDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content
-        variant="plain"
-        className="sm:max-w-4xl shadow-2xl"
+    <Sheet side="right" open={open} onOpenChange={onOpenChange}>
+      <Sheet.Content
+        detached={false}
+        showClose={false}
+        showGrabber={false}
+        blur={false}
+        data-chart-settings-door="right"
+        className="w-[min(95vw,440px)] sm:w-[min(90vw,680px)] lg:w-[min(86vw,760px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden border-l border-border-strong bg-popover dark:bg-background"
       >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1.5 top-1/2 z-30 hidden sm:block h-10 w-1 -translate-y-1/2 rounded-full bg-muted-foreground/25"
+        />
         <div
           aria-hidden
           className="h-0.5 w-full shrink-0 bg-gradient-to-r from-transparent via-primary/70 to-transparent"
         />
         {/* Header */}
-        <Dialog.Header className="border-b border-border bg-muted/30 px-4 py-3 sm:px-5 sm:py-3.5">
-          <div className="flex items-center gap-3 min-w-0 pr-8">
+        <Sheet.Header className="border-b border-border bg-muted/30 px-4 py-3 sm:px-5 sm:py-3.5 flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center justify-center size-8 shrink-0 rounded-xl bg-primary/12 border border-primary/25 text-primary">
               <SlidersHorizontalIcon className="size-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-sm sm:text-base font-bold text-foreground leading-tight">
+              <Sheet.Title className="text-sm sm:text-base font-bold text-foreground leading-tight">
                 {isVi ? "Cấu hình biểu đồ" : "Chart Configuration"}
-              </Dialog.Title>
-              <Dialog.Description className="text-[11px] text-muted-foreground mt-0.5 truncate">
+              </Sheet.Title>
+              <Sheet.Description className="text-[11px] text-muted-foreground mt-0.5 truncate">
                 {isVi
                   ? "Nguồn dữ liệu · Chỉ báo SMC · Lệnh MT5 & Tin tức"
                   : "Data stream · SMC indicators · MT5 trades & news"}
-              </Dialog.Description>
+              </Sheet.Description>
             </div>
           </div>
-        </Dialog.Header>
+          <Sheet.Close
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={isVi ? "Đóng cấu hình biểu đồ" : "Close chart configuration"}
+                className="size-8 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground shrink-0"
+              />
+            }
+          >
+            <XIcon className="size-4" aria-hidden="true" />
+          </Sheet.Close>
+        </Sheet.Header>
 
         {/* Tabs */}
         <Tabs
@@ -302,7 +324,7 @@ export function ChartSettingsDialog({
             </Tabs.List>
           </div>
 
-          <Dialog.Body className="p-0">
+          <Sheet.Body className="p-0">
           {/* TAB 1: DATA FEED & STREAM (2-Column Zero-Scroll) */}
           <Tabs.Content value="feed" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
@@ -867,16 +889,16 @@ export function ChartSettingsDialog({
               </div>
             </div>
           </Tabs.Content>
-          </Dialog.Body>
+          </Sheet.Body>
         </Tabs>
 
         {/* Footer */}
-        <Dialog.Footer className="flex-wrap justify-between gap-2 border-t border-border bg-muted/30 px-4 sm:px-5 py-2.5">
+        <Sheet.Footer className="flex-row flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 sm:px-5 py-2.5">
           <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
             <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
             <span className="truncate">{isVi ? "Cài đặt tự động lưu" : "Settings auto-saved"}</span>
           </span>
-          <Dialog.Close
+          <Sheet.Close
             render={
               <Button
                 variant="outline"
@@ -886,9 +908,9 @@ export function ChartSettingsDialog({
             }
           >
             {isVi ? "Hoàn tất" : "Done"}
-          </Dialog.Close>
-        </Dialog.Footer>
-      </Dialog.Content>
-    </Dialog>
+          </Sheet.Close>
+        </Sheet.Footer>
+      </Sheet.Content>
+    </Sheet>
   );
 }

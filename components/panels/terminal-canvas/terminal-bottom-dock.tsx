@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect, lazy, Suspense, memo } from "react";
-import { motion } from "motion/react";
 import {
   ChevronDownIcon,
-  ChevronUpIcon,
   HistoryIcon,
   LayersIcon,
   NewspaperIcon,
@@ -13,7 +11,7 @@ import {
   Table2Icon,
   XIcon,
 } from "lucide-react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { ToggleChevron } from "@/components/ui/collapsible-motion";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import type { NewsPriorityFilter, TradeOverlayConfig } from "@/lib/desk/trade-overlays";
@@ -739,8 +737,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             <Button
               variant="outline"
               size="icon-xs"
+              aria-expanded={!isChartMaximized}
               onClick={onToggleMaximizeChart}
-              className="size-9 pointer-fine:size-6 rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
+              className="size-9 pointer-fine:size-6 rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150"
               title={
                 isChartMaximized
                   ? isVi
@@ -752,18 +751,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               }
               aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
             >
-              <motion.div
-                key={isChartMaximized ? "collapsed" : "expanded"}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={SPRING_SNAPPY}
-              >
-                {isChartMaximized ? (
-                  <ChevronUpIcon className="size-3.5" />
-                ) : (
-                  <ChevronDownIcon className="size-3.5" />
-                )}
-              </motion.div>
+              <ToggleChevron open={!isChartMaximized} className="size-3.5" />
             </Button>
           </div>
         </div>

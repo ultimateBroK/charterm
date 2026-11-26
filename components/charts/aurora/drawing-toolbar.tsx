@@ -185,17 +185,20 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 
       {/* Collapsible Vertical Left Rail (Desktop) / Compact Bottom-Center Rail (Mobile) */}
       {isOpen && (
-        <Toolbar
-          variant="floating"
-          size="sm"
-          orientation={isDesktop ? "vertical" : "horizontal"}
-          aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+        <div
           className={cn(
-            "pointer-events-auto absolute z-[14] backdrop-blur-md",
-            "bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)] overflow-x-auto scrollbar-none",
+            "pointer-events-auto absolute z-[14] animate-[charterm-panel-enter_160ms_cubic-bezier(0.22,1,0.36,1)_both] will-change-[transform,opacity] motion-reduce:animate-none",
+            "bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)]",
             "sm:bottom-auto sm:left-2.5 sm:top-1/2 sm:-translate-x-0 sm:-translate-y-1/2 sm:max-w-none",
           )}
         >
+          <Toolbar
+            variant="floating"
+            size="sm"
+            orientation={isDesktop ? "vertical" : "horizontal"}
+            aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+            className="bg-popover/95 overflow-x-auto scrollbar-none"
+          >
           <Toolbar.Group
             value={activeTool}
             onValueChange={(next) => onSelectTool(next as ChartDrawingTool)}
@@ -267,6 +270,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             <XIcon aria-hidden="true" />
           </Toolbar.Button>
         </Toolbar>
+        </div>
       )}
 
       {/* Confirmation AlertDialog before clearing all chart drawings */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, memo } from "react";
+import { useEffect, useState, memo } from "react";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";
@@ -101,10 +102,24 @@ function MtfHudImpl({
   // confluence card does not cover the last candles.
   const [forcedOpen, setForcedOpen] = useState<boolean | null>(null);
   const [dockLeft, setDockLeft] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [isWide, setIsWide] = useState(true);
+
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(min-width: 768px)");
+    const sync = () => setIsWide(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
 
   if (!suite || !showMtfDash || !suite.mtfDashboard) {
     return null;
   }
+
+  const isOpen = forcedOpen ?? isWide;
 
   const mtf = suite.mtfDashboard;
   const currentKz = suite.killzones && suite.killzones.length > 0
@@ -122,7 +137,7 @@ function MtfHudImpl({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 rounded-xl border border-border bg-popover/95 text-popover-foreground shadow-lg overflow-hidden transition-all duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
+        "pointer-events-auto absolute z-20 rounded-xl border border-border bg-popover/95 text-popover-foreground shadow-lg overflow-hidden transition-[opacity,background-color,border-color,box-shadow] duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
         dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-10",
         forcedOpen === true && "w-[min(19.5rem,calc(100vw-1.25rem))]",
         forcedOpen === false && "w-auto",
@@ -171,39 +186,34 @@ function MtfHudImpl({
             <Button
               variant="ghost"
               size="icon-xs"
+              aria-expanded={mounted ? isOpen : undefined}
               onClick={() => {
                 setForcedOpen((current) => {
                   const wide = window.matchMedia("(min-width: 768px)").matches;
-                  const isOpen = current === true || (current === null && wide);
-                  return !isOpen;
+                  const currentlyOpen = current === true || (current === null && wide);
+                  return !currentlyOpen;
                 });
               }}
-              className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground touch-manipulation"
+              className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground touch-manipulation active:scale-90 transition-transform duration-150"
               title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
               aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
             >
-              {forcedOpen === null ? (
+              {mounted || forcedOpen !== null ? (
+                <ToggleChevron open={mounted ? isOpen : Boolean(forcedOpen)} className="size-3.5" />
+              ) : (
                 <>
                   <ChevronUpIcon className="hidden size-3.5 md:block" />
                   <ChevronDownIcon className="size-3.5 md:hidden" />
                 </>
-              ) : forcedOpen ? (
-                <ChevronUpIcon className="size-3.5" />
-              ) : (
-                <ChevronDownIcon className="size-3.5" />
               )}
             </Button>
           </div>
         </div>
 
         {/* Body */}
-        <div
-          className={cn(
-            "flex flex-col gap-2.5 p-3 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin",
-            forcedOpen === null && "max-md:hidden",
-            forcedOpen === false && "hidden",
-          )}
-        >
+        {(() => {
+          const bodyInner = (
+            <div className="flex flex-col gap-2.5 p-3 text-xs max-h-[min(65dvh,24rem)] overflow-y-auto scrollbar-thin">
           {/* Hero Confluence Meter + 10-Segment Spectrum Bar */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -361,7 +371,14 @@ function MtfHudImpl({
             )}
           </div>
         )}
-      </div>
+            </div>
+          );
+
+          if (!mounted && forcedOpen === null) {
+            return <div className="max-md:hidden">{bodyInner}</div>;
+          }
+          return <CollapsibleContent open={isOpen}>{bodyInner}</CollapsibleContent>;
+        })()}
     </div>
   );
 }

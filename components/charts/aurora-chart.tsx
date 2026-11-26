@@ -1857,102 +1857,101 @@ export function AuroraChart({
     };
   }, []);
 
-  // ResizeObserver for responsive canvas sizing without React state churn (throttled via RAF)
+  // Synchronous ResizeObserver: executes before browser paint on the same frame as CSS width transitions
+  // so the WebGL & 2D canvases keep zero-lag seam alignment and right-anchored bar spacing without double redraw.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    let resizeRafId: number | null = null;
+    let lastW = 0;
+    let lastH = 0;
+    let lastDpr = 0;
+    let hasSized = false;
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
 
-      if (resizeRafId !== null) {
-        cancelAnimationFrame(resizeRafId);
+      const rect = entry.contentRect;
+      const w = Math.max(100, Math.floor(rect.width));
+      const fallbackH = height + panes.length * 96;
+      const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
+      const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
+      const dpr = typeof window !== "undefined" ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0) : 1;
+
+      if (w === lastW && h === lastH && dpr === lastDpr) return;
+      lastW = w;
+      lastH = h;
+      lastDpr = dpr;
+      backingDprRef.current = dpr;
+
+      dimensionsRef.current = { width: w, height: h };
+
+      const currentMainPlotH = getMainPlotHeight(h);
+      const activePriceScaleW = getPriceScaleWidth(w);
+
+      if (kinematicsRef.current) {
+        const panesTotalH = Math.max(0, h - timeScaleHeight - currentMainPlotH);
+        kinematicsRef.current.setDimensions(
+          w,
+          h,
+          dpr,
+          activePriceScaleW,
+          timeScaleHeight,
+          panesTotalH,
+          { silent: true, preserveBarSpacing: hasSized },
+        );
+        viewportRef.current = kinematicsRef.current.getViewportState(dpr);
+      } else if (viewportRef.current) {
+        viewportRef.current = {
+          ...viewportRef.current,
+          dimensions: {
+            ...viewportRef.current.dimensions,
+            width: w,
+            height: h,
+            dpr,
+            priceScaleWidth: activePriceScaleW,
+            plotWidth: Math.max(10, w - activePriceScaleW),
+            plotHeight: Math.max(10, currentMainPlotH),
+          },
+        };
+      }
+      hasSized = true;
+
+      // Update 2D Canvas resolutions
+      const setupCanvas = (c: HTMLCanvasElement | null) => {
+        if (!c) return;
+        const physW = Math.round(w * dpr);
+        const physH = Math.round(h * dpr);
+        if (c.width !== physW || c.height !== physH) {
+          c.width = physW;
+          c.height = physH;
+          c.style.width = `${w}px`;
+          c.style.height = `${h}px`;
+        }
+      };
+      if (glCanvasRef.current) {
+        const plotW = Math.max(10, w - activePriceScaleW);
+        const physPlotW = Math.round(plotW * dpr);
+        const physPlotH = Math.round(currentMainPlotH * dpr);
+        if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
+          glCanvasRef.current.width = physPlotW;
+          glCanvasRef.current.height = physPlotH;
+          glCanvasRef.current.style.width = `${plotW}px`;
+          glCanvasRef.current.style.height = `${currentMainPlotH}px`;
+        }
       }
 
-      resizeRafId = requestAnimationFrame(() => {
-        resizeRafId = null;
-        const rect = entry.contentRect;
-        const w = Math.max(100, Math.floor(rect.width));
-        const fallbackH = height + panes.length * 96;
-        const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
-        const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
-        const dpr = typeof window !== "undefined" ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0) : 1;
-        backingDprRef.current = dpr;
+      setupCanvas(backgroundCanvasRef.current);
+      setupCanvas(primitivesCanvasRef.current);
+      setupCanvas(scalesCanvasRef.current);
+      setupCanvas(hudCanvasRef.current);
 
-        dimensionsRef.current = { width: w, height: h };
-
-        const currentMainPlotH = getMainPlotHeight(h);
-        const activePriceScaleW = getPriceScaleWidth(w);
-
-        // Synchronously update viewport dimensions so immediate drawFrame renders with correct coordinates
-        if (viewportRef.current) {
-          viewportRef.current = {
-            ...viewportRef.current,
-            dimensions: {
-              ...viewportRef.current.dimensions,
-              width: w,
-              height: h,
-              dpr,
-              priceScaleWidth: activePriceScaleW,
-              plotWidth: Math.max(10, w - activePriceScaleW),
-              plotHeight: Math.max(10, currentMainPlotH),
-            },
-          };
-        }
-
-        if (kinematicsRef.current) {
-          const panesTotalH = Math.max(0, h - timeScaleHeight - currentMainPlotH);
-          kinematicsRef.current.setDimensions(
-            w,
-            h,
-            dpr,
-            activePriceScaleW,
-            timeScaleHeight,
-            panesTotalH,
-          );
-        }
-
-        // Update 2D Canvas resolutions
-        const setupCanvas = (c: HTMLCanvasElement | null) => {
-          if (!c) return;
-          const physW = Math.round(w * dpr);
-          const physH = Math.round(h * dpr);
-          if (c.width !== physW || c.height !== physH) {
-            c.width = physW;
-            c.height = physH;
-            c.style.width = `${w}px`;
-            c.style.height = `${h}px`;
-          }
-        };
-        if (glCanvasRef.current) {
-          const plotW = Math.max(10, w - activePriceScaleW);
-          const physPlotW = Math.round(plotW * dpr);
-          const physPlotH = Math.round(currentMainPlotH * dpr);
-          if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
-            glCanvasRef.current.width = physPlotW;
-            glCanvasRef.current.height = physPlotH;
-            glCanvasRef.current.style.width = `${plotW}px`;
-            glCanvasRef.current.style.height = `${currentMainPlotH}px`;
-          }
-        }
-
-        setupCanvas(backgroundCanvasRef.current);
-        setupCanvas(primitivesCanvasRef.current);
-        setupCanvas(scalesCanvasRef.current);
-        setupCanvas(hudCanvasRef.current);
-
-        drawFrame();
-      });
+      drawFrame();
     });
 
     resizeObserver.observe(container);
     return () => {
-      if (resizeRafId !== null) {
-        cancelAnimationFrame(resizeRafId);
-      }
       resizeObserver.disconnect();
     };
   }, [drawFrame, fitContainerHeight, getMainPlotHeight, getPriceScaleWidth, height, panes.length, timeScaleHeight]);

@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
 import { Toolbar } from "@/components/panelui/toolbar";
+import { IconMorph } from "@/components/ui/icon-morph";
 import { cn } from "@/lib/utils";
 
 export interface DeskChartFrameProps {
@@ -207,17 +208,17 @@ export function DeskChartFrame({
                     aria-pressed={expanded}
                     onClick={onToggleExpand}
                     className={cn(
-                      "rounded-lg border border-transparent",
+                      "rounded-lg border border-transparent transition-[color,background-color,border-color,transform] duration-200 active:scale-95",
                       expanded &&
                         "border-primary/45 bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary",
                       expandClassName,
                     )}
                   >
-                    {expanded ? (
-                      <Minimize2Icon aria-hidden="true" />
-                    ) : (
-                      <Maximize2Icon aria-hidden="true" />
-                    )}
+                    <IconMorph
+                      active={expanded}
+                      iconOn={<Minimize2Icon aria-hidden="true" />}
+                      iconOff={<Maximize2Icon aria-hidden="true" />}
+                    />
                   </Toolbar.Button>
                 ) : null}
               </Toolbar>

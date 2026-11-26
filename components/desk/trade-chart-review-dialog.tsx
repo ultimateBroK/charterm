@@ -397,8 +397,9 @@ export function TradeChartReviewDialog({
     <Sheet side="right" open={open} onOpenChange={onOpenChange}>
       <Sheet.Content
         detached={false}
+        blur={false}
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[min(94vw,1220px)] bg-background border-l border-border text-foreground p-0 gap-0 shadow-2xl transition-all duration-300 flex flex-col overflow-hidden",
+          "w-[96vw] max-w-[96vw] sm:max-w-[min(94vw,1220px)] bg-background rounded-l-[22px] rounded-r-none border-l border-border text-foreground p-0 gap-0 shadow-2xl flex flex-col overflow-hidden",
           isFullscreenChart && "sm:max-w-[98vw]"
         )}
       >

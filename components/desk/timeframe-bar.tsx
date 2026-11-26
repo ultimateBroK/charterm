@@ -2,11 +2,10 @@
 
 import { useState, useEffect, useMemo, memo } from "react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   PinIcon,
   ClockIcon,
 } from "lucide-react";
+import { ToggleChevron } from "@/components/ui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H, PHONE_CHROME_H_SM, PHONE_CHROME_PAD } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
@@ -282,16 +281,13 @@ function TimeframeBarImpl({
               variant="ghost"
               size="icon-xs"
               data-active={open || undefined}
+              aria-expanded={open}
               onClick={() => setOpen((prev) => !prev)}
               className="size-6 min-h-0 min-w-0 touch-manipulation pointer-coarse:size-9"
               title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
               aria-label="Timeframe menu"
             >
-              {open ? (
-                <ChevronUpIcon className="size-3" />
-              ) : (
-                <ChevronDownIcon className="size-3" />
-              )}
+              <ToggleChevron open={open} className="size-3" />
             </Button>
           </HoverCardTrigger>
         </ButtonGroup>

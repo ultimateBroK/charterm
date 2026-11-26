@@ -70,6 +70,7 @@ export class GestureKinematicsController {
   private timeScaleHeight: number = 26;
   private panesHeight: number = 0;
   private dpr: number = 1;
+  private hasMeasuredDimensions: boolean = false;
   private isFlinging: boolean = false;
   private dragDeltaBars: number = 0;
   private needsRender: boolean = true;
@@ -128,15 +129,47 @@ export class GestureKinematicsController {
     priceScaleWidth = 65,
     timeScaleHeight = 26,
     panesHeight = 0,
+    options?: { silent?: boolean; preserveBarSpacing?: boolean },
   ): void {
+    const prevPlotWidth = this.getPlotWidth();
+    const wasMeasured = this.hasMeasuredDimensions;
     this.width = width;
     this.height = height;
     this.dpr = dpr;
     this.priceScaleWidth = priceScaleWidth;
     this.timeScaleHeight = timeScaleHeight;
     this.panesHeight = Math.max(0, panesHeight);
-    this.needsRender = true;
-    this.wakeUp();
+    this.hasMeasuredDimensions = true;
+
+    const nextPlotWidth = this.getPlotWidth();
+    if (
+      options?.preserveBarSpacing &&
+      wasMeasured &&
+      prevPlotWidth > 10 &&
+      nextPlotWidth > 10 &&
+      nextPlotWidth !== prevPlotWidth
+    ) {
+      const scale = nextPlotWidth / prevPlotWidth;
+      const maxSpan = Math.max(500, this.candleCount + 200);
+      const prevSpan = Math.max(1, this.logicalRange.to - this.logicalRange.from);
+      const nextSpan = Math.min(maxSpan, Math.max(8, prevSpan * scale));
+      this.logicalRange = {
+        from: this.logicalRange.to - nextSpan,
+        to: this.logicalRange.to,
+      };
+      const prevTargetSpan = Math.max(1, this.targetLogicalRange.to - this.targetLogicalRange.from);
+      const nextTargetSpan = Math.min(maxSpan, Math.max(8, prevTargetSpan * scale));
+      this.targetLogicalRange = {
+        from: this.targetLogicalRange.to - nextTargetSpan,
+        to: this.targetLogicalRange.to,
+      };
+      this.updateTargetPriceRange();
+    }
+
+    if (!options?.silent) {
+      this.needsRender = true;
+      this.wakeUp();
+    }
   }
 
   public setPriceScaleConfig(config?: TradingPriceScaleConfig): void {

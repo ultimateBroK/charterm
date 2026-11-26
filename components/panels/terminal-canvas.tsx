@@ -76,7 +76,6 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
 import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
 import {
-  ChevronDownIcon,
   ExternalLinkIcon,
   HistoryIcon,
   SlidersHorizontalIcon,
@@ -88,6 +87,7 @@ import {
   ShieldAlertIcon,
   XIcon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
@@ -823,10 +823,7 @@ export function TerminalCanvas({
           id="chart"
           defaultSize="68%"
           minSize={chartMin}
-          className={cn(
-            "flex flex-col min-h-0",
-            isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          )}
+          className="flex flex-col min-h-0"
         >
           <DeskChartFrame
             isVi={isVi}
@@ -1298,14 +1295,16 @@ export function TerminalCanvas({
                         <Button
                           variant="ghost"
                           size="icon-xs"
+                          aria-expanded={isPositionHudExpanded}
                           onClick={() => setIsPositionHudExpanded((v) => !v)}
-                          className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
+                          className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation active:scale-90 transition-transform duration-150"
                           title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
                         >
-                          <ChevronDownIcon
+                          <ToggleChevron
+                            open={isPositionHudExpanded}
                             className={cn(
-                              "size-3.5 transition-transform duration-200",
-                              isPositionHudExpanded && "rotate-180 text-primary"
+                              "size-3.5",
+                              isPositionHudExpanded && "text-primary"
                             )}
                           />
                         </Button>
@@ -1321,8 +1320,10 @@ export function TerminalCanvas({
                       </div>
 
                       {/* Expanded Position Chips */}
-                      {isPositionHudExpanded && (
-                        <div className="flex flex-col gap-1 pl-1 max-h-48 overflow-y-auto scrollbar-none animate-in fade-in-50 slide-in-from-top-1">
+                      <CollapsibleContent
+                        open={isPositionHudExpanded}
+                        innerClassName="flex flex-col gap-1 pl-1 max-h-48 overflow-y-auto scrollbar-none"
+                      >
                           {currentSymbolPositions.map((pos) => {
                             const isBuy = pos.type === "BUY";
                             const isPosProfit = pos.profit >= 0;
@@ -1383,8 +1384,7 @@ export function TerminalCanvas({
                               </div>
                             );
                           })}
-                        </div>
-                      )}
+                      </CollapsibleContent>
                     </div>
                   );
                 })()}
@@ -1466,33 +1466,39 @@ export function TerminalCanvas({
           onResize={(size) => {
             setIsChartMaximized(size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 4);
           }}
-          className={cn(
-            "flex flex-col min-h-0 bg-background/40 overflow-hidden",
-            isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          )}
+          className="flex flex-col min-h-0 bg-background/40 overflow-hidden"
         >
-          <TerminalBottomDock
-            activeTab={activeBottomTab}
-            onTabChange={setActiveBottomTab}
-            searchTerm={dockSearchTerm}
-            onSearchTermChange={setDockSearchTerm}
-            isChartMaximized={isChartMaximized}
-            onToggleMaximizeChart={toggleMaximizeChart}
-            symbol={symbol}
-            locale={locale}
-            positions={positions}
-            history={history}
-            account={account}
-            serverOffsetHours={serverOffsetHours}
-            filteredNewsEvents={filteredNewsEvents}
-            tradeOverlayConfig={tradeOverlayConfig}
-            onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
-            onOpenOverlaySettings={() => {
-              setChartSettingsTab("overlays");
-              setChartSettingsOpen(true);
-            }}
-            onSelectSymbol={handleSymbolChange}
-          />
+          <div
+            className={cn(
+              "h-full w-full flex flex-col min-h-0",
+              !isChartMaximized &&
+                isTogglingMaximize &&
+                "animate-[charterm-dock-up_220ms_cubic-bezier(0.32,0.72,0,1)_both] motion-reduce:animate-none",
+            )}
+          >
+            <TerminalBottomDock
+              activeTab={activeBottomTab}
+              onTabChange={setActiveBottomTab}
+              searchTerm={dockSearchTerm}
+              onSearchTermChange={setDockSearchTerm}
+              isChartMaximized={isChartMaximized}
+              onToggleMaximizeChart={toggleMaximizeChart}
+              symbol={symbol}
+              locale={locale}
+              positions={positions}
+              history={history}
+              account={account}
+              serverOffsetHours={serverOffsetHours}
+              filteredNewsEvents={filteredNewsEvents}
+              tradeOverlayConfig={tradeOverlayConfig}
+              onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
+              onOpenOverlaySettings={() => {
+                setChartSettingsTab("overlays");
+                setChartSettingsOpen(true);
+              }}
+              onSelectSymbol={handleSymbolChange}
+            />
+          </div>
         </ResizablePanel>
       </ResizablePanelGroup>
       <ChartSettingsDialog
