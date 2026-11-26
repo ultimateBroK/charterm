@@ -140,7 +140,7 @@ export function ContextRail({
     const el = scrollContainerRef.current;
     if (!el) return;
     const hasMore = el.scrollHeight - el.scrollTop - el.clientHeight > 10;
-    setHasMoreBelow(hasMore);
+    setHasMoreBelow((prev) => (prev === hasMore ? prev : hasMore));
   }, []);
 
   useEffect(() => {
@@ -148,11 +148,19 @@ export function ContextRail({
     if (!el) return;
     checkScrollOverflow();
     if (typeof ResizeObserver !== "undefined") {
+      let rafId = 0;
       const observer = new ResizeObserver(() => {
-        checkScrollOverflow();
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          checkScrollOverflow();
+        });
       });
       observer.observe(el);
-      return () => observer.disconnect();
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        observer.disconnect();
+      };
     }
   }, [checkScrollOverflow, account, risk, sessionData, events]);
 
@@ -195,7 +203,7 @@ export function ContextRail({
               variant="ghost"
               size="icon-xs"
               onClick={onCollapse}
-              className="size-6 text-muted-foreground"
+              className="group size-6 text-muted-foreground active:scale-95 transition-[color,background-color,transform] duration-150"
               title={
                 isVi
                   ? "Thu gọn thanh bên (Ctrl+B)"
@@ -203,7 +211,7 @@ export function ContextRail({
               }
               aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
             >
-              <ChevronRightIcon className="size-3.5" />
+              <ChevronRightIcon className="size-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
             </Button>
           )}
         </div>

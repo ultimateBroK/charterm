@@ -4,12 +4,11 @@ import React, { useState, useCallback, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CalendarIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   AlertTriangleIcon,
   ShieldCheckIcon,
   ExternalLinkIcon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
@@ -142,7 +141,8 @@ export function NewsRadarCard({
             variant="ghost"
             size="icon-xs"
             onClick={toggleCollapse}
-            className="size-5 text-muted-foreground"
+            aria-expanded={!isCollapsed}
+            className="size-5 text-muted-foreground active:scale-90 transition-transform duration-150"
             title={
               isCollapsed
                 ? isVi
@@ -162,11 +162,7 @@ export function NewsRadarCard({
                   : "Collapse news block"
             }
           >
-            {isCollapsed ? (
-              <ChevronDownIcon className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronUpIcon className="w-3.5 h-3.5" />
-            )}
+            <ToggleChevron open={!isCollapsed} className="size-3.5" />
           </Button>
         </div>
       </div>
@@ -183,8 +179,7 @@ export function NewsRadarCard({
         </Alert>
       )}
 
-      {!isCollapsed && (
-        <div className="flex flex-col gap-1.5 animate-in fade-in-50 duration-200">
+      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
           {events.length > 0 ? (
             <div className="flex flex-col gap-1">
               {events.map((ev, idx) => {
@@ -315,8 +310,7 @@ export function NewsRadarCard({
             </span>
             <ExternalLinkIcon className="w-2.5 h-2.5 shrink-0" />
           </Link>
-        </div>
-      )}
+      </CollapsibleContent>
     </section>
   );
 }

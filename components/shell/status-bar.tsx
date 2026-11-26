@@ -61,7 +61,7 @@ export function StatusBar({
     <footer
       data-shell-chrome="status"
       className={cn(
-        "flex items-center gap-2 sm:gap-3 h-7.5 px-3 border-t border-border-subtle bg-background shrink-0 select-none text-xs leading-none text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
+        "flex items-center gap-2 sm:gap-3 h-7.5 px-3 border-t border-border-subtle bg-background shrink-0 select-none text-caption leading-none text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
         className,
       )}
     >
@@ -71,14 +71,14 @@ export function StatusBar({
           variant={isConnected ? "success" : "destructive"}
           size="sm"
           dot={isConnected ? "pulse" : true}
-          className="h-5 px-1.5 text-[11px]"
+          className="h-5 px-1.5 text-micro"
         >
           {isVi
             ? (isConnected ? "MT5 Đã Kết Nối" : "MT5 Chưa Kết Nối")
             : (isConnected ? "MT5 Connected" : "MT5 Disconnected")}
         </Badge>
         {isConnected && pingMs !== undefined && (
-          <span className="font-mono tabular-nums text-xs text-muted-foreground hidden sm:inline-flex items-baseline">
+          <span className="font-mono tabular-nums text-caption text-muted-foreground hidden sm:inline-flex items-baseline">
             <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
             <span>ms</span>
           </span>
@@ -108,18 +108,18 @@ export function StatusBar({
       <div className="ml-auto flex items-center gap-2.5 shrink-0">
         {clocks && (
           <div
-            className="hidden sm:inline-flex items-baseline gap-2 text-xs"
+            className="hidden sm:inline-flex items-baseline gap-2 text-caption"
             aria-live="off"
           >
             <span className="inline-flex items-baseline gap-1">
-              <span className="font-sans text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <span className="font-sans text-micro font-medium tracking-wide text-muted-foreground uppercase">
                 UTC
               </span>
               <TimeFlow time={clocks.utc} duration={260} className="font-mono font-medium text-foreground" />
             </span>
             <span className="text-muted-foreground/50">·</span>
             <span className="inline-flex items-baseline gap-1">
-              <span className="font-sans text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <span className="font-sans text-micro font-medium tracking-wide text-muted-foreground uppercase">
                 VN
               </span>
               <TimeFlow time={clocks.h7} duration={260} className="font-mono font-medium text-foreground" />
@@ -127,7 +127,7 @@ export function StatusBar({
           </div>
         )}
         <span className="w-px h-3 bg-border-subtle hidden sm:inline shrink-0" />
-        <span className="text-xs text-muted-foreground/90">Terminal v2.4</span>
+        <span className="text-caption text-muted-foreground/90">Terminal v2.4</span>
       </div>
     </footer>
   );

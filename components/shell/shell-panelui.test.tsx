@@ -44,4 +44,43 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain("@/components/panelui/sheet");
     expect(src).not.toContain("@/components/ui/sheet");
   });
+
+  it("uses GPU sliding-door primitives for Trading Cockpit, ChartSettingsDialog, and inspection sheets", () => {
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain('data-cockpit-door="right"');
+    expect(deskShellSrc).toContain("useSlidingDoor");
+    expect(deskShellSrc).toContain("transition-[width]");
+
+    const chartSettingsSrc = readFileSync(
+      join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),
+      "utf8",
+    );
+    expect(chartSettingsSrc).toContain('<Sheet side="right"');
+    expect(chartSettingsSrc).toContain('data-chart-settings-door="right"');
+
+    const shadowDialogSrc = readFileSync(
+      join(process.cwd(), "components/portfolio/shadow-trade-inspection-dialog.tsx"),
+      "utf8",
+    );
+    const shadowContentBlock = shadowDialogSrc.slice(
+      shadowDialogSrc.indexOf("<Sheet.Content"),
+      shadowDialogSrc.indexOf("<Sheet.Title"),
+    );
+    expect(shadowContentBlock).toContain("blur={false}");
+    expect(shadowContentBlock).not.toContain("transition-all");
+
+    const reviewDialogSrc = readFileSync(
+      join(process.cwd(), "components/desk/trade-chart-review-dialog.tsx"),
+      "utf8",
+    );
+    const reviewContentBlock = reviewDialogSrc.slice(
+      reviewDialogSrc.indexOf("<Sheet.Content"),
+      reviewDialogSrc.indexOf("<Sheet.Header"),
+    );
+    expect(reviewContentBlock).toContain("blur={false}");
+    expect(reviewContentBlock).not.toContain("transition-all");
+  });
 });

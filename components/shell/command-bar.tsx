@@ -9,6 +9,7 @@ import {
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
+import { IconMorph } from "@/components/ui/icon-morph";
 import {
   HUB_SUBTABS,
   SHELL_HUBS,
@@ -141,7 +142,7 @@ export function CommandBar({
                 className="inline-flex items-center justify-center gap-2 min-h-9 pointer-fine:min-h-7 min-w-9 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
                 <ProductLogo markClassName="size-[18px]" showName={false} />
-                <span className="font-semibold text-[13px] tracking-tight hidden sm:inline">
+                <span className="font-semibold text-body tracking-tight hidden sm:inline">
                   {brand.name}
                 </span>
               </Breadcrumb.Link>
@@ -151,7 +152,7 @@ export function CommandBar({
               <Breadcrumb.Item className="hidden lg:flex">
                 <Breadcrumb.Link
                   render={<NavAnchor to={currentHubInfo.rootHref} />}
-                  className="inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight"
+                  className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-medium tracking-tight"
                 >
                   {currentHubInfo.label}
                 </Breadcrumb.Link>
@@ -160,14 +161,14 @@ export function CommandBar({
               <Breadcrumb.Item className="hidden sm:flex">
                 <Breadcrumb.Link
                   render={<NavAnchor to="/chat" />}
-                  className="inline-flex items-center min-h-7 px-1 rounded-md text-xs font-medium tracking-tight"
+                  className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-medium tracking-tight"
                 >
                   {currentHubInfo.label}
                 </Breadcrumb.Link>
               </Breadcrumb.Item>
             ) : (
               <Breadcrumb.Item>
-                <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-xs font-semibold tracking-tight">
+                <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-semibold tracking-tight">
                   {currentHubInfo.label}
                 </Breadcrumb.Page>
               </Breadcrumb.Item>
@@ -199,7 +200,7 @@ export function CommandBar({
                         active={active}
                         render={<NavAnchor to={tab.href} />}
                         className={cn(
-                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-2.5 lg:px-3 text-xs sm:text-[13px] font-medium touch-manipulation",
+                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-2.5 lg:px-3 text-caption sm:text-body font-medium touch-manipulation",
                           "data-active:bg-card data-active:ring-1 data-active:ring-border data-active:shadow-xs data-active:text-foreground data-active:font-semibold forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
                           !active && "text-muted-foreground hover:text-foreground"
                         )}
@@ -313,7 +314,7 @@ export function CommandBar({
                 });
               }}
               className={cn(
-                "inline-flex size-9 pointer-fine:size-7 touch-manipulation",
+                "inline-flex size-9 pointer-fine:size-7 touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
                 soundEnabled ? "text-primary" : "text-muted-foreground",
               )}
               title={
@@ -336,11 +337,11 @@ export function CommandBar({
               }
               aria-pressed={soundEnabled}
             >
-              {soundEnabled ? (
-                <Volume2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />
-              ) : (
-                <VolumeXIcon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />
-              )}
+              <IconMorph
+                active={soundEnabled}
+                iconOn={<Volume2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
+                iconOff={<VolumeXIcon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
+              />
             </Button>
           );
         })()}
@@ -359,11 +360,23 @@ export function CommandBar({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="inline-flex size-9 pointer-fine:size-7 text-muted-foreground touch-manipulation"
+              aria-expanded={Boolean(settingsOpen)}
+              className={cn(
+                "inline-flex size-9 pointer-fine:size-7 touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+                settingsOpen
+                  ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                  : "text-muted-foreground",
+              )}
               title={isVi ? "Cài đặt hệ thống" : "System Settings"}
               aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
             >
-              <Settings2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />
+              <Settings2Icon
+                className={cn(
+                  "size-4 pointer-fine:size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                  settingsOpen && "rotate-90",
+                )}
+                aria-hidden="true"
+              />
             </Button>
           }
         />

@@ -4,13 +4,12 @@ import { useCallback, useId, useState, useEffect, useMemo } from "react";
 import {
   AlertOctagonIcon,
   CalendarDaysIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   ClockIcon,
   LockIcon,
   ShieldCheckIcon,
   TargetIcon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import {
   Gauge,
@@ -239,21 +238,17 @@ export function ChallengeMeters({
             variant="ghost"
             size="icon-xs"
             onClick={toggleCollapse}
-            className="size-5 text-muted-foreground"
+            aria-expanded={!isCollapsed}
+            className="size-5 text-muted-foreground active:scale-90 transition-transform duration-150"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối thách thức quỹ" : "Expand challenge meters") : (isVi ? "Thu gọn khối thách thức quỹ" : "Collapse challenge meters")}
           >
-            {isCollapsed ? (
-              <ChevronDownIcon className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronUpIcon className="w-3.5 h-3.5" />
-            )}
+            <ToggleChevron open={!isCollapsed} className="size-3.5" />
           </Button>
         </div>
       </div>
 
-      {!isCollapsed && (
-        <div className="flex flex-col gap-1.5 animate-in fade-in-50 duration-200">
+      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
           {/* Compact Model & Target Sub-strip — zero truncation */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 py-1.5 rounded-lg bg-muted/25 border border-border-subtle text-xs">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -844,31 +839,26 @@ export function ChallengeMeters({
             <Button
               variant="outline"
               size="sm"
+              aria-expanded={showDcaInfo}
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full h-auto px-2 py-1.5 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-xs text-warn hover:not-disabled:text-warn text-left font-sans"
+              className="w-full h-auto px-2 py-1.5 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-xs text-warn hover:not-disabled:text-warn text-left font-sans active:scale-[0.99] transition-[background-color,transform] duration-150"
             >
               <div className="flex items-center gap-1.5 font-semibold min-w-0">
                 <AlertOctagonIcon className="size-3.5 text-warn shrink-0" />
                 <span className="truncate">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
               </div>
-              <ChevronDownIcon
-                className={cn(
-                  "size-3.5 text-muted-foreground shrink-0 transition-transform duration-200",
-                  showDcaInfo && "rotate-180"
-                )}
-              />
+              <ToggleChevron open={showDcaInfo} className="size-3.5 text-muted-foreground shrink-0" />
             </Button>
 
-            {showDcaInfo && (
-              <div className="p-2 rounded-md bg-warn/10 border border-warn/25 text-xs text-foreground/90 leading-relaxed font-sans animate-in fade-in-50 duration-150">
+            <CollapsibleContent open={showDcaInfo}>
+              <div className="p-2 rounded-md bg-warn/10 border border-warn/25 text-xs text-foreground/90 leading-relaxed font-sans">
                 {isVi
                   ? "Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!"
                   : "Never average down on losing trades. Adding 3-5 orders turns 0.5% risk into 4.5%-10% drawdown. Always honor your stop loss!"}
               </div>
-            )}
+            </CollapsibleContent>
           </div>
-        </div>
-      )}
+      </CollapsibleContent>
     </section>
   );
 }

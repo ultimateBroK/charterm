@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
@@ -14,6 +13,7 @@ import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { useSlidingDoor } from "@/components/ui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -86,9 +86,8 @@ export function DeskShell({
   const isPlaybook = pathname === "/playbook";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
-  const [mounted, setMounted] = useState(false);
+  const [hasToggledSidebar, setHasToggledSidebar] = useState(false);
   useEffect(() => {
-    setMounted(true);
     try {
       const stored = getMigratedLocalStorageItem(
         TERMINAL_SIDEBAR_COLLAPSED_KEY,
@@ -103,6 +102,7 @@ export function DeskShell({
   }, []);
 
   const toggleSidebar = useCallback(() => {
+    setHasToggledSidebar(true);
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
@@ -113,6 +113,11 @@ export function DeskShell({
       return next;
     });
   }, []);
+
+  const cockpitDoor = useSlidingDoor(!isSidebarCollapsed, {
+    durationMs: 280,
+    animateOnChange: hasToggledSidebar,
+  });
 
   useEffect(() => {
     if (!isTerminal) return;
@@ -126,17 +131,6 @@ export function DeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [isTerminal, toggleSidebar]);
 
-  // Responsive 2xl breakpoint tracker for smooth sidebar expansion without width desync
-  const [is2xl, setIs2xl] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mql = window.matchMedia("(min-width: 1536px)");
-    setIs2xl(mql.matches);
-    const onChange = (e: MediaQueryListEvent) => setIs2xl(e.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
   // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
   const { risk } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery();
@@ -260,7 +254,7 @@ export function DeskShell({
         storageKey="charterm:nav-rail-collapsed"
         shortcutKey={false}
         mobileBreakpoint="0px"
-        className="flex flex-1 min-h-0 w-full gap-0 overflow-hidden"
+        className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden"
       >
         {/* Left Rail (44px collapsed / 216px expanded) - Desktop only */}
         <RailNav className="hidden md:flex" />
@@ -270,7 +264,7 @@ export function DeskShell({
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col rounded-none ring-0 bg-background",
             isTerminal
-              ? "overflow-hidden p-1.5"
+              ? "overflow-hidden p-1.5 [contain:layout_style]"
               : isChat
                 ? "overflow-hidden p-1.5"
                 : isMacro
@@ -283,96 +277,105 @@ export function DeskShell({
           {children}
         </NavRail.Inset>
 
-        {/* Right Terminal Sidebar — exclusively on Terminal page with smooth width transition */}
+        {/* Right Terminal Sidebar — Synchronized Flex-Width + GPU Sliding Door */}
         {isTerminal && (
-          <motion.aside
-            key="terminal-sidebar-container"
-            initial={false}
-            animate={{ width: isSidebarCollapsed ? 40 : (is2xl ? 368 : 344) }}
-            transition={mounted ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }}
-            className="hidden xl:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative py-1.5 pr-1.5"
+          <aside
             data-expanded={!isSidebarCollapsed}
+            data-cockpit-door="right"
+            className={cn(
+              "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-1.5 pr-1.5 [contain:layout_style]",
+              hasToggledSidebar &&
+                "transition-[width] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              !isSidebarCollapsed ? "w-[344px] 2xl:w-[368px]" : "w-[40px]",
+            )}
           >
-            {isSidebarCollapsed ? (
-              /* Collapsed Vertical Rail Strip running full height of chart & dock */
-              <motion.button
-                key="collapsed-strip-btn"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                type="button"
-                onClick={toggleSidebar}
-                title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
-                aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
-                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted transition-colors cursor-pointer select-none py-2.5 shrink-0"
-              >
-                {/* Top Toggle Arrow */}
-                <div className="flex flex-col items-center gap-1.5 shrink-0">
-                  <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
-                    <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                  </div>
-                  <span className="size-1.5 rounded-full bg-bull" />
+            {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
+            <button
+              key="collapsed-strip-btn"
+              type="button"
+              onClick={toggleSidebar}
+              tabIndex={isSidebarCollapsed ? 0 : -1}
+              aria-hidden={!isSidebarCollapsed}
+              title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
+              aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
+              className={cn(
+                "group absolute inset-y-1.5 right-1.5 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0",
+                hasToggledSidebar &&
+                  "transition-[opacity,transform,border-color,background-color] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                isSidebarCollapsed
+                  ? "opacity-100 translate-x-0"
+                  : "opacity-0 translate-x-2 pointer-events-none",
+              )}
+            >
+              {/* Top Toggle Arrow */}
+              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
+                  <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
                 </div>
+                <span className="size-1.5 rounded-full bg-bull" />
+              </div>
 
-                {/* Middle Vertical Text Label */}
-                <div className="flex flex-col items-center gap-2 my-auto">
-                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
-                    {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
-                  </span>
-                  {risk?.config?.phase ? (
-                    <span
-                      className={cn(
-                        "[writing-mode:vertical-rl] rotate-180 text-[10px] font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
-                        risk.config.phase === "phase1"
-                          ? "text-info bg-info/15 border-info/30"
-                          : risk.config.phase === "phase2"
-                          ? "text-warn bg-warn/15 border-warn/30"
-                          : risk.config.phase === "phase3"
-                          ? "text-primary bg-primary/15 border-primary/30"
-                          : "text-bull bg-bull/15 border-bull/30"
-                      )}
-                      title={
-                        risk.config.phase === "phase1"
-                          ? "Phase 1"
-                          : risk.config.phase === "phase2"
-                          ? "Phase 2"
-                          : risk.config.phase === "phase3"
-                          ? "Phase 3"
-                          : (isVi ? "Tài khoản thật (Funded)" : "Funded Live")
-                      }
-                    >
-                      {risk.config.phase === "phase1"
-                        ? "P1"
+              {/* Middle Vertical Text Label */}
+              <div className="flex flex-col items-center gap-2 my-auto">
+                <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+                  {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
+                </span>
+                {risk?.config?.phase ? (
+                  <span
+                    className={cn(
+                      "[writing-mode:vertical-rl] rotate-180 text-[10px] font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
+                      risk.config.phase === "phase1"
+                        ? "text-info bg-info/15 border-info/30"
                         : risk.config.phase === "phase2"
-                        ? "P2"
+                        ? "text-warn bg-warn/15 border-warn/30"
                         : risk.config.phase === "phase3"
-                        ? "P3"
-                        : "LIVE"}
-                    </span>
-                  ) : null}
-                  {risk?.accountAgeDays ? (
-                    <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
-                      {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
-                    </span>
-                  ) : null}
-                </div>
+                        ? "text-primary bg-primary/15 border-primary/30"
+                        : "text-bull bg-bull/15 border-bull/30"
+                    )}
+                    title={
+                      risk.config.phase === "phase1"
+                        ? "Phase 1"
+                        : risk.config.phase === "phase2"
+                        ? "Phase 2"
+                        : risk.config.phase === "phase3"
+                        ? "Phase 3"
+                        : (isVi ? "Tài khoản thật (Funded)" : "Funded Live")
+                    }
+                  >
+                    {risk.config.phase === "phase1"
+                      ? "P1"
+                      : risk.config.phase === "phase2"
+                      ? "P2"
+                      : risk.config.phase === "phase3"
+                      ? "P3"
+                      : "LIVE"}
+                  </span>
+                ) : null}
+                {risk?.accountAgeDays ? (
+                  <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
+                    {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
+                  </span>
+                ) : null}
+              </div>
 
-                {/* Bottom Status / Icon */}
-                <div className="flex flex-col items-center gap-1 shrink-0">
-                  <ShieldCheckIcon className="size-3.5 text-bull" />
-                  <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
-                </div>
-              </motion.button>
-            ) : (
-              /* Expanded Full Context Rail */
-              <motion.div
-                key="expanded-rail-view"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
-                className="w-full h-full max-h-full min-h-0 flex flex-col shrink-0"
+              {/* Bottom Status / Icon */}
+              <div className="flex flex-col items-center gap-1 shrink-0">
+                <ShieldCheckIcon className="size-3.5 text-bull" />
+                <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
+              </div>
+            </button>
+
+            {cockpitDoor.isMounted && (
+              <div
+                key="terminal-cockpit-door"
+                className={cn(
+                  "absolute inset-y-1.5 left-0 z-20 w-[338px] 2xl:w-[362px] will-change-transform",
+                  hasToggledSidebar &&
+                    "transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                  !isSidebarCollapsed
+                    ? "translate-x-0 opacity-100"
+                    : "translate-x-3 opacity-0 pointer-events-none",
+                )}
               >
                 <ContextRail
                   risk={risk}
@@ -380,9 +383,9 @@ export function DeskShell({
                   timeframe={currentTimeframe}
                   onCollapse={toggleSidebar}
                 />
-              </motion.div>
+              </div>
             )}
-          </motion.aside>
+          </aside>
         )}
       </NavRail.Provider>
 
@@ -398,7 +401,8 @@ export function DeskShell({
           <Sheet.Content
             detached={false}
             showClose={false}
-            className="p-0 w-[min(92vw,360px)] bg-transparent shadow-none ring-0"
+            blur={false}
+            className="p-0 w-[min(92vw,360px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none border-l border-border-strong bg-card overflow-hidden"
           >
             <Sheet.Title className="sr-only">
               {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}
@@ -408,6 +412,7 @@ export function DeskShell({
               symbol={currentSymbol}
               timeframe={currentTimeframe}
               onCollapse={() => setMobileCockpitOpen(false)}
+              className="rounded-none border-0"
             />
           </Sheet.Content>
         </Sheet>

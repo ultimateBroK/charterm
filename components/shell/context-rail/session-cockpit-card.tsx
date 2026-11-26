@@ -3,12 +3,11 @@
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
   ClockIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   ZapIcon,
   FlameIcon,
   RadioIcon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { cn } from "@/lib/utils";
@@ -213,7 +212,8 @@ export function SessionCockpitCard({
             variant="ghost"
             size="icon-xs"
             onClick={toggleCollapse}
-            className="size-5 text-muted-foreground"
+            aria-expanded={!isCollapsed}
+            className="size-5 text-muted-foreground active:scale-90 transition-transform duration-150"
             title={
               isCollapsed
                 ? isVi
@@ -233,17 +233,12 @@ export function SessionCockpitCard({
                   : "Collapse sessions block"
             }
           >
-            {isCollapsed ? (
-              <ChevronDownIcon className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronUpIcon className="w-3.5 h-3.5" />
-            )}
+            <ToggleChevron open={!isCollapsed} className="size-3.5" />
           </Button>
         </div>
       </div>
 
-      {!isCollapsed && (
-        <div className="flex flex-col gap-1.5 animate-in fade-in-50 duration-200">
+      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
           {isClosed ? (
             <div className="p-2 rounded-lg bg-muted/25 border border-border-subtle text-xs text-muted-foreground/90 leading-snug">
               <span>
@@ -386,8 +381,7 @@ export function SessionCockpitCard({
               </div>
             </>
           )}
-        </div>
-      )}
+      </CollapsibleContent>
     </section>
   );
 }
