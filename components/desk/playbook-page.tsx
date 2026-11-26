@@ -681,40 +681,45 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
       data-testid="playbook-page"
       className="flex flex-col min-w-0 w-full lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden p-1.5 sm:p-2 gap-1.5"
     >
-      {/* Avionics Telemetry Command Deck (container-query responsive across phone/tablet/desktop/ultrawide) */}
-      <PlaybookCommandDeck
-        symbol={symbol}
-        onSelectSymbol={handleSelectSymbol}
-        selectedSymbols={playbookSymbols}
-        onToggleSymbol={handleTogglePlaybookSymbol}
-        onResetSymbols={handleResetPlaybookSymbols}
-        timeframeLabel={FIXED_TIMEFRAME_LABEL}
-        executionModel={executionModel}
-        models={MODELS}
-        onSelectModel={(model) => pushSearch({ model })}
-        activeSubPageLabel={isVi ? activeSubPage.vi : activeSubPage.en}
-        isVi={isVi}
-        verdict={verdict}
-        displayReport={displayReport}
-        tracked={tracked}
-        stanceBadge={stanceBadge}
-        shownEntry={shownEntry}
-        shownSl={shownSl}
-        shownSlLabel={shownSlLabel}
-        shownTp1={shownTp1}
-        shownTp2={shownTp2}
-        shownLot={shownLot}
-        quickStats={quickStats}
-        isStreamConnected={isStreamConnected}
-        cancelling={cancelling}
-        onCancelPending={(signalId) => void handleCancelPending(signalId)}
-        onOpenScorecard={() => handleTabChange("scorecard")}
-        onOpenAudit={() => handleTabChange(quickStats?.label === "BT" ? "backtest" : "live")}
-        soundEnabled={soundSettings.enabled}
-        onToggleSound={handleToggleSoundQuick}
-        loading={loading}
-        onReload={() => void load({ bypassCache: true })}
-      />
+      <h1 className="sr-only">
+        {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
+      </h1>
+      {/* Avionics Telemetry Command Deck (hidden on Live tab once report is loaded — Live uses its own compact unified bar) */}
+      {tab !== "live" || !displayReport ? (
+        <PlaybookCommandDeck
+          symbol={symbol}
+          onSelectSymbol={handleSelectSymbol}
+          selectedSymbols={playbookSymbols}
+          onToggleSymbol={handleTogglePlaybookSymbol}
+          onResetSymbols={handleResetPlaybookSymbols}
+          timeframeLabel={FIXED_TIMEFRAME_LABEL}
+          executionModel={executionModel}
+          models={MODELS}
+          onSelectModel={(model) => pushSearch({ model })}
+          activeSubPageLabel={isVi ? activeSubPage.vi : activeSubPage.en}
+          isVi={isVi}
+          verdict={verdict}
+          displayReport={displayReport}
+          tracked={tracked}
+          stanceBadge={stanceBadge}
+          shownEntry={shownEntry}
+          shownSl={shownSl}
+          shownSlLabel={shownSlLabel}
+          shownTp1={shownTp1}
+          shownTp2={shownTp2}
+          shownLot={shownLot}
+          quickStats={quickStats}
+          isStreamConnected={isStreamConnected}
+          cancelling={cancelling}
+          onCancelPending={(signalId) => void handleCancelPending(signalId)}
+          onOpenScorecard={() => handleTabChange("scorecard")}
+          onOpenAudit={() => handleTabChange(quickStats?.label === "BT" ? "backtest" : "live")}
+          soundEnabled={soundSettings.enabled}
+          onToggleSound={handleToggleSoundQuick}
+          loading={loading}
+          onReload={() => void load({ bypassCache: true })}
+        />
+      ) : null}
 
       {loading && !displayReport ? (
         <Frame variant="band" className="shrink-0">
@@ -788,9 +793,20 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             <PlaybookLiveView
               report={displayReport}
               isVi={isVi}
+              symbol={symbol}
               selectedSymbols={playbookSymbols}
+              onSelectSymbol={handleSelectSymbol}
+              onToggleSymbol={handleTogglePlaybookSymbol}
+              onResetSymbols={handleResetPlaybookSymbols}
+              timeframeLabel={FIXED_TIMEFRAME_LABEL}
+              executionModel={executionModel}
+              models={MODELS}
+              onSelectModel={(model) => pushSearch({ model })}
+              soundEnabled={soundSettings.enabled}
+              onToggleSound={handleToggleSoundQuick}
+              reloading={loading}
+              onReload={() => void load({ bypassCache: true })}
               onLiveSignalsMutated={handleLiveSignalsMutated}
-              onOpenBacktest={() => handleTabChange("backtest")}
             />
           ) : null}
           {tab === "backtest" ? (

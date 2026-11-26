@@ -21,6 +21,7 @@ import {
   formatSignalTimestamp,
   formatSignalTimestampDetailed,
   formatSignedR,
+  formatVoidReasonShort,
   parseScorecardSummary,
   signalStatusBadgeVariant,
   signalStatusShortLabel,
@@ -478,7 +479,7 @@ export function LiveSignalMobileCard({
           </div>
           <div className="font-mono text-[10.5px] text-muted-foreground truncate">
             {executionModelLabel(sig.executionModel, isVi)}
-            {isVoidSignal(sig.status) && sig.invalidationReason ? ` · ${sig.invalidationReason}` : ""}
+            {isVoidSignal(sig.status) ? ` · ${formatVoidReasonShort(sig, isVi)}` : ""}
           </div>
         </div>
 
@@ -497,10 +498,12 @@ export function LiveSignalMobileCard({
               <span className="text-bear">-{(sig.maxAdversePips ?? 0).toFixed(0)}p</span>
             </span>
           </div>
-        ) : (
+        ) : sig.status === "PENDING" ? (
           <span className="font-mono text-[10.5px] text-muted-foreground shrink-0">
-            {sig.barsElapsed}/{sig.maxPendingBars} {isVi ? "nến" : "bars"}
+            {Math.min(sig.barsElapsed, sig.maxPendingBars)}/{sig.maxPendingBars} {isVi ? "nến" : "bars"}
           </span>
+        ) : (
+          <span className="font-mono text-[10.5px] text-muted-foreground shrink-0">—</span>
         )}
       </div>
 

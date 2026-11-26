@@ -1243,8 +1243,102 @@ describe("Playbook page SSR", () => {
     expect(liveVi).not.toContain("Quét 5 cặp Live");
     expect(liveEn).not.toContain("Scan 5 Live Pairs");
 
+    // Live tab collapses single-pair CommandDeck ticker and removes redundant buttons / Hide Void
+    expect(liveEn).toContain('data-testid="audit-command-bar"');
+    expect(liveEn).toContain('data-testid="playbook-symbol-picker-trigger"');
+    expect(liveEn).not.toContain('data-testid="playbook-verdict"');
+    expect(liveEn).toContain("Executed");
+    expect(liveVi).toContain("Kèo thực");
+    expect(liveEn).not.toContain("Hide Void");
+    expect(liveVi).not.toContain("Ẩn Void");
+    expect(liveEn).not.toContain("<span>Live SQLite</span>");
+    expect(liveEn).not.toContain("Trang Backtest");
+
     const btVi = await renderAt("/playbook?tab=backtest", "vi");
     expect(btVi).not.toContain("Quét XAUUSD Live");
     expect(btVi).toContain("Backtest 100 Lệnh");
+    expect(btVi).toContain('data-testid="playbook-verdict"');
+  });
+
+  it("renders unified multi-pair pills in PlaybookLiveView and localizes CHASED mobile card without 51/10 bars", async () => {
+    const { PlaybookLiveView } = await import("@/components/desk/playbook/playbook-audit-view");
+    const { LiveSignalMobileCard } = await import("@/components/desk/playbook/audit-live-deck");
+
+    const multiLiveHtml = renderToString(
+      <PlaybookLiveView
+        report={fixture}
+        isVi={false}
+        selectedSymbols={["XAUUSD", "EURUSD", "GBPUSD"]}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(multiLiveHtml).toContain("All (3)");
+    expect(multiLiveHtml).toContain("XAUUSD 0");
+    expect(multiLiveHtml).toContain("EURUSD 0");
+    expect(multiLiveHtml).toContain("GBPUSD 0");
+    // No glowing active-filter badge on Filters button by default
+    const filtersTriggerMatch = multiLiveHtml.match(/aria-label="Live audit filters"[^>]*>.*?<\/button>/);
+    expect(filtersTriggerMatch?.[0] ?? "").not.toContain('data-slot="badge"');
+
+    const confirmedTs = fixture.recentCandles![fixture.recentCandles!.length - 4]!.timestamp;
+    const chasedSignal = decorateTrackedSignal({
+      id: "sig-chased-card",
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h1",
+      executionModel: "limit_ce",
+      setup: "smc_a_sequence",
+      setupNameVi: "Chuỗi A SMC",
+      setupNameEn: "SMC Sequence A",
+      stance: "buy",
+      confirmedBarTime: confirmedTs,
+      entryPrice: 3561.65,
+      entryMin: 3560.0,
+      entryMax: 3562.0,
+      stopLoss: 3554.54,
+      activeStopLoss: 3554.54,
+      takeProfit1: 3575.87,
+      takeProfit2: 3583.0,
+      rrRatio: 2.0,
+      lotSize: 0.05,
+      riskUsd: 50,
+      riskPercent: 0.5,
+      accountBalance: 10_000,
+      scoreTotal: 8,
+      scoreGrade: "A",
+      scorecardJson: "{}",
+      status: "CHASED",
+      entryFilledAt: null,
+      entryFilledPrice: null,
+      tp1HitAt: null,
+      invalidationReason: "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón — bỏ kèo",
+      barsElapsed: 51,
+      maxPendingBars: 10,
+      currentPrice: 3574.0,
+      hitPrice: null,
+      hitTime: new Date(confirmedTs + 20 * 60 * 1000).toISOString(),
+      pnlPips: 0,
+      realizedRr: 0,
+      maxFavorablePips: 0,
+      maxAdversePips: 0,
+      dispatchedToTelegram: false,
+      dispatchedToMt5: false,
+      mt5Ticket: null,
+      notesVi: [],
+      createdAt: new Date(confirmedTs).toISOString(),
+      evaluatedAt: new Date(confirmedTs + 20 * 60 * 1000).toISOString(),
+    });
+
+    const chasedEn = renderToString(
+      <LiveSignalMobileCard
+        signal={chasedSignal}
+        isVi={false}
+        cancellingId={null}
+        onCancelPending={() => {}}
+        onSelect={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(chasedEn).toContain("Ran &gt;65% to TP1");
+    expect(chasedEn).not.toContain("Giá chạy quá");
+    expect(chasedEn).not.toContain("51/10");
   });
 });

@@ -939,6 +939,7 @@ export function cancelPendingSignalInDb(
 
 export interface ListTrackedSignalsFilter {
   symbol?: string; // Omit or "ALL" for all symbols
+  symbols?: string[]; // Optional multi-symbol filter (overrides `symbol` when non-empty)
   timeframe?: string;
   setup?: string;
   executionModel?: string;
@@ -961,7 +962,19 @@ export function listTrackedSignals(filter: ListTrackedSignalsFilter = {}): {
     clauses.push("source = ?");
     args.push(filter.source ?? "live");
   }
-  if (filter.symbol && filter.symbol.toUpperCase() !== "ALL") {
+  const cleanSymbols = Array.isArray(filter.symbols)
+    ? Array.from(
+        new Set(
+          filter.symbols
+            .map((s) => s.trim().toUpperCase())
+            .filter((s) => s.length > 0 && s !== "ALL"),
+        ),
+      )
+    : [];
+  if (cleanSymbols.length > 0) {
+    clauses.push(`symbol IN (${cleanSymbols.map(() => "?").join(", ")})`);
+    args.push(...cleanSymbols);
+  } else if (filter.symbol && filter.symbol.toUpperCase() !== "ALL") {
     clauses.push("symbol = ?");
     args.push(filter.symbol.toUpperCase());
   }

@@ -333,6 +333,18 @@ export async function GET(req: Request) {
       return await handleSnapshotGet(url);
     }
     const symbol = url.searchParams.get("symbol") || "ALL";
+    const symbolsRaw = url.searchParams.get("symbols");
+    const symbols =
+      symbolsRaw && symbolsRaw.toUpperCase() !== "ALL"
+        ? Array.from(
+            new Set(
+              symbolsRaw
+                .split(",")
+                .map((s) => s.trim().toUpperCase())
+                .filter((s) => s.length > 0 && s !== "ALL"),
+            ),
+          )
+        : undefined;
     const timeframe = url.searchParams.get("timeframe") || url.searchParams.get("tf") || "all";
     const setup = url.searchParams.get("setup") || "all";
     const executionModel = url.searchParams.get("executionModel") || url.searchParams.get("model") || "all";
@@ -349,6 +361,7 @@ export async function GET(req: Request) {
 
     const result = listTrackedSignals({
       symbol,
+      symbols,
       timeframe,
       setup,
       executionModel,
@@ -368,6 +381,26 @@ export async function GET(req: Request) {
   }
 }
 
+function parsePostListFilters(body: Record<string, unknown>) {
+  const symbolsFilter = Array.isArray(body.symbolsFilter)
+    ? sanitizePlaybookSymbols(body.symbolsFilter)
+    : undefined;
+  const symbolFilter = typeof body.symbolFilter === "string" ? body.symbolFilter : "ALL";
+  const timeframeFilter = typeof body.timeframeFilter === "string" ? body.timeframeFilter : "all";
+  const setupFilter = typeof body.setupFilter === "string" ? body.setupFilter : "all";
+  const modelFilter = typeof body.modelFilter === "string" ? body.modelFilter : "all";
+  const sourceRaw = body.sourceFilter;
+  const sourceFilter = sourceRaw === "shadow" || sourceRaw === "all" ? sourceRaw : "live";
+  return {
+    symbol: symbolFilter,
+    symbols: symbolsFilter,
+    timeframe: timeframeFilter,
+    setup: setupFilter,
+    executionModel: modelFilter,
+    source: sourceFilter,
+  } as const;
+}
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -382,10 +415,7 @@ export async function POST(req: Request) {
       if (!res.ok) {
         return apiError(res.error, "VALIDATION", 400);
       }
-      const latest = listTrackedSignals({
-        symbol: typeof body.symbolFilter === "string" ? body.symbolFilter : "ALL",
-        timeframe: typeof body.timeframeFilter === "string" ? body.timeframeFilter : "all",
-      });
+      const latest = listTrackedSignals(parsePostListFilters(body));
       return Response.json({
         success: true,
         data: {
@@ -498,12 +528,7 @@ export async function POST(req: Request) {
         }
       }
 
-      const symbolFilter = typeof body.symbolFilter === "string" ? body.symbolFilter : "ALL";
-      const timeframeFilter = typeof body.timeframeFilter === "string" ? body.timeframeFilter : "all";
-      const result = listTrackedSignals({
-        symbol: symbolFilter,
-        timeframe: timeframeFilter,
-      });
+      const result = listTrackedSignals(parsePostListFilters(body));
 
       return Response.json({
         success: true,

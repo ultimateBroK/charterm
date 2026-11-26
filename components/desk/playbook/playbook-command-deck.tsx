@@ -203,10 +203,6 @@ export function PlaybookCommandDeck({
       >
           <div className={cn("h-0.5 w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
 
-          <h1 className="sr-only">
-            {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
-          </h1>
-
           <div className="grid min-w-0 items-center gap-x-2 gap-y-0 grid-cols-[minmax(0,1fr)_auto] @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1.5">
             {/* Bay 1: Instrument & Execution Model Identity */}
             <div className="order-1 flex items-center gap-1.5 min-w-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">

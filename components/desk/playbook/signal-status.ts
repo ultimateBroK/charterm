@@ -47,6 +47,24 @@ export function signalStatusShortLabel(status: TrackedSignalStatus, isVi: boolea
   }
 }
 
+export function formatVoidReasonShort(
+  signal: { status: TrackedSignalStatus; maxPendingBars: number },
+  isVi: boolean,
+): string {
+  switch (signal.status) {
+    case "CHASED":
+      return isVi ? "Chạy >65% tới TP1" : "Ran >65% to TP1";
+    case "INVALIDATED":
+      return isVi ? "Phá SL trước khớp" : "SL breached pre-fill";
+    case "EXPIRED":
+      return isVi ? `Hết hạn (${signal.maxPendingBars} nến)` : `Expired (${signal.maxPendingBars}b)`;
+    case "CANCELLED":
+      return isVi ? "Hủy thủ công" : "Cancelled manually";
+    default:
+      return "";
+  }
+}
+
 export function formatSignalTimestamp(ts: number | string | null | undefined): string {
   if (ts == null) return "—";
   const ms = typeof ts === "number" ? (ts < 1e11 ? ts * 1000 : ts) : Date.parse(ts);

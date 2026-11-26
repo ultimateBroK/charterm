@@ -395,4 +395,55 @@ describe("SQLite trading_signals repository", () => {
     expect(listed.signals[0]?.snapshotJson).toBeNull();
     expect(listed.signals[0]?.snapshotSummary?.latestMilestone).toBe("TP2_HIT");
   });
+
+  it("filters signals and stats strictly to the requested multi-symbol list", () => {
+    const db = createMemoryDb();
+    syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, { symbol: "XAUUSD", timeframe: "m5" }),
+      ltfBars: [{ timestamp: T0, open: 2002, high: 2006, low: 2001, close: 2004 }],
+      nowMs: T0,
+      db,
+    });
+    syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "EURUSD",
+        timeframe: "m5",
+        entryPrice: 1.1,
+        entryMin: 1.0998,
+        entryMax: 1.1002,
+        stopLoss: 1.098,
+        takeProfit1: 1.104,
+        takeProfit2: 1.106,
+      }),
+      ltfBars: [{ timestamp: T0, open: 1.1005, high: 1.101, low: 1.1003, close: 1.1006 }],
+      nowMs: T0,
+      db,
+    });
+    syncPlaybookSignalLifecycle({
+      symbol: "GBPUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "GBPUSD",
+        timeframe: "m5",
+        entryPrice: 1.25,
+        entryMin: 1.2498,
+        entryMax: 1.2502,
+        stopLoss: 1.248,
+        takeProfit1: 1.254,
+        takeProfit2: 1.256,
+      }),
+      ltfBars: [{ timestamp: T0, open: 1.2505, high: 1.251, low: 1.2503, close: 1.2506 }],
+      nowMs: T0,
+      db,
+    });
+
+    const filtered = listTrackedSignals({ symbols: ["XAUUSD", "EURUSD"], db });
+    expect(filtered.signals.map((s) => s.symbol).sort()).toEqual(["EURUSD", "XAUUSD"]);
+    expect(filtered.stats.totalSignals).toBe(2);
+    expect(filtered.stats.symbolBreakdown.map((r) => r.symbol).sort()).toEqual(["EURUSD", "XAUUSD"]);
+  });
 });
