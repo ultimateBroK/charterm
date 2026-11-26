@@ -9,6 +9,7 @@ import {
   type FocusEvent,
 } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { motion, useReducedMotion } from "motion/react";
 import { ChevronUpIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive } from "@/lib/shell/nav";
 import { useI18n } from "@/lib/i18n";
@@ -44,8 +45,17 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
   const [focusWithin, setFocusWithin] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const dockZoneRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const submenuCloseTimerRef = useRef<number | null>(null);
+  const pinnedRef = useRef(false);
+  pinnedRef.current = pinned;
+  const openSubmenuRef = useRef<string | null>(null);
+  openSubmenuRef.current = openSubmenu;
+  const isRevealedRef = useRef(false);
+  const suppressOpenUntilRef = useRef(0);
+  const lastRouteKeyRef = useRef(`${pathname}${searchStr}`);
 
   useEffect(() => {
     try {
@@ -59,9 +69,14 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
   }, []);
 
   const clearCloseTimer = useCallback(() => {
-    if (closeTimerRef.current !== null && typeof window !== "undefined") {
+    if (typeof window === "undefined") return;
+    if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
+    }
+    if (submenuCloseTimerRef.current !== null) {
+      window.clearTimeout(submenuCloseTimerRef.current);
+      submenuCloseTimerRef.current = null;
     }
   }, []);
 
@@ -69,6 +84,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
 
   const isRevealed =
     pinned || hovered || focusWithin || manualOpen || openSubmenu !== null;
+  isRevealedRef.current = isRevealed;
 
   const activeHubMeta = useMemo(() => {
     const matched =
@@ -94,6 +110,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
   }, [currentTab, isVi, pathname]);
 
   const handlePointerEnter = useCallback(() => {
+    if (Date.now() < suppressOpenUntilRef.current) return;
     clearCloseTimer();
     setHovered(true);
   }, [clearCloseTimer]);
@@ -102,15 +119,29 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
     clearCloseTimer();
     if (typeof window === "undefined") {
       setHovered(false);
+      if (!pinnedRef.current) setOpenSubmenu(null);
+      return;
+    }
+    if (openSubmenuRef.current !== null && !pinnedRef.current) {
+      submenuCloseTimerRef.current = window.setTimeout(() => {
+        submenuCloseTimerRef.current = null;
+        setOpenSubmenu(null);
+      }, 110);
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        setHovered(false);
+      }, 300);
       return;
     }
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null;
       setHovered(false);
-    }, 200);
+      if (!pinnedRef.current) setOpenSubmenu(null);
+    }, 180);
   }, [clearCloseTimer]);
 
   const handleFocusCapture = useCallback(() => {
+    if (Date.now() < suppressOpenUntilRef.current) return;
     clearCloseTimer();
     setFocusWithin(true);
   }, [clearCloseTimer]);
@@ -121,13 +152,48 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
     setFocusWithin(false);
   }, []);
 
-  const collapseDock = useCallback(() => {
-    clearCloseTimer();
-    setOpenSubmenu(null);
-    setHovered(false);
-    setManualOpen(false);
-    setFocusWithin(false);
-  }, [clearCloseTimer]);
+  const blurDockFocus = useCallback(() => {
+    if (
+      typeof document !== "undefined" &&
+      document.activeElement instanceof HTMLElement &&
+      dockZoneRef.current?.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
+  }, []);
+
+  const collapseDock = useCallback(
+    (suppressMs = 0) => {
+      clearCloseTimer();
+      if (suppressMs > 0) {
+        suppressOpenUntilRef.current = Date.now() + suppressMs;
+      }
+      isRevealedRef.current = false;
+      setOpenSubmenu(null);
+      setHovered(false);
+      setManualOpen(false);
+      setFocusWithin(false);
+      blurDockFocus();
+    },
+    [blurDockFocus, clearCloseTimer],
+  );
+
+  const dismissAfterNavigation = useCallback(() => {
+    suppressOpenUntilRef.current = Date.now() + 400;
+    if (pinnedRef.current) {
+      setOpenSubmenu(null);
+      blurDockFocus();
+      return;
+    }
+    collapseDock(400);
+  }, [blurDockFocus, collapseDock]);
+
+  useEffect(() => {
+    const routeKey = `${pathname}${searchStr}`;
+    if (lastRouteKeyRef.current === routeKey) return;
+    lastRouteKeyRef.current = routeKey;
+    dismissAfterNavigation();
+  }, [dismissAfterNavigation, pathname, searchStr]);
 
   useEffect(() => {
     if (!isRevealed) return;
@@ -185,26 +251,44 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
       )}
     >
       {/* Minimal 5-Dot Workspace Compass Handle (zero duplicated hub/subtab text) */}
-      <button
+      <motion.button
         type="button"
+        initial={false}
         data-slot="floating-nav-handle"
         aria-label={isVi ? "Mở thanh điều hướng phân hệ" : "Reveal workspace navigation dock"}
         aria-expanded={isRevealed}
         tabIndex={isRevealed ? -1 : 0}
         onClick={() => {
+          suppressOpenUntilRef.current = 0;
           clearCloseTimer();
           setManualOpen(true);
         }}
-        className={cn(
-          "group pointer-events-auto relative inline-flex items-center gap-2 rounded-full border border-border/75 bg-card/85 text-[11px] font-medium text-muted-foreground shadow-xs cursor-pointer select-none",
-          "hover:border-primary/60 hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          "transition-[transform,opacity,border-color,background-color,color] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          embedded ? "h-5.5 px-2.5" : "mb-1 h-5.5 px-2.5 bg-card/95 shadow-sm",
+        animate={
           isRevealed
-            ? embedded
-              ? "scale-95 opacity-0 pointer-events-none"
-              : "translate-y-2 opacity-0 pointer-events-none"
-            : "translate-y-0 scale-100 opacity-95 hover:opacity-100",
+            ? {
+                opacity: 0,
+                y: embedded ? 4 : 8,
+                scale: 0.86,
+                filter: "blur(2px)",
+              }
+            : {
+                opacity: 0.96,
+                y: 0,
+                scale: 1,
+                filter: "blur(0px)",
+              }
+        }
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { type: "spring", stiffness: 500, damping: 36, mass: 0.7 }
+        }
+        className={cn(
+          "group relative inline-flex items-center gap-2 rounded-full border border-border/75 bg-card/85 text-[11px] font-medium text-muted-foreground shadow-xs cursor-pointer select-none",
+          "hover:border-primary/60 hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "transition-[border-color,background-color,color] duration-150",
+          embedded ? "h-5.5 px-2.5" : "mb-1 h-5.5 px-2.5 bg-card/95 shadow-sm",
+          isRevealed ? "pointer-events-none" : "pointer-events-auto",
         )}
       >
         <ActiveIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
@@ -235,33 +319,65 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             ? `${activeHubMeta.hubLabel} · ${activeHubMeta.subLabel}`
             : activeHubMeta.hubLabel}
         </span>
-      </button>
+      </motion.button>
 
       {/* Auto-Hide Floating Dock Bar */}
-      <div
+      <motion.div
+        initial={false}
+        inert={!isRevealed}
+        animate={
+          isRevealed
+            ? {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                filter: "blur(0px)",
+              }
+            : {
+                opacity: 0,
+                y: embedded ? 14 : 20,
+                scale: 0.9,
+                filter: "blur(4px)",
+              }
+        }
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : isRevealed
+              ? { type: "spring", visualDuration: 0.34, bounce: 0.14 }
+              : { type: "spring", visualDuration: 0.24, bounce: 0 }
+        }
         className={cn(
-          "absolute flex justify-center will-change-transform",
+          "absolute flex justify-center origin-bottom will-change-transform",
           embedded
             ? "bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2"
             : "bottom-1.5",
-          "transition-[transform,opacity] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          isRevealed
-            ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-            : "pointer-events-none translate-y-[calc(100%+18px)] scale-[0.96] opacity-0",
+          isRevealed ? "pointer-events-auto" : "pointer-events-none",
         )}
       >
         <NavigationMenu
           variant="dock"
           side="top"
           openOn="hover"
-          delay={50}
-          closeDelay={140}
+          delay={65}
+          closeDelay={160}
           value={openSubmenu}
           onValueChange={(next) => {
-            setOpenSubmenu(typeof next === "string" && next.length > 0 ? next : null);
+            const nextValue = typeof next === "string" && next.length > 0 ? next : null;
+            if (nextValue !== null) {
+              if (Date.now() < suppressOpenUntilRef.current) {
+                setOpenSubmenu(null);
+                return;
+              }
+              if (!isRevealedRef.current && !pinnedRef.current) {
+                setOpenSubmenu(null);
+                return;
+              }
+            }
+            setOpenSubmenu(nextValue);
           }}
           aria-label={isVi ? "Chính" : "Primary"}
-          barClassName="h-[50px] gap-0.5 rounded-[18px] bg-popover p-1.5 border border-border-strong/80 ring-0 shadow-[0_20px_48px_-14px_rgb(0_0_0/0.7)]"
+          barClassName="h-[52px] gap-1 rounded-[24px] p-1.5 ring-1 ring-border-strong/75 shadow-[0_18px_42px_-12px_rgb(0_0_0/0.72)]"
         >
           <NavigationMenu.List className="m-0 p-0 gap-0.5">
             {SHELL_HUBS.map((hub, idx) => {
@@ -276,7 +392,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
               const hasSub = subtabs.length > 1;
 
               const dockButtonClass = cn(
-                "h-[38px] min-w-[42px] rounded-[13px] px-3 [&_svg]:size-[18px]",
+                "h-[40px] min-w-[44px] rounded-[18px] px-3 [&_svg]:size-[18px]",
                 "bg-transparent text-muted-foreground hover:text-foreground transition-colors duration-150",
                 "data-active:bg-primary/14 data-active:text-primary data-active:after:bg-primary",
               );
@@ -288,10 +404,10 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                       icon={<Icon aria-hidden="true" />}
                       data-active={isHubMatch ? "" : undefined}
                       aria-current={isHubMatch ? "page" : undefined}
-                      onClick={() => {
+                      onClick={(event) => {
+                        event.preventBaseUIHandler?.();
                         navigate({ to: hub.href as any });
-                        if (!pinned) collapseDock();
-                        else setOpenSubmenu(null);
+                        dismissAfterNavigation();
                       }}
                       className={dockButtonClass}
                     >
@@ -315,8 +431,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                             }
                             render={<NavAnchor to={tab.href} />}
                             onClick={() => {
-                              if (!pinned) collapseDock();
-                              else setOpenSubmenu(null);
+                              dismissAfterNavigation();
                             }}
                             className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground data-active:bg-primary/14 data-active:text-primary"
                           >
@@ -336,8 +451,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                     active={isHubMatch}
                     render={<NavAnchor to={hub.href} />}
                     onClick={() => {
-                      if (!pinned) collapseDock();
-                      else setOpenSubmenu(null);
+                      dismissAfterNavigation();
                     }}
                     icon={<Icon aria-hidden="true" />}
                     className={dockButtonClass}
@@ -373,7 +487,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                     : "Pin dock open"
               }
               className={cn(
-                "inline-flex size-8 items-center justify-center rounded-[11px] cursor-pointer outline-none select-none",
+                "inline-flex size-8 items-center justify-center rounded-[14px] cursor-pointer outline-none select-none",
                 "transition-[color,background-color,transform] duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring",
                 pinned
                   ? "bg-primary/15 text-primary hover:bg-primary/20"
@@ -388,7 +502,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             </button>
           </NavigationMenu.Actions>
         </NavigationMenu>
-      </div>
+      </motion.div>
     </div>
   );
 }

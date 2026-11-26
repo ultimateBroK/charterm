@@ -95,4 +95,22 @@ describe("App Shell PanelUI compliance", () => {
     expect(reviewContentBlock).toContain("blur={false}");
     expect(reviewContentBlock).not.toContain("transition-all");
   });
+
+  it("RailNav auto-closes dock and submenu on navigation without stale hover/press reopening", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/shell/rail-nav.tsx"),
+      "utf8",
+    );
+    expect(src).toContain('from "motion/react"');
+    expect(src).toContain("useReducedMotion");
+    expect(src).toContain("initial={false}");
+    expect(src).toContain("rounded-[24px]");
+    expect(src).toContain("ring-1 ring-border-strong/75");
+    expect(src).not.toContain("border border-border-strong/80");
+    expect(src).toContain("[dismissAfterNavigation, pathname, searchStr]");
+    expect(src).toContain("event.preventBaseUIHandler?.()");
+    expect(src).toContain("inert={!isRevealed}");
+    expect(src).toContain("suppressOpenUntilRef");
+    expect(src).toContain("document.activeElement.blur()");
+  });
 });
