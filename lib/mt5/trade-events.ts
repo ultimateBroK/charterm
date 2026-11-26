@@ -40,10 +40,16 @@ export interface Mt5TradeEvent {
 
 export type Mt5TradeEventPayload = Omit<Mt5TradeEvent, "seq">;
 
+export interface PendingClosedPosition {
+  position: Mt5Position;
+  disappearedAt: number;
+}
+
 const PRICE_EPSILON = 1e-4;
 const LEVEL_CHANGE_EPSILON = 1e-6;
 const VOLUME_DROP_EPSILON = 1e-6;
 const BREAKEVEN_PROFIT_EPSILON = 0.005;
+const DEFAULT_PENDING_CLOSE_TTL_MS = 15_000;
 
 /**
  * Classifies how an MT5 trade closed (TP, SL, or Manual) using broker comments
@@ -118,6 +124,51 @@ export function isGenuineMt5Close(history: Mt5HistoryTrade): boolean {
   );
 }
 
+function buildCloseEvent(
+  prevPos: Mt5Position,
+  historyMatch: Mt5HistoryTrade,
+  now: number,
+): Mt5TradeEventPayload {
+  const slVal =
+    historyMatch.sl && historyMatch.sl > 0 ? historyMatch.sl : prevPos.sl || 0;
+  const tpVal =
+    historyMatch.tp && historyMatch.tp > 0 ? historyMatch.tp : prevPos.tp || 0;
+  const enriched: Mt5HistoryTrade = {
+    ...historyMatch,
+    sl: slVal,
+    tp: tpVal,
+  };
+
+  const { reason, netProfit, isWin, isBreakeven } =
+    classifyMt5CloseReason(enriched);
+
+  let kind: TradingSoundEventKind;
+  if (reason === "TP") {
+    kind = "tp_hit";
+  } else if (reason === "SL") {
+    kind = "sl_hit";
+  } else if (isBreakeven) {
+    kind = "manual_close_be";
+  } else if (isWin) {
+    kind = "manual_close_profit";
+  } else {
+    kind = "manual_close_loss";
+  }
+
+  return {
+    kind,
+    ticket: Number(prevPos.ticket),
+    symbol: enriched.symbol,
+    direction: enriched.type,
+    volume: enriched.volume,
+    price: enriched.closePrice,
+    profit: Number(netProfit.toFixed(2)),
+    sl: slVal || undefined,
+    tp: tpVal || undefined,
+    timestamp: now,
+  };
+}
+
 /**
  * Diffs two consecutive MT5 snapshots and returns live trade events.
  * Returns [] when `prevPositions` is null (initial mount/startup) so existing orders never misfire.
@@ -128,6 +179,8 @@ export function detectMt5TradeEvents(
   nextHistory: Mt5HistoryTrade[],
   options?: {
     seenClosedTickets?: Set<number>;
+    pendingClosedPositions?: Map<number, PendingClosedPosition>;
+    pendingCloseTtlMs?: number;
     now?: number;
   },
 ): Mt5TradeEventPayload[] {
@@ -135,6 +188,8 @@ export function detectMt5TradeEvents(
 
   const now = options?.now ?? Date.now();
   const seenClosed = options?.seenClosedTickets;
+  const pendingClosed = options?.pendingClosedPositions;
+  const pendingTtlMs = options?.pendingCloseTtlMs ?? DEFAULT_PENDING_CLOSE_TTL_MS;
   const events: Mt5TradeEventPayload[] = [];
 
   const prevByTicket = new Map<number, Mt5Position>();
@@ -147,10 +202,12 @@ export function detectMt5TradeEvents(
     nextByTicket.set(Number(p.ticket), p);
   }
 
-  // 1. Newly opened positions
+  // 1. Newly opened positions (skip tickets reappearing from a transient pending-close glitch)
   for (const pos of nextPositions) {
     const ticket = Number(pos.ticket);
     if (!prevByTicket.has(ticket)) {
+      const wasTransientPending = pendingClosed?.delete(ticket) ?? false;
+      if (wasTransientPending) continue;
       events.push({
         kind: "order_open",
         ticket,
@@ -165,55 +222,41 @@ export function detectMt5TradeEvents(
     }
   }
 
-  // 2. Closed positions (require authoritative history confirmation)
+  // 2. Closed positions (require authoritative history confirmation; queue delayed history if pendingClosed provided)
   for (const prevPos of prevPositions) {
     const ticket = Number(prevPos.ticket);
     if (nextByTicket.has(ticket)) continue;
-    if (seenClosed?.has(ticket)) continue;
-
-    const historyMatch = nextHistory.find((h) => Number(h.ticket) === ticket);
-    if (!historyMatch || !isGenuineMt5Close(historyMatch)) continue;
-
-    seenClosed?.add(ticket);
-
-    const slVal =
-      historyMatch.sl && historyMatch.sl > 0 ? historyMatch.sl : prevPos.sl || 0;
-    const tpVal =
-      historyMatch.tp && historyMatch.tp > 0 ? historyMatch.tp : prevPos.tp || 0;
-    const enriched: Mt5HistoryTrade = {
-      ...historyMatch,
-      sl: slVal,
-      tp: tpVal,
-    };
-
-    const { reason, netProfit, isWin, isBreakeven } =
-      classifyMt5CloseReason(enriched);
-
-    let kind: TradingSoundEventKind;
-    if (reason === "TP") {
-      kind = "tp_hit";
-    } else if (reason === "SL") {
-      kind = "sl_hit";
-    } else if (isBreakeven) {
-      kind = "manual_close_be";
-    } else if (isWin) {
-      kind = "manual_close_profit";
-    } else {
-      kind = "manual_close_loss";
+    if (seenClosed?.has(ticket)) {
+      pendingClosed?.delete(ticket);
+      continue;
     }
 
-    events.push({
-      kind,
-      ticket,
-      symbol: enriched.symbol,
-      direction: enriched.type,
-      volume: enriched.volume,
-      price: enriched.closePrice,
-      profit: Number(netProfit.toFixed(2)),
-      sl: slVal || undefined,
-      tp: tpVal || undefined,
-      timestamp: now,
-    });
+    const historyMatch = nextHistory.find((h) => Number(h.ticket) === ticket);
+    if (!historyMatch || !isGenuineMt5Close(historyMatch)) {
+      if (pendingClosed && !pendingClosed.has(ticket)) {
+        pendingClosed.set(ticket, { position: prevPos, disappearedAt: now });
+      }
+      continue;
+    }
+
+    seenClosed?.add(ticket);
+    pendingClosed?.delete(ticket);
+    events.push(buildCloseEvent(prevPos, historyMatch, now));
+  }
+
+  // 2b. Resolve previously disappeared positions whose history arrived on a later poll tick
+  if (pendingClosed && pendingClosed.size > 0) {
+    for (const [ticket, entry] of pendingClosed.entries()) {
+      if (nextByTicket.has(ticket) || seenClosed?.has(ticket) || now - entry.disappearedAt > pendingTtlMs) {
+        pendingClosed.delete(ticket);
+        continue;
+      }
+      const historyMatch = nextHistory.find((h) => Number(h.ticket) === ticket);
+      if (!historyMatch || !isGenuineMt5Close(historyMatch)) continue;
+      seenClosed?.add(ticket);
+      pendingClosed.delete(ticket);
+      events.push(buildCloseEvent(entry.position, historyMatch, now));
+    }
   }
 
   // 3. Partial close & SL/TP modification on positions that remained open
@@ -270,6 +313,7 @@ const MAX_EVENT_BUFFER = 100;
 type TradeEventListener = (event: Mt5TradeEvent) => void;
 
 interface Mt5TradeEventBusState {
+  bootId: string;
   seq: number;
   buffer: Mt5TradeEvent[];
   listeners: Set<TradeEventListener>;
@@ -279,15 +323,24 @@ declare global {
   var __mt5_trade_event_bus: Mt5TradeEventBusState | undefined;
 }
 
+function createBootId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function getBus(): Mt5TradeEventBusState {
   if (!globalThis.__mt5_trade_event_bus) {
     globalThis.__mt5_trade_event_bus = {
+      bootId: createBootId(),
       seq: 0,
       buffer: [],
       listeners: new Set(),
     };
   }
   return globalThis.__mt5_trade_event_bus;
+}
+
+export function getMt5TradeEventBusBootId(): string {
+  return getBus().bootId;
 }
 
 export function publishMt5TradeEvents(
@@ -339,6 +392,7 @@ export function getLatestMt5TradeEventSeq(): number {
 
 export function resetMt5TradeEventBusForTest(): void {
   const bus = getBus();
+  bus.bootId = createBootId();
   bus.seq = 0;
   bus.buffer = [];
   bus.listeners.clear();

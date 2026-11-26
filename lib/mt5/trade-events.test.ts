@@ -4,11 +4,13 @@ import {
   classifyMt5CloseReason,
   detectMt5TradeEvents,
   getLatestMt5TradeEventSeq,
+  getMt5TradeEventBusBootId,
   getMt5TradeEventsSince,
   publishMt5TradeEvents,
   resetMt5TradeEventBusForTest,
   subscribeMt5TradeEvents,
   type Mt5TradeEvent,
+  type PendingClosedPosition,
 } from "./trade-events";
 
 function pos(overrides: Partial<Mt5Position> = {}): Mt5Position {
@@ -205,5 +207,52 @@ describe("MT5 Trade Event Detection & Classification", () => {
     expect(received.map((e) => e.kind)).toEqual(["order_open", "tp_hit"]);
     expect(getLatestMt5TradeEventSeq()).toBe(2);
     expect(getMt5TradeEventsSince(1).map((e) => e.seq)).toEqual([2]);
+  });
+
+  it("recovers delayed close history via pendingClosedPositions and cancels transient reappearances", () => {
+    const pending = new Map<number, PendingClosedPosition>();
+    const seen = new Set<number>();
+
+    // Tick 1: position disappears before history is returned by MT5 MCP
+    const tick1 = detectMt5TradeEvents([pos({ ticket: 3001, tp: 2670 })], [], [], {
+      seenClosedTickets: seen,
+      pendingClosedPositions: pending,
+      now: 1000,
+    });
+    expect(tick1).toEqual([]);
+    expect(pending.has(3001)).toBe(true);
+
+    // Tick 2: history arrives one poll later -> emits tp_hit
+    const tick2 = detectMt5TradeEvents([], [], [hist({ ticket: 3001, closePrice: 2670.0, profit: 400 })], {
+      seenClosedTickets: seen,
+      pendingClosedPositions: pending,
+      now: 1600,
+    });
+    expect(tick2.map((e) => e.kind)).toEqual(["tp_hit"]);
+    expect(pending.has(3001)).toBe(false);
+
+    // Transient glitch: position disappears on tick 3 then reappears on tick 4 -> pending entry cleared
+    detectMt5TradeEvents([pos({ ticket: 3002 })], [], [], {
+      seenClosedTickets: seen,
+      pendingClosedPositions: pending,
+      now: 2000,
+    });
+    expect(pending.has(3002)).toBe(true);
+    const tick4 = detectMt5TradeEvents([], [pos({ ticket: 3002 })], [], {
+      seenClosedTickets: seen,
+      pendingClosedPositions: pending,
+      now: 2500,
+    });
+    expect(tick4).toEqual([]);
+    expect(pending.has(3002)).toBe(false);
+  });
+
+  it("rotates event bus bootId on reset so clients detect server restarts", () => {
+    const boot1 = getMt5TradeEventBusBootId();
+    expect(typeof boot1).toBe("string");
+    expect(boot1.length).toBeGreaterThan(4);
+    resetMt5TradeEventBusForTest();
+    const boot2 = getMt5TradeEventBusBootId();
+    expect(boot2).not.toBe(boot1);
   });
 });

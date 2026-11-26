@@ -1,16 +1,23 @@
 import {
   getLatestMt5TradeEventSeq,
+  getMt5TradeEventBusBootId,
   getMt5TradeEventsSince,
   subscribeMt5TradeEvents,
   type Mt5TradeEvent,
 } from "@/lib/mt5/trade-events";
+import { ensureMt5BackgroundWorkerStarted } from "@/lib/mt5/background-worker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  void ensureMt5BackgroundWorkerStarted(undefined, undefined, undefined, undefined, "poll").catch(
+    () => {},
+  );
+
   const { searchParams } = new URL(req.url);
   const rawSince = searchParams.get("sinceSeq");
+  const reqBootId = searchParams.get("bootId")?.trim() || null;
   const parsedSince =
     rawSince !== null && /^\d+$/.test(rawSince.trim())
       ? Number.parseInt(rawSince.trim(), 10)
@@ -55,13 +62,18 @@ export async function GET(req: Request) {
 
       req.signal.addEventListener("abort", cleanup);
 
+      const bootId = getMt5TradeEventBusBootId();
       const latestSeq = getLatestMt5TradeEventSeq();
       safeEnqueue(
-        `event: hello\ndata: ${JSON.stringify({ latestSeq, timestamp: Date.now() })}\n\n`,
+        `event: hello\ndata: ${JSON.stringify({ bootId, latestSeq, timestamp: Date.now() })}\n\n`,
       );
 
-      // Replay missed events only when reconnecting with an explicit sinceSeq cursor
-      if (parsedSince !== null && parsedSince < latestSeq) {
+      // Replay missed events only when reconnecting against the same server bootId
+      if (
+        parsedSince !== null &&
+        parsedSince < latestSeq &&
+        (!reqBootId || reqBootId === bootId)
+      ) {
         const missed = getMt5TradeEventsSince(parsedSince);
         for (const evt of missed) {
           safeEnqueue(`event: trade\nid: ${evt.seq}\ndata: ${JSON.stringify(evt)}\n\n`);

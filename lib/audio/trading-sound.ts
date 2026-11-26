@@ -37,6 +37,9 @@ interface StoredTradingClip {
 const customClipUrls = new Map<TradingSoundEventKind, { name: string; url: string }>();
 const activeAudioElements = new Map<TradingSoundEventKind, HTMLAudioElement>();
 const bundledAudioElements = new Map<string, HTMLAudioElement>();
+const decodedAudioBuffers = new Map<string, AudioBuffer>();
+const pendingAudioDecodes = new Map<string, Promise<AudioBuffer | null>>();
+const activeBufferSources = new Set<AudioBufferSourceNode>();
 
 function openTradingClipDb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || typeof indexedDB === "undefined") {
@@ -247,9 +250,98 @@ function getTradingAudioContext(): AudioContext | null {
 
 export function unlockTradingAudio(): void {
   const ctx = getTradingAudioContext();
-  if (ctx && ctx.state === "suspended") {
-    void ctx.resume().catch(() => {});
+  if (!ctx) return;
+  const warmDecodedCache = () => {
+    if (ctx.state !== "running") return;
+    for (const url of bundledAudioElements.keys()) {
+      if (!decodedAudioBuffers.has(url)) {
+        void loadDecodedAudioBuffer(url);
+      }
+    }
+  };
+  if (ctx.state === "suspended") {
+    void ctx
+      .resume()
+      .then(warmDecodedCache)
+      .catch(() => {});
+  } else {
+    warmDecodedCache();
   }
+}
+
+async function loadDecodedAudioBuffer(url: string): Promise<AudioBuffer | null> {
+  const cached = decodedAudioBuffers.get(url);
+  if (cached) return cached;
+  const inflight = pendingAudioDecodes.get(url);
+  if (inflight) return inflight;
+  if (typeof window === "undefined" || typeof fetch === "undefined") return null;
+
+  const ctx = getTradingAudioContext();
+  if (!ctx) return null;
+
+  const task = (async () => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arr.slice(0));
+      decodedAudioBuffers.set(url, decoded);
+      return decoded;
+    } catch {
+      return null;
+    } finally {
+      pendingAudioDecodes.delete(url);
+    }
+  })();
+
+  pendingAudioDecodes.set(url, task);
+  return task;
+}
+
+async function playDecodedBuffer(
+  buffer: AudioBuffer,
+  volume: number,
+  playbackRate = 1,
+): Promise<boolean> {
+  const ctx = getTradingAudioContext();
+  if (!ctx) return false;
+  if (ctx.state === "suspended") {
+    try {
+      await ctx.resume();
+    } catch {
+      return false;
+    }
+  }
+  if (ctx.state !== "running") return false;
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      source.playbackRate.value = playbackRate;
+      gain.gain.setValueAtTime(volume, ctx.currentTime);
+      source.connect(gain);
+      gain.connect(ctx.destination);
+
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        activeBufferSources.delete(source);
+        window.clearTimeout(safetyTimer);
+        resolve(true);
+      };
+
+      const estMs = Math.max(250, Math.round((buffer.duration / Math.max(0.25, playbackRate)) * 1000) + 200);
+      const safetyTimer = window.setTimeout(finish, estMs);
+      source.onended = finish;
+      activeBufferSources.add(source);
+      source.start();
+    } catch {
+      resolve(false);
+    }
+  });
 }
 
 export interface PlayTradingSoundOptions {
@@ -310,6 +402,14 @@ function pauseActiveSoundsOnly(): void {
       // ignore
     }
   }
+  for (const source of activeBufferSources) {
+    try {
+      source.stop();
+    } catch {
+      // ignore
+    }
+  }
+  activeBufferSources.clear();
   stopNeuralTradingSpeech();
 }
 
@@ -341,14 +441,23 @@ function playSynthFallback(
 ): boolean {
   const ctx = getTradingAudioContext();
   if (!ctx) return false;
+  const invokeSynth = () => {
+    synthesizeTradingSound(ctx, kind, options?.pack ?? "tos", {
+      volume: clampedVol,
+      direction: options?.direction,
+      voiceLang: options?.voiceLang,
+    });
+  };
   if (ctx.state === "suspended") {
-    void ctx.resume().catch(() => {});
+    void ctx
+      .resume()
+      .then(() => {
+        if (ctx.state === "running") invokeSynth();
+      })
+      .catch(() => {});
+    return true;
   }
-  synthesizeTradingSound(ctx, kind, options?.pack ?? "tos", {
-    volume: clampedVol,
-    direction: options?.direction,
-    voiceLang: options?.voiceLang,
-  });
+  invokeSynth();
   return true;
 }
 
@@ -451,8 +560,22 @@ export function playTradingSound(
   }
 
   // 2) Bundled real studio-recorded MP3
+  const playbackRate =
+    kind === "order_open" && options?.direction === "SELL" ? 0.94 : 1.0;
+  const url = getBundledTradingSoundUrl(pack, kind);
+  const ctx = getTradingAudioContext();
+  const cachedBuffer = decodedAudioBuffers.get(url);
+
+  // If AudioContext is already unlocked & MP3 buffer is decoded, play directly via Web Audio
+  // so background SSE trade events are never blocked by HTMLAudioElement mobile autoplay policies.
+  if (cachedBuffer && ctx && ctx.state === "running") {
+    const playedPromise = playDecodedBuffer(cachedBuffer, clampedVol, playbackRate).then(
+      () => undefined,
+    );
+    return runVoiceAfter(80, playedPromise);
+  }
+
   if (typeof Audio !== "undefined") {
-    const url = getBundledTradingSoundUrl(pack, kind);
     try {
       let audio = bundledAudioElements.get(url);
       if (!audio) {
@@ -461,20 +584,41 @@ export function playTradingSound(
         bundledAudioElements.set(url, audio);
       }
       audio.volume = clampedVol;
-      audio.playbackRate =
-        kind === "order_open" && options?.direction === "SELL" ? 0.94 : 1.0;
+      audio.playbackRate = playbackRate;
       audio.currentTime = 0;
 
       const durSec = TRADING_SOUND_DURATIONS[pack]?.[kind] ?? 1.2;
       const fallbackMs = Math.round((durSec + 0.25) * 1000);
-      const endedPromise = waitForAudioFinish(audio, fallbackMs);
-
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        void p.catch(() => {
-          playSynthFallback(kind, clampedVol, options);
-        });
-      }
+      const endedPromise = new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        const htmlWait = waitForAudioFinish(audio!, fallbackMs);
+        const p = audio!.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            void htmlWait.then(finish);
+          }).catch(() => {
+            void loadDecodedAudioBuffer(url)
+              .then((buf) =>
+                buf ? playDecodedBuffer(buf, clampedVol, playbackRate) : false,
+              )
+              .then((ok) => {
+                if (!ok) playSynthFallback(kind, clampedVol, options);
+                finish();
+              })
+              .catch(() => {
+                playSynthFallback(kind, clampedVol, options);
+                finish();
+              });
+          });
+        } else {
+          void htmlWait.then(finish);
+        }
+      });
 
       return runVoiceAfter(80, endedPromise);
     } catch {

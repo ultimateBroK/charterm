@@ -19,6 +19,7 @@ import {
   TRADING_SOUND_PACK_META,
 } from "./sound-packs";
 import { isTradingSoundEventEnabled } from "./trading-sound";
+import { shouldSkipClaimedTradeSeq } from "@/components/mt5/trading-sound-monitor";
 
 describe("Trading Sound Packs & Settings", () => {
   it("exposes all 7 platform packs with Thinkorswim (tos) as default", () => {
@@ -236,5 +237,16 @@ describe("Trading Sound Packs & Settings", () => {
     // Verify voice pack durations match true chime lengths (< 1s)
     expect(TRADING_SOUND_DURATIONS.voice.order_open).toBeLessThan(1);
     expect(TRADING_SOUND_DURATIONS.voice.tp_hit).toBeLessThan(1);
+  });
+
+  it("resets stale localStorage seq after server bootId change instead of dropping sound", () => {
+    // Legacy numeric cursor must NOT block new seq=1 once server bootId is known
+    expect(shouldSkipClaimedTradeSeq("20", "boot-new", 1)).toBe(false);
+    // Different bootId from previous server run must NOT block new seq=1
+    expect(shouldSkipClaimedTradeSeq("boot-old:20", "boot-new", 1)).toBe(false);
+    // Same bootId deduplicates already-played seq <= storedSeq
+    expect(shouldSkipClaimedTradeSeq("boot-a:5", "boot-a", 5)).toBe(true);
+    expect(shouldSkipClaimedTradeSeq("boot-a:5", "boot-a", 4)).toBe(true);
+    expect(shouldSkipClaimedTradeSeq("boot-a:5", "boot-a", 6)).toBe(false);
   });
 });

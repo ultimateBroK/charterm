@@ -4,7 +4,7 @@ import { processMt5WebhookPayload } from "./service";
 import { detectActiveMt5Mcp, parsePortFromEndpoint, type McpEndpointStatus } from "./mcp-detector";
 import type { TelegramNotificationConfig, Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "./types";
 import { getMt5TradeServerOffsetSec } from "./market-stream";
-import { detectMt5TradeEvents, publishMt5TradeEvents } from "./trade-events";
+import { detectMt5TradeEvents, publishMt5TradeEvents, type PendingClosedPosition } from "./trade-events";
 
 type WorkerResult = {
   success: boolean;
@@ -41,6 +41,7 @@ declare global {
     lastExplicitAutoRefreshAt?: number;
     lastCurrentRefreshSeenAt?: number;
     seenClosedSoundTickets?: Set<number>;
+    pendingClosedSoundPositions?: Map<number, PendingClosedPosition>;
   } | undefined;
 }
 
@@ -212,10 +213,12 @@ export async function pollMt5Once(
       }
     }
 
+    const hasPendingClosed = (workerState.pendingClosedSoundPositions?.size ?? 0) > 0;
     const shouldFetchHistory =
       forceDetect ||
       !workerState.latestResult ||
       !workerState.lastPollOk ||
+      hasPendingClosed ||
       now - (workerState.lastHistoryFetchAt ?? 0) >= HISTORY_REFRESH_INTERVAL_MS;
 
     // Attempt poll on active endpoint with generous timeout (6s)
@@ -268,11 +271,17 @@ export async function pollMt5Once(
       if (workerState.seenClosedSoundTickets.size > 500) {
         workerState.seenClosedSoundTickets.clear();
       }
+      if (!workerState.pendingClosedSoundPositions) {
+        workerState.pendingClosedSoundPositions = new Map<number, PendingClosedPosition>();
+      }
       const detectedSoundEvents = detectMt5TradeEvents(
         prevBaselinePositions,
         activeResult.positions || [],
         resolvedHistory,
-        { seenClosedTickets: workerState.seenClosedSoundTickets },
+        {
+          seenClosedTickets: workerState.seenClosedSoundTickets,
+          pendingClosedPositions: workerState.pendingClosedSoundPositions,
+        },
       );
       if (detectedSoundEvents.length > 0) {
         publishMt5TradeEvents(detectedSoundEvents);
@@ -377,14 +386,15 @@ export function scheduleNextAdaptiveTick() {
   }
 
   const activePositionsCount = workerState.latestResult?.positions?.length || 0;
+  const hasPendingCloses = (workerState.pendingClosedSoundPositions?.size ?? 0) > 0;
   const isOffline = !workerState.lastPollOk;
 
   const baseMs = Math.max(200, workerState.autoRefreshSec * 1000);
 
-  // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 3s or baseMs; Offline -> exponential backoff 10s..60s
+  // Active trades or pending close confirmation -> fast interval; Idle -> min 3s; Offline -> exponential backoff
   const nextDelayMs = isOffline
     ? getOfflineBackoffMs(workerState.consecutiveFailures)
-    : activePositionsCount > 0
+    : activePositionsCount > 0 || hasPendingCloses
       ? baseMs
       : Math.max(baseMs, 3000);
 

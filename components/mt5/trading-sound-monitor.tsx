@@ -21,6 +21,28 @@ import { useI18n } from "@/lib/i18n";
 const CHANNEL_NAME = "charterm:trading-sound";
 const LAST_SEQ_STORAGE_KEY = "charterm:trading-sound-last-seq";
 
+export function shouldSkipClaimedTradeSeq(
+  storedRaw: string | null,
+  bootId: string | null,
+  seq: number,
+): boolean {
+  if (!storedRaw) return false;
+  const sepIdx = storedRaw.indexOf(":");
+  if (sepIdx === -1) {
+    // Legacy bare numeric cursor: only apply if we still have no bootId
+    if (bootId) return false;
+    const prev = Number(storedRaw);
+    return Number.isFinite(prev) && prev >= seq && prev - seq < 1000;
+  }
+  const storedBoot = storedRaw.slice(0, sepIdx);
+  const storedSeq = Number(storedRaw.slice(sepIdx + 1));
+  if (!Number.isFinite(storedSeq)) return false;
+  if (bootId) {
+    return storedBoot === bootId && storedSeq >= seq;
+  }
+  return storedSeq >= seq && storedSeq - seq < 1000;
+}
+
 interface ToastEntry {
   id: string;
   event: Mt5TradeEvent;
@@ -49,7 +71,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
 
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const tabIdRef = useRef<string>("");
-  const claimedSeqsRef = useRef<Set<number>>(new Set());
+  const claimedSeqsRef = useRef<Set<string>>(new Set());
 
   // Unlock AudioContext on first user interaction + preload IndexedDB custom clips & active pack
   useEffect(() => {
@@ -59,9 +81,11 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       unlockTradingAudio();
     };
     window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("touchstart", unlock, { passive: true });
     window.addEventListener("keydown", unlock, { passive: true });
     return () => {
       window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("touchstart", unlock);
       window.removeEventListener("keydown", unlock);
     };
   }, []);
@@ -101,9 +125,10 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       if (typeof BroadcastChannel !== "undefined") {
         channel = new BroadcastChannel(CHANNEL_NAME);
         channel.onmessage = (msg) => {
-          const data = msg.data as { type?: string; seq?: number } | null;
+          const data = msg.data as { type?: string; bootId?: string | null; seq?: number } | null;
           if (data?.type === "claimed" && typeof data.seq === "number") {
-            claimedSeqsRef.current.add(data.seq);
+            const key = `${data.bootId ?? "legacy"}:${data.seq}`;
+            claimedSeqsRef.current.add(key);
           }
         };
       }
@@ -114,6 +139,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     let es: EventSource | null = null;
     let reconnectTimer: number | null = null;
     let closed = false;
+    let currentBootId: string | null = null;
     let lastSeq: number | null = null;
     let backoffMs = 2000;
     const toastTimers: number[] = [];
@@ -127,32 +153,40 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       toastTimers.push(timer);
     };
 
+    const claimKeyFor = (seq: number) => `${currentBootId ?? "legacy"}:${seq}`;
+
     const playIfOwner = (evt: Mt5TradeEvent) => {
       const current = soundRef.current;
       if (!isTradingSoundEventEnabled(evt.kind, current)) return;
-      if (claimedSeqsRef.current.has(evt.seq)) return;
+      const claimKey = claimKeyFor(evt.seq);
+      if (claimedSeqsRef.current.has(claimKey)) return;
 
       // Cross-tab deduplication: visible tab claims immediately; hidden tabs wait 50ms
       const tryClaimAndPlay = () => {
-        if (claimedSeqsRef.current.has(evt.seq)) return;
+        if (claimedSeqsRef.current.has(claimKey)) return;
         try {
-          const prevStored = Number(localStorage.getItem(LAST_SEQ_STORAGE_KEY) || "0");
-          if (Number.isFinite(prevStored) && prevStored >= evt.seq && prevStored - evt.seq < 1000) {
-            claimedSeqsRef.current.add(evt.seq);
+          const storedRaw = localStorage.getItem(LAST_SEQ_STORAGE_KEY);
+          if (shouldSkipClaimedTradeSeq(storedRaw, currentBootId, evt.seq)) {
+            claimedSeqsRef.current.add(claimKey);
             return;
           }
-          localStorage.setItem(LAST_SEQ_STORAGE_KEY, String(evt.seq));
+          localStorage.setItem(LAST_SEQ_STORAGE_KEY, claimKey);
         } catch {
           // storage restricted
         }
 
-        claimedSeqsRef.current.add(evt.seq);
+        claimedSeqsRef.current.add(claimKey);
         if (claimedSeqsRef.current.size > 200) {
           claimedSeqsRef.current.clear();
-          claimedSeqsRef.current.add(evt.seq);
+          claimedSeqsRef.current.add(claimKey);
         }
         try {
-          channel?.postMessage({ type: "claimed", seq: evt.seq, tabId: tabIdRef.current });
+          channel?.postMessage({
+            type: "claimed",
+            bootId: currentBootId,
+            seq: evt.seq,
+            tabId: tabIdRef.current,
+          });
         } catch {
           // ignore
         }
@@ -191,19 +225,42 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
 
     const connect = () => {
       if (closed) return;
-      const url =
-        lastSeq !== null
-          ? `/api/mt5/events?sinceSeq=${encodeURIComponent(String(lastSeq))}`
-          : "/api/mt5/events";
+      const params = new URLSearchParams();
+      if (lastSeq !== null) params.set("sinceSeq", String(lastSeq));
+      if (currentBootId) params.set("bootId", currentBootId);
+      const qs = params.toString();
+      const url = qs ? `/api/mt5/events?${qs}` : "/api/mt5/events";
 
       es = new EventSource(url);
 
       es.addEventListener("hello", (e) => {
         backoffMs = 2000;
         try {
-          const data = JSON.parse((e as MessageEvent).data) as { latestSeq?: number };
-          if (typeof data.latestSeq === "number" && lastSeq === null) {
+          const data = JSON.parse((e as MessageEvent).data) as {
+            bootId?: string;
+            latestSeq?: number;
+          };
+          const incomingBoot = typeof data.bootId === "string" && data.bootId ? data.bootId : null;
+          const incomingLatest = typeof data.latestSeq === "number" ? data.latestSeq : 0;
+
+          if (incomingBoot && incomingBoot !== currentBootId) {
+            currentBootId = incomingBoot;
+            lastSeq = incomingLatest;
+            claimedSeqsRef.current.clear();
+            try {
+              const storedRaw = localStorage.getItem(LAST_SEQ_STORAGE_KEY);
+              if (!storedRaw || !storedRaw.startsWith(`${incomingBoot}:`)) {
+                localStorage.setItem(LAST_SEQ_STORAGE_KEY, `${incomingBoot}:${incomingLatest}`);
+              }
+            } catch {
+              // ignore storage errors
+            }
+          } else if (
+            typeof data.latestSeq === "number" &&
+            (lastSeq === null || data.latestSeq < lastSeq)
+          ) {
             lastSeq = data.latestSeq;
+            claimedSeqsRef.current.clear();
           }
         } catch {
           // ignore malformed hello
