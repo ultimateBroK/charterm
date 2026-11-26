@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronDownIcon,
   FolderUpIcon,
   Loader2Icon,
   PlayIcon,
@@ -13,6 +12,7 @@ import {
   VolumeXIcon,
   XIcon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Label } from "@/components/panelui/label";
@@ -705,15 +705,11 @@ export function TradingSoundSection({
             </span>
             <span className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground shrink-0">
               <span>{enabledEventsCount}/8</span>
-              <ChevronDownIcon
-                className={cn("size-4 transition-transform", eventsExpanded && "rotate-180")}
-                aria-hidden="true"
-              />
+              <ToggleChevron open={eventsExpanded} className="size-4" />
             </span>
           </button>
 
-          {eventsExpanded && (
-            <div className="space-y-1.5 pt-1">
+          <CollapsibleContent open={eventsExpanded} innerClassName="space-y-1.5 pt-1">
               {TRADING_SOUND_EVENT_META.map((row) => {
                 const checked = sound[row.settingKey];
                 const customName = customClips[row.kind];
@@ -809,8 +805,7 @@ export function TradingSoundSection({
                   </div>
                 );
               })}
-            </div>
-          )}
+          </CollapsibleContent>
         </div>
 
         {/* 5. Collapsible Native Platform WAV Importer */}
@@ -826,15 +821,11 @@ export function TradingSoundSection({
             </span>
             <span className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground shrink-0">
               {customCount > 0 && <span className="text-primary">{customCount} file</span>}
-              <ChevronDownIcon
-                className={cn("size-4 transition-transform", importExpanded && "rotate-180")}
-                aria-hidden="true"
-              />
+              <ToggleChevron open={importExpanded} className="size-4" />
             </span>
           </button>
 
-          {importExpanded && (
-            <div className="rounded-xl border border-dashed border-border-strong bg-background/40 p-3 space-y-2">
+          <CollapsibleContent open={importExpanded} innerClassName="rounded-xl border border-dashed border-border-strong bg-background/40 p-3 space-y-2">
               <div className="flex flex-col @sm:flex-row @sm:items-center justify-between gap-2.5">
                 <p className="text-[11px] text-muted-foreground leading-snug">
                   {isVi
@@ -883,8 +874,7 @@ export function TradingSoundSection({
               {importNotice && (
                 <p className="text-[11px] text-primary leading-snug">{importNotice}</p>
               )}
-            </div>
-          )}
+          </CollapsibleContent>
         </div>
       </div>
     </section>

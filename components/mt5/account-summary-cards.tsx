@@ -85,8 +85,10 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
   const shell = compact
     ? "h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none"
     : "h-full rounded-2xl p-3 gap-1.5 shadow-none";
-  const valueSize = compact ? "text-base sm:text-xl" : "text-lg sm:text-2xl";
-  const footerPad = compact ? "pt-1 text-[11px]" : "pt-1.5 text-[11px]";
+  const valueSize = compact
+    ? "text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none"
+    : "text-kpi-sub sm:text-kpi-hero font-mono font-bold leading-none";
+  const footerPad = compact ? "pt-1 text-micro" : "pt-1.5 text-micro";
   const bottomCluster = "mt-auto flex flex-col gap-1.5";
 
   return (
@@ -96,10 +98,10 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           <Kpi.Icon tone="neutral" className={cn("rounded-md", compact ? "size-5" : "size-6")}>
             <WalletIcon />
           </Kpi.Icon>
-          <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.balanceEquity}</Kpi.Title>
+          <Kpi.Title className="text-micro uppercase tracking-wider">{m.balanceEquity}</Kpi.Title>
           <Kpi.Actions>
             <span
-              className="hidden max-w-[110px] truncate rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:inline-block"
+              className="hidden max-w-[110px] truncate rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground sm:inline-block"
               title={account.broker || account.server || "MT5"}
             >
               {account.broker || account.server || "MT5"}
@@ -112,7 +114,7 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           </Kpi.Value>
           {account.name && !compact && (
             <span
-              className="max-w-full truncate text-[11px] font-medium text-muted-foreground"
+              className="max-w-full truncate text-micro font-medium text-muted-foreground"
               title={account.name}
             >
               {account.name}
@@ -160,7 +162,7 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           <Kpi.Icon tone={isProfitable ? "good" : "bad"} className={cn("rounded-md", compact ? "size-5" : "size-6")}>
             <TrendingUpIcon className={cn(!isProfitable && "rotate-180")} />
           </Kpi.Icon>
-          <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.floatingPnl}</Kpi.Title>
+          <Kpi.Title className="text-micro uppercase tracking-wider">{m.floatingPnl}</Kpi.Title>
         </Kpi.Header>
         <Kpi.Content className="flex-1 items-end">
           <Kpi.Value className={cn(valueSize, isProfitable ? "text-bull" : "text-bear")}>
@@ -195,9 +197,9 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           <Kpi.Icon tone="neutral" className={cn("rounded-md bg-info/15 text-info", compact ? "size-5" : "size-6")}>
             <ActivityIcon />
           </Kpi.Icon>
-          <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.freeMargin}</Kpi.Title>
+          <Kpi.Title className="text-micro uppercase tracking-wider">{m.freeMargin}</Kpi.Title>
           <Kpi.Actions>
-            <span className="font-sans tabular-nums text-[11px] font-semibold text-info">
+            <span className="font-sans tabular-nums text-micro font-semibold text-info">
               <RollingNumber
                 value={freeMarginPercent / 100}
                 format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
@@ -231,11 +233,11 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
           <Kpi.Icon tone={marginTone} className={cn("rounded-md", compact ? "size-5" : "size-6")}>
             {isMarginSafe ? <ShieldCheckIcon /> : <AlertTriangleIcon />}
           </Kpi.Icon>
-          <Kpi.Title className="text-[11px] uppercase tracking-wider">{m.marginLevel}</Kpi.Title>
+          <Kpi.Title className="text-micro uppercase tracking-wider">{m.marginLevel}</Kpi.Title>
           <Kpi.Actions>
             <span
               className={cn(
-                "rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-tight",
+                "rounded px-1.5 py-0.5 text-micro font-bold uppercase tracking-tight",
                 isMarginSafe && "bg-bull/15 text-bull",
                 isMarginWarning && "bg-warn/15 text-warn",
                 isMarginDanger && "bg-bear/15 text-bear",

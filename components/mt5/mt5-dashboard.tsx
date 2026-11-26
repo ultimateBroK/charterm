@@ -37,6 +37,7 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
 import { Menu } from "@/components/panelui/menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { IconMorph } from "@/components/ui/icon-morph";
 import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
@@ -255,7 +256,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
       {/* Unified adaptive toolbar: MT5 tabs + inline xl: Overview lenses + live status & spine toggle */}
       <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center justify-between gap-2 md:order-2 md:justify-end shrink-0">
-          <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-muted-foreground md:hidden">
+          <span className="text-micro font-mono font-semibold uppercase tracking-wider text-muted-foreground md:hidden">
             {locale === "vi" ? "Tài khoản MT5" : "MT5 Workspace"}
           </span>
 
@@ -267,7 +268,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                     variant="outline"
                     size="xs"
                     className={cn(
-                      "h-7 pointer-coarse:min-h-10 sm:h-7 text-[11px] font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                      "h-7 pointer-coarse:min-h-10 sm:h-7 text-micro font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                       isLiveConnected
                         ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
                         : source === "disconnected"
@@ -291,9 +292,9 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                 </span>
                 <ChevronDownIcon className="size-3 opacity-65" />
               </Menu.Trigger>
-              <Menu.Content align="end" className="w-44 font-mono text-xs">
+              <Menu.Content align="end" className="w-44 font-mono text-caption">
                 <Menu.Group>
-                  <Menu.GroupLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
+                  <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
                     {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
                   </Menu.GroupLabel>
                   <Menu.Separator />
@@ -302,7 +303,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                       key={sec}
                       onClick={() => handleUpdateRefreshSec(sec)}
                       className={cn(
-                        "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
+                        "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
                         autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
                       )}
                     >
@@ -340,7 +341,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                 onClick={onToggleSpine}
                 aria-pressed={spineCollapsed}
                 className={cn(
-                  "size-7 pointer-coarse:size-10 sm:size-7 border-border/60 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  "size-7 pointer-coarse:size-10 sm:size-7 border-border/60 touch-manipulation transition-[color,background-color,border-color,transform] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                   spineCollapsed
                     ? "border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
                     : "text-muted-foreground hover:not-disabled:text-foreground"
@@ -364,11 +365,11 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                       : "Compact account bar"
                 }
               >
-                {spineCollapsed ? (
-                  <PanelTopOpenIcon className="size-3.5" />
-                ) : (
-                  <PanelTopCloseIcon className="size-3.5" />
-                )}
+                <IconMorph
+                  active={spineCollapsed}
+                  iconOn={<PanelTopOpenIcon className="size-3.5" aria-hidden="true" />}
+                  iconOff={<PanelTopCloseIcon className="size-3.5" aria-hidden="true" />}
+                />
               </Button>
             )}
           </div>
@@ -391,7 +392,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                   aria-pressed={isActive}
                   onClick={() => handleSelectTab(tab.id)}
                   className={cn(
-                    "h-7 pointer-coarse:min-h-10 sm:h-7 gap-1.5 px-2 text-xs select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
+                    "h-7 pointer-coarse:min-h-10 sm:h-7 gap-1.5 px-2 text-caption select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                     isActive
                       ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
@@ -403,7 +404,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                   {tab.count !== undefined && (
                     <span
                       className={cn(
-                        "px-1.5 py-0.5 rounded text-[10px] font-mono leading-none tabular-nums",
+                        "px-1.5 py-0.5 rounded text-micro font-mono leading-none tabular-nums",
                         isActive
                           ? "bg-primary/20 text-primary font-semibold"
                           : tab.isLive
@@ -439,7 +440,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                       aria-pressed={active}
                       onClick={() => setOverviewLens(lens.id)}
                       className={cn(
-                        "h-7 gap-1.5 px-2 text-xs rounded-lg border transition-colors shrink-0 touch-manipulation",
+                        "h-7 gap-1.5 px-2 text-caption rounded-lg border transition-colors shrink-0 touch-manipulation",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                         active
                           ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"

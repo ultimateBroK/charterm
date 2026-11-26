@@ -232,7 +232,8 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
       <Sheet.Content
         detached={false}
         showClose={false}
-        className="w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col border-l border-border rounded-l-2xl rounded-r-none gap-0 overflow-hidden"
+        blur={false}
+        className="w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col border-l border-border-strong rounded-l-[22px] rounded-r-none gap-0 overflow-hidden"
       >
         <Sheet.Title className="sr-only">AI Copilot Workspace</Sheet.Title>
         <CopilotDrawerHeader

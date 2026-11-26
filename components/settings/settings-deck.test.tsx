@@ -12,6 +12,7 @@ import {
   searchSettingsIndex,
 } from "./settings-types";
 import { SettingsShell } from "./settings-shell";
+import { SettingsSheet } from "@/components/layout/settings-sheet";
 import { DeskDisplayDeck } from "./decks/desk-display-deck";
 import { AiCopilotDeck } from "./decks/ai-copilot-deck";
 import { AudioStudioDeck } from "./decks/audio-studio-deck";
@@ -143,5 +144,34 @@ describe("Charterm Settings Command Deck", () => {
       expect(src).not.toMatch(/\b(?:dark:)?border-white\/(?:\[\d*\.?\d+\]|\d+)\b/);
       expect(src).not.toContain('type="range"');
     }
+  });
+
+  it("opens SettingsSheet as a right-side door drawer from the settings trigger instead of a centered Dialog", () => {
+    const sheetSrc = readFileSync(
+      join(process.cwd(), "components/layout/settings-sheet.tsx"),
+      "utf8",
+    );
+    expect(sheetSrc).toContain('<Sheet side="right"');
+    expect(sheetSrc).not.toContain("@/components/panelui/dialog");
+
+    const html = renderToString(
+      <ThemeProvider defaultTheme="dark">
+        <I18nProvider locale="vi">
+          <SettingsSheet
+            settings={DEFAULT_LAB_SETTINGS}
+            onChange={() => {}}
+            modelId="deepseek-flash"
+          />
+        </I18nProvider>
+      </ThemeProvider>,
+    );
+    expect(html).toContain('aria-expanded="false"');
+
+    const drawerSrc = readFileSync(
+      join(process.cwd(), "components/settings/settings-shell.tsx"),
+      "utf8",
+    );
+    expect(drawerSrc).toContain('if (mode === "drawer")');
+    expect(drawerSrc).toContain('data-settings-door="right"');
   });
 });

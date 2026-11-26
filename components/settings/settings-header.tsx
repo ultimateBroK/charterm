@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { DualClock } from "@/components/desk/dual-clock";
+import { IconMorph } from "@/components/ui/icon-morph";
 import { useI18n } from "@/lib/i18n";
 import {
   DEFAULT_TRADING_SOUND_SETTINGS,
@@ -268,17 +269,17 @@ export function SettingsHeader({
                   : "Quick unmute trading audio"
             }
             className={cn(
-              "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation",
+              "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation transition-[color,background-color,border-color,transform] duration-150 active:scale-95",
               soundOn
                 ? "border-primary/35 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
                 : "border-border bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground",
             )}
           >
-            {soundOn ? (
-              <Volume2Icon className="size-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <VolumeXIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            )}
+            <IconMorph
+              active={soundOn}
+              iconOn={<Volume2Icon className="size-3.5 shrink-0" aria-hidden="true" />}
+              iconOff={<VolumeXIcon className="size-3.5 shrink-0" aria-hidden="true" />}
+            />
             <span className="hidden xs:inline tabular-nums text-[11px]">
               {soundOn ? `${Math.round(tradingSound.volume * 100)}%` : "MUTE"}
             </span>

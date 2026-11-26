@@ -28,6 +28,7 @@ import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { ConfigCard } from "@/components/ui/config-card";
+import { IconMorph } from "@/components/ui/icon-morph";
 
 const STORAGE_KEY = "charterm:mt5-mcp-config";
 const LEGACY_STORAGE_KEY = "chat-lab:mt5-mcp-config";
@@ -278,7 +279,11 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 onClick={() => setShowApiKey((v) => !v)}
                 aria-label={showApiKey ? (isVi ? "Ẩn API Key" : "Hide API Key") : (isVi ? "Hiện API Key" : "Show API Key")}
               >
-                {showApiKey ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+                <IconMorph
+                  active={showApiKey}
+                  iconOn={<EyeOffIcon className="size-3.5" aria-hidden="true" />}
+                  iconOff={<EyeIcon className="size-3.5" aria-hidden="true" />}
+                />
               </Button>
             </div>
             <p className="text-[11px] text-muted-foreground leading-snug">

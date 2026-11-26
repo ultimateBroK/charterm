@@ -138,7 +138,7 @@ export const OverviewDistributionMatrix: React.FC<
         <Frame.Header className="px-3 py-1.5 flex-wrap gap-1.5 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-bull shrink-0" />
-            <Frame.Title className="text-sm font-semibold text-foreground truncate">
+            <Frame.Title className="text-heading font-semibold text-foreground truncate">
               {isVi ? "Phân Bổ Giao Dịch Tuần" : "Weekly Trade Distribution"}
             </Frame.Title>
           </div>
@@ -157,7 +157,7 @@ export const OverviewDistributionMatrix: React.FC<
                   size="xs"
                   aria-pressed={weeklyMode === m.id}
                   onClick={() => setWeeklyMode(m.id)}
-                  className="h-6 px-2 text-[11px] font-semibold"
+                  className="h-6 px-2 text-micro font-semibold"
                 >
                   {m.label}
                 </Button>
@@ -246,19 +246,19 @@ export const OverviewDistributionMatrix: React.FC<
                         : "border-border/50 bg-muted/25",
                   )}
                 >
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                  <div className="flex items-center justify-between text-micro text-muted-foreground">
                     <span className="font-bold text-foreground/90">{row.day}</span>
                     <span>{row.trades}T</span>
                   </div>
                   <div
                     className={cn(
-                      "text-xs font-bold mt-0.5",
+                      "text-caption font-bold mt-0.5",
                       row.pnl > 0.01 ? "text-bull" : row.pnl < -0.01 ? "text-bear" : "text-muted-foreground",
                     )}
                   >
                     {row.trades > 0 ? formatSignedUsd(row.pnl) : "—"}
                   </div>
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-micro text-muted-foreground">
                     {row.trades > 0 ? `${row.winRate.toFixed(0)}% WR` : "0%"}
                   </div>
                 </div>
@@ -268,12 +268,12 @@ export const OverviewDistributionMatrix: React.FC<
 
           {/* 24h Hourly Edge Strip (UTC+7) */}
           <div className="pt-1.5 border-t border-border/60 space-y-1 shrink-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-caption">
               <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
                 <ClockIcon className="size-3.5 text-info" />
                 <span>{isVi ? "Hiệu Suất Theo Giờ (UTC+7)" : "24h Hourly Edge (UTC+7)"}</span>
               </div>
-              <div className="flex items-center gap-2 font-mono text-[10px]">
+              <div className="flex items-center gap-2 font-mono text-micro">
                 {hourlyExtremes.best && (
                   <span className="px-1.5 py-0.5 rounded bg-bull/10 text-bull border border-bull/25">
                     Best {hourlyExtremes.best.label} ({formatSignedUsd(hourlyExtremes.best.netPnl)})
@@ -323,7 +323,7 @@ export const OverviewDistributionMatrix: React.FC<
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground mt-1 px-0.5">
+              <div className="flex items-center justify-between text-micro font-mono text-muted-foreground mt-1 px-0.5">
                 <span>00h</span>
                 <span className="text-info">07h Asia</span>
                 <span className="text-bull">14h London</span>
@@ -362,19 +362,19 @@ export const OverviewDistributionMatrix: React.FC<
                   isLive ? "border-primary/45 bg-primary/[0.03]" : "hover:border-primary/40",
                 )}
               >
-                <div className="flex items-center justify-between text-xs gap-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground truncate text-[13px]">
-                    <span className="text-sm">{sess.flag}</span>
+                <div className="flex items-center justify-between text-caption gap-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground truncate text-body">
+                    <span className="text-heading">{sess.flag}</span>
                     <span className="truncate">{sess.name}</span>
                     {isLive && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-bull/15 text-bull text-[9px] font-mono font-bold uppercase shrink-0">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-bull/15 text-bull text-micro font-mono font-bold uppercase shrink-0">
                         <span className="size-1.5 rounded-full bg-bull animate-pulse" />
                         LIVE
                       </span>
                     )}
                   </div>
                   {sess.timeRangeUtc7 && (
-                    <span className="text-[10px] text-muted-foreground font-mono font-medium shrink-0 tabular-nums hidden sm:inline">
+                    <span className="text-micro text-muted-foreground font-mono font-medium shrink-0 tabular-nums hidden sm:inline">
                       {sess.timeRangeUtc7 === "Khác" && !isVi
                         ? "Other"
                         : sess.timeRangeUtc7.replace(" (UTC+7)", "")}
@@ -387,7 +387,7 @@ export const OverviewDistributionMatrix: React.FC<
                     <Stat.Value
                       size="sm"
                       className={cn(
-                        "text-base sm:text-lg font-bold flex items-center gap-1",
+                        "text-kpi-sm font-mono font-bold leading-none flex items-center gap-1",
                         isProfit && "text-bull",
                         isLoss && "text-bear",
                         !isProfit && !isLoss && "text-foreground",
@@ -403,7 +403,7 @@ export const OverviewDistributionMatrix: React.FC<
                     {typeof sess.netPnl === "number" && sess.trades > 0 && (
                       <span
                         className={cn(
-                          "text-[11px] font-mono font-semibold tabular-nums truncate",
+                          "text-caption font-mono font-semibold tabular-nums truncate",
                           sess.netPnl > 0 ? "text-bull/90" : sess.netPnl < 0 ? "text-bear/90" : "text-muted-foreground",
                         )}
                       >
@@ -411,21 +411,21 @@ export const OverviewDistributionMatrix: React.FC<
                       </span>
                     )}
                   </div>
-                  <Badge variant={badgeVariant} size="sm" className="uppercase shrink-0 text-[9px]">
+                  <Badge variant={badgeVariant} size="sm" className="uppercase shrink-0">
                     {sess.type}
                   </Badge>
                 </Stat>
 
                 {/* 3-Metric Micro Telemetry */}
-                <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/35 border border-border/50 px-2 py-1 text-[10px] font-mono tabular-nums">
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/35 border border-border/50 px-2 py-1 text-caption font-mono tabular-nums">
                   <div>
-                    <div className="text-muted-foreground text-[9px] uppercase">PF</div>
+                    <div className="text-muted-foreground text-micro uppercase">PF</div>
                     <div className="font-bold text-foreground">
                       {sess.trades > 0 ? (sess.profitFactor ?? 0).toFixed(2) : "—"}
                     </div>
                   </div>
                   <div>
-                    <div className="text-muted-foreground text-[9px] uppercase">Exp</div>
+                    <div className="text-muted-foreground text-micro uppercase">Exp</div>
                     <div
                       className={cn(
                         "font-bold",
@@ -440,7 +440,7 @@ export const OverviewDistributionMatrix: React.FC<
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-muted-foreground text-[9px] uppercase">Hold</div>
+                    <div className="text-muted-foreground text-micro uppercase">Hold</div>
                     <div className="font-bold text-foreground">{sess.avgDuration || "—"}</div>
                   </div>
                 </div>
@@ -458,12 +458,12 @@ export const OverviewDistributionMatrix: React.FC<
                   }
                 />
 
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border/60 font-sans tabular-nums">
+                <div className="flex items-center justify-between text-micro text-muted-foreground pt-1 border-t border-border/60 font-sans tabular-nums">
                   <span>
                     <span className="font-mono text-foreground/85 font-semibold">{sess.trades}</span>{" "}
                     {isVi ? "lệnh" : "trades"}
                     {sess.trades > 0 && (
-                      <span className="ml-1 font-mono text-[10px] text-muted-foreground">
+                      <span className="ml-1 font-mono text-micro text-muted-foreground">
                         ({wins}W/{losses}L)
                       </span>
                     )}
@@ -485,15 +485,15 @@ export const OverviewDistributionMatrix: React.FC<
 
         {/* Prop Consistency & Daily Pace Strip */}
         <Card size="sm" className="rounded-xl p-2 shadow-none bg-muted/25 border-border/70 shrink-0">
-          <div className="grid grid-cols-3 gap-2 items-center text-[11px] font-mono tabular-nums">
+          <div className="grid grid-cols-3 gap-2 items-center text-micro font-mono tabular-nums">
             <div className="min-w-0">
-              <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-sans uppercase tracking-wider">
+              <div className="flex items-center gap-1 text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider">
                 <ShieldCheckIcon className="size-3 text-primary shrink-0" />
                 <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
               </div>
               <div
                 className={cn(
-                  "text-xs font-bold mt-0.5",
+                  "text-caption font-bold mt-0.5",
                   consistencyPct > 30 ? "text-warn" : consistencyPct > 0 ? "text-bull" : "text-muted-foreground",
                 )}
               >
@@ -502,16 +502,16 @@ export const OverviewDistributionMatrix: React.FC<
             </div>
 
             <div className="min-w-0 border-x border-border/60 px-2">
-              <div className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider truncate">
+              <div className="text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
                 {isVi ? "Nhịp độ lệnh" : "Daily Pace"}
               </div>
-              <div className="text-xs font-bold text-foreground mt-0.5">
+              <div className="text-caption font-bold text-foreground mt-0.5">
                 {quant ? `${quant.tradesToday} today · ${quant.avgTradesPerDay.toFixed(1)}/d` : "—"}
               </div>
             </div>
 
             <div className="min-w-0 text-right">
-              <div className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider truncate">
+              <div className="text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
                 {isVi ? "Phong độ 6 lệnh" : "Recent Form"}
               </div>
               <div className="flex items-center justify-end gap-1 mt-1">
@@ -527,7 +527,7 @@ export const OverviewDistributionMatrix: React.FC<
                     />
                   ))
                 ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
+                  <span className="text-caption text-muted-foreground">—</span>
                 )}
               </div>
             </div>

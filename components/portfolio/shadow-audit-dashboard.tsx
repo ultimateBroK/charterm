@@ -39,12 +39,12 @@ import {
   Lightbulb,
   Info,
   ChevronRight,
-  ChevronDown,
   BarChart3,
   Search,
   Sparkles,
   X,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { formatCurrency } from "@/lib/common/formatting";
@@ -676,8 +676,9 @@ export function ShadowAuditDashboard({
               variant="ghost"
               size="xs"
               aria-pressed={showMethodology}
+              aria-expanded={showMethodology}
               onClick={() => setShowMethodology((v) => !v)}
-              className="gap-1 text-[11px]"
+              className="gap-1 text-[11px] active:scale-95 transition-transform duration-150"
             >
               <Info className={cn("h-3 w-3", showMethodology && "text-info")} />
               <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
@@ -712,8 +713,11 @@ export function ShadowAuditDashboard({
       </div>
 
       {/* Collapsible Methodology Explainer */}
-      {showMethodology && (
-        <div className="shrink-0 rounded-xl border border-info/25 bg-info/5 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
+      <CollapsibleContent
+        open={showMethodology}
+        className="shrink-0"
+        innerClassName="rounded-xl border border-info/25 bg-info/5 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed"
+      >
           {isVi ? (
             <>
               <span className="font-semibold text-foreground">Shadow Benchmark:</span>{" "}
@@ -731,8 +735,7 @@ export function ShadowAuditDashboard({
               <span className="font-mono text-foreground">Δ$ = Shadow − Actual</span> measures discipline leakage.
             </>
           )}
-        </div>
-      )}
+      </CollapsibleContent>
 
       {/* ── Main Layout: Hero Table FIRST in DOM (Left), Analytics Rail SECOND (Right) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_350px] gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-hidden">
@@ -1251,16 +1254,12 @@ export function ShadowAuditDashboard({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  aria-expanded={showCoachDetail}
                   onClick={() => setShowCoachDetail((v) => !v)}
-                  className="h-auto px-1.5 py-0.5 gap-0.5 text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground shrink-0"
+                  className="h-auto px-1.5 py-0.5 gap-0.5 text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground shrink-0 active:scale-95 transition-transform duration-150"
                 >
                   <span>{showCoachDetail ? (isVi ? "Thu gọn" : "Hide") : isVi ? "Chi tiết" : "Details"}</span>
-                  <ChevronDown
-                    className={cn(
-                      "h-3 w-3 transition-transform",
-                      showCoachDetail && "rotate-180"
-                    )}
-                  />
+                  <ToggleChevron open={showCoachDetail} className="h-3 w-3" />
                 </Button>
               </div>
 
@@ -1268,8 +1267,7 @@ export function ShadowAuditDashboard({
                 {isVi ? primaryRecommendation.titleVi : primaryRecommendation.titleEn}
               </p>
 
-              {showCoachDetail && (
-                <div className="space-y-2 pt-1 border-t border-border/40">
+              <CollapsibleContent open={showCoachDetail} innerClassName="space-y-2 pt-1 border-t border-border/40">
                   {report.recommendations.map((rec) => (
                     <div key={rec.id} className="space-y-0.5 text-[11px]">
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
@@ -1290,8 +1288,7 @@ export function ShadowAuditDashboard({
                       </p>
                     </div>
                   ))}
-                </div>
-              )}
+              </CollapsibleContent>
             </div>
           )}
         </aside>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 
 import { Dialog } from "@/components/panelui/dialog";
 import { ScrollArea } from "@/components/panelui/scroll-area";
@@ -27,7 +26,7 @@ import { AiCopilotDeck } from "./decks/ai-copilot-deck";
 import { AudioStudioDeck } from "./decks/audio-studio-deck";
 import { Mt5BridgeDeck, TelegramBotDeck } from "./decks/integrations-decks";
 
-export type SettingsShellMode = "dialog" | "sheet" | "inline";
+export type SettingsShellMode = "drawer" | "dialog" | "sheet" | "inline";
 
 export type SettingsShellProps = {
   settings: LabSettings;
@@ -37,6 +36,7 @@ export type SettingsShellProps = {
   defaultDeck?: SettingsDeckId;
   mode?: SettingsShellMode;
   isDesktop?: boolean;
+  isMobile?: boolean;
   onClose?: () => void;
 };
 
@@ -48,8 +48,9 @@ export function SettingsShell({
   modelId,
   defaultTab = "general",
   defaultDeck,
-  mode = "dialog",
+  mode = "drawer",
   isDesktop = true,
+  isMobile,
   onClose,
 }: SettingsShellProps) {
   const { t } = useI18n();
@@ -65,7 +66,8 @@ export function SettingsShell({
   const highlightTimerRef = useRef<number | null>(null);
 
   const deckItems = useSettingsDeckItems(settings);
-  const isMobile = mode === "sheet";
+  const resolvedIsMobile = isMobile ?? mode === "sheet";
+  const showBottomGrabber = mode === "sheet";
 
   const scrollToSection = useCallback((sectionId: string) => {
     if (highlightTimerRef.current) {
@@ -145,7 +147,7 @@ export function SettingsShell({
       className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-popover dark:bg-background text-foreground"
     >
       {/* Mobile swipe grabber hint */}
-      {isMobile && (
+      {showBottomGrabber && (
         <div
           aria-hidden="true"
           className="flex shrink-0 justify-center pt-2 pb-1 bg-card/80"
@@ -162,7 +164,7 @@ export function SettingsShell({
         onSearchQueryChange={setSearchQuery}
         onJumpToResult={handleJumpToResult}
         onClose={onClose}
-        isMobile={isMobile}
+        isMobile={resolvedIsMobile}
         searchInputRef={searchInputRef}
       />
 
@@ -187,15 +189,10 @@ export function SettingsShell({
           viewportClassName="@container overscroll-contain px-3.5 py-3 sm:px-5 sm:py-3.5"
         >
           <main className="min-w-0">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeDeck}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="mx-auto w-full max-w-[840px] min-w-0 pb-1"
-              >
+            <div
+              key={activeDeck}
+              className="mx-auto w-full max-w-[840px] min-w-0 pb-1 animate-[charterm-panel-enter_150ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+            >
                 {activeDeck === "desk" && (
                   <DeskDisplayDeck
                     settings={settings}
@@ -229,8 +226,7 @@ export function SettingsShell({
                     highlightedSection={highlightedSection}
                   />
                 )}
-              </motion.div>
-            </AnimatePresence>
+            </div>
           </main>
         </ScrollArea>
       </div>
@@ -249,6 +245,30 @@ export function SettingsShell({
       <div className="w-full h-full min-h-0 overflow-hidden rounded-2xl border border-border">
         {innerContent}
       </div>
+    );
+  }
+
+  if (mode === "drawer") {
+    return (
+      <Sheet.Content
+        detached={false}
+        showClose={false}
+        showGrabber={false}
+        blur={false}
+        data-settings-door="right"
+        className={cn(
+          "w-[min(95vw,440px)] sm:w-[min(90vw,780px)] lg:w-[min(86vw,960px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden",
+          "border-l border-border-strong bg-popover dark:bg-background",
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1.5 top-1/2 z-30 hidden sm:block h-10 w-1 -translate-y-1/2 rounded-full bg-muted-foreground/25"
+        />
+        <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
+        <Sheet.Description className="sr-only">{t.settings.description}</Sheet.Description>
+        {innerContent}
+      </Sheet.Content>
     );
   }
 

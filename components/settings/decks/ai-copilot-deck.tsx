@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   BrainIcon,
   CheckIcon,
-  ChevronDownIcon,
   EyeIcon,
   EyeOffIcon,
   KeyIcon,
@@ -14,6 +13,8 @@ import {
   SearchIcon,
   Trash2Icon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { IconMorph } from "@/components/ui/icon-morph";
 
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -362,18 +363,14 @@ export function AiCopilotDeck({
                       tools
                     </Badge>
                   )}
-                  <ChevronDownIcon
-                    className={cn(
-                      "size-4 text-muted-foreground transition-transform",
-                      pickerOpen && "rotate-180",
-                    )}
-                    aria-hidden="true"
+                  <ToggleChevron
+                    open={pickerOpen}
+                    className="size-4 text-muted-foreground"
                   />
                 </div>
               </button>
 
-              {pickerOpen && (
-                <div className="rounded-xl border border-border bg-background p-2 space-y-2">
+              <CollapsibleContent open={pickerOpen} innerClassName="rounded-xl border border-border bg-background p-2 space-y-2">
                   <Input.Group size="sm" className="bg-muted/40 border-border rounded-lg">
                     <Input.Addon align="start">
                       <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -445,8 +442,7 @@ export function AiCopilotDeck({
                       </div>
                     )}
                   </div>
-                </div>
-              )}
+              </CollapsibleContent>
             </div>
           )}
         </div>
@@ -557,11 +553,11 @@ export function AiCopilotDeck({
               }
               className="size-7 text-muted-foreground hover:not-disabled:text-foreground"
             >
-              {showKey ? (
-                <EyeOffIcon className="size-3.5" aria-hidden="true" />
-              ) : (
-                <EyeIcon className="size-3.5" aria-hidden="true" />
-              )}
+              <IconMorph
+                active={showKey}
+                iconOn={<EyeOffIcon className="size-3.5" aria-hidden="true" />}
+                iconOff={<EyeIcon className="size-3.5" aria-hidden="true" />}
+              />
             </Button>
           </Input.Addon>
         </Input.Group>

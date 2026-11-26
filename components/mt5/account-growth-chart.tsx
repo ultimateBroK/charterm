@@ -12,6 +12,7 @@ import { AreaChart } from "@/components/panelui/area-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { IconMorph } from "@/components/ui/icon-morph";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -481,11 +482,16 @@ export function AccountGrowthChart({
           <Button
             variant="outline"
             size="icon-sm"
+            aria-pressed={isExpanded}
             onClick={() => setIsExpanded(!isExpanded)}
-            className="size-8 p-2 rounded-xl border-border/80 bg-card/40 hover:not-disabled:bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground"
+            className="size-8 p-2 rounded-xl border-border/80 bg-card/40 hover:not-disabled:bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground transition-[color,background-color,border-color,transform] duration-200 active:scale-95"
             title={isExpanded ? (isVi ? "Thu nhỏ" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}
           >
-            {isExpanded ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
+            <IconMorph
+              active={isExpanded}
+              iconOn={<Minimize2Icon className="size-4" aria-hidden="true" />}
+              iconOff={<Maximize2Icon className="size-4" aria-hidden="true" />}
+            />
           </Button>
         </div>
       </div>

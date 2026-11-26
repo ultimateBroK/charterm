@@ -6,10 +6,7 @@ import {
   ShieldAlertIcon,
   AlertTriangleIcon,
   ArrowRightIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   TargetIcon,
-  ActivityIcon,
 } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { calculateRiskGuard, type RiskStatusLevel } from "@/lib/mt5/risk-calc";
@@ -21,6 +18,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { RiskGuardCard } from "./risk-guard-card";
 
 interface RiskGuardSummaryBarProps {
@@ -239,12 +237,13 @@ export function RiskGuardSummaryBar({
             <Button
               variant="ghost"
               size="xs"
+              aria-expanded={isExpanded}
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="px-2 text-muted-foreground gap-1"
+              className="px-2 text-muted-foreground gap-1 active:scale-[0.98] transition-[color,background-color,transform] duration-150"
               title={isVi ? (isExpanded ? "Thu gọn bảng luật" : "Mở rộng nhanh luật quỹ") : (isExpanded ? "Collapse rules" : "Expand rules")}
             >
               <span className="hidden sm:inline">{isExpanded ? (isVi ? "Thu gọn" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}</span>
-              {isExpanded ? <ChevronUpIcon className="size-3.5" /> : <ChevronDownIcon className="size-3.5" />}
+              <ToggleChevron open={isExpanded} className="size-3.5" />
             </Button>
 
             {/* Jump to dedicated Rules Tab */}
@@ -264,11 +263,9 @@ export function RiskGuardSummaryBar({
       </div>
 
       {/* Contingency Inline View: expanded on demand right in overview */}
-      {isExpanded && (
-        <div className="animate-in fade-in-50 duration-200">
-          <RiskGuardCard account={account} history={history} positions={positions} isFullView={true} />
-        </div>
-      )}
+      <CollapsibleContent open={isExpanded}>
+        <RiskGuardCard account={account} history={history} positions={positions} isFullView={true} />
+      </CollapsibleContent>
     </div>
   );
 }

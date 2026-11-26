@@ -19,6 +19,7 @@ import { Frame } from "@/components/panelui/frame";
 import { Menu } from "@/components/panelui/menu";
 import { Progress } from "@/components/panelui/progress";
 import { RadarChart, type RadarChartColor, type RadarChartDatum } from "@/components/panelui/radar-chart";
+import { CollapsibleContent } from "@/components/ui/collapsible-motion";
 import type { TradingOverviewData } from "@/lib/mt5/analytics-types";
 import { cn } from "@/lib/utils";
 
@@ -275,9 +276,10 @@ function RadarCardPanel({
               <Button
                 variant="outline"
                 size="xs"
+                aria-expanded={showStats}
                 onClick={onToggleStats}
                 className={cn(
-                  "text-[11px] font-semibold gap-1",
+                  "text-[11px] font-semibold gap-1 transition-[color,background-color,border-color,transform] duration-150 active:scale-95",
                   showStats
                     ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                     : "text-muted-foreground",
@@ -348,8 +350,7 @@ function RadarCardPanel({
           </>
         )}
 
-        {showStats && (
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 shrink-0">
+        <CollapsibleContent open={showStats} className="shrink-0" innerClassName="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
             <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
               <Badge variant="success" size="sm" className="mx-auto uppercase font-bold tracking-wider">
                 BEST
@@ -381,8 +382,7 @@ function RadarCardPanel({
                 <div className="font-bold text-[11px] text-bear mt-1">{worstFallback ?? "—"}</div>
               )}
             </Card>
-          </div>
-        )}
+        </CollapsibleContent>
       </Frame.Panel>
     </Frame>
   );

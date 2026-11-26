@@ -199,18 +199,18 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
         >
           {vm.tone === "danger" || vm.tone === "warn" ? <AlertTriangleIcon /> : <ShieldCheckIcon />}
         </Kpi.Icon>
-        <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+        <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
           <span className="sm:hidden">{isVi ? "Quỹ" : "Buffer"}</span>
           <span className="hidden sm:inline">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
         </Kpi.Title>
         <Kpi.Actions className="gap-1.5">
           {vm.isSoftPauseBinding && (
-            <span className="hidden lg:inline px-1.5 py-0.5 rounded text-[11px] font-sans font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-none shrink-0">
+            <span className="hidden lg:inline px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-none shrink-0">
               Soft Pause
             </span>
           )}
           <span
-            className="inline-flex items-center gap-1 text-xs font-mono text-muted-foreground tabular-nums whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-micro font-mono text-muted-foreground tabular-nums whitespace-nowrap"
             title={
               isVi
                 ? `Reset ngày lúc ${risk.resetInfo.resetTimeFormatted}`
@@ -222,7 +222,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
               <span className="inline-flex items-baseline">
                 <span className="sr-only">{resetText}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-0.5">
-                  <span className="hidden 2xl:inline font-sans text-xs text-muted-foreground/90 mr-0.5">
+                  <span className="hidden 2xl:inline font-sans text-micro text-muted-foreground/90 mr-0.5">
                     {isVi ? "Reset sau" : "Reset in"}
                   </span>
                   <RollingNumber value={resetHours} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
@@ -240,7 +240,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
               variant="ghost"
               size="xs"
               onClick={onOpenRules}
-              className="h-5 px-1.5 text-xs text-muted-foreground hover:not-disabled:text-primary gap-1"
+              className="h-5 px-1.5 text-micro text-muted-foreground hover:not-disabled:text-primary gap-1"
               title={isVi ? "Xem chi tiết luật quỹ" : "View prop firm rules"}
             >
               <ShieldCheckIcon className="size-3" />
@@ -253,19 +253,19 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
       {/* Row 2: Binding Constraint Hero + R-unit & Target Remaining Insight */}
       <Kpi.Content className="flex-1 items-end justify-between gap-2 min-w-0">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <Kpi.Value className={cn("text-lg sm:text-xl font-bold leading-none", heroColorClass)}>
+          <Kpi.Value className={cn("text-kpi-sub sm:text-kpi-hero font-mono font-bold leading-none", heroColorClass)}>
             <RollingNumber
               value={vm.bindingMetric.bufferRemaining}
               format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
               duration={420}
             />
           </Kpi.Value>
-          <span className="text-[11px] text-muted-foreground shrink-0 whitespace-nowrap leading-tight">
+          <span className="text-micro text-muted-foreground shrink-0 whitespace-nowrap leading-tight">
             {bindingTag}
           </span>
         </div>
 
-        <div className="hidden sm:flex items-baseline gap-1.5 text-xs font-mono text-muted-foreground shrink-0 tabular-nums">
+        <div className="hidden sm:flex items-baseline gap-1.5 text-micro font-mono text-muted-foreground shrink-0 tabular-nums">
           <span className="text-foreground/90 font-medium inline-flex items-baseline">
             <RollingNumber value={remainingR} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={320} />
             R
@@ -301,7 +301,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
               className="group h-auto flex-col items-stretch justify-start gap-1 rounded-md -mx-0.5 px-0.5 py-0 text-left font-normal hover:not-disabled:bg-muted/35"
             >
               {/* Runway anchors: Nearest Breach Floor <-> Target / Funded */}
-              <div className="flex items-center justify-between gap-1.5 border-t border-border pt-1 text-[11px] font-sans leading-none text-muted-foreground tabular-nums">
+              <div className="flex items-center justify-between gap-1.5 border-t border-border pt-1 text-micro font-sans leading-none text-muted-foreground tabular-nums">
                 <span className="truncate">
                   <span className="sm:hidden font-mono">{fmtUsd(vm.bindingMetric.breachThresholdLevel)}</span>
                   <span className="hidden sm:inline">
@@ -362,14 +362,14 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
           side="bottom"
           align="start"
           sideOffset={6}
-          className="w-80 p-3 bg-popover text-popover-foreground border border-border/80 shadow-xl font-sans text-xs space-y-2.5"
+          className="w-80 p-3 bg-popover text-popover-foreground border border-border/80 shadow-xl font-sans text-caption space-y-2.5"
         >
           {/* Model & Rule Header */}
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">
-            <span className="font-sans font-semibold text-xs text-foreground truncate">
+            <span className="font-sans font-semibold text-caption text-foreground truncate">
               {risk.config.presetName || risk.brandTheme.firmName}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[11px] border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
+            <span className="px-1.5 py-0.5 rounded text-micro border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
               {ddTypeLabel} · <span className="font-mono">{risk.safetyScore}%</span>
             </span>
           </div>
@@ -432,7 +432,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
           </div>
 
           {vm.isSoftPauseBinding && (
-            <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-[11px] font-sans text-warn leading-snug">
+            <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-micro font-sans text-warn leading-snug">
               {isVi ? risk.daily.softPauseExplanationVi : risk.daily.softPauseExplanationEn}
             </div>
           )}

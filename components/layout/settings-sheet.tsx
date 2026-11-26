@@ -4,7 +4,6 @@ import { lazy, Suspense, useCallback, useState } from "react";
 import { Settings2Icon } from "lucide-react";
 
 import { Button } from "@/components/panelui/button";
-import { Dialog } from "@/components/panelui/dialog";
 import { Sheet } from "@/components/panelui/sheet";
 import { useSettingsViewport } from "@/components/settings/use-settings-media";
 import type {
@@ -13,6 +12,7 @@ import type {
 } from "@/components/settings/settings-types";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
+import { cn } from "@/lib/utils";
 
 export type { LabSettings, SettingsTab, SettingsDeckId };
 
@@ -33,7 +33,7 @@ export type SettingsSheetProps = {
   defaultDeck?: SettingsDeckId;
 };
 
-function SettingsSkeleton({ mode }: { mode: "dialog" | "sheet" }) {
+function SettingsSkeleton({ mode }: { mode: "drawer" | "sheet" }) {
   const { t } = useI18n();
   const skeletonBody = (
     <div className="flex h-full min-h-0 flex-col bg-popover dark:bg-background p-4 sm:p-6 gap-4 animate-pulse">
@@ -64,15 +64,16 @@ function SettingsSkeleton({ mode }: { mode: "dialog" | "sheet" }) {
   }
 
   return (
-    <Dialog.Content
-      variant="plain"
+    <Sheet.Content
+      detached={false}
       showClose={false}
-      blur={true}
-      className="w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] p-0 rounded-[22px] overflow-hidden"
+      showGrabber={false}
+      blur={false}
+      className="w-[min(95vw,440px)] sm:w-[min(90vw,780px)] lg:w-[min(86vw,960px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden border-l border-border-strong bg-popover dark:bg-background"
     >
-      <Dialog.Title className="sr-only">{t.settings.title}</Dialog.Title>
+      <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
       {skeletonBody}
-    </Dialog.Content>
+    </Sheet.Content>
   );
 }
 
@@ -112,50 +113,45 @@ export function SettingsSheet({
 
   const resolvedTrigger =
     (trigger as React.ReactElement | undefined) ?? (
-      <Button variant="ghost" size="icon-sm" aria-label={t.settings.ariaLabel}>
-        <Settings2Icon className="size-4" />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t.settings.ariaLabel}
+        aria-expanded={resolvedOpen}
+        className={cn(
+          "transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+          resolvedOpen
+            ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+            : "text-muted-foreground",
+        )}
+      >
+        <Settings2Icon
+          className={cn(
+            "size-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            resolvedOpen && "rotate-90",
+          )}
+        />
       </Button>
     );
 
-  if (isMobile) {
-    return (
-      <Sheet side="bottom" open={resolvedOpen} onOpenChange={handleOpenChange}>
-        {trigger !== null && <Sheet.Trigger render={resolvedTrigger} />}
-        {hasOpened && (
-          <Suspense fallback={<SettingsSkeleton mode="sheet" />}>
-            <LazySettingsSheetBody
-              settings={settings}
-              onChange={onChange}
-              modelId={modelId}
-              defaultTab={defaultTab}
-              defaultDeck={defaultDeck}
-              mode="sheet"
-              isDesktop={false}
-              onClose={handleClose}
-            />
-          </Suspense>
-        )}
-      </Sheet>
-    );
-  }
-
   return (
-    <Dialog open={resolvedOpen} onOpenChange={handleOpenChange}>
-      {trigger !== null && <Dialog.Trigger render={resolvedTrigger} />}
+    <Sheet side="right" open={resolvedOpen} onOpenChange={handleOpenChange}>
+      {trigger !== null && <Sheet.Trigger render={resolvedTrigger} />}
       {hasOpened && (
-        <Suspense fallback={<SettingsSkeleton mode="dialog" />}>
+        <Suspense fallback={<SettingsSkeleton mode="drawer" />}>
           <LazySettingsSheetBody
             settings={settings}
             onChange={onChange}
             modelId={modelId}
             defaultTab={defaultTab}
             defaultDeck={defaultDeck}
-            mode="dialog"
+            mode="drawer"
             isDesktop={isDesktop}
+            isMobile={isMobile}
             onClose={handleClose}
           />
         </Suspense>
       )}
-    </Dialog>
+    </Sheet>
   );
 }

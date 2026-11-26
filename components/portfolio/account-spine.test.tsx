@@ -179,4 +179,30 @@ describe("AccountSpine Component", () => {
     expect(html).toContain("1 vị thế mở");
     expect(html).not.toContain("Chưa mở lệnh");
   });
+
+  it("renders compact account bar cleanly when collapsed={true} without duplicating equity", () => {
+    const risk = calculateRiskGuard(flatAccount, [], []);
+    const biasReport = analyzeBehavioralBiases([], {});
+
+    const rawHtml = renderToString(
+      <AccountSpine
+        account={flatAccount}
+        positions={[]}
+        history={[]}
+        risk={risk}
+        biasReport={biasReport}
+        source="demo"
+        isLiveConnected={false}
+        collapsed={true}
+        onOpenRules={() => {}}
+      />
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    const eqMatches = html.match(/\$10,450\.42/g) ?? [];
+    expect(eqMatches.length).toBe(1);
+    expect(html).toContain("còn lại hôm nay");
+    expect(html).toContain("Luật quỹ");
+    expect(html).not.toContain("Số dư khớp Equity");
+  });
 });

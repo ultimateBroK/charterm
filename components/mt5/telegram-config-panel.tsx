@@ -37,6 +37,7 @@ import { Tabs } from "@/components/panelui/tabs";
 import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { ConfigCard } from "@/components/ui/config-card";
+import { IconMorph } from "@/components/ui/icon-morph";
 
 const STORAGE_KEY = "charterm:telegram-config";
 const LEGACY_STORAGE_KEY = "chat-lab:telegram-config";
@@ -361,7 +362,11 @@ export function TelegramConfigPanel({
               onClick={() => setShowBotToken((v) => !v)}
               aria-label={showBotToken ? (isVi ? "Ẩn Bot Token" : "Hide Bot Token") : (isVi ? "Hiện Bot Token" : "Show Bot Token")}
             >
-              {showBotToken ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+              <IconMorph
+                active={showBotToken}
+                iconOn={<EyeOffIcon className="size-3.5" aria-hidden="true" />}
+                iconOff={<EyeIcon className="size-3.5" aria-hidden="true" />}
+              />
             </Button>
           </div>
         </div>

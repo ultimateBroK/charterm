@@ -41,6 +41,7 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { useSlidingDoor } from "@/components/ui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
@@ -76,13 +77,20 @@ const MAX_CHAT_LIST_WIDTH = 460;
 
 interface ThreadRailProps {
   collapsed?: boolean;
+  animateOnChange?: boolean;
 }
 
-const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
+const ThreadRail: FC<ThreadRailProps> = ({
+  collapsed = false,
+  animateOnChange = false,
+}) => {
   const { locale } = useI18n();
-  const [enableTransition, setEnableTransition] = useState(false);
   const [width, setWidth] = useState<number>(DEFAULT_CHAT_LIST_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
+  const door = useSlidingDoor(!collapsed, {
+    durationMs: 300,
+    animateOnChange,
+  });
 
   useEffect(() => {
     try {
@@ -99,8 +107,6 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
     } catch {
       /* ignore */
     }
-    const timer = setTimeout(() => setEnableTransition(true), 150);
-    return () => clearTimeout(timer);
   }, []);
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -134,17 +140,21 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
     globalThis.addEventListener("mouseup", onMouseUp);
   };
 
+  if (!door.isMounted) return null;
+
   return (
     <aside
-      style={{ width: collapsed ? 0 : `${width}px` }}
+      style={{ width: `${width}px` }}
       className={cn(
-        "bg-card relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-l-xl border-r border-border/30 will-change-[width]",
-        isResizing || !enableTransition
-          ? "transition-none select-none shadow-md"
-          : "transition-[width] duration-200 ease-out",
-        collapsed
-          ? "w-0 border-0 opacity-0 pointer-events-none"
-          : "opacity-100",
+        "bg-card hidden flex-col md:flex overflow-hidden rounded-l-xl border-r border-border/40 shrink-0 will-change-transform [contain:layout_style]",
+        door.isOverlay
+          ? "absolute inset-y-0 left-0 z-30 shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] transition-transform duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          : "relative z-10 translate-x-0 shadow-xs",
+        door.isOverlay &&
+          (door.slidIn
+            ? "translate-x-0"
+            : "-translate-x-[calc(100%+12px)] pointer-events-none"),
+        isResizing && "select-none shadow-md",
       )}
     >
       <ScrollArea className="flex-1 min-h-0 w-full min-w-[200px]">
@@ -152,7 +162,7 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
       </ScrollArea>
 
       {/* Resizable Drag Handle */}
-      {!collapsed && (
+      {!door.isOverlay && (
         <div
           onMouseDown={handleMouseDown}
           className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
@@ -410,9 +420,10 @@ function ChatInner({
 
   const effectivePrompt = dynamicPrompt || q;
   const isCollapsed = railCollapsed;
-
+  const [hasToggledRail, setHasToggledRail] = useState(false);
 
   const toggleRail = () => {
+    setHasToggledRail(true);
     setRailCollapsed((c) => {
       const next = !c;
       try {
@@ -504,8 +515,10 @@ function ChatInner({
   ) : null;
 
   const content = (
-    <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden">
-      {embedInDesk ? null : <ThreadRail collapsed={isCollapsed} />}
+    <div className="relative flex h-full min-h-0 flex-1 w-full overflow-hidden">
+      {embedInDesk ? null : (
+        <ThreadRail collapsed={isCollapsed} animateOnChange={hasToggledRail} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {embeddedHeader}
         {effectivePrompt ? (

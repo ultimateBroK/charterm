@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { motion } from "motion/react";
+import { ToggleChevron } from "@/components/ui/collapsible-motion";
 import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -248,7 +248,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 )}
               >
                 <span>Insights{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
-                {cumInsightsOpen ? <ChevronUpIcon className="size-3" /> : <ChevronDownIcon className="size-3" />}
+                <ToggleChevron open={cumInsightsOpen} className="size-3" />
               </Button>
             </PopoverTrigger>
             <PopoverContent

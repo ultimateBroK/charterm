@@ -2,8 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   TrendingUpIcon,
   Target,
   FlameIcon,
@@ -22,6 +20,7 @@ import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { PieChart } from "@/components/panelui/pie-chart";
 import { Stat } from "@/components/panelui/stat";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 
 export interface DetailedAnalyticsSectionProps {
   data: TradingOverviewData;
@@ -139,8 +138,9 @@ export function DetailedAnalyticsSection({
         <Button
           variant="outline"
           size="sm"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 hover:not-disabled:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:not-disabled:text-foreground"
+          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 hover:not-disabled:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:not-disabled:text-foreground active:scale-[0.995] transition-[color,background-color,transform] duration-150"
         >
           <span>
             {isVi
@@ -149,13 +149,12 @@ export function DetailedAnalyticsSection({
           </span>
           <span className="flex items-center gap-1 font-mono shrink-0">
             <span>{expanded ? (isVi ? "Thu gọn" : "Hide") : (isVi ? "Mở rộng" : "Expand")}</span>
-            {expanded ? <ChevronUpIcon className="size-3.5" /> : <ChevronDownIcon className="size-3.5" />}
+            <ToggleChevron open={expanded} className="size-3.5" />
           </span>
         </Button>
       )}
 
-      {(expanded || !collapsible) && (
-        <div className="space-y-2.5">
+      <CollapsibleContent open={expanded || !collapsible} innerClassName="space-y-2.5">
           {/* Net Daily P&L */}
           <Frame variant="band" className="rounded-2xl">
             <Frame.Header className="px-3.5 py-2">
@@ -341,8 +340,7 @@ export function DetailedAnalyticsSection({
           </Frame>
 
           <TradingRadarCards radars={data.radars} />
-        </div>
-      )}
+      </CollapsibleContent>
     </div>
   );
 }

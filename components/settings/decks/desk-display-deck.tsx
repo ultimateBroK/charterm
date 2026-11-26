@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
-  ChevronDownIcon,
   ClockIcon,
   DatabaseIcon,
   GlobeIcon,
   WrenchIcon,
 } from "lucide-react";
+import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 
 import { Badge } from "@/components/panelui/badge";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
@@ -306,6 +306,7 @@ export function DeskDisplayDeck({
         <Frame.Panel className="rounded-xl p-3 sm:p-3.5">
           <button
             type="button"
+            aria-expanded={toolsExpanded}
             onClick={() => setToolsExpanded((v) => !v)}
             className="w-full flex items-center justify-between gap-2 text-left cursor-pointer touch-manipulation min-h-[36px] outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
           >
@@ -317,17 +318,13 @@ export function DeskDisplayDeck({
                   : `Registered AI Copilot Tools (${ALL_TOOL_IDS.length})`}
               </span>
             </div>
-            <ChevronDownIcon
-              className={cn(
-                "size-4 text-muted-foreground transition-transform shrink-0",
-                toolsExpanded && "rotate-180",
-              )}
-              aria-hidden="true"
+            <ToggleChevron
+              open={toolsExpanded}
+              className="size-4 text-muted-foreground shrink-0"
             />
           </button>
 
-          {toolsExpanded && (
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border-subtle pt-3">
+          <CollapsibleContent open={toolsExpanded} innerClassName="mt-3 flex flex-wrap gap-1.5 border-t border-border-subtle pt-3">
               {ALL_TOOL_IDS.map((toolId) => (
                 <code
                   key={toolId}
@@ -336,8 +333,7 @@ export function DeskDisplayDeck({
                   {toolId}
                 </code>
               ))}
-            </div>
-          )}
+          </CollapsibleContent>
         </Frame.Panel>
       </Frame>
     </div>
