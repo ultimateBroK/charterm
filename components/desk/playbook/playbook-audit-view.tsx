@@ -43,6 +43,7 @@ import { Button } from "@/components/panelui/button";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { FunnelChart, type FunnelDatum } from "@/components/panelui/funnel-chart";
+import { CollapsibleContent } from "@/components/ui/collapsible-motion";
 import { Kpi } from "@/components/panelui/kpi";
 import { MirrorAreaChart, type MirrorAreaChartDatum } from "@/components/panelui/mirror-area-chart";
 import { Progress, type ProgressSegment } from "@/components/panelui/progress";
@@ -890,24 +891,26 @@ export function PlaybookAuditView({
                           );
                         })}
                       </div>
-                      {expandedCriterion ? (
-                        <div className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-background/80 px-2 py-1 text-[11px] leading-snug">
-                          <div className="min-w-0 text-muted-foreground">
-                            <span className="font-semibold text-foreground">
-                              {isVi ? expandedCriterion.nameVi : expandedCriterion.name}:
-                            </span>{" "}
-                            {isVi ? expandedCriterion.reasonVi : expandedCriterion.reason}
+                      <CollapsibleContent open={Boolean(expandedCriterion)}>
+                        {expandedCriterion ? (
+                          <div className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-background/80 px-2 py-1 text-[11px] leading-snug">
+                            <div className="min-w-0 text-muted-foreground">
+                              <span className="font-semibold text-foreground">
+                                {isVi ? expandedCriterion.nameVi : expandedCriterion.name}:
+                              </span>{" "}
+                              {isVi ? expandedCriterion.reasonVi : expandedCriterion.reason}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedScoreId(null)}
+                              aria-label={isVi ? "Đóng chi tiết tiêu chí" : "Close criterion detail"}
+                              className="inline-flex size-4 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0 mt-0.5"
+                            >
+                              <XIcon className="size-3" aria-hidden="true" />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedScoreId(null)}
-                            aria-label={isVi ? "Đóng chi tiết tiêu chí" : "Close criterion detail"}
-                            className="inline-flex size-4 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0 mt-0.5"
-                          >
-                            <XIcon className="size-3" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : null}
+                        ) : null}
+                      </CollapsibleContent>
                     </div>
                   ) : null}
 

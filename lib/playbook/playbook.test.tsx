@@ -9,6 +9,7 @@ import {
   buildPlaybookChartOverlays,
   buildTrackedSignalChartOverlays,
 } from "@/components/desk/playbook/playbook-chart-overlays";
+import { PlaybookFunnelView } from "@/components/desk/playbook/playbook-funnel-view";
 import { PlaybookStageQuickStrip, PlaybookStageVisual } from "@/components/desk/playbook/playbook-stage-visuals";
 import { applyLivePlaybookState, mergePlaybookLiveCandles, toPlaybookTradingCandles } from "@/components/desk/playbook/format";
 import { GET } from "@/app/api/desk/playbook/route";
@@ -1204,6 +1205,26 @@ describe("Playbook page SSR", () => {
       const src = readFileSync(join(process.cwd(), rel), "utf8");
       expect(src).not.toMatch(/text-amber-[0-9]+/);
       expect(src).not.toContain("sm:absolute");
+    }
+  });
+
+  it("renders Playbook Funnel Inspector with @container/inspector, inspector-fit no-scroll shell, responsive rail, and flex-adaptive SVGs across all 8 stages", () => {
+    const funnelHtml = renderToString(
+      <PlaybookFunnelView report={fixture} isVi={false} isLive={true} />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(funnelHtml).toContain('data-testid="playbook-funnel-dock"');
+    expect(funnelHtml).toContain("@container/inspector");
+    expect(funnelHtml).toContain('data-slot="inspector-fit"');
+    expect(funnelHtml).toContain("max-lg:flex-row");
+    expect(funnelHtml).toContain("lg:flex-col");
+    expect(funnelHtml).not.toContain("h-[216px]");
+
+    for (let stage = 1; stage <= 8; stage++) {
+      const visualHtml = renderToString(
+        <PlaybookStageVisual report={fixture} stageNumber={stage} isVi={false} isLive={true} />,
+      );
+      expect(visualHtml).not.toContain("h-[216px]");
     }
   });
 });

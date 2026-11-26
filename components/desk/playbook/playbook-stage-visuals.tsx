@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { CheckCircle2Icon, Clock3Icon, XCircleIcon } from "lucide-react";
 import {
   Gauge,
@@ -172,9 +172,9 @@ interface StageCheckChip {
 }
 
 /** Crisp, wrap-safe completion pill strip showing what passed vs waiting in each stage. */
-function StageCheckStrip({ items }: { items: StageCheckChip[] }) {
+function StageCheckStrip({ items, trailing }: { items: StageCheckChip[]; trailing?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2 py-1.5 text-[11px]">
+    <div className="shrink-0 flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2 py-1 text-[11px]">
       {items.map((item) => {
         const Icon =
           item.tone === "pass"
@@ -199,6 +199,11 @@ function StageCheckStrip({ items }: { items: StageCheckChip[] }) {
           </span>
         );
       })}
+      {trailing != null ? (
+        <span className="ml-auto font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+          {trailing}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -272,8 +277,6 @@ function Stage1StructureVisual({
     s.htfBias === "bullish" ? "stroke-bull" : s.htfBias === "bearish" ? "stroke-bear" : "stroke-muted-foreground";
   const biasFill =
     s.htfBias === "bullish" ? "fill-bull" : s.htfBias === "bearish" ? "fill-bear" : "fill-muted-foreground";
-  const biasTone =
-    s.htfBias === "bullish" ? "text-bull" : s.htfBias === "bearish" ? "text-bear" : "text-muted-foreground";
 
   const zonePreferred =
     (s.htfBias === "bullish" && s.zone === "discount") ||
@@ -307,9 +310,9 @@ function Stage1StructureVisual({
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="Dealing range and OTE schematic">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="Dealing range and OTE schematic">
           <defs>
             <linearGradient id={`${uid}-prem`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.16" />
@@ -424,13 +427,7 @@ function Stage1StructureVisual({
         </svg>
       </div>
 
-      <StageCheckStrip items={chips} />
-      <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
-        <span className={cn("font-semibold uppercase", biasTone)}>
-          {isVi ? "Checklist phá cấu trúc" : "Break checks"} <span className="font-mono tabular-nums">{s.structureChecklistScore}/{s.structureChecklist.length}</span>
-        </span>
-        <span className="font-mono tabular-nums">{formatPlaybookPrice(s.currentPrice, dec)}</span>
-      </div>
+      <StageCheckStrip items={chips} trailing={formatPlaybookPrice(s.currentPrice, dec)} />
     </div>
   );
 }
@@ -593,9 +590,9 @@ function Stage2PoiVisual({
       : arrowHeadPath(246, 120, 238, 144, 6.5);
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="POI and liquidity stack">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="POI and liquidity stack">
           <defs>
             <linearGradient id={`${uid}-bsl`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.16" />
@@ -927,9 +924,9 @@ function Stage3CandleVisual({
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="Candle anatomy schematic">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="Candle anatomy schematic">
           <defs>
             <linearGradient id={`${uid}-body`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={isBull ? "var(--bull)" : "var(--bear)"} stopOpacity="0.92" />
@@ -1134,9 +1131,9 @@ function Stage4KillzoneVisual({
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="24-hour killzone clock">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="24-hour killzone clock">
           {/* Outer clock ring + subtle inner dial */}
           <circle cx={cx} cy={cy} r="56" fill="none" strokeWidth="6.5" className="stroke-muted/35" />
           <circle cx={cx} cy={cy} r="44" fill="none" strokeWidth="0.75" className="stroke-border/40" strokeDasharray="2 3" />
@@ -1317,8 +1314,8 @@ function Stage5SetupsVisual({
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="grid grid-cols-2 gap-1.5">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="grid grid-cols-2 @[310px]/inspector:grid-cols-3 auto-rows-fr gap-1.5">
         {s5.setups.map((row) => {
           const cfg = SETUP_TIPS[row.setup];
           const label = isVi ? SETUP_SHORT[row.setup].vi : SETUP_SHORT[row.setup].en;
@@ -1328,13 +1325,13 @@ function Stage5SetupsVisual({
               key={row.setup}
               title={`${isVi ? row.nameVi : row.nameEn} — ${isVi ? row.reasonVi : row.reasonEn}`}
               className={cn(
-                "rounded-xl border p-2 flex flex-col gap-1 transition-colors",
+                "h-[clamp(76px,11dvh,104px)] rounded-xl border p-2 flex flex-col gap-1 transition-colors",
                 row.matched
                   ? "border-bull/65 bg-bull/12"
                   : "border-border/55 bg-background/70 opacity-80",
               )}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="shrink-0 flex items-center justify-between gap-1">
                 <span className="font-mono text-[10px] font-semibold text-foreground">
                   {label}
                 </span>
@@ -1349,35 +1346,43 @@ function Stage5SetupsVisual({
                   {row.grade} {row.score}
                 </span>
               </div>
-              <svg viewBox="0 0 40 24" className="w-full h-9" aria-hidden="true">
-                <line x1="2" y1={cfg.levelY} x2="38" y2={cfg.levelY} className="stroke-border/60" strokeWidth="0.6" strokeDasharray="1.8 1.8" />
-                <path
-                  d={cfg.path}
-                  fill="none"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={row.matched ? "stroke-bull" : "stroke-muted-foreground/75"}
-                />
-                <path
-                  d={head}
-                  fill="none"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={row.matched ? "stroke-bull" : "stroke-muted-foreground/75"}
-                />
-                {row.matched && isLive ? (
-                  <circle cx={cfg.entryX} cy={cfg.entryY} r="3.4" className="fill-bull/30 motion-safe:animate-ping" />
-                ) : null}
-                <circle
-                  cx={cfg.entryX}
-                  cy={cfg.entryY}
-                  r="1.7"
-                  className={row.matched ? "fill-bull stroke-background" : "fill-muted-foreground/80"}
-                  strokeWidth={row.matched ? 0.6 : 0}
-                />
-              </svg>
+              <div className="flex-1 min-h-0 flex items-center justify-center">
+                <svg viewBox="0 0 40 24" preserveAspectRatio="xMidYMid meet" className="w-full h-full max-w-[84px] max-h-[46px]" aria-hidden="true">
+                  <line x1="2" y1={cfg.levelY} x2="38" y2={cfg.levelY} className="stroke-border/60" strokeWidth="0.6" strokeDasharray="1.8 1.8" />
+                  <path
+                    d={cfg.path}
+                    fill="none"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={row.matched ? "stroke-bull" : "stroke-muted-foreground/75"}
+                  />
+                  <path
+                    d={head}
+                    fill="none"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={row.matched ? "stroke-bull" : "stroke-muted-foreground/75"}
+                  />
+                  {row.matched && isLive ? (
+                    <circle
+                      cx={cfg.entryX}
+                      cy={cfg.entryY}
+                      r="3.4"
+                      className="fill-bull/30 motion-safe:animate-ping"
+                      style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                    />
+                  ) : null}
+                  <circle
+                    cx={cfg.entryX}
+                    cy={cfg.entryY}
+                    r="1.7"
+                    className={row.matched ? "fill-bull stroke-background" : "fill-muted-foreground/80"}
+                    strokeWidth={row.matched ? 0.6 : 0}
+                  />
+                </svg>
+              </div>
             </div>
           );
         })}
@@ -1431,8 +1436,8 @@ function Stage6ScorecardVisual({ report, isVi }: { report: PlaybookTelemetryRepo
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-3 flex items-center justify-center">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full h-[clamp(132px,24dvh,224px)] max-lg:h-[200px] rounded-xl border border-border/60 bg-background/80 p-2 flex items-center justify-center overflow-hidden">
         <Gauge
           value={sc.totalScore}
           min={0}
@@ -1443,7 +1448,7 @@ function Stage6ScorecardVisual({ report, isVi }: { report: PlaybookTelemetryRepo
           padding={34}
           fit="content"
           transition={{ type: "spring", visualDuration: 0.45, bounce: 0.15 }}
-          className="max-w-[232px]"
+          className="h-full w-auto max-w-[236px] max-h-full"
           role="img"
           aria-label="9-point A+ radial scorecard"
         >
@@ -1631,9 +1636,9 @@ function Stage7SizingVisual({
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="Risk reward ladder">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="Risk reward ladder">
           <defs>
             <linearGradient id={`${uid}-rew`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--bull)" stopOpacity="0.24" />
@@ -1815,9 +1820,9 @@ function Stage8AuditVisual({ report, isVi }: { report: PlaybookTelemetryReport; 
   ];
 
   return (
-    <div className="flex flex-col gap-2 min-h-0">
-      <div className="rounded-xl border border-border/60 bg-background/80 p-2">
-        <svg viewBox="0 0 264 176" className="w-full h-[216px]" role="img" aria-label="MAE MFE and outcome breakdown">
+    <div className="flex flex-col gap-1.5 min-h-0">
+      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="MAE MFE and outcome breakdown">
           {/* Top KPI cards */}
           <rect x="12" y="12" width="114" height="44" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
           <text x="20" y="26" className="fill-muted-foreground font-mono text-[8px]">WINRATE ({a.totalTrades})</text>
@@ -1897,11 +1902,11 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 1) {
     return (
-      <div className="divide-y divide-border/35">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
         {report.stage1Structure.structureChecklist.map((item, idx) => (
           <div
             key={item.id}
-            className="flex items-start justify-between gap-2.5 py-2 text-xs leading-relaxed min-w-0"
+            className="flex-1 min-h-[26px] max-h-[42px] flex items-center justify-between gap-2.5 py-1 text-xs leading-snug min-w-0"
           >
             <span className="min-w-0 text-muted-foreground">
               <span className="font-mono text-[11px] text-foreground/60 me-1.5">0{idx + 1}</span>
@@ -1909,7 +1914,7 @@ export function PlaybookStageQuickStrip({
             </span>
             <span
               className={cn(
-                "mt-1.5 size-1.5 rounded-full shrink-0",
+                "size-1.5 rounded-full shrink-0",
                 item.passed ? "bg-bull" : "bg-warn/75",
               )}
               aria-label={item.passed ? "Yes" : "No"}
@@ -1924,17 +1929,17 @@ export function PlaybookStageQuickStrip({
     const zones = report.stage2Poi.activeZones.slice(0, 4);
     if (!zones.length) {
       return (
-        <div className="py-2 text-xs text-muted-foreground text-center">
+        <div className="my-auto py-2 text-xs text-muted-foreground text-center">
           {isVi ? "Chưa có POI gần giá" : "No active POI zones"}
         </div>
       );
     }
     return (
-      <div className="divide-y divide-border/35">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
         {zones.map((z) => (
           <div
             key={z.id}
-            className="flex items-center justify-between gap-2 py-2 text-xs min-w-0"
+            className="flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
           >
             <span className={cn("font-semibold min-w-0", z.direction === "bull" ? "text-bull" : z.direction === "bear" ? "text-bear" : "text-foreground")}>
               {POI_SHORT_KIND[z.kind] ?? z.kind}
@@ -1943,7 +1948,7 @@ export function PlaybookStageQuickStrip({
               <span className="font-mono text-xs text-foreground tabular-nums">{formatPlaybookPrice(z.midpoint, dec)}</span>
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-[11px] font-medium",
+                  "px-1.5 py-0.5 rounded text-[11px] font-medium leading-none",
                   z.freshnessScore >= 2 ? "bg-bull/15 text-bull" : "bg-muted text-muted-foreground",
                 )}
               >
@@ -1964,11 +1969,11 @@ export function PlaybookStageQuickStrip({
       { k: "ATR14", v: formatPlaybookPrice(c.atr14, dec) },
     ];
     return (
-      <div className="divide-y divide-border/35">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
         {rows.map((r) => (
           <div
             key={r.k}
-            className="flex items-center justify-between gap-2 py-2 text-xs min-w-0"
+            className="flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
           >
             <span className="text-muted-foreground font-medium shrink-0">{r.k}</span>
             <span className="font-mono text-xs text-foreground font-semibold tabular-nums text-right">{r.v}</span>
@@ -1983,8 +1988,8 @@ export function PlaybookStageQuickStrip({
     const dstInfo = getNyDstInfo(report.stage4Timing.timestamp);
     const dstAbbr = report.stage4Timing.nyDstAbbr ?? dstInfo.abbr;
     return (
-      <div className="divide-y divide-border/35">
-        <div className="flex items-center justify-between gap-2 pb-1.5 text-[11px] font-mono text-muted-foreground">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
+        <div className="shrink-0 flex items-center justify-between gap-2 pb-1 text-[11px] font-mono text-muted-foreground">
           <span>{isVi ? "Khung giờ VN (theo DST Mỹ)" : "VN Windows (NY DST-synced)"}</span>
           <span className="font-semibold text-primary">
             {dstAbbr} · {dstInfo.isDst ? (isVi ? "Mùa hè +11h" : "Summer +11h") : (isVi ? "Mùa đông +12h" : "Winter +12h")}
@@ -1993,7 +1998,7 @@ export function PlaybookStageQuickStrip({
         {kzs.map((kz) => (
           <div
             key={kz.id}
-            className="flex items-center justify-between gap-2 py-2 text-xs min-w-0"
+            className="flex-1 min-h-[26px] max-h-[44px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
           >
             <span className={cn("inline-flex items-center gap-1.5 min-w-0", kz.active ? "text-bull font-semibold" : "text-muted-foreground")}>
               <span
@@ -2014,12 +2019,12 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 5) {
     return (
-      <div className="divide-y divide-border/35">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
         {report.stage5Setups.executionModels.map((m) => (
           <div
             key={m.model}
             className={cn(
-              "flex items-center justify-between gap-2 py-2 text-xs min-w-0",
+              "flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0",
               m.recommended && "text-primary",
             )}
           >
@@ -2035,14 +2040,14 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 6) {
     return (
-      <div className="divide-y divide-border/35">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
         {report.stage6Scorecard.scorecard.items.map((item) => {
           const full = item.score >= item.maxScore;
           const partial = item.score > 0 && !full;
           return (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-2 py-2 text-xs leading-snug min-w-0"
+              className="flex-1 min-h-[22px] max-h-[34px] flex items-center justify-between gap-2 py-0.5 text-xs leading-snug min-w-0"
             >
               <span className="inline-flex items-center gap-1.5 min-w-0 text-muted-foreground">
                 <span
@@ -2071,11 +2076,11 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 7) {
     return (
-      <div className="divide-y divide-border/35">
+      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
         {report.stage7Sizing.stopPlacementOptions.slice(0, 4).map((opt) => (
           <div
             key={opt.id}
-            className="flex items-center justify-between gap-2 py-2 text-xs leading-snug min-w-0"
+            className="flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
           >
             <span className="text-muted-foreground min-w-0">{isVi ? opt.nameVi : opt.nameEn}</span>
             <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
@@ -2090,7 +2095,7 @@ export function PlaybookStageQuickStrip({
 
   const gd = report.stage8Audit.gradeDistribution;
   return (
-    <div className="grid grid-cols-3 divide-x divide-border/40 border-y border-border/40 py-2 text-xs">
+    <div className="my-auto grid grid-cols-3 divide-x divide-border/40 border-y border-border/40 py-[clamp(8px,1.2dvh,14px)] text-xs">
       <div className="px-2 text-center">
         <div className="text-[11px] text-muted-foreground">A</div>
         <div className="font-mono font-bold text-bull tabular-nums">{gd.gradeA}</div>

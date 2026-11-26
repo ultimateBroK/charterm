@@ -184,7 +184,7 @@ export function PlaybookFunnelView({
         "grid grid-cols-1 gap-1.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden",
         chartExpanded
           ? "lg:grid-cols-1"
-          : "lg:grid-cols-[minmax(0,1fr)_23.5rem] xl:grid-cols-[minmax(0,1fr)_25rem]",
+          : "lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_25.5rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]",
       )}
     >
       {/* Centerpiece: Synchronized PanelUI Chart Frame + Interactive AuroraChart */}
@@ -388,11 +388,11 @@ export function PlaybookFunnelView({
                 setSelectedStageNumber(num);
               }
             }}
-            className="flex-1 min-h-0 w-full items-stretch gap-1.5"
+            className="flex-1 min-h-0 w-full max-lg:flex-col lg:flex-row items-stretch gap-1.5"
           >
             <Inspector.Rail
               aria-label={isVi ? "8 tầng lọc Price Action" : "8 Price Action decision gates"}
-              className="rounded-2xl border border-border/80 bg-card p-1 shadow-none ring-0"
+              className="rounded-2xl border border-border/80 bg-card shadow-none ring-0 max-lg:w-full max-lg:flex-row max-lg:justify-between max-lg:px-1.5 max-lg:py-1 max-lg:gap-0.5 lg:w-auto lg:flex-col lg:p-1 lg:gap-0.5"
             >
               {report.stages.map((stage) => {
                 const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
@@ -408,7 +408,7 @@ export function PlaybookFunnelView({
                     key={stage.id}
                     value={String(stage.stageNumber)}
                     label={`0${stage.stageNumber} · ${isVi ? meta.vi : meta.en} (${isVi ? stage.statusLabelVi : stage.statusLabelEn})`}
-                    className="size-9 rounded-xl relative"
+                    className="max-lg:flex-1 max-lg:h-8 max-lg:w-auto lg:size-8 xl:size-9 rounded-xl relative"
                   >
                     <GateIcon className="size-4" aria-hidden="true" />
                     <span
@@ -423,15 +423,20 @@ export function PlaybookFunnelView({
               })}
             </Inspector.Rail>
 
-            <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
+            <div className="@container/inspector flex-1 min-w-0 min-h-0 h-full flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
               <Inspector.Panel className="flex-1 min-h-0 min-w-0 w-auto rounded-none border-0 bg-transparent shadow-none ring-0">
                 {report.stages.map((stage) => {
                   const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
                   const GateIcon = meta.Icon;
                   return (
-                    <Inspector.Page key={stage.id} value={String(stage.stageNumber)}>
+                    <Inspector.Page
+                      key={stage.id}
+                      value={String(stage.stageNumber)}
+                      scrollable={false}
+                      contentClassName="flex-1 min-h-0 flex flex-col justify-between gap-0 px-3.5 py-[clamp(8px,1.2dvh,14px)] max-lg:overflow-visible lg:overflow-hidden [@media(max-height:600px)]:overflow-y-auto"
+                    >
                       {/* Active Gate Header */}
-                      <div className="space-y-1.5 pb-2">
+                      <div className="shrink-0 space-y-1 pb-[clamp(4px,0.75dvh,8px)]">
                         <div className="flex items-center justify-between gap-2 min-w-0">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <GateIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -467,14 +472,14 @@ export function PlaybookFunnelView({
                         </p>
                       </div>
 
-                      <Inspector.Separator />
+                      <Inspector.Separator className="my-[clamp(4px,0.85dvh,10px)]" />
 
                       {/* Live Schematic */}
-                      <Inspector.Section>
-                        <Inspector.SectionTitle>
+                      <Inspector.Section className="shrink-0 py-[clamp(2px,0.45dvh,6px)]">
+                        <Inspector.SectionTitle className="min-h-6 text-[13px] font-medium text-foreground">
                           {isVi ? "Mô phỏng cấu trúc" : "Visual Schematic"}
                         </Inspector.SectionTitle>
-                        <Inspector.SectionContent>
+                        <Inspector.SectionContent className="gap-1.5 pt-[clamp(4px,0.7dvh,8px)]">
                           <PlaybookStageVisual
                             report={report}
                             stageNumber={stage.stageNumber}
@@ -484,15 +489,15 @@ export function PlaybookFunnelView({
                         </Inspector.SectionContent>
                       </Inspector.Section>
 
-                      <Inspector.Separator />
+                      <Inspector.Separator className="my-[clamp(4px,0.85dvh,10px)]" />
 
                       {/* Key-Value Telemetry */}
-                      <Inspector.Section>
-                        <Inspector.SectionTitle>
+                      <Inspector.Section className="shrink-0 py-[clamp(2px,0.45dvh,6px)]">
+                        <Inspector.SectionTitle className="min-h-6 text-[13px] font-medium text-foreground">
                           {isVi ? "Thông số tầng" : "Gate Telemetry"}
                         </Inspector.SectionTitle>
-                        <Inspector.SectionContent>
-                          <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+                        <Inspector.SectionContent className="gap-1.5 pt-[clamp(4px,0.7dvh,8px)]">
+                          <dl className="grid grid-cols-2 gap-x-3 gap-y-[clamp(4px,0.8dvh,10px)]">
                             {stage.metrics.slice(0, 4).map((item, idx, arr) => (
                               <div
                                 key={item.id}
@@ -519,14 +524,14 @@ export function PlaybookFunnelView({
                         </Inspector.SectionContent>
                       </Inspector.Section>
 
-                      <Inspector.Separator />
+                      <Inspector.Separator className="my-[clamp(4px,0.85dvh,10px)]" />
 
                       {/* Stage Breakdown Rows */}
-                      <Inspector.Section>
-                        <Inspector.SectionTitle>
+                      <Inspector.Section className="flex-1 min-h-0 flex flex-col items-stretch py-[clamp(2px,0.45dvh,6px)]">
+                        <Inspector.SectionTitle className="shrink-0 min-h-6 text-[13px] font-medium text-foreground">
                           {isVi ? "Chi tiết kiểm tra" : "Breakdown"}
                         </Inspector.SectionTitle>
-                        <Inspector.SectionContent>
+                        <Inspector.SectionContent className="flex-1 min-h-0 flex flex-col pt-[clamp(4px,0.7dvh,8px)]">
                           <PlaybookStageQuickStrip
                             report={report}
                             stageNumber={stage.stageNumber}
@@ -540,7 +545,7 @@ export function PlaybookFunnelView({
               </Inspector.Panel>
 
               {/* Slim Sticky Footer pinned flush inside the inspector card */}
-              <footer className="shrink-0 border-t border-border/65 bg-muted/25 px-2.5 py-1.5 flex items-center justify-between gap-2 min-w-0">
+              <footer className="shrink-0 border-t border-border/65 bg-muted/25 px-2.5 py-[clamp(5px,0.8dvh,8px)] flex items-center justify-between gap-2 min-w-0">
                 <ButtonGroup aria-label={isVi ? "Điều hướng 8 tầng" : "Gate navigation"}>
                   <Button
                     variant="ghost"
@@ -577,7 +582,12 @@ export function PlaybookFunnelView({
                       <span>{isVi ? "Mục 13 · Lỗi" : "Sec 13 · Tip"}</span>
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent side="left" align="end" className="w-80 p-3 space-y-2.5 text-xs bg-popover border-border">
+                  <PopoverContent
+                    side="left"
+                    align="end"
+                    collisionPadding={12}
+                    className="w-[min(20rem,calc(100vw-1.5rem))] p-3 space-y-2.5 text-xs bg-popover border-border"
+                  >
                     <div className="font-semibold text-[13px] text-foreground">
                       {isVi ? activeStage.questionVi : activeStage.questionEn}
                     </div>
