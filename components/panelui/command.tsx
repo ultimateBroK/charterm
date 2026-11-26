@@ -123,16 +123,17 @@ const commandVariants = tv({
     pane: 'hidden w-[45%] shrink-0 flex-col overflow-y-auto border-s bg-muted/30 @[36rem]:flex',
     gridRow: 'grid gap-1',
     backdrop: [
-      'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
-      'transition-opacity duration-150 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0',
+      'fixed inset-0 z-50 bg-black/55',
+      'transition-opacity duration-[180ms] ease-out data-starting-style:opacity-0 data-ending-style:opacity-0',
       'in-data-instant:transition-none motion-reduce:transition-none',
     ],
     viewport: 'fixed inset-0 z-50 flex items-start justify-center px-3 pt-[12vh]',
     popup: [
       '@container flex max-h-[min(34rem,78vh)] w-full flex-col overflow-hidden rounded-2xl border bg-popover shadow-2xl shadow-black/25 outline-none',
       'data-[variant=spotlight]:rounded-[1.375rem]',
-      'transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
-      'data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-ending-style:scale-[0.98] data-ending-style:opacity-0',
+      'transition-[opacity,transform] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity]',
+      'data-starting-style:scale-[0.96] data-starting-style:-translate-y-2 data-starting-style:opacity-0',
+      'data-ending-style:scale-[0.97] data-ending-style:-translate-y-1 data-ending-style:opacity-0',
       // Opened from the keyboard: no animation at all.
       'data-instant:transition-none motion-reduce:transition-none',
     ],
@@ -825,6 +826,7 @@ function CommandDialog({
 }: CommandDialogProps) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const [instant, setInstant] = useState(false);
+  const hotkeyTriggeredRef = useRef(false);
   const [variant, setVariant] = useState<CommandVariant | null>(null);
   const open = openProp ?? ownOpen;
   const slots = commandVariants();
@@ -838,10 +840,18 @@ function CommandDialog({
   );
 
   useEffect(() => {
+    if (!hotkeyTriggeredRef.current) {
+      setInstant(false);
+    }
+    hotkeyTriggeredRef.current = false;
+  }, [open]);
+
+  useEffect(() => {
     if (!hotkey) return;
     function onKeyDown(event: globalThis.KeyboardEvent) {
       if (!hotkeyMatches(event, hotkey!)) return;
       event.preventDefault();
+      hotkeyTriggeredRef.current = true;
       setInstant(true);
       setOpen(!open);
     }
@@ -857,7 +867,13 @@ function CommandDialog({
         open={open}
         onOpenChange={(next, details) => {
           // Escape is a key too: a launcher closed from the keyboard goes at once.
-          setInstant(details.reason === 'escape-key');
+          if (details.reason === 'escape-key') {
+            hotkeyTriggeredRef.current = true;
+            setInstant(true);
+          } else {
+            hotkeyTriggeredRef.current = false;
+            setInstant(false);
+          }
           setOpen(next);
         }}
       >

@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 export interface ToggleChevronProps {
   open: boolean;
-  direction?: "down" | "right";
+  direction?: "down" | "up" | "right";
   className?: string;
 }
 
@@ -21,7 +21,12 @@ export function ToggleChevron({
   direction = "down",
   className,
 }: ToggleChevronProps) {
-  const Icon = direction === "right" ? ChevronRightIcon : ChevronDownIcon;
+  const Icon =
+    direction === "right"
+      ? ChevronRightIcon
+      : direction === "up"
+        ? ChevronUpIcon
+        : ChevronDownIcon;
 
   return (
     <span

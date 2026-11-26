@@ -38,8 +38,14 @@ describe("collapsible-motion primitives", () => {
   it("renders ToggleChevron cleanly for open and closed states", () => {
     const closedHtml = renderToString(<ToggleChevron open={false} />);
     const openHtml = renderToString(<ToggleChevron open={true} direction="right" />);
+    const upClosedHtml = renderToString(<ToggleChevron open={false} direction="up" />);
+    const upOpenHtml = renderToString(<ToggleChevron open={true} direction="up" />);
     expect(closedHtml).toContain("<svg");
     expect(openHtml).toContain("<svg");
+    expect(upClosedHtml).toContain("<svg");
+    expect(upClosedHtml).not.toContain("rotate-180");
+    expect(upOpenHtml).toContain("<svg");
+    expect(upOpenHtml).toContain("rotate-180");
   });
 
   it("initializes useSlidingDoor cleanly for open and closed states", () => {
