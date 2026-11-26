@@ -6,6 +6,12 @@ import type {
   RecentTradeItem,
   SessionPerformance,
   WeekdayDistribution,
+  HourlyEdgePoint,
+  RDistributionBucket,
+  DurationBucketStat,
+  DirectionSideStats,
+  QuantEdgeMetrics,
+  SymbolDeepDive,
 } from "./analytics-types";
 import { DEFAULT_MOCK_OVERVIEW, EMPTY_OVERVIEW } from "./analytics-mock";
 
@@ -266,7 +272,16 @@ export function calculateTradingOverview(
   }
   const weeklyDistribution: WeekdayDistribution[] = WEEKDAYS.map((day) => {
     const a = weekdayAgg.get(day)!;
-    return { day, wins: a.wins, losses: a.losses, be: a.be };
+    return {
+      day,
+      wins: a.wins,
+      losses: a.losses,
+      be: a.be,
+      pnl: round2(a.pnl),
+      trades: a.trades,
+      winRate: a.trades > 0 ? round2((a.wins / a.trades) * 100) : 0,
+      expectancy: a.trades > 0 ? round2(a.pnl / a.trades) : 0,
+    };
   });
 
   // ── sessions (UTC hours) ─────────────────────────────────────────────────
@@ -284,26 +299,53 @@ export function calculateTradingOverview(
     if (h < 22) return "newYork";
     return "outside";
   };
-  const sessionAgg = new Map<SessionKey, { pnl: number; trades: number; wins: number }>(
-    (Object.keys(SESSION_META) as SessionKey[]).map((k) => [k, { pnl: 0, trades: 0, wins: 0 }]),
+  const sessionAgg = new Map<
+    SessionKey,
+    { pnl: number; grossProfit: number; grossLoss: number; trades: number; wins: number; losses: number; durationsMs: number[] }
+  >(
+    (Object.keys(SESSION_META) as SessionKey[]).map((k) => [
+      k,
+      { pnl: 0, grossProfit: 0, grossLoss: 0, trades: 0, wins: 0, losses: 0, durationsMs: [] },
+    ]),
   );
   for (const trade of ordered) {
     const pnl = tradePnl(trade);
     const agg = sessionAgg.get(sessionOf(closeTime(trade)))!;
     agg.pnl += pnl;
     agg.trades++;
-    if (pnl > 0.01) agg.wins++;
+    if (pnl > 0.01) {
+      agg.wins++;
+      agg.grossProfit += pnl;
+    } else if (pnl < -0.01) {
+      agg.losses++;
+      agg.grossLoss += Math.abs(pnl);
+    }
+    const openMs = parseDateMs(trade.openTime || 0);
+    const closeMs = closeTime(trade);
+    if (openMs > 0 && closeMs > openMs) {
+      agg.durationsMs.push(closeMs - openMs);
+    }
   }
   const baseBalance = Math.abs(account.initialBalance || account.balance || 100000);
   const buildSession = (key: SessionKey): SessionPerformance => {
     const a = sessionAgg.get(key)!;
     const profitPercent = (a.pnl / baseBalance) * 100;
+    const avgDurMs = a.durationsMs.length
+      ? a.durationsMs.reduce((s, d) => s + d, 0) / a.durationsMs.length
+      : 0;
+    const pf = a.grossLoss > 0 ? round2(a.grossProfit / a.grossLoss) : a.grossProfit > 0 ? 99 : 0;
     return {
       ...SESSION_META[key],
       profitPercent: round2(profitPercent),
       trades: a.trades,
       winRate: a.trades > 0 ? (a.wins / a.trades) * 100 : 0,
       type: profitPercent > 0.005 ? "PROFIT" : profitPercent < -0.005 ? "LOSS" : "BREAKEVEN",
+      netPnl: round2(a.pnl),
+      wins: a.wins,
+      losses: a.losses,
+      profitFactor: pf,
+      expectancy: a.trades > 0 ? round2(a.pnl / a.trades) : 0,
+      avgDuration: avgDurMs > 0 ? fmtDuration(avgDurMs) : "—",
     };
   };
   const sessions = {
@@ -481,21 +523,40 @@ export function calculateTradingOverview(
     },
   };
 
-  // ── recent trades ────────────────────────────────────────────────────────
+  // ── recent trades (last 15 with volume, duration & R-multiple) ───────────
+  const computeTradeR = (t: Mt5HistoryTrade, pnl: number): number | null => {
+    if (t.sl && t.sl > 0 && Math.abs(t.openPrice - t.sl) > 1e-9) {
+      const slDist = Math.abs(t.openPrice - t.sl);
+      const move = t.type === "BUY" ? t.closePrice - t.openPrice : t.openPrice - t.closePrice;
+      return round2(move / slDist);
+    }
+    if (Math.abs(avgLoss) > 0.01) {
+      return round2(pnl / Math.abs(avgLoss));
+    }
+    return null;
+  };
+
   const recentTrades: RecentTradeItem[] = ordered
-    .slice(-5)
+    .slice(-15)
     .reverse()
     .map((h) => {
-      const d = new Date(closeTime(h));
+      const ts = closeTime(h);
+      const d = new Date(ts);
       const dd = String(d.getUTCDate()).padStart(2, "0");
       const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
       const yy = String(d.getUTCFullYear()).slice(-2);
+      const openMs = parseDateMs(h.openTime || 0);
+      const dur = openMs > 0 && ts > openMs ? fmtDuration(ts - openMs) : "—";
+      const pnl = round2(tradePnl(h));
       return {
         id: h.ticket,
         closeDate: `${dd}/${mm}/${yy}`,
         symbol: h.symbol,
-        pnl: round2(tradePnl(h)),
+        pnl,
         type: h.type,
+        volume: round2(Number(h.volume) || 0),
+        duration: dur,
+        rMultiple: computeTradeR(h, pnl),
       };
     });
 
@@ -509,6 +570,7 @@ export function calculateTradingOverview(
       profitPercent,
       pnl: round2(a.pnl),
       trades: a.trades,
+      winRate: a.trades > 0 ? round2((a.wins / a.trades) * 100) : 0,
     };
   });
   const activeWeekdays = [...weekdayAgg.entries()]
@@ -529,6 +591,7 @@ export function calculateTradingOverview(
       profitPercent,
       pnl: round2(a.pnl),
       trades: a.trades,
+      winRate: a.trades > 0 ? round2((a.wins / a.trades) * 100) : 0,
     };
   });
   const activeSessions = (Object.keys(SESSION_META) as SessionKey[])
@@ -562,11 +625,13 @@ export function calculateTradingOverview(
     "EURGBP",
   ];
 
-  const pairAgg = new Map<string, { pnl: number; trades: number }>();
+  const pairAgg = new Map<string, { pnl: number; trades: number; wins: number }>();
   for (const trade of ordered) {
-    const agg = pairAgg.get(trade.symbol) ?? { pnl: 0, trades: 0 };
-    agg.pnl += tradePnl(trade);
+    const pnl = tradePnl(trade);
+    const agg = pairAgg.get(trade.symbol) ?? { pnl: 0, trades: 0, wins: 0 };
+    agg.pnl += pnl;
     agg.trades++;
+    if (pnl > 0.01) agg.wins++;
     pairAgg.set(trade.symbol, agg);
   }
 
@@ -574,6 +639,7 @@ export function calculateTradingOverview(
     label: symbol,
     pnl: a.pnl,
     trades: a.trades,
+    winRate: a.trades > 0 ? round2((a.wins / a.trades) * 100) : 0,
     profitPercent: round2((a.pnl / baseBalance) * 100),
   }));
 
@@ -594,6 +660,7 @@ export function calculateTradingOverview(
         label: defSymbol,
         pnl: 0,
         trades: 0,
+        winRate: 0,
         profitPercent: 0,
       });
     }
@@ -605,6 +672,7 @@ export function calculateTradingOverview(
     profitPercent: p.profitPercent,
     pnl: round2(p.pnl),
     trades: p.trades,
+    winRate: p.winRate,
   }));
 
   const activePairs = actualPairs.filter((p) => p.trades > 0).sort((a, b) => b.pnl - a.pnl);
@@ -678,6 +746,401 @@ export function calculateTradingOverview(
 
   const calcNetPnLPercent = round2((netPnL / baseBalance) * 100);
 
+  // ── weekly win rate delta ────────────────────────────────────────────────
+  const MS_PER_DAY = 86_400_000;
+  const latestCloseTs = closeTime(ordered[ordered.length - 1]);
+  const wrOfTrades = (arr: Mt5HistoryTrade[]) =>
+    arr.length > 0 ? (arr.filter((t) => tradePnl(t) > 0.01).length / arr.length) * 100 : 0;
+  const recent7d = ordered.filter((t) => closeTime(t) > latestCloseTs - 7 * MS_PER_DAY);
+  const prev7d = ordered.filter((t) => {
+    const ts = closeTime(t);
+    return ts > latestCloseTs - 14 * MS_PER_DAY && ts <= latestCloseTs - 7 * MS_PER_DAY;
+  });
+  let winRateChangePercent = 0;
+  if (recent7d.length >= 1 && prev7d.length >= 1) {
+    winRateChangePercent = round2(wrOfTrades(recent7d) - wrOfTrades(prev7d));
+  } else if (ordered.length >= 6) {
+    const mid = Math.floor(ordered.length / 2);
+    winRateChangePercent = round2(wrOfTrades(ordered.slice(mid)) - wrOfTrades(ordered.slice(0, mid)));
+  }
+
+  // ── 24h hourly edge (UTC+7) ──────────────────────────────────────────────
+  const hourlyBuckets = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    label: `${String(hour).padStart(2, "0")}:00`,
+    trades: 0,
+    wins: 0,
+    losses: 0,
+    netPnl: 0,
+  }));
+  ordered.forEach((t, i) => {
+    const hUtc7 = (new Date(closeTime(t)).getUTCHours() + 7) % 24;
+    const b = hourlyBuckets[hUtc7]!;
+    const p = pnlSeq[i];
+    b.trades++;
+    b.netPnl += p;
+    if (p > 0.01) b.wins++;
+    else if (p < -0.01) b.losses++;
+  });
+  const hourlyEdge: HourlyEdgePoint[] = hourlyBuckets.map((b) => ({
+    hour: b.hour,
+    label: b.label,
+    trades: b.trades,
+    wins: b.wins,
+    losses: b.losses,
+    netPnl: round2(b.netPnl),
+    winRate: b.trades > 0 ? round2((b.wins / b.trades) * 100) : 0,
+    expectancy: b.trades > 0 ? round2(b.netPnl / b.trades) : 0,
+  }));
+
+  // ── R-Multiple distribution ──────────────────────────────────────────────
+  const slTradeCount = ordered.filter((t) => t.sl && t.sl > 0 && Math.abs(t.openPrice - t.sl) > 1e-9).length;
+  const estimatedFromAvgLoss = slTradeCount < ordered.length * 0.5;
+  const rDefs: Array<{ bucket: string; tone: "loss" | "neutral" | "win"; match: (r: number) => boolean }> = [
+    { bucket: "<-2R", tone: "loss", match: (r) => r < -2.0 },
+    { bucket: "-2..-1R", tone: "loss", match: (r) => r >= -2.0 && r < -1.0 },
+    { bucket: "-1..0R", tone: "loss", match: (r) => r >= -1.0 && r <= -0.05 },
+    { bucket: "BE", tone: "neutral", match: (r) => Math.abs(r) < 0.05 },
+    { bucket: "0..1R", tone: "win", match: (r) => r >= 0.05 && r < 1.0 },
+    { bucket: "1..2R", tone: "win", match: (r) => r >= 1.0 && r < 2.0 },
+    { bucket: ">=2R", tone: "win", match: (r) => r >= 2.0 },
+  ];
+  const rCounts = rDefs.map((d) => ({ bucket: d.bucket, count: 0, netPnl: 0, tone: d.tone }));
+  let above2RCount = 0;
+  let belowMinus1RCount = 0;
+  ordered.forEach((t, i) => {
+    const p = pnlSeq[i];
+    let r = 0;
+    if (!estimatedFromAvgLoss && t.sl && t.sl > 0 && Math.abs(t.openPrice - t.sl) > 1e-9) {
+      const dist = Math.abs(t.openPrice - t.sl);
+      const move = t.type === "BUY" ? t.closePrice - t.openPrice : t.openPrice - t.closePrice;
+      r = move / dist;
+    } else if (Math.abs(avgLoss) > 0.01) {
+      r = p / Math.abs(avgLoss);
+    } else {
+      r = p > 0.01 ? 1 : p < -0.01 ? -1 : 0;
+    }
+    if (r >= 2.0) above2RCount++;
+    if (r < -1.1) belowMinus1RCount++;
+    const idx = rDefs.findIndex((d) => d.match(r));
+    if (idx >= 0) {
+      rCounts[idx]!.count++;
+      rCounts[idx]!.netPnl = round2(rCounts[idx]!.netPnl + p);
+    }
+  });
+  const rDistribution = {
+    estimatedFromAvgLoss,
+    buckets: rCounts as RDistributionBucket[],
+    above2RCount,
+    belowMinus1RCount,
+  };
+
+  // ── Holding duration buckets ─────────────────────────────────────────────
+  const durDefs = [
+    { key: "lt15m", label: "< 15m", min: 0, max: 15 },
+    { key: "15m_1h", label: "15m – 1h", min: 15, max: 60 },
+    { key: "1h_4h", label: "1h – 4h", min: 60, max: 240 },
+    { key: "4h_1d", label: "4h – 1d", min: 240, max: 1440 },
+    { key: "gt1d", label: "> 1d", min: 1440, max: Infinity },
+  ];
+  const durAgg = durDefs.map((d) => ({ ...d, trades: 0, wins: 0, losses: 0, netPnl: 0, gp: 0, gl: 0 }));
+  ordered.forEach((t, i) => {
+    const openMs = parseDateMs(t.openTime || 0);
+    const closeMs = closeTime(t);
+    if (openMs <= 0 || closeMs <= openMs) return;
+    const mins = (closeMs - openMs) / 60_000;
+    const b = durAgg.find((d) => mins >= d.min && mins < d.max);
+    if (!b) return;
+    const p = pnlSeq[i];
+    b.trades++;
+    b.netPnl += p;
+    if (p > 0.01) {
+      b.wins++;
+      b.gp += p;
+    } else if (p < -0.01) {
+      b.losses++;
+      b.gl += Math.abs(p);
+    }
+  });
+  const durationBuckets: DurationBucketStat[] = durAgg.map((b) => ({
+    key: b.key,
+    label: b.label,
+    trades: b.trades,
+    wins: b.wins,
+    losses: b.losses,
+    winRate: b.trades > 0 ? round2((b.wins / b.trades) * 100) : 0,
+    netPnl: round2(b.netPnl),
+    expectancy: b.trades > 0 ? round2(b.netPnl / b.trades) : 0,
+    profitFactor: b.gl > 0 ? round2(b.gp / b.gl) : b.gp > 0 ? 99 : 0,
+  }));
+
+  // ── Long vs Short side comparison ────────────────────────────────────────
+  const buildSideStats = (sideTrades: Mt5HistoryTrade[]): DirectionSideStats => {
+    const count = sideTrades.length;
+    if (count === 0) {
+      return {
+        trades: 0,
+        sharePct: 0,
+        wins: 0,
+        losses: 0,
+        winRate: 0,
+        netPnl: 0,
+        profitFactor: 0,
+        avgRR: 0,
+        expectancy: 0,
+        avgDuration: "—",
+        bestTrade: 0,
+        worstTrade: 0,
+      };
+    }
+    let sNet = 0;
+    let sGp = 0;
+    let sGl = 0;
+    let sWins = 0;
+    let sLosses = 0;
+    let sBest = -Infinity;
+    let sWorst = Infinity;
+    for (const st of sideTrades) {
+      const p = tradePnl(st);
+      sNet += p;
+      if (p > sBest) sBest = p;
+      if (p < sWorst) sWorst = p;
+      if (p > 0.01) {
+        sWins++;
+        sGp += p;
+      } else if (p < -0.01) {
+        sLosses++;
+        sGl += Math.abs(p);
+      }
+    }
+    const sAvgWin = sWins > 0 ? sGp / sWins : 0;
+    const sAvgLoss = sLosses > 0 ? sGl / sLosses : 0;
+    return {
+      trades: count,
+      sharePct: totalTrades > 0 ? round2((count / totalTrades) * 100) : 0,
+      wins: sWins,
+      losses: sLosses,
+      winRate: round2((sWins / count) * 100),
+      netPnl: round2(sNet),
+      profitFactor: sGl > 0 ? round2(sGp / sGl) : sGp > 0 ? 99 : 0,
+      avgRR: sAvgLoss > 0 ? round2(sAvgWin / sAvgLoss) : sWins > 0 ? 99 : 0,
+      expectancy: round2(sNet / count),
+      avgDuration: avgDuration(sideTrades),
+      bestTrade: round2(sBest === -Infinity ? 0 : sBest),
+      worstTrade: round2(sWorst === Infinity ? 0 : sWorst),
+    };
+  };
+  const directionComparison = {
+    long: buildSideStats(ordered.filter((t) => t.type === "BUY")),
+    short: buildSideStats(ordered.filter((t) => t.type === "SELL")),
+  };
+
+  // ── Quant Edge Metrics (DD, Sharpe, Sortino, SQN, Kelly, Z-Score, Pace) ──
+  let runPeak = 0;
+  let maxDdUsd = 0;
+  let curRecovery = 0;
+  let longestRecoveryTrades = 0;
+  for (const pt of cumulativePoints) {
+    if (pt.cumulativePnl >= runPeak) {
+      runPeak = pt.cumulativePnl;
+      curRecovery = 0;
+    } else {
+      curRecovery++;
+      if (curRecovery > longestRecoveryTrades) longestRecoveryTrades = curRecovery;
+      const dd = pt.cumulativePnl - runPeak;
+      if (dd < maxDdUsd) maxDdUsd = dd;
+    }
+  }
+  const currentDrawdownUsd = round2(Math.min(0, currentPnl - runPeak));
+  const dailyPnls = dayBuckets.map((d) => d.pnl);
+  const clampMetric = (v: number) => round2(Math.max(-9.99, Math.min(9.99, v)));
+  let sharpe = 0;
+  let sortino = 0;
+  if (dailyPnls.length >= 2) {
+    const meanD = sum(dailyPnls) / dailyPnls.length;
+    const varD = dailyPnls.reduce((acc, v) => acc + Math.pow(v - meanD, 2), 0) / (dailyPnls.length - 1);
+    const stdD = Math.sqrt(varD);
+    if (stdD > 0.01) sharpe = clampMetric((meanD / stdD) * Math.sqrt(252));
+    const downSquares = dailyPnls.filter((v) => v < 0).map((v) => v * v);
+    const downDev = downSquares.length > 0 ? Math.sqrt(sum(downSquares) / dailyPnls.length) : 0;
+    if (downDev > 0.01) sortino = clampMetric((meanD / downDev) * Math.sqrt(252));
+    else if (meanD > 0) sortino = 9.99;
+  }
+  let sqn = 0;
+  if (pnlSeq.length >= 2) {
+    const meanT = netPnL / pnlSeq.length;
+    const varT = pnlSeq.reduce((acc, v) => acc + Math.pow(v - meanT, 2), 0) / (pnlSeq.length - 1);
+    const stdT = Math.sqrt(varT);
+    if (stdT > 0.01) sqn = clampMetric((Math.sqrt(Math.min(pnlSeq.length, 100)) * meanT) / stdT);
+  }
+  const wrFrac = totalTrades > 0 ? winsCount / totalTrades : 0;
+  const kellyRaw = avgRealizedRR > 0 ? wrFrac - (1 - wrFrac) / avgRealizedRR : 0;
+  const halfKellyPct = round2(Math.max(0, Math.min(25, (kellyRaw / 2) * 100)));
+
+  // Wald-Wolfowitz runs Z-score over binary W/L sequence
+  const wlSeq = pnlSeq.filter((p) => Math.abs(p) > 0.01).map((p) => (p > 0 ? 1 : 0));
+  let zScore = 0;
+  if (wlSeq.length >= 4) {
+    const nW = wlSeq.filter((v) => v === 1).length;
+    const nL = wlSeq.length - nW;
+    if (nW > 0 && nL > 0) {
+      let runs = 1;
+      for (let i = 1; i < wlSeq.length; i++) {
+        if (wlSeq[i] !== wlSeq[i - 1]) runs++;
+      }
+      const nTot = wlSeq.length;
+      const twoNL = 2 * nW * nL;
+      const expRuns = twoNL / nTot + 1;
+      const varRuns = (twoNL * (twoNL - nTot)) / (nTot * nTot * (nTot - 1));
+      if (varRuns > 0) zScore = round2((runs - expRuns) / Math.sqrt(varRuns));
+    }
+  }
+
+  let currentStreakType: "win" | "loss" | "flat" = "flat";
+  let currentStreakCount = 0;
+  for (let i = pnlSeq.length - 1; i >= 0; i--) {
+    const p = pnlSeq[i];
+    if (Math.abs(p) <= 0.01) {
+      if (currentStreakCount === 0) continue;
+      break;
+    }
+    const t: "win" | "loss" = p > 0 ? "win" : "loss";
+    if (currentStreakType === "flat") {
+      currentStreakType = t;
+      currentStreakCount = 1;
+    } else if (currentStreakType === t) {
+      currentStreakCount++;
+    } else {
+      break;
+    }
+  }
+
+  const todayKey = dayKey(Date.now());
+  const tradesToday = ordered.filter((t) => dayKey(closeTime(t)) === todayKey).length;
+  const recentForm = pnlSeq.slice(-10).map((p) => (p > 0.01 ? "W" : p < -0.01 ? "L" : "BE")) as Array<
+    "W" | "L" | "BE"
+  >;
+  const quantMetrics: QuantEdgeMetrics = {
+    maxDrawdownUsd: round2(maxDdUsd),
+    maxDrawdownPct: round2((maxDdUsd / baseBalance) * 100),
+    currentDrawdownUsd,
+    currentDrawdownPct: round2((currentDrawdownUsd / baseBalance) * 100),
+    longestRecoveryTrades,
+    sharpe,
+    sortino,
+    sqn,
+    halfKellyPct,
+    zScore,
+    consistencyBestDayPct: netPnL > 0 && bestDayVal > 0 ? round2((bestDayVal / netPnL) * 100) : 0,
+    tradesToday,
+    avgTradesPerDay: daysCount > 0 ? round2(totalTrades / daysCount) : 0,
+    currentStreakType,
+    currentStreakCount,
+    recentForm,
+  };
+
+  // ── Symbol Deep Dive (used when 1-2 symbols dominate / replace flat radar) ──
+  const primaryTrades = ordered.filter((t) => t.symbol === leadSymbol);
+  const diveTrades = primaryTrades.length > 0 ? primaryTrades : ordered;
+  let longCount = 0;
+  let shortCount = 0;
+  let longPnl = 0;
+  let shortPnl = 0;
+  const distinctLots = new Map<string, { trades: number; wins: number; netPnl: number }>();
+  const lotBandAgg = [
+    { label: "≤0.05L", match: (v: number) => v <= 0.05, trades: 0, wins: 0, netPnl: 0 },
+    { label: "0.06–0.20L", match: (v: number) => v > 0.05 && v <= 0.2, trades: 0, wins: 0, netPnl: 0 },
+    { label: "0.21–0.50L", match: (v: number) => v > 0.2 && v <= 0.5, trades: 0, wins: 0, netPnl: 0 },
+    { label: ">0.50L", match: (v: number) => v > 0.5, trades: 0, wins: 0, netPnl: 0 },
+  ];
+  const exitAgg = {
+    tp: { label: "TP Hit", count: 0, netPnl: 0 },
+    sl: { label: "SL Hit", count: 0, netPnl: 0 },
+    manualWin: { label: "Manual Win", count: 0, netPnl: 0 },
+    manualLoss: { label: "Manual Loss", count: 0, netPnl: 0 },
+  };
+  for (const dt of diveTrades) {
+    const p = tradePnl(dt);
+    if (dt.type === "BUY") {
+      longCount++;
+      longPnl += p;
+    } else {
+      shortCount++;
+      shortPnl += p;
+    }
+    const lotVal = Number(dt.volume) || 0;
+    const lotKey = `${lotVal.toFixed(2)}L`;
+    const dLot = distinctLots.get(lotKey) ?? { trades: 0, wins: 0, netPnl: 0 };
+    dLot.trades++;
+    dLot.netPnl += p;
+    if (p > 0.01) dLot.wins++;
+    distinctLots.set(lotKey, dLot);
+
+    const band = lotBandAgg.find((b) => b.match(lotVal));
+    if (band) {
+      band.trades++;
+      band.netPnl += p;
+      if (p > 0.01) band.wins++;
+    }
+
+    const tpHit =
+      dt.tp && dt.tp > 0 && Math.abs(dt.closePrice - dt.tp) <= Math.max(0.0005, Math.abs(dt.tp - dt.openPrice) * 0.08);
+    const slHit =
+      dt.sl && dt.sl > 0 && Math.abs(dt.closePrice - dt.sl) <= Math.max(0.0005, Math.abs(dt.openPrice - dt.sl) * 0.08);
+    if (tpHit) {
+      exitAgg.tp.count++;
+      exitAgg.tp.netPnl += p;
+    } else if (slHit) {
+      exitAgg.sl.count++;
+      exitAgg.sl.netPnl += p;
+    } else if (p >= 0) {
+      exitAgg.manualWin.count++;
+      exitAgg.manualWin.netPnl += p;
+    } else {
+      exitAgg.manualLoss.count++;
+      exitAgg.manualLoss.netPnl += p;
+    }
+  }
+  const lotBuckets =
+    distinctLots.size <= 4
+      ? [...distinctLots.entries()]
+          .sort((a, b) => b[1].trades - a[1].trades)
+          .map(([label, a]) => ({
+            label,
+            trades: a.trades,
+            winRate: a.trades > 0 ? round2((a.wins / a.trades) * 100) : 0,
+            netPnl: round2(a.netPnl),
+          }))
+      : lotBandAgg
+          .filter((b) => b.trades > 0)
+          .map((b) => ({
+            label: b.label,
+            trades: b.trades,
+            winRate: b.trades > 0 ? round2((b.wins / b.trades) * 100) : 0,
+            netPnl: round2(b.netPnl),
+          }));
+  const diveTotal = diveTrades.length || 1;
+  const exitMix = [exitAgg.tp, exitAgg.sl, exitAgg.manualWin, exitAgg.manualLoss]
+    .filter((e) => e.count > 0)
+    .map((e) => ({
+      label: e.label,
+      count: e.count,
+      pct: round2((e.count / diveTotal) * 100),
+      netPnl: round2(e.netPnl),
+    }));
+  const symbolDeepDive: SymbolDeepDive = {
+    activeSymbolsCount: activePairs.length,
+    primarySymbol: leadSymbol,
+    sharePct: leadPercent,
+    longCount,
+    shortCount,
+    longPnl: round2(longPnl),
+    shortPnl: round2(shortPnl),
+    feeDragPct: grossProfit > 0 ? round2((Math.abs(totalCommissions + totalSwap) / grossProfit) * 100) : 0,
+    lotBuckets,
+    exitMix,
+  };
+
   return {
     netPnL: round2(netPnL),
     netPnLChangePercent: calcNetPnLPercent,
@@ -685,7 +1148,7 @@ export function calculateTradingOverview(
     avgRealizedRR: round2(avgRealizedRR),
     targetRR: 2.0,
     winRatePercent: round2(winRatePercent),
-    winRateChangePercent: 0,
+    winRateChangePercent,
     winsCount,
     lossesCount,
     beCount,
@@ -735,5 +1198,11 @@ export function calculateTradingOverview(
     longShortStats,
     recentTrades,
     radars,
+    hourlyEdge,
+    rDistribution,
+    durationBuckets,
+    directionComparison,
+    quantMetrics,
+    symbolDeepDive,
   };
 }

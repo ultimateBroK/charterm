@@ -9,19 +9,26 @@ import {
   ArrowDown,
   BarChart2,
   Check,
+  CrosshairIcon,
 } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { Menu } from "@/components/panelui/menu";
+import { Progress } from "@/components/panelui/progress";
 import { RadarChart, type RadarChartColor, type RadarChartDatum } from "@/components/panelui/radar-chart";
+import type { TradingOverviewData } from "@/lib/mt5/analytics-types";
 import { cn } from "@/lib/utils";
 
 type HighlightMode = "none" | "best" | "worst" | "above_avg";
+type ThirdCardMode = "pairs" | "hold" | "hours";
 
 export interface TradingRadarCardsProps {
   radars: any;
+  overviewData?: TradingOverviewData;
+  isVi?: boolean;
   className?: string;
 }
 
@@ -30,7 +37,9 @@ interface NormalizedRadarRow extends RadarChartDatum {
   value: number;
   highlight: number | null;
   profitPercent: number;
+  pnl: number;
   trades: number;
+  winRate?: number;
 }
 
 function buildRadarRows(
@@ -62,7 +71,9 @@ function buildRadarRows(
       value: val,
       highlight: isHighlighted ? val : null,
       profitPercent: pct,
+      pnl: Number(d.pnl ?? 0),
       trades: Number(d.trades ?? 0),
+      winRate: typeof d.winRate === "number" ? d.winRate : undefined,
     };
   });
 }
@@ -139,11 +150,60 @@ function HighlightMenu({
   );
 }
 
+function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
+  const ranked = useMemo(() => {
+    const active = rows.filter((r) => r.trades > 0);
+    const source = active.length > 0 ? active : rows;
+    return [...source].sort((a, b) => Math.abs(b.profitPercent) - Math.abs(a.profitPercent) || b.trades - a.trades).slice(0, 5);
+  }, [rows]);
+
+  const maxAbs = Math.max(0.01, ...ranked.map((r) => Math.abs(r.profitPercent)));
+
+  return (
+    <div className="space-y-1 pt-1.5 border-t border-border/50">
+      {ranked.map((r) => {
+        const barWidth = r.trades > 0 ? Math.max(8, Math.round((Math.abs(r.profitPercent) / maxAbs) * 100)) : 0;
+        const isPos = r.profitPercent >= 0;
+        return (
+          <div
+            key={r.axis}
+            className="grid grid-cols-12 items-center gap-1.5 text-[11px] font-mono tabular-nums py-0.5"
+          >
+            <span className="col-span-3 font-semibold text-foreground truncate">{r.axis}</span>
+            <div className="col-span-4 h-1.5 rounded-full bg-muted/60 overflow-hidden">
+              {r.trades > 0 && (
+                <div
+                  className={cn("h-full rounded-full", isPos ? "bg-bull" : "bg-bear")}
+                  style={{ width: `${barWidth}%` }}
+                />
+              )}
+            </div>
+            <span className="col-span-2 text-right text-muted-foreground text-[10px]">
+              {r.trades}T{typeof r.winRate === "number" && r.trades > 0 ? `·${r.winRate.toFixed(0)}%` : ""}
+            </span>
+            <span
+              className={cn(
+                "col-span-3 text-right font-bold",
+                r.profitPercent > 0 ? "text-bull" : r.profitPercent < 0 ? "text-bear" : "text-muted-foreground",
+              )}
+            >
+              {r.profitPercent >= 0 ? "+" : ""}
+              {r.profitPercent.toFixed(2)}%
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function RadarCardPanel({
   title,
   dotColorClass,
   seriesColor,
   subtitle,
+  headerExtra,
+  customBody,
   rows,
   mode,
   onModeChange,
@@ -162,6 +222,8 @@ function RadarCardPanel({
   dotColorClass: string;
   seriesColor: RadarChartColor;
   subtitle: React.ReactNode;
+  headerExtra?: React.ReactNode;
+  customBody?: React.ReactNode;
   rows: NormalizedRadarRow[];
   mode: HighlightMode;
   onModeChange: (next: HighlightMode) => void;
@@ -178,7 +240,7 @@ function RadarCardPanel({
 }) {
   return (
     <Frame variant="band" className="rounded-2xl lg:h-full justify-between">
-      <Frame.Header className="px-3 py-2">
+      <Frame.Header className="px-3 py-2 flex-wrap gap-1.5">
         <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider min-w-0">
           <span className={cn("size-2 rounded-full shrink-0", dotColorClass)} />
           <Frame.Title className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
@@ -186,72 +248,85 @@ function RadarCardPanel({
           </Frame.Title>
           <InfoIcon className="size-3.5 opacity-50 shrink-0" />
         </div>
-        <Frame.Action className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={onToggleStats}
-            className={cn(
-              "text-[11px] font-semibold gap-1.5",
-              showStats
-                ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                : "text-muted-foreground",
-            )}
-          >
-            <LayoutGrid className="size-3.5" />
-            <span>Stats</span>
-          </Button>
-          <HighlightMenu mode={mode} onChange={onModeChange} />
+        <Frame.Action className="flex items-center gap-1.5 flex-wrap">
+          {headerExtra}
+          {!customBody && (
+            <>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={onToggleStats}
+                className={cn(
+                  "text-[11px] font-semibold gap-1",
+                  showStats
+                    ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                    : "text-muted-foreground",
+                )}
+              >
+                <LayoutGrid className="size-3" />
+                <span>Stats</span>
+              </Button>
+              <HighlightMenu mode={mode} onChange={onModeChange} />
+            </>
+          )}
         </Frame.Action>
       </Frame.Header>
 
       <Frame.Panel className="rounded-xl p-3 flex-1 justify-between gap-2">
         <div>{subtitle}</div>
 
-        <div className="my-1 flex items-center justify-center min-h-[210px]">
-          {rows.length >= 3 ? (
-            <RadarChart
-              data={rows}
-              axisKey="axis"
-              size={170}
-              label={`${title} performance radar`}
-            >
-              <RadarChart.Grid rings={4} />
-              <RadarChart.Axis fontSize={10} />
-              <RadarChart.Series
-                dataKey="value"
-                name="Profit"
-                color={seriesColor}
-                fillOpacity={0.22}
-                showDots={mode === "none"}
-              />
-              {mode !== "none" && (
-                <RadarChart.Series
-                  dataKey="highlight"
-                  name={mode === "best" ? "Best" : mode === "worst" ? "Worst" : "Above avg"}
-                  color="warning"
-                  fillOpacity={0}
-                  strokeWidth={0}
-                  showDots
-                />
+        {customBody ? (
+          customBody
+        ) : (
+          <>
+            <div className="my-0.5 flex items-center justify-center min-h-[185px]">
+              {rows.length >= 3 ? (
+                <RadarChart
+                  data={rows}
+                  axisKey="axis"
+                  size={172}
+                  label={`${title} performance radar`}
+                >
+                  <RadarChart.Grid rings={4} />
+                  <RadarChart.Axis fontSize={10} />
+                  <RadarChart.Series
+                    dataKey="value"
+                    name="Profit"
+                    color={seriesColor}
+                    fillOpacity={0.22}
+                    showDots={mode === "none"}
+                  />
+                  {mode !== "none" && (
+                    <RadarChart.Series
+                      dataKey="highlight"
+                      name={mode === "best" ? "Best" : mode === "worst" ? "Worst" : "Above avg"}
+                      color="warning"
+                      fillOpacity={0}
+                      strokeWidth={0}
+                      showDots
+                    />
+                  )}
+                  <RadarChart.Tooltip
+                    formatValue={(v, key) => {
+                      if (key === "highlight") return `${v.toFixed(1)}`;
+                      const matched = rows.find((r) => r.value === v);
+                      return matched
+                        ? `${matched.profitPercent >= 0 ? "+" : ""}${matched.profitPercent.toFixed(2)}% (${matched.trades}t)`
+                        : `${v.toFixed(1)}`;
+                    }}
+                  />
+                </RadarChart>
+              ) : (
+                <span className="text-xs text-muted-foreground">Insufficient data</span>
               )}
-              <RadarChart.Tooltip
-                formatValue={(v, key) => {
-                  if (key === "highlight") return `${v.toFixed(1)}`;
-                  const matched = rows.find((r) => r.value === v);
-                  return matched
-                    ? `${matched.profitPercent >= 0 ? "+" : ""}${matched.profitPercent.toFixed(2)}% (${matched.trades}t)`
-                    : `${v.toFixed(1)}`;
-                }}
-              />
-            </RadarChart>
-          ) : (
-            <span className="text-xs text-muted-foreground">Insufficient data</span>
-          )}
-        </div>
+            </div>
+
+            <RankedBreakdownList rows={rows} />
+          </>
+        )}
 
         {showStats && (
-          <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-border/60">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
             <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
               <Badge variant="success" size="sm" className="mx-auto uppercase font-bold tracking-wider">
                 BEST
@@ -292,6 +367,8 @@ function RadarCardPanel({
 
 export const TradingRadarCards = React.memo(function TradingRadarCards({
   radars,
+  overviewData,
+  isVi = false,
   className,
 }: TradingRadarCardsProps) {
   const [showWeekdayStats, setShowWeekdayStats] = useState(true);
@@ -302,6 +379,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
 
   const [showPairsStats, setShowPairsStats] = useState(true);
   const [pairsHighlightMode, setPairsHighlightMode] = useState<HighlightMode>("none");
+  const [thirdTab, setThirdTab] = useState<ThirdCardMode>("pairs");
 
   const weekdayRows = useMemo(
     () => buildRadarRows(radars.weekday.data ?? [], weekdayHighlightMode, shortenWeekday),
@@ -315,6 +393,148 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
     () => buildRadarRows(radars.pairs.data ?? [], pairsHighlightMode, shortenPair),
     [radars.pairs.data, pairsHighlightMode],
   );
+
+  const holdRows = useMemo(() => {
+    const buckets = overviewData?.durationBuckets ?? [];
+    const totalPnl = Math.abs(overviewData?.netPnL ?? 0) || 1;
+    const raw = buckets.map((b) => ({
+      label: b.label.replace(/\s+/g, ""),
+      value: Number(((b.netPnl / Math.max(100, totalPnl)) * 100).toFixed(2)),
+      profitPercent: Number(((b.netPnl / Math.max(100, totalPnl)) * 100).toFixed(2)),
+      pnl: b.netPnl,
+      trades: b.trades,
+      winRate: b.winRate,
+    }));
+    return buildRadarRows(raw, pairsHighlightMode, (s) => s);
+  }, [overviewData?.durationBuckets, overviewData?.netPnL, pairsHighlightMode]);
+
+  const hourBlockRows = useMemo(() => {
+    const hourly = overviewData?.hourlyEdge ?? [];
+    const blocks = [
+      { label: "00–04", hours: [0, 1, 2, 3] },
+      { label: "04–08", hours: [4, 5, 6, 7] },
+      { label: "08–12", hours: [8, 9, 10, 11] },
+      { label: "12–16", hours: [12, 13, 14, 15] },
+      { label: "16–20", hours: [16, 17, 18, 19] },
+      { label: "20–24", hours: [20, 21, 22, 23] },
+    ];
+    const base = Math.max(100, Math.abs(overviewData?.netPnL ?? 0));
+    const raw = blocks.map((blk) => {
+      const items = hourly.filter((h) => blk.hours.includes(h.hour));
+      const trades = items.reduce((s, h) => s + h.trades, 0);
+      const wins = items.reduce((s, h) => s + h.wins, 0);
+      const netPnl = items.reduce((s, h) => s + h.netPnl, 0);
+      const pct = Number(((netPnl / base) * 100).toFixed(2));
+      return {
+        label: blk.label,
+        value: pct,
+        profitPercent: pct,
+        pnl: netPnl,
+        trades,
+        winRate: trades > 0 ? Number(((wins / trades) * 100).toFixed(1)) : 0,
+      };
+    });
+    return buildRadarRows(raw, pairsHighlightMode, (s) => s);
+  }, [overviewData?.hourlyEdge, overviewData?.netPnL, pairsHighlightMode]);
+
+  const deepDive = overviewData?.symbolDeepDive;
+  const showSingleSymbolDeepDive =
+    thirdTab === "pairs" && Boolean(deepDive && deepDive.activeSymbolsCount > 0 && deepDive.activeSymbolsCount < 3);
+
+  const thirdRows = thirdTab === "hold" ? holdRows : thirdTab === "hours" ? hourBlockRows : pairsRows;
+  const thirdBest = useMemo(() => {
+    const active = thirdRows.filter((r) => r.trades > 0);
+    if (!active.length) return null;
+    return [...active].sort((a, b) => b.profitPercent - a.profitPercent)[0] ?? null;
+  }, [thirdRows]);
+  const thirdWorst = useMemo(() => {
+    const active = thirdRows.filter((r) => r.trades > 0);
+    if (active.length < 2) return null;
+    const sorted = [...active].sort((a, b) => a.profitPercent - b.profitPercent);
+    return sorted[0] && sorted[0].profitPercent < (thirdBest?.profitPercent ?? 0) ? sorted[0] : null;
+  }, [thirdRows, thirdBest]);
+
+  const singleSymbolBody = showSingleSymbolDeepDive && deepDive ? (() => {
+    const dirTotal = Math.max(1, deepDive.longCount + deepDive.shortCount);
+    const longShare = (deepDive.longCount / dirTotal) * 100;
+    const shortShare = (deepDive.shortCount / dirTotal) * 100;
+    return (
+      <div className="space-y-2.5 py-1 flex-1 flex flex-col justify-between">
+        <div className="rounded-xl bg-primary/[0.06] border border-primary/25 p-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <CrosshairIcon className="size-4 text-primary shrink-0" />
+            <div className="min-w-0">
+              <div className="text-xs font-bold font-mono text-foreground truncate">
+                {deepDive.primarySymbol}
+              </div>
+              <div className="text-[10px] text-muted-foreground">
+                {isVi
+                  ? `Tập trung ${deepDive.sharePct.toFixed(0)}% khối lượng`
+                  : `${deepDive.sharePct.toFixed(0)}% concentration · Single-Symbol Deep Dive`}
+              </div>
+            </div>
+          </div>
+          <Badge variant="secondary" size="sm" className="font-mono shrink-0">
+            Fee {deepDive.feeDragPct.toFixed(1)}%
+          </Badge>
+        </div>
+
+        {/* Long vs Short Split */}
+        <div className="space-y-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5">
+          <div className="flex items-center justify-between text-[11px] font-mono">
+            <span className="text-bull font-bold">
+              BUY {deepDive.longCount} ({deepDive.longPnl >= 0 ? "+" : "-"}${Math.abs(deepDive.longPnl).toFixed(0)})
+            </span>
+            <span className="text-info font-bold">
+              SELL {deepDive.shortCount} ({deepDive.shortPnl >= 0 ? "+" : "-"}${Math.abs(deepDive.shortPnl).toFixed(0)})
+            </span>
+          </div>
+          <Progress
+            size="xs"
+            aria-label="Symbol Buy vs Sell"
+            segments={[
+              { value: longShare, color: "success", label: "Buy" },
+              { value: shortShare, color: "info", label: "Sell" },
+            ]}
+          />
+        </div>
+
+        {/* Lot Size Breakdown */}
+        {deepDive.lotBuckets.length > 0 && (
+          <div className="space-y-1 bg-muted/30 border border-border/50 rounded-xl p-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {isVi ? "Phân Bổ Lot Size" : "Lot Size Breakdown"}
+            </div>
+            {deepDive.lotBuckets.map((lb) => (
+              <div key={lb.label} className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                <span className="font-semibold text-foreground">{lb.label}</span>
+                <span className="text-muted-foreground">
+                  {lb.trades}T · {lb.winRate.toFixed(0)}% WR
+                </span>
+                <span className={cn("font-bold", lb.netPnl >= 0 ? "text-bull" : "text-bear")}>
+                  {lb.netPnl >= 0 ? "+" : "-"}${Math.abs(lb.netPnl).toFixed(1)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Exit Mix */}
+        {deepDive.exitMix.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {deepDive.exitMix.map((em) => (
+              <span
+                key={em.label}
+                className="px-2 py-0.5 rounded-md bg-muted/40 border border-border/60 text-[10px] font-mono text-foreground/90"
+              >
+                {em.label}: <strong>{em.count}</strong> ({em.pct.toFixed(0)}%)
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  })() : undefined;
 
   return (
     <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2.5", className)}>
@@ -364,28 +584,63 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
       />
 
       <RadarCardPanel
-        title="PAIRS"
+        title={thirdTab === "hold" ? "HOLD TIME" : thirdTab === "hours" ? "HOURS (UTC+7)" : "PAIRS"}
         dotColorClass="bg-primary"
         seriesColor="primary"
-        subtitle={
-          <p className="text-xs font-medium">
-            <span className="font-extrabold text-primary">{radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
-            <span className="text-muted-foreground">leads with {radars.pairs.leadPercent ?? 0}%</span>
-          </p>
+        headerExtra={
+          overviewData ? (
+            <ButtonGroup aria-label="Third radar dimension">
+              {(
+                [
+                  { id: "pairs", label: "Pairs" },
+                  { id: "hold", label: "Hold" },
+                  { id: "hours", label: "Hours" },
+                ] as const
+              ).map((opt) => (
+                <Button
+                  key={opt.id}
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={thirdTab === opt.id}
+                  onClick={() => setThirdTab(opt.id)}
+                  className="h-6 px-1.5 text-[10px] font-semibold"
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </ButtonGroup>
+          ) : undefined
         }
-        rows={pairsRows}
+        customBody={singleSymbolBody}
+        subtitle={
+          thirdTab === "hold" ? (
+            <p className="text-xs font-medium text-muted-foreground">
+              {isVi ? "Hiệu suất theo thời gian giữ lệnh" : "Profitability by holding duration"}
+            </p>
+          ) : thirdTab === "hours" ? (
+            <p className="text-xs font-medium text-muted-foreground">
+              {isVi ? "Hiệu suất theo khung 4 giờ (UTC+7)" : "4-hour execution blocks (UTC+7)"}
+            </p>
+          ) : (
+            <p className="text-xs font-medium">
+              <span className="font-extrabold text-primary">{radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
+              <span className="text-muted-foreground">leads with {radars.pairs.leadPercent ?? 0}%</span>
+            </p>
+          )
+        }
+        rows={thirdRows}
         mode={pairsHighlightMode}
         onModeChange={setPairsHighlightMode}
         showStats={showPairsStats}
         onToggleStats={() => setShowPairsStats((prev) => !prev)}
-        bestLabel={radars.pairs.bestPair}
-        bestPercent={radars.pairs.bestPercent}
-        bestTrades={radars.pairs.bestTrades}
-        bestFallback={radars.pairs.best}
-        worstLabel={radars.pairs.worstPair}
-        worstPercent={radars.pairs.worstPercent}
-        worstTrades={radars.pairs.worstTrades}
-        worstFallback={radars.pairs.worst}
+        bestLabel={thirdTab === "pairs" ? radars.pairs.bestPair : thirdBest?.axis}
+        bestPercent={thirdTab === "pairs" ? radars.pairs.bestPercent : thirdBest?.profitPercent}
+        bestTrades={thirdTab === "pairs" ? radars.pairs.bestTrades : thirdBest?.trades}
+        bestFallback={thirdTab === "pairs" ? radars.pairs.best : "None"}
+        worstLabel={thirdTab === "pairs" ? radars.pairs.worstPair : thirdWorst?.axis}
+        worstPercent={thirdTab === "pairs" ? radars.pairs.worstPercent : thirdWorst?.profitPercent}
+        worstTrades={thirdTab === "pairs" ? radars.pairs.worstTrades : thirdWorst?.trades}
+        worstFallback={thirdTab === "pairs" ? radars.pairs.worst : "None"}
       />
     </div>
   );

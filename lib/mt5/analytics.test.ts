@@ -277,5 +277,59 @@ describe("calculateTradingOverview", () => {
     assert.equal(typeof data.cumulativePnl.points[0].ts, "number");
     assert.equal(data.cumulativePnl.points[0].fullDate, "2026-08-25");
   });
+
+  it("computes winRateChangePercent, 24h hourlyEdge, R-distribution, durationBuckets, quantMetrics and symbolDeepDive", () => {
+    const history: Mt5HistoryTrade[] = [
+      // Prev 7-day window (2026-08-01..03): 1 win, 2 losses => 33.33% WR
+      trade({ ticket: 1, symbol: "XAUUSD.x", type: "BUY", volume: 0.1, profit: 120, openPrice: 2400, sl: 2394, closePrice: 2412, openTime: "2026-08-01T08:00:00.000Z", closeTime: "2026-08-01T09:00:00.000Z" }),
+      trade({ ticket: 2, symbol: "XAUUSD.x", type: "SELL", volume: 0.1, profit: -60, openPrice: 2410, sl: 2416, closePrice: 2416, openTime: "2026-08-02T10:00:00.000Z", closeTime: "2026-08-02T10:20:00.000Z" }),
+      trade({ ticket: 3, symbol: "XAUUSD.x", type: "BUY", volume: 0.1, profit: -60, openPrice: 2405, sl: 2411, closePrice: 2399, openTime: "2026-08-03T12:00:00.000Z", closeTime: "2026-08-03T12:10:00.000Z" }),
+      // Recent 7-day window (2026-08-10..11): 3 wins, 1 loss => 75% WR (+41.67% delta)
+      trade({ ticket: 4, symbol: "XAUUSD.x", type: "BUY", volume: 0.2, profit: 180, openPrice: 2420, sl: 2414, closePrice: 2438, openTime: "2026-08-10T08:00:00.000Z", closeTime: "2026-08-10T11:00:00.000Z" }),
+      trade({ ticket: 5, symbol: "XAUUSD.x", type: "BUY", volume: 0.2, profit: 150, openPrice: 2425, sl: 2419, closePrice: 2435, openTime: "2026-08-10T13:00:00.000Z", closeTime: "2026-08-10T16:00:00.000Z" }),
+      trade({ ticket: 6, symbol: "XAUUSD.x", type: "SELL", volume: 0.1, profit: -50, openPrice: 2440, sl: 2445, closePrice: 2445, openTime: "2026-08-11T07:00:00.000Z", closeTime: "2026-08-11T07:30:00.000Z" }),
+      trade({ ticket: 7, symbol: "XAUUSD.x", type: "BUY", volume: 0.2, profit: 210, openPrice: 2430, sl: 2424, closePrice: 2448, openTime: "2026-08-11T09:00:00.000Z", closeTime: "2026-08-11T15:00:00.000Z" }),
+    ];
+
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT, 0);
+
+    // Non-zero weekly winRateChangePercent
+    assert.equal(data.winRateChangePercent, 41.67);
+
+    // Enriched sessions (tickets 1,2,3,4,6 in London 07-12 UTC: 120 - 60 - 60 + 180 - 50 = 130)
+    assert.equal(data.sessions.london.netPnl, 130);
+    assert.ok((data.sessions.london.profitFactor ?? 0) > 1);
+    assert.notEqual(data.sessions.london.avgDuration, "—");
+
+    // 24 hourly buckets summing to totalTrades
+    assert.equal(data.hourlyEdge?.length, 24);
+    assert.equal(data.hourlyEdge?.reduce((s, h) => s + h.trades, 0), 7);
+
+    // R-distribution uses explicit SLs
+    assert.equal(data.rDistribution?.estimatedFromAvgLoss, false);
+    assert.equal(data.rDistribution?.buckets.reduce((s, b) => s + b.count, 0), 7);
+    assert.ok((data.rDistribution?.above2RCount ?? 0) >= 2);
+
+    // Duration buckets cover all 7 trades
+    assert.equal(data.durationBuckets?.length, 5);
+    assert.equal(data.durationBuckets?.reduce((s, b) => s + b.trades, 0), 7);
+
+    // Direction comparison
+    assert.equal(data.directionComparison?.long.trades, 5);
+    assert.equal(data.directionComparison?.short.trades, 2);
+
+    // Quant metrics & Symbol deep dive
+    assert.ok(data.quantMetrics);
+    assert.ok(data.quantMetrics.maxDrawdownUsd <= 0);
+    assert.equal(data.quantMetrics.recentForm.length, 7);
+    assert.equal(data.symbolDeepDive?.activeSymbolsCount, 1);
+    assert.equal(data.symbolDeepDive?.primarySymbol, "XAUUSD.x");
+    assert.ok((data.symbolDeepDive?.lotBuckets.length ?? 0) >= 2);
+
+    // Recent trades enriched with volume & duration
+    assert.equal(data.recentTrades.length, 7);
+    assert.equal(data.recentTrades[0]?.volume, 0.2);
+    assert.notEqual(data.recentTrades[0]?.duration, "—");
+  });
 });
 

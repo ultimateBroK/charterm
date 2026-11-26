@@ -3,6 +3,12 @@ export {
   OverviewDistributionMatrix,
   type OverviewDistributionMatrixProps,
 } from "./overview-distribution-matrix";
+export { PnlRiskStrip, type PnlRiskStripProps } from "./pnl-risk-strip";
+export {
+  QuantEdgeStrip,
+  DirectionAndDurationPanel,
+  type DirectionAndDurationPanelProps,
+} from "./performance-insights-grid";
 export { EquityHeroCard, type EquityHeroCardProps } from "./equity-hero-card";
 export { WeeklyDistCard, type WeeklyDistCardProps } from "./weekly-dist-card";
 export { SessionListCard, type SessionListCardProps } from "./session-list-card";

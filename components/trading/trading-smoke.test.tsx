@@ -17,6 +17,11 @@ import { ConfigCard, ConfigStatusBanner } from "@/components/ui/config-card";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
+import { TradingRadarCards } from "@/components/mt5/trading-radar-cards";
+import { PnlRiskStrip } from "@/components/mt5/trading-overview/pnl-risk-strip";
+import { DirectionAndDurationPanel } from "@/components/mt5/trading-overview/performance-insights-grid";
+import { DEFAULT_MOCK_OVERVIEW } from "@/lib/mt5/analytics-mock";
+import { calculateCumulativeAnalytics } from "@/lib/mt5/cumulative-analytics";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { CandlestickChart } from "@/components/charts/candlestick-chart";
 
@@ -165,9 +170,44 @@ describe("Trading UI Smoke Test", () => {
 
     expect(overviewHtml).toContain("Summary");
     expect(overviewHtml).toContain("P&amp;L Charts");
+    expect(overviewHtml).toContain("Calendar");
     expect(overviewHtml).toContain("Performance");
     expect(overviewHtml).toContain("Radars");
     expect(overviewHtml).toContain("Weekly Trade Distribution");
+    expect(overviewHtml).toContain("24h Hourly Edge (UTC+7)");
+
+    const radarHtml = renderToString(
+      <TradingRadarCards radars={DEFAULT_MOCK_OVERVIEW.radars} overviewData={DEFAULT_MOCK_OVERVIEW} />,
+    );
+    expect(radarHtml).toContain("Single-Symbol Deep Dive");
+    expect(radarHtml).toContain("Lot Size Breakdown");
+
+    const cumData = calculateCumulativeAnalytics(DEFAULT_MOCK_OVERVIEW.cumulativePnl.points, "trading");
+    const riskHtml = renderToString(
+      <PnlRiskStrip
+        cumulativePoints={cumData.points}
+        quantMetrics={DEFAULT_MOCK_OVERVIEW.quantMetrics}
+        rDistribution={DEFAULT_MOCK_OVERVIEW.rDistribution}
+        isVi={false}
+      />,
+    );
+    expect(riskHtml).toContain("Underwater Drawdown");
+    expect(riskHtml).toContain("R-Multiple Distribution");
+
+    const perfHtml = renderToString(
+      <DirectionAndDurationPanel
+        directionFilter="All"
+        onDirectionChange={() => {}}
+        computedLongShortStats={DEFAULT_MOCK_OVERVIEW.longShortStats}
+        directionComparison={DEFAULT_MOCK_OVERVIEW.directionComparison}
+        durationBuckets={DEFAULT_MOCK_OVERVIEW.durationBuckets}
+        isVi={false}
+        cardClassName=""
+      />,
+    );
+    expect(perfHtml).toContain("Holding-Time vs P&amp;L Edge");
+    expect(perfHtml).toContain("LONG (BUY)");
+    expect(perfHtml).toContain("SHORT (SELL)");
 
     const posHtml = renderToString(
       <I18nProvider locale="en">

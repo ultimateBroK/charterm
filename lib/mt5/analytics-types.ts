@@ -7,6 +7,12 @@ export type SessionPerformance = {
   trades: number;
   winRate: number;
   type: "PROFIT" | "LOSS" | "BREAKEVEN";
+  netPnl?: number;
+  wins?: number;
+  losses?: number;
+  profitFactor?: number;
+  expectancy?: number;
+  avgDuration?: string;
 };
 
 export type WeekdayDistribution = {
@@ -14,6 +20,10 @@ export type WeekdayDistribution = {
   wins: number;
   losses: number;
   be: number;
+  pnl?: number;
+  trades?: number;
+  winRate?: number;
+  expectancy?: number;
 };
 
 export type CumulativePnlPoint = {
@@ -42,6 +52,9 @@ export type RecentTradeItem = {
   symbol: string;
   pnl: number;
   type: "BUY" | "SELL";
+  volume?: number;
+  duration?: string;
+  rMultiple?: number | null;
 };
 
 export type RadarPoint = {
@@ -50,6 +63,84 @@ export type RadarPoint = {
   profitPercent?: number;
   pnl?: number;
   trades?: number;
+  winRate?: number;
+};
+
+export type HourlyEdgePoint = {
+  hour: number;
+  label: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  netPnl: number;
+  winRate: number;
+  expectancy: number;
+};
+
+export type RDistributionBucket = {
+  bucket: string;
+  count: number;
+  netPnl: number;
+  tone: "loss" | "neutral" | "win";
+};
+
+export type DurationBucketStat = {
+  key: string;
+  label: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  netPnl: number;
+  expectancy: number;
+  profitFactor: number;
+};
+
+export type DirectionSideStats = {
+  trades: number;
+  sharePct: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  netPnl: number;
+  profitFactor: number;
+  avgRR: number;
+  expectancy: number;
+  avgDuration: string;
+  bestTrade: number;
+  worstTrade: number;
+};
+
+export type QuantEdgeMetrics = {
+  maxDrawdownUsd: number;
+  maxDrawdownPct: number;
+  currentDrawdownUsd: number;
+  currentDrawdownPct: number;
+  longestRecoveryTrades: number;
+  sharpe: number;
+  sortino: number;
+  sqn: number;
+  halfKellyPct: number;
+  zScore: number;
+  consistencyBestDayPct: number;
+  tradesToday: number;
+  avgTradesPerDay: number;
+  currentStreakType: "win" | "loss" | "flat";
+  currentStreakCount: number;
+  recentForm: Array<"W" | "L" | "BE">;
+};
+
+export type SymbolDeepDive = {
+  activeSymbolsCount: number;
+  primarySymbol: string;
+  sharePct: number;
+  longCount: number;
+  shortCount: number;
+  longPnl: number;
+  shortPnl: number;
+  feeDragPct: number;
+  lotBuckets: Array<{ label: string; trades: number; winRate: number; netPnl: number }>;
+  exitMix: Array<{ label: string; count: number; pct: number; netPnl: number }>;
 };
 
 export type TradingOverviewData = {
@@ -208,4 +299,19 @@ export type TradingOverviewData = {
       worstTrades?: number;
     };
   };
+
+  hourlyEdge?: HourlyEdgePoint[];
+  rDistribution?: {
+    estimatedFromAvgLoss: boolean;
+    buckets: RDistributionBucket[];
+    above2RCount: number;
+    belowMinus1RCount: number;
+  };
+  durationBuckets?: DurationBucketStat[];
+  directionComparison?: {
+    long: DirectionSideStats;
+    short: DirectionSideStats;
+  };
+  quantMetrics?: QuantEdgeMetrics;
+  symbolDeepDive?: SymbolDeepDive;
 };

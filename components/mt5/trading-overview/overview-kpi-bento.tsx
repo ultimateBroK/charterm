@@ -25,6 +25,12 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
     data.lossesCount === 0 && data.winsCount > 0
       ? 100
       : Math.min(((data.avgRealizedRR || 0) / (data.targetRR || 2)) * 100, 100);
+  const quant = data.quantMetrics;
+  const sqnVal = quant?.sqn ?? 0;
+  const consistencyPct = quant?.consistencyBestDayPct ?? 0;
+  const maxDdUsd = quant?.maxDrawdownUsd ?? 0;
+  const streakCount = quant?.currentStreakCount ?? 0;
+  const streakType = quant?.currentStreakType ?? "flat";
 
   return (
     <div className={cn("grid grid-cols-2 lg:grid-cols-4 gap-2", className)}>
@@ -72,23 +78,33 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           />
         </Kpi.Content>
 
-        <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums">
+        <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums gap-1">
           <span className="inline-flex items-baseline gap-1">
             <span>Peak:</span>
             <strong className="text-bull font-semibold font-mono">
               <RollingNumber
                 value={data.cumulativePnl?.peak ?? 0}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
                 duration={380}
               />
             </strong>
           </span>
           <span className="inline-flex items-baseline gap-1">
+            <span>Max DD:</span>
+            <strong className="text-bear font-semibold font-mono">
+              <RollingNumber
+                value={maxDdUsd}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
+                duration={380}
+              />
+            </strong>
+          </span>
+          <span className="hidden xl:inline-flex items-baseline gap-1">
             <span>Trough:</span>
             <strong className="text-bear font-semibold font-mono">
               <RollingNumber
                 value={data.cumulativePnl?.trough ?? 0}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
                 duration={380}
               />
             </strong>
@@ -112,34 +128,46 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           </Kpi.Actions>
         </Kpi.Header>
 
-        <Kpi.Content layout="below" className="items-baseline gap-2">
-          <Kpi.Value className="text-xl sm:text-2xl font-bold leading-tight">
-            {data.lossesCount === 0 && data.winsCount > 0 ? (
-              "Max"
-            ) : (
-              <span className="inline-flex items-baseline">
-                <RollingNumber
-                  value={data.avgRealizedRR ?? 0}
-                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                />
-                R
-              </span>
-            )}
-          </Kpi.Value>
-          <span className="text-xs text-muted-foreground font-mono inline-flex items-baseline gap-1 shrink-0">
-            <span>Ratio:</span>
-            <strong className="text-info font-bold">
+        <Kpi.Content layout="below" className="items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2">
+            <Kpi.Value className="text-xl sm:text-2xl font-bold leading-tight">
               {data.lossesCount === 0 && data.winsCount > 0 ? (
-                "100%"
+                "Max"
               ) : (
-                <RollingNumber
-                  value={(data.avgRealizedRR || 0) / (data.targetRR || 2)}
-                  format={{ style: "percent", maximumFractionDigits: 0 }}
-                  duration={320}
-                />
+                <span className="inline-flex items-baseline">
+                  <RollingNumber
+                    value={data.avgRealizedRR ?? 0}
+                    format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  />
+                  R
+                </span>
               )}
-            </strong>
-          </span>
+            </Kpi.Value>
+            <span className="text-xs text-muted-foreground font-mono inline-flex items-baseline gap-1 shrink-0">
+              <span>Ratio:</span>
+              <strong className="text-info font-bold">
+                {data.lossesCount === 0 && data.winsCount > 0 ? (
+                  "100%"
+                ) : (
+                  <RollingNumber
+                    value={(data.avgRealizedRR || 0) / (data.targetRR || 2)}
+                    format={{ style: "percent", maximumFractionDigits: 0 }}
+                    duration={320}
+                  />
+                )}
+              </strong>
+            </span>
+          </div>
+          {totalTrades >= 2 && (
+            <Badge
+              variant={sqnVal >= 2 ? "success" : sqnVal >= 1 ? "info" : "secondary"}
+              size="sm"
+              className="font-mono shrink-0"
+              title="System Quality Number (Van Tharp)"
+            >
+              SQN {sqnVal.toFixed(2)}
+            </Badge>
+          )}
         </Kpi.Content>
 
         <Kpi.Progress
@@ -176,7 +204,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
             />
           </Kpi.Value>
-          <div className="flex items-center gap-1 font-mono text-xs shrink-0">
+          <div className="flex items-center gap-1 font-mono text-xs shrink-0 flex-wrap">
             <Badge variant="success" size="sm" className="font-bold">
               <RollingNumber value={data.winsCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />W
             </Badge>
@@ -186,6 +214,16 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
             {(data.beCount ?? 0) > 0 && (
               <Badge variant="secondary" size="sm" className="font-bold">
                 <RollingNumber value={data.beCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />BE
+              </Badge>
+            )}
+            {streakCount >= 2 && streakType !== "flat" && (
+              <Badge
+                variant={streakType === "win" ? "success" : "warning"}
+                size="sm"
+                className="font-bold"
+                title="Current active streak"
+              >
+                {streakCount}{streakType === "win" ? "W" : "L"} strk
               </Badge>
             )}
           </div>
@@ -236,20 +274,31 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           </Kpi.Actions>
         </Kpi.Header>
 
-        <Kpi.Content layout="below" className="items-baseline gap-2">
-          <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-tight", profitFactor >= 1.0 ? "text-bull" : "text-bear")}>
-            <RollingNumber
-              value={profitFactor}
-              format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-            />
-          </Kpi.Value>
-          <div className="text-right text-xs text-muted-foreground font-sans tabular-nums shrink-0">
-            Total:{" "}
-            <strong className="text-foreground font-semibold font-mono">
-              <RollingNumber value={totalTrades} />
-            </strong>{" "}
-            trades
+        <Kpi.Content layout="below" className="items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2">
+            <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-tight", profitFactor >= 1.0 ? "text-bull" : "text-bear")}>
+              <RollingNumber
+                value={profitFactor}
+                format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              />
+            </Kpi.Value>
+            <div className="text-xs text-muted-foreground font-sans tabular-nums shrink-0">
+              Total:{" "}
+              <strong className="text-foreground font-semibold font-mono">
+                <RollingNumber value={totalTrades} />
+              </strong>
+            </div>
           </div>
+          {consistencyPct > 0 && (
+            <Badge
+              variant={consistencyPct > 30 ? "warning" : "success"}
+              size="sm"
+              className="font-mono shrink-0"
+              title="Best single day share of net profit (Prop consistency)"
+            >
+              Best Day {consistencyPct.toFixed(0)}%
+            </Badge>
+          )}
         </Kpi.Content>
 
         <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums">
