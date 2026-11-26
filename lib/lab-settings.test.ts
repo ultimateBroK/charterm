@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import {
   DEFAULT_LAB_SETTINGS,
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  DEFAULT_PLAYBOOK_SYMBOLS,
   DEFAULT_TRADING_SOUND_SETTINGS,
   LAB_SETTINGS_KEY,
   fetchServerDataSource,
@@ -192,9 +193,20 @@ test("save then load round-trips the settings", () => {
   saveLabSettings(settings);
   assert.deepEqual(loadLabSettings(), {
     ...settings,
+    playbookSymbols: [...DEFAULT_PLAYBOOK_SYMBOLS],
     playbookSounds: DEFAULT_PLAYBOOK_SOUND_SETTINGS,
     tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
   });
+});
+
+test("saveLabSettings and loadLabSettings round-trip playbookSymbols (defaulting to XAUUSD)", () => {
+  assert.deepEqual(loadLabSettings().playbookSymbols, ["XAUUSD"]);
+  const settings: LabSettings = {
+    ...DEFAULT_LAB_SETTINGS,
+    playbookSymbols: ["xauusd", "eurusd", "XAUUSD"],
+  };
+  saveLabSettings(settings);
+  assert.deepEqual(loadLabSettings().playbookSymbols, ["XAUUSD", "EURUSD"]);
 });
 
 test("saveLabSettings and loadLabSettings round-trip tradingSounds configuration", () => {

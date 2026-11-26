@@ -88,5 +88,19 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     expect(playbookHtml).toContain('data-testid="playbook-symbol-picker-trigger"');
     expect(playbookHtml).toContain("EURUSD");
     expect(playbookHtml).toContain("bg-bull");
+
+    const multiPlaybookHtml = renderToString(
+      <DeskSymbolPicker
+        symbol="XAUUSD"
+        isVi={true}
+        variant="playbook"
+        selectedSymbols={["XAUUSD", "EURUSD", "BTCUSD"]}
+        onToggleSymbol={() => {}}
+        triggerTestId="playbook-symbol-picker-trigger"
+        onSelect={() => {}}
+      />,
+    );
+    expect(multiPlaybookHtml).toContain('data-testid="playbook-multi-symbol-count"');
+    expect(multiPlaybookHtml).toContain("+2");
   });
 });

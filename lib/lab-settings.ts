@@ -264,6 +264,23 @@ export function sanitizePlaybookSoundSettings(
   return result;
 }
 
+export const DEFAULT_PLAYBOOK_SYMBOLS = ["XAUUSD"] as const;
+
+export function sanitizePlaybookSymbols(raw?: unknown): string[] {
+  if (!Array.isArray(raw)) return [...DEFAULT_PLAYBOOK_SYMBOLS];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const clean = item.trim().toUpperCase();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= 12) break;
+  }
+  return out.length > 0 ? out : [...DEFAULT_PLAYBOOK_SYMBOLS];
+}
+
 export type LabSettings = {
   thinking: boolean;
   locale: Locale;
@@ -275,6 +292,8 @@ export type LabSettings = {
   modelId: string;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
+  /** Active pairs tracked/scanned in Playbook (defaults to XAUUSD only) */
+  playbookSymbols?: string[];
   /** Playbook audio notifications for setups, fills, TP1/TP2, and SL */
   playbookSounds?: PlaybookSoundSettings;
   /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
@@ -291,6 +310,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
+  playbookSymbols: [...DEFAULT_PLAYBOOK_SYMBOLS],
   playbookSounds: { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS },
   tradingSounds: { ...DEFAULT_TRADING_SOUND_SETTINGS },
 };
@@ -303,6 +323,7 @@ export function loadLabSettings(): LabSettings {
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
+  let playbookSymbols: string[] = [...DEFAULT_PLAYBOOK_SYMBOLS];
   let playbookSounds: PlaybookSoundSettings = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS };
   let tradingSounds: TradingSoundSettings = { ...DEFAULT_TRADING_SOUND_SETTINGS };
   const apiKeys = loadApiKeys();
@@ -316,6 +337,9 @@ export function loadLabSettings(): LabSettings {
       if (isForexDataSource(parsed.dataSource)) dataSource = parsed.dataSource;
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
+      if (Array.isArray(parsed.playbookSymbols)) {
+        playbookSymbols = sanitizePlaybookSymbols(parsed.playbookSymbols);
+      }
       if (parsed.playbookSounds) {
         playbookSounds = sanitizePlaybookSoundSettings(parsed.playbookSounds);
       }
@@ -340,7 +364,7 @@ export function loadLabSettings(): LabSettings {
     }
   }
 
-  return { thinking, locale, dataSource, provider, modelId, apiKeys, playbookSounds, tradingSounds };
+  return { thinking, locale, dataSource, provider, modelId, apiKeys, playbookSymbols, playbookSounds, tradingSounds };
 }
 
 export function saveLabSettings(settings: LabSettings) {
