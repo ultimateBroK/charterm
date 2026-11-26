@@ -80,7 +80,7 @@ const dayGridVariants = tv({
      * pointer is, and whether the grid has arrived yet. Kept as variables so
      * each can change without a class changing.
      */
-    dot: 'block size-full rounded-full [scale:calc(var(--pu-size)*(1+var(--pu-lens,0)*0.5)*var(--pu-in,1))] transition-[scale,box-shadow] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none',
+    dot: 'block size-full rounded-full [scale:calc(var(--pu-size)*(1+var(--pu-lens,0)*0.32)*var(--pu-in,1))] transition-[scale,box-shadow] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none',
     tag: 'pointer-events-none absolute z-20 whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-xs font-medium text-background shadow-lg',
     legend: 'flex items-center gap-1.5 text-xs text-muted-foreground',
     // One row per day, matching the grid's own rows, so each name sits level with its days.
@@ -109,12 +109,12 @@ const dayGridVariants = tv({
     },
     level: {
       0: { dot: 'bg-muted-foreground/30 [--pu-size:0.2]' },
-      1: { dot: 'bg-[color-mix(in_oklab,var(--pu-color)_45%,transparent)] [--pu-size:0.42]' },
-      2: { dot: 'bg-[color-mix(in_oklab,var(--pu-color)_65%,transparent)] [--pu-size:0.6]' },
-      3: { dot: 'bg-[color-mix(in_oklab,var(--pu-color)_85%,transparent)] [--pu-size:0.8]' },
-      // The busiest days carry a little light of their own.
+      1: { dot: 'bg-[color-mix(in_oklab,var(--pu-color)_45%,transparent)] [--pu-size:0.4]' },
+      2: { dot: 'bg-[color-mix(in_oklab,var(--pu-color)_65%,transparent)] [--pu-size:0.58]' },
+      3: { dot: 'bg-[color-mix(in_oklab,var(--pu-color)_85%,transparent)] [--pu-size:0.74]' },
+      // The busiest days carry a little light of their own without colliding at the corners.
       4: {
-        dot: 'bg-[var(--pu-color)] shadow-[0_0_14px_color-mix(in_oklab,var(--pu-color)_45%,transparent)] [--pu-size:1]',
+        dot: 'bg-[var(--pu-color)] shadow-[0_0_10px_color-mix(in_oklab,var(--pu-color)_40%,transparent)] [--pu-size:0.88]',
       },
     },
     interactive: {
@@ -303,14 +303,26 @@ function DayGridRoot({
     const box = root.current;
     if (!text || !node || !box) return null;
     const centre = node.offsetLeft + node.offsetWidth / 2;
-    // Hung from whichever side keeps it inside the grid.
-    const share = centre / box.offsetWidth;
-    const shift = share < 0.25 ? '-12%' : share > 0.75 ? '-88%' : '-50%';
+    const share = box.offsetWidth > 0 ? centre / box.offsetWidth : 0.5;
+    const shift = share < 0.2 ? '0%' : share > 0.8 ? '-100%' : '-50%';
+    const anchorLeft =
+      share < 0.2
+        ? Math.max(0, node.offsetLeft)
+        : share > 0.8
+          ? Math.min(box.offsetWidth, node.offsetLeft + node.offsetWidth)
+          : centre;
+    const flipBelow = node.offsetTop < 40;
     return (
       <span
         aria-hidden="true"
+        data-slot="day-grid-tag"
+        data-placement={flipBelow ? 'bottom' : 'top'}
         className={slots.tag()}
-        style={{ left: centre, top: node.offsetTop - 6, translate: `${shift} -100%` }}
+        style={
+          flipBelow
+            ? { left: anchorLeft, top: node.offsetTop + node.offsetHeight + 8, translate: `${shift} 0%` }
+            : { left: anchorLeft, top: node.offsetTop - 8, translate: `${shift} -100%` }
+        }
       >
         {text}
       </span>
