@@ -2743,7 +2743,7 @@ export function AuroraChart({
         ) : null}
         <div
           ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-border bg-card/95 px-2.5 py-1 font-mono leading-none text-xs shadow-xs sm:flex-nowrap sm:gap-2.5"
+          className="hidden flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border border-border bg-card/95 px-2 py-0.5 font-mono leading-none text-[11px] shadow-xs sm:flex-nowrap sm:gap-2.5 sm:px-2.5 sm:py-1 sm:text-xs"
         >
           <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0 leading-none" />
           <span className="inline-flex items-center shrink-0 leading-none">

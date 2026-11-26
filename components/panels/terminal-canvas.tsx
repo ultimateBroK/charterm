@@ -86,6 +86,7 @@ import {
   RulerIcon,
   ZapIcon,
   ShieldAlertIcon,
+  XIcon,
 } from "lucide-react";
 import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
@@ -751,6 +752,16 @@ export function TerminalCanvas({
     [timeframe, symbol, barReplay.isReplayActive, isMarketClosed],
   );
 
+  const [dismissedSlWarningSig, setDismissedSlWarningSig] = useState<string | null>(null);
+  const activeSlWarning = slWarnings[0] ?? null;
+  const slWarningSig = activeSlWarning
+    ? `${activeSlWarning.ticket}:${activeSlWarning.poolLevel.toFixed(decimals)}:${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
+    : null;
+  const showSlWarning = Boolean(activeSlWarning && dismissedSlWarningSig !== slWarningSig);
+  const activeLiveSweeps =
+    indicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : [];
+  const hasChartAlertBanner = activeLiveSweeps.length > 0 || showSlWarning;
+
   const effectiveChartOverlays = useMemo(() => {
     const mergedMarkers = barReplay.isReplayActive
       ? [...combinedMarkers, ...mapReplayMarkersToTradingMarkers(barReplay.replayMarkers)]
@@ -1065,29 +1076,101 @@ export function TerminalCanvas({
               </>
             }
             subHeaderSlot={
-              <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
-                <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
-                  <TimeframeBar
-                    timeframe={timeframe}
-                    onTimeframeChange={handleTimeframeChange}
-                  />
+              <>
+                <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
+                  <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
+                    <TimeframeBar
+                      timeframe={timeframe}
+                      onTimeframeChange={handleTimeframeChange}
+                    />
+                  </div>
+                  <div className="@[520px]/toolbar:hidden shrink-0">
+                    {isMarketClosed ? (
+                      <Badge
+                        variant="destructive"
+                        size="sm"
+                        className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold`}
+                        title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                      >
+                        <MoonIcon className="size-3 shrink-0" />
+                        <span>{isVi ? "Đóng" : "Closed"}</span>
+                      </Badge>
+                    ) : (
+                      <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
+                    )}
+                  </div>
                 </div>
-                <div className="@[520px]/toolbar:hidden shrink-0">
-                  {isMarketClosed ? (
-                    <Badge
-                      variant="destructive"
-                      size="sm"
-                      className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold`}
-                      title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
-                    >
-                      <MoonIcon className="size-3 shrink-0" />
-                      <span>{isVi ? "Đóng" : "Closed"}</span>
-                    </Badge>
-                  ) : (
-                    <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
-                  )}
-                </div>
-              </div>
+
+                {hasChartAlertBanner && (
+                  <div
+                    role="status"
+                    className={cn(
+                      "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1 border-t text-[11px] font-mono min-w-0",
+                      showSlWarning
+                        ? "border-bear/25 bg-bear/[0.08]"
+                        : "border-warn/25 bg-warn/[0.08]"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                      {activeLiveSweeps.map((live) => {
+                        const sideLabel = live.side === "buy_side" ? "BSL" : "SSL";
+                        return (
+                          <Badge
+                            key={`live-sweep-pill-${live.id}`}
+                            variant="warning"
+                            size="sm"
+                            dot="pulse"
+                            className="rounded-full px-2 h-5 font-mono text-[10.5px] font-bold"
+                          >
+                            <ZapIcon className="size-3 shrink-0" />
+                            <span className="sm:hidden">
+                              {isVi
+                                ? `Quét ${sideLabel} @ ${live.level.toFixed(decimals)}`
+                                : `Sweep ${sideLabel} @ ${live.level.toFixed(decimals)}`}
+                            </span>
+                            <span className="hidden sm:inline">
+                              {isVi
+                                ? `Đang quét ${sideLabel} @ ${live.level.toFixed(decimals)} — Chờ đóng nến`
+                                : `Sweeping ${sideLabel} @ ${live.level.toFixed(decimals)} — Wait close`}
+                            </span>
+                          </Badge>
+                        );
+                      })}
+
+                      {showSlWarning && activeSlWarning && (
+                        <div
+                          title={isVi ? activeSlWarning.reasonVi : activeSlWarning.reasonEn}
+                          className="flex items-center gap-1.5 min-w-0 flex-1 text-bear font-semibold"
+                        >
+                          <ShieldAlertIcon className="size-3.5 shrink-0" />
+                          <span className="truncate sm:hidden">
+                            {isVi
+                              ? `SL #${activeSlWarning.ticket} sát ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
+                              : `SL #${activeSlWarning.ticket} · ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
+                          </span>
+                          <span className="hidden sm:inline truncate">
+                            {isVi
+                              ? `SL #${activeSlWarning.ticket} sát vùng ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Nên dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
+                              : `SL #${activeSlWarning.ticket} near ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {showSlWarning && slWarningSig && (
+                      <button
+                        type="button"
+                        onClick={() => setDismissedSlWarningSig(slWarningSig)}
+                        aria-label={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
+                        title={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
+                        className="shrink-0 size-5 rounded-md inline-flex items-center justify-center text-bear/80 hover:text-bear hover:bg-bear/15 transition-colors touch-manipulation"
+                      >
+                        <XIcon className="size-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             }
           >
             {/* On-Chart Position HUD Overlay (bottom-left on mobile, top-right next to price scale on sm+) */}
@@ -1349,53 +1432,6 @@ export function TerminalCanvas({
                   onSelectTimeframe={handleTimeframeChange}
                   className=""
                 />
-
-                {/* Live Liquidity Sweep & MT5 SL Danger Pills */}
-                {((indicators.liq && liquiditySweeps && liquiditySweeps.liveSweeps.length > 0) || slWarnings.length > 0) && (
-                  <div
-                    className={cn(
-                      "absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none flex flex-wrap items-center justify-center gap-1.5 max-w-[calc(100%-2rem)]",
-                      barReplay.isReplayActive ? "top-22" : "top-2"
-                    )}
-                  >
-                    {indicators.liq &&
-                      liquiditySweeps?.liveSweeps.slice(0, 2).map((live) => {
-                        const sideLabel = live.side === "buy_side" ? "BSL" : "SSL";
-                        return (
-                          <Badge
-                            key={`live-sweep-pill-${live.id}`}
-                            variant="warning"
-                            size="sm"
-                            dot="pulse"
-                            className="rounded-full px-2.5 h-6 font-mono text-[10.5px] font-bold shadow-sm"
-                          >
-                            <ZapIcon className="size-3 shrink-0" />
-                            <span>
-                              {isVi
-                                ? `Đang quét ${sideLabel} @ ${live.level.toFixed(decimals)} — Chờ đóng nến`
-                                : `Sweeping ${sideLabel} @ ${live.level.toFixed(decimals)} — Wait close`}
-                            </span>
-                          </Badge>
-                        );
-                      })}
-                    {slWarnings.slice(0, 1).map((warn) => (
-                      <Badge
-                        key={`sl-warn-pill-${warn.ticket}`}
-                        variant="destructive"
-                        size="sm"
-                        title={isVi ? warn.reasonVi : warn.reasonEn}
-                        className="pointer-events-auto rounded-full px-2.5 h-6 font-mono text-[10.5px] font-bold shadow-sm"
-                      >
-                        <ShieldAlertIcon className="size-3 shrink-0" />
-                        <span>
-                          {isVi
-                            ? `SL #${warn.ticket} sát vùng ${warn.side === "BUY" ? "SSL" : "BSL"} (${warn.poolLevel.toFixed(decimals)}) → Nên dời ${warn.suggestedSafeSl.toFixed(decimals)}`
-                            : `SL #${warn.ticket} near ${warn.side === "BUY" ? "SSL" : "BSL"} (${warn.poolLevel.toFixed(decimals)}) → Safe ${warn.suggestedSafeSl.toFixed(decimals)}`}
-                        </span>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
 
                 {/* Vela Replay Toolbar (Docked top-center) */}
                 {barReplay.isReplayActive && (
