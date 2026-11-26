@@ -1,5 +1,5 @@
 // Charterm service worker: offline shell fallback + cached static assets.
-const VERSION = "charterm-v1";
+const VERSION = "charterm-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/manifest.json", "/favicon.svg", "/android-chrome-192x192.png"];
