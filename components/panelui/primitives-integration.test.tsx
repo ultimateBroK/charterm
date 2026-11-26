@@ -209,4 +209,19 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
     expect(threadSrc).toContain("const messages = useAuiState((s) => s.thread.messages);");
     expect(threadSrc).not.toMatch(/useAuiState\(\(s\)\s*=>\s*\{[\s\S]*?return\s*\{\s*userTokens/);
   });
+
+  it("renders BarChart with explicit pixel height without aspect-ratio", () => {
+    const html = renderToString(
+      <BarChart data={[{ day: "Mon", wins: 3, losses: 1 }]} xDataKey="day" height={176}>
+        <BarChart.Grid rows={4} />
+        <BarChart.Bar dataKey="wins" color="success" />
+        <BarChart.Bar dataKey="losses" color="destructive" />
+        <BarChart.XAxis />
+        <BarChart.YAxis ticks={4} />
+        <BarChart.Tooltip />
+      </BarChart>,
+    );
+    expect(html).toContain("height:176px");
+    expect(html).not.toContain("aspect-ratio");
+  });
 });

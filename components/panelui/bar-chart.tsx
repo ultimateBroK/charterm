@@ -59,6 +59,7 @@ import { tooltip as chartTooltip } from '@tanstack/charts/tooltip';
 import {
   createContext,
   forwardRef,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -78,6 +79,8 @@ import type { ElementType as RenderElementType } from 'react';
 
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */
 type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentProps<Tag>['render'] };
+
+const MemoChart = memo(Chart) as typeof Chart;
 
 export type BarChartStatus = 'loading' | 'ready';
 export type BarChartOrientation = 'vertical' | 'horizontal';
@@ -199,10 +202,10 @@ interface BarChartContextValue {
   setSeries: (entry: SeriesEntry) => void;
   removeSeries: (key: string) => void;
   setSlot: <K extends keyof Slots>(slot: K, value: Slots[K]) => void;
-  activeIndex: number;
 }
 
 const BarChartContext = createContext<BarChartContextValue | null>(null);
+const BarChartActiveIndexContext = createContext<number>(-1);
 
 function useChart(component: string): BarChartContextValue {
   const context = useContext(BarChartContext);
@@ -217,7 +220,8 @@ function useChart(component: string): BarChartContextValue {
  * outside it takes `onActiveIndexChange` instead.
  */
 export function useBarChart() {
-  const { data, activeIndex, xDataKey } = useChart('useBarChart');
+  const { data, xDataKey } = useChart('useBarChart');
+  const activeIndex = useContext(BarChartActiveIndexContext);
   return {
     activeIndex,
     activePoint: activeIndex >= 0 ? (data[activeIndex] ?? null) : null,
@@ -297,6 +301,8 @@ export interface BarChartProps extends Omit<ComponentProps<'div'>, 'ref'> {
   status?: BarChartStatus;
   /** The plot's width ÷ height. `2` is the wide card shape. */
   aspectRatio?: number;
+  /** Explicit pixel height for the plot container; overrides aspectRatio when provided. */
+  height?: number;
   /** Milliseconds for the bars to grow in. */
   animationDuration?: number;
   /** Milliseconds for the bars and the axis to settle after the data changes. */
@@ -347,6 +353,7 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
     xDataKey = 'name',
     status = 'ready',
     aspectRatio = 2,
+    height,
     animationDuration = 700,
     domainDuration = 500,
     yDomain,
@@ -452,7 +459,7 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
       states: [
         {
           when: { focus: 'unmatched' as const },
-          style: { fillOpacity: fadedOpacity },
+          style: { opacity: fadedOpacity },
           transition: { type: 'tween' as const, duration: 120, easing: 'ease-out' as const },
         },
       ],
@@ -542,14 +549,18 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
     const readout = tooltip
       ? {
           use: chartTooltip,
+          anchor: series.length > 1 ? ('group-center' as const) : ('point' as const),
           className: tooltip.className,
           content(points: readonly ChartPoint<BarRow, number, number>[]) {
             const { formatValue, formatX, labels } = tooltip.latest.current;
             const first = points[0]?.datum;
             const datum = first ? data[first.index] : undefined;
+            const ordered = [...points].sort(
+              (a, b) => keys.indexOf(a.datum.series) - keys.indexOf(b.datum.series)
+            );
             return {
               title: datum ? (formatX ? formatX(datum) : labelOf(first!.index)) : '',
-              rows: points.map(({ datum: row, color }) => ({
+              rows: ordered.map(({ datum: row, color }) => ({
                 label: labels?.[row.series] ?? row.series,
                 value: formatValue ? formatValue(row.value, row.series) : compactNumber(row.value),
                 color,
@@ -629,8 +640,8 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
   const summary = label ?? `Bar chart, ${data.length} ${data.length === 1 ? 'row' : 'rows'}`;
 
   const context = useMemo<BarChartContextValue>(
-    () => ({ data, xDataKey, series, setSeries, removeSeries, setSlot, activeIndex }),
-    [data, xDataKey, series, setSeries, removeSeries, setSlot, activeIndex]
+    () => ({ data, xDataKey, series, setSeries, removeSeries, setSlot }),
+    [data, xDataKey, series, setSeries, removeSeries, setSlot]
   );
 
   const spokenRow = (datum: BarChartDatum, index: number) =>
@@ -649,8 +660,27 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
     setActiveIndex(index);
     onActiveIndexChange?.(index, index >= 0 ? (data[index] ?? null) : null);
   };
-  const onFocusChange = (point: ChartPoint<BarRow, number, number> | null) =>
+  const onFocusChangeRef = useRef<(point: ChartPoint<BarRow, number, number> | null) => void>(() => {});
+  onFocusChangeRef.current = (point: ChartPoint<BarRow, number, number> | null) =>
     reportActive(point ? point.datum.index : -1);
+  const stableOnFocusChange = useCallback(
+    (point: ChartPoint<BarRow, number, number> | null) => onFocusChangeRef.current(point),
+    []
+  );
+
+  const onRenderRef = useRef<NonNullable<ComponentProps<typeof Chart<BarRow, number, number>>['onRender']>>(() => {});
+  onRenderRef.current = ({ scene, interaction }) => {
+    interactionRef.current = interaction;
+    const nextStubs = stubOutlines(scene.nodes);
+    setStubs((prev) => (prev === nextStubs ? prev : nextStubs));
+  };
+  const stableOnRender = useCallback<NonNullable<ComponentProps<typeof Chart<BarRow, number, number>>['onRender']>>(
+    (payload) => onRenderRef.current(payload),
+    []
+  );
+
+  const chartClassName = slotClasses.chart();
+  const chartAspectRatio = height ? undefined : aspectRatio;
 
   // A remounted chart says nothing about the focus it lost.
   useEffect(() => reportActive(-1), [revision, status]);
@@ -699,7 +729,7 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
               ref={plotRef}
               data-slot="bar-chart-plot"
               className={slotClasses.plot()}
-              style={{ aspectRatio }}
+              style={height ? { height } : { aspectRatio }}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') interactionRef.current?.setControlledFocus(null);
               }}
@@ -712,25 +742,23 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
                   series={series}
                   horizontal={horizontal}
                   width={width}
-                  height={width / aspectRatio}
+                  height={height ?? width / aspectRatio}
                 />
               ) : null}
               {width > 0 ? (
-                <Chart
+                <MemoChart
                   // An entrance only grows from the baseline on a chart's first paint,
                   // so the bars arriving after a load, or a replay, are a new chart.
                   key={`${revision}:${status}`}
                   definition={definition}
                   renderer={renderer}
                   ariaLabel={summary}
-                  aspectRatio={aspectRatio}
+                  height={height}
+                  aspectRatio={chartAspectRatio}
                   initialWidth={width}
-                  className={slotClasses.chart()}
-                  onFocusChange={onFocusChange}
-                  onRender={({ scene, interaction }) => {
-                    interactionRef.current = interaction;
-                    setStubs(stubOutlines(scene.nodes));
-                  }}
+                  className={chartClassName}
+                  onFocusChange={stableOnFocusChange}
+                  onRender={stableOnRender}
                 />
               ) : null}
               {loading && skeleton && stubs ? (
@@ -756,7 +784,13 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
     ),
   });
 
-  return <BarChartContext.Provider value={context}>{element}</BarChartContext.Provider>;
+  return (
+    <BarChartContext.Provider value={context}>
+      <BarChartActiveIndexContext.Provider value={activeIndex}>
+        {element}
+      </BarChartActiveIndexContext.Provider>
+    </BarChartContext.Provider>
+  );
 });
 BarChartRoot.displayName = 'BarChart';
 

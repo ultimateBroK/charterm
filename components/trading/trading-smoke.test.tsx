@@ -175,6 +175,8 @@ describe("Trading UI Smoke Test", () => {
     expect(overviewHtml).toContain("Radars");
     expect(overviewHtml).toContain("Weekly Trade Distribution");
     expect(overviewHtml).toContain("24h Hourly Edge (UTC+7)");
+    expect(overviewHtml).toContain("Session Edge Matrix");
+    expect(overviewHtml).toContain("Session P&amp;L share");
 
     const radarHtml = renderToString(
       <TradingRadarCards radars={DEFAULT_MOCK_OVERVIEW.radars} overviewData={DEFAULT_MOCK_OVERVIEW} />,

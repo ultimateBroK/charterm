@@ -1,16 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { TrendingUpIcon, TrendingDownIcon, ClockIcon, ShieldCheckIcon } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { ClockIcon, ShieldCheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { BarChart } from "@/components/panelui/bar-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
-import { Stat } from "@/components/panelui/stat";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
 export interface OverviewDistributionMatrixProps {
@@ -26,6 +24,12 @@ function formatSignedUsd(v: number): string {
   return `${sign}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}`;
 }
 
+const formatWeeklyAxisUsd = (val: number) =>
+  val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`;
+
+const formatWeeklyTooltipUsd = (v: number) =>
+  v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `+$${v.toFixed(2)}`;
+
 function getLiveSessionKey(utcHour: number): "Asia" | "London" | "New York" | "Outside" {
   if (utcHour < 7) return "Asia";
   if (utcHour < 13) return "London";
@@ -33,29 +37,53 @@ function getLiveSessionKey(utcHour: number): "Asia" | "London" | "New York" | "O
   return "Outside";
 }
 
+function formatProfitFactor(
+  pf: number | undefined,
+  trades: number,
+  wins: number,
+  losses: number,
+): string {
+  if (trades <= 0) return "—";
+  if ((losses === 0 && wins > 0) || (pf ?? 0) >= 99) return "∞";
+  return (pf ?? 0).toFixed(2);
+}
+
+const SESSION_META: Record<
+  string,
+  { code: string; dotClass: string; chipClass: string }
+> = {
+  London: {
+    code: "LDN",
+    dotClass: "bg-bull",
+    chipClass: "bg-bull/12 text-bull border-bull/25",
+  },
+  "New York": {
+    code: "NYC",
+    dotClass: "bg-warn",
+    chipClass: "bg-warn/12 text-warn border-warn/25",
+  },
+  Asia: {
+    code: "ASIA",
+    dotClass: "bg-info",
+    chipClass: "bg-info/12 text-info border-info/25",
+  },
+  Outside: {
+    code: "OTH",
+    dotClass: "bg-muted-foreground/60",
+    chipClass: "bg-muted/60 text-muted-foreground border-border/70",
+  },
+};
+
+const FALLBACK_SESSION_META = {
+  code: "SES",
+  dotClass: "bg-muted-foreground/60",
+  chipClass: "bg-muted/60 text-muted-foreground border-border/70",
+};
+
 export const OverviewDistributionMatrix: React.FC<
   OverviewDistributionMatrixProps
 > = ({ data, isVi, className }) => {
   const [weeklyMode, setWeeklyMode] = useState<WeeklyMode>("count");
-  const chartWrapRef = useRef<HTMLDivElement>(null);
-  const [barAspectRatio, setBarAspectRatio] = useState<number>(3.0);
-
-  useEffect(() => {
-    const node = chartWrapRef.current;
-    if (!node || typeof ResizeObserver === "undefined") return;
-    const measure = () => {
-      const w = node.clientWidth;
-      const h = node.clientHeight;
-      if (w <= 0 || h <= 0) return;
-      const raw = w / Math.max(120, h - 4);
-      const next = Math.max(1.15, Math.min(5.8, Math.round(raw * 20) / 20));
-      setBarAspectRatio((prev) => (Math.abs(prev - next) >= 0.05 ? next : prev));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-    return () => ro.disconnect();
-  }, []);
 
   const activeWeekdays = useMemo(() => {
     const all = data.weeklyDistribution ?? [];
@@ -65,7 +93,7 @@ export const OverviewDistributionMatrix: React.FC<
     return hasWeekendTrades ? all : all.filter((r) => r.day !== "Sunday" && r.day !== "Saturday");
   }, [data.weeklyDistribution]);
 
-  const weeklyRows = useMemo(() => {
+  const rawWeeklyRows = useMemo(() => {
     return activeWeekdays.map((row) => {
       const trades = row.trades ?? row.wins + row.losses + row.be;
       const pnl = row.pnl ?? 0;
@@ -85,6 +113,16 @@ export const OverviewDistributionMatrix: React.FC<
       };
     });
   }, [activeWeekdays, weeklyMode]);
+
+  const weeklyRowsSig = useMemo(() => JSON.stringify(rawWeeklyRows), [rawWeeklyRows]);
+  const weeklyRowsCacheRef = useRef<{ sig: string; value: typeof rawWeeklyRows } | null>(null);
+  const weeklyRows = useMemo(() => {
+    if (weeklyRowsCacheRef.current && weeklyRowsCacheRef.current.sig === weeklyRowsSig) {
+      return weeklyRowsCacheRef.current.value;
+    }
+    weeklyRowsCacheRef.current = { sig: weeklyRowsSig, value: rawWeeklyRows };
+    return rawWeeklyRows;
+  }, [weeklyRowsSig, rawWeeklyRows]);
 
   const bestWeekdayKey = useMemo(() => {
     const traded = weeklyRows.filter((r) => r.trades > 0);
@@ -131,6 +169,41 @@ export const OverviewDistributionMatrix: React.FC<
   const quant = data.quantMetrics;
   const consistencyPct = quant?.consistencyBestDayPct ?? 0;
 
+  const sessionSummary = useMemo(() => {
+    const ordered = [
+      data.sessions.london,
+      data.sessions.newYork,
+      data.sessions.asia,
+      data.sessions.outside,
+    ];
+    const totalTrades = ordered.reduce((acc, s) => acc + s.trades, 0);
+    const totalNetPnl = ordered.reduce((acc, s) => acc + (s.netPnl ?? 0), 0);
+    const totalAbsPnl = ordered.reduce((acc, s) => acc + Math.abs(s.netPnl ?? 0), 0);
+
+    const positiveTraded = ordered.filter((s) => s.trades > 0 && (s.netPnl ?? 0) > 0);
+    const bestSessionName =
+      positiveTraded.length > 0
+        ? [...positiveTraded].sort((a, b) => (b.netPnl ?? 0) - (a.netPnl ?? 0))[0]!.name
+        : null;
+
+    const items = ordered.map((s) => {
+      const sharePct =
+        totalAbsPnl > 0
+          ? (Math.abs(s.netPnl ?? 0) / totalAbsPnl) * 100
+          : totalTrades > 0
+            ? (s.trades / totalTrades) * 100
+            : 0;
+      return { session: s, sharePct };
+    });
+
+    return {
+      items,
+      totalTrades,
+      totalNetPnl,
+      bestSessionName,
+    };
+  }, [data.sessions]);
+
   return (
     <div className={cn("grid grid-cols-1 xl:grid-cols-12 gap-2 items-stretch", className)}>
       {/* Left Column: Weekly Trade Distribution + Weekday Strip + 24h Hourly Edge */}
@@ -173,14 +246,14 @@ export const OverviewDistributionMatrix: React.FC<
         </Frame.Header>
 
         <Frame.Panel className="flex-1 min-h-0 rounded-xl p-2.5 flex flex-col justify-between gap-2">
-          <div ref={chartWrapRef} className="flex-1 min-h-[140px] w-full flex items-center overflow-hidden">
+          <div className="shrink-0 w-full">
             {weeklyMode === "count" ? (
               <BarChart
                 data={weeklyRows}
                 xDataKey="day"
-                aspectRatio={barAspectRatio}
+                height={176}
                 barGap={0.25}
-                barWidth={32}
+                barWidth={28}
                 label={isVi ? "Phân bổ giao dịch tuần" : "Weekly Trade Distribution"}
                 className="w-full"
               >
@@ -201,9 +274,9 @@ export const OverviewDistributionMatrix: React.FC<
                 data={weeklyRows}
                 xDataKey="day"
                 stacked
-                aspectRatio={barAspectRatio}
+                height={176}
                 barGap={0.25}
-                barWidth={36}
+                barWidth={32}
                 label={weeklyMode === "pnl" ? "Weekly Net P&L" : "Weekly Expectancy"}
                 className="w-full"
               >
@@ -213,14 +286,14 @@ export const OverviewDistributionMatrix: React.FC<
                 <BarChart.XAxis />
                 <BarChart.YAxis
                   ticks={4}
-                  format={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`)}
+                  format={formatWeeklyAxisUsd}
                 />
                 <BarChart.Tooltip
                   labels={{
                     posPnl: weeklyMode === "pnl" ? "Net Profit" : "Positive Exp.",
                     negPnl: weeklyMode === "pnl" ? "Net Loss" : "Negative Exp.",
                   }}
-                  formatValue={(v) => (v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `+$${v.toFixed(2)}`)}
+                  formatValue={formatWeeklyTooltipUsd}
                 />
               </BarChart>
             )}
@@ -267,8 +340,8 @@ export const OverviewDistributionMatrix: React.FC<
           </div>
 
           {/* 24h Hourly Edge Strip (UTC+7) */}
-          <div className="pt-1.5 border-t border-border/60 space-y-1 shrink-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-caption">
+          <div className="pt-1.5 border-t border-border/60 flex-1 min-h-0 flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-caption shrink-0">
               <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
                 <ClockIcon className="size-3.5 text-info" />
                 <span>{isVi ? "Hiệu Suất Theo Giờ (UTC+7)" : "24h Hourly Edge (UTC+7)"}</span>
@@ -287,10 +360,10 @@ export const OverviewDistributionMatrix: React.FC<
               </div>
             </div>
 
-            <div className="relative rounded-lg bg-muted/25 border border-border/50 px-2 py-1.5">
-              <div className="grid grid-cols-24 gap-0.5 h-11 xl:h-14 items-center">
+            <div className="relative flex-1 min-h-0 flex flex-col justify-between rounded-lg bg-muted/25 border border-border/50 px-2.5 py-2">
+              <div className="grid grid-cols-24 gap-1 flex-1 min-h-[120px] xl:min-h-[144px] items-center">
                 {hourlyEdge.map((h) => {
-                  const pct = h.trades > 0 ? Math.max(12, Math.round((Math.abs(h.netPnl) / hourlyExtremes.maxAbs) * 100)) : 0;
+                  const pct = h.trades > 0 ? Math.max(8, Math.round((Math.abs(h.netPnl) / hourlyExtremes.maxAbs) * 100)) : 0;
                   const isPos = h.netPnl >= 0;
                   const tooltip =
                     h.trades > 0
@@ -300,12 +373,12 @@ export const OverviewDistributionMatrix: React.FC<
                     <div
                       key={h.hour}
                       title={tooltip}
-                      className="h-full flex flex-col justify-between items-center group"
+                      className="h-full flex flex-col justify-between items-center rounded-xs hover:bg-foreground/[0.04] transition-colors group"
                     >
                       <div className="w-full flex-1 flex items-end justify-center">
                         {h.trades > 0 && isPos && (
                           <div
-                            className="w-full rounded-t-xs bg-bull/80 group-hover:bg-bull transition-all"
+                            className="w-full rounded-t-xs bg-bull/80 group-hover:bg-bull transition-colors"
                             style={{ height: `${pct}%` }}
                           />
                         )}
@@ -314,7 +387,7 @@ export const OverviewDistributionMatrix: React.FC<
                       <div className="w-full flex-1 flex items-start justify-center">
                         {h.trades > 0 && !isPos && (
                           <div
-                            className="w-full rounded-b-xs bg-bear/80 group-hover:bg-bear transition-all"
+                            className="w-full rounded-b-xs bg-bear/80 group-hover:bg-bear transition-colors"
                             style={{ height: `${pct}%` }}
                           />
                         )}
@@ -335,205 +408,403 @@ export const OverviewDistributionMatrix: React.FC<
         </Frame.Panel>
       </Frame>
 
-      {/* Right Column: 4 Rich Session Cards + Prop Consistency & Pace Strip */}
-      <div className="xl:col-span-5 flex flex-col gap-2 justify-between lg:h-full lg:min-h-0">
-        <div className="grid grid-cols-2 grid-rows-2 gap-2 flex-1 min-h-0">
-          {[
-            data.sessions.london,
-            data.sessions.newYork,
-            data.sessions.asia,
-            data.sessions.outside,
-          ].map((sess) => {
-            const isProfit = sess.type === "PROFIT";
-            const isLoss = sess.type === "LOSS";
-            const badgeVariant = isProfit ? "success" : isLoss ? "destructive" : "secondary";
-            const isLive = sess.name === liveSessionName;
-            const wins = sess.wins ?? Math.round((sess.trades * sess.winRate) / 100);
-            const losses = sess.losses ?? Math.max(0, sess.trades - wins);
-            const winShare = sess.trades > 0 ? (wins / sess.trades) * 100 : 0;
-            const lossShare = sess.trades > 0 ? (losses / sess.trades) * 100 : 0;
+      {/* Right Column: Unified Session Edge Matrix Frame */}
+      <Frame variant="band" className="xl:col-span-5 rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
+        <Frame.Header className="px-3 py-1.5 flex-wrap gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="size-2 rounded-full bg-info shrink-0" />
+            <Frame.Title className="text-heading font-semibold text-foreground truncate">
+              {isVi ? "Hiệu Suất Theo Phiên" : "Session Edge Matrix"}
+            </Frame.Title>
+          </div>
+          <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-bull/10 border border-bull/25 text-bull text-micro font-semibold">
+              <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+              {liveSessionName === "Outside" && isVi ? "Ngoài phiên" : liveSessionName} LIVE
+            </span>
+            {sessionSummary.bestSessionName && (
+              <Badge variant="secondary" size="sm" className="font-mono">
+                {isVi ? "Dẫn đầu" : "Lead"}: {sessionSummary.bestSessionName}
+              </Badge>
+            )}
+          </Frame.Action>
+        </Frame.Header>
 
-            return (
-              <Card
-                key={sess.name}
-                size="sm"
-                className={cn(
-                  "h-full rounded-xl p-2 sm:p-2.5 justify-between shadow-none transition-colors gap-1",
-                  isLive ? "border-primary/45 bg-primary/[0.03]" : "hover:border-primary/40",
-                )}
-              >
-                <div className="flex items-center justify-between text-caption gap-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground truncate text-body">
-                    <span className="text-heading">{sess.flag}</span>
-                    <span className="truncate">{sess.name}</span>
-                    {isLive && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-bull/15 text-bull text-micro font-mono font-bold uppercase shrink-0">
-                        <span className="size-1.5 rounded-full bg-bull animate-pulse" />
-                        LIVE
-                      </span>
-                    )}
-                  </div>
-                  {sess.timeRangeUtc7 && (
-                    <span className="text-micro text-muted-foreground font-mono font-medium shrink-0 tabular-nums hidden sm:inline">
-                      {sess.timeRangeUtc7 === "Khác" && !isVi
-                        ? "Other"
-                        : sess.timeRangeUtc7.replace(" (UTC+7)", "")}
-                    </span>
+        <Frame.Panel className="flex-1 min-h-0 rounded-xl flex flex-col justify-between overflow-hidden">
+          {/* A. Session P&L Share Ribbon */}
+          <div className="px-3 py-2 border-b border-border/60 bg-muted/20 shrink-0 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-micro tabular-nums">
+              <span className="text-muted-foreground font-medium">
+                {isVi ? "Tỷ trọng lợi nhuận phiên" : "Session P&L share"}
+              </span>
+              <span className="font-mono font-semibold flex items-center gap-1.5">
+                <span className="text-muted-foreground">{sessionSummary.totalTrades}T</span>
+                <span className="opacity-45">·</span>
+                <span
+                  className={cn(
+                    sessionSummary.totalNetPnl > 0.005
+                      ? "text-bull"
+                      : sessionSummary.totalNetPnl < -0.005
+                        ? "text-bear"
+                        : "text-muted-foreground",
                   )}
-                </div>
+                >
+                  {formatSignedUsd(sessionSummary.totalNetPnl)}
+                </span>
+              </span>
+            </div>
 
-                <Stat className="my-0.5 items-baseline justify-between gap-1.5">
-                  <div className="flex items-baseline gap-1.5 min-w-0">
-                    <Stat.Value
-                      size="sm"
-                      className={cn(
-                        "text-kpi-sm font-mono font-bold leading-none flex items-center gap-1",
-                        isProfit && "text-bull",
-                        isLoss && "text-bear",
-                        !isProfit && !isLoss && "text-foreground",
-                      )}
-                    >
-                      {isProfit && <TrendingUpIcon className="size-3.5 shrink-0" />}
-                      {isLoss && <TrendingDownIcon className="size-3.5 shrink-0" />}
-                      <span>
-                        {sess.profitPercent > 0 ? "+" : ""}
-                        {sess.profitPercent.toFixed(2)}%
-                      </span>
-                    </Stat.Value>
-                    {typeof sess.netPnl === "number" && sess.trades > 0 && (
+            <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted/70 gap-px">
+              {sessionSummary.items.map(({ session: s, sharePct }) => {
+                if (sharePct <= 0) return null;
+                const meta = SESSION_META[s.name] ?? FALLBACK_SESSION_META;
+                const segColor = s.type === "LOSS" ? "bg-bear/80" : meta.dotClass;
+                return (
+                  <div
+                    key={s.name}
+                    className={cn("h-full transition-[width] duration-300", segColor)}
+                    style={{ width: `${sharePct}%` }}
+                    title={`${s.name}: ${sharePct.toFixed(0)}% (${formatSignedUsd(s.netPnl ?? 0)})`}
+                  />
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
+              {sessionSummary.items.map(({ session: s, sharePct }) => {
+                const meta = SESSION_META[s.name] ?? FALLBACK_SESSION_META;
+                const dotColor = s.type === "LOSS" ? "bg-bear" : meta.dotClass;
+                const shareLabel =
+                  sharePct > 0 && sharePct < 1 ? "<1%" : `${Math.round(sharePct)}%`;
+                return (
+                  <span key={s.name} className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <span className={cn("size-1.5 rounded-full shrink-0", dotColor)} />
+                    <span className="text-foreground/85 font-semibold">{meta.code}</span>
+                    <span>{shareLabel}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* B. 4 Full-Width Session Ledger Rows */}
+          <div className="flex-1 min-h-0 flex flex-col divide-y divide-border/50">
+            {sessionSummary.items.map(({ session: sess }) => {
+              const isProfit = sess.type === "PROFIT";
+              const isLoss = sess.type === "LOSS";
+              const isLive = sess.name === liveSessionName;
+              const isLead = sess.name === sessionSummary.bestSessionName;
+              const wins = sess.wins ?? Math.round((sess.trades * sess.winRate) / 100);
+              const losses = sess.losses ?? Math.max(0, sess.trades - wins);
+              const winShare = sess.trades > 0 ? (wins / sess.trades) * 100 : 0;
+              const lossShare = sess.trades > 0 ? (losses / sess.trades) * 100 : 0;
+              const pfDisplay = formatProfitFactor(
+                sess.profitFactor,
+                sess.trades,
+                wins,
+                losses,
+              );
+              const meta = SESSION_META[sess.name] ?? FALLBACK_SESSION_META;
+              const windowLabel = sess.timeRangeUtc7
+                ? sess.timeRangeUtc7 === "Khác" && !isVi
+                  ? "Other"
+                  : sess.timeRangeUtc7.replace(" (UTC+7)", "").replace(" - ", "–")
+                : null;
+              const indicatorClass = isLive
+                ? "bg-bull"
+                : isLoss
+                  ? "bg-bear/75"
+                  : isLead
+                    ? "bg-bull/45"
+                    : "bg-border/60";
+
+              return (
+                <div
+                  key={sess.name}
+                  className={cn(
+                    "relative flex-1 min-h-[78px] px-3 py-2 flex flex-col justify-center gap-1.5 transition-colors",
+                    isLive
+                      ? "bg-bull/[0.035]"
+                      : isLoss
+                        ? "bg-bear/[0.025] hover:bg-bear/[0.04]"
+                        : "hover:bg-muted/25",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute left-0 inset-y-2 w-0.5 rounded-r-full",
+                      indicatorClass,
+                    )}
+                  />
+
+                  {/* Top line: Session code + name + LIVE/TOP + window | Net $ + % */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className={cn(
-                          "text-caption font-mono font-semibold tabular-nums truncate",
-                          sess.netPnl > 0 ? "text-bull/90" : sess.netPnl < 0 ? "text-bear/90" : "text-muted-foreground",
+                          "px-1.5 py-0.5 rounded border text-micro font-mono font-bold leading-none shrink-0",
+                          meta.chipClass,
                         )}
                       >
-                        ({formatSignedUsd(sess.netPnl)})
+                        {meta.code}
                       </span>
-                    )}
-                  </div>
-                  <Badge variant={badgeVariant} size="sm" className="uppercase shrink-0">
-                    {sess.type}
-                  </Badge>
-                </Stat>
-
-                {/* 3-Metric Micro Telemetry */}
-                <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/35 border border-border/50 px-2 py-1 text-caption font-mono tabular-nums">
-                  <div>
-                    <div className="text-muted-foreground text-micro uppercase">PF</div>
-                    <div className="font-bold text-foreground">
-                      {sess.trades > 0 ? (sess.profitFactor ?? 0).toFixed(2) : "—"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground text-micro uppercase">Exp</div>
-                    <div
-                      className={cn(
-                        "font-bold",
-                        (sess.expectancy ?? 0) > 0
-                          ? "text-bull"
-                          : (sess.expectancy ?? 0) < 0
-                            ? "text-bear"
-                            : "text-foreground",
+                      <span className="text-body font-semibold text-foreground truncate">
+                        {sess.name}
+                      </span>
+                      {isLive ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-bull/15 text-bull text-micro font-mono font-bold leading-none uppercase shrink-0">
+                          <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                          LIVE
+                        </span>
+                      ) : isLead ? (
+                        <span className="px-1.5 py-0.5 rounded bg-primary/12 text-primary border border-primary/25 text-micro font-mono font-semibold leading-none uppercase shrink-0">
+                          TOP
+                        </span>
+                      ) : null}
+                      {windowLabel && (
+                        <span className="text-micro font-mono text-muted-foreground/80 tabular-nums hidden sm:inline shrink-0">
+                          {windowLabel}
+                        </span>
                       )}
-                    >
-                      {sess.trades > 0 ? formatSignedUsd(sess.expectancy ?? 0) : "—"}
+                    </div>
+
+                    <div className="flex items-baseline gap-1.5 font-mono tabular-nums shrink-0">
+                      {typeof sess.netPnl === "number" && sess.trades > 0 ? (
+                        <>
+                          <span
+                            className={cn(
+                              "text-kpi-sm font-bold leading-none",
+                              isProfit
+                                ? "text-bull"
+                                : isLoss
+                                  ? "text-bear"
+                                  : "text-foreground",
+                            )}
+                          >
+                            {formatSignedUsd(sess.netPnl)}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-caption font-semibold leading-none",
+                              isProfit
+                                ? "text-bull/80"
+                                : isLoss
+                                  ? "text-bear/80"
+                                  : "text-muted-foreground",
+                            )}
+                          >
+                            {sess.profitPercent > 0 ? "+" : ""}
+                            {sess.profitPercent.toFixed(2)}%
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-kpi-sm font-bold leading-none text-muted-foreground">
+                          0.00%
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-muted-foreground text-micro uppercase">Hold</div>
-                    <div className="font-bold text-foreground">{sess.avgDuration || "—"}</div>
+
+                  {/* Bottom line: PF / EXP / HOLD telemetry | Trades + WR% + Progress */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3 flex-1 min-w-0 font-mono tabular-nums">
+                      <div className="min-w-0">
+                        <span className="text-micro text-muted-foreground uppercase mr-1">
+                          PF
+                        </span>
+                        <span
+                          className={cn(
+                            "text-caption font-bold",
+                            pfDisplay === "∞" || (sess.profitFactor ?? 0) >= 1.5
+                              ? "text-bull"
+                              : sess.trades > 0 && (sess.profitFactor ?? 0) < 1
+                                ? "text-bear"
+                                : "text-foreground",
+                          )}
+                        >
+                          {pfDisplay}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-micro text-muted-foreground uppercase mr-1">
+                          EXP
+                        </span>
+                        <span
+                          className={cn(
+                            "text-caption font-bold",
+                            sess.trades <= 0
+                              ? "text-muted-foreground"
+                              : (sess.expectancy ?? 0) > 0
+                                ? "text-bull"
+                                : (sess.expectancy ?? 0) < 0
+                                  ? "text-bear"
+                                  : "text-foreground",
+                          )}
+                        >
+                          {sess.trades > 0 ? formatSignedUsd(sess.expectancy ?? 0) : "—"}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-micro text-muted-foreground uppercase mr-1">
+                          HOLD
+                        </span>
+                        <span className="text-caption font-bold text-foreground/90">
+                          {sess.avgDuration || "—"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-[112px] sm:w-[132px] shrink-0 flex flex-col gap-1">
+                      <div className="flex items-center justify-between text-micro font-mono tabular-nums leading-none">
+                        <span className="text-foreground/85 font-semibold">
+                          {sess.trades}T{" "}
+                          <span className="text-muted-foreground font-normal">
+                            ({wins}W/{losses}L)
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            "font-bold",
+                            sess.trades <= 0
+                              ? "text-muted-foreground"
+                              : sess.winRate >= 50
+                                ? "text-bull"
+                                : sess.winRate >= 35
+                                  ? "text-foreground/90"
+                                  : "text-bear",
+                          )}
+                        >
+                          {sess.trades > 0 ? `${sess.winRate.toFixed(0)}%` : "—"}
+                        </span>
+                      </div>
+                      <Progress
+                        size="xs"
+                        aria-label={`${sess.name} win loss ratio`}
+                        segments={
+                          sess.trades > 0
+                            ? [
+                                { value: winShare, color: "success", label: `${wins}W` },
+                                { value: lossShare, color: "destructive", label: `${losses}L` },
+                              ]
+                            : [{ value: 100, color: "muted" }]
+                        }
+                      />
+                    </div>
                   </div>
                 </div>
+              );
+            })}
+          </div>
 
-                <Progress
-                  size="xs"
-                  aria-label={`${sess.name} win loss ratio`}
-                  segments={
-                    sess.trades > 0
-                      ? [
-                          { value: winShare, color: "success", label: `${wins}W` },
-                          { value: lossShare, color: "destructive", label: `${losses}L` },
-                        ]
-                      : [{ value: 100, color: "muted" }]
-                  }
-                />
-
-                <div className="flex items-center justify-between text-micro text-muted-foreground pt-1 border-t border-border/60 font-sans tabular-nums">
-                  <span>
-                    <span className="font-mono text-foreground/85 font-semibold">{sess.trades}</span>{" "}
-                    {isVi ? "lệnh" : "trades"}
-                    {sess.trades > 0 && (
-                      <span className="ml-1 font-mono text-micro text-muted-foreground">
-                        ({wins}W/{losses}L)
-                      </span>
-                    )}
+          {/* C. Integrated Prop Consistency & Pace Footer */}
+          <div className="px-3 py-2 border-t border-border/70 bg-muted/20 shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-center font-mono tabular-nums">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-1 text-micro">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
+                    <ShieldCheckIcon className="size-3 text-primary shrink-0" />
+                    <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
                   </span>
                   <span
                     className={cn(
-                      "font-semibold font-mono",
-                      isProfit && "text-bull",
-                      isLoss && "text-bear",
+                      "font-bold shrink-0",
+                      consistencyPct > 30
+                        ? "text-warn"
+                        : consistencyPct > 0
+                          ? "text-bull"
+                          : "text-muted-foreground",
                     )}
                   >
-                    {sess.winRate.toFixed(0)}% Win
+                    {consistencyPct > 0 ? `${consistencyPct.toFixed(1)}%` : "—"}
                   </span>
                 </div>
-              </Card>
-            );
-          })}
-        </div>
+                <div
+                  className="relative h-1.5 w-full rounded-full bg-muted/80 mt-1.5"
+                  title={isVi ? "Ngưỡng nhất quán quỹ 30%" : "30% prop consistency threshold"}
+                >
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-[width] duration-300",
+                      consistencyPct > 30 ? "bg-warn" : "bg-bull",
+                    )}
+                    style={{ width: `${Math.min(100, Math.max(0, consistencyPct))}%` }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-0.5 -bottom-0.5 left-[30%] w-px bg-foreground/75"
+                  />
+                </div>
+              </div>
 
-        {/* Prop Consistency & Daily Pace Strip */}
-        <Card size="sm" className="rounded-xl p-2 shadow-none bg-muted/25 border-border/70 shrink-0">
-          <div className="grid grid-cols-3 gap-2 items-center text-micro font-mono tabular-nums">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1 text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider">
-                <ShieldCheckIcon className="size-3 text-primary shrink-0" />
-                <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
+              <div className="min-w-0 sm:border-x sm:border-border/60 sm:px-3">
+                <div className="text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
+                  {isVi ? "Nhịp độ lệnh" : "Daily Pace"}
+                </div>
+                <div className="text-caption mt-1 flex items-baseline gap-1.5 truncate">
+                  {quant ? (
+                    <>
+                      <strong className="font-bold text-foreground">
+                        {quant.tradesToday} {isVi ? "hôm nay" : "today"}
+                      </strong>
+                      <span className="text-micro text-muted-foreground">
+                        · {quant.avgTradesPerDay.toFixed(1)}/d
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </div>
               </div>
-              <div
-                className={cn(
-                  "text-caption font-bold mt-0.5",
-                  consistencyPct > 30 ? "text-warn" : consistencyPct > 0 ? "text-bull" : "text-muted-foreground",
-                )}
-              >
-                {consistencyPct > 0 ? `${consistencyPct.toFixed(1)}% of profit` : "—"}
-              </div>
-            </div>
 
-            <div className="min-w-0 border-x border-border/60 px-2">
-              <div className="text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
-                {isVi ? "Nhịp độ lệnh" : "Daily Pace"}
-              </div>
-              <div className="text-caption font-bold text-foreground mt-0.5">
-                {quant ? `${quant.tradesToday} today · ${quant.avgTradesPerDay.toFixed(1)}/d` : "—"}
-              </div>
-            </div>
-
-            <div className="min-w-0 text-right">
-              <div className="text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
-                {isVi ? "Phong độ 6 lệnh" : "Recent Form"}
-              </div>
-              <div className="flex items-center justify-end gap-1 mt-1">
-                {quant && quant.recentForm.length > 0 ? (
-                  quant.recentForm.slice(-6).map((f, idx) => (
-                    <span
-                      key={idx}
-                      className={cn(
-                        "size-2.5 rounded-xs inline-block",
-                        f === "W" ? "bg-bull" : f === "L" ? "bg-bear" : "bg-muted-foreground/50",
-                      )}
-                      title={f}
-                    />
-                  ))
-                ) : (
-                  <span className="text-caption text-muted-foreground">—</span>
-                )}
+              <div className="min-w-0">
+                <div className="flex items-center sm:justify-end gap-1.5 text-micro">
+                  <span className="text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
+                    {isVi ? "Phong độ 6 lệnh" : "Recent Form"}
+                  </span>
+                  {quant &&
+                    quant.currentStreakCount >= 2 &&
+                    quant.currentStreakType !== "flat" && (
+                      <span
+                        className={cn(
+                          "px-1 rounded text-micro font-bold leading-tight shrink-0",
+                          quant.currentStreakType === "win"
+                            ? "bg-bull/15 text-bull"
+                            : "bg-bear/15 text-bear",
+                        )}
+                      >
+                        {quant.currentStreakCount}
+                        {quant.currentStreakType === "win" ? "W" : "L"}
+                      </span>
+                    )}
+                </div>
+                <div className="flex items-center sm:justify-end gap-1 mt-1">
+                  {quant && quant.recentForm.length > 0 ? (
+                    quant.recentForm.slice(-6).map((f, idx) => (
+                      <span
+                        key={idx}
+                        className={cn(
+                          "size-5 rounded-[5px] inline-flex items-center justify-center text-micro font-mono font-bold leading-none border",
+                          f === "W"
+                            ? "bg-bull/15 text-bull border-bull/35"
+                            : f === "L"
+                              ? "bg-bear/15 text-bear border-bear/35"
+                              : "bg-muted text-muted-foreground border-border",
+                        )}
+                        title={f}
+                      >
+                        {f === "W" ? "W" : f === "L" ? "L" : "–"}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-caption text-muted-foreground">—</span>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </Card>
-      </div>
+        </Frame.Panel>
+      </Frame>
     </div>
   );
 };
