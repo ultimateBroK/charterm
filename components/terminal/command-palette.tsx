@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Command } from "@/components/panelui/command";
+import { ProductLogo } from "@/components/brand/product-logo";
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
@@ -42,7 +43,7 @@ export function CommandPalette({
   return (
     <Command.Dialog
       open={isOpen}
-      hotkey={null}
+      hotkey="mod+k"
       onOpenChange={(next) => {
         if (next) onOpen?.();
         else onClose();
@@ -50,6 +51,7 @@ export function CommandPalette({
     >
       <Command label={isVi ? "Bảng lệnh nhanh" : "Command Palette"}>
         <Command.Input
+          icon={<ProductLogo markClassName="size-5" showName={false} />}
           placeholder={
             isVi
               ? "Gõ để tìm cặp tiền hoặc khung giờ (/15m)..."
@@ -122,7 +124,7 @@ export function CommandPalette({
           </Command.Empty>
         </Command.List>
 
-        <Command.Footer lead={`${getBrand().name} Terminal v2`}>
+        <Command.Footer lead={`${getBrand().name} · ${isVi ? "Bảng lệnh" : "Launcher"}`}>
           <Command.FooterAction keys={["↑", "↓"]}>
             {isVi ? "Di chuyển" : "Navigate"}
           </Command.FooterAction>

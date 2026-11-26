@@ -4,7 +4,6 @@ import { renderToString } from "react-dom/server";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { CommandBar, HUB_SUBTABS } from "@/components/shell/command-bar";
 import { RailNav, MobileBottomNav } from "@/components/shell/rail-nav";
-import { NavRail } from "@/components/panelui/nav-rail";
 import { INDICATOR_PRESETS_META } from "@/lib/desk/indicator-profiles";
 import {
   DEFAULT_LAB_SETTINGS,
@@ -406,40 +405,26 @@ describe("UI Language & Settings Synchronization", () => {
     expect(playbookCurrent[0]).toContain('href="/playbook?tab=scorecard"');
   });
 
-  it("RailNav uses PanelUI NavRail with active hub & NavRail.Sub subtab aria-current=page", async () => {
-    const rootHtml = await renderShellAt(
-      "/",
-      <NavRail.Provider defaultCollapsed={true} shortcutKey={false} mobileBreakpoint="0px">
-        <RailNav />
-      </NavRail.Provider>,
-      "en",
-    );
-    expect(rootHtml).toContain('data-slot="nav-rail"');
+  it("RailNav uses PanelUI Floating Dock with 5-dot Workspace Compass, upward subtabs, and aria-current=page", async () => {
+    const rootHtml = await renderShellAt("/", <RailNav />, "en");
+    expect(rootHtml).toContain('data-shell-chrome="floating-nav-dock"');
+    expect(rootHtml).toContain('data-slot="floating-nav-handle"');
+    expect(rootHtml.match(/data-slot="workspace-compass-dot"/g) ?? []).toHaveLength(5);
+    expect(rootHtml.match(/data-slot="workspace-compass-dot"[^>]*data-active="true"/g) ?? []).toHaveLength(1);
+    expect(rootHtml).toContain('data-slot="navigation-menu"');
+    expect(rootHtml).toContain('data-variant="dock"');
     expect(rootHtml).toContain('aria-label="Primary"');
-    expect(rootHtml).toContain('data-slot="nav-rail-footer"');
-    expect(rootHtml).toContain('data-slot="nav-rail-trigger"');
-    expect(rootHtml).not.toContain('data-slot="nav-rail-header"');
     expect(rootHtml).not.toContain("Settings");
-    const rootCurrent = (rootHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
+    const rootCurrent = (rootHtml.match(/<[^>]+aria-current="page"[^>]*>/g) ?? []);
     expect(rootCurrent).toHaveLength(1);
     expect(rootCurrent[0]).toContain('href="/"');
 
-    const macroHtml = await renderShellAt(
-      "/macro?tab=calendar",
-      <NavRail.Provider defaultCollapsed={true} shortcutKey={false} mobileBreakpoint="0px">
-        <RailNav />
-      </NavRail.Provider>,
-      "vi",
-    );
+    const macroHtml = await renderShellAt("/macro?tab=calendar", <RailNav />, "vi");
     expect(macroHtml).toContain('aria-label="Chính"');
-    expect(macroHtml).toContain('data-slot="nav-rail-sub"');
-    const macroCurrent = (macroHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
+    expect(macroHtml).toContain("Macro · Tin Đỏ");
+    const macroCurrent = (macroHtml.match(/<[^>]+aria-current="page"[^>]*>/g) ?? []);
     expect(macroCurrent).toHaveLength(1);
-    expect(macroCurrent[0]).toContain('href="/macro?tab=calendar"');
+    expect(macroCurrent[0]).toContain("data-active");
   });
 
   it("MobileBottomNav uses PanelUI NavigationMenu dock variant with aria-current=page", async () => {

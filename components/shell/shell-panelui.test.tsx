@@ -7,17 +7,21 @@ import { StatusBar } from "./status-bar";
 import { I18nProvider } from "@/lib/i18n";
 
 describe("App Shell PanelUI compliance", () => {
-  it("renders StatusBar connection badge with PanelUI Badge data-slot", () => {
+  it("renders StatusBar telemetry tape without Terminal v2.4 or duplicate ⌘K", () => {
     const html = renderToString(
       <I18nProvider locale="en">
         <StatusBar sessionName="London" spreadPip={1.2} />
       </I18nProvider>,
     );
     expect(html).toContain('data-slot="badge"');
-    expect(html).toContain("Terminal v2.4");
+    expect(html).toContain("London");
+    expect(html).toContain("1.2 pip");
+    expect(html).not.toContain("Terminal v2.4");
+    expect(html).not.toContain("Open Command Palette");
+    expect(html).not.toContain("⌘K");
   });
 
-  it("CommandBar uses PanelUI semantic tokens without hardcoded amber-500 or zinc-900", () => {
+  it("CommandBar uses PanelUI semantic tokens and interactive Search dialog trigger", () => {
     const src = readFileSync(
       join(process.cwd(), "components/shell/command-bar.tsx"),
       "utf8",
@@ -25,6 +29,8 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).not.toContain("amber-500");
     expect(src).not.toContain("zinc-900");
     expect(src).toContain("@/components/panelui/badge");
+    expect(src).toContain("SearchIcon");
+    expect(src).toContain('aria-haspopup="dialog"');
   });
 
   it("CommandPalette uses PanelUI Command without hardcoded #030405", () => {
@@ -36,13 +42,19 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).not.toContain("#030405");
   });
 
-  it("DeskShell imports PanelUI Sheet instead of legacy ui/sheet", () => {
+  it("DeskShell imports PanelUI Sheet, keeps ⌘K solely on CommandBar, keeps CommandPalette mounted for animations, and embeds RailNav dock", () => {
     const src = readFileSync(
       join(process.cwd(), "components/shell/desk-shell.tsx"),
       "utf8",
     );
     expect(src).toContain("@/components/panelui/sheet");
     expect(src).not.toContain("@/components/ui/sheet");
+    expect(src).toContain("<RailNav embedded />");
+    expect(src).toContain("<CommandPalette");
+    expect(src).not.toContain("{commandPaletteOpen &&");
+    expect(src).not.toContain("NavRail.Provider");
+    const statusBarBlock = src.slice(src.indexOf("<StatusBar"), src.indexOf("<MobileBottomNav"));
+    expect(statusBarBlock).not.toContain("onOpenCommandPalette");
   });
 
   it("uses GPU sliding-door primitives for Trading Cockpit, ChartSettingsDialog, and inspection sheets", () => {

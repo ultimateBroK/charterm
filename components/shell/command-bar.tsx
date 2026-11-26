@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useLocation } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
+  SearchIcon,
   Settings2Icon,
   ShieldCheckIcon,
   Volume2Icon,
@@ -42,6 +43,7 @@ import { NavAnchor } from "./nav-anchor";
 export { HUB_SUBTABS, type SubtabItem };
 
 type CommandBarProps = {
+  commandPaletteOpen?: boolean;
   onOpenCommandPalette?: () => void;
   onOpenMobileCockpit?: () => void;
   showMobileCockpitTrigger?: boolean;
@@ -53,6 +55,7 @@ type CommandBarProps = {
 };
 
 export function CommandBar({
+  commandPaletteOpen = false,
   onOpenCommandPalette,
   onOpenMobileCockpit,
   showMobileCockpitTrigger = false,
@@ -114,12 +117,15 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "flex items-center gap-1.5 sm:gap-2 h-[calc(2.25rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-2.5 border-b border-border-subtle bg-background shrink-0 select-none z-20",
+        "h-[calc(2.35rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
+        hasSubtabs
+          ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
+          : "flex items-center gap-1.5 sm:gap-2",
         className
       )}
     >
-      {/* Left Navigation Cluster: Breadcrumb + Segmented Section Tabs */}
-      <div className="flex items-center gap-1.5 min-w-0 flex-1 h-full">
+      {/* Left Identity Plate */}
+      <div className={cn("flex items-center gap-1.5 min-w-0 h-full", !hasSubtabs && "flex-1")}>
         <Breadcrumb
           size="sm"
           separator="/"
@@ -130,7 +136,7 @@ export function CommandBar({
             className={cn(
               "gap-1.5",
               hasSubtabs &&
-                "[&>[data-slot=breadcrumb-separator]]:hidden lg:[&>[data-slot=breadcrumb-separator]]:flex",
+                "[&>[data-slot=breadcrumb-separator]]:hidden sm:[&>[data-slot=breadcrumb-separator]]:flex",
               isChatHub &&
                 "[&>[data-slot=breadcrumb-separator]]:hidden sm:[&>[data-slot=breadcrumb-separator]]:flex"
             )}
@@ -149,10 +155,10 @@ export function CommandBar({
             </Breadcrumb.Item>
 
             {hasSubtabs ? (
-              <Breadcrumb.Item className="hidden lg:flex">
+              <Breadcrumb.Item className="hidden sm:flex">
                 <Breadcrumb.Link
                   render={<NavAnchor to={currentHubInfo.rootHref} />}
-                  className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-medium tracking-tight"
+                  className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-semibold tracking-tight text-foreground"
                 >
                   {currentHubInfo.label}
                 </Breadcrumb.Link>
@@ -176,58 +182,54 @@ export function CommandBar({
           </Breadcrumb.List>
         </Breadcrumb>
 
-        {/* Subtabs rendered only for multi-view hubs (/macro, /portfolio, /playbook) — PanelUI NavigationMenu bar */}
-        {hasSubtabs && (
-          <>
-            <span
-              aria-hidden="true"
-              className="hidden lg:block w-px h-4 bg-border-subtle mx-1 shrink-0"
-            />
-            <NavigationMenu
-              variant="bar"
-              aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
-              className="w-fit min-w-0 max-w-full"
-              barClassName="h-8 pointer-fine:h-7 w-fit gap-0.5 rounded-[10px] pointer-fine:rounded-lg bg-muted/70 px-0.5 ring-1 ring-border-subtle"
-            >
-              <NavigationMenu.List className="m-0 p-0 gap-0.5">
-                {activeSubtabs.map((tab) => {
-                  const active = isSubtabActive(pathname, currentTab, tab);
-                  const fullLabel = isVi ? tab.labelVi : tab.labelEn;
-                  const shortLabel = isVi ? tab.shortLabelVi : tab.shortLabelEn;
-                  return (
-                    <NavigationMenu.Item key={tab.id} className="shrink-0">
-                      <NavigationMenu.Link
-                        active={active}
-                        render={<NavAnchor to={tab.href} />}
-                        className={cn(
-                          "h-7 pointer-fine:h-6 rounded-[7px] pointer-fine:rounded-[6px] px-2 sm:px-2.5 lg:px-3 text-caption sm:text-body font-medium touch-manipulation",
-                          "data-active:bg-card data-active:ring-1 data-active:ring-border data-active:shadow-xs data-active:text-foreground data-active:font-semibold forced-colors:data-active:border-2 forced-colors:data-active:border-[Highlight]",
-                          !active && "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {shortLabel && shortLabel !== fullLabel ? (
-                          <>
-                            <span className="lg:hidden">{shortLabel}</span>
-                            <span className="hidden lg:inline">{fullLabel}</span>
-                          </>
-                        ) : (
-                          <span>{fullLabel}</span>
-                        )}
-                      </NavigationMenu.Link>
-                    </NavigationMenu.Item>
-                  );
-                })}
-              </NavigationMenu.List>
-            </NavigationMenu>
-          </>
-        )}
-
-        {/* Portal target for Chat Workspace header controls */}
-        <div id="chat-topbar-target" className="contents" />
+        {/* Subtabs fallback inline on narrow viewports (< lg) */}
+        {!hasSubtabs ? <div id="chat-topbar-target" className="contents" /> : null}
       </div>
 
-      {/* Right Side: Hazard Banner + ⌘K + Mobile Cockpit + Copilot + Theme + Settings */}
-      <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5 shrink-0">
+      {/* Center Section Views (Multi-view hubs only — borderless precision underline tabs) */}
+      {hasSubtabs && (
+        <NavigationMenu
+          variant="bar"
+          aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
+          className="w-fit min-w-0 max-w-full h-full lg:justify-self-center"
+          barClassName="h-full w-fit gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
+        >
+          <NavigationMenu.List className="m-0 p-0 gap-0.5 h-full">
+            {activeSubtabs.map((tab) => {
+              const active = isSubtabActive(pathname, currentTab, tab);
+              const fullLabel = isVi ? tab.labelVi : tab.labelEn;
+              const shortLabel = isVi ? tab.shortLabelVi : tab.shortLabelEn;
+              return (
+                <NavigationMenu.Item key={tab.id} className="shrink-0 h-full flex items-center">
+                  <NavigationMenu.Link
+                    active={active}
+                    render={<NavAnchor to={tab.href} />}
+                    className={cn(
+                      "relative h-8 pointer-fine:h-full rounded-md px-2 sm:px-2.5 lg:px-3 text-caption sm:text-body font-medium touch-manipulation transition-colors duration-150",
+                      "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
+                      "data-active:text-foreground data-active:font-semibold data-active:hover:bg-transparent",
+                      "data-active:after:content-[''] data-active:after:absolute data-active:after:inset-x-2 data-active:after:bottom-0 data-active:after:h-[2px] data-active:after:rounded-full data-active:after:bg-primary",
+                      "forced-colors:data-active:border-b-2 forced-colors:data-active:border-[Highlight]"
+                    )}
+                  >
+                    {shortLabel && shortLabel !== fullLabel ? (
+                      <>
+                        <span className="lg:hidden">{shortLabel}</span>
+                        <span className="hidden lg:inline">{fullLabel}</span>
+                      </>
+                    ) : (
+                      <span>{fullLabel}</span>
+                    )}
+                  </NavigationMenu.Link>
+                </NavigationMenu.Item>
+              );
+            })}
+          </NavigationMenu.List>
+        </NavigationMenu>
+      )}
+
+      {/* Right Side: Hazard Banner + Single ⌘K Trigger + Recessed Utility Control Well */}
+      <div className="ml-auto lg:ml-0 flex items-center gap-1 sm:gap-1.5 justify-self-end shrink-0">
         {/* Mobile/Tablet Cockpit Drawer Trigger (< xl on Terminal) */}
         {showMobileCockpitTrigger && onOpenMobileCockpit && (
           <Button
@@ -271,115 +273,143 @@ export function CommandBar({
           </Badge>
         )}
 
-        {/* 2. Nút kích hoạt Command Palette ⌘K */}
+        {/* 2. Nút kích hoạt Command Palette ⌘K (PanelUI Command #examples trigger pattern) */}
         <Button
           variant="outline"
           size="xs"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex gap-1.5 h-9 min-w-9 pointer-fine:h-7 pointer-fine:min-w-0 font-mono text-muted-foreground touch-manipulation"
+          aria-expanded={Boolean(commandPaletteOpen)}
+          aria-haspopup="dialog"
+          className={cn(
+            "group hidden sm:inline-flex items-center gap-2 h-9 min-w-9 pointer-fine:h-7 pointer-fine:min-w-0 px-2 xl:px-2.5 xl:w-44 justify-between rounded-lg border text-muted-foreground touch-manipulation",
+            "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] motion-reduce:transition-none",
+            commandPaletteOpen
+              ? "border-primary/50 bg-primary/10 text-foreground ring-1 ring-inset ring-primary/25"
+              : "border-border-subtle/85 bg-card/60 hover:border-primary/45 hover:bg-card hover:text-foreground",
+          )}
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
-          <span>⌘K</span>
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <SearchIcon
+              className={cn(
+                "size-3.5 shrink-0 transition-[color,transform] duration-200 group-hover:scale-110",
+                commandPaletteOpen ? "text-primary" : "text-muted-foreground/80 group-hover:text-primary",
+              )}
+              aria-hidden="true"
+            />
+            <span className="hidden xl:inline text-[11px] font-sans truncate text-muted-foreground/85 group-hover:text-foreground/90 transition-colors">
+              {isVi ? "Tìm nhanh…" : "Search…"}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
+            <kbd className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border border-border-subtle/90 bg-muted/60 px-1 font-mono text-micro font-medium leading-none text-foreground/80 transition-colors group-hover:border-primary/35 group-hover:text-foreground">
+              ⌘
+            </kbd>
+            <kbd className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border border-border-subtle/90 bg-muted/60 px-1 font-mono text-micro font-medium leading-none text-foreground/80 transition-colors group-hover:border-primary/35 group-hover:text-foreground">
+              K
+            </kbd>
+          </span>
         </Button>
 
-        {/* 3. AI Copilot Drawer */}
-        {!isChatHub && (
-          <ChatDrawer className="size-9 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
-        )}
+        {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
+        <div className="inline-flex items-center gap-0.5 rounded-lg border border-border-subtle/80 bg-card/55 p-0.5">
+          {!isChatHub && (
+            <ChatDrawer className="size-8 pointer-fine:size-6.5 rounded-md touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+          )}
 
-
-        {/* 4. Quick Trading Sound Mute Toggle */}
-        {(() => {
-          const tradingSound = sanitizeTradingSoundSettings(
-            settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
-          );
-          const soundEnabled = tradingSound.enabled && tradingSound.volume > 0;
-          return (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => {
-                const nextEnabled = !tradingSound.enabled;
-                if (nextEnabled) {
-                  unlockTradingAudio();
-                  playTradingSound("sl_tp_modify", {
-                    volume: Math.max(0.25, tradingSound.volume),
-                    pack: tradingSound.pack,
-                    voiceLang: tradingSound.voiceLang,
+          {/* Quick Trading Sound Mute Toggle */}
+          {(() => {
+            const tradingSound = sanitizeTradingSoundSettings(
+              settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
+            );
+            const soundEnabled = tradingSound.enabled && tradingSound.volume > 0;
+            return (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  const nextEnabled = !tradingSound.enabled;
+                  if (nextEnabled) {
+                    unlockTradingAudio();
+                    playTradingSound("sl_tp_modify", {
+                      volume: Math.max(0.25, tradingSound.volume),
+                      pack: tradingSound.pack,
+                      voiceLang: tradingSound.voiceLang,
+                    });
+                  }
+                  onSettingsChange({
+                    ...settings,
+                    tradingSounds: { ...tradingSound, enabled: nextEnabled },
                   });
-                }
-                onSettingsChange({
-                  ...settings,
-                  tradingSounds: { ...tradingSound, enabled: nextEnabled },
-                });
-              }}
-              className={cn(
-                "inline-flex size-9 pointer-fine:size-7 touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
-                soundEnabled ? "text-primary" : "text-muted-foreground",
-              )}
-              title={
-                soundEnabled
-                  ? isVi
-                    ? "Âm thanh Trading: BẬT (bấm để tắt tiếng)"
-                    : "Trading Sounds: ON (click to mute)"
-                  : isVi
-                    ? "Âm thanh Trading: TẮT (bấm để bật)"
-                    : "Trading Sounds: MUTED (click to unmute)"
-              }
-              aria-label={
-                soundEnabled
-                  ? isVi
-                    ? "Tắt âm thanh Trading"
-                    : "Mute Trading Sounds"
-                  : isVi
-                    ? "Bật âm thanh Trading"
-                    : "Unmute Trading Sounds"
-              }
-              aria-pressed={soundEnabled}
-            >
-              <IconMorph
-                active={soundEnabled}
-                iconOn={<Volume2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
-                iconOff={<VolumeXIcon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
-              />
-            </Button>
-          );
-        })()}
-
-        {/* 5. Theme Toggle */}
-        <ThemeToggle className="size-9 pointer-fine:size-7 touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
-
-        {/* 6. Settings Sheet */}
-        <SettingsSheet
-          settings={settings}
-          onChange={onSettingsChange}
-          open={settingsOpen}
-          onOpenChange={onSettingsOpenChange}
-          modelId={process.env.NEXT_PUBLIC_DEEPSEEK_MODEL || "deepseek-flash"}
-          trigger={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-expanded={Boolean(settingsOpen)}
-              className={cn(
-                "inline-flex size-9 pointer-fine:size-7 touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
-                settingsOpen
-                  ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                  : "text-muted-foreground",
-              )}
-              title={isVi ? "Cài đặt hệ thống" : "System Settings"}
-              aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
-            >
-              <Settings2Icon
+                }}
                 className={cn(
-                  "size-4 pointer-fine:size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                  settingsOpen && "rotate-90",
+                  "inline-flex size-8 pointer-fine:size-6.5 rounded-md touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
+                  soundEnabled ? "text-primary" : "text-muted-foreground",
                 )}
-                aria-hidden="true"
-              />
-            </Button>
-          }
-        />
+                title={
+                  soundEnabled
+                    ? isVi
+                      ? "Âm thanh Trading: BẬT (bấm để tắt tiếng)"
+                      : "Trading Sounds: ON (click to mute)"
+                    : isVi
+                      ? "Âm thanh Trading: TẮT (bấm để bật)"
+                      : "Trading Sounds: MUTED (click to unmute)"
+                }
+                aria-label={
+                  soundEnabled
+                    ? isVi
+                      ? "Tắt âm thanh Trading"
+                      : "Mute Trading Sounds"
+                    : isVi
+                      ? "Bật âm thanh Trading"
+                      : "Unmute Trading Sounds"
+                }
+                aria-pressed={soundEnabled}
+              >
+                <IconMorph
+                  active={soundEnabled}
+                  iconOn={<Volume2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
+                  iconOff={<VolumeXIcon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
+                />
+              </Button>
+            );
+          })()}
+
+          {/* Theme Toggle */}
+          <ThemeToggle className="size-8 pointer-fine:size-6.5 rounded-md touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+
+          {/* Settings Sheet */}
+          <SettingsSheet
+            settings={settings}
+            onChange={onSettingsChange}
+            open={settingsOpen}
+            onOpenChange={onSettingsOpenChange}
+            modelId={process.env.NEXT_PUBLIC_DEEPSEEK_MODEL || "deepseek-flash"}
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-expanded={Boolean(settingsOpen)}
+                className={cn(
+                  "inline-flex size-8 pointer-fine:size-6.5 rounded-md touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+                  settingsOpen
+                    ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                    : "text-muted-foreground",
+                )}
+                title={isVi ? "Cài đặt hệ thống" : "System Settings"}
+                aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
+              >
+                <Settings2Icon
+                  className={cn(
+                    "size-4 pointer-fine:size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                    settingsOpen && "rotate-90",
+                  )}
+                  aria-hidden="true"
+                />
+              </Button>
+            }
+          />
+        </div>
       </div>
     </header>
   );

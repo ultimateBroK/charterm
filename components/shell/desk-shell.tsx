@@ -1,13 +1,13 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
 import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
-import { NavRail } from "@/components/panelui/nav-rail";
+import { CommandPalette } from "@/components/terminal/command-palette";
 import { Sheet } from "@/components/panelui/sheet";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
@@ -16,12 +16,6 @@ import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useSlidingDoor } from "@/components/ui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-
-const LazyCommandPalette = lazy(() =>
-  import("@/components/terminal/command-palette").then((m) => ({
-    default: m.CommandPalette,
-  })),
-);
 
 const TERMINAL_SIDEBAR_COLLAPSED_KEY = "charterm:terminal-sidebar-collapsed";
 const LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
@@ -142,13 +136,10 @@ export function DeskShell({
   const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
 
-  // Global Command Palette (Ctrl/Cmd+K) & Settings Command Deck (Ctrl/Cmd+,)
+  // Settings Command Deck shortcut (Ctrl/Cmd+,); ⌘K/Ctrl+K is handled natively by Command.Dialog
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setCommandPaletteOpen((prev) => !prev);
-      } else if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
         setSettingsOpen((prev) => !prev);
       }
@@ -239,6 +230,7 @@ export function DeskShell({
       )}
     >
       <CommandBar
+        commandPaletteOpen={commandPaletteOpen}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onOpenMobileCockpit={() => setMobileCockpitOpen(true)}
         showMobileCockpitTrigger={isTerminal}
@@ -248,21 +240,12 @@ export function DeskShell({
         onSettingsOpenChange={setSettingsOpen}
       />
 
-      {/* 2. Middle Row: Rail Nav + Canvas Viewport + Terminal Sidebar */}
-      <NavRail.Provider
-        defaultCollapsed={true}
-        storageKey="charterm:nav-rail-collapsed"
-        shortcutKey={false}
-        mobileBreakpoint="0px"
-        className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden"
-      >
-        {/* Left Rail (44px collapsed / 216px expanded) - Desktop only */}
-        <RailNav className="hidden md:flex" />
-
+      {/* 2. Middle Row: Full-Width Canvas Viewport + Right Trading Cockpit */}
+      <div className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden">
         {/* Center Canvas Viewport */}
-        <NavRail.Inset
+        <main
           className={cn(
-            "flex-1 min-w-0 h-full flex flex-col rounded-none ring-0 bg-background",
+            "flex-1 min-w-0 h-full flex flex-col bg-background",
             isTerminal
               ? "overflow-hidden p-1.5 [contain:layout_style]"
               : isChat
@@ -275,7 +258,7 @@ export function DeskShell({
           )}
         >
           {children}
-        </NavRail.Inset>
+        </main>
 
         {/* Right Terminal Sidebar — Synchronized Flex-Width + GPU Sliding Door */}
         {isTerminal && (
@@ -387,10 +370,14 @@ export function DeskShell({
             )}
           </aside>
         )}
-      </NavRail.Provider>
+      </div>
 
-      {/* 3. Status Bar (24px — hidden on extra-small phones where MobileBottomNav shows connection status) */}
-      <StatusBar sessionName={activeSessionName} className="hidden sm:flex" />
+      {/* 3. Unified 3-Zone Bottom Telemetry Tape with Embedded 5-Dot Workspace Compass */}
+      <StatusBar
+        sessionName={activeSessionName}
+        centerSlot={<RailNav embedded />}
+        className="hidden sm:flex md:grid"
+      />
 
       {/* 4. Mobile Bottom Navigation (< md) */}
       <MobileBottomNav onOpenSettings={() => setSettingsOpen(true)} />
@@ -418,18 +405,14 @@ export function DeskShell({
         </Sheet>
       )}
 
-      {/* Command Palette Modal (lazy-loaded on first open) */}
-      {commandPaletteOpen && (
-        <Suspense fallback={null}>
-          <LazyCommandPalette
-            isOpen={commandPaletteOpen}
-            onClose={() => setCommandPaletteOpen(false)}
-            onOpen={() => setCommandPaletteOpen(true)}
-            onSelectSymbol={handleSelectSymbol}
-            onSelectTimeframe={handleSelectTimeframe}
-          />
-        </Suspense>
-      )}
+      {/* Command Palette Modal (kept mounted so PanelUI Command.Dialog starting/ending animations play smoothly) */}
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onOpen={() => setCommandPaletteOpen(true)}
+        onClose={() => setCommandPaletteOpen(false)}
+        onSelectSymbol={handleSelectSymbol}
+        onSelectTimeframe={handleSelectTimeframe}
+      />
     </div>
   );
 }
