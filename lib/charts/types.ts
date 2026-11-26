@@ -135,6 +135,10 @@ export type TradingBox = {
   locale?: "vi" | "en";
   /** Session/Killzone label tag (for kind === 'session') */
   sessionTag?: string;
+  /** Formatted High–Low price range label for session/killzone boxes (e.g. "Δ 62.56 (625.6 pts)", "Δ 45 pips") */
+  rangeText?: string;
+  /** Shorter fallback range label when box width is tight (e.g. "Δ 62.56") */
+  compactRangeText?: string;
   /** Risk/Reward long/short position tool overlay */
   riskReward?: {
     entry: number;

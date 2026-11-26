@@ -8,6 +8,7 @@ import {
   buildCleanLines,
   buildCleanSegments,
   detectHistoricalPivotZones,
+  formatKillzoneRange,
   isKillzoneVisibleTimeframe,
 } from "./chart-cleaner";
 import { PRESETS } from "./indicator-profiles";
@@ -300,7 +301,64 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(kz.subKind, "killzone");
       assert.equal(kz.top, 2175);
       assert.equal(kz.bottom, 2150);
+      assert.equal(kz.midline, true);
+      assert.equal(kz.midlineLabel, "50%");
       assert.ok(kz.label?.includes("London"));
+      assert.equal(kz.sessionTag, "London");
+      assert.equal(kz.rangeText, "Δ 25");
+    });
+
+    it("formats ICT Killzone High-Low range across XAUUSD, EURUSD, USDJPY, BTCUSD and edge cases", () => {
+      assert.deepEqual(formatKillzoneRange(62.56, "XAUUSD", 2), {
+        full: "Δ 62.56 (625.6 pts)",
+        compact: "Δ 62.56",
+      });
+      assert.deepEqual(formatKillzoneRange(0.0045, "EURUSD", 5), {
+        full: "Δ 45 pips",
+        compact: "Δ 45 pips",
+      });
+      assert.deepEqual(formatKillzoneRange(0.652, "USDJPY", 3), {
+        full: "Δ 65.2 pips",
+        compact: "Δ 65.2 pips",
+      });
+      assert.deepEqual(formatKillzoneRange(1210.5, "BTCUSD", 2), {
+        full: "Δ 1210.5 pts",
+        compact: "Δ 1210.5 pts",
+      });
+      assert.equal(formatKillzoneRange(0, "XAUUSD", 2), null);
+      assert.equal(formatKillzoneRange(-5, "XAUUSD", 2), null);
+      assert.equal(formatKillzoneRange(Number.NaN, "XAUUSD", 2), null);
+      assert.deepEqual(formatKillzoneRange(12.34, undefined, 2), {
+        full: "Δ 12.34",
+        compact: "Δ 12.34",
+      });
+
+      const xauSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        killzones: [
+          {
+            name: "NY PM",
+            startTime: 1710000000,
+            endTime: 1710000180,
+            high: 3588.14,
+            low: 3525.58,
+            range: 62.56,
+          },
+        ],
+      };
+      const xauBoxes = buildCleanBoxes({
+        suite: xauSuite,
+        indicators: PRESETS.key_levels,
+        candles: sampleCandles,
+        symbol: "XAUUSD",
+        decimals: 2,
+      });
+      const xauKz = xauBoxes.find((b) => b.subKind === "killzone");
+      assert.ok(xauKz);
+      assert.equal(xauKz!.sessionTag, "NY PM");
+      assert.equal(xauKz!.rangeText, "Δ 62.56 (625.6 pts)");
+      assert.equal(xauKz!.compactRangeText, "Δ 62.56");
+      assert.equal(xauKz!.label, "NY PM · Δ 62.56 (625.6 pts)");
     });
 
     it("caps ICT Killzone boxes at max M30 timeframe and hides on H1+", () => {
@@ -520,6 +578,34 @@ describe("Chart Cleaner Suite", () => {
         assert.ok(liveEn.label?.includes("Market Closed"));
         assert.ok(liveEn.reopenTimeStr?.startsWith("Reopens:"));
       }
+    });
+
+    it("suppresses holiday live_halt box when fresh broker candles are printing, but shows it when feed is stale", () => {
+      // Good Friday 2026-04-03 15:00 UTC (CME holiday_closed)
+      const holidayNowMs = Date.parse("2026-04-03T15:00:00Z");
+      const holidayNowSec = Math.floor(holidayNowMs / 1000);
+
+      const freshBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [{ time: holidayNowSec - 60, open: 2600, high: 2610, low: 2595, close: 2608 }],
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        locale: "en",
+        nowMs: holidayNowMs,
+      });
+      assert.equal(freshBoxes.some((b) => b.isLiveHalt), false);
+
+      const staleBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [{ time: holidayNowSec - 36_000, open: 2600, high: 2610, low: 2595, close: 2608 }],
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        locale: "en",
+        nowMs: holidayNowMs,
+      });
+      assert.equal(staleBoxes.some((b) => b.isLiveHalt), true);
     });
   });
 

@@ -473,23 +473,60 @@ export function renderBoxes(
 
         if (hasPriceBounds) {
           if (isKillzone) {
-            // Killzone ribbon: crisp 3px top bar + thin High/Low rails (no heavy side cages)
+            // Killzone ribbon: crisp 3px top bar + 2px bottom anchor + clear solid High/Low rails + 50% session midline
             const ribbonH = Math.min(3, boxHeight);
             ctx.fillStyle = colorToRgba(strokeColor, 0.55 * borderScale);
             ctx.fillRect(xLeft, snap(minY), boxWidth, ribbonH);
 
-            ctx.strokeStyle = strokeColor;
-            ctx.lineWidth = 1;
-            ctx.globalAlpha = 0.42 * borderScale;
-            ctx.setLineDash(DASH_DASHED);
+            if (boxHeight >= 10) {
+              ctx.fillStyle = colorToRgba(strokeColor, 0.42 * borderScale);
+              ctx.fillRect(xLeft, snap(maxY) - 2, boxWidth, 2);
+            }
+
+            ctx.strokeStyle = colorToRgba(strokeColor, 0.78 * borderScale);
+            ctx.lineWidth = 1.25;
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
             ctx.beginPath();
             ctx.moveTo(xLeft, snap(minY));
             ctx.lineTo(xRight, snap(minY));
             ctx.moveTo(xLeft, snap(maxY));
             ctx.lineTo(xRight, snap(maxY));
             ctx.stroke();
-            ctx.globalAlpha = 1;
-            ctx.setLineDash([]);
+
+            if (b.midline && b.top > b.bottom && boxHeight >= 12) {
+              const midPrice = (b.top + b.bottom) / 2;
+              const midY = snap(priceToScreenY(midPrice, viewport.priceRange, mainPlotHeight));
+              if (Number.isFinite(midY) && midY > minY + 2 && midY < maxY - 2) {
+                ctx.strokeStyle = colorToRgba(b.midlineColor || strokeColor, 0.65 * borderScale);
+                ctx.lineWidth = 1;
+                ctx.setLineDash(DASH_DASHED);
+                ctx.beginPath();
+                ctx.moveTo(xLeft, midY);
+                ctx.lineTo(xRight, midY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                if (b.midlineLabel && boxWidth >= 52 && boxHeight >= 26 && sessionProx >= 0.35) {
+                  const visibleLeft = Math.max(0, xLeft);
+                  const visibleRight = Math.min(plotWidth, xRight);
+                  const midFont = `500 10px ${LABEL_FONT_FAMILY}`;
+                  const { w: midW } = measureFlatLabel(ctx, b.midlineLabel, { font: midFont });
+                  const midX = Math.max(
+                    visibleLeft + 4,
+                    Math.min(visibleRight - midW - 4, plotWidth - midW - 4),
+                  );
+                  const midLabelY = Math.max(minY + 2, midY - LABEL_HEIGHT + 1);
+                  if (visibleRight - visibleLeft >= midW + 8) {
+                    submitFlatLabel(ctx, b.midlineLabel, midX, midLabelY, LABEL_PRIORITY.fib, {
+                      color: colorToRgba(b.labelColor || strokeColor, 0.85),
+                      background: null,
+                      font: midFont,
+                    });
+                  }
+                }
+              }
+            }
           } else {
             // Top & bottom High/Low rails
             const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
@@ -551,8 +588,8 @@ export function renderBoxes(
         }
 
         // Session/Killzone label: anchor to Killzone High when price-bounded
-        const sessionLabel = b.sessionTag || b.label;
-        if (sessionLabel) {
+        const baseLabel = b.sessionTag || b.label;
+        if (baseLabel) {
           const visibleLeft = Math.max(0, xLeft);
           const visibleRight = Math.min(plotWidth, xRight);
           const isSessionDimmed = sessionProx < 0.35;
@@ -560,15 +597,30 @@ export function renderBoxes(
             if (isKillzone && hasPriceBounds) {
               const rawY = minY >= LABEL_HEIGHT + 4 ? minY - LABEL_HEIGHT - 2 : minY + 5;
               const labelY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, rawY));
-              submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, labelY, LABEL_PRIORITY.session, {
+              const labelStyle = {
                 color: isSessionDimmed
                   ? colorToRgba(b.labelColor || "#94a3b8", 0.48)
                   : b.labelColor || "rgba(226, 232, 240, 0.88)",
                 dot: isSessionDimmed ? undefined : (b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.72)"),
                 background: isSessionDimmed ? null : (b.labelBgColor ?? "rgba(8, 10, 14, 0.48)"),
-              });
+              };
+              let displayLabel = baseLabel;
+              if (b.rangeText) {
+                const availW = visibleRight - visibleLeft - 8;
+                const candidates = [`${baseLabel} · ${b.rangeText}`];
+                if (b.compactRangeText && b.compactRangeText !== b.rangeText) {
+                  candidates.push(`${baseLabel} · ${b.compactRangeText}`);
+                }
+                candidates.push(baseLabel);
+                displayLabel =
+                  candidates.find((c) => measureFlatLabel(ctx, c, labelStyle).w <= availW) ??
+                  baseLabel;
+              }
+              const { w: labelW } = measureFlatLabel(ctx, displayLabel, labelStyle);
+              const labelX = Math.max(4, Math.min(plotWidth - labelW - 4, visibleLeft + 6));
+              submitFlatLabel(ctx, displayLabel, labelX, labelY, LABEL_PRIORITY.session, labelStyle);
             } else {
-              submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
+              submitFlatLabel(ctx, baseLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
                 color: "rgba(226, 232, 240, 0.72)",
                 dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
                 background: b.labelBgColor ?? null,
@@ -1422,7 +1474,8 @@ export function renderSegments(
     }
     if (seg.endpoint === "circle") {
       const circleX =
-        seg.id?.startsWith("pos-ray-") && (seg.extend === "right" || seg.extend === "both")
+        (seg.id?.startsWith("pos-ray-") || (isPosSeg && seg.kind === "ray")) &&
+        (seg.extend === "right" || seg.extend === "both")
           ? origX2
           : x2;
       ctx.beginPath();
@@ -1509,6 +1562,8 @@ export function renderSegments(
         } else if (useTwoColRail && isPosSeg) {
           bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(marginLeftX, lx - bw / 2)));
           placementOpts = { nudge: true, maxNudgePx: 44 };
+        } else if (isPosSeg && seg.labelPosition === "right") {
+          placementOpts = { nudge: true, maxNudgePx: 36 };
         }
         const by = Math.round(Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2)));
         const isDark = theme ? theme.isDark !== false : true;
@@ -1525,7 +1580,7 @@ export function renderSegments(
             ? "rgba(8, 10, 14, 0.86)"
             : seg.labelBgColor ||
               (isDark ? "rgba(8, 10, 14, 0.82)" : "rgba(248, 250, 252, 0.92)");
-        const labelPriority = seg.id?.startsWith("pos-")
+        const labelPriority = isPosSeg
           ? LABEL_PRIORITY.position
           : LABEL_PRIORITY.segment;
         const segProx = seg.proximity ?? 1;

@@ -447,9 +447,17 @@ export class HUDController {
           const midVal = (hoveredBox.top + hoveredBox.bottom) / 2;
           const spanVal = hoveredBox.top - hoveredBox.bottom;
           const baseTag = hoveredBox.sessionTag || hoveredBox.label || "Zone";
-          const infoText = hoveredBox.midline
-            ? `${baseTag} · 50% ${midVal.toFixed(this.decimals)}`
-            : `${baseTag} · Δ ${spanVal.toFixed(this.decimals)}`;
+          let infoText: string;
+          if (hoveredBox.subKind === "killzone") {
+            const rangeLabel = hoveredBox.rangeText || `Δ ${spanVal.toFixed(this.decimals)}`;
+            infoText = hoveredBox.midline
+              ? `${baseTag} · ${rangeLabel} · 50% ${midVal.toFixed(this.decimals)}`
+              : `${baseTag} · ${rangeLabel}`;
+          } else {
+            infoText = hoveredBox.midline
+              ? `${baseTag} · 50% ${midVal.toFixed(this.decimals)}`
+              : `${baseTag} · Δ ${spanVal.toFixed(this.decimals)}`;
+          }
           if (typeof ctx.measureText === "function") {
             ctx.font = LABEL_FONT;
             const tw = Math.ceil(ctx.measureText(infoText).width);

@@ -622,6 +622,119 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(labelText!.y).toBeGreaterThan(80);
   });
 
+  it("renderBoxes draws Killzone 50% middle line (average of High/Low) and crisp bottom boundary", () => {
+    const { ctx, texts, fills, paths, strokes } = createMockCtx();
+    const kzBox: TradingBox = {
+      id: "kz-NYAM-mid",
+      top: 175,
+      bottom: 125,
+      startBarIndex: 2,
+      endBarIndex: 6,
+      color: "rgba(16, 185, 129, 0.035)",
+      borderColor: "rgba(52, 211, 153, 0.42)",
+      labelColor: "#6EE7B7",
+      midline: true,
+      midlineLabel: "50%",
+      midlineColor: "#6EE7B7",
+      kind: "session",
+      subKind: "killzone",
+      sessionTag: "NY AM",
+    };
+
+    beginLabelFrame();
+    renderBoxes(ctx, [kzBox], baseViewport, times, 474);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    // Three horizontal lines: High (y≈118.5), exact 50% midpoint (150 -> y≈237), and Low (y≈355.5)
+    const horizontalLines = paths.filter((p) => Math.abs(p.fromY - p.toY) < 1 && p.toX > p.fromX);
+    expect(horizontalLines.length).toBeGreaterThanOrEqual(3);
+    expect(horizontalLines.some((l) => Math.abs(l.fromY - 118.5) <= 1.5)).toBe(true);
+    expect(horizontalLines.some((l) => Math.abs(l.fromY - 237) <= 1.5)).toBe(true);
+    expect(horizontalLines.some((l) => Math.abs(l.fromY - 355.5) <= 1.5)).toBe(true);
+
+    // High/Low rails use non-attenuated solid alpha (0.78) and bottom anchor strip exists
+    expect(strokes.some((s) => typeof s.color === "string" && s.color.includes("0.78"))).toBe(true);
+    expect(fills.some((f) => f.rect && f.rect.h === 2 && Math.abs(f.rect.y - 353.5) <= 1.5)).toBe(true);
+
+    // Both session title and 50% middle label are rendered
+    expect(texts.some((t) => t.text === "NY AM")).toBe(true);
+    expect(texts.some((t) => t.text === "50%")).toBe(true);
+  });
+
+  it("renderBoxes renders Killzone High-Low range label and degrades gracefully on tighter box widths", () => {
+    // 1. Wide box (bar 1..8 => ~580px): fits full range text
+    {
+      const { ctx, texts } = createMockCtx();
+      const wideKz: TradingBox = {
+        id: "kz-NYPM-wide",
+        top: 175,
+        bottom: 125,
+        startBarIndex: 1,
+        endBarIndex: 8,
+        color: "rgba(168, 85, 247, 0.035)",
+        borderColor: "rgba(192, 132, 252, 0.42)",
+        labelColor: "#D8B4FE",
+        kind: "session",
+        subKind: "killzone",
+        sessionTag: "NY PM",
+        rangeText: "Δ 62.56 (625.6 pts)",
+        compactRangeText: "Δ 62.56",
+      };
+      beginLabelFrame();
+      renderBoxes(ctx, [wideKz], baseViewport, times, 474);
+      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+      expect(texts.some((t) => t.text === "NY PM · Δ 62.56 (625.6 pts)")).toBe(true);
+    }
+
+    // 2. Medium box (bar 2..3 => ~139px, availW ~131px): full (184px) doesn't fit, compact (112px) fits
+    {
+      const { ctx, texts } = createMockCtx();
+      const medKz: TradingBox = {
+        id: "kz-NYPM-med",
+        top: 175,
+        bottom: 125,
+        startBarIndex: 2,
+        endBarIndex: 3,
+        color: "rgba(168, 85, 247, 0.035)",
+        borderColor: "rgba(192, 132, 252, 0.42)",
+        labelColor: "#D8B4FE",
+        kind: "session",
+        subKind: "killzone",
+        sessionTag: "NY PM",
+        rangeText: "Δ 62.56 (625.6 pts)",
+        compactRangeText: "Δ 62.56",
+      };
+      beginLabelFrame();
+      renderBoxes(ctx, [medKz], baseViewport, times, 474);
+      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+      expect(texts.some((t) => t.text === "NY PM · Δ 62.56")).toBe(true);
+    }
+
+    // 3. Narrow box (bar 2..2.2 => ~81px): falls back to sessionTag alone
+    {
+      const { ctx, texts } = createMockCtx();
+      const narrowKz: TradingBox = {
+        id: "kz-NYPM-narrow",
+        top: 175,
+        bottom: 125,
+        startBarIndex: 2,
+        endBarIndex: 2.2,
+        color: "rgba(168, 85, 247, 0.035)",
+        borderColor: "rgba(192, 132, 252, 0.42)",
+        labelColor: "#D8B4FE",
+        kind: "session",
+        subKind: "killzone",
+        sessionTag: "NY PM",
+        rangeText: "Δ 62.56 (625.6 pts)",
+        compactRangeText: "Δ 62.56",
+      };
+      beginLabelFrame();
+      renderBoxes(ctx, [narrowKz], baseViewport, times, 474);
+      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+      expect(texts.some((t) => t.text === "NY PM")).toBe(true);
+    }
+  });
+
   it("renderBoxes highlights active OB and Breaker Blocks with left accent bar and crisp label", () => {
     const { ctx, texts, fills, strokes } = createMockCtx();
     const obAndBb: TradingBox[] = [
@@ -935,5 +1048,53 @@ describe("TradingView Indicator Drawings Renderer", () => {
     // Placed right of last candle (logical 9 -> x = 9/15 * 935 = 561) and left of position reserve
     expect(railLabel!.x).toBeGreaterThan(561);
     expect(railLabel!.x).toBeLessThan(935 - 138);
+  });
+
+  it("prioritizes non-pos-prefixed labelLane='position' rays and pins circle endpoints inside plot", () => {
+    const { ctx, texts, arcs } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "playbook-htf-pdh",
+        x1: 2,
+        y1: 150,
+        x2: 9,
+        y2: 150,
+        color: "#D97706",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "PDH • 150.00",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "ray",
+      },
+      {
+        id: "playbook-exec-entry",
+        x1: 5,
+        y1: 150,
+        x2: 8,
+        y2: 150,
+        color: "#3b82f6",
+        lineStyle: "solid",
+        endpoint: "circle",
+        extend: "right",
+        label: "Entry • 150.00",
+        labelPosition: "right",
+        labelLane: "position",
+        kind: "ray",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    // Circle endpoint stays anchored at x2 (logical 8 -> 8/10 * 735 = 588), not extended past plotWidth
+    expect(arcs.length).toBe(1);
+    expect(arcs[0]!.x).toBeCloseTo(588, 1);
+
+    // Position-lane ray wins collision over analysis-lane ray even when listed second
+    expect(texts.some((t) => t.text === "Entry")).toBe(true);
+    expect(texts.some((t) => t.text === "PDH")).toBe(false);
   });
 });

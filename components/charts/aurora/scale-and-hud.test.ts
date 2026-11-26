@@ -531,4 +531,96 @@ describe("ScaleRenderer & HUDController", () => {
     expect(findHoveredSegment(segments, viewport, times, 474, 280, 240)?.id).toBe("hist-1");
     expect(findHoveredSegment(segments, viewport, times, 474, 280, 100)).toBeNull();
   });
+
+  it("HUDController.render shows Killzone High-Low rangeText and 50% midpoint in hover pill", () => {
+    const texts: string[] = [];
+    const ctx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      rect: () => {},
+      roundRect: () => {},
+      fillText: (text: string) => {
+        texts.push(text);
+      },
+      measureText: (text: string) => ({ width: text.length * 6 }),
+      setLineDash: () => {},
+      font: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      textAlign: "left",
+      textBaseline: "alphabetic",
+    } as unknown as CanvasRenderingContext2D;
+
+    const mockTheme: AuroraTheme = {
+      background: "#0b0e14",
+      scaleBackground: "#0d1117",
+      grid: "rgba(255, 255, 255, 0.05)",
+      border: "rgba(255, 255, 255, 0.1)",
+      scaleText: "#94a3b8",
+      crosshair: "#64748b",
+      badgeBg: "#1e293b",
+      badgeText: "#f8fafc",
+      bull: "#10b981",
+      bear: "#ef4444",
+      text: "#f8fafc",
+      subText: "#64748b",
+    };
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 3500, max: 3600 },
+      targetPriceRange: { min: 3500, max: 3600 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240, 1300, 1360]);
+    const hud = new HUDController("kz-pane", false, 2);
+
+    // Move pointer to logical 3 (x = 3/10 * 735 = 220.5) and price ~3550 (y = 237)
+    hud.setPointerPosition(220.5, 237, viewport, new Float32Array(0), 0, times);
+
+    const kzWithRange = {
+      id: "kz-nypm",
+      kind: "session" as const,
+      subKind: "killzone" as const,
+      sessionTag: "NY PM",
+      top: 3588.14,
+      bottom: 3525.58,
+      startTime: 1060,
+      endTime: 1300,
+      color: "rgba(168,85,247,0.035)",
+      midline: true,
+      rangeText: "Δ 62.56 (625.6 pts)",
+    };
+
+    hud.render(ctx, viewport, mockTheme, times, undefined, 0, [kzWithRange], 474);
+    expect(texts).toContain("NY PM · Δ 62.56 (625.6 pts) · 50% 3556.86");
+
+    texts.length = 0;
+    const kzFallback = {
+      ...kzWithRange,
+      rangeText: undefined,
+    };
+    hud.render(ctx, viewport, mockTheme, times, undefined, 0, [kzFallback], 474);
+    expect(texts).toContain("NY PM · Δ 62.56 · 50% 3556.86");
+
+    hud.destroy();
+  });
 });

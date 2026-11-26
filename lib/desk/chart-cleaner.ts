@@ -119,6 +119,7 @@ export type CleanBoxesOptions = {
   locale?: "vi" | "en";
   timeframe?: string;
   decimals?: number;
+  nowMs?: number;
 };
 
 export type ProximityScale = {
@@ -242,6 +243,50 @@ export function isKillzoneVisibleTimeframe(timeframe?: string): boolean {
   const canon = normalizeTimeframe(timeframe);
   const sec = TIMEFRAME_SECONDS[canon];
   return typeof sec === "number" && sec <= MAX_KILLZONE_TIMEFRAME_SEC;
+}
+
+function formatStep(v: number): string {
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+
+/**
+ * Formats a session High–Low price span into a human-readable range string
+ * with instrument-appropriate units (pts for Gold/Indices/Crypto, pips for FX).
+ */
+export function formatKillzoneRange(
+  range: number,
+  symbol?: string,
+  decimals?: number,
+): { full: string; compact: string } | null {
+  if (!Number.isFinite(range) || range <= 0) return null;
+
+  if (symbol) {
+    const { pipSize, isGold } = getPipMetrics(symbol);
+    if (isGold) {
+      const priceStr = range.toFixed(decimals ?? 2);
+      const ptsStr = formatStep(range / pipSize);
+      return {
+        full: `Δ ${priceStr} (${ptsStr} pts)`,
+        compact: `Δ ${priceStr}`,
+      };
+    }
+    if (pipSize >= 1) {
+      const ptsStr = formatStep(range / pipSize);
+      const text = `Δ ${ptsStr} pts`;
+      return { full: text, compact: text };
+    }
+    const pipsStr = formatStep(range / pipSize);
+    const text = `Δ ${pipsStr} pips`;
+    return { full: text, compact: text };
+  }
+
+  const raw =
+    typeof decimals === "number"
+      ? range.toFixed(decimals)
+      : String(Number(range.toFixed(5)));
+  const text = `Δ ${raw}`;
+  return { full: text, compact: text };
 }
 
 type SmcTaggedBlock = {
@@ -725,6 +770,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         kzProx = isRecent ? Math.max(0.75, priceProx) : Number((priceProx * 0.45).toFixed(3));
       }
 
+      const kzRangeVal =
+        Number.isFinite(kz.high) && Number.isFinite(kz.low)
+          ? Math.max(0, kz.high - kz.low)
+          : kz.range;
+      const formattedRange = formatKillzoneRange(kzRangeVal, options.symbol, options.decimals);
+
       boxes.push({
         id: `kz-${kz.name}-${kz.startTime}`,
         top: kz.high,
@@ -734,13 +785,19 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         color: col,
         borderColor: borderCol,
         borderWidth: 1.25,
-        label: `${kz.name} (${kz.range})`,
+        label: formattedRange ? `${kz.name} · ${formattedRange.full}` : kz.name,
         labelColor: txtCol,
         labelAlign: "top-center",
+        midline: true,
+        midlineLabel: "50%",
+        midlineColor: txtCol,
         glassStyle: true,
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,
+        ...(formattedRange
+          ? { rangeText: formattedRange.full, compactRangeText: formattedRange.compact }
+          : {}),
         ...(kzProx !== undefined ? { proximity: kzProx } : {}),
       });
     }
@@ -764,7 +821,8 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           if (c.low < minPrice) minPrice = c.low;
         }
 
-        const nowSec = Math.floor(Date.now() / 1000);
+        const refNowMs = options.nowMs ?? Date.now();
+        const nowSec = Math.floor(refNowMs / 1000);
         const effectiveEndSec = Math.max(lastCandle.time, nowSec);
 
         // A. Historical Weekend / Holiday Breaks between adjacent candles
@@ -828,13 +886,22 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           }
         }
 
-        // B. Live Active Market Closure (if closed right now)
+        // B. Live Active Market Closure (if closed right now AND feed isn't visibly printing live candles)
         const marketStatus = getSymbolMarketStatus(
           options.symbol,
-          Date.now(),
+          refNowMs,
           options.locale ?? "vi",
         );
-        if (marketStatus.isClosed) {
+        const tfStepSec =
+          TIMEFRAME_SECONDS[normalizeTimeframe(options.timeframe || "m15")] ??
+          (candles.length >= 2
+            ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+            : 900);
+        const isHolidayFeedVisiblyLive =
+          marketStatus.status === "holiday_closed" &&
+          tfStepSec <= 3600 &&
+          nowSec - lastCandle.time < Math.max(tfStepSec * 2, 600);
+        if (marketStatus.isClosed && !isHolidayFeedVisiblyLive) {
           const isHoliday = marketStatus.status === "holiday_closed";
           const isDailyHalt = marketStatus.status === "daily_break";
           const tag = isHoliday ? "Holiday Break" : isDailyHalt ? "Daily Break" : "Weekend Break";
