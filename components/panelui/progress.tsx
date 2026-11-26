@@ -9,7 +9,7 @@
 import type { ComponentProps, ElementType as RenderElementType, ReactNode } from 'react';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
 type RenderProp<Tag extends RenderElementType> = {
@@ -39,8 +39,8 @@ export const progressVariants = tv({
       muted: { track: 'bg-muted-foreground/16', indicator: 'bg-muted-foreground/60' },
     },
     size: {
-      xs: { track: 'h-1' },
-      sm: { track: 'h-1.5' },
+      xs: { root: 'gap-1', header: 'text-micro', label: 'font-normal text-muted-foreground', track: 'h-1' },
+      sm: { root: 'gap-1.5', header: 'text-caption', label: 'font-medium text-muted-foreground', track: 'h-1.5' },
       md: { track: 'h-2' },
       lg: { track: 'h-3' },
     },

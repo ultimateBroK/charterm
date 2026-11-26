@@ -100,16 +100,16 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
  * where a symmetric ease reads as a slide show.
  */
 const MOVE =
-  '[transition:transform_450ms_cubic-bezier(0.32,0.72,0,1),border-radius_450ms_cubic-bezier(0.32,0.72,0,1),margin_450ms_cubic-bezier(0.32,0.72,0,1),height_450ms_cubic-bezier(0.32,0.72,0,1)]';
+  '[transition:transform_300ms_cubic-bezier(0.32,0.72,0,1),border-radius_300ms_cubic-bezier(0.32,0.72,0,1)]';
 
 const sheetVariants = tv({
   slots: {
     backdrop: [
-      'fixed inset-0 z-50 bg-black opacity-[calc(var(--sheet-dim)*(1-var(--drawer-swipe-progress,0)))]',
+      'fixed inset-0 z-50 bg-black opacity-[calc(var(--sheet-dim)*(1-var(--drawer-swipe-progress,0)))] will-change-[opacity]',
       '[--sheet-dim:0.28] dark:[--sheet-dim:0.5]',
-      'transition-opacity duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0',
+      'transition-opacity duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0',
       'data-starting-style:opacity-0 data-ending-style:opacity-0',
-      'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] motion-reduce:transition-none',
+      'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*260ms)] motion-reduce:transition-none',
     ],
     /*
      * The viewport holds the gap. The sheet is laid out inside it, so the
@@ -118,11 +118,11 @@ const sheetVariants = tv({
      */
     viewport: 'pointer-events-none fixed inset-0 z-50 flex [--sheet-gap:0.5rem] sm:[--sheet-gap:0.75rem]',
     popup: [
-      'group/sheet pointer-events-auto relative flex min-h-0 flex-col bg-popover text-popover-foreground outline-none',
+      'group/sheet pointer-events-auto relative flex min-h-0 flex-col bg-popover text-popover-foreground outline-none will-change-transform [contain:layout_style]',
       'shadow-[0_24px_64px_-16px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
       MOVE,
       'data-swiping:select-none data-swiping:duration-0 data-nested-drawer-swiping:duration-0',
-      'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]',
+      'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*260ms)]',
       'motion-reduce:transition-none',
       /*
        * The stack. Each sheet behind the front one is 4% smaller and pushed
@@ -133,7 +133,7 @@ const sheetVariants = tv({
       '[--sheet-scale:calc(1-var(--nested-drawers,0)*0.04)] [--sheet-push:calc(var(--nested-drawers,0)*14px)]',
       // A veil in the sheet's own colour: what is on the sheet behind fades, the
       // same way in either theme, instead of going grey under a black tint.
-      "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-popover after:opacity-0 after:transition-opacity after:duration-[450ms] after:content-['']",
+      "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-popover after:opacity-0 after:transition-opacity after:duration-[260ms] after:content-['']",
       'data-nested-drawer-open:after:opacity-50',
     ],
     /*
@@ -143,6 +143,7 @@ const sheetVariants = tv({
      * shorter one would vanish behind the front one entirely.
      */
     stacked: [
+      'transition-[transform,border-radius,height] duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
       'data-nested-drawer-open:h-(--drawer-frontmost-height) data-nested-drawer-open:overflow-hidden',
       // Lets the height animate to and from `auto` where the browser can.
       '[interpolate-size:allow-keywords]',

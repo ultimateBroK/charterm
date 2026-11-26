@@ -17,9 +17,9 @@ describe("PanelUI Badge", () => {
     const smHtml = renderToString(<Badge size="sm">SM</Badge>);
     const lgHtml = renderToString(<Badge size="lg">LG</Badge>);
     expect(smHtml).toContain("h-5");
-    expect(smHtml).toContain("text-[0.6875rem]");
+    expect(smHtml).toContain("text-micro");
     expect(lgHtml).toContain("h-7");
-    expect(lgHtml).toContain("text-[0.8125rem]");
+    expect(lgHtml).toContain("text-body");
   });
 
   it("renders tinted semantic variants using --badge-color", () => {

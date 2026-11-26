@@ -61,7 +61,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 /** How the menu is drawn: a floating pill, a full header, or a dock. */
 export type NavigationMenuVariant = 'island' | 'bar' | 'dock';

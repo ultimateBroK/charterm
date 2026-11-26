@@ -54,7 +54,7 @@ const EASE = 'ease-[cubic-bezier(0.3,1.2,0.4,1)]';
 
 const inspectorVariants = tv({
   slots: {
-    root: 'group/inspector flex items-start gap-2 data-[orientation=vertical]:flex-row',
+    root: 'group/inspector flex items-start gap-2 data-[orientation=horizontal]:flex-col',
     rail: [
       'relative isolate flex shrink-0 flex-col items-center gap-1 rounded-[20px] bg-popover p-1.5 text-popover-foreground',
       'shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
@@ -62,7 +62,7 @@ const inspectorVariants = tv({
     marker: [
       'absolute -z-10 rounded-[14px] bg-primary shadow-[0_1px_2px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.18)]',
       'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width)',
-      `transition-[top,height] duration-[380ms] ${EASE} motion-reduce:transition-none`,
+      `transition-[top,left,width,height] duration-[380ms] ${EASE} motion-reduce:transition-none`,
     ],
     tab: [
       'relative z-10 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[14px] outline-none select-none',
@@ -239,12 +239,12 @@ function hasPages(children: ReactNode): boolean {
 }
 
 /** The scrolling column of a page, with a thin bar that shows while it moves. */
-function Scroll({ children }: { children: ReactNode }) {
+function Scroll({ children, contentClassName }: { children: ReactNode; contentClassName?: string }) {
   const slots = inspectorVariants();
   return (
     <ScrollArea.Root className="relative flex min-h-0 flex-1 flex-col">
       <ScrollArea.Viewport className={slots.viewport()}>
-        <ScrollArea.Content className={slots.content()}>{children}</ScrollArea.Content>
+        <ScrollArea.Content className={slots.content({ className: contentClassName })}>{children}</ScrollArea.Content>
       </ScrollArea.Viewport>
       <ScrollArea.Scrollbar orientation="vertical" className={slots.scrollbar()}>
         <ScrollArea.Thumb className={slots.thumb()} />
@@ -255,14 +255,27 @@ function Scroll({ children }: { children: ReactNode }) {
 
 export interface InspectorPageProps extends Omit<Tabs.Panel.Props, 'className'> {
   className?: string;
+  /** Wrap page children inside ScrollArea (default true). Set false for flex-fit no-scroll layouts. */
+  scrollable?: boolean;
+  /** Optional class override for the inner page content container. */
+  contentClassName?: string;
 }
 
-/** What one tab opens: a column of sections that scrolls inside the panel. */
-function InspectorPage({ className, children, ...props }: InspectorPageProps) {
+/** What one tab opens: a column of sections that scrolls inside the panel, or fits directly when `scrollable={false}`. */
+function InspectorPage({ className, contentClassName, scrollable = true, children, ...props }: InspectorPageProps) {
   const slots = inspectorVariants();
   return (
     <Tabs.Panel data-slot="inspector-page" className={slots.page({ className })} {...props}>
-      <Scroll>{children}</Scroll>
+      {scrollable ? (
+        <Scroll contentClassName={contentClassName}>{children}</Scroll>
+      ) : (
+        <div
+          data-slot="inspector-fit"
+          className={slots.content({ className: ['min-h-0 flex-1', contentClassName] })}
+        >
+          {children}
+        </div>
+      )}
     </Tabs.Panel>
   );
 }

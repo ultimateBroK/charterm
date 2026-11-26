@@ -32,7 +32,8 @@
  */
 import { Button as BaseButton } from '@base-ui/react/button';
 import { isValidElement, type ComponentProps, type ReactElement } from 'react';
-import { tv, type VariantProps } from 'tailwind-variants';
+import type { VariantProps } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 export const buttonVariants = tv({
   base: [

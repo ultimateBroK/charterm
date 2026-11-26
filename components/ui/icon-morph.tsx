@@ -1,15 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-
-import { ARC_BLUR, ARC_DURATION, ARC_EASE, ARC_SPRING } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /**
- * Arc-style icon morph: crossfades between two icon states with a small
- * scale + blur pop (snappy spring). Stack both icons in one grid cell so
- * size never jumps mid-transition.
+ * GPU-composited icon morph: crossfades between two icon states using only
+ * transform + opacity (zero blur filter, zero JS RAF loop).
  */
 function IconMorph({
   active,
@@ -22,8 +18,6 @@ function IconMorph({
   iconOff: React.ReactNode
   className?: string
 }) {
-  const reduced = useReducedMotion()
-
   return (
     <span
       className={cn(
@@ -31,41 +25,28 @@ function IconMorph({
         className
       )}
     >
-      <AnimatePresence initial={false}>
-        <motion.span
-          key={active ? "on" : "off"}
-          className="inline-flex"
-          initial={
-            reduced
-              ? { opacity: 0 }
-              : { opacity: 0, scale: 0.6, filter: `blur(${ARC_BLUR.soft}px)` }
-          }
-          animate={
-            reduced
-              ? { opacity: 1 }
-              : { opacity: 1, scale: 1, filter: "blur(0px)" }
-          }
-          exit={
-            reduced
-              ? {
-                  opacity: 0,
-                  transition: { duration: ARC_DURATION.instant },
-                }
-              : {
-                  opacity: 0,
-                  scale: 0.6,
-                  filter: `blur(${ARC_BLUR.subtle}px)`,
-                  transition: {
-                    duration: ARC_DURATION.instant,
-                    ease: ARC_EASE.exit,
-                  },
-                }
-          }
-          transition={reduced ? { duration: 0.1 } : ARC_SPRING.snappy}
-        >
-          {active ? iconOn : iconOff}
-        </motion.span>
-      </AnimatePresence>
+      <span
+        aria-hidden={!active}
+        className={cn(
+          "inline-flex transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-[transform,opacity]",
+          active
+            ? "opacity-100 scale-100 rotate-0"
+            : "opacity-0 scale-75 -rotate-12 pointer-events-none"
+        )}
+      >
+        {iconOn}
+      </span>
+      <span
+        aria-hidden={active}
+        className={cn(
+          "inline-flex transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-[transform,opacity]",
+          !active
+            ? "opacity-100 scale-100 rotate-0"
+            : "opacity-0 scale-75 rotate-12 pointer-events-none"
+        )}
+      >
+        {iconOff}
+      </span>
     </span>
   )
 }

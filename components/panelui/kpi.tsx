@@ -44,7 +44,7 @@
  * adds nothing to the JavaScript a page sends.
  */
 import type { ComponentProps, ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -115,7 +115,7 @@ const kpiVariants = tv({
      */
     trendVariant: {
       text: { trend: 'text-sm' },
-      badge: { trend: 'rounded-full px-2 py-0.5 text-xs' },
+      badge: { trend: 'rounded-full px-2 py-0.5 text-micro font-mono tabular-nums' },
     },
     /** Where the chart sits relative to the number. */
     layout: {

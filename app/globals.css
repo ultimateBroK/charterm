@@ -18,7 +18,7 @@
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-code: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: "Charter", "Georgia", "Cambria", serif;
-  /* 6-step semantic terminal type scale (floor: 11px micro, 12px caption) */
+  /* 7-step semantic terminal type scale (floor: 11px micro, 12px caption) */
   --text-micro: 0.6875rem;
   --text-micro--line-height: 1.2;
   --text-caption: 0.75rem;
@@ -27,6 +27,8 @@
   --text-body--line-height: 1.45;
   --text-heading: 0.875rem;
   --text-heading--line-height: 1.35;
+  --text-kpi-sm: 1rem;
+  --text-kpi-sm--line-height: 1.15;
   --text-kpi-sub: 1.25rem;
   --text-kpi-sub--line-height: 1.1;
   --text-kpi-hero: 1.5rem;
@@ -696,6 +698,7 @@ pre,
 
 /* Mobile readability: floor micro text at 12px on phones. */
 @media (max-width: 639px) {
+  .text-micro,
   .text-\[7px\],
   .text-\[7\.5px\],
   .text-\[8px\],
@@ -726,6 +729,39 @@ pre,
   }
   50% {
     opacity: 0.35;
+  }
+}
+
+@keyframes charterm-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-slide-in-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-dock-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 

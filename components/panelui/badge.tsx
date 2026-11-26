@@ -29,7 +29,7 @@
  * toggled, use Chip.
  */
 import type { ComponentProps } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -72,9 +72,9 @@ const badgeVariants = tv({
       },
     },
     size: {
-      sm: { root: 'h-5 px-1.5 text-[0.6875rem] leading-none' },
-      md: { root: 'h-6 px-2 text-xs leading-none' },
-      lg: { root: 'h-7 px-2.5 text-[0.8125rem] leading-none' },
+      sm: { root: 'h-5 px-1.5 text-micro leading-none' },
+      md: { root: 'h-6 px-2 text-caption leading-none' },
+      lg: { root: 'h-7 px-2.5 text-body leading-none' },
     },
   },
   defaultVariants: { variant: 'default', size: 'md', tinted: false },
