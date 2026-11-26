@@ -827,6 +827,12 @@ function buildSetupContext(
   const recent = bars.slice(-20);
   const recentHigh = Math.max(...recent.map((b) => b.high));
   const recentLow = Math.min(...recent.map((b) => b.low));
+  const priorRangeBars = bars.length > 1 ? bars.slice(-21, -1) : recent;
+  const priorRangeHigh = Math.max(...priorRangeBars.map((b) => b.high));
+  const priorRangeLow = Math.min(...priorRangeBars.map((b) => b.low));
+  const priorTrapBars = bars.length > 2 ? bars.slice(-22, -2) : priorRangeBars;
+  const priorTrapHigh = Math.max(...priorTrapBars.map((b) => b.high));
+  const priorTrapLow = Math.min(...priorTrapBars.map((b) => b.low));
   return {
     signalCandle,
     prevBar,
@@ -838,6 +844,10 @@ function buildSetupContext(
     htfBias,
     recentHigh,
     recentLow,
+    priorRangeHigh,
+    priorRangeLow,
+    priorTrapHigh,
+    priorTrapLow,
     bslTarget: smc.drawOnLiquidity?.bsl?.level ?? recentHigh,
     sslTarget: smc.drawOnLiquidity?.ssl?.level ?? recentLow,
     activeBullFvgs: smc.fvg.filter((f) => f.direction === "bull" && !f.inversion && !f.mitigated),

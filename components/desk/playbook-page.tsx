@@ -9,8 +9,10 @@ import {
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import {
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  DEFAULT_PLAYBOOK_SYMBOLS,
   loadLabSettings,
   sanitizePlaybookSoundSettings,
+  sanitizePlaybookSymbols,
   saveLabSettings,
   type LabSettings,
   type PlaybookSoundSettings,
@@ -40,7 +42,7 @@ import { useI18n } from "@/lib/i18n";
 import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
 import { PlaybookScorecardView } from "./playbook/playbook-scorecard-view";
 import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
-import { PlaybookAuditView } from "./playbook/playbook-audit-view";
+import { PlaybookBacktestView, PlaybookLiveView } from "./playbook/playbook-audit-view";
 import { PlaybookCommandDeck } from "./playbook/playbook-command-deck";
 import {
   applyLivePlaybookState,
@@ -62,7 +64,7 @@ const MODELS: Array<{ id: ExecutionModel; vi: string; en: string }> = [
   { id: "retest", vi: "Retest", en: "Retest" },
 ];
 
-type PlaybookTab = "funnel" | "scorecard" | "sizing" | "audit";
+type PlaybookTab = "funnel" | "scorecard" | "sizing" | "live" | "backtest";
 
 const SUB_PAGES: Array<{
   id: PlaybookTab;
@@ -72,7 +74,8 @@ const SUB_PAGES: Array<{
   { id: "funnel", vi: "8 Bước Thực Chiến", en: "8-Step Funnel" },
   { id: "scorecard", vi: "Scorecard A+", en: "A+ Scorecard" },
   { id: "sizing", vi: "Lot & Anti-DCA", en: "Sizing & Anti-DCA" },
-  { id: "audit", vi: "Audit 100 Lệnh", en: "100-Trade Audit" },
+  { id: "live", vi: "Tín Hiệu Live", en: "Live Signals" },
+  { id: "backtest", vi: "Backtest 100 Lệnh", en: "100-Trade Backtest" },
 ];
 
 export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTelemetryReport }) {
@@ -81,7 +84,13 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-  const tab = (searchParams.get("tab") || "funnel") as PlaybookTab;
+  const rawTab = (searchParams.get("tab") || "funnel").toLowerCase();
+  const tab: PlaybookTab =
+    rawTab === "scorecard" || rawTab === "sizing" || rawTab === "live" || rawTab === "backtest"
+      ? rawTab
+      : rawTab === "audit"
+        ? "backtest"
+        : "funnel";
   const symbol = (searchParams.get("symbol") || initialReport?.symbol || "XAUUSD").toUpperCase();
   const timeframe = FIXED_TIMEFRAME;
   const htf = FIXED_HTF;
@@ -93,6 +102,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const [loading, setLoading] = useState(!initialReport);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [playbookSymbols, setPlaybookSymbols] = useState<string[]>(() => [...DEFAULT_PLAYBOOK_SYMBOLS]);
   const [soundSettings, setSoundSettings] = useState<PlaybookSoundSettings>(DEFAULT_PLAYBOOK_SOUND_SETTINGS);
   const [liveClockMs, setLiveClockMs] = useState<number | null>(() => initialReport?.stage4Timing.timestamp ?? null);
 
@@ -166,17 +176,19 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     void load();
   }, [initialReport, load]);
 
-  // Sync Playbook audio notification settings from Settings sheet & localStorage
+  // Sync Playbook audio & pair selection settings from Settings / localStorage
   useEffect(() => {
-    setSoundSettings(
-      sanitizePlaybookSoundSettings(loadLabSettings().playbookSounds),
-    );
+    const initial = loadLabSettings();
+    setSoundSettings(sanitizePlaybookSoundSettings(initial.playbookSounds));
+    setPlaybookSymbols(sanitizePlaybookSymbols(initial.playbookSymbols));
     void preloadCustomPlaybookClips();
     const handleSettingsChanged = (event: Event) => {
       const detail = (event as CustomEvent<LabSettings>).detail;
-      setSoundSettings(
-        sanitizePlaybookSoundSettings(detail?.playbookSounds ?? loadLabSettings().playbookSounds),
-      );
+      const latest = detail ?? loadLabSettings();
+      setSoundSettings(sanitizePlaybookSoundSettings(latest.playbookSounds));
+      if (latest.playbookSymbols) {
+        setPlaybookSymbols(sanitizePlaybookSymbols(latest.playbookSymbols));
+      }
     };
     window.addEventListener("charterm:settings-changed", handleSettingsChanged);
     window.addEventListener("pointerdown", unlockPlaybookAudio, { once: true });
@@ -480,6 +492,53 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     [pushSearch],
   );
 
+  const persistPlaybookSymbols = useCallback((nextSymbols: string[]) => {
+    const sanitized = sanitizePlaybookSymbols(nextSymbols);
+    setPlaybookSymbols(sanitized);
+    const current = loadLabSettings();
+    saveLabSettings({ ...current, playbookSymbols: sanitized });
+  }, []);
+
+  const handleSelectSymbol = useCallback(
+    (nextSymbol: string) => {
+      const clean = nextSymbol.trim().toUpperCase();
+      if (!clean) return;
+      if (playbookSymbols.length <= 1) {
+        persistPlaybookSymbols([clean]);
+      } else if (!playbookSymbols.includes(clean)) {
+        persistPlaybookSymbols([...playbookSymbols, clean]);
+      }
+      pushSearch({ symbol: clean === "XAUUSD" ? null : clean });
+    },
+    [persistPlaybookSymbols, playbookSymbols, pushSearch],
+  );
+
+  const handleTogglePlaybookSymbol = useCallback(
+    (targetSymbol: string) => {
+      const clean = targetSymbol.trim().toUpperCase();
+      if (!clean) return;
+      const exists = playbookSymbols.includes(clean);
+      if (exists) {
+        if (playbookSymbols.length <= 1) return;
+        const remaining = playbookSymbols.filter((s) => s !== clean);
+        persistPlaybookSymbols(remaining);
+        if (symbol.toUpperCase() === clean && remaining[0]) {
+          pushSearch({ symbol: remaining[0] === "XAUUSD" ? null : remaining[0] });
+        }
+      } else {
+        persistPlaybookSymbols([...playbookSymbols, clean]);
+      }
+    },
+    [persistPlaybookSymbols, playbookSymbols, pushSearch, symbol],
+  );
+
+  const handleResetPlaybookSymbols = useCallback(() => {
+    persistPlaybookSymbols([...DEFAULT_PLAYBOOK_SYMBOLS]);
+    if (symbol.toUpperCase() !== "XAUUSD") {
+      pushSearch({ symbol: null });
+    }
+  }, [persistPlaybookSymbols, pushSearch, symbol]);
+
   const displayReport = effectiveReport ?? report;
 
   // Trigger Playbook chimes + optional Local AI voice sequentially when setup forms or hits Fill/TP1/TP2/SL
@@ -579,8 +638,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         : { variant: "warning" as const, label: isVi ? "CHỜ" : "WAIT" };
   }, [isVi, tracked, verdict]);
 
-  const activeTab: PlaybookTab =
-    tab === "scorecard" || tab === "sizing" || tab === "audit" ? tab : "funnel";
+  const activeTab: PlaybookTab = tab;
   const activeSubPage = SUB_PAGES.find((item) => item.id === activeTab) ?? SUB_PAGES[0];
 
   const shownEntry = tracked ? tracked.entryPrice : (displayReport?.stage7Sizing.entryPrice ?? 0);
@@ -626,7 +684,10 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
       {/* Avionics Telemetry Command Deck (container-query responsive across phone/tablet/desktop/ultrawide) */}
       <PlaybookCommandDeck
         symbol={symbol}
-        onSelectSymbol={(nextSymbol) => pushSearch({ symbol: nextSymbol })}
+        onSelectSymbol={handleSelectSymbol}
+        selectedSymbols={playbookSymbols}
+        onToggleSymbol={handleTogglePlaybookSymbol}
+        onResetSymbols={handleResetPlaybookSymbols}
         timeframeLabel={FIXED_TIMEFRAME_LABEL}
         executionModel={executionModel}
         models={MODELS}
@@ -648,7 +709,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         cancelling={cancelling}
         onCancelPending={(signalId) => void handleCancelPending(signalId)}
         onOpenScorecard={() => handleTabChange("scorecard")}
-        onOpenAudit={() => handleTabChange("audit")}
+        onOpenAudit={() => handleTabChange(quickStats?.label === "BT" ? "backtest" : "live")}
         soundEnabled={soundSettings.enabled}
         onToggleSound={handleToggleSoundQuick}
         loading={loading}
@@ -723,14 +784,23 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         >
           {tab === "scorecard" ? <PlaybookScorecardView report={displayReport} isVi={isVi} /> : null}
           {tab === "sizing" ? <PlaybookSizingView report={displayReport} isVi={isVi} /> : null}
-          {tab === "audit" ? (
-            <PlaybookAuditView
+          {tab === "live" ? (
+            <PlaybookLiveView
               report={displayReport}
               isVi={isVi}
+              selectedSymbols={playbookSymbols}
               onLiveSignalsMutated={handleLiveSignalsMutated}
+              onOpenBacktest={() => handleTabChange("backtest")}
             />
           ) : null}
-          {tab !== "scorecard" && tab !== "sizing" && tab !== "audit" ? (
+          {tab === "backtest" ? (
+            <PlaybookBacktestView
+              report={displayReport}
+              isVi={isVi}
+              onOpenLive={() => handleTabChange("live")}
+            />
+          ) : null}
+          {tab === "funnel" ? (
             <PlaybookFunnelView report={displayReport} isVi={isVi} isLive={isStreamConnected} />
           ) : null}
         </div>

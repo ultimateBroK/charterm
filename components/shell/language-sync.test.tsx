@@ -403,6 +403,20 @@ describe("UI Language & Settings Synchronization", () => {
     );
     expect(playbookCurrent).toHaveLength(1);
     expect(playbookCurrent[0]).toContain('href="/playbook?tab=scorecard"');
+
+    const playbookLiveHtml = await renderCommandBarAt("/playbook?tab=live", "en");
+    const playbookLiveCurrent = (playbookLiveHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(playbookLiveCurrent).toHaveLength(1);
+    expect(playbookLiveCurrent[0]).toContain('href="/playbook?tab=live"');
+
+    const playbookBacktestAliasHtml = await renderCommandBarAt("/playbook?tab=audit", "en");
+    const playbookBacktestCurrent = (playbookBacktestAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(playbookBacktestCurrent).toHaveLength(1);
+    expect(playbookBacktestCurrent[0]).toContain('href="/playbook?tab=backtest"');
   });
 
   it("RailNav uses PanelUI Floating Dock with 5-dot Workspace Compass, upward subtabs, and aria-current=page", async () => {

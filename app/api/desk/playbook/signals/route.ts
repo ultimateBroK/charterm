@@ -7,6 +7,7 @@ import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { NewsEventLite } from "@/lib/signals/news-window";
+import { DEFAULT_PLAYBOOK_SYMBOLS, sanitizePlaybookSymbols } from "@/lib/lab-settings";
 import {
   computeSignalRMultiples,
   isTerminalSignalStatus,
@@ -42,7 +43,8 @@ import {
   updateSignalSnapshotInDb,
 } from "@/lib/signals/signal-repository";
 
-const PLAYBOOK_SYMBOLS = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"] as const;
+// Default to XAUUSD only; callers may pass explicit `symbols` for multi-pair scanning.
+const PLAYBOOK_DEFAULT_LIST = [...DEFAULT_PLAYBOOK_SYMBOLS];
 
 function toBars(
   candles: Array<{ timestamp?: number; time?: number; open: number; high: number; low: number; close: number }> | undefined,
@@ -452,8 +454,12 @@ export async function POST(req: Request) {
         calendarEvents = [];
       }
 
+      const scanSymbols = Array.isArray(body.symbols)
+        ? sanitizePlaybookSymbols(body.symbols)
+        : PLAYBOOK_DEFAULT_LIST;
+
       const settled = await Promise.allSettled(
-        PLAYBOOK_SYMBOLS.map(async (sym) => {
+        scanSymbols.map(async (sym) => {
           const [ltfRes, htfRes] = await Promise.all([
             buildDeskSeries({ symbol: sym, timeframe, bypassCache: true }),
             buildDeskSeries({ symbol: sym, timeframe: htf, bypassCache: true }).catch(() => null),

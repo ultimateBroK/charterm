@@ -54,6 +54,9 @@ export interface PlaybookCommandDeckStanceBadge {
 export interface PlaybookCommandDeckProps {
   symbol: string;
   onSelectSymbol: (nextSymbol: string) => void;
+  selectedSymbols?: string[];
+  onToggleSymbol?: (targetSymbol: string) => void;
+  onResetSymbols?: () => void;
   timeframeLabel: string;
   executionModel: ExecutionModel;
   models: PlaybookCommandDeckModelOption[];
@@ -128,6 +131,9 @@ function getCompactLifecycleLabel(signal: TrackedSignalView, isVi: boolean): str
 export function PlaybookCommandDeck({
   symbol,
   onSelectSymbol,
+  selectedSymbols,
+  onToggleSymbol,
+  onResetSymbols,
   timeframeLabel,
   executionModel,
   models,
@@ -209,6 +215,9 @@ export function PlaybookCommandDeck({
                 isVi={isVi}
                 stanceTone={directionalTone}
                 onSelect={onSelectSymbol}
+                selectedSymbols={selectedSymbols}
+                onToggleSymbol={onToggleSymbol}
+                onResetSymbols={onResetSymbols}
                 className="shrink-0"
               />
 

@@ -67,7 +67,8 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "funnel", href: "/playbook", labelVi: "8 Bước Thực Chiến", labelEn: "8-Step PA Funnel", shortLabelVi: "8 Bước", shortLabelEn: "Funnel" },
     { id: "scorecard", href: "/playbook?tab=scorecard", labelVi: "Chấm Điểm A+ (9đ)", labelEn: "9-Point A+ Grader", shortLabelVi: "Chấm A+", shortLabelEn: "A+ Grade" },
     { id: "sizing", href: "/playbook?tab=sizing", labelVi: "Tính Lot & Bẫy DCA", labelEn: "Sizing & Anti-DCA", shortLabelVi: "Tính Lot", shortLabelEn: "Sizing" },
-    { id: "audit", href: "/playbook?tab=audit", labelVi: "Kiểm Chứng 100 Lệnh", labelEn: "100-Trade Audit", shortLabelVi: "100 Lệnh", shortLabelEn: "Audit" },
+    { id: "live", href: "/playbook?tab=live", labelVi: "Tín Hiệu Live", labelEn: "Live Signals", shortLabelVi: "Live", shortLabelEn: "Live" },
+    { id: "backtest", href: "/playbook?tab=backtest", labelVi: "Backtest 100 Lệnh", labelEn: "100-Trade Backtest", shortLabelVi: "Backtest", shortLabelEn: "Backtest" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
@@ -105,6 +106,7 @@ export function isSubtabActive(
   }
   if (pathname === "/playbook") {
     if (tabItem.id === "funnel") return !currentTab || currentTab === "funnel";
+    if (tabItem.id === "backtest") return currentTab === "backtest" || currentTab === "audit";
     return currentTab === tabItem.id;
   }
   return pathname.startsWith(tabItem.href);

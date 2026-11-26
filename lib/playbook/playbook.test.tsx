@@ -15,6 +15,7 @@ import { applyLivePlaybookState, mergePlaybookLiveCandles, toPlaybookTradingCand
 import { GET } from "@/app/api/desk/playbook/route";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { buildDcaHazardTable, runPlaybookPipeline, type PlaybookTelemetryReport } from "./index";
+import { DEFAULT_PLAYBOOK_SYMBOLS, sanitizePlaybookSymbols } from "@/lib/lab-settings";
 import { decorateTrackedSignal, type TrackedSignalRecord } from "@/lib/signals/signal-lifecycle";
 
 function barsEndingNear(low: number, high: number, close: number): OhlcBar[] {
@@ -202,12 +203,14 @@ describe("Playbook page SSR", () => {
     return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
   }
 
-  it("renders the funnel, scorecard, sizing, and audit tabs in Vietnamese and English", async () => {
+  it("renders the funnel, scorecard, sizing, live, and backtest tabs in Vietnamese and English", async () => {
     const cases = [
       { tab: "funnel", entry: "/playbook", vi: "Thị trường đang đi hướng nào?", en: "Which way is the market going?" },
       { tab: "scorecard", entry: "/playbook?tab=scorecard", vi: "Chín câu hỏi trước khi bóp cò", en: "Nine questions before the trigger" },
       { tab: "sizing", entry: "/playbook?tab=sizing", vi: "Mô phỏng nhồi lệnh ngược chiều", en: "Averaging-down hazard" },
-      { tab: "audit", entry: "/playbook?tab=audit", vi: "Xác suất chuỗi thua trong 100 lệnh", en: "Losing-streak probability in 100 trades" },
+      { tab: "live", entry: "/playbook?tab=live", vi: "Sổ lệnh", en: "Ledger" },
+      { tab: "backtest", entry: "/playbook?tab=backtest", vi: "Xác suất chuỗi thua trong 100 lệnh", en: "Losing-streak probability in 100 trades" },
+      { tab: "backtest", entry: "/playbook?tab=audit", vi: "Xác suất chuỗi thua trong 100 lệnh", en: "Losing-streak probability in 100 trades" },
     ] as const;
 
     for (const item of cases) {
@@ -1226,5 +1229,22 @@ describe("Playbook page SSR", () => {
       );
       expect(visualHtml).not.toContain("h-[216px]");
     }
+  });
+
+  it("defaults Playbook pair selection to XAUUSD only and separates Live vs Backtest actions", async () => {
+    expect(DEFAULT_PLAYBOOK_SYMBOLS).toEqual(["XAUUSD"]);
+    expect(sanitizePlaybookSymbols(undefined)).toEqual(["XAUUSD"]);
+    expect(sanitizePlaybookSymbols(["xauusd", "eurusd", "XAUUSD", "  "])).toEqual(["XAUUSD", "EURUSD"]);
+
+    const liveVi = await renderAt("/playbook?tab=live", "vi");
+    const liveEn = await renderAt("/playbook?tab=live", "en");
+    expect(liveVi).toContain("Quét XAUUSD Live");
+    expect(liveEn).toContain("Scan XAUUSD Live");
+    expect(liveVi).not.toContain("Quét 5 cặp Live");
+    expect(liveEn).not.toContain("Scan 5 Live Pairs");
+
+    const btVi = await renderAt("/playbook?tab=backtest", "vi");
+    expect(btVi).not.toContain("Quét XAUUSD Live");
+    expect(btVi).toContain("Backtest 100 Lệnh");
   });
 });

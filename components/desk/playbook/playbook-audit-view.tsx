@@ -105,25 +105,34 @@ type LiveSubPage = "ledger" | "analytics";
 type ScopeMode = "pair" | "all";
 type BacktestExitFilter = "all" | "tp2" | "be" | "sl";
 
-export function PlaybookAuditView({
-  report,
-  isVi,
-  onLiveSignalsMutated,
-}: {
+export interface PlaybookAuditViewProps {
   report: PlaybookTelemetryReport;
   isVi: boolean;
+  selectedSymbols?: string[];
+  mode?: AuditSourceMode;
+  onOpenLive?: () => void;
+  onOpenBacktest?: () => void;
   onLiveSignalsMutated?: (patch: {
     trackedSignal?: TrackedSignalView | null;
     liveStats?: SignalStatsSummary;
   }) => void;
-}) {
-  // Always default to Historical Backtest Proof so traders immediately see real verified strategy performance
-  const [sourceMode, setSourceMode] = useState<AuditSourceMode>("backtest");
+}
+
+export function PlaybookAuditView({
+  report,
+  isVi,
+  selectedSymbols,
+  mode = "backtest",
+  onOpenLive,
+  onOpenBacktest,
+  onLiveSignalsMutated,
+}: PlaybookAuditViewProps) {
+  const sourceMode: AuditSourceMode = mode;
   const [backtestSubPage, setBacktestSubPage] = useState<BacktestSubPage>("overview");
   const [liveSubPage, setLiveSubPage] = useState<LiveSubPage>("ledger");
 
-  // Live SQLite tracker state
-  const [scope, setScope] = useState<ScopeMode>("all");
+  // Live SQLite tracker state (defaults to active pair, e.g. XAUUSD)
+  const [scope, setScope] = useState<ScopeMode>("pair");
   const [setupFilter, setSetupFilter] = useState<"all" | Exclude<PriceActionSetupType, "none">>("all");
   const [modelFilter, setModelFilter] = useState<"all" | ExecutionModel>("all");
   const [sourceFilter, setSourceFilter] = useState<"live" | "shadow" | "all">("live");
@@ -193,6 +202,11 @@ export function PlaybookAuditView({
     }
   }, [liveSignals, report.trackedSignal, selectedLiveSignal]);
 
+  const scanSymbols = useMemo(() => {
+    const raw = selectedSymbols && selectedSymbols.length > 0 ? selectedSymbols : [report.symbol];
+    return Array.from(new Set(raw.map((s) => s.trim().toUpperCase()).filter(Boolean)));
+  }, [report.symbol, selectedSymbols]);
+
   const handleScanAllPairs = useCallback(async () => {
     setScanningAll(true);
     try {
@@ -201,6 +215,7 @@ export function PlaybookAuditView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "scan_all",
+          symbols: scanSymbols,
           timeframe: report.timeframe,
           htf: report.htfTimeframe,
           executionModel: report.executionModel,
@@ -215,7 +230,6 @@ export function PlaybookAuditView({
         setLiveSignals(json.data.signals as TrackedSignalView[]);
         setLiveStats(json.data.stats as SignalStatsSummary);
         onLiveSignalsMutated?.({ liveStats: json.data.stats as SignalStatsSummary });
-        if (sourceMode !== "live") setSourceMode("live");
       }
     } finally {
       setScanningAll(false);
@@ -228,8 +242,8 @@ export function PlaybookAuditView({
     report.riskPercent,
     report.symbol,
     report.timeframe,
+    scanSymbols,
     scope,
-    sourceMode,
   ]);
 
   const handleCancelPending = useCallback(
@@ -297,56 +311,31 @@ export function PlaybookAuditView({
 
   return (
     <div className="@container/audit flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      {/* Unified Forensic Telemetry Mode + Sub-page Switcher Bar */}
+      {/* Unified Forensic Telemetry Sub-page Switcher Bar */}
       <div
         data-testid="audit-command-bar"
         className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-card/95 px-2.5 py-1.5 min-w-0"
       >
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div
-            role="group"
-            aria-label={isVi ? "Nguồn dữ liệu kiểm chứng" : "Audit data source"}
-            className="grid grid-cols-2 sm:flex items-center gap-1 w-full sm:w-auto min-w-0 rounded-lg border border-border/60 bg-muted/40 p-0.5"
-          >
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={sourceMode === "backtest"}
-              onClick={() => setSourceMode("backtest")}
-              className={cn(
-                "h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[12.5px] rounded-md border transition-colors touch-manipulation",
-                sourceMode === "backtest"
-                  ? "border-primary/40 bg-primary/15 text-primary font-semibold"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
+          {sourceMode === "backtest" ? (
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-2.5 h-7 text-[12.5px] font-semibold text-primary shrink-0">
               <HistoryIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{isVi ? "Backtest" : "Backtest"}</span>
+              <span>{isVi ? "Backtest 100 Lệnh" : "100-Trade Backtest"}</span>
               <Badge variant="secondary" size="sm" className="font-mono px-1 py-0 text-[11px] shrink-0">
                 {report.stage8Audit.totalTrades}
               </Badge>
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={sourceMode === "live"}
-              onClick={() => setSourceMode("live")}
-              className={cn(
-                "h-7 min-w-0 w-full sm:w-auto justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-[12.5px] rounded-md border transition-colors touch-manipulation",
-                sourceMode === "live"
-                  ? "border-primary/40 bg-primary/15 text-primary font-semibold"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-2.5 h-7 text-[12.5px] font-semibold text-primary shrink-0">
               <DatabaseIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{isVi ? "Live SQLite" : "Live SQLite"}</span>
+              <span>{isVi ? "Tín hiệu Live SQLite" : "Live SQLite"}</span>
               {liveStats ? (
                 <Badge variant="outline" size="sm" className="font-mono px-1 py-0 text-[11px] shrink-0">
                   {liveStats.totalSignals}
                 </Badge>
               ) : null}
-            </Button>
-          </div>
+            </div>
+          )}
 
           {/* Zero-scroll Sub-page Navigation */}
           {sourceMode === "backtest" ? (
@@ -478,7 +467,7 @@ export function PlaybookAuditView({
                     </div>
                     <div className="flex flex-wrap gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
                       <MiniPill active={scope === "all"} onClick={() => setScope("all")}>
-                        {isVi ? "Tất cả 5 cặp" : "All 5 pairs"}
+                        {isVi ? "Tất cả cặp" : "All pairs"}
                       </MiniPill>
                       <MiniPill active={scope === "pair"} onClick={() => setScope("pair")}>
                         {report.symbol}
@@ -526,64 +515,98 @@ export function PlaybookAuditView({
             </>
           ) : null}
 
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={scanningAll}
-            onClick={() => void handleScanAllPairs()}
-            className="h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-medium border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 touch-manipulation"
-          >
-            <RadarIcon className={cn("size-3.5 text-primary", scanningAll && "animate-spin")} aria-hidden="true" />
-            {scanningAll
-              ? isVi
-                ? "Đang quét 5 cặp..."
-                : "Scanning 5 pairs..."
-              : isVi
-                ? "Quét 5 cặp Live"
-                : "Scan 5 Live Pairs"}
-          </Button>
+          {sourceMode === "live" ? (
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={scanningAll}
+              onClick={() => void handleScanAllPairs()}
+              className="h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-medium border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 touch-manipulation"
+            >
+              <RadarIcon className={cn("size-3.5 text-primary", scanningAll && "animate-spin")} aria-hidden="true" />
+              {scanningAll
+                ? scanSymbols.length === 1
+                  ? isVi
+                    ? `Đang quét ${scanSymbols[0]}...`
+                    : `Scanning ${scanSymbols[0]}...`
+                  : isVi
+                    ? `Đang quét ${scanSymbols.length} cặp...`
+                    : `Scanning ${scanSymbols.length} pairs...`
+                : scanSymbols.length === 1
+                  ? isVi
+                    ? `Quét ${scanSymbols[0]} Live`
+                    : `Scan ${scanSymbols[0]} Live`
+                  : isVi
+                    ? `Quét ${scanSymbols.length} cặp Live`
+                    : `Scan ${scanSymbols.length} Live Pairs`}
+            </Button>
+          ) : null}
+
+          {sourceMode === "backtest" && onOpenLive ? (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onOpenLive}
+              className="h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-medium border-border/75 bg-background/60 text-foreground hover:not-disabled:bg-muted/40 touch-manipulation"
+            >
+              <DatabaseIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>{isVi ? "Trang Tín hiệu Live" : "Live Signals"}</span>
+              {liveStats ? (
+                <Badge variant="outline" size="sm" className="font-mono px-1 py-0 text-[10.5px]">
+                  {liveStats.totalSignals}
+                </Badge>
+              ) : null}
+            </Button>
+          ) : null}
+
+          {sourceMode === "live" && onOpenBacktest ? (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onOpenBacktest}
+              className="h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-medium border-border/75 bg-background/60 text-foreground hover:not-disabled:bg-muted/40 touch-manipulation"
+            >
+              <HistoryIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>{isVi ? "Trang Backtest" : "Backtest"}</span>
+              <Badge variant="secondary" size="sm" className="font-mono px-1 py-0 text-[10.5px]">
+                {report.stage8Audit.totalTrades}
+              </Badge>
+            </Button>
+          ) : null}
         </div>
       </div>
 
       {sourceMode === "live" ? (
-        <LiveTrackerSection
-          subPage={liveSubPage}
-          stats={liveStats}
-          signals={liveSignals}
-          loading={loadingLive}
-          decimals={report.decimals}
-          isVi={isVi}
-          selectedSymbolCard={selectedSymbolCard}
-          onSelectSymbolCard={setSelectedSymbolCard}
-          cancellingId={cancellingId}
-          onCancelPending={(id) => void handleCancelPending(id)}
-          onSelectSignal={setSelectedLiveSignal}
-          onSelectSymbolForLedger={(sym) => {
-            setSelectedSymbolCard(sym);
-            setLiveSubPage("ledger");
-          }}
-        />
-      ) : (
-        <BacktestAuditSection
-          subPage={backtestSubPage}
-          onSubPageChange={setBacktestSubPage}
-          report={report}
-          isVi={isVi}
-          onSelectTrade={setSelectedTrade}
-        />
-      )}
+        <>
+          <LiveTrackerSection
+            subPage={liveSubPage}
+            stats={liveStats}
+            signals={liveSignals}
+            loading={loadingLive}
+            decimals={report.decimals}
+            isVi={isVi}
+            selectedSymbolCard={selectedSymbolCard}
+            onSelectSymbolCard={setSelectedSymbolCard}
+            cancellingId={cancellingId}
+            onCancelPending={(id) => void handleCancelPending(id)}
+            onSelectSignal={setSelectedLiveSignal}
+            onSelectSymbolForLedger={(sym) => {
+              setSelectedSymbolCard(sym);
+              setLiveSubPage("ledger");
+            }}
+          />
 
-      {/* Live tracked signal detail drawer — zero-scroll lightweight widget layout */}
-      <Sheet
-        side="right"
-        open={selectedLiveSignal !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedLiveSignal(null);
-            setExpandedScoreId(null);
-          }
-        }}
-      >
+          {/* Live tracked signal detail drawer — zero-scroll lightweight widget layout */}
+          <Sheet
+            side="right"
+            open={selectedLiveSignal !== null}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSelectedLiveSignal(null);
+                setExpandedScoreId(null);
+              }
+            }}
+          >
         <Sheet.Content className="sm:w-[min(40rem,calc(100vw-2*var(--sheet-gap)))]">
           {selectedLiveSignal ? (() => {
             const parsedSc = parseScorecardSummary(selectedLiveSignal.scorecardJson);
@@ -947,9 +970,19 @@ export function PlaybookAuditView({
           })() : null}
         </Sheet.Content>
       </Sheet>
+        </>
+      ) : (
+        <>
+          <BacktestAuditSection
+            subPage={backtestSubPage}
+            onSubPageChange={setBacktestSubPage}
+            report={report}
+            isVi={isVi}
+            onSelectTrade={setSelectedTrade}
+          />
 
-      {/* Backtest trade detail drawer — zero-scroll lightweight widget layout */}
-      <Sheet side="right" open={selectedTrade !== null} onOpenChange={(open) => { if (!open) setSelectedTrade(null); }}>
+          {/* Backtest trade detail drawer — zero-scroll lightweight widget layout */}
+          <Sheet side="right" open={selectedTrade !== null} onOpenChange={(open) => { if (!open) setSelectedTrade(null); }}>
         <Sheet.Content className="sm:w-[min(40rem,calc(100vw-2*var(--sheet-gap)))]">
           {selectedTrade ? (() => {
             const exitBadge = formatBacktestExitBadge(selectedTrade.exitReason, isVi);
@@ -1056,8 +1089,18 @@ export function PlaybookAuditView({
           })() : null}
         </Sheet.Content>
       </Sheet>
+        </>
+      )}
     </div>
   );
+}
+
+export function PlaybookBacktestView(props: Omit<PlaybookAuditViewProps, "mode">) {
+  return <PlaybookAuditView {...props} mode="backtest" />;
+}
+
+export function PlaybookLiveView(props: Omit<PlaybookAuditViewProps, "mode">) {
+  return <PlaybookAuditView {...props} mode="live" />;
 }
 
 type LedgerSortKey = "time" | "symbol" | "score" | "status" | "r" | "mfe";
@@ -1536,8 +1579,8 @@ function LiveTrackerSection({
             <p className="text-xs text-muted-foreground px-3 py-4 leading-relaxed">
               {signals.length === 0
                 ? isVi
-                  ? "Chưa có kèo Hạng A nào khớp bộ lọc trong SQLite. Bấm 'Quét 5 cặp Live' ở góc trên để đồng bộ các kèo mới nhất."
-                  : "No Grade A tracked signals match this filter yet. Click 'Scan 5 Live Pairs' above to sync live setups."
+                  ? "Chưa có kèo Hạng A nào khớp bộ lọc trong SQLite. Bấm nút Quét Live ở góc trên để đồng bộ các kèo mới nhất."
+                  : "No Grade A tracked signals match this filter yet. Click the Scan Live button above to sync live setups."
                 : isVi
                   ? "Không có kèo nào khớp bộ lọc hiện tại. Thử tắt 'Ẩn Void' hoặc chọn tab 'Tất cả'."
                   : "No signals match the current ledger filter. Try clearing search or toggling 'Hide Void'."}

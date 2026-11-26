@@ -6,6 +6,7 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import { normalizeTimeframe, TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
 import { queryHistoricalCandles } from "@/lib/forex/candle-storage";
 import {
+  MIN_EXECUTABLE_SCORE,
   SETUP_METADATA,
   type ExecutionModel,
   type PriceActionSetupType,
@@ -658,7 +659,7 @@ function syncShadowSignals(
   }
   for (const alt of input.signal.alternatives ?? []) {
     if (alt.setup === "none" || openBySetup.has(alt.setup)) continue;
-    if (alt.scorecard.totalScore < 7 || alt.rrRatio < 1.95) continue;
+    if (alt.scorecard.totalScore < MIN_EXECUTABLE_SCORE || alt.rrRatio < 1.95) continue;
     if (alt.stance !== "buy" && alt.stance !== "sell") continue;
     const rec = buildRecordFromSignal(alt, latestPrice, nowMs, "shadow");
     if (insertSignalIfAbsent(db, rec)) {
@@ -766,7 +767,7 @@ export function syncPlaybookSignalLifecycle(
     sig.executable &&
     !isAlreadyChased &&
     sig.scorecard.grade === "A" &&
-    sig.scorecard.totalScore >= 7 &&
+    sig.scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
     sig.rrRatio >= 1.95 &&
     sig.setup !== "none" &&
     (sig.stance === "buy" || sig.stance === "sell") &&
