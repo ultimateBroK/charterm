@@ -249,7 +249,7 @@ export class RollingTextController {
         if (!st) {
           st = document.createElement("span");
           st.setAttribute("aria-hidden", "true");
-          st.className = "inline-block h-[1lh] leading-none";
+          st.className = "inline-block h-[1lh] leading-none whitespace-pre";
           this.staticNodes.set(piece.key, st);
         }
         if (st.textContent !== piece.text) {

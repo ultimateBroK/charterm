@@ -217,7 +217,10 @@ export function TerminalCanvas({
   const panelGroupRef = useGroupRef();
   const bottomPanelRef = usePanelRef();
   const [isChartMaximized, setIsChartMaximized] = useState(false);
+  const isChartMaximizedRef = useRef(false);
   const [isTogglingMaximize, setIsTogglingMaximize] = useState(false);
+  const isTogglingMaximizeRef = useRef(false);
+  const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dockStrip, setDockStrip] = useState(32);
   const [chartMin, setChartMin] = useState<"58%" | "40%">("40%");
   const [chartVisibleBars, setChartVisibleBars] = useState(140);
@@ -303,7 +306,9 @@ export function TerminalCanvas({
               chart: parsed.chart,
               bottom: parsed.bottom,
             });
-            setIsChartMaximized(parsed.bottom <= 8);
+            const initialCollapsed = parsed.bottom <= 8;
+            isChartMaximizedRef.current = initialCollapsed;
+            setIsChartMaximized(initialCollapsed);
             return;
           }
         }
@@ -314,9 +319,11 @@ export function TerminalCanvas({
         const panel = bottomPanelRef.current;
         panel?.collapse();
         if (panel && !panel.isCollapsed()) panel.resize(`${strip}px`);
+        isChartMaximizedRef.current = true;
         setIsChartMaximized(true);
       } else {
         panelGroupRef.current?.setLayout(DEFAULT_TERMINAL_LAYOUT);
+        isChartMaximizedRef.current = false;
         setIsChartMaximized(false);
       }
       window.dispatchEvent(new Event("resize"));
@@ -366,51 +373,85 @@ export function TerminalCanvas({
 
   const [isPositionHudExpanded, setIsPositionHudExpanded] = useState(false);
 
-  const handleOpenPositionsTab = () => {
-    setActiveBottomTab("positions");
-    ensurePanelFlexBasisZero();
-    const panel = bottomPanelRef.current;
-    if (panel) {
-      const size = panel.getSize();
-      if (isChartMaximized || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6) {
-        setIsTogglingMaximize(true);
+  useEffect(() => {
+    return () => {
+      if (toggleTimerRef.current !== null) clearTimeout(toggleTimerRef.current);
+      isTogglingMaximizeRef.current = false;
+    };
+  }, []);
+
+  const animateDockPanel = useCallback(
+    (action: "expand" | "collapse") => {
+      const panel = bottomPanelRef.current;
+      if (!panel) return;
+      if (toggleTimerRef.current !== null) {
+        clearTimeout(toggleTimerRef.current);
+        toggleTimerRef.current = null;
+      }
+      ensurePanelFlexBasisZero();
+      isTogglingMaximizeRef.current = true;
+      setIsTogglingMaximize(true);
+
+      const groupEl =
+        typeof document !== "undefined"
+          ? document.getElementById("desk-terminal-layout")
+          : null;
+      if (groupEl) {
+        groupEl.setAttribute("data-dock-animating", "true");
+        // Commit transition rule on outer [data-panel] elements before flexGrow mutates
+        void groupEl.offsetHeight;
+      }
+
+      if (action === "expand") {
         panel.expand();
         if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
           panel.resize("32%");
         }
+        isChartMaximizedRef.current = false;
         setIsChartMaximized(false);
-        setTimeout(() => {
-          setIsTogglingMaximize(false);
-          window.dispatchEvent(new Event("resize"));
-        }, 260);
+      } else {
+        panel.collapse();
+        if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
+          panel.resize(`${dockStripRef.current}px`);
+        }
+        isChartMaximizedRef.current = true;
+        setIsChartMaximized(true);
+      }
+
+      toggleTimerRef.current = setTimeout(() => {
+        toggleTimerRef.current = null;
+        isTogglingMaximizeRef.current = false;
+        if (typeof document !== "undefined") {
+          document.getElementById("desk-terminal-layout")?.removeAttribute("data-dock-animating");
+        }
+        setIsTogglingMaximize(false);
+        window.dispatchEvent(new Event("resize"));
+      }, 300);
+    },
+    [bottomPanelRef, ensurePanelFlexBasisZero],
+  );
+
+  const handleOpenPositionsTab = () => {
+    setActiveBottomTab("positions");
+    const panel = bottomPanelRef.current;
+    if (panel) {
+      const size = panel.getSize();
+      if (isChartMaximizedRef.current || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6) {
+        animateDockPanel("expand");
       }
     }
   };
   const toggleMaximizeChart = useCallback(() => {
     const panel = bottomPanelRef.current;
     if (!panel) return;
-    ensurePanelFlexBasisZero();
-    setIsTogglingMaximize(true);
-    const size = panel.getSize();
-    const isCurrentlyCollapsed = isChartMaximized || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6;
-    if (isCurrentlyCollapsed) {
-      panel.expand();
-      if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
-        panel.resize("32%");
-      }
-      setIsChartMaximized(false);
-    } else {
-      panel.collapse();
-      if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
-        panel.resize(`${dockStripRef.current}px`);
-      }
-      setIsChartMaximized(true);
+    if (isTogglingMaximizeRef.current) {
+      animateDockPanel(isChartMaximizedRef.current ? "expand" : "collapse");
+      return;
     }
-    setTimeout(() => {
-      setIsTogglingMaximize(false);
-      window.dispatchEvent(new Event("resize"));
-    }, 260);
-  }, [isChartMaximized, ensurePanelFlexBasisZero]);
+    const size = panel.getSize();
+    const isCurrentlyCollapsed = isChartMaximizedRef.current || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6;
+    animateDockPanel(isCurrentlyCollapsed ? "expand" : "collapse");
+  }, [animateDockPanel, bottomPanelRef]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -813,6 +854,7 @@ export function TerminalCanvas({
       <ResizablePanelGroup
         orientation="vertical"
         id="desk-terminal-layout"
+        data-dock-animating={isTogglingMaximize ? "true" : undefined}
         className="h-full w-full"
         groupRef={panelGroupRef}
         defaultLayout={DEFAULT_TERMINAL_LAYOUT}
@@ -1464,18 +1506,14 @@ export function TerminalCanvas({
           collapsedSize={`${dockStrip}px`}
           panelRef={bottomPanelRef}
           onResize={(size) => {
-            setIsChartMaximized(size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 4);
+            if (isTogglingMaximizeRef.current) return;
+            const collapsed = size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 4;
+            isChartMaximizedRef.current = collapsed;
+            setIsChartMaximized(collapsed);
           }}
           className="flex flex-col min-h-0 bg-background/40 overflow-hidden"
         >
-          <div
-            className={cn(
-              "h-full w-full flex flex-col min-h-0",
-              !isChartMaximized &&
-                isTogglingMaximize &&
-                "animate-[charterm-dock-up_220ms_cubic-bezier(0.32,0.72,0,1)_both] motion-reduce:animate-none",
-            )}
-          >
+          <div className="h-full w-full flex flex-col min-h-0">
             <TerminalBottomDock
               activeTab={activeBottomTab}
               onTabChange={setActiveBottomTab}

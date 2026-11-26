@@ -413,6 +413,7 @@ export function AuroraChart({
 
   // Direct DOM refs for 120 FPS HUD updates without React re-renders
   const legendTitleRef = useRef<HTMLSpanElement>(null);
+  const legendModeDotRef = useRef<HTMLSpanElement>(null);
   const legendOhlcContainerRef = useRef<HTMLDivElement>(null);
   const legendTimeRef = useRef<HTMLSpanElement>(null);
   const legendOpenRef = useRef<HTMLSpanElement>(null);
@@ -815,8 +816,7 @@ export function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
-        // Protect top-left DOM HUD (engine pill / OHLC strip), bottom timeline rail, and bottom-right viewport controls (% Log Reset) from canvas label collisions
-        reserveLabelRect({ x: 4, y: 4, w: 220, h: 42 });
+        // Protect bottom timeline rail and bottom-right viewport controls (% Log Reset) from canvas label collisions
         if (marks && marks.length > 0) {
           reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 24), w: plotWidth, h: 24 });
         }
@@ -1237,9 +1237,8 @@ export function AuroraChart({
         const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         const chg = last.close - last.open;
         const pct = last.open !== 0 ? (chg / last.open) * 100 : 0;
-        const prefix = symbol ? `${symbol}${timeframe ? ` · ${timeframe.toUpperCase()}` : ""} · ` : "";
         resolvedHover = {
-          timeStr: `${prefix}${timeStr}`,
+          timeStr,
           timeSec: last.time,
           open: last.open.toFixed(decimals),
           high: last.high.toFixed(decimals),
@@ -1252,8 +1251,15 @@ export function AuroraChart({
     }
     if (resolvedHover) {
       const hover = resolvedHover;
-      if (legendTitleRef.current) legendTitleRef.current.style.display = pointerHover ? "none" : "none";
+      if (legendTitleRef.current) legendTitleRef.current.style.display = "none";
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "flex";
+      if (legendModeDotRef.current) {
+        legendModeDotRef.current.className = pointerHover
+          ? "size-1.5 shrink-0 rounded-full bg-primary"
+          : hover.isUp
+            ? "size-1.5 shrink-0 rounded-full bg-bull"
+            : "size-1.5 shrink-0 rounded-full bg-bear";
+      }
       if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
       if (legendOpenRef.current) {
         if (!legendOpenCtrlRef.current) {
@@ -1279,8 +1285,8 @@ export function AuroraChart({
         }
         legendCloseCtrlRef.current.setValue(hover.close, "number");
         legendCloseRef.current.className = hover.isUp
-          ? "inline-flex items-center font-mono leading-none font-semibold text-bull tabular-nums"
-          : "inline-flex items-center font-mono leading-none font-semibold text-bear tabular-nums";
+          ? "inline-flex items-center font-mono leading-none font-medium text-bull tabular-nums"
+          : "inline-flex items-center font-mono leading-none font-medium text-bear tabular-nums";
       }
       if (legendChangeRef.current) {
         if (!legendChangeCtrlRef.current) {
@@ -1288,14 +1294,14 @@ export function AuroraChart({
         }
         legendChangeCtrlRef.current.setValue(hover.changeStr, "number");
         legendChangeRef.current.className = hover.isUp
-          ? "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-bull tabular-nums"
-          : "inline-flex items-center font-mono leading-none font-semibold shrink-0 text-bear tabular-nums";
+          ? "inline-flex items-center font-mono leading-none font-medium shrink-0 text-bull tabular-nums"
+          : "inline-flex items-center font-mono leading-none font-medium shrink-0 text-bear tabular-nums";
       }
     } else {
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
-      if (legendTitleRef.current) legendTitleRef.current.style.display = "";
+      if (legendTitleRef.current) legendTitleRef.current.style.display = "inline-flex";
     }
-  }, [decimals, showLatestOhlcLegend, symbol, timeframe]);
+  }, [decimals, showLatestOhlcLegend]);
 
   // Handle data updates
   useEffect(() => {
@@ -2635,26 +2641,116 @@ export function AuroraChart({
 
   return (
     <div
-      ref={containerRef}
-      tabIndex={0}
-      onPointerDown={handleContainerPointerDown}
-      onPointerMove={handleContainerPointerMove}
-      onPointerUp={handleContainerPointerUp}
-      onClick={handleContainerClick}
-      onDoubleClick={handleContainerDoubleClick}
-      onContextMenu={handleContainerContextMenu}
-      onKeyDown={handleContainerKeyDown}
       className={cn(
-        "relative w-full select-none overflow-hidden rounded-lg font-sans outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
-        fitContainerHeight && "h-full flex flex-col min-h-0",
+        "flex w-full select-none flex-col overflow-hidden rounded-lg font-sans",
+        fitContainerHeight && "h-full min-h-0",
         className,
       )}
       style={{
         height: fitContainerHeight ? "100%" : calculatedHeight,
         backgroundColor: theme.background,
-        touchAction: "none",
       }}
     >
+      {/* Dedicated Non-Obstructing 24px OHLC Telemetry Strip */}
+      <div className="flex h-6 shrink-0 items-center justify-between gap-2 border-b border-border-subtle/50 bg-background/95 px-2.5 font-mono text-[11px] leading-none">
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+          <span
+            ref={legendTitleRef}
+            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground"
+          >
+            <span
+              className={cn(
+                "size-1.5 shrink-0 rounded-full",
+                isWebGLSupported ? "bg-bull" : "bg-warn",
+              )}
+              aria-hidden="true"
+            />
+            <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
+          </span>
+          <div
+            ref={legendOhlcContainerRef}
+            className="hidden min-w-0 items-center gap-x-2 overflow-hidden sm:gap-x-3"
+          >
+            <span
+              ref={legendModeDotRef}
+              className="size-1.5 shrink-0 rounded-full bg-bull"
+              aria-hidden="true"
+            />
+            <span
+              ref={legendTimeRef}
+              className="shrink-0 leading-none text-muted-foreground tabular-nums"
+            />
+            <span className="inline-flex shrink-0 items-center leading-none">
+              <span className="mr-1 text-muted-foreground/70">O</span>
+              <span
+                ref={legendOpenRef}
+                className="inline-flex items-center font-medium leading-none text-foreground tabular-nums"
+              />
+            </span>
+            <span className="inline-flex shrink-0 items-center leading-none">
+              <span className="mr-1 text-muted-foreground/70">H</span>
+              <span
+                ref={legendHighRef}
+                className="inline-flex items-center font-medium leading-none text-foreground tabular-nums"
+              />
+            </span>
+            <span className="inline-flex shrink-0 items-center leading-none">
+              <span className="mr-1 text-muted-foreground/70">L</span>
+              <span
+                ref={legendLowRef}
+                className="inline-flex items-center font-medium leading-none text-foreground tabular-nums"
+              />
+            </span>
+            <span className="inline-flex shrink-0 items-center leading-none">
+              <span className="mr-1 text-muted-foreground/70">C</span>
+              <span
+                ref={legendCloseRef}
+                className="inline-flex items-center font-medium leading-none tabular-nums"
+              />
+            </span>
+            <span
+              ref={legendChangeRef}
+              className="inline-flex shrink-0 items-center font-medium leading-none tabular-nums"
+            />
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {isLoadingOlder ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-warn">
+              <Spinner size="sm" variant="ring" className="size-2.5" />
+              <span>Đang tải nến…</span>
+            </span>
+          ) : null}
+          <span className="hidden items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground/60 lg:inline-flex">
+            <span
+              className={cn(
+                "size-1.5 shrink-0 rounded-full",
+                isWebGLSupported ? "bg-bull/80" : "bg-warn/80",
+              )}
+              aria-hidden="true"
+            />
+            <span>{isWebGLSupported ? "WebGL2" : "2D"}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Canvas Stage — containerRef stays strictly here so ResizeObserver & kinematics match 1:1 */}
+      <div
+        ref={containerRef}
+        tabIndex={0}
+        onPointerDown={handleContainerPointerDown}
+        onPointerMove={handleContainerPointerMove}
+        onPointerUp={handleContainerPointerUp}
+        onClick={handleContainerClick}
+        onDoubleClick={handleContainerDoubleClick}
+        onContextMenu={handleContainerContextMenu}
+        onKeyDown={handleContainerKeyDown}
+        className="relative min-h-0 w-full flex-1 overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
+        style={{
+          backgroundColor: theme.background,
+          touchAction: "none",
+        }}
+      >
       {/* Layer 0: Background Canvas 2D (Grid, Bands, Box Fills) (z-0) */}
       <canvas
         ref={backgroundCanvasRef}
@@ -2723,47 +2819,7 @@ export function AuroraChart({
         </div>
       </div>
 
-      {/* Layer 5: DOM HUD Legend (z-5) */}
-      <div className="pointer-events-none absolute left-1.5 top-1.5 z-[5] flex max-w-[calc(100%-4.25rem)] flex-col items-start gap-1 sm:left-3 sm:top-2 sm:max-w-[calc(100%-5.5rem)]">
-        <Badge
-          ref={legendTitleRef}
-          variant={isWebGLSupported ? "success" : "warning"}
-          size="sm"
-          dot
-          className="hidden sm:inline-flex font-mono text-[11px] tracking-wider uppercase"
-        >
-          <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
-        </Badge>
-        {isLoadingOlder ? (
-          <Badge variant="warning" size="sm" className="gap-1.5 font-medium">
-            <Spinner size="sm" variant="ring" className="size-3" />
-            <span>Đang tải nến lịch sử…</span>
-          </Badge>
-        ) : null}
-        <div
-          ref={legendOhlcContainerRef}
-          className="hidden flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border border-border bg-card/95 px-2 py-0.5 font-mono leading-none text-[11px] shadow-xs sm:flex-nowrap sm:gap-2.5 sm:px-2.5 sm:py-1 sm:text-xs"
-        >
-          <span ref={legendTimeRef} className="text-muted-foreground mr-0.5 shrink-0 leading-none" />
-          <span className="inline-flex items-center shrink-0 leading-none">
-            <span className="text-muted-foreground mr-0.5">O:</span>
-            <span ref={legendOpenRef} className="inline-flex items-center font-semibold text-foreground leading-none tabular-nums" />
-          </span>
-          <span className="inline-flex items-center shrink-0 leading-none">
-            <span className="text-muted-foreground mr-0.5">H:</span>
-            <span ref={legendHighRef} className="inline-flex items-center font-semibold text-foreground leading-none tabular-nums" />
-          </span>
-          <span className="inline-flex items-center shrink-0 leading-none">
-            <span className="text-muted-foreground mr-0.5">L:</span>
-            <span ref={legendLowRef} className="inline-flex items-center font-semibold text-foreground leading-none tabular-nums" />
-          </span>
-          <span className="inline-flex items-center shrink-0 leading-none">
-            <span className="text-muted-foreground mr-0.5">C:</span>
-            <span ref={legendCloseRef} className="inline-flex items-center font-semibold leading-none tabular-nums" />
-          </span>
-          <span ref={legendChangeRef} className="inline-flex items-center font-semibold shrink-0 leading-none tabular-nums" />
-        </div>
-      </div>
+
 
       {/* Bottom Indicator & Pane Pills (z-5) — hidden on narrow phones so MtfHud & candles stay unobstructed */}
       {(() => {
@@ -3502,6 +3558,7 @@ export function AuroraChart({
           </Button>
         </ButtonGroup>
       )}
+      </div>
     </div>
   );
 }

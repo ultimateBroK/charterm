@@ -192,4 +192,15 @@ describe("RollingTextController", () => {
     expect(root.innerHTML).not.toContain("py-px");
     expect(root.innerHTML).not.toContain("will-change-transform");
   });
+
+  it("preserves whitespace inside static separators for composite change strings", () => {
+    const root = document.createElement("span");
+    const ctrl = new RollingTextController(root, 160);
+
+    ctrl.setValue("-2.89 (-0.08%)", "number");
+    const html = root.innerHTML;
+    expect(html).toContain("whitespace-pre");
+    expect(html).toContain("> (-</span>");
+    expect(html).toContain(">%)</span>");
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, lazy, Suspense, memo } from "react";
+import { useState, useMemo, useEffect, useRef, lazy, Suspense, memo } from "react";
 import {
   ChevronDownIcon,
   HistoryIcon,
@@ -11,7 +11,7 @@ import {
   Table2Icon,
   XIcon,
 } from "lucide-react";
-import { ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron, useSlidingDoor } from "@/components/ui/collapsible-motion";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import type { NewsPriorityFilter, TradeOverlayConfig } from "@/lib/desk/trade-overlays";
@@ -31,7 +31,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { PHONE_CHROME_H, PHONE_CHROME_MIN0 } from "@/lib/desk/chart-viewport";
+import { PHONE_CHROME_H, PHONE_CHROME_MIN0, PHONE_CHROME_SIZE } from "@/lib/desk/chart-viewport";
 
 const HistoryTradesTable = lazy(() =>
   import("@/components/mt5/history-trades-table").then((m) => ({
@@ -99,6 +99,25 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   );
   const [historyOutcomeFilter, setHistoryOutcomeFilter] = useState<"all" | "win" | "loss">("all");
   const [newsNowMs, setNewsNowMs] = useState(() => Date.now());
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
+  const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 280 });
+  const dockBodyViewportRef = useRef<HTMLDivElement>(null);
+  const frozenBodyHeightRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = dockBodyViewportRef.current;
+    if (!el || isChartMaximized) return;
+    const capture = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 40) frozenBodyHeightRef.current = Math.round(h);
+    };
+    capture();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(capture);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isChartMaximized]);
 
   const handleViewModeChange = (mode: PositionsViewMode) => {
     setPositionsViewMode(mode);
@@ -227,7 +246,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   return (
     <div
       data-slot="terminal-bottom-dock"
-      className="flex flex-col h-full w-full min-h-0 bg-card/85"
+      className="flex flex-col h-full w-full min-h-0 bg-card/85 pb-[env(safe-area-inset-bottom,0px)]"
     >
       {/* Unified Machined Dock Header */}
       <div className="flex flex-col border-b border-border/70 shrink-0 bg-muted/45 text-xs select-none">
@@ -235,7 +254,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-9 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
         >
           {/* Left: PanelUI Underline Tabs + Live Exposure Ribbon */}
-          <div className="flex items-center gap-2.5 min-w-0 flex-1 h-full">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 h-full">
             <Tabs
               variant="underline"
               value={activeTab}
@@ -247,7 +266,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             >
               <Tabs.List
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
-                className="h-full gap-0.5 shadow-none"
+                className="h-full gap-0.5 shadow-none overflow-x-auto desk-scroll-x"
               >
                 {tabs.map((tab) => {
                   const isActive = activeTab === tab.id;
@@ -265,13 +284,13 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         if (isChartMaximized) onToggleMaximizeChart();
                       }}
                       className={cn(
-                        `h-full px-2 sm:px-2.5 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1.5`,
+                        `h-full shrink-0 px-1.5 sm:px-2.5 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
                       <TabIcon
                         className={cn(
-                          "size-3.5 shrink-0 transition-colors",
+                          "hidden min-[400px]:inline-block size-3.5 shrink-0 transition-colors",
                           isActive ? "text-primary" : "text-muted-foreground/75",
                         )}
                       />
@@ -463,10 +482,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           {/* Right: View Switcher, Overlays Popover, Search & Collapse */}
           <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
             {/* Deck / Table Switcher (Open Positions desktop only) */}
-            {activeTab === "positions" && !isChartMaximized && (
+            {activeTab === "positions" && dockDoor.isMounted && (
               <ButtonGroup
                 aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}
-                className="hidden sm:flex h-9 pointer-fine:h-6 p-0.5! rounded-lg! border border-border/70 bg-card/70 items-center"
+                className={cn(
+                  "hidden sm:flex h-9 pointer-fine:h-6 p-0.5! rounded-lg! border border-border/70 bg-card/70 items-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                  dockDoor.slidIn
+                    ? "opacity-100 scale-100"
+                    : "opacity-0 scale-95 pointer-events-none",
+                )}
               >
                 <Button
                   type="button"
@@ -507,8 +531,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 <Button
                   variant="outline"
                   size="xs"
-                  className="h-9 pointer-fine:h-6 gap-1.5 px-2 rounded-lg border-border/70 bg-card/70 text-[10.5px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation"
+                  className={`h-9 pointer-fine:h-6 ${PHONE_CHROME_H} gap-1 sm:gap-1.5 px-1.5 sm:px-2 rounded-lg border-border/70 bg-card/70 text-[10.5px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
                   title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
+                  aria-label={isVi ? "Bộ lọc hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                 >
                   <span
                     className={cn(
@@ -735,11 +760,22 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
             {/* Collapse / Expand Toggle */}
             <Button
+              data-slot="dock-toggle"
               variant="outline"
               size="icon-xs"
               aria-expanded={!isChartMaximized}
-              onClick={onToggleMaximizeChart}
-              className="size-9 pointer-fine:size-6 rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150"
+              onClick={() => {
+                if (!isChartMaximized && dockBodyViewportRef.current) {
+                  const h = dockBodyViewportRef.current.getBoundingClientRect().height;
+                  if (h > 40) frozenBodyHeightRef.current = Math.round(h);
+                }
+                onToggleMaximizeChart();
+              }}
+              className={cn(
+                `size-9 pointer-fine:size-6 ${PHONE_CHROME_SIZE} rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150`,
+                isChartMaximized &&
+                  "border-primary/45 bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
+              )}
               title={
                 isChartMaximized
                   ? isVi
@@ -749,19 +785,30 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     ? "Thu gọn bảng dưới (Ctrl+M)"
                     : "Collapse dock (Ctrl+M)"
               }
-              aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
+              aria-label={
+                isChartMaximized
+                  ? isVi
+                    ? "Mở rộng bảng dưới"
+                    : "Expand dock"
+                  : isVi
+                    ? "Thu gọn bảng dưới"
+                    : "Collapse dock"
+              }
             >
-              <ToggleChevron open={!isChartMaximized} className="size-3.5" />
+              <ToggleChevron open={!isChartMaximized} direction="up" className="size-3.5" />
             </Button>
           </div>
         </div>
 
         {/* Mobile-only Compact Telemetry Strip */}
-        {!isChartMaximized && (
-          <div className="flex sm:hidden items-center justify-between gap-2 px-2.5 py-1 border-t border-border-subtle bg-muted/15 text-[11px] text-muted-foreground">
+        <CollapsibleContent
+          open={!isChartMaximized}
+          className="sm:hidden"
+          innerClassName="flex items-center justify-between gap-2 px-2.5 py-1 border-t border-border-subtle bg-muted/15 text-[11px] text-muted-foreground"
+        >
             {activeTab === "news" ? (
               <>
-                <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <span
                     className={cn(
                       "size-1.5 rounded-full shrink-0",
@@ -775,130 +822,288 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <span className="text-foreground font-semibold truncate">
                     {tradeOverlayConfig.newsPriorityFilter === "high"
                       ? isVi
-                        ? "Ưu tiên: Tin đỏ"
-                        : "Priority: High"
+                        ? "Tin đỏ"
+                        : "High"
                       : tradeOverlayConfig.newsPriorityFilter === "medium_high"
                         ? isVi
                           ? "Đỏ + Cam"
                           : "Med+"
                         : isVi
-                          ? "Tất cả tin"
-                          : "All Impact"}
+                          ? "Tất cả"
+                          : "All"}
                   </span>
-                </span>
-                <span className="font-mono tabular-nums shrink-0">{symbol} / USD</span>
+                  <span className="text-border/60 shrink-0">·</span>
+                  <span className="font-mono tabular-nums truncate">{symbol}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-pressed={showMobileSearch}
+                  aria-label={isVi ? "Tìm tin tức" : "Search news"}
+                  onClick={() => setMobileSearchOpen((prev) => !prev)}
+                  className={cn(
+                    "size-7 rounded-md shrink-0 text-muted-foreground",
+                    showMobileSearch && "bg-primary/10 text-primary",
+                  )}
+                >
+                  <SearchIcon className="size-3.5" />
+                </Button>
               </>
             ) : activeTab === "positions" ? (
               <>
                 <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
                   {filteredPositions.length > 0 && (
-                    <span className="font-mono tabular-nums font-semibold">
-                      {longCount > 0 && <span className="text-bull">{longCount}L</span>}
-                      {longCount > 0 && shortCount > 0 && "/"}
-                      {shortCount > 0 && <span className="text-bear">{shortCount}S</span>}
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="font-mono tabular-nums font-semibold">
+                        {longCount > 0 && <span className="text-bull">{longCount}L</span>}
+                        {longCount > 0 && shortCount > 0 && "/"}
+                        {shortCount > 0 && <span className="text-bear">{shortCount}S</span>}
+                      </span>
+                      <span className="text-border/60">·</span>
                     </span>
                   )}
-                  <span className="text-border/60">·</span>
                   <span>
                     Vol <span className="font-mono tabular-nums">{dockPositionsVolume.toFixed(2)}L</span>
                   </span>
                 </span>
-                <Badge
-                  variant={dockPositionsProfit >= 0 ? "success" : "destructive"}
-                  size="sm"
-                  className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
-                >
-                  <RollingNumber
-                    value={dockPositionsProfit}
-                    format={{
-                      style: "currency",
-                      currency: "USD",
-                      signDisplay: "exceptZero",
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }}
-                    duration={320}
-                  />
-                </Badge>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-xs"
+                    onClick={() =>
+                      handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
+                    }
+                    aria-label={
+                      positionsViewMode === "deck"
+                        ? isVi
+                          ? "Chuyển sang dạng Bảng"
+                          : "Switch to Table view"
+                        : isVi
+                          ? "Chuyển sang dạng Deck"
+                          : "Switch to Deck view"
+                    }
+                    className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
+                  >
+                    {positionsViewMode === "deck" ? (
+                      <Table2Icon className="size-3.5" />
+                    ) : (
+                      <Rows3Icon className="size-3.5" />
+                    )}
+                  </Button>
+                  <Badge
+                    variant={dockPositionsProfit >= 0 ? "success" : "destructive"}
+                    size="sm"
+                    className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
+                  >
+                    <RollingNumber
+                      value={dockPositionsProfit}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        signDisplay: "exceptZero",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={320}
+                    />
+                  </Badge>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-pressed={showMobileSearch}
+                    aria-label={isVi ? "Lọc mã / ticket" : "Filter symbol"}
+                    onClick={() => setMobileSearchOpen((prev) => !prev)}
+                    className={cn(
+                      "size-7 rounded-md shrink-0 text-muted-foreground",
+                      showMobileSearch && "bg-primary/10 text-primary",
+                    )}
+                  >
+                    <SearchIcon className="size-3.5" />
+                  </Button>
+                </div>
               </>
             ) : (
               <>
-                <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
-                  <span className="font-mono tabular-nums font-semibold text-foreground">
-                    {filteredHistory.length !== history.length
-                      ? `${filteredHistory.length}/${history.length}`
-                      : history.length}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <ButtonGroup
+                    aria-label={isVi ? "Lọc kết quả lệnh" : "Outcome filter"}
+                    className="h-6 p-0.5 rounded-md border border-border/60 bg-card/60 shrink-0"
+                  >
+                    {(
+                      [
+                        { id: "all", label: isVi ? "Tất" : "All" },
+                        { id: "win", label: isVi ? "Thắng" : "Win" },
+                        { id: "loss", label: isVi ? "Thua" : "Loss" },
+                      ] as const
+                    ).map((opt) => {
+                      const active = historyOutcomeFilter === opt.id;
+                      return (
+                        <Button
+                          key={opt.id}
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          aria-pressed={active}
+                          onClick={() => setHistoryOutcomeFilter(opt.id)}
+                          className={cn(
+                            "h-full px-1.5 text-[10px] font-medium rounded-[4px]!",
+                            active && "bg-muted/80 font-semibold",
+                            active && opt.id === "win" && "text-bull",
+                            active && opt.id === "loss" && "text-bear",
+                          )}
+                        >
+                          {opt.label}
+                        </Button>
+                      );
+                    })}
+                  </ButtonGroup>
+                  <span className="hidden min-[380px]:inline font-mono tabular-nums text-[10.5px] shrink-0">
+                    WR <span className="font-semibold text-bull">{dockHistoryWinRate.toFixed(1)}%</span>
                   </span>
-                  <span>{isVi ? "đóng" : "closed"}</span>
-                  <span className="text-border/60">·</span>
-                  <span>
-                    WR <span className="font-mono tabular-nums font-semibold text-bull">{dockHistoryWinRate.toFixed(1)}%</span>
-                  </span>
-                </span>
-                <Badge
-                  variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
-                  size="sm"
-                  className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
-                >
-                  <RollingNumber
-                    value={dockHistoryNetPnl}
-                    format={{
-                      style: "currency",
-                      currency: "USD",
-                      signDisplay: "exceptZero",
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }}
-                    duration={320}
-                  />
-                </Badge>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Badge
+                    variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
+                    size="sm"
+                    className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
+                  >
+                    <RollingNumber
+                      value={dockHistoryNetPnl}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        signDisplay: "exceptZero",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={320}
+                    />
+                  </Badge>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-pressed={showMobileSearch}
+                    aria-label={isVi ? "Lọc mã / ticket" : "Filter symbol"}
+                    onClick={() => setMobileSearchOpen((prev) => !prev)}
+                    className={cn(
+                      "size-7 rounded-md shrink-0 text-muted-foreground",
+                      showMobileSearch && "bg-primary/10 text-primary",
+                    )}
+                  >
+                    <SearchIcon className="size-3.5" />
+                  </Button>
+                </div>
               </>
             )}
-          </div>
-        )}
+        </CollapsibleContent>
+
+        {/* Expandable Mobile Filter Search Row */}
+        <CollapsibleContent
+          open={!isChartMaximized && showMobileSearch}
+          className="sm:hidden"
+          innerClassName="flex items-center gap-1.5 px-2.5 py-1.5 border-t border-border-subtle/70 bg-background/50"
+        >
+            <Input.Group
+              size="sm"
+              className="flex-1 h-8 rounded-lg border-border/70 bg-card/70 shadow-none"
+            >
+              <Input.Addon align="start" className="px-0 ps-2.5 pe-1.5 me-0">
+                <SearchIcon className="size-3.5 text-muted-foreground/75" />
+              </Input.Addon>
+              <Input
+                size="sm"
+                type="text"
+                aria-label={isVi ? "Lọc mã hoặc ticket (di động)" : "Filter symbol or ticket (mobile)"}
+                placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
+                value={searchTerm}
+                onChange={(e) => onSearchTermChange(e.target.value)}
+                className="h-full ps-0! pe-2! text-xs leading-none font-mono placeholder:font-sans placeholder:text-xs"
+              />
+              <Input.Addon align="end" className="px-0 pe-1 ms-0">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => {
+                    onSearchTermChange("");
+                    setMobileSearchOpen(false);
+                  }}
+                  className="size-6 rounded-md text-muted-foreground"
+                  aria-label={isVi ? "Đóng tìm kiếm" : "Close search"}
+                >
+                  <XIcon className="size-3.5" />
+                </Button>
+              </Input.Addon>
+            </Input.Group>
+        </CollapsibleContent>
       </div>
 
       {/* Tab Content Area */}
-      {!isChartMaximized && activeTab === "positions" && (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <OpenPositionsTable
-            positions={positions}
-            account={account}
-            serverOffsetHours={serverOffsetHours}
-            searchTerm={searchTerm}
-            viewMode={positionsViewMode}
-            hideToolbar
-            variant="terminal"
-            onSelectSymbol={onSelectSymbol}
-          />
-        </div>
-      )}
-
-      {!isChartMaximized && activeTab === "history" && (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <Suspense
-            fallback={
-              <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
-                {isVi ? "Đang tải lịch sử giao dịch..." : "Loading trade history..."}
-              </div>
+      <div
+        ref={dockBodyViewportRef}
+        className="relative flex-1 min-h-0 overflow-hidden [contain:layout_style]"
+      >
+        {dockDoor.isMounted && (
+          <div
+            data-slot="dock-body"
+            data-phase={dockDoor.phase}
+            style={
+              dockDoor.phase === "closing" && frozenBodyHeightRef.current
+                ? { height: `${frozenBodyHeightRef.current}px` }
+                : undefined
             }
+            className={cn(
+              "flex flex-col overflow-hidden transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] will-change-[transform,opacity] motion-reduce:transition-none",
+              dockDoor.phase === "closing" ? "absolute inset-x-0 top-0" : "h-full w-full",
+              dockDoor.slidIn
+                ? "translate-y-0 opacity-100"
+                : "translate-y-2.5 opacity-0 pointer-events-none",
+            )}
           >
-            <HistoryTradesTable
-              history={history}
-              account={account}
-              serverOffsetHours={serverOffsetHours}
-              searchTerm={searchTerm}
-              outcomeFilter={historyOutcomeFilter}
-              hideToolbar
-              variant="terminal"
-              onSelectSymbol={onSelectSymbol}
-            />
-          </Suspense>
-        </div>
-      )}
+          {activeTab === "positions" && (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <OpenPositionsTable
+                positions={positions}
+                account={account}
+                serverOffsetHours={serverOffsetHours}
+                searchTerm={searchTerm}
+                viewMode={positionsViewMode}
+                hideToolbar
+                variant="terminal"
+                onSelectSymbol={onSelectSymbol}
+              />
+            </div>
+          )}
 
-      {!isChartMaximized && activeTab === "news" && (
-        <ScrollArea className="flex-1 min-h-0" viewportClassName="p-2.5 space-y-1.5">
+          {activeTab === "history" && (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
+                    {isVi ? "Đang tải lịch sử giao dịch..." : "Loading trade history..."}
+                  </div>
+                }
+              >
+                <HistoryTradesTable
+                  history={history}
+                  account={account}
+                  serverOffsetHours={serverOffsetHours}
+                  searchTerm={searchTerm}
+                  outcomeFilter={historyOutcomeFilter}
+                  hideToolbar
+                  variant="terminal"
+                  onSelectSymbol={onSelectSymbol}
+                />
+              </Suspense>
+            </div>
+          )}
+
+          {activeTab === "news" && (
+            <ScrollArea className="flex-1 min-h-0" viewportClassName="p-2.5 space-y-1.5">
           {shownNews.length === 0 ? (
             <div className="flex h-full min-h-[116px] flex-col items-center justify-center gap-2.5 px-4 py-5 text-center">
               <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
@@ -1052,8 +1257,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               );
             })
           )}
-        </ScrollArea>
-      )}
+            </ScrollArea>
+          )}
+          </div>
+        )}
+      </div>
     </div>
   );
 });

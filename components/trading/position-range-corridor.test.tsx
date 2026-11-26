@@ -253,4 +253,43 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain("Show Med+");
     expect(html).toContain("Show All");
   });
+
+  it("orients dock toggle downward when open, upward when collapsed, and avoids orphan dot on empty positions", () => {
+    const baseProps = {
+      activeTab: "positions" as const,
+      onTabChange: () => {},
+      searchTerm: "",
+      onSearchTermChange: () => {},
+      onToggleMaximizeChart: () => {},
+      symbol: "XAUUSD",
+      locale: "en" as const,
+      positions: [],
+      history: [],
+      filteredNewsEvents: [],
+      tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
+      onTradeOverlayConfigChange: () => {},
+      onOpenOverlaySettings: () => {},
+      onSelectSymbol: () => {},
+    };
+
+    const openHtml = renderToString(
+      <TerminalBottomDock {...baseProps} isChartMaximized={false} />,
+    );
+    expect(openHtml).toContain('data-slot="dock-toggle"');
+    expect(openHtml).toContain('data-slot="dock-body"');
+    expect(openHtml).toContain('data-phase="open"');
+    expect(openHtml).toContain('aria-expanded="true"');
+    expect(openHtml).toContain('aria-label="Collapse dock"');
+    expect(openHtml).toContain("rotate-180");
+    expect(openHtml).not.toContain('border/60">·</span></span><span>Vol');
+
+    const collapsedHtml = renderToString(
+      <TerminalBottomDock {...baseProps} isChartMaximized={true} />,
+    );
+    expect(collapsedHtml).toContain('data-slot="dock-toggle"');
+    expect(collapsedHtml).not.toContain('data-slot="dock-body"');
+    expect(collapsedHtml).toContain('aria-expanded="false"');
+    expect(collapsedHtml).toContain('aria-label="Expand dock"');
+    expect(collapsedHtml).not.toContain("rotate-180");
+  });
 });
