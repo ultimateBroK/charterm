@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   InfoIcon,
   LayoutGrid,
@@ -160,7 +160,7 @@ function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
   const maxAbs = Math.max(0.01, ...ranked.map((r) => Math.abs(r.profitPercent)));
 
   return (
-    <div className="space-y-1 pt-1.5 border-t border-border/50">
+    <div className="space-y-1 pt-1.5 border-t border-border/50 shrink-0">
       {ranked.map((r) => {
         const barWidth = r.trades > 0 ? Math.max(8, Math.round((Math.abs(r.profitPercent) / maxAbs) * 100)) : 0;
         const isPos = r.profitPercent >= 0;
@@ -238,9 +238,29 @@ function RadarCardPanel({
   worstTrades?: number;
   worstFallback?: string;
 }) {
+  const radarWrapRef = useRef<HTMLDivElement>(null);
+  const [radarSize, setRadarSize] = useState<number>(176);
+
+  useEffect(() => {
+    const node = radarWrapRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const w = node.clientWidth;
+      const h = node.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      const raw = Math.floor(Math.min(w - 128, h - 56));
+      const next = Math.max(148, Math.min(300, raw));
+      setRadarSize((prev) => (Math.abs(prev - next) >= 6 ? next : prev));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <Frame variant="band" className="rounded-2xl lg:h-full justify-between">
-      <Frame.Header className="px-3 py-2 flex-wrap gap-1.5">
+    <Frame variant="band" className="rounded-2xl lg:h-full lg:min-h-0 flex flex-col justify-between">
+      <Frame.Header className="px-3 py-1.5 flex-wrap gap-1.5 shrink-0">
         <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider min-w-0">
           <span className={cn("size-2 rounded-full shrink-0", dotColorClass)} />
           <Frame.Title className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
@@ -272,19 +292,22 @@ function RadarCardPanel({
         </Frame.Action>
       </Frame.Header>
 
-      <Frame.Panel className="rounded-xl p-3 flex-1 justify-between gap-2">
-        <div>{subtitle}</div>
+      <Frame.Panel className="rounded-xl p-2.5 sm:p-3 flex-1 min-h-0 flex flex-col justify-between gap-2">
+        <div className="shrink-0">{subtitle}</div>
 
         {customBody ? (
           customBody
         ) : (
           <>
-            <div className="my-0.5 flex items-center justify-center min-h-[185px]">
+            <div
+              ref={radarWrapRef}
+              className="my-0.5 flex-1 min-h-[155px] w-full flex items-center justify-center"
+            >
               {rows.length >= 3 ? (
                 <RadarChart
                   data={rows}
                   axisKey="axis"
-                  size={172}
+                  size={radarSize}
                   label={`${title} performance radar`}
                 >
                   <RadarChart.Grid rings={4} />
@@ -326,7 +349,7 @@ function RadarCardPanel({
         )}
 
         {showStats && (
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 shrink-0">
             <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
               <Badge variant="success" size="sm" className="mx-auto uppercase font-bold tracking-wider">
                 BEST
@@ -458,9 +481,10 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
     const dirTotal = Math.max(1, deepDive.longCount + deepDive.shortCount);
     const longShare = (deepDive.longCount / dirTotal) * 100;
     const shortShare = (deepDive.shortCount / dirTotal) * 100;
+    const maxLotTrades = Math.max(1, ...deepDive.lotBuckets.map((lb) => lb.trades));
     return (
-      <div className="space-y-2.5 py-1 flex-1 flex flex-col justify-between">
-        <div className="rounded-xl bg-primary/[0.06] border border-primary/25 p-2.5 flex items-center justify-between gap-2">
+      <div className="py-1 flex-1 min-h-0 flex flex-col justify-between gap-2">
+        <div className="rounded-xl bg-primary/[0.06] border border-primary/25 p-2.5 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <CrosshairIcon className="size-4 text-primary shrink-0" />
             <div className="min-w-0">
@@ -480,7 +504,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
         </div>
 
         {/* Long vs Short Split */}
-        <div className="space-y-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5">
+        <div className="space-y-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5 shrink-0">
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-bull font-bold">
               BUY {deepDive.longCount} ({deepDive.longPnl >= 0 ? "+" : "-"}${Math.abs(deepDive.longPnl).toFixed(0)})
@@ -499,36 +523,50 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
           />
         </div>
 
-        {/* Lot Size Breakdown */}
+        {/* Lot Size Breakdown — stretches to fill middle space with visual share bars */}
         {deepDive.lotBuckets.length > 0 && (
-          <div className="space-y-1 bg-muted/30 border border-border/50 rounded-xl p-2.5">
+          <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 bg-muted/30 border border-border/50 rounded-xl p-2.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "Phân Bổ Lot Size" : "Lot Size Breakdown"}
             </div>
-            {deepDive.lotBuckets.map((lb) => (
-              <div key={lb.label} className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                <span className="font-semibold text-foreground">{lb.label}</span>
-                <span className="text-muted-foreground">
-                  {lb.trades}T · {lb.winRate.toFixed(0)}% WR
-                </span>
-                <span className={cn("font-bold", lb.netPnl >= 0 ? "text-bull" : "text-bear")}>
-                  {lb.netPnl >= 0 ? "+" : "-"}${Math.abs(lb.netPnl).toFixed(1)}
-                </span>
-              </div>
-            ))}
+            <div className="space-y-1.5">
+              {deepDive.lotBuckets.map((lb) => {
+                const sharePct = Math.max(8, Math.round((lb.trades / maxLotTrades) * 100));
+                return (
+                  <div key={lb.label} className="grid grid-cols-12 items-center gap-1.5 text-[11px] font-mono tabular-nums">
+                    <span className="col-span-3 font-semibold text-foreground truncate">{lb.label}</span>
+                    <div className="col-span-4 h-1.5 rounded-full bg-muted/60 overflow-hidden">
+                      <div
+                        className={cn("h-full rounded-full", lb.netPnl >= 0 ? "bg-bull" : "bg-bear")}
+                        style={{ width: `${sharePct}%` }}
+                      />
+                    </div>
+                    <span className="col-span-2 text-right text-muted-foreground text-[10px]">
+                      {lb.trades}T·{lb.winRate.toFixed(0)}%
+                    </span>
+                    <span className={cn("col-span-3 text-right font-bold", lb.netPnl >= 0 ? "text-bull" : "text-bear")}>
+                      {lb.netPnl >= 0 ? "+" : "-"}${Math.abs(lb.netPnl).toFixed(1)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* Exit Mix */}
+        {/* Exit Mix — structured 2-column telemetry grid */}
         {deepDive.exitMix.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 shrink-0">
             {deepDive.exitMix.map((em) => (
-              <span
+              <div
                 key={em.label}
-                className="px-2 py-0.5 rounded-md bg-muted/40 border border-border/60 text-[10px] font-mono text-foreground/90"
+                className="px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 flex items-center justify-between gap-1 text-[11px] font-mono text-foreground/90"
               >
-                {em.label}: <strong>{em.count}</strong> ({em.pct.toFixed(0)}%)
-              </span>
+                <span className="truncate text-muted-foreground">{em.label}</span>
+                <span className="shrink-0 font-bold">
+                  {em.count} <span className="text-[10px] font-normal text-muted-foreground">({em.pct.toFixed(0)}%)</span>
+                </span>
+              </div>
             ))}
           </div>
         )}
@@ -537,7 +575,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
   })() : undefined;
 
   return (
-    <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2.5", className)}>
+    <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2 items-stretch", className)}>
       <RadarCardPanel
         title="WEEKDAY"
         dotColorClass="bg-info"

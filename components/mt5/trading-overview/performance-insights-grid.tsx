@@ -70,12 +70,12 @@ export function QuantEdgeStrip({
   ];
 
   return (
-    <div className="mt-2 pt-2 border-t border-border/70 grid grid-cols-3 sm:grid-cols-6 gap-1.5 relative z-10">
+    <div className="mt-1.5 pt-1.5 border-t border-border/70 grid grid-cols-3 sm:grid-cols-6 gap-1.5 relative z-10">
       {items.map((item) => (
         <div
           key={item.label}
           title={item.hint}
-          className="rounded-lg bg-muted/40 border border-border/60 px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono tabular-nums"
+          className="rounded-lg bg-muted/40 border border-border/60 px-2 py-1 flex items-center justify-between gap-2 font-mono tabular-nums"
         >
           <span className="text-[10px] font-sans text-muted-foreground truncate">{item.label}</span>
           <span className={cn("text-xs font-bold shrink-0", item.tone)}>{item.value}</span>
@@ -98,7 +98,7 @@ function SideCard({
 }) {
   const Icon = accent === "bull" ? ArrowUpRightIcon : ArrowDownRightIcon;
   return (
-    <div className="bg-muted/45 border border-border rounded-xl p-2.5 space-y-1.5">
+    <div className="bg-muted/45 border border-border rounded-xl p-2 space-y-1">
       <div className="flex items-center justify-between gap-2">
         <div
           className={cn(
@@ -182,7 +182,7 @@ export function DirectionAndDurationPanel({
     <div
       className={cn(
         cardClassName,
-        "flex flex-col justify-between gap-3 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
+        "flex flex-col justify-between gap-2 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
       )}
     >
       <div className="flex items-center justify-between relative z-10 shrink-0 gap-2">
@@ -242,12 +242,7 @@ export function DirectionAndDurationPanel({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center relative z-10">
           <div className="md:col-span-4 flex flex-col items-center justify-center">
-            <span className="text-[11px] text-muted-foreground font-medium">Total Trades</span>
-            <div className="text-2xl font-black font-mono text-foreground mt-0.5 mb-1">
-              {computedLongShortStats.totalTrades}
-            </div>
-
-            <div className="h-28 w-full relative flex items-center justify-center">
+            <div className="h-36 sm:h-40 w-full relative flex items-center justify-center">
               <EvilPieChart
                 data={[
                   { name: "Win", value: computedLongShortStats.win.totalWinners },
@@ -256,18 +251,28 @@ export function DirectionAndDurationPanel({
                 dataKey="value"
                 nameKey="name"
                 config={WIN_LOSS_CONFIG}
-                className="h-28 w-full aspect-auto"
+                className="h-full w-full aspect-auto"
               >
                 <EvilPieChart.Pie
                   startAngle={180}
                   endAngle={0}
-                  innerRadius={40}
-                  outerRadius={56}
+                  innerRadius="62%"
+                  outerRadius="88%"
                   paddingAngle={2}
                   isClickable
-                  pieProps={{ cx: "50%", cy: "78%", isAnimationActive: false }}
+                  pieProps={{ cx: "50%", cy: "82%", isAnimationActive: false }}
                 />
               </EvilPieChart>
+              <div className="absolute inset-x-0 bottom-2 flex flex-col items-center justify-end pointer-events-none select-none">
+                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                  {computedLongShortStats.totalTrades} {isVi ? "lệnh" : "trades"}
+                </span>
+                <span className="text-lg font-black font-mono text-foreground leading-tight tabular-nums">
+                  {computedLongShortStats.totalTrades > 0
+                    ? `${((computedLongShortStats.win.totalWinners / computedLongShortStats.totalTrades) * 100).toFixed(1)}%`
+                    : "0.0%"}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -341,8 +346,8 @@ export function DirectionAndDurationPanel({
 
       {/* Bottom Block: Holding Duration vs P&L Buckets */}
       {durationBuckets.length > 0 && (
-        <div className="pt-2.5 border-t border-border/70 space-y-1.5 relative z-10">
-          <div className="flex items-center justify-between text-xs">
+        <div className="pt-2 border-t border-border/70 flex-1 min-h-0 flex flex-col justify-between gap-1.5 relative z-10">
+          <div className="flex items-center justify-between text-xs shrink-0">
             <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
               <ClockIcon className="size-3.5 text-warn" />
               <span>{isVi ? "Lợi Nhuận Theo Thời Gian Giữ Lệnh" : "Holding-Time vs P&L Edge"}</span>
@@ -354,7 +359,7 @@ export function DirectionAndDurationPanel({
             </span>
           </div>
 
-          <div className="space-y-1">
+          <div className="flex-1 flex flex-col gap-1">
             {durationBuckets.map((b) => {
               const widthPct = b.trades > 0 ? Math.max(8, Math.round((Math.abs(b.netPnl) / maxAbsDurPnl) * 100)) : 0;
               const isBest = b.key === bestDurBucketKey;
@@ -362,7 +367,7 @@ export function DirectionAndDurationPanel({
                 <div
                   key={b.key}
                   className={cn(
-                    "grid grid-cols-12 items-center gap-2 px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums",
+                    "flex-1 min-h-[28px] grid grid-cols-12 items-center gap-2 px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums",
                     isBest ? "bg-bull/[0.06] border border-bull/30" : "bg-muted/25 border border-border/40",
                   )}
                 >

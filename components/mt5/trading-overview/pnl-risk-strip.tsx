@@ -76,10 +76,10 @@ export function PnlRiskStrip({
   const sortino = quantMetrics?.sortino ?? 0;
 
   return (
-    <div className={cn("grid grid-cols-1 xl:grid-cols-2 gap-2.5 items-stretch", className)}>
+    <div className={cn("grid grid-cols-1 xl:grid-cols-2 gap-2 items-stretch", className)}>
       {/* Left: Underwater Drawdown & Risk Telemetry */}
-      <Frame variant="band" className="rounded-2xl flex flex-col justify-between">
-        <Frame.Header className="px-3 py-2 flex-wrap gap-2">
+      <Frame variant="band" className="rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
+        <Frame.Header className="px-3 py-1.5 flex-wrap gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <ShieldAlertIcon className="size-3.5 text-bear shrink-0" />
             <Frame.Title className="text-xs sm:text-sm font-bold text-foreground truncate">
@@ -96,13 +96,13 @@ export function PnlRiskStrip({
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="rounded-xl p-3 flex-1 flex flex-col justify-between gap-2">
-          <div className="h-28 w-full">
+        <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+          <div className="h-28 lg:h-auto lg:flex-1 lg:min-h-[90px] w-full">
             {cumulativePoints.length > 0 ? (
               <EvilAreaChart
                 data={cumulativePoints}
                 config={DD_CONFIG}
-                className="h-28 w-full aspect-auto"
+                className="h-28 lg:h-full w-full aspect-auto"
               >
                 <EvilAreaChart.XAxis dataKey="date" />
                 <EvilAreaChart.YAxis
@@ -128,26 +128,26 @@ export function PnlRiskStrip({
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-border/60 font-mono text-[11px] tabular-nums">
-            <Card size="sm" className="p-2 rounded-lg bg-muted/35 shadow-none">
+          <div className="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-border/60 font-mono text-[11px] tabular-nums shrink-0">
+            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
               <div className="text-[10px] font-sans text-muted-foreground">Max DD</div>
               <div className="font-bold text-bear">
                 {maxDdUsd < 0 ? `-$${Math.abs(maxDdUsd).toFixed(1)}` : "$0.0"}
               </div>
             </Card>
-            <Card size="sm" className="p-2 rounded-lg bg-muted/35 shadow-none">
+            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
               <div className="text-[10px] font-sans text-muted-foreground">Current DD</div>
               <div className={cn("font-bold", currentDdUsd < -0.01 ? "text-warn" : "text-bull")}>
                 {currentDdUsd < 0 ? `-$${Math.abs(currentDdUsd).toFixed(1)}` : "$0.0"}
               </div>
             </Card>
-            <Card size="sm" className="p-2 rounded-lg bg-muted/35 shadow-none">
+            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
               <div className="text-[10px] font-sans text-muted-foreground">Sharpe</div>
               <div className={cn("font-bold", sharpe >= 1 ? "text-bull" : sharpe >= 0 ? "text-foreground" : "text-bear")}>
                 {sharpe.toFixed(2)}
               </div>
             </Card>
-            <Card size="sm" className="p-2 rounded-lg bg-muted/35 shadow-none">
+            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
               <div className="text-[10px] font-sans text-muted-foreground">Sortino</div>
               <div className={cn("font-bold", sortino >= 1 ? "text-bull" : sortino >= 0 ? "text-foreground" : "text-bear")}>
                 {sortino.toFixed(2)}
@@ -158,8 +158,8 @@ export function PnlRiskStrip({
       </Frame>
 
       {/* Right: R-Multiple Distribution Histogram */}
-      <Frame variant="band" className="rounded-2xl flex flex-col justify-between">
-        <Frame.Header className="px-3 py-2 flex-wrap gap-2">
+      <Frame variant="band" className="rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
+        <Frame.Header className="px-3 py-1.5 flex-wrap gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <BarChart3Icon className="size-3.5 text-info shrink-0" />
             <Frame.Title className="text-xs sm:text-sm font-bold text-foreground truncate">
@@ -181,8 +181,8 @@ export function PnlRiskStrip({
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="rounded-xl p-3 flex-1 flex flex-col justify-between gap-2">
-          <div className="grid grid-cols-7 gap-1.5 items-end h-28 pt-4">
+        <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+          <div className="grid grid-cols-7 gap-1.5 items-end h-28 lg:h-auto lg:flex-1 lg:min-h-[90px] pt-3">
             {(rDistribution?.buckets ?? []).map((b) => {
               const heightPct = b.count > 0 ? Math.max(12, Math.round((b.count / maxBucketCount) * 100)) : 4;
               const barColor =
@@ -213,7 +213,7 @@ export function PnlRiskStrip({
             })}
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5 pt-2 border-t border-border/60 text-center font-mono">
+          <div className="grid grid-cols-7 gap-1.5 pt-1.5 border-t border-border/60 text-center font-mono shrink-0">
             {(rDistribution?.buckets ?? []).map((b) => (
               <div key={b.bucket} className="min-w-0">
                 <div className="text-[10px] font-bold text-foreground/90 truncate">{b.bucket}</div>

@@ -38,15 +38,15 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
       <Kpi
         surface
         className={cn(
-          "rounded-2xl p-3 sm:p-3.5 gap-2 justify-between",
+          "rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between",
           isNetProfit ? "border-bull/35" : "border-bear/35",
         )}
       >
         <Kpi.Header>
-          <Kpi.Icon tone={isNetProfit ? "good" : "bad"} className="size-6 rounded-lg">
-            <DollarSign className="size-3.5" />
+          <Kpi.Icon tone={isNetProfit ? "good" : "bad"} className="size-5 rounded-md">
+            <DollarSign className="size-3" />
           </Kpi.Icon>
-          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-wider">
             Net P&amp;L
           </Kpi.Title>
           <Kpi.Actions>
@@ -60,7 +60,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
 
         <Kpi.Content layout="inline" className="items-end gap-2">
           <Kpi.Stat>
-            <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-tight", isNetProfit ? "text-bull" : "text-bear")}>
+            <Kpi.Value className={cn("text-lg sm:text-xl font-bold leading-none", isNetProfit ? "text-bull" : "text-bear")}>
               <RollingNumber
                 value={data.netPnL}
                 format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
@@ -71,14 +71,14 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
             data={data.sparklineData.map((point) => point.value)}
             color={isNetProfit ? "success" : "destructive"}
             filled
-            height={28}
+            height={22}
             strokeWidth={1.5}
-            className="w-20 sm:w-24 shrink-0"
+            className="w-18 sm:w-22 shrink-0"
             aria-label="Net P&L trend"
           />
         </Kpi.Content>
 
-        <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums gap-1">
+        <Kpi.Footer className="justify-between text-[11px] border-t border-border/50 pt-1 tabular-nums gap-1">
           <span className="inline-flex items-baseline gap-1">
             <span>Peak:</span>
             <strong className="text-bull font-semibold font-mono">
@@ -113,12 +113,12 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
       </Kpi>
 
       {/* Card 2: Average Realized R:R */}
-      <Kpi surface className="rounded-2xl p-3 sm:p-3.5 gap-2 justify-between">
+      <Kpi surface className="rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between">
         <Kpi.Header>
-          <Kpi.Icon tone="neutral" className="size-6 rounded-lg bg-info/15 text-info">
-            <Target className="size-3.5" />
+          <Kpi.Icon tone="neutral" className="size-5 rounded-md bg-info/15 text-info">
+            <Target className="size-3" />
           </Kpi.Icon>
-          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-wider">
             Avg Realized R:R
           </Kpi.Title>
           <Kpi.Actions>
@@ -130,7 +130,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
 
         <Kpi.Content layout="below" className="items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <Kpi.Value className="text-xl sm:text-2xl font-bold leading-tight">
+            <Kpi.Value className="text-lg sm:text-xl font-bold leading-none">
               {data.lossesCount === 0 && data.winsCount > 0 ? (
                 "Max"
               ) : (
@@ -173,19 +173,19 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
         <Kpi.Progress
           value={Math.min(((data.avgRealizedRR || 0) / 5) * 100, 100)}
           color="info"
-          size="sm"
+          size="xs"
           label={`Target attainment (${Math.round(rrRatioPct)}%)`}
           className="pt-1 border-t border-border/50"
         />
       </Kpi>
 
       {/* Card 3: Win Rate */}
-      <Kpi surface className="rounded-2xl p-3 sm:p-3.5 gap-2 justify-between">
+      <Kpi surface className="rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between">
         <Kpi.Header>
-          <Kpi.Icon tone="good" className="size-6 rounded-lg">
-            <Percent className="size-3.5" />
+          <Kpi.Icon tone="good" className="size-5 rounded-md">
+            <Percent className="size-3" />
           </Kpi.Icon>
-          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-wider">
             Win Rate
           </Kpi.Title>
           <Kpi.Actions>
@@ -198,7 +198,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
         </Kpi.Header>
 
         <Kpi.Content layout="below" className="items-baseline gap-2">
-          <Kpi.Value className="text-xl sm:text-2xl font-bold leading-tight">
+          <Kpi.Value className="text-lg sm:text-xl font-bold leading-none">
             <RollingNumber
               value={(data.winRatePercent ?? 0) / 100}
               format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
@@ -238,7 +238,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                 ? "warning"
                 : "destructive"
           }
-          size="sm"
+          size="xs"
           label={`${data.winsCount ?? 0}W / ${data.lossesCount ?? 0}L`}
           className="pt-1 border-t border-border/50"
         />
@@ -248,7 +248,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
       <Kpi
         surface
         className={cn(
-          "rounded-2xl p-3 sm:p-3.5 gap-2 justify-between",
+          "rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between",
           profitFactor >= 1.5
             ? "border-bull/35"
             : profitFactor >= 1.0
@@ -257,10 +257,10 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
         )}
       >
         <Kpi.Header>
-          <Kpi.Icon tone={pfTone} className="size-6 rounded-lg">
-            <PieChart className="size-3.5" />
+          <Kpi.Icon tone={pfTone} className="size-5 rounded-md">
+            <PieChart className="size-3" />
           </Kpi.Icon>
-          <Kpi.Title className="text-xs font-semibold uppercase tracking-wider">
+          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-wider">
             Profit Factor
           </Kpi.Title>
           <Kpi.Actions>
@@ -276,13 +276,13 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
 
         <Kpi.Content layout="below" className="items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-tight", profitFactor >= 1.0 ? "text-bull" : "text-bear")}>
+            <Kpi.Value className={cn("text-lg sm:text-xl font-bold leading-none", profitFactor >= 1.0 ? "text-bull" : "text-bear")}>
               <RollingNumber
                 value={profitFactor}
                 format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
               />
             </Kpi.Value>
-            <div className="text-xs text-muted-foreground font-sans tabular-nums shrink-0">
+            <div className="text-[11px] text-muted-foreground font-sans tabular-nums shrink-0">
               Total:{" "}
               <strong className="text-foreground font-semibold font-mono">
                 <RollingNumber value={totalTrades} />
@@ -301,7 +301,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           )}
         </Kpi.Content>
 
-        <Kpi.Footer className="justify-between text-xs border-t border-border/50 pt-1.5 tabular-nums">
+        <Kpi.Footer className="justify-between text-[11px] border-t border-border/50 pt-1 tabular-nums">
           <span className="inline-flex items-baseline gap-1">
             <span>Avg Win:</span>
             <strong className="text-bull font-semibold font-mono">

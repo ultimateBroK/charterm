@@ -109,11 +109,11 @@ const radarChartVariants = tv({
     overlay: 'pointer-events-none relative z-2 col-start-1 row-start-2 max-w-full justify-self-center',
     axisLabel: 'absolute truncate font-medium whitespace-nowrap text-muted-foreground',
     tooltip:
-      'absolute flex w-33 flex-col gap-0.5 rounded-lg border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm',
+      'absolute flex w-max min-w-[148px] max-w-[230px] flex-col gap-0.5 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm',
     tooltipTitle: 'truncate font-medium',
-    tooltipRow: 'flex items-center gap-1.5 text-muted-foreground',
-    tooltipName: 'min-w-0 flex-1 truncate',
-    tooltipValue: 'font-medium text-popover-foreground tabular-nums',
+    tooltipRow: 'flex items-center justify-between gap-2.5 text-muted-foreground',
+    tooltipName: 'min-w-0 flex-1 whitespace-nowrap truncate',
+    tooltipValue: 'shrink-0 whitespace-nowrap font-medium text-popover-foreground tabular-nums',
     legend: 'pointer-events-none relative z-2 col-start-1 row-start-2 flex flex-col gap-1 self-end justify-self-start text-xs',
     legendItem: 'flex items-center gap-1.5',
     legendSwatch: 'size-2 shrink-0 rounded-full',
@@ -134,8 +134,8 @@ const BARE_ROOM = { x: 6, y: 6 };
 const DEFAULT_SIZE = 180;
 /** How long one profile takes to travel to the next. The growth is `animationDuration`. */
 const MORPH_DURATION = 420;
-/** The readout's width, matching `w-33`, and its height before and per series. */
-const TOOLTIP_WIDTH = 132;
+/** The readout's estimated initial width, and its height before and per series. */
+const TOOLTIP_WIDTH = 184;
 const TOOLTIP_BASE_HEIGHT = 30;
 const TOOLTIP_ROW_HEIGHT = 18;
 /** How far along its spoke the readout sits. */
@@ -667,7 +667,19 @@ export interface RadarChartTooltipProps {
  */
 function RadarChartTooltip({ formatValue, className }: RadarChartTooltipProps) {
   const { data, axisKey, width, height, cx, cy, radius, series, colorOf, nameOf, fractions, activeIndex } = useChart('RadarChart.Tooltip');
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [tooltipWidth, setTooltipWidth] = useState(TOOLTIP_WIDTH);
   const row = data[activeIndex];
+
+  useEffect(() => {
+    const node = tooltipRef.current;
+    if (!node) return;
+    const measured = node.offsetWidth;
+    if (measured > 0) {
+      setTooltipWidth((prev) => (Math.abs(prev - measured) >= 2 ? measured : prev));
+    }
+  }, [activeIndex, series.length, width]);
+
   if (!row) return null;
   const slots = radarChartVariants();
   const count = data.length;
@@ -687,9 +699,10 @@ function RadarChartTooltip({ formatValue, className }: RadarChartTooltipProps) {
         })}
       </svg>
       <div
+        ref={tooltipRef}
         className={slots.tooltip({ className })}
         style={{
-          left: radarBoxInside(anchor.x, TOOLTIP_WIDTH, width),
+          left: radarBoxInside(anchor.x, tooltipWidth, width),
           top: radarBoxInside(anchor.y, boxHeight, height),
         }}
       >

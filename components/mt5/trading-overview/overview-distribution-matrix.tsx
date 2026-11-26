@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { TrendingUpIcon, TrendingDownIcon, ClockIcon, ShieldCheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
@@ -37,6 +37,25 @@ export const OverviewDistributionMatrix: React.FC<
   OverviewDistributionMatrixProps
 > = ({ data, isVi, className }) => {
   const [weeklyMode, setWeeklyMode] = useState<WeeklyMode>("count");
+  const chartWrapRef = useRef<HTMLDivElement>(null);
+  const [barAspectRatio, setBarAspectRatio] = useState<number>(3.0);
+
+  useEffect(() => {
+    const node = chartWrapRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const w = node.clientWidth;
+      const h = node.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      const raw = w / Math.max(120, h - 4);
+      const next = Math.max(1.15, Math.min(5.8, Math.round(raw * 20) / 20));
+      setBarAspectRatio((prev) => (Math.abs(prev - next) >= 0.05 ? next : prev));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
 
   const activeWeekdays = useMemo(() => {
     const all = data.weeklyDistribution ?? [];
@@ -113,10 +132,10 @@ export const OverviewDistributionMatrix: React.FC<
   const consistencyPct = quant?.consistencyBestDayPct ?? 0;
 
   return (
-    <div className={cn("grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch", className)}>
+    <div className={cn("grid grid-cols-1 xl:grid-cols-12 gap-2 items-stretch", className)}>
       {/* Left Column: Weekly Trade Distribution + Weekday Strip + 24h Hourly Edge */}
-      <Frame variant="band" className="xl:col-span-7 rounded-2xl flex flex-col justify-between">
-        <Frame.Header className="px-3 py-2 flex-wrap gap-2">
+      <Frame variant="band" className="xl:col-span-7 rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
+        <Frame.Header className="px-3 py-1.5 flex-wrap gap-1.5 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-bull shrink-0" />
             <Frame.Title className="text-sm font-semibold text-foreground truncate">
@@ -153,16 +172,17 @@ export const OverviewDistributionMatrix: React.FC<
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="flex-1 rounded-xl p-3 flex flex-col justify-between gap-2.5">
-          <div>
+        <Frame.Panel className="flex-1 min-h-0 rounded-xl p-2.5 flex flex-col justify-between gap-2">
+          <div ref={chartWrapRef} className="flex-1 min-h-[140px] w-full flex items-center overflow-hidden">
             {weeklyMode === "count" ? (
               <BarChart
                 data={weeklyRows}
                 xDataKey="day"
-                aspectRatio={2.9}
+                aspectRatio={barAspectRatio}
                 barGap={0.25}
-                barWidth={24}
+                barWidth={32}
                 label={isVi ? "Phân bổ giao dịch tuần" : "Weekly Trade Distribution"}
+                className="w-full"
               >
                 <BarChart.Grid rows={4} />
                 <BarChart.Bar dataKey="wins" color="success" />
@@ -181,10 +201,11 @@ export const OverviewDistributionMatrix: React.FC<
                 data={weeklyRows}
                 xDataKey="day"
                 stacked
-                aspectRatio={2.9}
+                aspectRatio={barAspectRatio}
                 barGap={0.25}
-                barWidth={28}
+                barWidth={36}
                 label={weeklyMode === "pnl" ? "Weekly Net P&L" : "Weekly Expectancy"}
+                className="w-full"
               >
                 <BarChart.Grid rows={4} />
                 <BarChart.Bar dataKey="posPnl" color="success" />
@@ -207,7 +228,7 @@ export const OverviewDistributionMatrix: React.FC<
 
           {/* Weekday Net $ / WR% / Count Micro-Strip */}
           <div
-            className="grid gap-1.5 pt-2 border-t border-border/60"
+            className="grid gap-1.5 pt-1.5 border-t border-border/60 shrink-0"
             style={{ gridTemplateColumns: `repeat(${Math.max(1, weeklyRows.length)}, minmax(0, 1fr))` }}
           >
             {weeklyRows.map((row) => {
@@ -217,7 +238,7 @@ export const OverviewDistributionMatrix: React.FC<
                 <div
                   key={row.day}
                   className={cn(
-                    "rounded-lg border px-2 py-1.5 text-center font-mono tabular-nums transition-colors",
+                    "rounded-lg border px-1.5 py-1 text-center font-mono tabular-nums transition-colors",
                     isBest
                       ? "border-bull/40 bg-bull/[0.06]"
                       : isWorst
@@ -246,7 +267,7 @@ export const OverviewDistributionMatrix: React.FC<
           </div>
 
           {/* 24h Hourly Edge Strip (UTC+7) */}
-          <div className="pt-2 border-t border-border/60 space-y-1.5">
+          <div className="pt-1.5 border-t border-border/60 space-y-1 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
                 <ClockIcon className="size-3.5 text-info" />
@@ -266,8 +287,8 @@ export const OverviewDistributionMatrix: React.FC<
               </div>
             </div>
 
-            <div className="relative rounded-lg bg-muted/25 border border-border/50 px-2 py-2">
-              <div className="grid grid-cols-24 gap-0.5 h-12 items-center">
+            <div className="relative rounded-lg bg-muted/25 border border-border/50 px-2 py-1.5">
+              <div className="grid grid-cols-24 gap-0.5 h-11 xl:h-14 items-center">
                 {hourlyEdge.map((h) => {
                   const pct = h.trades > 0 ? Math.max(12, Math.round((Math.abs(h.netPnl) / hourlyExtremes.maxAbs) * 100)) : 0;
                   const isPos = h.netPnl >= 0;
@@ -315,8 +336,8 @@ export const OverviewDistributionMatrix: React.FC<
       </Frame>
 
       {/* Right Column: 4 Rich Session Cards + Prop Consistency & Pace Strip */}
-      <div className="xl:col-span-5 flex flex-col gap-2.5 justify-between">
-        <div className="grid grid-cols-2 grid-rows-2 gap-2.5 flex-1">
+      <div className="xl:col-span-5 flex flex-col gap-2 justify-between lg:h-full lg:min-h-0">
+        <div className="grid grid-cols-2 grid-rows-2 gap-2 flex-1 min-h-0">
           {[
             data.sessions.london,
             data.sessions.newYork,
@@ -337,7 +358,7 @@ export const OverviewDistributionMatrix: React.FC<
                 key={sess.name}
                 size="sm"
                 className={cn(
-                  "rounded-xl p-2.5 sm:p-3 justify-between shadow-none transition-colors gap-1.5",
+                  "h-full rounded-xl p-2 sm:p-2.5 justify-between shadow-none transition-colors gap-1",
                   isLive ? "border-primary/45 bg-primary/[0.03]" : "hover:border-primary/40",
                 )}
               >
@@ -463,7 +484,7 @@ export const OverviewDistributionMatrix: React.FC<
         </div>
 
         {/* Prop Consistency & Daily Pace Strip */}
-        <Card size="sm" className="rounded-xl p-2.5 shadow-none bg-muted/25 border-border/70 shrink-0">
+        <Card size="sm" className="rounded-xl p-2 shadow-none bg-muted/25 border-border/70 shrink-0">
           <div className="grid grid-cols-3 gap-2 items-center text-[11px] font-mono tabular-nums">
             <div className="min-w-0">
               <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-sans uppercase tracking-wider">
