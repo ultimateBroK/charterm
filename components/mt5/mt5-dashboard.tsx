@@ -13,6 +13,13 @@ import {
   CheckIcon,
   CompassIcon,
   CpuIcon,
+  LayoutGridIcon,
+  TrendingUpIcon,
+  CalendarIcon,
+  BarChart2Icon,
+  TargetIcon,
+  PanelTopCloseIcon,
+  PanelTopOpenIcon,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
@@ -22,7 +29,7 @@ import { TradingCalendarCard } from "@/components/mt5/trading-calendar-card";
 import { RiskGuardCard } from "@/components/mt5/risk-guard-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
-import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
+import { TradingOverviewCard, type OverviewLens } from "@/components/mt5/trading-overview-card";
 import { StrategyFingerprintCard } from "@/components/mt5/strategy-fingerprint-card";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
@@ -53,9 +60,15 @@ function parseSubtab(searchParams: URLSearchParams): DashboardTab {
   return "overview";
 }
 
-export function Mt5Dashboard() {
+export interface Mt5DashboardProps {
+  spineCollapsed?: boolean;
+  onToggleSpine?: () => void;
+}
+
+export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5DashboardProps = {}) {
   const { t, locale } = useI18n();
   const m = t.mt5Monitor;
+  const isVi = locale === "vi";
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
@@ -79,6 +92,7 @@ export function Mt5Dashboard() {
   autoRefreshSecRef.current = localAutoRefreshSec;
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => parseSubtab(searchParams));
+  const [overviewLens, setOverviewLens] = useState<OverviewLens>("summary");
 
   // Sync subtab when URL query changes (e.g. clicking Rules on AccountSpine or back/forward)
   useEffect(() => {
@@ -228,16 +242,24 @@ export function Mt5Dashboard() {
     { id: "integrations" as const, label: "MT5 & Telegram", icon: CpuIcon },
   ];
 
+  const overviewLenses = [
+    { id: "summary" as const, label: isVi ? "Tổng quan" : "Summary", icon: LayoutGridIcon },
+    { id: "charts" as const, label: isVi ? "Biểu đồ P&L" : "P&L Charts", icon: TrendingUpIcon },
+    { id: "calendar" as const, label: isVi ? "Lịch P&L" : "Calendar", icon: CalendarIcon },
+    { id: "performance" as const, label: isVi ? "Hiệu suất & Chuỗi" : "Performance", icon: BarChart2Icon },
+    { id: "radars" as const, label: isVi ? "Radar phân tích" : "Radars", icon: TargetIcon },
+  ];
+
   return (
     <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
-      {/* Adaptive wrapping toolbar: all tabs visible without clipping + crisp active/focus states */}
-      <div className="flex flex-col gap-2 pb-2 border-b border-border min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
+      {/* Unified adaptive toolbar: MT5 tabs + inline xl: Overview lenses + live status & spine toggle */}
+      <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center justify-between gap-2 md:order-2 md:justify-end shrink-0">
           <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-muted-foreground md:hidden">
             {locale === "vi" ? "Tài khoản MT5" : "MT5 Workspace"}
           </span>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <Menu>
               <Menu.Trigger
                 render={
@@ -245,7 +267,7 @@ export function Mt5Dashboard() {
                     variant="outline"
                     size="xs"
                     className={cn(
-                      "h-8 pointer-coarse:min-h-10 sm:h-7 text-[11px] font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                      "h-7 pointer-coarse:min-h-10 sm:h-7 text-[11px] font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                       isLiveConnected
                         ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
                         : source === "disconnected"
@@ -303,63 +325,140 @@ export function Mt5Dashboard() {
               size="icon-xs"
               onClick={handleRefresh}
               disabled={loading}
-              className="size-8 pointer-coarse:size-10 sm:size-7 border-border/60 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="size-7 pointer-coarse:size-10 sm:size-7 border-border/60 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               title={t.common.refresh}
               aria-label={t.common.refresh}
             >
               <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
               <span className="sr-only">{t.common.refresh}</span>
             </Button>
+
+            {onToggleSpine && (
+              <Button
+                variant="outline"
+                size="icon-xs"
+                onClick={onToggleSpine}
+                aria-pressed={spineCollapsed}
+                className={cn(
+                  "size-7 pointer-coarse:size-10 sm:size-7 border-border/60 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  spineCollapsed
+                    ? "border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
+                    : "text-muted-foreground hover:not-disabled:text-foreground"
+                )}
+                title={
+                  spineCollapsed
+                    ? isVi
+                      ? "Mở rộng thanh tài khoản"
+                      : "Expand account bar"
+                    : isVi
+                      ? "Thu gọn thanh tài khoản"
+                      : "Compact account bar"
+                }
+                aria-label={
+                  spineCollapsed
+                    ? isVi
+                      ? "Mở rộng thanh tài khoản"
+                      : "Expand account bar"
+                    : isVi
+                      ? "Thu gọn thanh tài khoản"
+                      : "Compact account bar"
+                }
+              >
+                {spineCollapsed ? (
+                  <PanelTopOpenIcon className="size-3.5" />
+                ) : (
+                  <PanelTopCloseIcon className="size-3.5" />
+                )}
+              </Button>
+            )}
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label={locale === "vi" ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-          className="md:order-1 flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-muted/50 dark:bg-white/[0.03] p-1 w-full md:w-auto"
-        >
-          {toolbarItems.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <Button
-                key={tab.id}
-                variant="ghost"
-                size="xs"
-                aria-pressed={isActive}
-                onClick={() => handleSelectTab(tab.id)}
-                className={cn(
-                  "h-8 pointer-coarse:min-h-10 sm:h-7.5 gap-1.5 px-2.5 text-[13px] select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-                  isActive
-                    ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-background/70 dark:hover:not-disabled:bg-white/[0.06]"
-                )}
+        <div className="md:order-1 flex flex-wrap items-center gap-1 min-w-0">
+          <div
+            role="group"
+            aria-label={locale === "vi" ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
+            className="flex flex-wrap items-center gap-0.5 rounded-xl border border-border/60 bg-muted/50 dark:bg-white/[0.03] p-0.5 w-full md:w-auto"
+          >
+            {toolbarItems.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <Button
+                  key={tab.id}
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isActive}
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={cn(
+                    "h-7 pointer-coarse:min-h-10 sm:h-7 gap-1.5 px-2 text-xs select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                    isActive
+                      ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                      : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-background/70 dark:hover:not-disabled:bg-white/[0.06]"
+                  )}
+                >
+                  <Icon className="size-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.5 rounded text-[10px] font-mono leading-none tabular-nums",
+                        isActive
+                          ? "bg-primary/20 text-primary font-semibold"
+                          : tab.isLive
+                          ? "bg-bull/20 text-bull font-semibold"
+                          : "bg-background/60 text-muted-foreground"
+                      )}
+                    >
+                      <RollingNumber value={tab.count} format={{ maximumFractionDigits: 0 }} duration={260} />
+                    </span>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+
+          {activeTab === "overview" && (
+            <>
+              <span className="hidden xl:block h-4 w-px bg-border/80 mx-1 shrink-0" aria-hidden="true" />
+              <div
+                role="group"
+                aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}
+                className="hidden xl:flex items-center gap-0.5"
               >
-                <Icon className="size-3.5 shrink-0" />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={cn(
-                      "px-1.5 py-0.5 rounded text-[11px] font-mono leading-none tabular-nums",
-                      isActive
-                        ? "bg-primary/20 text-primary font-semibold"
-                        : tab.isLive
-                        ? "bg-bull/20 text-bull font-semibold"
-                        : "bg-background/60 text-muted-foreground"
-                    )}
-                  >
-                    <RollingNumber value={tab.count} format={{ maximumFractionDigits: 0 }} duration={260} />
-                  </span>
-                )}
-              </Button>
-            );
-          })}
+                {overviewLenses.map((lens) => {
+                  const LensIcon = lens.icon;
+                  const active = overviewLens === lens.id;
+                  return (
+                    <Button
+                      key={lens.id}
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      aria-pressed={active}
+                      onClick={() => setOverviewLens(lens.id)}
+                      className={cn(
+                        "h-7 gap-1.5 px-2 text-xs rounded-lg border transition-colors shrink-0 touch-manipulation",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                        active
+                          ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
+                          : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
+                      )}
+                    >
+                      <LensIcon className="size-3.5 shrink-0" />
+                      <span>{lens.label}</span>
+                    </Button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
       {activeTab === "overview" && (
-        <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+        <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
           {!shared && (
             <div className="shrink-0">
               <AccountSummaryCards account={account} history={history} positions={positions} compact />
@@ -371,6 +470,9 @@ export function Mt5Dashboard() {
             history={history}
             source={source}
             onNavigateTab={handleSelectTab}
+            activeLens={overviewLens}
+            onLensChange={setOverviewLens}
+            hideLensBarOnDesktop
             className="lg:flex-1 lg:min-h-0"
           />
         </div>
@@ -407,14 +509,14 @@ export function Mt5Dashboard() {
 
       {/* Legacy ?subtab=calendar alias support */}
       {activeTab === "calendar" && (
-        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
-          <TradingCalendarCard account={account} history={history} />
+        <div className="flex flex-col min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
+          <TradingCalendarCard account={account} history={history} className="lg:flex-1 lg:min-h-0" />
         </div>
       )}
 
       {activeTab === "integrations" && (
-        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 pb-2">
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch">
+        <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 pb-1">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:h-full">
             <div className="xl:col-span-4 min-w-0">
               <McpConfigPanel onConnected={handleRefresh} className="h-full" />
             </div>

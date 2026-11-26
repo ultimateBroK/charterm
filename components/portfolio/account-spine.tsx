@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { ActivityIcon, CalendarDaysIcon, TrendingUpIcon, WalletIcon } from "lucide-react";
+import { ActivityIcon, ShieldCheckIcon, TrendingUpIcon, WalletIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
@@ -10,6 +10,7 @@ import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
 import { Kpi } from "@/components/panelui/kpi";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -24,6 +25,7 @@ export interface AccountSpineProps {
   source: string;
   isLiveConnected: boolean;
   onOpenRules?: () => void;
+  collapsed?: boolean;
   className?: string;
 }
 
@@ -125,6 +127,7 @@ export function AccountSpine({
   source,
   isLiveConnected,
   onOpenRules,
+  collapsed = false,
   className,
 }: AccountSpineProps) {
   const { t, locale } = useI18n();
@@ -230,10 +233,154 @@ export function AccountSpine({
     ? fmtUsd(floatingProfit, true)
     : flatLabel;
 
-  const shell = "h-full rounded-xl p-2.5 sm:px-3 sm:py-2.5 gap-1.5 shadow-none min-w-0";
-  const valueSize = "text-xl sm:text-2xl font-bold leading-none";
-  const footerPad = "pt-1.5 text-xs";
-  const bottomCluster = "mt-auto flex flex-col gap-1.5";
+  const shell = "h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none min-w-0";
+  const valueSize = "text-lg sm:text-xl font-bold leading-none";
+  const footerPad = "pt-1 text-[11px]";
+  const bottomCluster = "mt-auto flex flex-col gap-1";
+
+  if (collapsed) {
+    const bufferColorClass =
+      propBufferVm.tone === "danger"
+        ? "text-bear"
+        : propBufferVm.tone === "warn"
+          ? "text-warn"
+          : "text-bull";
+    const bufferTag =
+      propBufferVm.bindingSource === "daily"
+        ? propBufferVm.isSoftPauseBinding
+          ? isVi
+            ? "tạm dừng ngày"
+            : "daily pause"
+          : isVi
+            ? "còn lại hôm nay"
+            : "daily left"
+        : isVi
+          ? "còn lại tối đa"
+          : "max left";
+
+    return (
+      <section
+        aria-label={isVi ? "Tổng quan tài khoản" : "Account Spine"}
+        className={cn("w-full min-w-0", className)}
+      >
+        <div className="rounded-xl border border-border bg-card px-2.5 py-1.5 grid grid-cols-2 md:grid-cols-4 items-center gap-x-3 gap-y-1 text-xs tabular-nums min-w-0">
+          {/* 1. Balance & Equity */}
+          <div className="flex items-center justify-between gap-2 min-w-0 md:border-r md:border-border/70 md:pr-3">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <WalletIcon className="size-3.5 text-muted-foreground shrink-0" />
+              <span className="font-mono font-bold text-foreground truncate">
+                <RollingNumber
+                  value={equity}
+                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  duration={420}
+                />
+              </span>
+              {!isBalanceSameAsEquity && (
+                <span className="hidden xl:inline text-[11px] text-muted-foreground truncate">
+                  ({isVi ? "Số dư" : "Bal"} {fmtUsd(balance)})
+                </span>
+              )}
+            </div>
+            {!isLiveConnected ? (
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold uppercase border shrink-0",
+                  source === "disconnected"
+                    ? "bg-bear/10 text-bear border-bear/30"
+                    : "bg-muted text-muted-foreground border-border/50"
+                )}
+              >
+                {source === "disconnected" ? "OFFLINE" : "DEMO"}
+              </span>
+            ) : overview.tradingActivity.totalTrades > 0 ? (
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold shrink-0",
+                  overview.netPnLChangePercent >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
+                )}
+              >
+                {overview.netPnLChangePercent >= 0 ? "+" : ""}
+                {overview.netPnLChangePercent.toFixed(1)}%
+              </span>
+            ) : null}
+          </div>
+
+          {/* 2. Floating P/L or Edge & Session */}
+          <div className="flex items-center justify-between gap-2 min-w-0 md:border-r md:border-border/70 md:pr-3">
+            {hasPositions ? (
+              <>
+                <span className={cn("font-mono font-bold truncate", isProfitable ? "text-bull" : "text-bear")}>
+                  {fmtUsd(floatingProfit, true)}
+                </span>
+                <span className="text-[11px] text-muted-foreground shrink-0 truncate">
+                  {positions.length} {isVi ? "vị thế mở" : "open"} · {openLotsTotal.toFixed(2)}L
+                </span>
+              </>
+            ) : (
+              <>
+                <span className={cn("font-mono font-bold truncate", avgTradePnl >= 0 ? "text-bull" : "text-bear")}>
+                  {totalClosedCount > 0 ? `${fmtUsd(avgTradePnl, true)}/t` : isVi ? "Chưa mở lệnh" : "Flat"}
+                </span>
+                <span className="text-[11px] text-muted-foreground shrink-0 truncate">
+                  {bestSessionName && bestSessionName !== "—" && bestSessionName !== "None"
+                    ? `${bestSessionName}${typeof bestSessionPct === "number" ? ` ${bestSessionPct >= 0 ? "+" : ""}${bestSessionPct.toFixed(1)}%` : ""}`
+                    : flatLabel}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* 3. Prop Buffer */}
+          <div className="flex items-center justify-between gap-2 min-w-0 md:border-r md:border-border/70 md:pr-3">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <ShieldCheckIcon className={cn("size-3.5 shrink-0", bufferColorClass)} />
+              <span className={cn("font-mono font-bold truncate", bufferColorClass)}>
+                {fmtUsd(propBufferVm.bindingMetric.bufferRemaining)}
+              </span>
+              <span className="hidden sm:inline text-[11px] text-muted-foreground truncate">
+                {bufferTag} · {Math.max(0, propBufferVm.bindingMetric.remainingInR).toFixed(1)}R
+              </span>
+            </div>
+            {onOpenRules && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={onOpenRules}
+                className="h-5 px-1.5 text-[11px] text-muted-foreground hover:not-disabled:text-primary shrink-0"
+              >
+                {isVi ? "Luật quỹ" : "Rules"}
+              </Button>
+            )}
+          </div>
+
+          {/* 4. Discipline & Habits */}
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <ActivityIcon className="size-3.5 text-muted-foreground shrink-0" />
+              <span className="font-mono font-bold text-foreground">
+                {totalBiasTrades > 0 ? `${disciplineScore}/100` : "—"}
+              </span>
+              <span className="hidden xl:inline text-[11px] text-muted-foreground truncate">
+                {bestPairName && bestPairName !== "—" && bestPairName !== "None"
+                  ? bestPairName
+                  : `${violationCount}/${totalBiasTrades}`}
+              </span>
+            </div>
+            {totalBiasTrades > 0 && Math.abs(shadowDelta) >= 1 && (
+              <span
+                className={cn(
+                  "rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold shrink-0",
+                  shadowDelta > 0 ? "bg-warn/15 text-warn" : "bg-bull/15 text-bull"
+                )}
+              >
+                {isVi ? "Lệch" : "Shadow"} {fmtUsd(shadowDelta, true)}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -283,7 +430,7 @@ export function AccountSpine({
           </Kpi.Header>
 
           <Kpi.Content className="flex-1 items-end justify-between gap-2 min-w-0">
-            <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex flex-col gap-0.5 min-w-0">
               <Kpi.Value className={valueSize}>
                 <RollingNumber
                   value={equity}
@@ -291,7 +438,7 @@ export function AccountSpine({
                   duration={420}
                 />
               </Kpi.Value>
-              <span className="hidden md:block text-xs text-muted-foreground truncate">
+              <span className="hidden md:block text-[11px] leading-tight text-muted-foreground truncate">
                 {isBalanceSameAsEquity ? (
                   isVi ? "Số dư khớp Equity" : "Balance matches Equity"
                 ) : (
@@ -314,7 +461,7 @@ export function AccountSpine({
 
             {sparkline.line && (
               <svg
-                className="w-19 h-6 shrink-0 text-bull hidden sm:block"
+                className="w-16 h-5 shrink-0 text-bull hidden sm:block"
                 viewBox="0 0 76 24"
                 aria-hidden="true"
               >
@@ -370,7 +517,7 @@ export function AccountSpine({
             </Kpi.Footer>
             <Progress
               value={equityRatioPct}
-              size="sm"
+              size="xs"
               color={equityProgressColor}
               aria-label={m.balanceEquity}
             />
@@ -407,7 +554,7 @@ export function AccountSpine({
           </Kpi.Header>
 
           <Kpi.Content className="flex-1 items-end justify-between gap-2 min-w-0">
-            <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex flex-col gap-0.5 min-w-0">
               {hasPositions ? (
                 <>
                   <Kpi.Value className={cn(valueSize, isProfitable ? "text-bull" : "text-bear")}>
@@ -423,7 +570,7 @@ export function AccountSpine({
                       duration={350}
                     />
                   </Kpi.Value>
-                  <span className="text-xs text-muted-foreground truncate">
+                  <span className="text-[11px] leading-tight text-muted-foreground truncate">
                     {positions.length} {isVi ? "vị thế mở" : "open"} · {openLotsTotal.toFixed(2)} lots
                   </span>
                 </>
@@ -443,11 +590,11 @@ export function AccountSpine({
                         duration={350}
                       />
                     </Kpi.Value>
-                    <span className="text-xs text-muted-foreground shrink-0">
+                    <span className="text-[11px] text-muted-foreground shrink-0">
                       {isVi ? "/ lệnh" : "/ trade"}
                     </span>
                   </div>
-                  <span className="text-xs text-muted-foreground truncate">
+                  <span className="text-[11px] leading-tight text-muted-foreground truncate">
                     {bestSessionName && bestSessionName !== "—" && bestSessionName !== "None" ? (
                       <>
                         {isVi ? "Phiên tốt nhất:" : "Best session:"}{" "}
@@ -512,13 +659,13 @@ export function AccountSpine({
             {hasPositions ? (
               <Progress
                 value={floatingProgressValue}
-                size="sm"
+                size="xs"
                 color={floatingProgressColor}
                 aria-label={m.floatingPnl}
               />
             ) : (
               <Progress
-                size="sm"
+                size="xs"
                 aria-label={isVi ? "Tỷ lệ thắng thua" : "Win loss ratio"}
                 segments={[
                   { value: winSegmentPct, color: "success", label: isVi ? "Thắng" : "Wins" },
@@ -572,7 +719,7 @@ export function AccountSpine({
           </Kpi.Header>
 
           <Kpi.Content className="flex-1 items-end justify-between gap-2 min-w-0">
-            <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex flex-col gap-0.5 min-w-0">
               <div className="flex items-baseline gap-1 min-w-0">
                 <Kpi.Value className={valueSize}>
                   {totalBiasTrades > 0 ? (
@@ -582,17 +729,17 @@ export function AccountSpine({
                   )}
                 </Kpi.Value>
                 {totalBiasTrades > 0 && (
-                  <span className="text-xs font-mono text-muted-foreground">/100</span>
+                  <span className="text-[11px] font-mono text-muted-foreground">/100</span>
                 )}
                 {hasDurations && (
-                  <span className="hidden xl:inline text-xs text-muted-foreground ml-1.5 truncate">
+                  <span className="hidden xl:inline text-[11px] text-muted-foreground ml-1.5 truncate">
                     {isVi ? `Thắng ${avgWinDur} · Lỗ ${avgLossDur}` : `Win ${avgWinDur} · Loss ${avgLossDur}`}
                   </span>
                 )}
               </div>
               <span
                 className={cn(
-                  "text-xs truncate",
+                  "text-[11px] leading-tight truncate",
                   topHabit.isAlert ? "text-warn font-medium" : "text-muted-foreground"
                 )}
                 title={topHabit.label}
@@ -631,7 +778,7 @@ export function AccountSpine({
               )}
             </Kpi.Footer>
             <Progress
-              size="sm"
+              size="xs"
               aria-label={isVi ? "Kỷ luật" : "Discipline"}
               segments={
                 totalBiasTrades > 0

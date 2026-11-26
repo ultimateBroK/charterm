@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense, lazy, useCallback } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { PortfolioMt5Provider, useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { AccountSpine } from "@/components/portfolio/account-spine";
+
+const SPINE_COLLAPSED_STORAGE_KEY = "charterm:portfolio-spine-collapsed";
 
 const Mt5Dashboard = lazy(() =>
   import("@/components/mt5/mt5-dashboard").then((m) => ({ default: m.Mt5Dashboard }))
@@ -23,6 +25,28 @@ function PortfolioContent() {
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.searchStr);
   const shared = useOptionalPortfolioMt5Data();
+  const [spineCollapsed, setSpineCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SPINE_COLLAPSED_STORAGE_KEY);
+      if (saved === "1") setSpineCollapsed(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleSpine = useCallback(() => {
+    setSpineCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SPINE_COLLAPSED_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   // Legacy tab alias (backtest, quant, journal) kept for old bookmarked ?tab= URLs
   const mainTab = (() => {
@@ -48,6 +72,7 @@ function PortfolioContent() {
           source={shared.source}
           isLiveConnected={shared.isLiveConnected}
           onOpenRules={handleOpenRules}
+          collapsed={spineCollapsed}
           className="shrink-0"
         />
       )}
@@ -58,7 +83,9 @@ function PortfolioContent() {
           </div>
         }
       >
-        {mainTab === "mt5" && <Mt5Dashboard />}
+        {mainTab === "mt5" && (
+          <Mt5Dashboard spineCollapsed={spineCollapsed} onToggleSpine={toggleSpine} />
+        )}
         {mainTab === "journal" && <TradeJournalPage />}
         {mainTab === "shadow" && <ShadowAuditDashboard />}
       </Suspense>

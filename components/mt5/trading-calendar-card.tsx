@@ -39,9 +39,25 @@ import { cn } from "@/lib/utils";
 interface TradingCalendarCardProps {
   account: Mt5AccountSummary;
   history: Mt5HistoryTrade[];
+  className?: string;
 }
 
-export function TradingCalendarCard({ account, history }: TradingCalendarCardProps) {
+function formatShortWeekRange(dateLabel?: string): string {
+  if (!dateLabel) return "—";
+  const withoutYear = dateLabel.replace(/,\s*\d{4}$/, "").trim();
+  const parts = withoutYear.split(/\s*-\s*/);
+  if (parts.length === 2) {
+    const startTokens = parts[0]!.trim().split(/\s+/);
+    const endTokens = parts[1]!.trim().split(/\s+/);
+    if (startTokens.length === 2 && endTokens.length === 2 && startTokens[0] === endTokens[0]) {
+      return `${startTokens[0]} ${startTokens[1]}–${endTokens[1]}`;
+    }
+    return `${parts[0]!.trim()}–${parts[1]!.trim()}`;
+  }
+  return withoutYear;
+}
+
+export function TradingCalendarCard({ account, history, className }: TradingCalendarCardProps) {
   // Reference today date
   const now = useMemo(() => new Date(), []);
   const [selectedYear, setSelectedYear] = useState<number>(() => now.getFullYear());
@@ -175,36 +191,39 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
   const lossesRatio = totalMonthTrades > 0 ? monthData.totalLosses / totalMonthTrades : 0;
   const beRatio = totalMonthTrades > 0 ? monthData.totalBreakeven / totalMonthTrades : 0;
 
-  // Arc gauge calculation: Semicircle circumference = PI * R (R=72 => ~226.19)
-  const arcRadius = 72;
+  // Arc gauge calculation: Semicircle circumference = PI * R (R=96 => ~301.59)
+  const arcRadius = 96;
   const arcCircumference = Math.PI * arcRadius;
   const lossStroke = lossesRatio * arcCircumference;
   const winStroke = winsRatio * arcCircumference;
   const beStroke = beRatio * arcCircumference;
+  const monthPnlPercent = account.balance > 0 ? (monthData.monthNetPnl / account.balance) * 100 : 0;
+
+  const weekRowCount = Math.max(5, Math.ceil(monthData.calendarGrid.length / 7));
 
   return (
-    <div className="space-y-4">
-      {/* Top row: 8 KPI bento cards */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className={cn("flex flex-col gap-2 min-w-0", className)}>
+      {/* Top row: 8 compact KPI micro-cards in 1 ribbon on xl: */}
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-8 shrink-0">
         {/* Card 1: Best Month */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
-                <AwardIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-bull/15 text-bull flex items-center justify-center shrink-0">
+                <AwardIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Best Month
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Best Mo
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0">
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0">
               {globalStats.bestMonth?.dateLabel || "—"}
-            </Badge>
+            </span>
           </div>
 
           <div
             className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              "text-base sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight",
               globalStats.bestMonth
                 ? globalStats.bestMonth.pnl > 0.01
                   ? "text-bull"
@@ -217,35 +236,35 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             {globalStats.bestMonth ? formatMoney(globalStats.bestMonth.pnl) : `${currencySymbol}0.00`}
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>
-              {globalStats.bestMonth ? `${globalStats.bestMonth.tradesCount} trades` : "0 trades"}
+              {globalStats.bestMonth ? `${globalStats.bestMonth.tradesCount}T` : "0T"}
             </span>
             <span className="font-semibold text-foreground/80">
-              {globalStats.bestMonth ? `${globalStats.bestMonth.winRate.toFixed(1)}% win` : "0.0% win"}
+              {globalStats.bestMonth ? `${globalStats.bestMonth.winRate.toFixed(0)}% W` : "0% W"}
             </span>
           </div>
         </Card>
 
         {/* Card 2: Worst Month */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-bear/15 text-bear flex items-center justify-center shrink-0">
-                <TrendingDownIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-bear/15 text-bear flex items-center justify-center shrink-0">
+                <TrendingDownIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Worst Month
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Worst Mo
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0">
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0">
               {globalStats.worstMonth?.dateLabel || "—"}
-            </Badge>
+            </span>
           </div>
 
           <div
             className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              "text-base sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight",
               globalStats.worstMonth
                 ? globalStats.worstMonth.pnl > 0.01
                   ? "text-bull"
@@ -258,35 +277,35 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             {globalStats.worstMonth ? formatMoney(globalStats.worstMonth.pnl) : `${currencySymbol}0.00`}
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>
-              {globalStats.worstMonth ? `${globalStats.worstMonth.tradesCount} trades` : "0 trades"}
+              {globalStats.worstMonth ? `${globalStats.worstMonth.tradesCount}T` : "0T"}
             </span>
             <span className="font-semibold text-foreground/80">
-              {globalStats.worstMonth ? `${globalStats.worstMonth.winRate.toFixed(1)}% win` : "0.0% win"}
+              {globalStats.worstMonth ? `${globalStats.worstMonth.winRate.toFixed(0)}% W` : "0% W"}
             </span>
           </div>
         </Card>
 
         {/* Card 3: Best Week */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
-                <ZapIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-bull/15 text-bull flex items-center justify-center shrink-0">
+                <ZapIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Best Week
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Best Wk
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0 truncate max-w-[120px]" title={globalStats.bestWeek?.dateLabel}>
-              {globalStats.bestWeek?.dateLabel || "—"}
-            </Badge>
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0 truncate max-w-[96px]" title={globalStats.bestWeek?.dateLabel}>
+              {formatShortWeekRange(globalStats.bestWeek?.dateLabel)}
+            </span>
           </div>
 
           <div
             className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              "text-base sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight",
               globalStats.bestWeek
                 ? globalStats.bestWeek.pnl > 0.01
                   ? "text-bull"
@@ -299,35 +318,35 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             {globalStats.bestWeek ? formatMoney(globalStats.bestWeek.pnl) : `${currencySymbol}0.00`}
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>
-              {globalStats.bestWeek ? `${globalStats.bestWeek.tradesCount} trades` : "0 trades"}
+              {globalStats.bestWeek ? `${globalStats.bestWeek.tradesCount}T` : "0T"}
             </span>
             <span className="font-semibold text-foreground/80">
-              {globalStats.bestWeek ? `${globalStats.bestWeek.winRate.toFixed(1)}% win` : "0.0% win"}
+              {globalStats.bestWeek ? `${globalStats.bestWeek.winRate.toFixed(0)}% W` : "0% W"}
             </span>
           </div>
         </Card>
 
         {/* Card 4: Worst Week */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-bear/15 text-bear flex items-center justify-center shrink-0">
-                <TrendingDownIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-bear/15 text-bear flex items-center justify-center shrink-0">
+                <TrendingDownIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Worst Week
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Worst Wk
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0 truncate max-w-[120px]" title={globalStats.worstWeek?.dateLabel}>
-              {globalStats.worstWeek?.dateLabel || "—"}
-            </Badge>
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0 truncate max-w-[96px]" title={globalStats.worstWeek?.dateLabel}>
+              {formatShortWeekRange(globalStats.worstWeek?.dateLabel)}
+            </span>
           </div>
 
           <div
             className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              "text-base sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight",
               globalStats.worstWeek
                 ? globalStats.worstWeek.pnl > 0.01
                   ? "text-bull"
@@ -340,276 +359,246 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             {globalStats.worstWeek ? formatMoney(globalStats.worstWeek.pnl) : `${currencySymbol}0.00`}
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>
-              {globalStats.worstWeek ? `${globalStats.worstWeek.tradesCount} trades` : "0 trades"}
+              {globalStats.worstWeek ? `${globalStats.worstWeek.tradesCount}T` : "0T"}
             </span>
             <span className="font-semibold text-foreground/80">
-              {globalStats.worstWeek ? `${globalStats.worstWeek.winRate.toFixed(1)}% win` : "0.0% win"}
+              {globalStats.worstWeek ? `${globalStats.worstWeek.winRate.toFixed(0)}% W` : "0% W"}
             </span>
           </div>
         </Card>
 
         {/* Card 5: Win Streak */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                <FlameIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                <FlameIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Win Streak
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Win Strk
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0">
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0">
               Record
-            </Badge>
+            </span>
           </div>
 
-          <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-foreground">
-            {globalStats.winStreak} <span className="text-sm font-bold text-muted-foreground">days</span>
+          <div className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-foreground leading-tight">
+            {globalStats.winStreak} <span className="text-[11px] font-bold text-muted-foreground">days</span>
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground">
-            <span>Consecutive Wins</span>
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground">
+            <span>Consec.</span>
             <span className="font-mono text-primary font-bold">{globalStats.winStreak} d</span>
           </div>
         </Card>
 
         {/* Card 6: Loss Streak */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
-                <ShieldAlertIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
+                <ShieldAlertIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Loss Streak
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Loss Strk
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0">
-              Max Drawdown
-            </Badge>
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0">
+              Max DD
+            </span>
           </div>
 
-          <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-foreground">
-            {globalStats.lossStreak} <span className="text-sm font-bold text-muted-foreground">days</span>
+          <div className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-foreground leading-tight">
+            {globalStats.lossStreak} <span className="text-[11px] font-bold text-muted-foreground">days</span>
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground">
-            <span>Consecutive Losses</span>
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground">
+            <span>Consec.</span>
             <span className="font-mono text-bear font-bold">{globalStats.lossStreak} d</span>
           </div>
         </Card>
 
         {/* Card 7: Profitable Days */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                <PercentIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                <PercentIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Profitable Days
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Profit Days
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0">
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0">
               Ratio
-            </Badge>
+            </span>
           </div>
 
-          <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-foreground">
+          <div className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-foreground leading-tight">
             {globalStats.profitableDaysPercent.toFixed(1)}%
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono">
-            <span>Profitable</span>
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+            <span>Days</span>
             <span className="font-bold text-foreground/80">
-              {globalStats.winningDaysCount} of {globalStats.totalTradingDays} days
+              {globalStats.winningDaysCount}/{globalStats.totalTradingDays}d
             </span>
           </div>
         </Card>
 
         {/* Card 8: Avg Trades/Day */}
-        <Card size="sm" className="rounded-xl p-3 sm:p-3.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
-                <ActivityIcon className="size-4" />
+        <Card size="sm" className="rounded-xl p-2 transition-colors hover:border-primary/40 justify-between shadow-none gap-0.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="size-4.5 rounded bg-info/15 text-info flex items-center justify-center shrink-0">
+                <ActivityIcon className="size-3" />
               </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
-                Avg Trades/Day
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                Trades/Day
               </span>
             </div>
-            <Badge variant="secondary" size="sm" className="font-mono shrink-0">
-              Frequency
-            </Badge>
+            <span className="text-[9px] font-mono text-muted-foreground shrink-0">
+              Freq
+            </span>
           </div>
 
-          <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-foreground">
+          <div className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-foreground leading-tight">
             {globalStats.avgTradesPerDay.toFixed(1)}
           </div>
 
-          <div className="flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono">
-            <span>Trading History</span>
+          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+            <span>History</span>
             <span className="font-bold text-foreground/80">
-              {globalStats.totalTradingDays} days
+              {globalStats.totalTradingDays}d
             </span>
           </div>
         </Card>
       </div>
 
-      {/* 16-week Trading Activity DayGrid */}
-      <Frame variant="band" className="rounded-2xl">
-        <Frame.Header className="px-3.5 py-2">
-          <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-            Trading Cadence · Last 16 Weeks
-          </Frame.Title>
-          <Frame.Action className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-muted-foreground">
-              {activityGrid.activeDays} active days
-            </span>
-            <DayGrid.Legend color="success" less="0" more="6+" />
-          </Frame.Action>
-        </Frame.Header>
-        <Frame.Panel className="rounded-xl p-3 sm:p-4 overflow-x-auto scrollbar-thin">
-          <div className="flex items-center gap-2.5 min-w-[460px]">
-            <DayGrid.Weekdays />
-            <DayGrid
-              cells={activityGrid.cells}
-              rows={7}
-              offset={activityGrid.offset}
-              color="success"
-              label="16-week trading activity"
-              onValueChange={(idx) => {
-                const payload = activityGrid.dayPayloads[idx];
-                if (payload && payload.tradesCount > 0) {
-                  setInspectedDay(payload);
-                  setDayDialogOpen(true);
-                }
-              }}
-              className="max-w-3xl"
-            />
-          </div>
-        </Frame.Panel>
-      </Frame>
-
-      {/* Main calendar container */}
-      <div className="bg-card border border-border relative overflow-hidden rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
-        {/* Calendar Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 pb-3">
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={handlePrevMonth}
-              className="text-muted-foreground"
-              title="Previous Month"
-              aria-label="Previous Month"
-            >
-              <ChevronLeftIcon className="size-4" />
-            </Button>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-foreground uppercase min-w-[140px] select-none">
-              {monthData.monthName}
-            </h2>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={handleNextMonth}
-              className="text-muted-foreground"
-              title="Next Month"
-              aria-label="Next Month"
-            >
-              <ChevronRightIcon className="size-4" />
-            </Button>
-
-            {!isCurrentMonthView && (
+      {/* Main Split: Left Calendar (flex-stretching rows) | Right Distribution + 16-week Trading Cadence */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-1 lg:min-h-0">
+        {/* Left: Main calendar container */}
+        <div className="lg:col-span-8 xl:col-span-9 bg-card border border-border relative overflow-hidden rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-col gap-2 min-h-0">
+          {/* Calendar Header Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/75 pb-2 shrink-0">
+            <div className="flex items-center gap-2">
               <Button
-                variant="secondary"
-                size="xs"
-                onClick={handleJumpToToday}
-                className="text-primary font-bold font-mono"
+                variant="outline"
+                size="icon-xs"
+                onClick={handlePrevMonth}
+                className="text-muted-foreground"
+                title="Previous Month"
+                aria-label="Previous Month"
               >
-                Today
+                <ChevronLeftIcon className="size-4" />
               </Button>
-            )}
+              <h2 className="text-sm sm:text-base font-black tracking-tight text-foreground uppercase min-w-[130px] text-center select-none">
+                {monthData.monthName}
+              </h2>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                onClick={handleNextMonth}
+                className="text-muted-foreground"
+                title="Next Month"
+                aria-label="Next Month"
+              >
+                <ChevronRightIcon className="size-4" />
+              </Button>
+
+              {!isCurrentMonthView && (
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={handleJumpToToday}
+                  className="text-primary font-bold font-mono"
+                >
+                  Today
+                </Button>
+              )}
+            </div>
+
+            {/* Currency vs Percent Toggle Pill */}
+            <ButtonGroup aria-label="Display unit">
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-pressed={displayMode === "currency"}
+                onClick={() => setDisplayMode("currency")}
+                className="h-6 px-2 font-black"
+                title="Display values in Currency ($)"
+              >
+                $
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-pressed={displayMode === "percent"}
+                onClick={() => setDisplayMode("percent")}
+                className="h-6 px-2 font-black"
+                title="Display values in Percentage (%)"
+              >
+                %
+              </Button>
+            </ButtonGroup>
           </div>
 
-          {/* Currency vs Percent Toggle Pill */}
-          <ButtonGroup aria-label="Display unit">
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={displayMode === "currency"}
-              onClick={() => setDisplayMode("currency")}
-              className="h-6 px-2 font-black"
-              title="Display values in Currency ($)"
-            >
-              $
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={displayMode === "percent"}
-              onClick={() => setDisplayMode("percent")}
-              className="h-6 px-2 font-black"
-              title="Display values in Percentage (%)"
-            >
-              %
-            </Button>
-          </ButtonGroup>
-        </div>
-
-        {/* Weekly Summary Cards Strip (5 Bento Columns) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-2.5">
-          {monthData.weeks.slice(0, 5).map((w) => (
-            <div
-              key={w.weekIndex}
-              className="bg-muted/20 border border-border-subtle rounded-xl p-2.5 sm:p-3 transition-all duration-200 hover:border-primary/40 text-center flex flex-col justify-between group"
-            >
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none">
-                {w.label}
-              </span>
+          {/* Weekly Summary Cards Strip (5 Bento Columns) */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 shrink-0">
+            {monthData.weeks.slice(0, 5).map((w) => (
               <div
-                className={cn(
-                  "my-1 text-sm sm:text-base font-black font-mono tracking-tight tabular-nums",
-                  w.netPnl > 0.01
-                    ? "text-bull"
-                    : w.netPnl < -0.01
-                    ? "text-bear"
-                    : "text-muted-foreground"
-                )}
+                key={w.weekIndex}
+                className="bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 transition-all duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-0.5 group"
               >
-                {formatPnl(w.netPnl, w.pnlPercent)}
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground select-none">
+                  {w.label}
+                </span>
+                <div
+                  className={cn(
+                    "text-xs sm:text-sm font-black font-mono tracking-tight tabular-nums",
+                    w.netPnl > 0.01
+                      ? "text-bull"
+                      : w.netPnl < -0.01
+                      ? "text-bear"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {formatPnl(w.netPnl, w.pnlPercent)}
+                </div>
+                <span className="text-[10px] font-mono text-muted-foreground/80 select-none">
+                  {w.tradesCount}T
+                </span>
               </div>
-              <span className="text-[11px] font-mono text-muted-foreground/80 select-none">
-                {w.tradesCount} Trades
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        {/* Main Grid: Left Calendar Cells (72%) | Right Arc Gauge + Stats Panel (28%) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-          {/* Left: Calendar Table */}
-          <div className="lg:col-span-8 xl:col-span-9 space-y-2">
+          {/* Calendar Table */}
+          <div className="flex flex-col gap-1.5 flex-1 min-h-0">
             {/* Day of Week Headers (Monday First) */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center select-none pb-0.5">
+            <div className="grid grid-cols-7 gap-1.5 text-center select-none shrink-0">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((dayName) => (
-                <div key={dayName} className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">
+                <div key={dayName} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
                   {dayName}
                 </div>
               ))}
             </div>
 
-            {/* Days Grid */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+            {/* Days Grid — flex-1 stretches rows evenly across remaining height */}
+            <div
+              className={cn(
+                "grid grid-cols-7 gap-1.5 flex-1 min-h-0",
+                weekRowCount >= 6 ? "lg:grid-rows-6" : "lg:grid-rows-5"
+              )}
+            >
               {monthData.calendarGrid.map((day, idx) => {
                 if (!day) {
                   return (
                     <div
                       key={`empty-${idx}`}
-                      className="min-h-[58px] sm:min-h-[72px] rounded-xl bg-transparent border border-transparent select-none opacity-20"
+                      className="min-h-[54px] lg:min-h-0 rounded-xl bg-transparent border border-transparent select-none opacity-20"
                     />
                   );
                 }
@@ -628,7 +617,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                       }
                     }}
                     className={cn(
-                      "min-h-[58px] sm:min-h-[72px] p-2 rounded-xl border transition-all duration-200 flex flex-col justify-between relative select-none",
+                      "min-h-[54px] lg:min-h-0 p-1.5 rounded-xl border transition-all duration-200 flex flex-col justify-between relative select-none",
                       hasTrades ? "cursor-pointer" : "cursor-default",
                       isLoss
                         ? "bg-bear/15 border-bear/40 hover:border-bear/70 shadow-xs"
@@ -642,11 +631,11 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                     {/* Top indicator: Day Number or Today Badge */}
                     <div className="flex items-center justify-between">
                       {day.isToday ? (
-                        <span className="size-5 sm:size-6 rounded-full bg-primary text-primary-foreground font-black text-[11px] sm:text-xs flex items-center justify-center shadow-xs">
+                        <span className="size-5 rounded-full bg-primary text-primary-foreground font-black text-[11px] flex items-center justify-center shadow-xs">
                           {day.dayNumber}
                         </span>
                       ) : (
-                        <span className="text-[11px] sm:text-xs font-bold text-muted-foreground/80 font-mono">
+                        <span className="text-[11px] font-bold text-muted-foreground/80 font-mono">
                           {String(day.dayNumber).padStart(2, "0")}
                         </span>
                       )}
@@ -654,24 +643,24 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
 
                     {/* Middle: Net P&L (if traded) */}
                     {hasTrades ? (
-                      <div className="text-center my-auto py-0.5">
+                      <div className="text-center my-auto">
                         <div
                           className={cn(
-                            "text-xs sm:text-sm font-black font-mono tracking-tight tabular-nums",
+                            "text-xs sm:text-sm font-black font-mono tracking-tight tabular-nums leading-tight",
                             isLoss ? "text-bear" : isWin ? "text-bull" : "text-foreground"
                           )}
                         >
                           {formatPnl(day.netPnl, day.pnlPercent)}
                         </div>
                         <div className={cn(
-                          "text-[11px] font-mono font-medium",
+                          "text-[10px] font-mono font-medium leading-tight",
                           isLoss ? "text-bear/80" : isWin ? "text-bull/80" : "text-muted-foreground"
                         )}>
                           {day.tradesCount} {day.tradesCount === 1 ? "Trade" : "Trades"}
                         </div>
                       </div>
                     ) : (
-                      <div className="h-4" />
+                      <div className="h-2" />
                     )}
                   </div>
                 );
@@ -679,41 +668,52 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             </div>
           </div>
 
-          {/* Right: Cohesive Distribution & 2x2 Stats Panel */}
-          <div className="lg:col-span-4 xl:col-span-3 bg-card/60 border border-border rounded-2xl p-4 flex flex-col justify-between space-y-4">
+          {/* Small subtle watermark diamond emblem in bottom right corner */}
+          <div className="absolute bottom-2 right-2.5 opacity-25 hover:opacity-70 transition-opacity pointer-events-none">
+            <ShieldIcon className="size-3.5 text-primary" />
+          </div>
+        </div>
+
+        {/* Right: Cohesive Distribution + 2x2 Stats + 16-week Trading Cadence */}
+        <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-2 min-h-0">
+          <div className="bg-card/60 border border-border rounded-2xl p-2.5 sm:p-3 flex-1 min-h-0 flex flex-col justify-between gap-2">
             {/* Top: Section Header */}
-            <div className="flex items-center justify-between border-b border-border/75 pb-2">
-              <div className="flex items-center gap-2">
-                <PieChartIcon className="size-4 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between border-b border-border/75 pb-1.5 shrink-0">
+              <div className="flex items-center gap-1.5">
+                <PieChartIcon className="size-3.5 text-primary" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   Distribution
                 </span>
               </div>
-              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/25">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/25">
                 Win {monthData.dayWinRate.toFixed(1)}%
               </span>
             </div>
 
-            {/* Half-circle Arc Gauge */}
-            <div className="flex flex-col items-center justify-center py-2">
-              <div className="w-full max-w-[200px] mx-auto relative">
-                <svg viewBox="0 0 180 100" className="w-full overflow-visible">
+            {/* Half-circle Arc Gauge — stretches to fill Distribution panel */}
+            <div className="flex-1 min-h-[120px] w-full flex flex-col items-center justify-center gap-2">
+              <div className="w-full flex-1 min-h-[100px] max-w-[320px] mx-auto relative flex items-center justify-center">
+                <svg
+                  viewBox="0 0 240 132"
+                  preserveAspectRatio="xMidYMid meet"
+                  className="w-full h-full max-h-[190px] overflow-visible"
+                >
                   {/* Background Arc (Gray track) */}
                   <path
-                    d="M 18 90 A 72 72 0 0 1 162 90"
+                    d="M 24 114 A 96 96 0 0 1 216 114"
                     fill="none"
                     stroke="rgba(255, 255, 255, 0.08)"
-                    strokeWidth="16"
+                    strokeWidth="18"
                     strokeLinecap="round"
                   />
 
                   {/* Red Arc for Losses */}
                   {totalMonthTrades > 0 && lossesRatio > 0 && (
                     <path
-                      d="M 18 90 A 72 72 0 0 1 162 90"
+                      d="M 24 114 A 96 96 0 0 1 216 114"
                       fill="none"
                       stroke="var(--bear)"
-                      strokeWidth="16"
+                      strokeWidth="18"
                       strokeDasharray={`${lossStroke} ${arcCircumference}`}
                       strokeDashoffset="0"
                       strokeLinecap="round"
@@ -723,10 +723,10 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                   {/* Teal/Green Arc for Wins */}
                   {totalMonthTrades > 0 && winsRatio > 0 && (
                     <path
-                      d="M 18 90 A 72 72 0 0 1 162 90"
+                      d="M 24 114 A 96 96 0 0 1 216 114"
                       fill="none"
                       stroke="var(--bull)"
-                      strokeWidth="16"
+                      strokeWidth="18"
                       strokeDasharray={`${winStroke} ${arcCircumference}`}
                       strokeDashoffset={`-${lossStroke}`}
                       strokeLinecap={lossesRatio === 0 ? "round" : "butt"}
@@ -736,32 +736,51 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                   {/* Blue Arc for Breakeven */}
                   {totalMonthTrades > 0 && beRatio > 0 && (
                     <path
-                      d="M 18 90 A 72 72 0 0 1 162 90"
+                      d="M 24 114 A 96 96 0 0 1 216 114"
                       fill="none"
                       stroke="var(--info)"
-                      strokeWidth="16"
+                      strokeWidth="18"
                       strokeDasharray={`${beStroke} ${arcCircumference}`}
                       strokeDashoffset={`-${lossStroke + winStroke}`}
                       strokeLinecap="round"
                     />
                   )}
                 </svg>
+
+                {/* Centered Monthly Net Readout inside arch */}
+                <div className="absolute inset-x-0 bottom-1.5 flex flex-col items-center justify-end pointer-events-none select-none">
+                  <span
+                    className={cn(
+                      "text-lg sm:text-xl font-black font-mono tracking-tight tabular-nums leading-none",
+                      monthData.monthNetPnl > 0.01
+                        ? "text-bull"
+                        : monthData.monthNetPnl < -0.01
+                        ? "text-bear"
+                        : "text-foreground"
+                    )}
+                  >
+                    {formatPnl(monthData.monthNetPnl, monthPnlPercent)}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground mt-1">
+                    {monthData.totalTrades} trades · {monthData.monthWinRate.toFixed(1)}% WR
+                  </span>
+                </div>
               </div>
 
-              {/* Legend with Color Dots */}
-              <div className="flex items-center justify-center gap-3 text-xs font-mono mt-3 select-none">
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-bull/10 border border-bull/20 text-bull">
-                  <span className="size-2 rounded-full bg-bull" />
+              {/* Full-width 3-column Wins / Loss / BE Legend */}
+              <div className="grid grid-cols-3 gap-1.5 w-full text-[11px] font-mono select-none shrink-0">
+                <div className="flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg bg-bull/10 border border-bull/20 text-bull">
+                  <span className="size-1.5 rounded-full bg-bull shrink-0" />
                   <span>Wins</span>
                   <span className="font-bold">{monthData.totalWins}</span>
                 </div>
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-bear/10 border border-bear/20 text-bear">
-                  <span className="size-2 rounded-full bg-bear" />
+                <div className="flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg bg-bear/10 border border-bear/20 text-bear">
+                  <span className="size-1.5 rounded-full bg-bear shrink-0" />
                   <span>Loss</span>
                   <span className="font-bold">{monthData.totalLosses}</span>
                 </div>
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-info/10 border border-info/20 text-info">
-                  <span className="size-2 rounded-full bg-info" />
+                <div className="flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg bg-info/10 border border-info/20 text-info">
+                  <span className="size-1.5 rounded-full bg-info shrink-0" />
                   <span>BE</span>
                   <span className="font-bold">{monthData.totalBreakeven}</span>
                 </div>
@@ -769,41 +788,68 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
             </div>
 
             {/* Bottom: 2x2 Bento Stats Summary Grid */}
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/75">
-              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
-                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">Trading Days</span>
-                <span className="text-lg sm:text-xl font-black font-mono text-foreground mt-0.5">
+            <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-border/75 shrink-0">
+              <div className="p-2 rounded-lg bg-muted/25 border border-border/80 flex flex-col justify-between">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Trading Days</span>
+                <span className="text-base sm:text-lg font-black font-mono text-foreground leading-tight">
                   {monthData.tradingDays}
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
-                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">Win Rate</span>
-                <span className="text-lg sm:text-xl font-black font-mono text-foreground mt-0.5">
+              <div className="p-2 rounded-lg bg-muted/25 border border-border/80 flex flex-col justify-between">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Win Rate</span>
+                <span className="text-base sm:text-lg font-black font-mono text-foreground leading-tight">
                   {monthData.dayWinRate.toFixed(1)}%
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
-                <span className="text-[11px] text-bull font-bold uppercase tracking-wider">Winning Days</span>
-                <span className="text-lg sm:text-xl font-black font-mono text-bull mt-0.5">
+              <div className="p-2 rounded-lg bg-muted/25 border border-border/80 flex flex-col justify-between">
+                <span className="text-[10px] text-bull font-bold uppercase tracking-wider">Winning Days</span>
+                <span className="text-base sm:text-lg font-black font-mono text-bull leading-tight">
                   {monthData.winningDays}
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/25 border border-border/80 flex flex-col justify-between">
-                <span className="text-[11px] text-bear font-bold uppercase tracking-wider">Losing Days</span>
-                <span className="text-lg sm:text-xl font-black font-mono text-bear mt-0.5">
+              <div className="p-2 rounded-lg bg-muted/25 border border-border/80 flex flex-col justify-between">
+                <span className="text-[10px] text-bear font-bold uppercase tracking-wider">Losing Days</span>
+                <span className="text-base sm:text-lg font-black font-mono text-bear leading-tight">
                   {monthData.losingDays}
                 </span>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Small subtle watermark diamond emblem in bottom right corner */}
-        <div className="absolute bottom-2.5 right-3 opacity-25 hover:opacity-70 transition-opacity pointer-events-none">
-          <ShieldIcon className="size-4 text-primary" />
+          {/* 16-week Trading Activity DayGrid nested cleanly under Distribution */}
+          <Frame variant="band" className="rounded-2xl shrink-0">
+            <Frame.Header className="px-3 py-1.5">
+              <Frame.Title className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+                Cadence · 16W ({activityGrid.activeDays}d)
+              </Frame.Title>
+              <Frame.Action className="flex items-center gap-2">
+                <DayGrid.Legend color="success" less="0" more="6+" />
+              </Frame.Action>
+            </Frame.Header>
+            <Frame.Panel className="rounded-xl p-2.5 overflow-hidden">
+              <div className="flex items-center gap-1.5 w-full min-w-0">
+                <DayGrid.Weekdays className="text-[9px] shrink-0" />
+                <DayGrid
+                  cells={activityGrid.cells}
+                  rows={7}
+                  offset={activityGrid.offset}
+                  color="success"
+                  label="16-week trading activity"
+                  onValueChange={(idx) => {
+                    const payload = activityGrid.dayPayloads[idx];
+                    if (payload && payload.tradesCount > 0) {
+                      setInspectedDay(payload);
+                      setDayDialogOpen(true);
+                    }
+                  }}
+                  className="flex-1 min-w-0 gap-[3px]"
+                />
+              </div>
+            </Frame.Panel>
+          </Frame>
         </div>
       </div>
 

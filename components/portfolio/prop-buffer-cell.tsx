@@ -187,7 +187,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
   const iconTone = vm.tone === "danger" ? "bad" : vm.tone === "warn" ? "flat" : "good";
 
   return (
-    <Kpi surface className="h-full rounded-xl p-2.5 sm:px-3 sm:py-2.5 gap-1.5 shadow-none min-w-0">
+    <Kpi surface className="h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none min-w-0">
       {/* Row 1: Kpi Header matching AccountSummaryCards */}
       <Kpi.Header className="gap-1.5">
         <Kpi.Icon
@@ -253,14 +253,14 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
       {/* Row 2: Binding Constraint Hero + R-unit & Target Remaining Insight */}
       <Kpi.Content className="flex-1 items-end justify-between gap-2 min-w-0">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <Kpi.Value className={cn("text-xl sm:text-2xl font-bold leading-none", heroColorClass)}>
+          <Kpi.Value className={cn("text-lg sm:text-xl font-bold leading-none", heroColorClass)}>
             <RollingNumber
               value={vm.bindingMetric.bufferRemaining}
               format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
               duration={420}
             />
           </Kpi.Value>
-          <span className="text-xs text-muted-foreground shrink-0 whitespace-nowrap">
+          <span className="text-[11px] text-muted-foreground shrink-0 whitespace-nowrap leading-tight">
             {bindingTag}
           </span>
         </div>
@@ -291,17 +291,17 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
       </Kpi.Content>
 
       {/* Row 3: Footer + Unified Equity Runway */}
-      <div className="mt-auto flex flex-col gap-1.5">
+      <div className="mt-auto flex flex-col gap-1">
         <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
               fullWidth
               aria-label={ariaSummary}
-              className="group h-auto flex-col items-stretch justify-start gap-1.5 rounded-md -mx-0.5 px-0.5 py-0 text-left font-normal hover:not-disabled:bg-muted/35"
+              className="group h-auto flex-col items-stretch justify-start gap-1 rounded-md -mx-0.5 px-0.5 py-0 text-left font-normal hover:not-disabled:bg-muted/35"
             >
               {/* Runway anchors: Nearest Breach Floor <-> Target / Funded */}
-              <div className="flex items-center justify-between gap-1.5 border-t border-border pt-1.5 text-xs font-sans leading-none text-muted-foreground tabular-nums">
+              <div className="flex items-center justify-between gap-1.5 border-t border-border pt-1 text-[11px] font-sans leading-none text-muted-foreground tabular-nums">
                 <span className="truncate">
                   <span className="sm:hidden font-mono">{fmtUsd(vm.bindingMetric.breachThresholdLevel)}</span>
                   <span className="hidden sm:inline">
@@ -330,8 +330,8 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 </span>
               </div>
 
-              {/* Runway track (matches Progress height sm) */}
-              <div className="relative h-1.5 w-full rounded-full bg-foreground/[0.09]">
+              {/* Runway track (matches Progress height xs) */}
+              <div className="relative h-1 w-full rounded-full bg-foreground/[0.09]">
                 <div
                   className={cn(
                     "h-full rounded-full transition-[width,background-color] duration-300",
@@ -342,7 +342,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 {vm.baselineMarkerPct !== null && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 h-1.5 w-px bg-muted-foreground/45"
+                    className="absolute top-0 h-1 w-px bg-muted-foreground/45"
                     style={{ left: `${vm.baselineMarkerPct}%` }}
                   />
                 )}
