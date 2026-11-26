@@ -346,33 +346,33 @@ export function CorrelationPanel({
         })()
       : [];
 
-    const gapPx = n >= 5 ? 4 : 6;
-    const maxCell = n <= 4 ? 112 : 84;
-    const responsiveCellExpr = `clamp(34px, min((100cqi - 72px - ${n * gapPx}px) / ${n}, (100cqb - 28px - ${n * gapPx}px) / ${n}), ${maxCell}px)`;
-    const desktopRanked = allRanked.slice(0, 6);
+    const valueFontExpr = `clamp(0.75rem, min((100cqi - 84px) / ${(n * 4.4).toFixed(1)}, (100cqb - 36px) / ${(n * 2.2).toFixed(1)}), ${n <= 3 ? "2rem" : n <= 5 ? "1.65rem" : "1.35rem"})`;
+    const diagFontExpr = `clamp(0.625rem, min((100cqi - 84px) / ${(n * 7.2).toFixed(1)}, (100cqb - 36px) / ${(n * 3.8).toFixed(1)}), 0.875rem)`;
+    const desktopRanked = allRanked;
 
     const renderDesktopMatrix = (responsiveFit = true) => (
       <div
         className={cn(
-          "flex-1 min-h-0 flex",
+          "flex-1 min-h-0",
           responsiveFit
-            ? "items-center justify-center overflow-hidden"
-            : "overflow-auto scrollbar-thin",
+            ? "w-full h-full overflow-hidden p-1"
+            : "flex overflow-auto scrollbar-thin",
         )}
       >
         <div
           role="grid"
           aria-label={t.correlation.matrixTitle}
           className={cn(
-            "inline-grid min-w-fit m-auto",
-            n >= 5 ? "gap-1" : "gap-1.5",
+            responsiveFit
+              ? cn("grid w-full h-full", n >= 7 ? "gap-1" : n >= 5 ? "gap-1.5" : "gap-2")
+              : "inline-grid min-w-fit m-auto gap-1.5",
           )}
           style={
             responsiveFit
-              ? ({
-                  "--cell": responsiveCellExpr,
-                  gridTemplateColumns: `minmax(4rem, auto) repeat(${n}, var(--cell))`,
-                } as React.CSSProperties)
+              ? {
+                  gridTemplateColumns: `minmax(4.25rem, auto) repeat(${n}, minmax(0, 1fr))`,
+                  gridTemplateRows: `auto repeat(${n}, minmax(0, 1fr))`,
+                }
               : {
                   gridTemplateColumns: `minmax(4.25rem, auto) repeat(${n}, minmax(54px, 1fr))`,
                 }
@@ -392,7 +392,8 @@ export function CorrelationPanel({
               <div
                 key={`h-${s}`}
                 className={cn(
-                  "flex items-end justify-center pb-1 text-center font-mono text-[12px] font-bold tracking-tight transition-colors",
+                  "flex items-end justify-center pb-1 px-1 min-w-0 truncate text-center font-mono font-bold tracking-tight transition-colors",
+                  n >= 6 ? "text-[11px]" : "text-[12px]",
                   axisHot ? "text-primary" : "text-foreground/85",
                 )}
               >
@@ -410,7 +411,8 @@ export function CorrelationPanel({
               <div key={`r-${row}`} className="contents">
                 <div
                   className={cn(
-                    "sticky left-0 z-10 flex items-center justify-end bg-card pr-2 font-mono text-[12px] font-bold tracking-tight transition-colors snap-start",
+                    "sticky left-0 z-10 flex items-center justify-end bg-card pr-2 font-mono font-bold tracking-tight transition-colors snap-start",
+                    n >= 6 ? "text-[11px]" : "text-[12px]",
                     rowHot ? "text-primary" : "text-foreground/85",
                   )}
                 >
@@ -441,8 +443,7 @@ export function CorrelationPanel({
                       <div
                         key={`${row}-${col}`}
                         aria-hidden
-                        style={{ width: "var(--cell)", height: "var(--cell)" }}
-                        className="rounded-xl border border-dashed border-border/20 bg-muted/[0.06]"
+                        className="w-full h-full min-h-0 min-w-0 rounded-xl border border-dashed border-border/20 bg-muted/[0.06]"
                       />
                     );
                   }
@@ -471,20 +472,19 @@ export function CorrelationPanel({
                           ? `${row} · 1.00`
                           : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
                       }
-                      style={{
-                        ...(responsiveFit
-                          ? { width: "var(--cell)", height: "var(--cell)" }
-                          : {}),
-                        ...(diagonal
+                      style={
+                        diagonal
                           ? {
                               backgroundImage:
                                 "repeating-linear-gradient(135deg, transparent, transparent 5px, color-mix(in oklab, var(--border) 45%, transparent) 5px, color-mix(in oklab, var(--border) 45%, transparent) 6px)",
                             }
-                          : {}),
-                      }}
+                          : undefined
+                      }
                       className={cn(
-                        "relative flex aspect-square flex-col items-center justify-center rounded-xl font-mono tabular-nums transition-all px-1 overflow-hidden",
-                        !responsiveFit && "min-h-[54px] min-w-[54px]",
+                        "relative flex flex-col items-center justify-center rounded-xl font-mono tabular-nums transition-all px-1 overflow-hidden",
+                        responsiveFit
+                          ? "w-full h-full min-h-0 min-w-0"
+                          : "aspect-square min-h-[54px] min-w-[54px]",
                         cellStyle(v, diagonal),
                         lowerTriangle &&
                           matrixLayout === "full" &&
@@ -497,13 +497,19 @@ export function CorrelationPanel({
                       )}
                     >
                       <span
+                        style={
+                          responsiveFit
+                            ? { fontSize: diagonal ? diagFontExpr : valueFontExpr }
+                            : undefined
+                        }
                         className={cn(
                           "leading-none font-bold",
                           diagonal
-                            ? "text-[10px] tracking-wider text-muted-foreground/75 font-semibold"
-                            : responsiveFit
-                              ? "text-[clamp(0.75rem,calc(var(--cell)*0.27),1.35rem)]"
-                              : "text-base",
+                            ? cn(
+                                "tracking-wider text-muted-foreground/75 font-semibold",
+                                !responsiveFit && "text-[10px]",
+                              )
+                            : !responsiveFit && "text-base",
                         )}
                       >
                         {diagonal
@@ -516,7 +522,10 @@ export function CorrelationPanel({
                       {!diagonal && v != null ? (
                         <span
                           aria-hidden
-                          className="pointer-events-none absolute inset-x-2 bottom-1.5 h-[3px] rounded-full bg-background/40 overflow-hidden"
+                          className={cn(
+                            "pointer-events-none absolute bottom-1.5 h-[3px] rounded-full bg-background/40 overflow-hidden",
+                            n <= 5 ? "inset-x-2.5" : "inset-x-2",
+                          )}
                         >
                           <span
                             className="absolute top-0 bottom-0 w-px left-1/2 bg-border/80"
