@@ -4,8 +4,14 @@ import { toUnixSeconds, type CandleDatum } from "@/lib/forex/candle";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
 import { isCandleIntervalMarketClosed } from "@/lib/forex/market-schedule";
-import { ICT_KILLZONES, isInSessionWindow, type SessionWindow } from "@/lib/forex/sessions";
-import { activeSilverBullets } from "@/lib/forex/sessions/silver-bullet";
+import {
+  ICT_KILLZONES,
+  convertNyWindowToVn,
+  getNyDstInfo,
+  isInSessionWindow,
+  type SessionWindow,
+} from "@/lib/forex/sessions";
+import { SILVER_BULLET_WINDOWS, activeSilverBullets } from "@/lib/forex/sessions/silver-bullet";
 import type {
   PlaybookStageReport,
   PlaybookStageStatus,
@@ -323,25 +329,40 @@ export function applyLivePlaybookState(params: {
     };
   }
 
-  // Stage 4: live wall-clock VN/NY time + killzone/Silver Bullet status
+  // Stage 4: live wall-clock VN/NY time + DST-aware killzone/Silver Bullet status
   const s4 = report.stage4Timing;
   const effectiveNow = nowMs ?? s4.timestamp;
+  const nyDst = getNyDstInfo(effectiveNow);
   const liveKillzones = s4.killzones.map((kz) => {
     const def = ICT_KILLZONES.find((item) => item.id === kz.id);
-    return def ? { ...kz, active: isInSessionWindow(effectiveNow, def as SessionWindow) } : kz;
+    if (!def) return kz;
+    const vnWin = convertNyWindowToVn(def.startMin, def.endMin, effectiveNow);
+    return {
+      ...kz,
+      vnHours: vnWin.label,
+      vnStartMin: vnWin.startMinVn,
+      vnEndMin: vnWin.endMinVn,
+      active: isInSessionWindow(effectiveNow, def as SessionWindow),
+    };
   });
   const activeKz = liveKillzones.find((kz) => kz.active && kz.id !== "ny_lunch") ?? null;
   const liveBullets = activeSilverBullets(effectiveNow);
-  const liveSilverBullets = s4.silverBullets.map((sb) => ({
-    ...sb,
-    active: liveBullets.some((b) => b.id === sb.id),
-  }));
+  const liveSilverBullets = s4.silverBullets.map((sb) => {
+    const def = SILVER_BULLET_WINDOWS.find((item) => item.id === sb.id);
+    return {
+      ...sb,
+      vnHours: def ? convertNyWindowToVn(def.startMinEt, def.endMinEt, effectiveNow).label : sb.vnHours,
+      active: liveBullets.some((b) => b.id === sb.id),
+    };
+  });
   const activeSb = liveSilverBullets.find((sb) => sb.active) ?? null;
   const nextStage4 = {
     ...s4,
     timestamp: effectiveNow,
     vnTimeFormatted: formatClockHhMm(effectiveNow, "Asia/Ho_Chi_Minh"),
     nyTimeFormatted: formatClockHhMm(effectiveNow, "America/New_York"),
+    nyDstAbbr: nyDst.abbr,
+    isNyDst: nyDst.isDst,
     isInKillzone: Boolean(activeKz),
     activeKillzoneLabel: activeKz?.label ?? null,
     killzones: liveKillzones,

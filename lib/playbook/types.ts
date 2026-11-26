@@ -165,6 +165,8 @@ export interface PlaybookKillzoneWindowStatus {
   label: string;
   nyHours: string;
   vnHours: string;
+  vnStartMin?: number;
+  vnEndMin?: number;
   active: boolean;
   noteVi: string;
   noteEn: string;
@@ -182,6 +184,8 @@ export interface PlaybookTimingStageDetail {
   timestamp: number;
   vnTimeFormatted: string;
   nyTimeFormatted: string;
+  nyDstAbbr?: "EST" | "EDT";
+  isNyDst?: boolean;
   isInKillzone: boolean;
   activeKillzoneLabel: string | null;
   killzones: PlaybookKillzoneWindowStatus[];

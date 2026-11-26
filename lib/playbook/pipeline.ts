@@ -22,6 +22,8 @@ import {
 import { getAssetContractSpec } from "@/lib/market/contract-spec";
 import {
   ICT_KILLZONES,
+  convertNyWindowToVn,
+  getNyDstInfo,
   isInSessionWindow,
   type SessionWindow,
 } from "@/lib/forex/sessions";
@@ -110,43 +112,31 @@ const SCREEN_RULES: Array<{ index: number; ruleVi: string; ruleEn: string }> = [
   { index: 10, ruleVi: "Bảo toàn vốn là công việc. Lợi nhuận là hệ quả.", ruleEn: "Capital preservation is the job. Profit is the consequence." },
 ];
 
-const KILLZONE_VN: Record<string, { vn: string; noteVi: string; noteEn: string }> = {
+const KILLZONE_NOTE: Record<string, { noteVi: string; noteEn: string }> = {
   asia: {
-    vn: "07:00-11:00",
     noteVi: "Biên độ hẹp, hay tạo đỉnh/đáy phiên Á.",
     noteEn: "Narrow range. Often prints the Asia session high and low.",
   },
   london_kz: {
-    vn: "13:00-16:00",
     noteVi: "Cửa sổ mạnh nhất buổi chiều giờ Việt Nam.",
     noteEn: "Strongest afternoon window in Vietnam hours.",
   },
   ny_am: {
-    vn: "19:00-22:00",
     noteVi: "Thanh khoản cao nhất. Tin Mỹ thường ra ở đây.",
     noteEn: "Highest liquidity. US data usually prints here.",
   },
   london_close: {
-    vn: "21:00-23:00",
     noteVi: "Hay đảo chiều cuối phiên Âu.",
     noteEn: "Reversals are common into the London close.",
   },
   ny_lunch: {
-    vn: "23:00-00:00",
     noteVi: "Nghỉ trưa New York. Không phải cửa sổ vào lệnh.",
     noteEn: "New York lunch. Not an entry window.",
   },
   ny_pm: {
-    vn: "00:30-03:00",
     noteVi: "Thanh khoản mỏng. Chỉ quản lý lệnh cũ.",
     noteEn: "Thin liquidity. Manage existing trades only.",
   },
-};
-
-const SILVER_BULLET_VN: Record<string, string> = {
-  london_sb: "14:00-15:00",
-  ny_am_sb: "21:00-22:00",
-  ny_pm_sb: "01:00-02:00",
 };
 
 export type DcaHazardOptions = {
@@ -1122,16 +1112,20 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     patterns: ltfPa?.patterns ?? [],
   };
 
+  const nyDst = getNyDstInfo(now);
   const killzones: PlaybookKillzoneWindowStatus[] = ICT_KILLZONES.map((kz) => {
-    const meta = KILLZONE_VN[kz.id] ?? { vn: hmLabel(kz.startMin, kz.endMin), noteVi: kz.label, noteEn: kz.label };
+    const note = KILLZONE_NOTE[kz.id] ?? { noteVi: kz.label, noteEn: kz.label };
+    const vnWin = convertNyWindowToVn(kz.startMin, kz.endMin, now);
     return {
       id: kz.id,
       label: kz.label,
       nyHours: hmLabel(kz.startMin, kz.endMin),
-      vnHours: meta.vn,
+      vnHours: vnWin.label,
+      vnStartMin: vnWin.startMinVn,
+      vnEndMin: vnWin.endMinVn,
       active: isInSessionWindow(now, kz as SessionWindow),
-      noteVi: meta.noteVi,
-      noteEn: meta.noteEn,
+      noteVi: note.noteVi,
+      noteEn: note.noteEn,
     };
   });
   const activeKz = killzones.find((kz) => kz.active && kz.id !== "ny_lunch") ?? null;
@@ -1140,7 +1134,7 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     id: sb.id,
     label: sb.label,
     nyHours: hmLabel(sb.startMinEt, sb.endMinEt),
-    vnHours: SILVER_BULLET_VN[sb.id] ?? hmLabel(sb.startMinEt, sb.endMinEt),
+    vnHours: convertNyWindowToVn(sb.startMinEt, sb.endMinEt, now).label,
     active: bullets.some((b) => b.id === sb.id),
   }));
   const news = isNewsSuppressed(calendarEvents, currenciesForPair(symbol), now, 30);
@@ -1149,6 +1143,8 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     timestamp: now,
     vnTimeFormatted: clock(now, "Asia/Ho_Chi_Minh"),
     nyTimeFormatted: clock(now, "America/New_York"),
+    nyDstAbbr: nyDst.abbr,
+    isNyDst: nyDst.isDst,
     isInKillzone: Boolean(activeKz),
     activeKillzoneLabel: activeKz?.label ?? null,
     killzones,

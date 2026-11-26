@@ -6,6 +6,8 @@ import {
   FOREX_SESSIONS,
   ICT_KILLZONES,
   activeWindows,
+  convertNyWindowToVn,
+  getNyDstInfo,
   isInSessionWindow,
   isInWindow,
   utcMinuteOfDay,
@@ -112,6 +114,28 @@ describe("DST transition: Summer (EDT) vs Winter (EST)", () => {
     const winterNyAm = Date.UTC(2026, 0, 15, 14, 0, 0);
     assert.ok(activeWindows(winterNyAm, ICT_KILLZONES).some((w) => w.id === "ny_am"));
     assert.equal(nyMinuteOfDay(winterNyAm), 9 * 60);
+  });
+
+  it("computes getNyDstInfo and convertNyWindowToVn accurately for Summer EDT (+11h) and Winter EST (+12h)", () => {
+    const summer = Date.UTC(2026, 6, 15, 12, 0, 0);
+    const winter = Date.UTC(2026, 10, 26, 6, 42, 0);
+
+    const sDst = getNyDstInfo(summer);
+    assert.equal(sDst.isDst, true);
+    assert.equal(sDst.abbr, "EDT");
+    assert.equal(sDst.offsetHoursFromVn, 11);
+
+    const wDst = getNyDstInfo(winter);
+    assert.equal(wDst.isDst, false);
+    assert.equal(wDst.abbr, "EST");
+    assert.equal(wDst.offsetHoursFromVn, 12);
+
+    // London Open 02:00-05:00 NY
+    assert.equal(convertNyWindowToVn(2 * 60, 5 * 60, summer).label, "13:00-16:00");
+    assert.equal(convertNyWindowToVn(2 * 60, 5 * 60, winter).label, "14:00-17:00");
+    // NY AM 08:30-11:00 NY
+    assert.equal(convertNyWindowToVn(8 * 60 + 30, 11 * 60, summer).label, "19:30-22:00");
+    assert.equal(convertNyWindowToVn(8 * 60 + 30, 11 * 60, winter).label, "20:30-23:00");
   });
 });
 

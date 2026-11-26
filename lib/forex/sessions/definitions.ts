@@ -205,3 +205,63 @@ export function formatWindowLabel(win: SessionWindow): string {
     win.endMin === 24 * 60 || win.endMin === 0 ? "00:00" : fmt(win.endMin);
   return `${win.label} ${fmt(win.startMin)}–${endLabel} ${tzTag}`;
 }
+
+function vnMinuteOfDay(ts: number | Date): number {
+  const d = typeof ts === "number" ? new Date(ts) : ts;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+  const h = hour === 24 ? 0 : hour;
+  return h * 60 + minute;
+}
+
+/** Exact NY-to-Vietnam (UTC+7) offset in minutes at timestamp `ts` (660 = EDT +11h, 720 = EST +12h). */
+export function getNyToVnOffsetMinutes(ts: number | Date = Date.now()): number {
+  const d = typeof ts === "number" ? new Date(ts) : ts;
+  const nyMin = nyMinuteOfDay(d);
+  const vnMin = vnMinuteOfDay(d);
+  return (((vnMin - nyMin) % 1440) + 1440) % 1440;
+}
+
+/** DST status for America/New_York relative to Vietnam (UTC+7). */
+export function getNyDstInfo(ts: number | Date = Date.now()): {
+  isDst: boolean;
+  abbr: "EDT" | "EST";
+  offsetHoursFromVn: number;
+  offsetMinutesFromVn: number;
+} {
+  const offsetMinutesFromVn = getNyToVnOffsetMinutes(ts);
+  const isDst = offsetMinutesFromVn < 690; // 660 (11h) in EDT vs 720 (12h) in EST
+  return {
+    isDst,
+    abbr: isDst ? "EDT" : "EST",
+    offsetHoursFromVn: Number((offsetMinutesFromVn / 60).toFixed(2)),
+    offsetMinutesFromVn,
+  };
+}
+
+/** Converts an America/New_York [startMinNy, endMinNy) window to Vietnam (UTC+7) clock minutes & HH:MM-HH:MM label. */
+export function convertNyWindowToVn(
+  startMinNy: number,
+  endMinNy: number,
+  ts: number | Date = Date.now(),
+): { startMinVn: number; endMinVn: number; label: string } {
+  const offsetMin = getNyToVnOffsetMinutes(ts);
+  const startMinVn = (((startMinNy + offsetMin) % 1440) + 1440) % 1440;
+  const endMinVn = (((endMinNy + offsetMin) % 1440) + 1440) % 1440;
+  const fmtHm = (m: number) => {
+    const h = Math.floor(m / 60) % 24;
+    const min = m % 60;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  };
+  return {
+    startMinVn,
+    endMinVn,
+    label: `${fmtHm(startMinVn)}-${fmtHm(endMinVn)}`,
+  };
+}

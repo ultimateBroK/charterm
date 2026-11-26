@@ -112,9 +112,44 @@ describe("Price Action Playbook engine", () => {
     });
     expect(Number.isFinite(report.stage8Audit.avgMaePoints)).toBe(true);
     expect(Number.isFinite(report.stage8Audit.avgMfePoints)).toBe(true);
+    expect(report.stage4Timing.nyDstAbbr).toBe("EDT");
     expect(report.stage4Timing.killzones.map((kz) => kz.vnHours)).toEqual(
-      expect.arrayContaining(["07:00-11:00", "13:00-16:00", "19:00-22:00", "21:00-23:00", "00:30-03:00"]),
+      expect.arrayContaining(["07:00-11:00", "13:00-16:00", "19:30-22:00", "21:00-23:00", "00:30-03:00"]),
     );
+  });
+
+  it("shifts Stage 4 killzone clock and Vietnam windows +1h during Winter EST (2026-11-26 13:42 VN)", () => {
+    const ltfBars = barsEndingNear(4000, 4200, 4060);
+    const winterNow = Date.UTC(2026, 10, 26, 6, 42, 0); // 13:42 VN / 01:42 NY EST
+    const report = runPlaybookPipeline({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      htfTimeframe: "h4",
+      ltfBars,
+      htfBars: ltfBars.filter((_, index) => index % 4 === 0),
+      executionModel: "limit_ce",
+      accountBalance: 10_000,
+      riskPercent: 0.5,
+      now: winterNow,
+    });
+
+    expect(report.stage4Timing.nyDstAbbr).toBe("EST");
+    expect(report.stage4Timing.isNyDst).toBe(false);
+    expect(report.stage4Timing.isInKillzone).toBe(false);
+    expect(report.stage4Timing.killzones.map((kz) => kz.vnHours)).toEqual(
+      expect.arrayContaining(["08:00-12:00", "14:00-17:00", "20:30-23:00", "22:00-00:00", "01:30-04:00"]),
+    );
+    expect(report.stage4Timing.silverBullets.map((sb) => sb.vnHours)).toEqual([
+      "15:00-16:00",
+      "22:00-23:00",
+      "02:00-03:00",
+    ]);
+
+    const html = renderToString(
+      <PlaybookStageVisual report={report} stageNumber={4} isVi={false} isLive={true} />,
+    );
+    expect(html).toContain("EST +12h");
+    expect(html).toContain("OUTSIDE");
   });
 });
 

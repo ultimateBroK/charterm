@@ -16,6 +16,7 @@ import {
 } from "@/components/gauge";
 import type { PlaybookPoiZoneItem, PlaybookTelemetryReport } from "@/lib/playbook";
 import type { PriceActionSetupType } from "@/lib/signals/price-action-engine";
+import { ICT_KILLZONES, convertNyWindowToVn, getNyDstInfo } from "@/lib/forex/sessions";
 import { cn } from "@/lib/utils";
 import { formatPlaybookPrice } from "./format";
 
@@ -1084,9 +1085,31 @@ function Stage4KillzoneVisual({
     const y1 = cy + Math.sin(a1) * r;
     const x2 = cx + Math.cos(a2) * r;
     const y2 = cy + Math.sin(a2) * r;
-    const large = endH - startH > 12 ? 1 : 0;
+    const span = ((endH - startH) % 24 + 24) % 24;
+    const large = span > 12 ? 1 : 0;
     return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
   };
+
+  const dstInfo = getNyDstInfo(t.timestamp);
+  const dstAbbr = t.nyDstAbbr ?? dstInfo.abbr;
+
+  const resolveArc = (id: "asia" | "london_kz" | "ny_am" | "ny_pm") => {
+    const kz = t.killzones.find((k) => k.id === id);
+    if (kz?.vnStartMin != null && kz?.vnEndMin != null) {
+      return { startH: kz.vnStartMin / 60, endH: kz.vnEndMin / 60, active: kz.active };
+    }
+    const def = ICT_KILLZONES.find((k) => k.id === id);
+    if (def) {
+      const win = convertNyWindowToVn(def.startMin, def.endMin, t.timestamp);
+      return { startH: win.startMinVn / 60, endH: win.endMinVn / 60, active: Boolean(kz?.active) };
+    }
+    return { startH: 0, endH: 3, active: Boolean(kz?.active) };
+  };
+
+  const asiaArc = resolveArc("asia");
+  const londonArc = resolveArc("london_kz");
+  const nyAmArc = resolveArc("ny_am");
+  const nyPmArc = resolveArc("ny_pm");
 
   const chips: StageCheckChip[] = [
     {
@@ -1118,14 +1141,38 @@ function Stage4KillzoneVisual({
           <circle cx={cx} cy={cy} r="56" fill="none" strokeWidth="6.5" className="stroke-muted/35" />
           <circle cx={cx} cy={cy} r="44" fill="none" strokeWidth="0.75" className="stroke-border/40" strokeDasharray="2 3" />
 
-          {/* Asian 07-11 VN */}
-          <path d={arcPath(7, 11, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-primary/45" />
-          {/* London 13-16 VN */}
-          <path d={arcPath(13, 16, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-bull/80" />
-          {/* NY AM 19-22 VN */}
-          <path d={arcPath(19, 22, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-warn/85" />
-          {/* NY PM 00.5-03 VN */}
-          <path d={arcPath(0.5, 3, 56)} fill="none" strokeWidth="6.5" strokeLinecap="round" className="stroke-bull/55" />
+          {/* Asia (DST-aware VN) */}
+          <path
+            d={arcPath(asiaArc.startH, asiaArc.endH, 56)}
+            fill="none"
+            strokeWidth={asiaArc.active ? "7.5" : "6.5"}
+            strokeLinecap="round"
+            className={asiaArc.active ? "stroke-primary" : "stroke-primary/45"}
+          />
+          {/* London Open (DST-aware VN) */}
+          <path
+            d={arcPath(londonArc.startH, londonArc.endH, 56)}
+            fill="none"
+            strokeWidth={londonArc.active ? "7.5" : "6.5"}
+            strokeLinecap="round"
+            className={londonArc.active ? "stroke-bull" : "stroke-bull/65"}
+          />
+          {/* NY AM (DST-aware VN) */}
+          <path
+            d={arcPath(nyAmArc.startH, nyAmArc.endH, 56)}
+            fill="none"
+            strokeWidth={nyAmArc.active ? "7.5" : "6.5"}
+            strokeLinecap="round"
+            className={nyAmArc.active ? "stroke-warn" : "stroke-warn/75"}
+          />
+          {/* NY PM (DST-aware VN) */}
+          <path
+            d={arcPath(nyPmArc.startH, nyPmArc.endH, 56)}
+            fill="none"
+            strokeWidth={nyPmArc.active ? "7.5" : "6.5"}
+            strokeLinecap="round"
+            className={nyPmArc.active ? "stroke-bull" : "stroke-bull/50"}
+          />
 
           {/* Cardinal 24h ticks */}
           <text x={cx} y="20" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">00</text>
@@ -1146,10 +1193,13 @@ function Stage4KillzoneVisual({
             <text x="0" y="9" className="fill-muted-foreground font-sans text-[8px] font-medium uppercase tracking-wider">
               {isVi ? "GIỜ VN / NY" : "VN / NY TIME"}
             </text>
+            <text x="96" y="9" textAnchor="end" className="fill-primary font-mono text-[7.5px] font-bold">
+              {`${dstAbbr} +${dstInfo.offsetHoursFromVn}h`}
+            </text>
             <text x="0" y="25" className="fill-foreground font-mono text-[13px] font-bold tabular-nums">
               {t.vnTimeFormatted}
             </text>
-            <text x="52" y="24" className="fill-muted-foreground font-mono text-[9.5px] tabular-nums">
+            <text x="50" y="24" className="fill-muted-foreground font-mono text-[9.5px] tabular-nums">
               NY {t.nyTimeFormatted}
             </text>
 
@@ -1930,8 +1980,16 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 4) {
     const kzs = report.stage4Timing.killzones.filter((k) => k.id !== "ny_lunch").slice(0, 4);
+    const dstInfo = getNyDstInfo(report.stage4Timing.timestamp);
+    const dstAbbr = report.stage4Timing.nyDstAbbr ?? dstInfo.abbr;
     return (
       <div className="divide-y divide-border/35">
+        <div className="flex items-center justify-between gap-2 pb-1.5 text-[11px] font-mono text-muted-foreground">
+          <span>{isVi ? "Khung giờ VN (theo DST Mỹ)" : "VN Windows (NY DST-synced)"}</span>
+          <span className="font-semibold text-primary">
+            {dstAbbr} · {dstInfo.isDst ? (isVi ? "Mùa hè +11h" : "Summer +11h") : (isVi ? "Mùa đông +12h" : "Winter +12h")}
+          </span>
+        </div>
         {kzs.map((kz) => (
           <div
             key={kz.id}
