@@ -17,6 +17,9 @@ const TradeJournalPage = lazy(() =>
 const ShadowAuditDashboard = lazy(() =>
   import("@/components/portfolio/shadow-audit-dashboard").then((m) => ({ default: m.ShadowAuditDashboard }))
 );
+const GateFinanceDashboard = lazy(() =>
+  import("@/components/gate/gate-finance-dashboard").then((m) => ({ default: m.GateFinanceDashboard }))
+);
 
 function PortfolioContent() {
   const { locale } = useI18n();
@@ -51,6 +54,7 @@ function PortfolioContent() {
   // Legacy tab alias (backtest, quant, journal) kept for old bookmarked ?tab= URLs
   const mainTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
+    if (tabParam === "gate") return "gate";
     if (tabParam === "shadow") return "shadow";
     if (tabParam === "backtest" || tabParam === "quant" || tabParam === "journal") return "journal";
     return "mt5";
@@ -62,7 +66,7 @@ function PortfolioContent() {
 
   return (
     <div className="flex flex-col space-y-1.5 pb-0 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
-      {shared && (
+      {shared && mainTab !== "gate" && (
         <AccountSpine
           account={shared.account}
           positions={shared.positions}
@@ -86,6 +90,7 @@ function PortfolioContent() {
         {mainTab === "mt5" && (
           <Mt5Dashboard spineCollapsed={spineCollapsed} onToggleSpine={toggleSpine} />
         )}
+        {mainTab === "gate" && <GateFinanceDashboard />}
         {mainTab === "journal" && <TradeJournalPage />}
         {mainTab === "shadow" && <ShadowAuditDashboard />}
       </Suspense>
