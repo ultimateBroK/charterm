@@ -122,6 +122,60 @@ def _get_piper_vi() -> Any:
     return _piper_vi_instance
 
 
+def _master_speech_pcm(samples: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Apply studio voice mastering (trim silence, presence EQ, RMS norm, soft limiter)."""
+    arr = np.asarray(samples, dtype=np.float64)
+    if arr.size == 0:
+        return arr.astype(np.float32)
+
+    x = arr - np.mean(arr)
+
+    active_idx = np.flatnonzero(np.abs(x) > 0.008)
+    if active_idx.size > 0:
+        start = max(0, int(active_idx[0]) - int(0.025 * sample_rate))
+        end = min(x.size, int(active_idx[-1]) + 1 + int(0.065 * sample_rate))
+        x = x[start:end]
+    if x.size == 0:
+        return arr.astype(np.float32)
+
+    orig_len = x.size
+    pad_n = orig_len + min(2048, orig_len)
+    n_fft = 1 << (pad_n - 1).bit_length()
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / float(max(1, sample_rate)))
+    f_safe = np.maximum(freqs, 1.0)
+    f_safe20 = np.maximum(freqs, 20.0)
+
+    h_hp = 1.0 / np.sqrt(1.0 + (80.0 / f_safe) ** 4)
+    h_hp[0] = 0.0
+    presence_db = 2.5 * np.exp(-0.5 * (np.log2(f_safe20 / 3200.0) / 0.75) ** 2)
+    h_pres = 10.0 ** (presence_db / 20.0)
+    air_db = 1.5 / (1.0 + (6500.0 / f_safe20) ** 4)
+    h_air = 10.0 ** (air_db / 20.0)
+
+    eq = h_hp * h_pres * h_air
+    y = np.fft.irfft(np.fft.rfft(x, n=n_fft) * eq, n=n_fft)[:orig_len]
+
+    voiced = y[np.abs(y) > 0.015]
+    rms = float(np.sqrt(np.mean(voiced**2))) if voiced.size > 0 else float(np.sqrt(np.mean(y**2)))
+    if rms > 1e-6:
+        gain = min(6.0, max(0.5, 0.22 / rms))
+        y = y * gain
+
+    abs_y = np.abs(y)
+    over = abs_y > 0.72
+    if np.any(over):
+        y[over] = np.sign(y[over]) * (0.72 + 0.20 * np.tanh((abs_y[over] - 0.72) / 0.20))
+
+    fade_in = min(y.size, int(0.004 * sample_rate))
+    if fade_in > 1:
+        y[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
+    fade_out = min(y.size, int(0.020 * sample_rate))
+    if fade_out > 1:
+        y[-fade_out:] *= np.linspace(1.0, 0.0, fade_out)
+
+    return y.astype(np.float32)
+
+
 def _pcm_float32_to_wav_bytes(samples: np.ndarray, sample_rate: int) -> bytes:
     clipped = np.clip(samples, -1.0, 1.0)
     pcm16 = (clipped * 32767.0).astype(np.int16)
@@ -144,8 +198,10 @@ def _synth_kokoro(text: str, voice: str, speed: float) -> tuple[bytes, int]:
         speed=max(0.85, min(1.3, speed)),
         lang=kokoro_lang,
     )
-    wav_bytes = _pcm_float32_to_wav_bytes(samples, int(sample_rate))
-    duration_ms = int(round((len(samples) / float(sample_rate)) * 1000))
+    sr = int(sample_rate)
+    mastered = _master_speech_pcm(np.asarray(samples, dtype=np.float32), sr)
+    wav_bytes = _pcm_float32_to_wav_bytes(mastered, sr)
+    duration_ms = int(round((len(mastered) / float(sr)) * 1000))
     return wav_bytes, duration_ms
 
 
@@ -158,9 +214,14 @@ def _synth_piper_vi(text: str, speed: float) -> tuple[bytes, int]:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf:
         voice.synthesize_wav(text, wf, syn_config=syn_cfg)
-    wav_bytes = buf.getvalue()
-    with wave.open(io.BytesIO(wav_bytes), "rb") as rf:
-        duration_ms = int(round((rf.getnframes() / float(rf.getframerate() or 22050)) * 1000))
+    raw_wav = buf.getvalue()
+    with wave.open(io.BytesIO(raw_wav), "rb") as rf:
+        sr = int(rf.getframerate() or 22050)
+        frames = rf.readframes(rf.getnframes())
+    samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+    mastered = _master_speech_pcm(samples, sr)
+    wav_bytes = _pcm_float32_to_wav_bytes(mastered, sr)
+    duration_ms = int(round((len(mastered) / float(sr)) * 1000))
     return wav_bytes, duration_ms
 
 
