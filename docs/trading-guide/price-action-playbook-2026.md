@@ -337,13 +337,13 @@ Chọn **một** model cho mỗi setup và giữ cố định. Trộn model gi�
 | R:R | Tỉ lệ thắng cần để hoà vốn | Kỳ vọng/lệnh ở WR 45% | Ở WR 55% |
 |:---:|---:|---:|---:|
 | 1:1 | 50,0% | −0,10R | +0,10R |
-| 1:1,5 | 40,0% | +0,12R | +0,38R |
+| 1:1,5 | 40,0% | +0,13R | +0,38R |
 | 1:2 | 33,3% | +0,35R | +0,65R |
-| 1:2,5 | 28,6% | +0,57R | +0,93R |
+| 1:2,5 | 28,6% | +0,58R | +0,93R |
 | 1:3 | 25,0% | +0,80R | +1,20R |
 | 1:4 | 20,0% | +1,25R | +1,75R |
 
-Kết luận thực dụng: **R:R ≥ 2 là ranh giới sống còn**. Dưới 1:1,5 bạn phải thắng trên 40% chỉ để không mất tiền — trong khi chi phí giao dịch luôn kéo con số đó lên cao hơn nữa. Đây là lý do luật "target phải ≥ 2R, nếu không thì bỏ lệnh" hoạt động tốt: nó tự lọc phần lớn setup xấu trước khi bạn kịp vào.
+Kết luận thực dụng: **R:R ≥ 2 (tức 1:2, tỉ lệ rủi ro:lợi nhuận) là ngưỡng lọc kỷ luật đề xuất**. Dưới 1:1,5 bạn phải thắng trên 40% chỉ để không mất tiền — trong khi chi phí giao dịch luôn kéo con số đó lên cao hơn nữa. Đây là lý do luật "target phải ≥ 2R, nếu không thì bỏ lệnh" hoạt động tốt: nó tự lọc phần lớn setup xấu trước khi bạn kịp vào.
 
 ### 8.3 Một lệnh rủi ro bao nhiêu
 
@@ -353,11 +353,11 @@ Kết luận thực dụng: **R:R ≥ 2 là ranh giới sống còn**. Dưới 1
 | 0,5%/lệnh | 3,0% | 5,0% | 10,0% |
 | 1,0%/lệnh | 6,0% | 10,0% | 20,0% |
 
-Khuyến nghị: 0,25–0,5%/lệnh khi giao dịch tài khoản thi có **drawdown tĩnh** (mức lỗ tối đa tính từ số dư ban đầu, không trailing). Rủi ro 1%/lệnh chỉ ổn với người đã có dữ liệu 200+ lệnh xác nhận tỉ lệ thắng thật.
+Khuyến nghị: 0,25–0,5%/lệnh khi giao dịch tài khoản thi có **drawdown tĩnh** (mức lỗ tối đa tính từ số dư ban đầu, không trailing). Rủi ro 1%/lệnh chỉ ổn với người đã có dữ liệu 200+ lệnh xác nhận tỉ lệ thắng thật. Bảng trên tính theo **vốn cố định ban đầu (drawdown tĩnh)**; nếu tính theo % vốn hiện tại (lãi/lỗ kép), 20 lệnh thua 1% là 18,2%. Lưu ý bất đối xứng hồi vốn (lỗ 20% cần lãi +25% để về bờ) và với tài khoản **trailing drawdown** nên giữ rủi ro ở mức 0,25%/lệnh.
 
 ### 8.4 Chuỗi thua là bình thường — xác suất cụ thể
 
-Xác suất gặp ít nhất một chuỗi thua dài trong 100 lệnh:
+Xác suất gặp ít nhất một chuỗi thua dài trong 100 lệnh (giả định các lệnh độc lập và không tính lệnh hoà vốn — thực tế có thể cao hơn khi các lệnh tương quan theo chế độ thị trường):
 
 | Tỉ lệ thắng | Chuỗi ≥5 | Chuỗi ≥8 | Chuỗi ≥10 | Chuỗi ≥12 |
 |:---:|---:|---:|---:|---:|
@@ -369,7 +369,7 @@ Diễn giải: một hệ thống thắng 45% gần như chắc chắn có lúc 
 
 ### 8.5 Công thức sizing và bảng cho XAUUSD
 
-Công thức: **Lot = (Số dư × %rủi ro) / (Khoảng stop × Giá trị 1 điểm trên 1 lot)**. Với vàng, hợp đồng chuẩn 100 oz, mỗi 1 USD giá = 100 USD/lot.
+Công thức: **Lot = (Số dư × %rủi ro) / (Khoảng stop tính bằng USD giá × Kích thước hợp đồng)**. Với vàng, hợp đồng chuẩn 100 oz nên mỗi 1 USD dịch chuyển giá = 100 USD/lot (lưu ý thuật ngữ MT5: `1 point MT5 = 0,01 USD = 1 USD/lot`, `1 pip = 0,10 USD = 10 USD/lot` — tránh nhầm 100 lần giữa point và USD giá).
 
 | Số dư | Rủi ro | Stop 3$ | Stop 5$ | Stop 8$ | Stop 12$ |
 |---:|:---:|---:|---:|---:|---:|
@@ -382,19 +382,19 @@ Công thức: **Lot = (Số dư × %rủi ro) / (Khoảng stop × Giá trị 1 �
 | 100.000 | 0,5% | 1,667 | 1,000 | 0,625 | 0,417 |
 | 100.000 | 1,0% | 3,333 | 2,000 | 1,250 | 0,833 |
 
-Lưu ý khi dùng bảng: (a) lot tối thiểu 0,01 nên tài khoản nhỏ bị làm tròn — hãy chọn stop rộng hơn để lot khớp chính xác thay vì vượt rủi ro; (b) cộng thêm commission và swap vào ngưỡng rủi ro; (c) kiểm tra giá trị tick của broker bạn (một số broker đặt 1 lot vàng = 10 oz, không phải 100 oz — sai hệ số này là sai 10 lần rủi ro).
+Lưu ý khi dùng bảng: (a) bảng trên in 3 chữ số lý thuyết — khi đặt lệnh trên MT5 luôn **làm tròn XUỐNG** bước 0,01 lot; nếu kết quả < 0,01 lot thì **bỏ lệnh**, chuyển hợp đồng mini (10 oz) hoặc chờ điểm vào có stop cấu trúc ngắn hơn (tuyệt đối không làm tròn lên và không nới stop chỉ để khớp lot); (b) cộng thêm commission và swap vào ngưỡng rủi ro; (c) kiểm tra giá trị tick của broker bạn (một số broker đặt 1 lot vàng = 10 oz, không phải 100 oz — sai hệ số này là sai 10 lần rủi ro).
 
 ### 8.6 Quản lý lệnh sau khi vào
 
 - **Không kéo stop ra xa.** Đây là hành vi phá huỷ tài khoản số một.
 - Dời stop về hoà vốn chỉ khi có **lý do cấu trúc** (ví dụ đã tạo swing mới), không dời vì sợ.
-- Chốt partial theo luật cố định (ví dụ 50% ở 1R, phần còn lại theo trailing cấu trúc) — và ghi vào playbook, không tùy hứng.
+- Chốt partial theo luật cố định (ví dụ 50% ở 1R, phần còn lại theo trailing cấu trúc) — và ghi vào playbook, không tùy hứng (lưu ý toán học: chốt 50% ở 1R và 50% ở 2,5R làm R thực nhận giảm từ 2,5R xuống 1,75R — chỉ dùng khi dữ liệu MFE/MAE ở mục 12.2 xác nhận nó cải thiện kỳ vọng thực tế).
 - Trailing theo đáy/đỉnh swing mới, không theo cảm giác "thấy sắp đảo".
 - Nếu giá đi đúng hướng nhưng chậm bất thường và đã 2/3 thời gian kỳ vọng, cân nhắc đóng sớm hoặc dời stop — nhưng phải nhất quán.
 
 ### 8.7 DCA khi giá đi ngược — con số cụ thể (phần quan trọng nhất của mục này)
 
-Với account 50.000 USD, kế hoạch ban đầu: risk 0,5% = 250 USD, entry 4.160, stop 4.144 (16 USD) → **0,125 lot**. Nếu khi giá đi ngược bạn nhồi thêm **0,125 lot mỗi 10 USD**, giữ nguyên stop cách entry cuối 16 USD:
+Với account 50.000 USD, trần rủi ro 0,5% (= 250 USD), entry 4.160, stop 4.144 (16 USD) → công thức ra 0,156 lot; giả sử trader vào bảo thủ **0,125 lot** (rủi ro ban đầu **200 USD = 0,40%**). Nếu khi giá đi ngược bạn nhồi thêm **0,125 lot mỗi 10 USD**, giữ nguyên stop cách entry cuối 16 USD:
 
 | Số lần nhồi | Tổng vị thế | Giá TB | Stop | Lỗ khi stop | % tài khoản |
 |:---:|---:|---:|---:|---:|---:|
@@ -417,9 +417,9 @@ Và nếu giá không dừng ở stop mà đi sâu hơn (gap, tin, xu hướng m
 
 > [!WARNING]
 > **Hiểm họa DCA khi giá đi ngược:**
-> 1. **DCA đều lot biến rủi ro 0,5% thành 4,5–10% chỉ với 3–5 lần nhồi.** Với quỹ có mức lỗ tối đa tĩnh, đây là con đường cháy tài khoản nhanh nhất, kể cả khi "giá rồi sẽ hồi".
+> 1. **DCA đều lot biến rủi ro 0,40% thành 1,95%–4,50% tại stop (và 5,7%–10,75% nếu trượt giá/gap) chỉ với 3–5 lần nhồi.** Với quỹ có mức lỗ tối đa tĩnh, đây là con đường cháy tài khoản nhanh nhất, kể cả khi "giá rồi sẽ hồi".
 > 2. **Giá TB chỉ được cải thiện một nửa số bước** $((n-1)/2 \times \text{khoảng cách})$: nhồi 5 lần đưa giá TB từ 4.160 xuống 4.140 — nhưng tổng vị thế tăng 5 lần. Lợi ích giá nhỏ hơn nhiều so với rủi ro tăng thêm.
-> 3. Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là **một kế hoạch viết trước** với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối. DCA có luật là một hệ thống; DCA theo cảm xúc là một ván cờ bạc liều mạng!
+> 3. Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là **một kế hoạch viết trước** với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối. DCA có luật là một hệ thống; DCA theo cảm xúc là một ván cờ bạc liều mạng! Lưu ý prop firm: nhiều quỹ (như Goat Funded Trader) cấm tuyệt đối chiến lược martingale/grid-recovery, còn FTMO hạn chế nhồi vị thế một chiều quá mức — xem [Bản đồ Prop Firm 2026](./prop-firm-playbook-2026.md).
 
 ## 9. Kiên nhẫn canh lệnh
 
@@ -438,7 +438,7 @@ Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà **chảy
 | Tiêu chí | Điểm | Cách chấm |
 |:---|:---:|:---|
 | Cấu trúc HTF (D1/H4) thuận chiều lệnh | 2 | Ngược chiều = 0, đi ngang = 1 |
-| Vùng giá đúng loại, tươi, có phản ứng lịch sử | 2 | Vùng chưa test = 2, đã test 1 lần = 1, đã test 3+ = 0 |
+| Vùng giá đúng loại, tươi, có phản ứng lịch sử | 2 | Vùng chưa test = 2, đã test 1 lần = 1, đã test 2+ lần = 0 |
 | Nến tín hiệu đạt chuẩn (range ≥ 0,8 ATR, close đúng hướng) | 1 | Không đạt = 0 |
 | Có logic thanh khoản (sweep / BSL–SSL chưa bị lấy) | 1 | Không rõ = 0 |
 | Trong killzone hoặc cửa sổ đã định | 1 | Ngoài giờ = 0 |
@@ -447,6 +447,7 @@ Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà **chảy
 
 > [!IMPORTANT]
 > **Bộ lọc A+ Scorecard (≥ 7/9):**
+> - **Điều kiện bắt buộc (Hard Veto — vi phạm bất kỳ mục nào → BỎ ngay, bất kể tổng điểm):** đã xác định Invalidation & đặt SL, size nằm trong % rủi ro cho phép, R:R ≥ 2, và không có tin tác động cao trong 30 phút tới.
 > - **≥ 7/9 điểm:** Đạt chuẩn A+, đủ điều kiện thực thi lệnh với rủi ro 0,25%–0,50% vốn.
 > - **5–6 điểm:** Ghi vào nhật ký là *"B trade, đã bỏ"* — đây là hành động kỷ luật mẫu mực.
 > - **< 5 điểm:** Tuyệt đối không nhìn lại, đóng chart ngay lập tức.
@@ -474,7 +475,7 @@ Chờ lệnh không phải ngồi nhìn nến. Nó là một quy trình:
 | Sợ sai | Không dám vào lệnh đúng chuẩn, hoặc thoát lệnh sớm | Chấm điểm execution tách khỏi P&L; giảm size để giảm áp lực cảm xúc |
 | Tilt | Sau lệnh thua lớn, bỏ toàn bộ luật | Ngắt bắt buộc 24 giờ, review trước khi vào lại |
 
-Cơ chế chống tilt hiệu quả nhất là **các luật cứng được thi hành trước khi cảm xúc lên tiếng**: giới hạn lỗ ngày, luật ba lần thua, và một người/ một quy trình tick lại checklist (trong desk có thể dùng Journal + zoom-out).
+Cơ chế chống tilt hiệu quả nhất là **các luật cứng được thi hành trước khi cảm xúc lên tiếng**: giới hạn lỗ ngày, luật tạm nghỉ sau 3 lỗ liên tiếp trong tuần, và một người/ một quy trình tick lại checklist (trong desk có thể dùng Journal + zoom-out).
 
 ### 9.5 Kiên nhẫn để giữ lệnh
 
@@ -490,9 +491,9 @@ Cách thực hành mặt thứ hai: chốt partial theo luật đã viết, ph�
 | Luật | Con số đề xuất | Vì sao |
 |:---|:---:|:---|
 | Số lệnh tối đa/ngày | 1–3 | Nhiều hơn gần như luôn là hạ tiêu chuẩn |
-| Dừng ngày | 2 lệnh thua hoặc −1R | Chặn chuỗi thua tích luỹ trong ngày |
-| Dừng tuần | 3 lỗ liên tiếp trong tuần | Nghỉ 1 ngày, review dữ liệu |
-| Giới hạn lỗ ngày cá nhân | ≤ 1/3 limit của quỹ | Luôn có đệm cho sai sót/kỹ thuật |
+| Dừng ngày | 2 lệnh thua hoặc −2R | Chặn chuỗi thua tích luỹ trong ngày (tương đương −0,5% đến −1,0% vốn ở mức 0,25–0,5%/lệnh) |
+| Tạm nghỉ tuần | 3 lỗ liên tiếp trong tuần | Nghỉ 1 ngày, review dữ liệu trước khi giao dịch tiếp |
+| Giới hạn lỗ ngày cá nhân | ≤ 1/3 limit của quỹ | Luôn có đệm cho sai sót/kỹ thuật (lưu ý quỹ daily DD 2%–2,5% như E8 cần giữ risk ≤ 0,25%/lệnh để không vượt 1/3 limit) |
 | Thời gian ngồi chart | 2–3 giờ/killzone | Giảm giao dịch do chán |
 | Sau 1 lệnh thắng lớn | Không tăng size | Tránh tự tin quá mức |
 
@@ -525,8 +526,8 @@ Và ghi nhận: **kết thúc một phiên bằng 0 lệnh khi không có setup 
 
 ### 9.9 Tư duy xác suất
 
-- Mỗi lệnh độc lập. Kết quả lệnh trước không làm lệnh sau dễ hơn hay khó hơn.
-- Đánh giá hệ thống trên 20–50 lệnh, không trên 3 lệnh. Không sửa hệ thống sau 3 lệnh thua.
+- Không có "lượt bù": lệnh thua trước không làm lệnh sau dễ thắng hơn (tuy nhiên trong thực tế các lệnh vẫn có thể tương quan theo chế độ thị trường, cụm biến động và tương quan cặp tiền — đừng mở cùng lúc nhiều lệnh trùng hướng USD/vàng).
+- Phân tầng cỡ mẫu: 20–30 lệnh chỉ dùng để **review kỷ luật thực thi** (không sửa hệ thống sau 3 lệnh thua); 100 lệnh backtest để **sàng lọc setup lỗi**; ≥ 200 lệnh mới đủ ý nghĩa thống kê để khẳng định lợi thế.
 - Hãy nghĩ bằng R, không bằng tiền: "tôi vừa thực hiện một lệnh −1R đúng luật" thay vì "tôi vừa mất 250 đô".
 - Chuỗi thua nằm trong phân bố (mục 8.4) — chuẩn bị vốn và tâm lý cho chúng từ trước, khi bạn còn bình tĩnh.
 
@@ -535,7 +536,7 @@ Và ghi nhận: **kết thúc một phiên bằng 0 lệnh khi không có setup 
 ### 10.1 Trước phiên (10–20 phút)
 
 1. Chấm bias khung D1/H4 → 1 câu kết luận duy nhất (tăng/giảm/đi ngang).
-2. Đánh dấu 3–7 vùng quan trọng (PSH/PDH/PDL, swing, số tròn, FVG/OB chưa dùng).
+2. Đánh dấu 3–7 vùng quan trọng (PWH/PWL/PDH/PDL, swing, số tròn, FVG/OB chưa dùng).
 3. Kiểm tra lịch tin trong 4 giờ tới; xác định cửa sổ không giao dịch.
 4. Chọn tối đa 2 cặp, viết kịch bản if-then cho từng vùng (bao gồm cả kịch bản "không làm gì").
 5. Xác định giới hạn lỗ ngày và số lệnh tối đa của mình.

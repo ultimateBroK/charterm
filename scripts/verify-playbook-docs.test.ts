@@ -119,3 +119,47 @@ describe("Task 2: Chapters 5-7 sessions, setups & execution (MD & HTML)", () => 
     }
   });
 });
+
+describe("Task 3: Chapters 8-10 risk, sizing, DCA, scorecard & SOP (MD & HTML)", () => {
+  test("fixes IEEE-754 rounding in Table 8.2 (+0,13R and +0,58R)", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("+0,12R");
+      expect(doc).not.toContain("+0,57R");
+      expect(doc).toContain("+0,13R");
+      expect(doc).toContain("+0,58R");
+    }
+  });
+
+  test("removes backwards < 0.01 lot stop-widening advice and clarifies USD vs MT5 point", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("chọn stop rộng hơn để lot khớp");
+      expect(doc).toContain("1 point MT5");
+      expect(doc).toContain("Kích thước hợp đồng");
+    }
+  });
+
+  test("reconciles 8.7 DCA intro (0,125 lot = 200 USD = 0,40%) and adds prop-firm warning", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("risk 0,5% = 250 USD, entry 4.160, stop 4.144 (16 USD) → **0,125 lot**");
+      expect(doc).not.toContain("risk 0,5% = 250 USD, entry 4.160, stop 4.144 (16 USD) → <strong>0,125 lot</strong>");
+      expect(doc).toContain("200 USD");
+      expect(doc).toContain("0,40%");
+      expect(doc).toContain("martingale");
+    }
+  });
+
+  test("adds hard-veto gates & 2-touch rule to 9.2, fixes 9.6 daily -2R & PSH typo in 10.1", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).toContain("Điều kiện bắt buộc");
+      expect(doc).not.toContain("đã test 1 lần = 1, đã test 3+ = 0");
+      expect(doc).toContain("đã test 2+ lần = 0");
+      expect(doc).not.toContain("2 lệnh thua hoặc −1R");
+      expect(doc).toContain("2 lệnh thua hoặc −2R");
+      expect(doc).not.toContain("PSH/PDH/PDL");
+    }
+  });
+});
