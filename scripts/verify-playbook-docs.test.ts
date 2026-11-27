@@ -163,3 +163,43 @@ describe("Task 3: Chapters 8-10 risk, sizing, DCA, scorecard & SOP (MD & HTML)",
     }
   });
 });
+
+describe("Task 4: Chapters 11-14 scenarios, metrics, hubs & glossary (MD & HTML)", () => {
+  test("fixes Scenario A stop outside supply (4.220), entry 4.190, floored 0,08 lot, and valid partial 4.155 -> 4.160", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("4.212");
+      expect(doc).not.toContain("chỉ về 4.150 rồi đảo: chốt partial 50% ở 1R (4.148)");
+      expect(doc).toContain("4.220");
+      expect(doc).toContain("4.190");
+      expect(doc).toContain("0,08 lot");
+      expect(doc).toContain("4.155");
+    }
+  });
+
+  test("fixes Scenario B to score Grade A (sideways D1 + no red news) with floored 0,15 lot", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("do dữ liệu việc làm Mỹ, giá đóng cửa dưới 4.094");
+      expect(doc).toContain("0,15 lot");
+      expect(doc).toContain("giá giảm chạm 4.094");
+    }
+  });
+
+  test("fixes Max Drawdown, MAE/MFE, Profit Factor, Expectancy, off-killzone hours & glossary terms", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("Đáy tài khoản sâu nhất");
+      expect(doc).toContain("đỉnh vốn");
+      expect(doc).not.toContain("trước khi đạt target");
+      expect(doc).toContain("|Tổng lỗ|");
+      expect(doc).not.toContain("Lệnh lúc 22h–01h");
+      expect(doc).not.toContain("tương quan lãi–rủi ro");
+      expect(doc).toContain("tỉ lệ lợi nhuận/rủi ro");
+      expect(doc).not.toContain("kèm khái niệm chỉ báo cổ điển");
+      expect(doc).toContain("/macro?tab=calendar");
+      expect(doc).toContain("/portfolio?tab=backtest");
+      expect(doc).toContain("/playbook");
+    }
+  });
+});

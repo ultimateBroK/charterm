@@ -580,10 +580,10 @@ Số liệu minh hoạ theo giá vàng giữa tháng 10/2026 (~4.160 USD, đỉn
 
 ### 11.1 Bối cảnh và kịch bản
 
-- D1: sau đỉnh lịch sử, giá tạo cấu trúc giảm trung hạn, đang dao động trong vùng lớn 4.070–4.220; chưa có chuỗi HH–HL mới.
-- H4: giá hồi lên vùng supply 4.210–4.215 hai lần → ưu tiên bán tại premium; vùng 4.100 là hỗ trợ gần và cũng là SSL (đáy 5 phiên).
-- Kịch bản A (bán, thuận bias): chờ giá vào 4.205–4.215, gặp nến từ chối + MSS trên M15 → entry retest, target 4.150 rồi 4.115.
-- Kịch bản B (mua, counter-trend có xác nhận): chờ sweeps 4.100 + displacement M15 + vào tại FVG → target 4.160/4.205.
+- D1: sau đỉnh lịch sử, giá đang **đi ngang trong biên độ lớn 4.070–4.220** (range trung hạn, chưa tạo xu hướng mới).
+- H4: vùng supply **4.205–4.215** ở biên trên (premium) chưa bị phá; vùng demand/FVG tươi **4.095–4.102** ở biên dưới (discount) nằm ngay dưới đáy 5 phiên (SSL 4.100).
+- Kịch bản A (bán từ biên trên premium): chờ giá vào 4.205–4.215, có nến từ chối + MSS trên M15 → entry **retest 4.190**, stop ngoài vùng supply (**4.220**), target **4.100** (SSL, chốt 50% ở 1R tại 4.160).
+- Kịch bản B (mua từ biên dưới discount): chờ **sweep** 4.100 vào vùng demand tươi + displacement M15 + vào limit tại CE của FVG → target **4.160**.
 
 ### 11.2 Kịch bản A — con số
 
@@ -592,15 +592,15 @@ Giả sử account 50.000 USD, rủi ro 0,5% = 250 USD.
 | Bước | Giá | Ghi chú |
 |:---|:---:|:---|
 | Vùng vào | 4.205 – 4.215 | Supply H4 + đỉnh gần, kèm BSL phía trên |
-| Tín hiệu | Pin bar H1 đóng cửa dưới 4.215 | Bóng trên ≥ 2/3 range |
-| Entry | 4.180 | Break đáy nến tín hiệu sau MSS M15 |
-| Stop | 4.212 | Ngoài đỉnh wick + đệm spread |
-| Khoảng stop | 32 USD | ≈ 1,2 × ATR H1 (đo tại thời điểm vào) |
-| Size | 0,078 lot | 250 / (32 × 100) = 0,078 |
+| Tín hiệu | Pin bar H1 đóng cửa dưới 4.215 + MSS M15 | Bóng trên ≥ 2/3 range, phá swing low M15 |
+| Entry (retest) | 4.190 | Retest vùng FVG/breakout M15 sau MSS |
+| Stop | 4.220 | Ngoài đỉnh vùng supply 4.215 + đệm spread (≥ 1,5× spread) |
+| Khoảng stop | 30 USD | ≈ 1,1 × ATR H1 (đo tại thời điểm vào) |
+| Size | 0,08 lot | 250 / (30 × 100) = 0,083 → làm tròn xuống 0,08 lot (rủi ro thực 240 USD = 0,48%) |
 | Target | 4.100 | Vùng SSL/đáy 5 phiên |
-| R:R | 2,5:1 | (4.180 − 4.100) / 32 = 2,5 |
+| R:R | 1:3 (3,0R) | (4.190 − 4.100) / 30 = 3,0 |
 
-Nếu giá đi đúng: +625 USD (1,25% tài khoản). Nếu sai: −250 USD (0,5%). Nếu vào đúng nhưng giá chỉ về 4.150 rồi đảo: chốt partial 50% ở 1R (4.148) và dời stop phần còn lại về entry — kết quả thực tế +125 USD và một lệnh hoà, không phải "lệnh thua vì tôi tham".
+Nếu giá đi đúng: **+720 USD (+1,44% tài khoản)**. Nếu sai: **−240 USD (−0,48%)**. Nếu vào đúng nhưng giá chỉ về **4.155** rồi đảo: chốt partial 50% (0,04 lot) ở 1R (**4.160**) và dời stop 0,04 lot còn lại về entry — kết quả thực tế **+120 USD (+0,24%)** và phần còn lại hoà vốn, không phải "lệnh thua vì tôi tham".
 
 ### 11.3 Kịch bản B — và một lần thua đúng luật
 
@@ -611,11 +611,11 @@ Nếu giá đi đúng: +625 USD (1,25% tài khoản). Nếu sai: −250 USD (0,5
 | Entry (limit CE) | 4.110 | 50% của FVG |
 | Stop | 4.094 | Dưới đáy vừa quét + đệm |
 | Khoảng stop | 16 USD | ≈ 0,6 × ATR H1 — chấp nhận được vì cấu trúc rất gần |
-| Size | 0,156 lot | 250 / (16 × 100) |
+| Size | 0,15 lot | 250 / (16 × 100) = 0,156 → làm tròn xuống 0,15 lot (rủi ro thực 240 USD = 0,48%) |
 | Target | 4.160 | Đỉnh gần + BSL |
-| R:R | 3,1:1 | (4.160 − 4.110) / 16 |
+| R:R | 1:3,1 (3,1R) | (4.160 − 4.110) / 16 = 3,125 |
 
-Vì sao vẫn có thể thua: giá vào được lệnh, sau đó USD mạnh lên do dữ liệu việc làm Mỹ, giá đóng cửa dưới 4.094 → stop bị khớp, −250 USD (−0,5%). **Đây là lệnh A** theo cách chấm điểm execution: đủ điểm checklist, đúng vùng, có xác nhận, stop tại chỗ sai, R:R tốt. Kết quả âm không làm nó thành lệnh sai.
+Vì sao vẫn có thể thua: giá khớp lệnh trong giờ killzone (không có tin đỏ theo lịch), nhưng dòng lệnh bán mạnh bất ngờ quay lại khiến **giá giảm chạm 4.094 → stop bị khớp, −240 USD (−0,48%)**. **Đây là lệnh A** theo cách chấm điểm execution (đạt 8/9: D1 range = 1/2, vùng demand tươi = 2/2, nến + sweep + killzone + không tin đỏ + R:R 3,1 = 5/5). Kết quả âm không làm nó thành lệnh sai.
 
 ### 11.4 Điều không được làm trong cả hai kịch bản
 
@@ -639,30 +639,30 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 
 1. Chọn **một** setup, một cặp, một khung thời gian, một model vào lệnh.
 2. Replay 100 lần xuất hiện của setup đó (bar replay hoặc backtest trong desk), bỏ qua cảm giác — chỉ chấm theo luật.
-3. Ghi mỗi lệnh: kết quả R, MAE (giá đi ngược tối đa trước khi đạt target), MFE (lãi tối đa đạt được), thời gian giữ, giờ trong ngày, điểm checklist.
+3. Ghi mỗi lệnh: kết quả R, MAE (mức lỗ chưa thực hiện tối đa trong suốt thời gian giữ lệnh), MFE (mức lãi chưa thực hiện tối đa từ entry tới exit), thời gian giữ, giờ trong ngày, điểm checklist.
 4. Phân tích: tỉ lệ thắng, R trung bình, expectancy, phân bố theo giờ → sửa đúng **một** biến rồi lặp lại.
 
 | Chỉ số | Công thức | Ý nghĩa |
 |:---|:---|:---|
 | Tỉ lệ thắng | Số lệnh lãi / tổng | Cần đọc kèm R:R, đừng đọc riêng |
-| Expectancy | (WR × R_lãi) − (LR × R_lỗ) | Lợi nhuận kỳ vọng mỗi lệnh |
-| Profit factor | Tổng lãi / tổng lỗ | > 1,3 là dùng được, > 1,8 là tốt |
-| MAE trung bình | Đo mức âm tối đa | Giúp biết stop có quá chặt/xa |
-| MFE trung bình | Lãi tối đa trước khi đảo | Giúp biết target có quá tham |
-| Max drawdown | Đáy tài khoản sâu nhất | So với giới hạn của quỹ |
+| Expectancy | (WR × R_lãi_TB) − (LR × |R_lỗ_TB|) hoặc ΣR / N | Lãi/lỗ kỳ vọng trung bình mỗi lệnh (tính cả lệnh BE 0R nếu có) |
+| Profit factor | Tổng lãi / |Tổng lỗ| | > 1,3 là dùng được, > 1,8 là tốt (đã trừ phí) |
+| MAE trung bình | Mức âm chưa thực hiện tối đa (entry → exit, mọi lệnh) | Giúp biết stop có quá chặt/xa |
+| MFE trung bình | Mức lãi chưa thực hiện tối đa (entry → exit, mọi lệnh) | Giúp biết target có quá tham |
+| Max drawdown | (Đỉnh vốn − Đáy kế tiếp) / Đỉnh vốn (peak-to-trough) | Mức sụt giảm lớn nhất từ đỉnh vốn, đối chiếu giới hạn quỹ |
 
 ### 12.3 Chống tự huyễn (overfitting)
 
 - Dưới 200 mẫu chỉ dùng để **loại** setup rõ ràng dở, chưa đủ để khẳng định nó tốt.
 - Đừng thêm 5 điều kiện để khớp hoàn hảo quá khứ — bạn đang mô tả lại nhiễu.
-- Kiểm chứng ngoài mẫu: giữ 30% dữ liệu cuối để test sau khi đã tối ưu.
+- Kiểm chứng ngoài mẫu: giữ 30% dữ liệu cuối để test sau khi đã tối ưu (tuyệt đối không tinh chỉnh lại tham số sau khi đã xem tập OOS 30% này).
 - Không tối ưu trong lúc đang giao dịch tiền thật. Sửa luật vào cuối tuần, sau khi xem dữ liệu.
 
 ### 12.4 Dùng công cụ trong repo
 
-- **Backtest studio / dock Journal** để lưu lệnh và xem lại kết quả theo nhóm.
-- **Trang Calendar** để chặn trước các cửa sổ tin (đặc biệt với vàng).
-- **Trang Sessions** để biết đang ở killzone nào, tránh vào lệnh ngoài cửa sổ đã chọn.
+- **Portfolio Hub (`/portfolio?tab=backtest`, `?tab=shadow`) & dock Journal** để lưu lệnh, xem lại theo nhóm và kiểm toán 6 thiên kiến hành vi.
+- **Macro Hub — Lịch kinh tế (`/macro?tab=calendar`)** để chặn trước các cửa sổ tin (đặc biệt với vàng).
+- **Macro Hub — Sessions & Killzones (`/macro`)** và **Playbook Hub (`/playbook`)** để theo dõi killzone live, phễu 8 bước và bảng điểm 9 điểm.
 - **Tool `calculate_position_size`** để chuẩn hoá sizing — không tính nhẩm với vàng.
 - **Tool `evaluate_plan`** như người phản biện trước khi vào lệnh lớn: mô tả setup, để hệ thống soi lỗ hổng logic.
 - **Tool `forex_smc`, `analyze_forex`** để đối chiếu vùng FVG/OB/liquidity tự động với vùng bạn tự vẽ — dùng như lớp kiểm tra, không phải nguồn quyết định.
@@ -680,12 +680,12 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 | Đặt target theo kỳ vọng % thay vì theo vùng | R:R ngẫu nhiên | Target phải là vùng đối ứng gần nhất |
 | Size tính theo cảm giác | Lot đổi mỗi lệnh | Luôn dùng công thức + bảng 8.5 |
 | Nhồi lệnh khi giá đi ngược | DCA đều lot (mục 8.7) | Nếu dùng, phải có luật ghi trước và tổng rủi ro tối đa |
-| Giao dịch ngoài killzone | Lệnh lúc 22h–01h vì rảnh | Chỉ giao dịch trong cửa sổ đã chọn |
+| Giao dịch ngoài killzone | Lệnh lúc 11h–13h hoặc 03h–07h VN vì rảnh | Chỉ giao dịch trong cửa sổ đã chọn |
 | Giao dịch quanh tin lớn | Vào lệnh 5 phút trước CPI | Chặn cửa sổ theo lịch tin |
 | Overtrading | 6–10 lệnh/ngày | Tối đa 1–3 lệnh; 2 lỗ dừng ngày |
-| Trả thù thị trường | Sau lệnh thua tăng size gỡ | Luật ba lần thua, nghỉ bắt buộc |
+| Trả thù thị trường | Sau lệnh thua tăng size gỡ | Luật 2 lỗ dừng ngày + nghỉ 24h khi có dấu hiệu tilt |
 | Không nhật ký | Không biết setup nào hiệu quả | Ghi trong 2 phút sau mỗi lệnh |
-| Đổi hệ thống quá nhanh | Sửa luật sau 3 lệnh thua | Chỉ đánh giá trên 20–50 lệnh |
+| Đổi hệ thống quá nhanh | Sửa luật sau 3 lệnh thua | Chỉ đánh giá hệ thống trên 100–200 lệnh; 20–30 lệnh chỉ dùng review kỷ luật |
 | Chốt non lệnh tốt, ôm lệnh xấu | Cắt lãi 0,3R, để lỗ chạy 2R | Chấm điểm execution tách P&L; partial theo luật |
 
 ## 14. Thuật ngữ & nguồn
@@ -695,24 +695,24 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 | Thuật ngữ | Nghĩa ngắn |
 |:---|:---|
 | BOS / CHoCH / MSS | Phá cấu trúc tiếp diễn / đổi tính cách / đổi cấu trúc có xung lực |
-| BSL / SSL | Thanh khoản phe mua (trên đỉnh) / phe bán (dưới đáy) |
+| BSL / SSL | Thanh khoản phía lệnh mua (buy stops — chủ yếu SL phe bán, trên đỉnh) / phía lệnh bán (sell stops — chủ yếu SL phe mua, dưới đáy) |
 | FVG / CE | Khoảng trống giá 3 nến / mốc 50% của nó |
 | OB / MT | Order Block / Mean Threshold (50% thân nến OB) |
 | PDH / PDL / PWH / PWL | Đỉnh, đáy ngày / tuần trước |
 | Premium / Discount | Trên / dưới 50% dealing range |
-| OTE | Vùng 0,618–0,705–0,79 của nhịp đẩy |
-| R / R:R | Bội số của rủi ro / tương quan lãi–rủi ro |
+| OTE | Vùng thoái lùi (retracement) 0,62–0,705–0,79 của nhịp đẩy (làm tròn từ Fib 0,618–0,786) |
+| R / R:R | Đơn vị rủi ro ban đầu (1R) / tỉ lệ lợi nhuận/rủi ro (ví dụ 1:2 = 2R) |
 | MAE / MFE | Mức âm tối đa / mức lãi tối đa đạt được trong một lệnh |
-| Expectancy | Kỳ vọng lãi trên mỗi lệnh theo đơn vị R |
+| Expectancy | Lãi/lỗ kỳ vọng trung bình trên mỗi lệnh (đơn vị R hoặc tiền tệ) |
 | Sweep / Liquidity grab | Quét qua vùng thanh khoản rồi không tiếp diễn |
 
-Bảng thuật ngữ ICT/SMC đầy đủ, kèm khái niệm chỉ báo cổ điển: [Thuật ngữ & Khái niệm Forex/ICT](../1-user-guide/concepts.md).
+Bảng thuật ngữ ICT/SMC đầy đủ (thuần Price Action theo Gate 6): [Thuật ngữ & Khái niệm Forex/ICT](../1-user-guide/concepts.md).
 
 ### 14.2 Nguồn tham khảo
 
 - Lo, Mamaysky & Wang, *Foundations of Technical Analysis* (NBER w7613; Journal of Finance 2000) — <https://www.nber.org/papers/w7613>
 - Osler, *Support for Resistance* (Fed New York, 2000) — <https://www.newyorkfed.org/research/epr/00v06n2/0007osle.html>
-- Osler, *Currency Orders and Exchange-Rate Dynamics* (Fed NY staff report 125) — <https://www.newyorkfed.org/research/staff_reports/sr125.html>
+- Osler, *Currency Orders and Exchange-Rate Dynamics* (Fed NY staff report 125, 2001; Journal of Finance 2003) — <https://www.newyorkfed.org/research/staff_reports/sr125.html>
 - IG, *Price action strategy: a complete guide* — <https://www.ig.com/uk/learn/trading/price-action-strategy-a-complete-guide-for-traders>
 - Audacity Capital, *10 Price Action Trading Strategies 2026* — <https://audacity.capital/trading-guides/price-action-trading-strategies/>
 - Velotrade, *Price Action Trading: Strategy, Setups and Examples* — <https://velotrade.com/blog/price-action-trading>
