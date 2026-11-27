@@ -69,6 +69,11 @@ import {
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
+import {
+  buildPlaybookChartOverlays,
+  type PlaybookChartLayer,
+} from "@/components/desk/playbook/playbook-chart-overlays";
+import { usePlaybookSignal } from "@/components/desk/playbook/use-playbook-signal";
 import { useI18n } from "@/lib/i18n";
 import { LAB_SETTINGS_KEY, persistDataSourceToServer } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
@@ -76,6 +81,7 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
 import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
 import {
+  BookOpenCheckIcon,
   ExternalLinkIcon,
   HistoryIcon,
   SlidersHorizontalIcon,
@@ -142,6 +148,13 @@ type Mt5AccountResponse = {
 const PANEL_IDS = ["chart", "bottom"];
 const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:${PANEL_IDS.join(":")}`;
 const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 68, bottom: 32 };
+const CHART_PLAYBOOK_OVERLAY_KEY = "charterm:chart-playbook-overlay";
+const CHART_PLAYBOOK_LAYER_KEY = "charterm:chart-playbook-overlay-layer";
+const PLAYBOOK_LAYER_ORDER: PlaybookChartLayer[] = ["execution", "poi", "structure", "all"];
+
+function isPlaybookChartLayer(v: unknown): v is PlaybookChartLayer {
+  return v === "execution" || v === "poi" || v === "structure" || v === "all";
+}
 
 export function TerminalCanvas({
   symbol: propSymbol,
@@ -801,39 +814,140 @@ export function TerminalCanvas({
   const showSlWarning = Boolean(activeSlWarning && dismissedSlWarningSig !== slWarningSig);
   const activeLiveSweeps =
     indicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : [];
-  const hasChartAlertBanner = activeLiveSweeps.length > 0 || showSlWarning;
+
+  const [playbookOverlayEnabled, setPlaybookOverlayEnabled] = useState(false);
+  const [playbookOverlayLayer, setPlaybookOverlayLayer] = useState<PlaybookChartLayer>("execution");
+
+  useEffect(() => {
+    try {
+      const savedOverlay = window.localStorage.getItem(CHART_PLAYBOOK_OVERLAY_KEY);
+      if (savedOverlay === "1" || savedOverlay === "true") {
+        setPlaybookOverlayEnabled(true);
+      }
+      const savedLayer = window.localStorage.getItem(CHART_PLAYBOOK_LAYER_KEY);
+      if (isPlaybookChartLayer(savedLayer)) {
+        setPlaybookOverlayLayer(savedLayer);
+      }
+    } catch {
+      /* ignore storage access errors */
+    }
+  }, []);
+
+  const togglePlaybookOverlay = useCallback(() => {
+    setPlaybookOverlayEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(CHART_PLAYBOOK_OVERLAY_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const cyclePlaybookOverlayLayer = useCallback(() => {
+    setPlaybookOverlayLayer((prev) => {
+      const idx = PLAYBOOK_LAYER_ORDER.indexOf(prev);
+      const next = PLAYBOOK_LAYER_ORDER[(idx + 1) % PLAYBOOK_LAYER_ORDER.length] ?? "execution";
+      try {
+        window.localStorage.setItem(CHART_PLAYBOOK_LAYER_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const playbookSignal = usePlaybookSignal({
+    symbol,
+    enabled: playbookOverlayEnabled,
+    accountBalance: account?.balance ?? account?.equity,
+  });
+  const playbookOverlayReport = playbookSignal.report;
+  const playbookOverlays = useMemo(() => {
+    if (
+      !playbookOverlayEnabled ||
+      !playbookOverlayReport ||
+      playbookOverlayReport.symbol.toUpperCase() !== symbol.toUpperCase() ||
+      candles.length === 0
+    ) {
+      return null;
+    }
+    return buildPlaybookChartOverlays(
+      playbookOverlayReport,
+      candles,
+      isVi,
+      playbookOverlayLayer,
+      { isDark },
+    );
+  }, [
+    playbookOverlayEnabled,
+    playbookOverlayReport,
+    symbol,
+    candles,
+    isVi,
+    playbookOverlayLayer,
+    isDark,
+  ]);
+  const playbookHasLiveSignal = Boolean(
+    playbookOverlayReport?.topVerdict?.executable ||
+      (playbookOverlayReport?.trackedSignal && !playbookOverlayReport.trackedSignal.isTerminal),
+  );
+  const playbookStanceLabel = useMemo(() => {
+    const tracked = playbookOverlayReport?.trackedSignal;
+    if (tracked && tracked.isValid) {
+      return tracked.stance === "buy" ? (isVi ? "MUA" : "BUY") : (isVi ? "BÁN" : "SELL");
+    }
+    const stance = playbookOverlayReport?.topVerdict?.stance;
+    if (!stance) return null;
+    return stance === "buy"
+      ? (isVi ? "MUA" : "BUY")
+      : stance === "sell"
+        ? (isVi ? "BÁN" : "SELL")
+        : (isVi ? "CHỜ" : "WAIT");
+  }, [isVi, playbookOverlayReport]);
+  const hasChartAlertBanner =
+    activeLiveSweeps.length > 0 || showSlWarning || playbookOverlayEnabled;
 
   const effectiveChartOverlays = useMemo(() => {
-    const mergedMarkers = barReplay.isReplayActive
-      ? [...combinedMarkers, ...mapReplayMarkersToTradingMarkers(barReplay.replayMarkers)]
+    const baseBoxes = playbookOverlays ? [...chartBoxes, ...playbookOverlays.boxes] : chartBoxes;
+    const baseBands = playbookOverlays ? [...chartBands, ...playbookOverlays.bands] : chartBands;
+    const baseLevels = playbookOverlays ? [...combinedLevels, ...playbookOverlays.levels] : combinedLevels;
+    const baseSegments = playbookOverlays ? [...combinedSegments, ...playbookOverlays.segments] : combinedSegments;
+    const baseMarkers = playbookOverlays
+      ? [...combinedMarkers, ...playbookOverlays.markers].sort((a, b) => a.time - b.time)
       : combinedMarkers;
+    const mergedMarkers = barReplay.isReplayActive
+      ? [...baseMarkers, ...mapReplayMarkersToTradingMarkers(barReplay.replayMarkers)]
+      : baseMarkers;
     if (!barReplay.isReplayActive) {
       return {
-        boxes: chartBoxes,
+        boxes: baseBoxes,
         lines: chartLines,
-        segments: combinedSegments,
+        segments: baseSegments,
         polylines: chartPolylines,
-        bands: chartBands,
+        bands: baseBands,
         markers: mergedMarkers,
         marks: timelineMarks,
-        levels: combinedLevels,
+        levels: baseLevels,
       };
     }
     return filterPrimitivesForReplay({
       cursorTime: barReplay.currentReplayCandle?.time,
-      boxes: chartBoxes,
+      boxes: baseBoxes,
       lines: chartLines,
-      segments: combinedSegments,
+      segments: baseSegments,
       polylines: chartPolylines,
-      bands: chartBands,
+      bands: baseBands,
       markers: mergedMarkers,
       marks: timelineMarks,
-      levels: combinedLevels,
+      levels: baseLevels,
     });
   }, [
     barReplay.isReplayActive,
     barReplay.currentReplayCandle?.time,
     barReplay.replayMarkers,
+    playbookOverlays,
     chartBoxes,
     chartLines,
     combinedSegments,
@@ -1067,6 +1181,24 @@ export function TerminalCanvas({
                     <HistoryIcon className="size-3.5" />
                     <span>{isVi ? "Tua nến" : "Bar replay"}</span>
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    fullWidth
+                    aria-pressed={playbookOverlayEnabled}
+                    onClick={() => {
+                      setMobileToolsOpen(false);
+                      togglePlaybookOverlay();
+                    }}
+                    className={cn(
+                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
+                      playbookOverlayEnabled &&
+                        "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                    )}
+                  >
+                    <BookOpenCheckIcon className="size-3.5" />
+                    <span>{isVi ? "Tín hiệu Playbook" : "Playbook signal"}</span>
+                  </Button>
                 </PopoverContent>
               </Popover>
             }
@@ -1091,6 +1223,35 @@ export function TerminalCanvas({
                       isLiveConnected ? "bg-bull" : "bg-muted-foreground/50"
                     )}
                   />
+                </Toolbar.Button>
+
+                <Toolbar.Button
+                  label={
+                    isVi
+                      ? "Tín hiệu Playbook H1 → M5: Bật/tắt lớp chiếu Entry, SL, TP, POI lên biểu đồ"
+                      : "Playbook H1 → M5 Signal: Toggle Entry, SL, TP, and POI chart overlay"
+                  }
+                  aria-pressed={playbookOverlayEnabled}
+                  onClick={togglePlaybookOverlay}
+                  className={cn(
+                    "hidden @[520px]/toolbar:inline-flex relative rounded-lg border border-transparent",
+                    playbookOverlayEnabled &&
+                      "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary"
+                  )}
+                >
+                  <BookOpenCheckIcon aria-hidden="true" />
+                  {playbookOverlayEnabled && (
+                    <span
+                      className={cn(
+                        "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-card shrink-0",
+                        playbookSignal.loading && !playbookOverlayReport
+                          ? "bg-warn animate-pulse"
+                          : playbookHasLiveSignal
+                            ? "bg-bull"
+                            : "bg-primary",
+                      )}
+                    />
+                  )}
                 </Toolbar.Button>
 
                 <Toolbar.Button
@@ -1193,6 +1354,56 @@ export function TerminalCanvas({
                               : `SL #${activeSlWarning.ticket} near ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
                           </span>
                         </div>
+                      )}
+
+                      {playbookOverlayEnabled && (
+                        <Badge
+                          variant="info"
+                          size="sm"
+                          dot={playbookHasLiveSignal ? "pulse" : false}
+                          className="rounded-full px-2 h-5 font-mono text-[10.5px] font-semibold gap-1.5"
+                        >
+                          <span>
+                            Playbook H1→M5
+                            {playbookSignal.loading && !playbookOverlayReport
+                              ? isVi
+                                ? " · Đang tải..."
+                                : " · Loading..."
+                              : playbookOverlayReport?.topVerdict
+                                ? ` · ${playbookStanceLabel ?? ""} ${playbookOverlayReport.topVerdict.totalScore}/9`
+                                : ""}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={cyclePlaybookOverlayLayer}
+                            aria-label={isVi ? "Đổi lớp hiển thị Playbook" : "Cycle Playbook overlay layer"}
+                            title={isVi ? "Bấm để đổi lớp hiển thị (Lệnh / POI / Cấu trúc / Tất cả)" : "Click to cycle overlay layer (Exec / POI / Struct / All)"}
+                            className="inline-flex items-center rounded px-1 py-0.2 bg-info/15 hover:bg-info/25 text-info cursor-pointer"
+                          >
+                            {playbookOverlayLayer === "execution"
+                              ? isVi
+                                ? "Lệnh"
+                                : "Exec"
+                              : playbookOverlayLayer === "poi"
+                                ? "POI"
+                                : playbookOverlayLayer === "structure"
+                                  ? isVi
+                                    ? "Cấu trúc"
+                                    : "Struct"
+                                  : isVi
+                                    ? "Tất cả"
+                                    : "All"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={togglePlaybookOverlay}
+                            aria-label={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
+                            title={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
+                            className="inline-flex items-center justify-center rounded-full hover:bg-info/20 p-0.5 cursor-pointer"
+                          >
+                            <XIcon className="size-2.5" />
+                          </button>
+                        </Badge>
                       )}
                     </div>
 

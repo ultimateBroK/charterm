@@ -49,6 +49,9 @@ export function useCandleStream(
       cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = null;
     }
+    if (!symbol.trim() || !timeframe.trim()) {
+      return;
+    }
     let es: EventSource | null = null;
     let reconnectTimer: NodeJS.Timeout | null = null;
     let hiddenDisconnectTimer: NodeJS.Timeout | null = null;
