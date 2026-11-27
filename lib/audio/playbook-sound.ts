@@ -18,6 +18,17 @@ import {
   TRADING_SOUND_PACK_META,
   type TtsPlaybackStatus,
 } from "./sound-packs";
+import {
+  computeMasterGain,
+  decodeMasterArrayBuffer,
+  getCachedMasterAudioBuffer,
+  getMasterBusInput,
+  getSharedAudioContext,
+  loadMasterAudioBuffer,
+  playMasterAudioBuffer,
+  stopTrackedSources,
+  unlockSharedAudio,
+} from "./audio-master";
 
 export type PlaybookSoundEventKind = "signal" | "fill" | "tp1" | "tp2" | "sl";
 
@@ -267,10 +278,17 @@ interface StoredAudioClip {
   updatedAt: number;
 }
 
+interface CachedPlaybookVoice {
+  blobUrl: string;
+  buffer: AudioBuffer | null;
+}
+
 const customClipUrls = new Map<PlaybookSoundEventKind, { name: string; url: string }>();
 const activeAudioElements = new Map<PlaybookSoundEventKind, HTMLAudioElement>();
 const bundledPlaybookElements = new Map<string, HTMLAudioElement>();
-const playbookVoiceCache = new Map<string, string>();
+const activePlaybookBufferSources = new Set<AudioBufferSourceNode>();
+const activePlaybookVoiceSources = new Set<AudioBufferSourceNode>();
+const playbookVoiceCache = new Map<string, CachedPlaybookVoice>();
 let activePlaybookVoiceAudio: HTMLAudioElement | null = null;
 let playbookVoiceGen = 0;
 
@@ -396,33 +414,18 @@ export async function deleteCustomPlaybookClip(kind: PlaybookSoundEventKind): Pr
 
 // ── Web Audio + Bundled Studio MP3 + Local Neural TTS Playback ──────────
 
-let sharedAudioCtx: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  const ctor =
-    window.AudioContext ??
-    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!ctor) return null;
-  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
-    sharedAudioCtx = new ctor();
-  }
-  return sharedAudioCtx;
-}
-
 export function unlockPlaybookAudio(): void {
-  const ctx = getAudioContext();
-  if (ctx && ctx.state === "suspended") {
-    void ctx.resume().catch(() => {});
-  }
+  unlockSharedAudio(bundledPlaybookElements.keys());
 }
 
 export function preloadPlaybookSoundPack(pack: PlaybookSoundPack): void {
   if (typeof window === "undefined" || typeof Audio === "undefined") return;
   if (pack === "meme") return;
+  const ctx = getSharedAudioContext();
   for (const kind of PLAYBOOK_EVENT_KINDS) {
     const url = getPlaybookBundledSoundUrl(pack, kind);
-    if (url && !bundledPlaybookElements.has(url)) {
+    if (!url) continue;
+    if (!bundledPlaybookElements.has(url)) {
       try {
         const audio = new Audio(url);
         audio.preload = "auto";
@@ -431,11 +434,16 @@ export function preloadPlaybookSoundPack(pack: PlaybookSoundPack): void {
         // ignore
       }
     }
+    if (ctx && ctx.state === "running" && !getCachedMasterAudioBuffer(url)) {
+      void loadMasterAudioBuffer(url);
+    }
   }
 }
 
 export function stopAllPlaybookSounds(): void {
   playbookVoiceGen += 1;
+  stopTrackedSources(activePlaybookBufferSources);
+  stopTrackedSources(activePlaybookVoiceSources);
   for (const a of activeAudioElements.values()) {
     try {
       a.pause();
@@ -552,8 +560,21 @@ function speakPlaybookNeuralAfter(
   }
 
   const cacheKey = `${lang}|${voice}|${speed}|${text}`;
-  const playBlob = (blobUrl: string): Promise<void> =>
-    gate.then(() => {
+  const playEntry = (entry: CachedPlaybookVoice): Promise<void> =>
+    gate.then(async () => {
+      if (gen !== playbookVoiceGen) return;
+      if (entry.buffer) {
+        notify("speaking");
+        const ok = await playMasterAudioBuffer(entry.buffer, {
+          volume: clampedVol,
+          bus: "voice",
+          trackSet: activePlaybookVoiceSources,
+        });
+        if (ok) {
+          if (gen === playbookVoiceGen) notify("idle");
+          return;
+        }
+      }
       if (gen !== playbookVoiceGen) return;
       return new Promise<void>((resolve) => {
         let settled = false;
@@ -566,7 +587,7 @@ function speakPlaybookNeuralAfter(
         const safety = window.setTimeout(finish, 9000);
         try {
           if (activePlaybookVoiceAudio) activePlaybookVoiceAudio.pause();
-          const audio = new Audio(blobUrl);
+          const audio = new Audio(entry.blobUrl);
           activePlaybookVoiceAudio = audio;
           audio.volume = clampedVol;
           audio.currentTime = 0;
@@ -605,7 +626,7 @@ function speakPlaybookNeuralAfter(
   if (cached) {
     playbookVoiceCache.delete(cacheKey);
     playbookVoiceCache.set(cacheKey, cached);
-    return playBlob(cached);
+    return playEntry(cached);
   }
 
   notify("loading");
@@ -620,22 +641,26 @@ function speakPlaybookNeuralAfter(
   return fetch(`/api/audio/tts?${params.toString()}`)
     .then(async (res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
+      const arr = await res.arrayBuffer();
+      const mime = res.headers.get("content-type") || "audio/wav";
+      const blob = new Blob([arr], { type: mime });
       const blobUrl = URL.createObjectURL(blob);
-      playbookVoiceCache.set(cacheKey, blobUrl);
+      const buffer = await decodeMasterArrayBuffer(arr);
+      const entry: CachedPlaybookVoice = { blobUrl, buffer };
+      playbookVoiceCache.set(cacheKey, entry);
       if (playbookVoiceCache.size > 48) {
         const oldest = playbookVoiceCache.keys().next().value;
         if (oldest !== undefined) {
-          const oldUrl = playbookVoiceCache.get(oldest);
+          const oldEntry = playbookVoiceCache.get(oldest);
           playbookVoiceCache.delete(oldest);
-          if (oldUrl) {
+          if (oldEntry) {
             try {
-              URL.revokeObjectURL(oldUrl);
+              URL.revokeObjectURL(oldEntry.blobUrl);
             } catch {}
           }
         }
       }
-      return playBlob(blobUrl);
+      return playEntry(entry);
     })
     .catch(() =>
       gate.then(() => {
@@ -649,22 +674,36 @@ function speakPlaybookNeuralAfter(
 }
 
 function playMemeSynth(kind: PlaybookSoundEventKind, clampedVol: number): Promise<void> {
-  const ctx = getAudioContext();
+  const ctx = getSharedAudioContext();
   if (!ctx) return Promise.resolve();
   if (ctx.state === "suspended") {
     void ctx.resume().catch(() => {});
   }
 
+  const synthGain = computeMasterGain(clampedVol, "synth");
+  if (synthGain <= 0) return Promise.resolve();
+
   const steps = MEME_PATTERNS[kind];
   const now = ctx.currentTime + 0.015;
-  const masterPeak = 0.28 * clampedVol;
+  const masterPeak = 0.56 * synthGain;
+  const bus = getMasterBusInput(ctx, "chime");
 
-  let outputNode: AudioNode = ctx.destination;
+  let outputNode: AudioNode = bus;
   if (typeof ctx.createBiquadFilter === "function") {
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(kind === "sl" ? 1600 : 2800, now);
-    filter.connect(ctx.destination);
+    filter.frequency.setValueAtTime(kind === "sl" ? 2600 : 5400, now);
+    filter.Q.setValueAtTime(kind === "sl" ? 1.6 : 0.8, now);
+    filter.connect(bus);
+    if (typeof ctx.createDelay === "function") {
+      const delay = ctx.createDelay(0.2);
+      const wetGain = ctx.createGain();
+      delay.delayTime.setValueAtTime(0.032, now);
+      wetGain.gain.setValueAtTime(0.14, now);
+      filter.connect(delay);
+      delay.connect(wetGain);
+      wetGain.connect(bus);
+    }
     outputNode = filter;
   }
 
@@ -687,16 +726,86 @@ function playMemeSynth(kind: PlaybookSoundEventKind, clampedVol: number): Promis
     }
 
     gainNode.gain.setValueAtTime(0.0001, startAt);
-    gainNode.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), startAt + 0.014);
+    gainNode.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), startAt + 0.004);
     gainNode.gain.exponentialRampToValueAtTime(0.0001, stopAt);
 
     osc.connect(gainNode);
     gainNode.connect(outputNode);
     osc.start(startAt);
     osc.stop(stopAt + 0.02);
+
+    const compOsc = ctx.createOscillator();
+    const compGain = ctx.createGain();
+    const isFill = kind === "fill";
+    const ratio = isFill ? 2 : 0.5;
+    compOsc.type = isFill ? "sine" : "triangle";
+    compOsc.frequency.setValueAtTime(step.freq * ratio, startAt);
+    if (step.endFreq && step.endFreq > 0) {
+      compOsc.frequency.exponentialRampToValueAtTime(step.endFreq * ratio, stopAt);
+    }
+    compGain.gain.setValueAtTime(0.0001, startAt);
+    compGain.gain.exponentialRampToValueAtTime(
+      Math.max(0.0002, peak * (isFill ? 0.18 : 0.28)),
+      startAt + 0.004,
+    );
+    compGain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+    compOsc.connect(compGain);
+    compGain.connect(outputNode);
+    compOsc.start(startAt);
+    compOsc.stop(stopAt + 0.02);
   }
 
   return new Promise<void>((r) => window.setTimeout(r, Math.round(maxEndSec * 1000)));
+}
+
+function playPlaybookCustomHtml(
+  kind: PlaybookSoundEventKind,
+  url: string,
+  clampedVol: number,
+): Promise<void> {
+  if (typeof Audio === "undefined") return Promise.resolve();
+  let audio = activeAudioElements.get(kind);
+  if (!audio || audio.src !== url) {
+    audio = new Audio(url);
+    activeAudioElements.set(kind, audio);
+  }
+  audio.volume = clampedVol;
+  audio.currentTime = 0;
+  const fallbackMs =
+    Number.isFinite(audio.duration) && audio.duration > 0
+      ? Math.round(audio.duration * 1000) + 150
+      : 2500;
+  const done = waitForAudioEnd(audio, fallbackMs);
+  void audio.play().catch(() => {});
+  return done;
+}
+
+function playPlaybookBundledHtml(
+  mp3Url: string,
+  pack: PlaybookSoundPack,
+  kind: PlaybookSoundEventKind,
+  clampedVol: number,
+): Promise<void> {
+  if (typeof Audio === "undefined") {
+    return playMemeSynth(kind, clampedVol);
+  }
+  let audio = bundledPlaybookElements.get(mp3Url);
+  if (!audio) {
+    audio = new Audio(mp3Url);
+    audio.preload = "auto";
+    bundledPlaybookElements.set(mp3Url, audio);
+  }
+  audio.volume = clampedVol;
+  audio.currentTime = 0;
+  const durSec = getPlaybookSoundDuration(pack, kind);
+  const done = waitForAudioEnd(audio, Math.round((durSec + 0.25) * 1000));
+  const p = audio.play();
+  if (p && typeof p.catch === "function") {
+    void p.catch(() => {
+      void playMemeSynth(kind, clampedVol);
+    });
+  }
+  return done;
 }
 
 /**
@@ -725,54 +834,70 @@ export function playPlaybookSound(
       ? speakPlaybookNeuralAfter(kind, clampedVol, context, chimeDone)
       : chimeDone;
 
+  const ctx = getSharedAudioContext();
+
   // 1) User-uploaded custom clip
   if (!context?.ignoreCustomClip) {
     const custom = customClipUrls.get(kind);
-    if (custom && typeof Audio !== "undefined") {
-      try {
-        let audio = activeAudioElements.get(kind);
-        if (!audio || audio.src !== custom.url) {
-          audio = new Audio(custom.url);
-          activeAudioElements.set(kind, audio);
+    if (custom) {
+      if (ctx && ctx.state === "running") {
+        const masteredCustom = loadMasterAudioBuffer(custom.url).then(async (buf) => {
+          if (buf) {
+            const ok = await playMasterAudioBuffer(buf, {
+              volume: clampedVol,
+              bus: "chime",
+              trackSet: activePlaybookBufferSources,
+            });
+            if (ok) return;
+          }
+          await playPlaybookCustomHtml(kind, custom.url, clampedVol);
+        });
+        return attachVoice(masteredCustom);
+      }
+      if (typeof Audio !== "undefined") {
+        try {
+          return attachVoice(playPlaybookCustomHtml(kind, custom.url, clampedVol));
+        } catch {
+          // fall through
         }
-        audio.volume = clampedVol;
-        audio.currentTime = 0;
-        const fallbackMs =
-          Number.isFinite(audio.duration) && audio.duration > 0
-            ? Math.round(audio.duration * 1000) + 150
-            : 2500;
-        const done = waitForAudioEnd(audio, fallbackMs);
-        void audio.play().catch(() => {});
-        return attachVoice(done);
-      } catch {
-        // fall through
       }
     }
   }
 
   // 2) Bundled real studio MP3 (for Studio Pro & all 7 trading platform packs)
   const mp3Url = getPlaybookBundledSoundUrl(pack, kind);
-  if (mp3Url && typeof Audio !== "undefined") {
-    try {
-      let audio = bundledPlaybookElements.get(mp3Url);
-      if (!audio) {
-        audio = new Audio(mp3Url);
-        audio.preload = "auto";
-        bundledPlaybookElements.set(mp3Url, audio);
-      }
-      audio.volume = clampedVol;
-      audio.currentTime = 0;
-      const durSec = getPlaybookSoundDuration(pack, kind);
-      const done = waitForAudioEnd(audio, Math.round((durSec + 0.25) * 1000));
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        void p.catch(() => {
-          void playMemeSynth(kind, clampedVol);
-        });
-      }
+  if (mp3Url) {
+    const cachedBuffer = getCachedMasterAudioBuffer(mp3Url);
+    if (cachedBuffer && ctx && ctx.state === "running") {
+      const done = playMasterAudioBuffer(cachedBuffer, {
+        volume: clampedVol,
+        bus: "chime",
+        trackSet: activePlaybookBufferSources,
+      }).then(() => undefined);
       return attachVoice(done);
-    } catch {
-      // fall through to synth
+    }
+
+    if (ctx && ctx.state === "running") {
+      const done = loadMasterAudioBuffer(mp3Url).then(async (buf) => {
+        if (buf) {
+          const ok = await playMasterAudioBuffer(buf, {
+            volume: clampedVol,
+            bus: "chime",
+            trackSet: activePlaybookBufferSources,
+          });
+          if (ok) return;
+        }
+        await playPlaybookBundledHtml(mp3Url, pack, kind, clampedVol);
+      });
+      return attachVoice(done);
+    }
+
+    if (typeof Audio !== "undefined") {
+      try {
+        return attachVoice(playPlaybookBundledHtml(mp3Url, pack, kind, clampedVol));
+      } catch {
+        // fall through to synth
+      }
     }
   }
 

@@ -81,7 +81,7 @@ export type TradingSoundSettings = {
 
 export const DEFAULT_TRADING_SOUND_SETTINGS: TradingSoundSettings = {
   enabled: true,
-  volume: 0.8,
+  volume: 1,
   pack: "tos",
   voiceLang: "en",
   ttsEngine: "kokoro",

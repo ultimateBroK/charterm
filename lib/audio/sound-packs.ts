@@ -5,6 +5,13 @@ import type {
   TradingTtsEngine,
 } from "@/lib/lab-settings";
 import type { TradingSoundEventKind } from "@/lib/mt5/trade-events";
+import {
+  computeMasterGain,
+  decodeMasterArrayBuffer,
+  getMasterBusInput,
+  playMasterAudioBuffer,
+  stopTrackedSources,
+} from "./audio-master";
 
 export interface TradingTtsVoiceOption {
   id: string;
@@ -367,13 +374,20 @@ export function buildTradingVoicePhrase(
 
 // ── Neural TTS Playback (Kokoro Local EN + Piper Local VI) ──────────────
 
-const neuralTtsCache = new Map<string, string>();
+interface CachedNeuralVoice {
+  blobUrl: string;
+  buffer: AudioBuffer | null;
+}
+
+const neuralTtsCache = new Map<string, CachedNeuralVoice>();
 const MAX_CLIENT_TTS_CACHE = 64;
+const activeNeuralVoiceSources = new Set<AudioBufferSourceNode>();
 let activeNeuralVoiceAudio: HTMLAudioElement | null = null;
 let neuralSpeechGen = 0;
 
 export function stopNeuralTradingSpeech(): void {
   neuralSpeechGen += 1;
+  stopTrackedSources(activeNeuralVoiceSources);
   if (activeNeuralVoiceAudio) {
     try {
       activeNeuralVoiceAudio.pause();
@@ -456,12 +470,25 @@ export function playTradingVoiceCallout(
     typeof options?.ttsSpeed === "number" && Number.isFinite(options.ttsSpeed)
       ? Math.max(0.85, Math.min(1.3, Number(options.ttsSpeed.toFixed(2))))
       : 1.05;
-  const clampedVol = Math.max(0.05, Math.min(1, options?.volume ?? 0.85));
+  const clampedVol = Math.max(0.05, Math.min(1, options?.volume ?? 1));
   const gen = ++neuralSpeechGen;
   const cacheKey = `${lang}|${voice}|${speed}|${text}`;
 
-  const playBlobAfterGate = (blobUrl: string): Promise<void> =>
-    readyGate.then(() => {
+  const playEntryAfterGate = (entry: CachedNeuralVoice): Promise<void> =>
+    readyGate.then(async () => {
+      if (gen !== neuralSpeechGen) return;
+      if (entry.buffer) {
+        notify("speaking");
+        const ok = await playMasterAudioBuffer(entry.buffer, {
+          volume: clampedVol,
+          bus: "voice",
+          trackSet: activeNeuralVoiceSources,
+        });
+        if (ok) {
+          if (gen === neuralSpeechGen) notify("idle");
+          return;
+        }
+      }
       if (gen !== neuralSpeechGen) return;
       return new Promise<void>((resolve) => {
         let settled = false;
@@ -476,7 +503,7 @@ export function playTradingVoiceCallout(
           if (activeNeuralVoiceAudio) {
             activeNeuralVoiceAudio.pause();
           }
-          const audio = new Audio(blobUrl);
+          const audio = new Audio(entry.blobUrl);
           activeNeuralVoiceAudio = audio;
           audio.volume = clampedVol;
           audio.currentTime = 0;
@@ -512,11 +539,11 @@ export function playTradingVoiceCallout(
       });
     });
 
-  const cachedUrl = neuralTtsCache.get(cacheKey);
-  if (cachedUrl) {
+  const cachedEntry = neuralTtsCache.get(cacheKey);
+  if (cachedEntry) {
     neuralTtsCache.delete(cacheKey);
-    neuralTtsCache.set(cacheKey, cachedUrl);
-    return playBlobAfterGate(cachedUrl);
+    neuralTtsCache.set(cacheKey, cachedEntry);
+    return playEntryAfterGate(cachedEntry);
   }
 
   notify("loading");
@@ -531,24 +558,28 @@ export function playTradingVoiceCallout(
   return fetch(`/api/audio/tts?${params.toString()}`)
     .then(async (res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
+      const arr = await res.arrayBuffer();
+      const mime = res.headers.get("content-type") || "audio/wav";
+      const blob = new Blob([arr], { type: mime });
       const blobUrl = URL.createObjectURL(blob);
-      neuralTtsCache.set(cacheKey, blobUrl);
+      const buffer = await decodeMasterArrayBuffer(arr);
+      const entry: CachedNeuralVoice = { blobUrl, buffer };
+      neuralTtsCache.set(cacheKey, entry);
       if (neuralTtsCache.size > MAX_CLIENT_TTS_CACHE) {
         const oldestKey = neuralTtsCache.keys().next().value;
         if (oldestKey !== undefined) {
-          const oldUrl = neuralTtsCache.get(oldestKey);
+          const oldEntry = neuralTtsCache.get(oldestKey);
           neuralTtsCache.delete(oldestKey);
-          if (oldUrl) {
+          if (oldEntry) {
             try {
-              URL.revokeObjectURL(oldUrl);
+              URL.revokeObjectURL(oldEntry.blobUrl);
             } catch {
               // ignore
             }
           }
         }
       }
-      return playBlobAfterGate(blobUrl);
+      return playEntryAfterGate(entry);
     })
     .catch(() =>
       readyGate.then(() => {
@@ -722,9 +753,11 @@ export function synthesizeTradingSound(
   _pack: TradingSoundPack = "tos",
   options?: SynthesizeTradingSoundOptions,
 ): void {
-  const volume = Math.max(0, Math.min(1, options?.volume ?? 0.8));
-  if (volume <= 0.005) return;
+  const volume = Math.max(0, Math.min(1, options?.volume ?? 1));
+  const masterGain = computeMasterGain(volume, "synth");
+  if (masterGain <= 0) return;
 
+  const bus = getMasterBusInput(ctx, "chime");
   const t = ctx.currentTime + 0.01;
   const pitchScale = kind === "order_open" && options?.direction === "SELL" ? 0.94 : 1;
 
@@ -738,6 +771,7 @@ export function synthesizeTradingSound(
       ? [349.23, 246.94]
       : [587.33 * pitchScale, 880.0 * pitchScale];
 
+  const peakAmp = 0.52 * masterGain;
   notes.forEach((hz, idx) => {
     const start = t + idx * 0.095;
     const dur = idx === notes.length - 1 ? 0.34 : 0.14;
@@ -746,12 +780,24 @@ export function synthesizeTradingSound(
     osc.type = isNegative ? "triangle" : "sine";
     osc.frequency.setValueAtTime(hz, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(Math.max(0.0005, 0.22 * volume), start + 0.01);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0005, peakAmp), start + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(bus);
     osc.start(start);
     osc.stop(start + dur + 0.02);
+
+    const overtone = ctx.createOscillator();
+    const overtoneGain = ctx.createGain();
+    overtone.type = "sine";
+    overtone.frequency.setValueAtTime(hz * 2, start);
+    overtoneGain.gain.setValueAtTime(0.0001, start);
+    overtoneGain.gain.linearRampToValueAtTime(Math.max(0.0003, peakAmp * 0.18), start + 0.004);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.65);
+    overtone.connect(overtoneGain);
+    overtoneGain.connect(bus);
+    overtone.start(start);
+    overtone.stop(start + dur * 0.65 + 0.02);
   });
 }
 
