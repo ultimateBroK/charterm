@@ -75,3 +75,47 @@ describe("Task 1: Chapters 1-4 domain accuracy (MD & HTML)", () => {
     }
   });
 });
+
+describe("Task 2: Chapters 5-7 sessions, setups & execution (MD & HTML)", () => {
+  test("syncs NY AM killzone to 08:30-11:00 NY (19:30-22:00 VN), includes NY Lunch & EST winter +1h note", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).toContain("08:30 – 11:00");
+      expect(doc).toContain("19:30 – 22:00");
+      expect(doc).toContain("NY Lunch");
+      expect(doc).toContain("EST");
+      expect(doc).toContain("+1 giờ");
+    }
+    expect(html).toContain("left:81.250%;width:10.417%");
+  });
+
+  test("unifies high-impact news blackout to 30 minutes before and fixes Ch 6.7 units", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("Đứng ngoài 5–15 phút");
+      expect(doc).toContain("30 phút trước");
+      expect(doc).not.toContain("chỉ 30 điểm là BSL");
+      expect(doc).not.toContain("tin CPI ra sau đó 40 phút");
+    }
+  });
+
+  test("fixes MD/HTML setup count and 6.5 Bối cảnh / 6.6 TIP parity", () => {
+    const { md, html } = readPlaybookFiles();
+    expect(html).not.toContain("5 setup, 3 model");
+    expect(html).toContain("6 setup, 3 model");
+    const md65 = md.slice(md.indexOf("### 6.5"), md.indexOf("### 6.6"));
+    expect(md65).toContain("| Bối cảnh |");
+    expect(html).toContain("Mẹo thực chiến OTE");
+  });
+
+  test("fixes Confirmation model stop-order contradiction and Short Bid/Ask spread buffer", () => {
+    const { md, html } = readPlaybookFiles();
+    for (const doc of [md, html]) {
+      expect(doc).not.toContain("Chờ nến đóng cửa qua đỉnh/đáy nến tín hiệu rồi vào bằng stop order");
+      expect(doc).not.toContain("Chờ nến đóng cửa vượt đỉnh/đáy nến tín hiệu rồi vào bằng stop order");
+      expect(doc).not.toContain("cộng 0,1–0,3 × spread hiện tại");
+      expect(doc).toContain("1,0–1,5 × spread");
+      expect(doc).toContain("Ask");
+    }
+  });
+});

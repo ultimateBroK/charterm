@@ -199,11 +199,12 @@ Giờ ICT tính theo America/New_York (có DST). Trong giai đoạn EDT (khi New
 |:---|:---:|:---:|:---|
 | Asia | 20:00 – 00:00 | 07:00 – 11:00 | Biên độ hẹp, hay tạo đỉnh/đáy phiên Á |
 | London Open | 02:00 – 05:00 | 13:00 – 16:00 | Cửa sổ mạnh nhất buổi chiều VN |
-| NY AM | 08:00 – 11:00 | 19:00 – 22:00 | Thanh khoản cao nhất, tin Mỹ ra ở đây |
+| NY AM | 08:30 – 11:00 | 19:30 – 22:00 | Thanh khoản cao nhất (COMEX vàng & tin Mỹ; ICT FX truyền thống bắt đầu từ 07:00 NY) |
 | London Close | 10:00 – 12:00 | 21:00 – 23:00 | Hay có đảo chiều cuối phiên Âu |
-| NY PM | 13:30 – 16:00 | 00:30 – 03:00 | Mỏng dần, chỉ nên quản lý lệnh cũ |
+| NY Lunch | 12:00 – 13:00 | 23:00 – 00:00 | Nghỉ trưa New York — không phải cửa sổ vào lệnh |
+| NY PM | 13:30 – 16:00 | 00:30 – 03:00 | Thanh khoản FX/vàng mỏng dần (chủ yếu quản lý lệnh cũ; chỉ số Mỹ và ngày FOMC vẫn có sóng) |
 
-Silver Bullet (cửa sổ 60 phút theo ICT): 03:00–04:00 NY = **14:00–15:00 VN**; 10:00–11:00 NY = **21:00–22:00 VN**; 14:00–15:00 NY = **01:00–02:00 VN hôm sau**. Đây là các cửa sổ tập trung cao, không phải lệnh bắt buộc — không có setup thì không vào.
+Silver Bullet (cửa sổ 60 phút theo ICT): 03:00–04:00 NY = **14:00–15:00 VN**; 10:00–11:00 NY = **21:00–22:00 VN**; 14:00–15:00 NY = **01:00–02:00 VN hôm sau**. Đây là các cửa sổ tập trung cao, không phải lệnh bắt buộc — không có setup thì không vào. Lưu ý **mùa đông EST (UTC-5, từ Chủ nhật đầu tháng 11 đến Chủ nhật thứ hai tháng 3)**: cộng thêm **+1 giờ** vào toàn bộ cột Giờ Việt Nam và các khung Silver Bullet (cửa sổ 14:00–15:00 NY chủ yếu hiệu quả với chỉ số Mỹ hoặc ngày FOMC).
 
 ### 5.2 Chi phí giao dịch theo giờ
 
@@ -213,7 +214,7 @@ Silver Bullet (cửa sổ 60 phút theo ICT): 03:00–04:00 NY = **14:00–15:00
 
 ### 5.3 Tin tức
 
-Đứng ngoài 5–15 phút trước và sau các sự kiện tác động cao (CPI, NFP, FOMC, phát biểu Fed). Lý do: vùng giá bị phá dữ dội, spread giãn, luật kỹ thuật nhiễu. Không "đoán hướng" trước tin, và tuyệt đối không giữ vị thế lớn qua tin khi tài khoản có mức lỗ tối đa cố định. Lịch kinh tế trong desk (trang Calendar / dock Calendar) dùng để chặn trước các cửa sổ này.
+Không mở lệnh mới **30 phút trước** và đứng ngoài **15–30 phút sau** các sự kiện tác động cao (CPI, NFP, FOMC, phát biểu Fed). Lý do: vùng giá bị phá dữ dội, spread giãn, luật kỹ thuật nhiễu. Không "đoán hướng" trước tin, và tuyệt đối không giữ vị thế lớn qua tin khi tài khoản có mức lỗ tối đa cố định. Lịch kinh tế trong desk (`/macro?tab=calendar` / dock Calendar) dùng để chặn trước các cửa sổ này.
 
 ### 5.4 Đặc thù vàng (XAUUSD)
 
@@ -232,9 +233,9 @@ Mỗi setup dưới đây phải được dùng cùng một cách trong ít nh�
 |:---|:---|
 | Bối cảnh | D1/H4 có chuỗi HH–HL (hoặc LH–LL), giá hồi về vùng discount (mua) / premium (bán) |
 | Vùng vào | OB/FVG H1–M15, fib 0,5–0,705, đỉnh/đáy cấu trúc cũ, số tròn |
-| Trigger | Nến tín hiệu đóng cửa phản ứng tại vùng (pin bar/engulfing), hoặc break đỉnh nến tín hiệu |
-| Stop | Sau đỉnh/đáy wick + đệm spread (0,1–0,2 × ATR nhỏ) |
-| Target | Đỉnh cũ gần nhất / vùng thanh khoản đối diện (BSL) |
+| Trigger | Nến tín hiệu đóng cửa phản ứng tại vùng (pin bar/engulfing), hoặc break đỉnh/đáy nến tín hiệu |
+| Stop | Sau đỉnh/đáy wick + đệm spread (lệnh bán cộng ≥ 1× spread) và đệm nhiễu (0,05–0,15 × ATR) |
+| Target | Đỉnh/đáy cũ gần nhất / vùng thanh khoản đối diện (BSL/SSL) |
 | Bỏ lệnh khi | Target gần hơn 2R; giá phá CHoCH ngược chiều trên khung vào lệnh; pullback đi quá sâu phá vùng gốc |
 
 ### 6.2 Breakout + retest
@@ -255,7 +256,7 @@ Yêu cầu nến **đóng cửa** ngoài mức phá thay vì chỉ chạm, và �
 |:---|:---|
 | Bối cảnh | Có vùng thanh khoản rõ: PDH/PDL, EQH/EQL, đỉnh phiên cũ |
 | Trigger | Giá quét qua vùng, **đóng cửa trở lại trong vùng**, kèm MSS trên M15/M5 và displacement |
-| Vùng vào | FVG/OB của nhịp đảo (thường là FVG M5–M15) |
+| Vùng vào | Vào theo nến xác nhận sau khi đóng cửa trở lại trong vùng hoặc retest mức vừa quét (nếu chờ đủ chuỗi MSS + FVG/OB + CE thì thuộc setup 6.6) |
 | Stop | Ngoài đỉnh/đáy vừa quét + đệm |
 | Target | Thanh khoản đối diện, hoặc EQ của range gần nhất |
 | Bỏ lệnh khi | Sweep xảy ra thuận xu hướng mạnh và cấu trúc chưa hề đổi; không có displacement |
@@ -265,7 +266,7 @@ Yêu cầu nến **đóng cửa** ngoài mức phá thay vì chỉ chạm, và �
 | Mục | Nội dung |
 |:---|:---|
 | Bối cảnh | Range rõ, không có xu hướng trên D1/H4 |
-| Trigger | Giá tới sát biên, nến từ chối (bóng dài) chứ không phá; hoặc sweep biên rồi quay vào |
+| Trigger | Giá tới sát biên, nến từ chối (bóng dài) chứ không phá (nếu giá đã phá ra ngoài biên rồi đóng cửa quay lại thì phân loại sang setup 6.5) |
 | Stop | Ngoài biên + đệm |
 | Target | EQ của range hoặc biên đối diện (chốt sớm hơn nếu range hẹp) |
 | Bỏ lệnh khi | Biên bị phá bằng close; range hẹp hơn 2 lần stop |
@@ -274,6 +275,7 @@ Yêu cầu nến **đóng cửa** ngoài mức phá thay vì chỉ chạm, và �
 
 | Mục | Nội dung |
 |:---|:---|
+| Bối cảnh | Biên range/level đã bị test nhiều lần, phá vỡ bằng bóng hoặc nhịp đi quá nhanh |
 | Trigger | Giá vượt biên nhưng đóng cửa trở vào trong (failed breakout), sau đó có nến ngược hướng |
 | Stop | Ngoài đỉnh/đáy vừa quét |
 | Target | Giữa range / biên đối diện |
@@ -287,14 +289,14 @@ Trình tự đầy đủ, là dạng setup chất lượng cao nhất trong trư
 2. **Displacement + MSS**: nhịp đảo có xung lực, phá cấu trúc khung nhỏ và **để lại FVG**.
 3. **Hồi về POI**: giá hồi vào FVG/OB — lý tưởng là FVG nằm trong OB hoặc OB nằm trong FVG (confluence tăng xác suất).
 4. **Xác nhận & vào lệnh**: limit tại CE (50% FVG) hoặc chờ nến xác nhận ở khung vào.
-5. **Invalidation**: đóng cửa vượt qua vùng POI; stop đặt ngay ngoài vùng gốc.
+5. **Invalidation**: đóng cửa vượt qua vùng POI; stop đặt ngoài đỉnh/đáy vừa quét + đệm (bảo thủ, tỉ lệ thắng cao hơn) hoặc ngay ngoài biên xa của OB/FVG gốc (tối ưu R:R, dễ bị quét hơn).
 6. **Target**: thanh khoản đối diện hoặc biên bên kia của dealing range.
 
 > [!TIP]
 > **Mẹo thực chiến OTE & CE:** Khi một OB nằm ngay cạnh hoặc bao trọn một FVG đang hoạt động, xác suất thành công tăng vọt. Hãy ưu tiên đặt limit tại CE (50% FVG) để đạt tỷ lệ R:R tối ưu thay vì vội vàng vào lệnh thị trường.
 ### 6.7 Setup "trông đẹp" vẫn thua — phân tích ví dụ
 
-Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: (a) khung D1 đang giảm và vùng 4.100 chỉ là điểm dừng tạm; (b) cách vùng giá chỉ 30 điểm là BSL chưa quét, target không đủ 2R; (c) tin CPI ra sau đó 40 phút; (d) spread giãn làm stop bị hớt đúng đáy wick. **Bốn nguyên nhân này đều nằm trong tầm kiểm soát của bạn** — không phải "thị trường xấu tính". Nhật ký là nơi phân loại lỗi này một cách vô cảm (mục 12).
+Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: (a) khung D1 đang giảm và vùng 4.100 chỉ là điểm dừng tạm; (b) cách vùng giá chỉ 12 USD là BSL chưa quét trong khi stop 10 USD (target không đủ 2R); (c) tin CPI ra sau đó 20 phút (vi phạm quy tắc chặn 30 phút); (d) đặt stop sát đúng đáy wick không có đệm nhiễu nên bị hớt khi Bid giật nhẹ lúc thanh khoản mỏng. **Bốn nguyên nhân này đều nằm trong tầm kiểm soát của bạn** — không phải "thị trường xấu tính". Nhật ký là nơi phân loại lỗi này một cách vô cảm (mục 12).
 
 ## 7. Ba cách vào lệnh
 
@@ -302,18 +304,18 @@ Chọn **một** model cho mỗi setup và giữ cố định. Trộn model gi�
 
 | Model | Cách làm | Ưu điểm | Nhược điểm | Hợp với |
 |:---|:---|:---|:---|:---|
-| Xác nhận (confirmation) | Chờ nến đóng cửa qua đỉnh/đáy nến tín hiệu rồi vào bằng stop order | Tỉ lệ thắng cao hơn, ít dính bẫy | Giá vào xấu, stop xa hơn → R:R giảm | Người mới, account thi cần an toàn |
+| Xác nhận (confirmation) | Đặt Buy/Sell Stop vượt đỉnh/đáy nến tín hiệu ngay khi nến tín hiệu đóng cửa, hoặc chờ nến kế tiếp đóng cửa vượt qua rồi vào bằng lệnh thị trường (market order) | Tỉ lệ thắng cao hơn, ít dính bẫy | Giá vào xấu, stop xa hơn → R:R giảm | Người mới, account thi cần an toàn |
 | Retest (break & retest) | Chờ phá vùng, sau đó vào khi giá quay lại test vùng đó | Giá tốt hơn, stop gần hơn | Nhiều lệnh "hụt" vì giá không quay lại | Xu hướng mạnh, breakout range |
 | Dự phóng (anticipation/limit) | Đặt limit tại 50% thân nến tín hiệu, CE của FVG, fib 0,705, Mean Threshold của OB | Giá tốt nhất, R:R cao nhất | Tỉ lệ thắng thấp hơn, dễ bị quét rồi giá mới đi | Người có dữ liệu xác nhận vùng phản ứng tốt |
 
 ### 7.1 Nguyên tắc vào lệnh
 
 - **Định nghĩa invalidation trước khi vào.** Stop không phải "khoảng cách tôi chịu được", nó là "chỗ chứng minh tôi sai". Đặt trước khi có lệnh để quyết định không bị cảm xúc chi phối.
-- **Không đuổi giá.** Nếu nến đã đi quá 60–70% range thì bỏ, ghi vào nhật ký là "missed". Đuổi giá là cách phổ biến để đổi một setup tốt thành một lệnh lỗ.
-- **Đặt SL và TP cùng lúc với entry** (OCO), không để "tý nữa đặt".
-- **Đệm chống spread**: cộng 0,1–0,3 × spread hiện tại, hoặc 0,05–0,1 × ATR cho vàng phiên London/NY.
-- **Chia phần**: nếu vùng vào lệnh rộng, chia 2 limit (CE và 0,705) với cùng tổng rủi ro, không tăng tổng rủi ro.
-- **Một cặp một lệnh**: không mở lệnh thứ hai cùng hướng cùng cặp nếu lệnh đầu chưa có lãi — đó là DCA trá hình (xem mục 8.7).
+- **Không đuổi giá.** Nếu nến đã đi quá 60–70% quãng đường tới target (hoặc dealing range) thì bỏ, ghi vào nhật ký là "missed". Đuổi giá là cách phổ biến để đổi một setup tốt thành một lệnh lỗ.
+- **Đặt SL và TP cùng lúc với entry** (lệnh Bracket: SL và TP gắn OCO tự hủy lẫn nhau), không để "tý nữa đặt".
+- **Đệm chống spread & nhiễu**: vì chart hiển thị giá **Bid** còn SL lệnh bán (short) khớp theo giá **Ask**, với **lệnh bán** phải cộng tối thiểu **1,0–1,5 × spread hiện tại** + đệm cấu trúc; với **lệnh mua** cộng đệm nhiễu **0,05–0,15 × ATR** (hoặc 0,5–1 × spread khi thị trường mỏng).
+- **Chia phần**: nếu vùng vào lệnh rộng, chia 2 limit (CE và 0,705) với cùng tổng rủi ro, không tăng tổng rủi ro (tính lot riêng từng phần theo khoảng stop từng mức để tổng lỗ chạm SL vẫn đúng 1R).
+- **Một cặp một lệnh**: không mở lệnh thứ hai cùng hướng cùng cặp nếu lệnh đầu chưa có lãi — đó là DCA trá hình (xem mục 8.7; ngoại trừ kế hoạch chia 2 limit đã ấn định tổng rủi ro cố định ở trên).
 
 ## 8. Stop loss & quản trị vốn
 
