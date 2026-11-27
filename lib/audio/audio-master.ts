@@ -22,9 +22,9 @@ export function computeMasterGain(
 ): number {
   if (!Number.isFinite(volume) || volume <= 0.005) return 0;
   const v = Math.max(0, Math.min(1, volume));
-  if (kind === "voice") return Math.pow(v, 1.3) * 1.45;
-  if (kind === "synth") return Math.pow(v, 1.35) * 1.65;
-  return Math.pow(v, 1.35) * 1.55;
+  if (kind === "voice") return Math.pow(v, 1.3) * 1.25;
+  if (kind === "synth") return Math.pow(v, 1.35) * 1.35;
+  return Math.pow(v, 1.35) * 1.15;
 }
 
 /** Returns or creates the shared interactive AudioContext. */
@@ -64,68 +64,48 @@ function buildMasteringBus(ctx: AudioContext, bus: MasterBusKind): AudioNode {
 
   if (typeof ctx.createBiquadFilter === "function") {
     if (bus === "chime") {
+      // Bundled chimes are already studio-mastered; keep chime bus transparent (DC highpass only).
       const hp = ctx.createBiquadFilter();
       hp.type = "highpass";
-      hp.frequency.value = 40;
+      hp.frequency.value = 30;
       hp.Q.value = 0.7;
 
-      const pres = ctx.createBiquadFilter();
-      pres.type = "peaking";
-      pres.frequency.value = 3200;
-      pres.Q.value = 1.1;
-      pres.gain.value = 1.8;
-
-      const air = ctx.createBiquadFilter();
-      air.type = "highshelf";
-      air.frequency.value = 8500;
-      air.gain.value = 1.2;
-
-      chain.push(hp, pres, air);
+      chain.push(hp);
     } else {
       const hp = ctx.createBiquadFilter();
       hp.type = "highpass";
-      hp.frequency.value = 85;
+      hp.frequency.value = 80;
       hp.Q.value = 0.7;
-
-      const body = ctx.createBiquadFilter();
-      body.type = "lowshelf";
-      body.frequency.value = 220;
-      body.gain.value = 1.2;
 
       const pres = ctx.createBiquadFilter();
       pres.type = "peaking";
       pres.frequency.value = 3000;
       pres.Q.value = 1.0;
-      pres.gain.value = 2.2;
+      pres.gain.value = 1.5;
 
-      chain.push(hp, body, pres);
+      chain.push(hp, pres);
     }
   }
 
   if (typeof ctx.createDynamicsCompressor === "function") {
-    const comp = ctx.createDynamicsCompressor();
-    if (bus === "chime") {
-      comp.threshold.value = -12;
+    if (bus === "voice") {
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -6;
       comp.knee.value = 10;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.002;
-      comp.release.value = 0.07;
-    } else {
-      comp.threshold.value = -14;
-      comp.knee.value = 8;
-      comp.ratio.value = 4.5;
-      comp.attack.value = 0.003;
-      comp.release.value = 0.09;
+      comp.ratio.value = 2.0;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.1;
+      chain.push(comp);
     }
 
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -1;
-    limiter.knee.value = 0;
+    limiter.knee.value = 2;
     limiter.ratio.value = 20;
-    limiter.attack.value = 0.001;
-    limiter.release.value = 0.04;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.05;
 
-    chain.push(comp, limiter);
+    chain.push(limiter);
   }
 
   for (let i = 0; i < chain.length - 1; i += 1) {
@@ -156,6 +136,26 @@ export function getCachedMasterAudioBuffer(url: string): AudioBuffer | undefined
   decodedBuffers.delete(url);
   decodedBuffers.set(url, hit);
   return hit;
+}
+
+/** Evicts a URL (e.g. a revoked custom blob URL) from the decoded buffer cache. */
+export function evictMasterAudioBuffer(url: string): void {
+  decodedBuffers.delete(url);
+  pendingDecodes.delete(url);
+}
+
+/** Resets shared AudioContext and buffer caches (for unit tests). */
+export function resetSharedAudioForTest(): void {
+  if (sharedCtx && typeof sharedCtx.close === "function" && sharedCtx.state !== "closed") {
+    try {
+      void sharedCtx.close();
+    } catch {
+      // ignore
+    }
+  }
+  sharedCtx = null;
+  decodedBuffers.clear();
+  pendingDecodes.clear();
 }
 
 /** Decodes an ArrayBuffer safely using a detached copy. */

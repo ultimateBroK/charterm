@@ -759,7 +759,6 @@ export function synthesizeTradingSound(
 
   const bus = getMasterBusInput(ctx, "chime");
   const t = ctx.currentTime + 0.01;
-  const pitchScale = kind === "order_open" && options?.direction === "SELL" ? 0.94 : 1;
 
   const isPositive =
     kind === "tp_hit" || kind === "manual_close_profit" || kind === "partial_close";
@@ -769,7 +768,7 @@ export function synthesizeTradingSound(
     ? [659.25, 880.0, 1318.51]
     : isNegative
       ? [349.23, 246.94]
-      : [587.33 * pitchScale, 880.0 * pitchScale];
+      : [587.33, 880.0];
 
   const peakAmp = 0.52 * masterGain;
   notes.forEach((hz, idx) => {

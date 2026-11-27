@@ -14,11 +14,13 @@ import {
   formatSpokenTradingSymbol,
   getBundledTradingSoundUrl,
   mapPlatformFilenameToEvent,
+  synthesizeTradingSound,
   TRADING_SOUND_DURATIONS,
   TRADING_SOUND_EVENT_META,
   TRADING_SOUND_PACK_META,
 } from "./sound-packs";
-import { isTradingSoundEventEnabled } from "./trading-sound";
+import { isTradingSoundEventEnabled, playTradingSound } from "./trading-sound";
+import { resetSharedAudioForTest } from "./audio-master";
 import { shouldSkipClaimedTradeSeq } from "@/components/mt5/trading-sound-monitor";
 
 describe("Trading Sound Packs & Settings", () => {
@@ -248,5 +250,168 @@ describe("Trading Sound Packs & Settings", () => {
     expect(shouldSkipClaimedTradeSeq("boot-a:5", "boot-a", 5)).toBe(true);
     expect(shouldSkipClaimedTradeSeq("boot-a:5", "boot-a", 4)).toBe(true);
     expect(shouldSkipClaimedTradeSeq("boot-a:5", "boot-a", 6)).toBe(false);
+  });
+
+  it("plays order_open at native 1.0 playbackRate and pitch for both BUY and SELL across all packs", async () => {
+    const bufferPlaybackRates: number[] = [];
+    const htmlPlaybackRates: number[] = [];
+    const synthFrequencies: number[] = [];
+
+    const mockCtx = {
+      state: "running" as AudioContextState,
+      currentTime: 0,
+      destination: {},
+      close: async () => {},
+      resume: async () => {},
+      createGain: () => ({
+        gain: {
+          value: 1,
+          setValueAtTime: () => {},
+          linearRampToValueAtTime: () => {},
+          exponentialRampToValueAtTime: () => {},
+        },
+        connect: () => {},
+      }),
+      createBiquadFilter: () => ({
+        type: "lowpass",
+        frequency: { value: 0 },
+        Q: { value: 0 },
+        gain: { value: 0 },
+        connect: () => {},
+      }),
+      createDynamicsCompressor: () => ({
+        threshold: { value: 0 },
+        knee: { value: 0 },
+        ratio: { value: 0 },
+        attack: { value: 0 },
+        release: { value: 0 },
+        connect: () => {},
+      }),
+      createBufferSource: () => {
+        const s = {
+          buffer: null as AudioBuffer | null,
+          playbackRate: { value: 1 },
+          onended: null as (() => void) | null,
+          connect: () => {},
+          start: () => {
+            bufferPlaybackRates.push(s.playbackRate.value);
+            queueMicrotask(() => s.onended?.());
+          },
+          stop: () => {},
+        };
+        return s;
+      },
+      createOscillator: () => ({
+        type: "sine",
+        frequency: {
+          setValueAtTime: (hz: number) => {
+            synthFrequencies.push(hz);
+          },
+        },
+        connect: () => {},
+        start: () => {},
+        stop: () => {},
+      }),
+      decodeAudioData: async () => ({ duration: 1.85 }) as unknown as AudioBuffer,
+    };
+
+    class MockAudio {
+      src: string;
+      preload = "";
+      volume = 1;
+      playbackRate = 1;
+      currentTime = 0;
+      duration = 1.85;
+      private listeners = new Map<string, Array<() => void>>();
+
+      constructor(src = "") {
+        this.src = src;
+      }
+
+      addEventListener(type: string, cb: () => void) {
+        const arr = this.listeners.get(type) ?? [];
+        arr.push(cb);
+        this.listeners.set(type, arr);
+      }
+
+      removeEventListener(type: string, cb: () => void) {
+        const arr = this.listeners.get(type);
+        if (!arr) return;
+        this.listeners.set(
+          type,
+          arr.filter((item) => item !== cb),
+        );
+      }
+
+      pause() {}
+
+      play() {
+        htmlPlaybackRates.push(this.playbackRate);
+        queueMicrotask(() => {
+          for (const cb of this.listeners.get("ended") ?? []) cb();
+        });
+        return Promise.resolve();
+      }
+    }
+
+    const g = globalThis as unknown as Record<string, unknown>;
+    const prevWindow = Object.getOwnPropertyDescriptor(g, "window");
+    const prevAudio = Object.getOwnPropertyDescriptor(g, "Audio");
+    const prevFetch = Object.getOwnPropertyDescriptor(g, "fetch");
+
+    try {
+      const mockWindow = {
+        AudioContext: function MockAudioContext() {
+          return mockCtx;
+        },
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      };
+      Object.defineProperty(g, "window", { value: mockWindow, configurable: true, writable: true });
+      Object.defineProperty(g, "Audio", { value: MockAudio, configurable: true, writable: true });
+      Object.defineProperty(g, "fetch", {
+        value: async () => ({
+          ok: true,
+          arrayBuffer: async () => new ArrayBuffer(16),
+        }),
+        configurable: true,
+        writable: true,
+      });
+
+      // Web Audio path (AudioContext running)
+      for (const pack of ["ctrader", "tos", "mt5"] as const) {
+        await playTradingSound("order_open", { pack, direction: "BUY", volume: 1 });
+        await playTradingSound("order_open", { pack, direction: "SELL", volume: 1 });
+      }
+      expect(bufferPlaybackRates).toEqual([1, 1, 1, 1, 1, 1]);
+
+      // HTMLAudioElement path (AudioContext suspended)
+      mockCtx.state = "suspended";
+      await playTradingSound("order_open", { pack: "ctrader", direction: "BUY", volume: 1 });
+      await playTradingSound("order_open", { pack: "ctrader", direction: "SELL", volume: 1 });
+      expect(htmlPlaybackRates).toEqual([1, 1]);
+
+      // Web Audio synth fallback uses identical frequencies for BUY and SELL
+      mockCtx.state = "running";
+      synthesizeTradingSound(mockCtx as unknown as AudioContext, "order_open", "ctrader", {
+        direction: "BUY",
+        volume: 1,
+      });
+      const buyFreqs = synthFrequencies.splice(0);
+      synthesizeTradingSound(mockCtx as unknown as AudioContext, "order_open", "ctrader", {
+        direction: "SELL",
+        volume: 1,
+      });
+      const sellFreqs = synthFrequencies.splice(0);
+      expect(sellFreqs).toEqual(buyFreqs);
+    } finally {
+      resetSharedAudioForTest();
+      if (prevWindow) Object.defineProperty(g, "window", prevWindow);
+      else delete g.window;
+      if (prevAudio) Object.defineProperty(g, "Audio", prevAudio);
+      else delete g.Audio;
+      if (prevFetch) Object.defineProperty(g, "fetch", prevFetch);
+      else delete g.fetch;
+    }
   });
 });

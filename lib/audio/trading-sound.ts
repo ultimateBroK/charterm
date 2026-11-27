@@ -20,6 +20,7 @@ import {
   type TtsPlaybackStatus,
 } from "./sound-packs";
 import {
+  evictMasterAudioBuffer,
   getCachedMasterAudioBuffer,
   getSharedAudioContext,
   loadMasterAudioBuffer,
@@ -71,6 +72,7 @@ function openTradingClipDb(): Promise<IDBDatabase | null> {
 function setCachedTradingClip(kind: TradingSoundEventKind, name: string, blob: Blob): void {
   const prev = customClipUrls.get(kind);
   if (prev) {
+    evictMasterAudioBuffer(prev.url);
     try {
       URL.revokeObjectURL(prev.url);
     } catch {
@@ -138,6 +140,7 @@ export async function deleteCustomTradingClip(
 ): Promise<void> {
   const prev = customClipUrls.get(kind);
   if (prev) {
+    evictMasterAudioBuffer(prev.url);
     try {
       URL.revokeObjectURL(prev.url);
     } catch {
@@ -171,6 +174,7 @@ export async function deleteCustomTradingClip(
 
 export async function clearAllCustomTradingClips(): Promise<void> {
   for (const prev of customClipUrls.values()) {
+    evictMasterAudioBuffer(prev.url);
     try {
       URL.revokeObjectURL(prev.url);
     } catch {
@@ -395,6 +399,7 @@ function playCustomViaHtmlAudio(
     activeAudioElements.set(kind, audio);
   }
   audio.volume = clampedVol;
+  audio.playbackRate = 1;
   audio.currentTime = 0;
   const customFallbackMs =
     Number.isFinite(audio.duration) && audio.duration > 0
@@ -413,7 +418,6 @@ function playCustomViaHtmlAudio(
 function playBundledViaHtmlAudio(
   url: string,
   clampedVol: number,
-  playbackRate: number,
   pack: TradingSoundPack,
   kind: TradingSoundEventKind,
   options?: PlayTradingSoundOptions,
@@ -429,7 +433,7 @@ function playBundledViaHtmlAudio(
     bundledAudioElements.set(url, audio);
   }
   audio.volume = clampedVol;
-  audio.playbackRate = playbackRate;
+  audio.playbackRate = 1;
   audio.currentTime = 0;
 
   const durSec = TRADING_SOUND_DURATIONS[pack]?.[kind] ?? 1.2;
@@ -453,7 +457,6 @@ function playBundledViaHtmlAudio(
               ? playMasterAudioBuffer(buf, {
                   volume: clampedVol,
                   bus: "chime",
-                  playbackRate,
                   trackSet: activeBufferSources,
                 })
               : false,
@@ -548,9 +551,7 @@ export function playTradingSound(
     }
   }
 
-  // 2) Bundled real studio-recorded MP3
-  const playbackRate =
-    kind === "order_open" && options?.direction === "SELL" ? 0.94 : 1.0;
+  // 2) Bundled real studio-recorded MP3 (native 1.0 rate for all directions & packs)
   const url = getBundledTradingSoundUrl(pack, kind);
   const cachedBuffer = getCachedMasterAudioBuffer(url);
 
@@ -558,7 +559,6 @@ export function playTradingSound(
     const playedPromise = playMasterAudioBuffer(cachedBuffer, {
       volume: clampedVol,
       bus: "chime",
-      playbackRate,
       trackSet: activeBufferSources,
     }).then(() => undefined);
     return runVoiceAfter(80, playedPromise);
@@ -570,12 +570,11 @@ export function playTradingSound(
         const ok = await playMasterAudioBuffer(buf, {
           volume: clampedVol,
           bus: "chime",
-          playbackRate,
           trackSet: activeBufferSources,
         });
         if (ok) return;
       }
-      await playBundledViaHtmlAudio(url, clampedVol, playbackRate, pack, kind, options);
+      await playBundledViaHtmlAudio(url, clampedVol, pack, kind, options);
     });
     return runVoiceAfter(80, masteredPromise);
   }
@@ -584,7 +583,7 @@ export function playTradingSound(
     try {
       return runVoiceAfter(
         80,
-        playBundledViaHtmlAudio(url, clampedVol, playbackRate, pack, kind, options),
+        playBundledViaHtmlAudio(url, clampedVol, pack, kind, options),
       );
     } catch {
       // fall through to Web Audio fallback

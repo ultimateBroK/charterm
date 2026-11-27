@@ -21,6 +21,7 @@ import {
 import {
   computeMasterGain,
   decodeMasterArrayBuffer,
+  evictMasterAudioBuffer,
   getCachedMasterAudioBuffer,
   getMasterBusInput,
   getSharedAudioContext,
@@ -316,6 +317,7 @@ function openClipDb(): Promise<IDBDatabase | null> {
 function setCachedClip(kind: PlaybookSoundEventKind, name: string, blob: Blob): void {
   const prev = customClipUrls.get(kind);
   if (prev) {
+    evictMasterAudioBuffer(prev.url);
     try {
       URL.revokeObjectURL(prev.url);
     } catch {
@@ -381,6 +383,7 @@ export async function saveCustomPlaybookClip(
 export async function deleteCustomPlaybookClip(kind: PlaybookSoundEventKind): Promise<void> {
   const prev = customClipUrls.get(kind);
   if (prev) {
+    evictMasterAudioBuffer(prev.url);
     try {
       URL.revokeObjectURL(prev.url);
     } catch {
@@ -770,6 +773,7 @@ function playPlaybookCustomHtml(
     activeAudioElements.set(kind, audio);
   }
   audio.volume = clampedVol;
+  audio.playbackRate = 1;
   audio.currentTime = 0;
   const fallbackMs =
     Number.isFinite(audio.duration) && audio.duration > 0
@@ -796,6 +800,7 @@ function playPlaybookBundledHtml(
     bundledPlaybookElements.set(mp3Url, audio);
   }
   audio.volume = clampedVol;
+  audio.playbackRate = 1;
   audio.currentTime = 0;
   const durSec = getPlaybookSoundDuration(pack, kind);
   const done = waitForAudioEnd(audio, Math.round((durSec + 0.25) * 1000));
