@@ -23,7 +23,7 @@ Mọi dữ liệu kỹ thuật đều dựa trên quá khứ. Price Action đư�
 | Price Action | Cách đọc toàn bộ bối cảnh: cấu trúc, vùng giá, vị trí | "D1 đang trong xu hướng tăng, giá vừa về discount" |
 | PA Signal | Một sự kiện ngắn trên chart: 1 nến, 1 cụm 2–3 nến | "Nến H4 đóng cửa trên vùng 4.100 với bóng dưới dài" |
 
-Lỗi phổ biến nhất của người mới: coi mọi signal là đều đáng vào lệnh. Cùng một cây pin bar ở giữa không gian vô nghĩa khác hẳn cây pin bar đó ở một vùng cầu đã phản ứng 3 lần. **Nghĩa của nến đến từ vị trí, không đến từ hình dạng.**
+Lỗi phổ biến nhất của người mới: coi mọi signal là đều đáng vào lệnh. Cùng một cây pin bar ở giữa không gian vô nghĩa khác hẳn cây pin bar đó ở một vùng cầu khung H4 mới hình thành (hoặc vừa retest lần đầu sau nhịp bứt phá). **Nghĩa của nến đến từ vị trí, không đến từ hình dạng.**
 
 ### 1.3 Price Action so với chỉ báo
 
@@ -39,9 +39,9 @@ Thực tế phần lớn trader chuyên nghiệp dùng lai: Price Action chọn 
 
 ### 1.4 Bằng chứng học thuật — cần biết để không thần thánh hoá
 
-- **Lo, Mamaysky & Wang (NBER w7613; Journal of Finance 2000)**: xây hệ nhận dạng pattern tự động trên cổ phiếu Mỹ 1962–1996. Một số mẫu hình kỹ thuật cung cấp **thông tin gia tăng** và "có thể có giá trị thực tiễn" — nhưng không phải cây nến nào cũng vậy.
+- **Lo, Mamaysky & Wang (NBER w7613; Journal of Finance 2000)**: xây hệ nhận dạng tự động **10 mẫu hình biểu đồ cổ điển** (vai–đầu–vai, hai đỉnh/đáy, tam giác, hình chữ nhật...) trên giá đóng cửa cổ phiếu Mỹ 1962–1996. Một số mẫu hình cung cấp **thông tin gia tăng** và "có thể có giá trị thực tiễn" — lưu ý nghiên cứu không kiểm định trực tiếp mô hình nến đơn lẻ.
 - **Carol Osler (Fed New York, "Support for Resistance", 2000)**: các mức hỗ trợ/kháng cự mà công ty forex công bố giúp dự báo **sự gián đoạn của xu hướng trong ngày**, song sức mạnh dự báo khác nhau giữa các cặp tiền và giữa các công ty.
-- **Osler, "Currency Orders and Exchange-Rate Dynamics" (Fed NY, staff report 125)**: lệnh dừng lỗ và chốt lời **tập trung mạnh ở các số tròn** — giải thích vì sao 4.000 / 4.100 / 4.200 trên vàng, hay 1.1000 trên EURUSD, luôn có phản ứng.
+- **Osler, "Currency Orders and Exchange-Rate Dynamics" (Fed NY Staff Report 125, 2001; Journal of Finance 2003)**: trên thị trường FX, lệnh chốt lời (take-profit) tập trung dày đặc **tại** các số tròn (tạo phản ứng đảo chiều), còn lệnh dừng lỗ (stop-loss) tập trung **ngay phía ngoài** số tròn (tạo gia tốc/quét thanh khoản khi bị xuyên phá) — cơ chế tâm lý tương tự thường quan sát thấy ở các mốc 4.000 / 4.100 / 4.200 trên vàng hay 1.1000 trên EURUSD.
 
 Kết luận thực dụng: **pattern không sinh lời, vị trí mới sinh lời.** Vì vậy toàn bộ tài liệu này đặt *vùng giá* trước, *nến* sau.
 
@@ -50,7 +50,7 @@ Kết luận thực dụng: **pattern không sinh lời, vị trí mới sinh l�
 - Không báo trước tin. CPI, NFP, FOMC phá vùng giá bằng gap và spread giãn — luật kỹ thuật mất hiệu lực trong vài phút.
 - Không biến xác suất thành chắc chắn. Setup đẹp vẫn thua thường xuyên; đó là chi phí của nghề.
 - Không hợp người cần tín hiệu máy móc, hoặc người muốn giao dịch liên tục. Một phần cốt lõi của phương pháp là **bỏ qua lệnh xấu và chờ bối cảnh khớp** — cảm giác rất "chậm".
-- Không miễn nhiễm với thống kê xấu của ngành: phần lớn tài khoản CFD bán lẻ thua lỗ (IG công bố 70% tài khoản của họ thua khi giao dịch CFD/spread bet). Price Action chỉ có giá trị khi đi kèm kỷ luật rủi ro.
+- Không miễn nhiễm với thống kê xấu của ngành: phần lớn tài khoản CFD bán lẻ thua lỗ (IG công bố định kỳ khoảng 70% tài khoản thua lỗ khi giao dịch CFD/spread bet; mặt bằng chung EU/ESMA khoảng 74%–89%). Price Action chỉ có giá trị khi đi kèm kỷ luật rủi ro.
 
 ## 2. Giải phẫu cây nến
 
@@ -71,20 +71,20 @@ Nguyên tắc đọc nhanh: **bóng = nỗ lực thất bại, thân = kết qu�
 | Nến | Hình dạng | Điều kiện dùng | Ghi chú thực chiến |
 |:---|:---|:---|:---|
 | Pin bar / rejection | Thân nhỏ, bóng ≥ 2/3 tổng range, bóng hướng vào vùng giá | Tại hỗ trợ/kháng cự đã phản ứng, sau pullback | Stop đặt sau đỉnh/đáy bóng; phải "chọc" vào vùng chứ không nằm lơ lửng |
-| Engulfing | Thân nến sau bao trọn thân nến trước | Tại vùng giá, sau pullback | Nến lớn nên stop xa hơn pin bar → R:R xấu hơn, phải xét lại target |
-| Inside bar | High/low nằm trong nến mẹ | Nén trước biến động, thường trong xu hướng | Break lần đầu thường thất bại — chờ retest rồi mới vào |
+| Engulfing | Nến sau ngược chiều và thân bao trọn thân nến trước | Tại vùng giá, sau pullback | Nến lớn nên stop xa hơn pin bar → R:R xấu hơn, phải xét lại target |
+| Inside bar | High/low nằm trong nến mẹ | Nén trước biến động, thường trong xu hướng | Dễ bị quét giả (Fakey) trong range — ưu tiên chờ đóng cửa phá biên hoặc retest theo bối cảnh |
 | Outside bar | High/low bao ngoài nến mẹ | Đảo chiều hoặc quét hai đầu | Dễ bị nhiễu, chỉ dùng khi ở biên range |
 | Doji | Thân gần như 0 | Cân bằng cung cầu | Không phải tín hiệu, là dấu "chờ" |
-| Marubozu / wide range | Thân lớn gần hết range, ít bóng | Displacement, phá cấu trúc | Range > 1,2 × ATR là dấu hiệu dòng lệnh thật |
-| Morning/Evening star | 3 nến: xung lực, nén, xung lực ngược | Đảo chiều ở vùng giá mạnh | Chất lượng phụ thuộc nến thứ 3 đóng sâu vào nến 1 |
+| Marubozu / wide range | Thân lớn gần hết range, ít bóng | Displacement, phá cấu trúc | Range > 1,2 × ATR kèm thân ≥ 60–70% range là dấu hiệu dòng lệnh thật |
+| Morning/Evening star | 3 nến: xung lực, nén, xung lực ngược | Đảo chiều ở vùng giá mạnh | Chất lượng phụ thuộc nến thứ 3 đóng cửa qua ≥ 50% thân nến 1 |
 
 > [!IMPORTANT]
 > **Quy tắc nền tảng:** Một pattern chỉ đáng xét khi có ít nhất hai yếu tố đồng thuận (ví dụ: pin bar + vùng hỗ trợ + xu hướng khung lớn cùng chiều). Pattern đứng một mình là nhiễu.
 ### 2.3 Đọc "chất lượng" nến bằng số
 
-- So range nến với **ATR(14)** cùng khung: dưới 0,5 ATR = nén (chờ), 0,5–1,2 ATR = bình thường, trên 1,2–1,5 ATR = displacement (có dòng lệnh thực sự).
+- So range nến với **ATR(14)** cùng khung: dưới 0,5 ATR = nén (chờ), 0,5–1,2 ATR = bình thường, trên 1,2–1,5 ATR kèm **thân ≥ 60–70% range** (đóng cửa sát đỉnh/đáy) = displacement (có dòng lệnh định hướng thực sự; nến doji bóng dài dù > 1,5 ATR chỉ là nhiễu biến động).
 - Xem **vị trí close**: close trong 1/3 trên cùng của range nến = buyer kiểm soát cả cây nến.
-- Xem nến có **để lại khoảng trống giá (FVG/imbalance)** không: có FVG = nhịp đi gấp, thường là xung lực tổ chức chứ không phải retaill.
+- Xem nến có **để lại khoảng trống giá (FVG/imbalance)** không: có FVG = mất cân bằng cung–cầu tức thời do nhịp đẩy nhanh (thường xuất hiện khi dòng lệnh chủ động áp đảo hoặc thanh khoản mỏng — chỉ có giá trị khi đi kèm cấu trúc và phiên giao dịch chính, không mặc định mọi FVG là lệnh tổ chức).
 - Xem **bóng có xuyên qua vùng giá rồi đóng cửa trở lại trong vùng** không: đó là dấu hiệu quét thanh khoản (xem mục 4.4).
 
 ### 2.4 Cạm bẫy khi đọc nến
@@ -97,7 +97,7 @@ Nguyên tắc đọc nhanh: **bóng = nỗ lực thất bại, thân = kết qu�
 
 ### 3.1 Đánh dấu swing high / swing low có luật
 
-Một swing high là đỉnh cao hơn các nến liền kề (thường dùng fractal 3 nến: đỉnh cao hơn cả nến trái và nến phải). Chọn **một luật và không đổi**: hoặc theo giá high/low, hoặc theo close. Viết luật đó vào playbook. Ict có khái niệm "internal/external structure": swing lớn tạo bản đồ, swing nhỏ tạo tín hiệu trong bản đồ đó.
+Một swing high là đỉnh cao hơn các nến liền kề (thường dùng swing 3 nến — 1 nến mỗi bên, nhanh hơn nhưng nhiễu hơn Williams Fractal 5 nến mặc định trên TradingView). Chọn **một luật và không đổi**: hoặc theo giá high/low, hoặc theo close. Viết luật đó vào playbook. ICT có khái niệm "internal/external structure": swing lớn tạo bản đồ, swing nhỏ tạo tín hiệu trong bản đồ đó.
 
 ### 3.2 Ba trạng thái, ba cách chơi khác nhau
 
@@ -113,11 +113,11 @@ Cùng một cây nến phản ứng ở xu hướng và ở range dẫn tới ha
 
 | Khái niệm | Nội dung | Cách dùng |
 |:---|:---|:---|
-| BOS (Break of Structure) | Phá đỉnh/đáy quan trọng **thuận** xu hướng | Xác nhận tiếp diễn; nhưng đừng gọi mọi breakout nhỏ là BOS |
-| CHoCH (Change of Character) | Phá đỉnh/đáy quan trọng **ngược** xu hướng | Cảnh báo sớm, **không phải** tín hiệu đảo chiều tự động |
-| MSS (Market Structure Shift) | CHoCH có xung lực lớn, để lại FVG | Tín hiệu đổi cấu trúc mạnh nhất trong nhóm này |
+| BOS (Break of Structure) | Nến đóng cửa (body close) phá đỉnh/đáy quan trọng **thuận** xu hướng | Xác nhận tiếp diễn; không gọi mọi cú xuyên râu nhỏ là BOS |
+| CHoCH (Change of Character) | Nến đóng cửa (body close) phá đỉnh/đáy quan trọng **ngược** xu hướng | Cảnh báo sớm, **không phải** tín hiệu đảo chiều tự động |
+| MSS (Market Structure Shift) | CHoCH đi kèm displacement mạnh (thường để lại FVG) | Tín hiệu đổi cấu trúc mạnh nhất trong nhóm này |
 
-Checklist 5 câu tự vấn trước khi gọi một cú phá vỡ là "cấu trúc": (1) Mức bị phá có phải swing quan trọng? (2) Cú phá có thuận cấu trúc chính? (3) Có displacement rõ ràng? (4) Có close qua mức hay chỉ là bóng? (5) Thanh khoản nằm ở đâu so với cú phá? Chỉ khi 3/5 trở lên "có" mới coi là phá cấu trúc có nghĩa.
+Bộ lọc xác nhận phá cấu trúc gồm **2 điều kiện bắt buộc** — (1) mức bị phá là swing cấu trúc quan trọng và (2) nến đóng cửa (body close) vượt qua mức, không chỉ quét bóng — cộng **3 tiêu chí chất lượng**: (3) có displacement rõ ràng, (4) thuận cấu trúc chính (với BOS) hoặc xuất hiện ngay sau cú quét thanh khoản (với CHoCH/MSS), và (5) còn đủ khoảng trống tới vùng thanh khoản mục tiêu.
 
 ### 3.4 Phân cấp khung thời gian (top-down)
 
@@ -132,11 +132,11 @@ Tín hiệu đẹp ở khung nhỏ nhưng ngược cấu trúc khung lớn là m
 
 ### 3.5 Dealing range, Premium/Discount, OTE
 
-Xác định range giao dịch gần nhất (từ swing thấp có nghĩa đến swing cao có nghĩa). Chia range làm ba vùng:
+Xác định range giao dịch gần nhất (từ swing thấp có nghĩa đến swing cao có nghĩa). Chia range làm **hai nửa** quanh mốc 50% (Equilibrium/EQ), với vùng vào lệnh sâu bên trong nửa thuận chiều:
 
 - **Discount** (dưới 50% — mốc Equilibrium/EQ): ưu tiên **mua**.
 - **Premium** (trên 50%): ưu tiên **bán**.
-- **OTE (0,618 – 0,705 – 0,79)**: vùng thoái lùi sâu trong một nhịp đẩy, được dùng làm vùng vào lệnh chính trong phương pháp ICT.
+- **OTE (0,62 – 0,705 – 0,79)** (làm tròn theo chuẩn ICT từ mốc Fib cổ điển 0,618 – 0,786): vùng thoái lùi sâu nằm bên trong Discount (khi mua) hoặc Premium (khi bán), dùng làm vùng vào lệnh chính.
 
 Quy tắc thực chiến: đừng mua ở premium chỉ vì có nến lực. Vị trí trong range quyết định R:R, và R:R quyết định bạn có sống được qua chuỗi thua (mục 8).
 
@@ -146,7 +146,7 @@ Quy tắc thực chiến: đừng mua ở premium chỉ vì có nến lực. V�
 
 Hỗ trợ/kháng cự nên vẽ như **dải rộng**, không phải đường 1 pixel: độ rộng tham chiếu 0,15–0,3 × ATR khung đang dùng. Vẽ đường quá mảnh rồi đòi giá "tôn trọng" nó chính là nguồn thất vọng lớn nhất của người mới.
 
-Độ mạnh của vùng đến từ: bao nhiêu lần giá phản ứng, phản ứng mạnh thế nào (biên độ rời vùng), vùng nằm ở khung nào, và vùng còn "tươi" hay đã bị chạm nhiều lần. **Vùng bị test nhiều lần yếu dần** vì lệnh nằm đó đã được khớp dần; vùng mới sau một nhịp rời đi dứt khoát thường phản ứng mạnh.
+Độ mạnh của vùng đến từ biên độ rời vùng, khung thời gian hình thành và độ "tươi". Với **S/R cổ điển**, 1–2 lần phản ứng giúp xác nhận mức giá được thị trường chú ý; nhưng với **vùng Supply/Demand và OB**, mỗi lần chạm là một lần lệnh chờ được khớp bớt — từ lần chạm thứ 3 trở đi vùng yếu dần và tích tụ thanh khoản stop phía sau (dễ bị quét/phá).
 
 ### 4.2 Danh sách vùng cần đánh dấu trước phiên
 
@@ -166,11 +166,11 @@ Giới hạn: **tối đa 5–7 vùng** trên khung vào lệnh. Chart 15 đư�
 
 | Khái niệm | Định nghĩa ngắn | Cách dùng thực chiến | Điều kiện vô hiệu |
 |:---|:---|:---|:---|
-| Order Block (OB) | Nến ngược chiều cuối cùng trước nhịp bứt phá | Vùng chờ giá quay lại vào lệnh thuận chiều | Nến đóng xuyên qua quá 50% thân (Mean Threshold) |
+| Order Block (OB) | Nến (hoặc cụm nến) ngược chiều cuối cùng trước nhịp displacement phá cấu trúc | Vùng chờ giá quay lại vào lệnh thuận chiều | Đóng cửa quá 50% thân (Mean Threshold) = suy yếu/bỏ entry; đóng cửa vượt biên xa của OB = vô hiệu hoàn toàn |
 | FVG | Khoảng trống giá 3 nến (BISI/SIBI); CE là 50% | Vùng vào lệnh/limit, đặc biệt khi là CE | Giá lấp đầy hoàn toàn rồi đóng cửa qua vùng |
-| Inversion FVG | FVG bị xuyên thủng hoàn toàn | Đổi vai trò: FVG tăng bị thủng thành kháng cự | Chỉ dùng sau khi có close xác nhận qua vùng |
-| Breaker Block | OB bị phá sau khi quét thanh khoản | Đổi cực tính, dùng như vùng phản ứng ngược chiều | Bị phá tiếp bằng close |
-| Equal Highs/Lows | Cụm đỉnh/đáy ngang nhau | BSL/SSL — nam châm hút giá | Bị quét xong thì hết vai trò |
+| Inversion FVG | FVG bị xuyên thủng bằng nến đóng cửa | Đổi vai trò sau khi có close xác nhận xuyên qua vùng (FVG tăng bị thủng thành kháng cự) | Nến đóng cửa quay ngược vượt qua biên đối diện của vùng IFVG |
+| Breaker Block | OB khởi phát nhịp quét thanh khoản (stop run) trước đó, sau đó bị phá ngược bằng MSS | Đổi cực tính thành vùng cản ngược chiều (nếu không có sweep trước đó gọi là Mitigation Block) | Bị phá ngược lại bằng nến đóng cửa qua biên xa |
+| Equal Highs/Lows *(bể thanh khoản)* | Cụm đỉnh/đáy ngang nhau (Draw on Liquidity, không phải vùng vào lệnh) | BSL/SSL — nam châm hút giá / mục tiêu target | Bị quét xong thì hết vai trò |
 
 Chú ý quan trọng, và các nguồn SMC tử tế đều nói rõ: **một OB hay FVG đứng riêng không tạo ra lệnh.** Setup chỉ có nghĩa khi cấu trúc + thanh khoản + displacement + vị trí + rủi ro cùng thuận. Ngược lại, khi một OB nằm ngay cạnh hoặc bên trong một FVG đang hoạt động, xác suất thành công tăng đáng kể — đó là dạng confluence đáng chờ nhất.
 
@@ -182,7 +182,7 @@ Chú ý quan trọng, và các nguồn SMC tử tế đều nói rõ: **một OB
 > [!WARNING]
 > **Cạm bẫy quét thanh khoản:** Coi sweep là đảm bảo đảo chiều là sai lầm chết người. Giá có thể xuyên đỉnh đơn giản vì động lượng tăng còn mạnh rồi đi tiếp. Cần xác nhận: cấu trúc khung nhỏ đổi chiều (MSS), displacement ngược hướng, và một vùng vào lệnh hợp lý.
 
-- Thứ tự chuẩn của một phiên "sạch": quét thanh khoản → break cấu trúc → hồi về FVG/OB → vào lệnh → target là vùng thanh khoản đối diện.
+- Thứ tự chuẩn của một phiên "sạch": quét thanh khoản → MSS (đổi cấu trúc có xung lực) → hồi về FVG/OB → vào lệnh → target là vùng thanh khoản đối diện.
 ### 4.5 Vệ sinh chart
 
 - Xoá vùng đã bị vô hiệu ngay khi nó bị phá bằng close — vùng chết gây vào lệnh chết.
