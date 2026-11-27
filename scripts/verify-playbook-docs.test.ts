@@ -52,6 +52,7 @@ describe("Task 1: Chapters 1-4 domain accuracy (MD & HTML)", () => {
     const { md, html } = readPlaybookFiles();
     for (const doc of [md, html]) {
       expect(doc).not.toContain("Chỉ khi 3/5 trở lên");
+      expect(doc).not.toContain("3/5 câu hỏi");
       expect(doc).toContain("2 điều kiện bắt buộc");
       expect(doc).toContain("body close");
     }
@@ -135,6 +136,7 @@ describe("Task 3: Chapters 8-10 risk, sizing, DCA, scorecard & SOP (MD & HTML)",
     const { md, html } = readPlaybookFiles();
     for (const doc of [md, html]) {
       expect(doc).not.toContain("chọn stop rộng hơn để lot khớp");
+      expect(doc).not.toContain("giá trị điểm");
       expect(doc).toContain("1 point MT5");
       expect(doc).toContain("Kích thước hợp đồng");
     }
@@ -155,12 +157,14 @@ describe("Task 3: Chapters 8-10 risk, sizing, DCA, scorecard & SOP (MD & HTML)",
     const { md, html } = readPlaybookFiles();
     for (const doc of [md, html]) {
       expect(doc).toContain("Điều kiện bắt buộc");
+      expect(doc).toContain("giá tại đúng vùng đã đánh dấu");
       expect(doc).not.toContain("đã test 1 lần = 1, đã test 3+ = 0");
       expect(doc).toContain("đã test 2+ lần = 0");
       expect(doc).not.toContain("2 lệnh thua hoặc −1R");
       expect(doc).toContain("2 lệnh thua hoặc −2R");
       expect(doc).not.toContain("PSH/PDH/PDL");
     }
+    expect(html).toContain("≥ 7 điểm VÀ đủ 5 điều kiện bắt buộc (vùng/SL/2R/size/tin): vào lệnh.");
   });
 });
 
@@ -192,7 +196,6 @@ describe("Task 4: Chapters 11-14 scenarios, metrics, hubs & glossary (MD & HTML)
       expect(doc).not.toContain("Đáy tài khoản sâu nhất");
       expect(doc).toContain("đỉnh vốn");
       expect(doc).not.toContain("trước khi đạt target");
-      expect(doc).toContain("|Tổng lỗ|");
       expect(doc).not.toContain("Lệnh lúc 22h–01h");
       expect(doc).not.toContain("tương quan lãi–rủi ro");
       expect(doc).toContain("tỉ lệ lợi nhuận/rủi ro");
@@ -201,6 +204,13 @@ describe("Task 4: Chapters 11-14 scenarios, metrics, hubs & glossary (MD & HTML)
       expect(doc).toContain("/portfolio?tab=backtest");
       expect(doc).toContain("/playbook");
     }
+    expect(md).toContain("\\|Tổng lỗ\\|");
+    expect(md).toContain("\\|R_lỗ_TB\\|");
+    expect(html).toContain("|Tổng lỗ|");
+    expect(html).toContain("|R_lỗ_TB|");
+    const renderedMd = Bun.markdown.html(md);
+    expect(renderedMd).toContain("Lãi/lỗ kỳ vọng trung bình mỗi lệnh");
+    expect(renderedMd).toContain("&gt; 1,3 là dùng được");
   });
 });
 
@@ -249,8 +259,11 @@ describe("Task 5: HTML links, Ch 8 bar charts, calculator & checklist JS", () =>
       expect(h).not.toContain("&gt;");
       expect(h).not.toContain(">");
       if (!h.startsWith("#") && !h.startsWith("http://") && !h.startsWith("https://")) {
-        const resolved = path.resolve(path.dirname(HTML_PATH), h);
-        expect(existsSync(resolved)).toBe(true);
+        const cleanHref = h.split(/[?#]/)[0]!;
+        if (cleanHref) {
+          const resolved = path.resolve(path.dirname(HTML_PATH), cleanHref);
+          expect(existsSync(resolved)).toBe(true);
+        }
       }
     }
   });
@@ -335,6 +348,13 @@ describe("Task 5: HTML links, Ch 8 bar charts, calculator & checklist JS", () =>
     expect(warn.classList.contains("on")).toBe(true);
     expect(warn.textContent).toContain("0,01");
     expect(warn.textContent).not.toContain("nới stop theo cấu trúc");
+
+    bal.value = "29000";
+    risk.value = "1";
+    stop.value = "10";
+    contract.value = "100";
+    bal.dispatch("input");
+    expect(outLot.innerHTML).toBe("0.29<small>lot</small>");
   });
 
   test("executes embedded 10.2 checklist JS and enforces hard-veto gates", () => {
@@ -423,6 +443,9 @@ describe("Task 6: HTML SVG geometry & domain accuracy", () => {
     const sec3 = html.slice(html.indexOf('id="sec-3-cau-truc-thi-truong"'), html.indexOf('id="sec-4-vung-gia-thanh-khoan"'));
     expect(sec3).not.toContain('<text x="126" y="108" text-anchor="middle">HH</text>');
     expect(sec3).not.toContain('<text x="490" y="140" text-anchor="middle">HL</text>');
+    expect(sec3).not.toContain('x="624"');
+    expect(sec3).not.toContain("nếu đóng cửa dưới Protected HL");
+    expect(sec3).toContain('x1="280" y1="92" x2="399" y2="92"');
   });
 
   test("Ch 4 S/R band SVG probes inside y=132..166 band rather than hovering above y=132", () => {

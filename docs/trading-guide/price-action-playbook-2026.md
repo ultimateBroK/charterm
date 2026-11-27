@@ -447,7 +447,7 @@ Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà **chảy
 
 > [!IMPORTANT]
 > **Bộ lọc A+ Scorecard (≥ 7/9):**
-> - **Điều kiện bắt buộc (Hard Veto — vi phạm bất kỳ mục nào → BỎ ngay, bất kể tổng điểm):** đã xác định Invalidation & đặt SL, size nằm trong % rủi ro cho phép, R:R ≥ 2, và không có tin tác động cao trong 30 phút tới.
+> - **Điều kiện bắt buộc (Hard Veto — vi phạm bất kỳ mục nào → BỎ ngay, bất kể tổng điểm):** giá tại đúng vùng đã đánh dấu, đã xác định Invalidation & đặt SL, size nằm trong % rủi ro cho phép, R:R ≥ 2, và không có tin tác động cao trong 30 phút tới.
 > - **≥ 7/9 điểm:** Đạt chuẩn A+, đủ điều kiện thực thi lệnh với rủi ro 0,25%–0,50% vốn.
 > - **5–6 điểm:** Ghi vào nhật ký là *"B trade, đã bỏ"* — đây là hành động kỷ luật mẫu mực.
 > - **< 5 điểm:** Tuyệt đối không nhìn lại, đóng chart ngay lập tức.
@@ -645,8 +645,8 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 | Chỉ số | Công thức | Ý nghĩa |
 |:---|:---|:---|
 | Tỉ lệ thắng | Số lệnh lãi / tổng | Cần đọc kèm R:R, đừng đọc riêng |
-| Expectancy | (WR × R_lãi_TB) − (LR × |R_lỗ_TB|) hoặc ΣR / N | Lãi/lỗ kỳ vọng trung bình mỗi lệnh (tính cả lệnh BE 0R nếu có) |
-| Profit factor | Tổng lãi / |Tổng lỗ| | > 1,3 là dùng được, > 1,8 là tốt (đã trừ phí) |
+| Expectancy | (WR × R_lãi_TB) − (LR × \|R_lỗ_TB\|) hoặc ΣR / N | Lãi/lỗ kỳ vọng trung bình mỗi lệnh (tính cả lệnh BE 0R nếu có) |
+| Profit factor | Tổng lãi / \|Tổng lỗ\| | > 1,3 là dùng được, > 1,8 là tốt (đã trừ phí) |
 | MAE trung bình | Mức âm chưa thực hiện tối đa (entry → exit, mọi lệnh) | Giúp biết stop có quá chặt/xa |
 | MFE trung bình | Mức lãi chưa thực hiện tối đa (entry → exit, mọi lệnh) | Giúp biết target có quá tham |
 | Max drawdown | (Đỉnh vốn − Đáy kế tiếp) / Đỉnh vốn (peak-to-trough) | Mức sụt giảm lớn nhất từ đỉnh vốn, đối chiếu giới hạn quỹ |
