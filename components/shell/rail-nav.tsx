@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { NavAnchor } from "./nav-anchor";
 
-const NAV_DOCK_PINNED_KEY = "charterm:nav-dock-pinned";
+export const NAV_DOCK_PINNED_KEY = "charterm:nav-dock-pinned";
+export const NAV_DOCK_PINNED_EVENT = "charterm:nav-dock-pinned-changed";
 
 type RailNavProps = {
   onOpenSettings?: () => void;
@@ -62,6 +63,9 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
       const stored = window.localStorage.getItem(NAV_DOCK_PINNED_KEY);
       if (stored === "1" || stored === "true") {
         setPinned(true);
+        window.dispatchEvent(
+          new CustomEvent(NAV_DOCK_PINNED_EVENT, { detail: true }),
+        );
       }
     } catch {
       /* ignore storage access errors */
@@ -217,18 +221,23 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
   }, [collapseDock, isRevealed, pinned]);
 
   const togglePinned = useCallback(() => {
-    setPinned((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(NAV_DOCK_PINNED_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      if (!next) {
-        setManualOpen(false);
-      }
-      return next;
-    });
+    const next = !pinnedRef.current;
+    setPinned(next);
+    try {
+      window.localStorage.setItem(NAV_DOCK_PINNED_KEY, next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent(NAV_DOCK_PINNED_EVENT, { detail: next }),
+      );
+    }
+    if (!next) {
+      setManualOpen(false);
+      setHovered(false);
+      setFocusWithin(false);
+    }
   }, []);
 
   const ActiveIcon = activeHubMeta.hub.icon;
@@ -350,7 +359,9 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
         className={cn(
           "absolute flex justify-center origin-bottom will-change-transform",
           embedded
-            ? "bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2"
+            ? pinned
+              ? "bottom-[calc(100%+6px)] left-1/2 -translate-x-1/2"
+              : "bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2"
             : "bottom-1.5",
           isRevealed ? "pointer-events-auto" : "pointer-events-none",
         )}

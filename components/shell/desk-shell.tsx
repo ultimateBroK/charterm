@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
-import { RailNav, MobileBottomNav } from "./rail-nav";
+import {
+  MobileBottomNav,
+  NAV_DOCK_PINNED_EVENT,
+  NAV_DOCK_PINNED_KEY,
+  RailNav,
+} from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
@@ -81,6 +86,7 @@ export function DeskShell({
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [hasToggledSidebar, setHasToggledSidebar] = useState(false);
+  const [isNavDockPinned, setIsNavDockPinned] = useState(false);
   useEffect(() => {
     try {
       const stored = getMigratedLocalStorageItem(
@@ -90,9 +96,34 @@ export function DeskShell({
       if (stored !== null) {
         setIsSidebarCollapsed(stored === "1" || stored === "true");
       }
+      const savedNavPinned = window.localStorage.getItem(NAV_DOCK_PINNED_KEY);
+      if (savedNavPinned === "1" || savedNavPinned === "true") {
+        setIsNavDockPinned(true);
+      }
     } catch {
       /* ignore */
     }
+
+    let resizeTimer: number | null = null;
+    const scheduleResize = () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = null;
+        window.dispatchEvent(new Event("resize"));
+      }, 220);
+    };
+    const onNavPinned = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === "boolean") {
+        setIsNavDockPinned(detail);
+        scheduleResize();
+      }
+    };
+    window.addEventListener(NAV_DOCK_PINNED_EVENT, onNavPinned);
+    return () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      window.removeEventListener(NAV_DOCK_PINNED_EVENT, onNavPinned);
+    };
   }, []);
 
   const toggleSidebar = useCallback(() => {
@@ -371,6 +402,19 @@ export function DeskShell({
           </aside>
         )}
       </div>
+
+      {/* In-Flow Reserved Bay when Bottom Workspace Nav Dock is Pinned */}
+      <div
+        data-shell-chrome="pinned-nav-dock-bay"
+        data-pinned={isNavDockPinned ? "true" : "false"}
+        aria-hidden="true"
+        className={cn(
+          "hidden md:block w-full shrink-0 transition-[height] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          isNavDockPinned
+            ? "h-[64px] border-t border-border-subtle/75 bg-background"
+            : "h-0",
+        )}
+      />
 
       {/* 3. Unified 3-Zone Bottom Telemetry Tape with Embedded 5-Dot Workspace Compass */}
       <StatusBar
