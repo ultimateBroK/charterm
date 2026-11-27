@@ -16,6 +16,7 @@ import {
 } from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { sanitizeOhlcValues, toUnixMillis } from "@/lib/forex/candle";
+import { resolveForexSymbol } from "@/lib/forex/instruments";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import { mcpSessionCache, callMcpTool } from "./mcp-transport";
 
@@ -185,53 +186,75 @@ export async function resolveMt5BrokerSymbol(
   baseSymbol: string,
   options?: { endpoint?: string; apiKey?: string; timeoutMs?: number }
 ): Promise<string> {
-  const cleanBase = baseSymbol.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (!cleanBase) return baseSymbol;
+  const rawUpper = baseSymbol.trim().toUpperCase();
+  if (!rawUpper) return baseSymbol;
 
-  // Check cache first
-  const cached = brokerSymbolCache.get(cleanBase);
-  if (cached) return cached;
+  const canonical =
+    resolveForexSymbol(rawUpper) ||
+    rawUpper.split(".")[0]?.replace(/[^A-Z0-9]/g, "") ||
+    rawUpper.replace(/[^A-Z0-9]/g, "");
+  if (!canonical) return baseSymbol;
+
+  // Check cache first (by exact input or canonical symbol)
+  const cachedExact = brokerSymbolCache.get(rawUpper);
+  if (cachedExact) return cachedExact;
+  const cachedCanon = brokerSymbolCache.get(canonical);
+  if (cachedCanon && rawUpper === canonical) return cachedCanon;
 
   const mwSymbols = await getMt5MarketWatchSymbols(options);
 
-  // 1. Exact match in market watch
-  const exact = mwSymbols.find((s) => s.toUpperCase() === cleanBase);
-  if (exact) {
-    brokerSymbolCache.set(cleanBase, exact);
-    return exact;
+  // 1. Exact match for caller-supplied broker symbol (e.g. "XAUUSD.x" -> "XAUUSD.x")
+  const exactRaw = mwSymbols.find((s) => s.toUpperCase() === rawUpper);
+  if (exactRaw) {
+    brokerSymbolCache.set(rawUpper, exactRaw);
+    brokerSymbolCache.set(canonical, exactRaw);
+    return exactRaw;
   }
 
-  // 2. Suffix match (e.g. EURUSD.x, EURUSDm, EURUSD.pro, EURUSD_i, EURUSD#)
+  // 2. Exact match for canonical symbol (e.g. "XAUUSD")
+  const exactCanon = mwSymbols.find((s) => s.toUpperCase() === canonical);
+  if (exactCanon) {
+    brokerSymbolCache.set(rawUpper, exactCanon);
+    brokerSymbolCache.set(canonical, exactCanon);
+    return exactCanon;
+  }
+
+  // 3. Suffix match (e.g. EURUSD.x, EURUSDm, EURUSD.pro, EURUSD_i, EURUSD#)
   const suffixMatch = mwSymbols.find((s) => {
     const upper = s.toUpperCase();
-    return upper.startsWith(cleanBase) && (upper.length === cleanBase.length || /^[._#M]/.test(upper.slice(cleanBase.length)));
+    return upper.startsWith(canonical) && (upper.length === canonical.length || /^[._#M]/.test(upper.slice(canonical.length)));
   });
   if (suffixMatch) {
-    brokerSymbolCache.set(cleanBase, suffixMatch);
+    brokerSymbolCache.set(rawUpper, suffixMatch);
+    brokerSymbolCache.set(canonical, suffixMatch);
     return suffixMatch;
   }
 
-  // 3. Try to add candidates to Market Watch
-  const candidates = [
-    cleanBase,
-    `${cleanBase}.x`,
-    `${cleanBase}m`,
-    `${cleanBase}.pro`,
-    `${cleanBase}#`,
-    `${cleanBase}_i`,
-  ];
+  // 4. Try to add candidates to Market Watch
+  const candidates = Array.from(
+    new Set([
+      rawUpper,
+      canonical,
+      `${canonical}.x`,
+      `${canonical}m`,
+      `${canonical}.pro`,
+      `${canonical}#`,
+      `${canonical}_i`,
+    ])
+  );
 
   for (const cand of candidates) {
     const ok = await addMt5MarketWatchSymbol(cand, options);
     if (ok) {
-      brokerSymbolCache.set(cleanBase, cand);
+      brokerSymbolCache.set(rawUpper, cand);
+      brokerSymbolCache.set(canonical, cand);
       return cand;
     }
   }
 
-  // Default fallback to base symbol
-  brokerSymbolCache.set(cleanBase, cleanBase);
-  return cleanBase;
+  // Default fallback to canonical symbol
+  brokerSymbolCache.set(canonical, canonical);
+  return canonical;
 }
 
 let cachedOffsetSec = 0;

@@ -164,6 +164,33 @@ describe("mt5 market-stream", () => {
         globalThis.fetch = originalFetch;
       }
     });
+
+    it("handles broker-suffixed input (XAUUSD.x) without mangling to XAUUSDX", async () => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-suffix" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: { content: [{ type: "text", text: JSON.stringify(["XAUUSD", "EURUSD.x"]) }] },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const symbol = await resolveMt5BrokerSymbol("XAUUSD.x", { endpoint: "http://127.0.0.1:22346/mcp" });
+        expect(symbol).toBe("XAUUSD");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
   });
 
   describe("fetchMt5LiveCandle", () => {
