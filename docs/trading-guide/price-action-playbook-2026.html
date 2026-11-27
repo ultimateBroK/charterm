@@ -771,7 +771,7 @@ html.js tr.rv{transform:translateY(8px)}
       <stop offset="1" stop-color="#3ddc97" stop-opacity=".08"/>
     </linearGradient>
     <linearGradient id="cg2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#3fd6ea"/>
+      <stop offset="0" stop-color="#25d0a8"/><stop offset="1" stop-color="#3ddc97"/>
     </linearGradient>
   </defs>
   <line class="bl" x1="24" y1="250" x2="700" y2="250"/>
@@ -798,9 +798,9 @@ html.js tr.rv{transform:translateY(8px)}
     <line x1="352" y1="74" x2="352" y2="112" stroke="#ff7aa2" stroke-width="2"/>
     <path d="M352 112 l-5 -7 h10 z" fill="#ff7aa2"/>
     <text class="big hi" x="366" y="88">bóng trên: đẩy lên bị từ chối</text>
-    <line x1="304" y1="222" x2="304" y2="246" stroke="#3ddc97" stroke-width="2"/>
-    <path d="M304 222 l-5 7 h10 z" fill="#3ddc97"/>
-    <text class="big hi" x="232" y="228" text-anchor="end">bóng dưới: bán bị hấp thụ</text>
+    <line x1="304" y1="210" x2="304" y2="246" stroke="#3ddc97" stroke-width="2"/>
+    <path d="M304 210 l-5 7 h10 z" fill="#3ddc97"/>
+    <text class="big hi" x="288" y="232" text-anchor="end">bóng dưới: bán bị hấp thụ</text>
   </g>
   <g data-lv="3">
     <rect x="266" y="62" width="128" height="62.7" fill="rgba(139,123,255,.16)" stroke="rgba(139,123,255,.5)" stroke-dasharray="3 4" rx="4"/>
@@ -842,18 +842,17 @@ html.js tr.rv{transform:translateY(8px)}
   <circle cx="340" cy="142" r="3.4" fill="#4c9ef0"/>
   <circle cx="430" cy="66" r="3.4" fill="#25d0a8"/>
   <circle cx="490" cy="120" r="3.4" fill="#4c9ef0"/>
-  <text x="126" y="108" text-anchor="middle">HH</text>
+  <text x="126" y="108" text-anchor="middle">H</text>
   <text x="190" y="186" text-anchor="middle">HL</text>
   <text x="280" y="80" text-anchor="middle">HH</text>
   <text x="340" y="162" text-anchor="middle">HL</text>
   <text x="430" y="54" text-anchor="middle">HH</text>
-  <text x="490" y="140" text-anchor="middle">HL</text>
-  <line class="bl-hi" x1="270" y1="92" x2="620" y2="92"/>
-  <text class="big hi" x="624" y="96" text-anchor="start">BOS</text>
-  <text x="624" y="114" text-anchor="start">phá đỉnh cũ</text>
+  <text x="490" y="140" text-anchor="middle">pullback</text>
+  <line class="bl-hi" x1="280" y1="92" x2="430" y2="92"/>
+  <text class="big hi" x="436" y="96" text-anchor="start">BOS (đã phá)</text>
   <line class="bl" x1="330" y1="142" x2="620" y2="142"/>
   <text class="big hi" x="624" y="146" text-anchor="start">CHoCH</text>
-  <text x="624" y="164" text-anchor="start">đóng cửa dưới HL</text>
+  <text x="624" y="164" text-anchor="start">nếu đóng cửa dưới Protected HL</text>
   <text x="40" y="238" text-anchor="start">Xu hướng tăng = chuỗi HH + HL. Cấu trúc chỉ gãy khi có nến ĐÓNG CỬA phá swing đối ứng.</text>
 </svg>
 <div class="cap">Phân loại cấu trúc trước, tìm pattern sau — cùng một cây nến mang nghĩa khác nhau ở hai trạng thái</div>
@@ -887,16 +886,16 @@ html.js tr.rv{transform:translateY(8px)}
   </defs>
   <g class="cgrp">
     <rect x="40" y="132" width="640" height="34" rx="6" fill="url(#band)" stroke="rgba(61,220,151,.45)" stroke-dasharray="4 5"/>
-    <polyline points="56,66 116,130 168,76 226,134 280,70 338,132 390,74 448,198 520,234 600,216"
+    <polyline points="56,66 116,138 168,76 226,146 280,70 338,142 390,74 448,198 520,234 600,216"
       fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1.8" stroke-linejoin="round"/>
-    <circle cx="116" cy="130" r="4" fill="#3ddc97"/>
-    <circle cx="226" cy="134" r="4" fill="#3ddc97"/>
-    <circle cx="338" cy="132" r="4" fill="#3ddc97"/>
+    <circle cx="116" cy="138" r="4" fill="#3ddc97"/>
+    <circle cx="226" cy="146" r="4" fill="#3ddc97"/>
+    <circle cx="338" cy="142" r="4" fill="#3ddc97"/>
   </g>
   <g class="cgrp">
     <text class="big hi" x="48" y="206">dải giá ≈ 0,15–0,3 × ATR — không phải đường 1 pixel</text>
     <line x1="452" y1="200" x2="474" y2="238" stroke="rgba(255,122,143,.6)" stroke-dasharray="3 3"/>
-    <text class="big hi" x="482" y="248" fill="#ff7a8f">lần 4: đóng cửa xuyên dải</text>
+    <text class="big hi" x="482" y="248" fill="#ff7a8f">lần 4: xuyên thủng dải giá</text>
   </g>
 </svg>
 <div class="cap">Ba lần phản ứng làm vùng trông "mạnh" — nhưng cũng là ba lần lệnh nằm trong dải đã được khớp dần</div>
@@ -963,28 +962,31 @@ html.js tr.rv{transform:translateY(8px)}
 <rect class="bull" x="223.8" y="152" width="10.4" height="8.0" rx="1.4"/>
   </g>
   <g data-lv="1">
-    <line class="wick" x1="254" y1="148" x2="254" y2="192"/>
+    <line class="wick" x1="254" y1="148" x2="254" y2="182"/>
 <rect class="bear" x="248.8" y="152" width="10.4" height="18.0" rx="1.4"/>
-    <line x1="254" y1="172" x2="254" y2="192" stroke="#ff7aa2" stroke-width="2"/>
+    <line x1="254" y1="172" x2="254" y2="182" stroke="#ff7aa2" stroke-width="2"/>
     <text x="270" y="208" class="big hi">quét SSL</text>
   </g>
   <g data-lv="2">
-    <line class="wick" x1="276" y1="124" x2="276" y2="172"/>
-<rect class="bull" x="270.8" y="130" width="10.4" height="38.0" rx="1.4"/>
-<line class="wick" x1="298" y1="92" x2="298" y2="132"/>
-<rect class="bull" x="292.8" y="100" width="10.4" height="28.0" rx="1.4"/>
-<line class="wick" x1="320" y1="94" x2="320" y2="116"/>
-<rect class="bear" x="314.8" y="100" width="10.4" height="8.0" rx="1.4"/>
+    <line class="wick" x1="276" y1="138" x2="276" y2="172"/>
+<rect class="bull" x="270.8" y="142" width="10.4" height="26.0" rx="1.4"/>
+<line class="wick" x1="298" y1="104" x2="298" y2="144"/>
+<rect class="bull" x="292.8" y="108" width="10.4" height="32.0" rx="1.4"/>
+<line class="wick" x1="320" y1="100" x2="320" y2="118"/>
+<rect class="bear" x="314.8" y="106" width="10.4" height="6.0" rx="1.4"/>
     </g>
   <g data-lv="3">
-    <rect x="306" y="94" width="42" height="30" rx="4" fill="rgba(139,123,255,.2)" stroke="#8b7bff" stroke-dasharray="3 4"/>
-    <line x1="306" y1="109" x2="348" y2="109" stroke="#8b7bff" stroke-dasharray="2 3"/>
+    <rect x="306" y="118" width="42" height="20" rx="4" fill="rgba(139,123,255,.2)" stroke="#8b7bff" stroke-dasharray="3 4"/>
+    <line x1="306" y1="128" x2="348" y2="128" stroke="#8b7bff" stroke-dasharray="2 3"/>
     <text x="306" y="88" class="hi">FVG</text>
-    <text x="352" y="110" style="font-size:10px">CE</text>
-    <line class="wick" x1="342" y1="102" x2="342" y2="130"/>
-<rect class="bear" x="336.8" y="108" width="10.4" height="14.0" rx="1.4"/>
+    <text x="352" y="134" style="font-size:10px">CE</text>
+    <line class="wick" x1="342" y1="112" x2="342" y2="132"/>
+<rect class="bear" x="336.8" y="114" width="10.4" height="10.0" rx="1.4"/>
 <line class="wick" x1="364" y1="106" x2="364" y2="126"/>
 <rect class="bull" x="358.8" y="112" width="10.4" height="10.0" rx="1.4"/>
+    <circle cx="342" cy="128" r="4.5" fill="#3ddc97"/>
+    <line x1="342" y1="128" x2="342" y2="184" stroke="rgba(255,122,143,.6)" stroke-dasharray="3 4"/>
+    <text x="348" y="188" fill="#ff7a8f" style="font-size:10.5px">stop</text>
     </g>
   <g data-lv="4">
     <line class="wick" x1="386" y1="82" x2="386" y2="116"/>
@@ -997,20 +999,17 @@ html.js tr.rv{transform:translateY(8px)}
 <rect class="bull" x="446.8" y="46" width="10.4" height="22.0" rx="1.4"/>
 <line class="wick" x1="474" y1="40" x2="474" y2="60"/>
 <rect class="bear" x="468.8" y="46" width="10.4" height="6.0" rx="1.4"/>
-<line class="wick" x1="496" y1="36" x2="496" y2="58"/>
-<rect class="bull" x="490.8" y="44" width="10.4" height="8.0" rx="1.4"/>
-    <line class="bl-hi" x1="380" y1="40" x2="620" y2="40"/>
-    <text x="616" y="34" text-anchor="end" class="hi">target · BSL đối diện</text>
-    <circle cx="348" cy="109" r="4.5" fill="#3ddc97"/>
-    <line x1="348" y1="109" x2="348" y2="192" stroke="rgba(255,122,143,.6)" stroke-dasharray="3 4"/>
-    <text x="354" y="196" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+<line class="wick" x1="496" y1="16" x2="496" y2="54"/>
+<rect class="bull" x="490.8" y="22" width="10.4" height="28.0" rx="1.4"/>
+    <line class="bl-hi" x1="380" y1="16" x2="620" y2="16"/>
+    <text x="616" y="30" text-anchor="end" class="hi">target · PDH / HTF BSL (2R)</text>
     </g>
   <line x1="246" y1="24" x2="246" y2="262" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 6"/>
   <text x="250" y="258" style="font-size:9.5px">London 13:00</text>
   <line x1="470" y1="24" x2="470" y2="262" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 6"/>
   <text x="474" y="258" style="font-size:9.5px">NY 19:00</text>
 </svg><div class="figcap"><span data-cap="0">Bước 1 · phiên Á tạo nền: đánh dấu đỉnh/đáy làm hai mức thanh khoản</span><span data-cap="1" style="display:none">Bước 2 · London quét một đầu: chọc qua mức rồi đóng cửa trở vào</span><span data-cap="2" style="display:none">Bước 3 · displacement phá đỉnh phiên Á, để lại khoảng trống giá</span><span data-cap="3" style="display:none">Bước 4 · giá hồi vào FVG/CE — chỗ duy nhất được vào lệnh</span><span data-cap="4" style="display:none">Bước 5 · chạy tới thanh khoản đối diện, chốt theo luật đã viết</span></div></div>
-    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 5</div><h4>Nền phiên Á: hai mức để chờ</h4><p>Trước khi London mở, phiên Á thường chỉ tạo một biên hẹp. Việc của bạn không phải dự đoán hướng, mà đánh dấu hai mức thanh khoản: đỉnh và đáy phiên Á. Mọi kịch bản trong ngày sẽ xoay quanh hai mức này.</p><ul><li>Đánh dấu Asian high (BSL) và Asian low (SSL)</li><li>Ghi chú biên độ: hẹp bất thường = dễ có displacement</li><li>Chưa vào lệnh trong phiên Á</li></ul><div class="st-note "><b></b> Phiên Á tạo nền, không tạo lệnh.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 5</div><h4>Quét một đầu: lấy thanh khoản</h4><p>London mở thường quét một đầu trước khi đi hướng thật. Đặc điểm nhận dạng: giá xuyên qua mức, nhưng đóng cửa trở lại bên trong. Đây là dấu hiệu đổi phe, chưa phải lệnh.</p><ul><li>Wick xuyên mức, close quay vào trong</li><li>Không đuổi theo cú quét — đó là bẫy phổ biến</li><li>Chờ cấu trúc khung nhỏ xác nhận</li></ul><div class="st-note "><b></b> Sweep chỉ là điều kiện cần, chưa đủ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 5</div><h4>Displacement + MSS: bằng chứng có dòng lệnh</h4><p>Nhịp đảo phải có xung lực: nến thân lớn, đóng cửa dứt khoát qua swing gần nhất, để lại khoảng trống giá. Không có displacement thì cú quét chỉ là nhiễu.</p><ul><li>Nến đóng cửa qua swing, range &gt; 1,2 ATR</li><li>Có FVG để lại trên khung vào lệnh</li><li>Đây là lúc bắt đầu tìm điểm vào, chưa phải vào</li></ul><div class="st-note "><b></b> Không có displacement = không có setup.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 5</div><h4>Hồi về vùng: vào lệnh tại giá tốt</h4><p>Sau displacement, giá thường hồi về FVG/OB. Đặt limit tại CE (50% FVG) hoặc chờ nến xác nhận tại vùng. Vào ở đây cho stop gần và R:R cao hơn nhiều so với đuổi theo nhịp đã chạy.</p><ul><li>Limit tại CE hoặc 0,705 của nhịp đẩy</li><li>Stop ngoài đáy/đỉnh vừa quét</li><li>Nếu giá không hồi, bỏ — không đuổi</li></ul><div class="st-note pos"><b>Nguyên tắc:</b> Giá tốt nhất luôn nằm ở chỗ bạn phải chờ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 5 / 5</div><h4>Chạy tới thanh khoản đối diện</h4><p>Target mặc định là vùng thanh khoản bên kia: đỉnh phiên Á, PDH, EQH. Chốt partial theo luật đã viết, phần còn lại trailing theo cấu trúc — không dời stop ra xa, không đổi target giữa lệnh.</p><ul><li>Target 1: EQ hoặc vùng đối diện gần nhất</li><li>Chốt 50% ở 1R nếu đã ghi trong playbook</li><li>Trailing chỉ theo swing mới, không theo cảm giác</li></ul><div class="st-note "><b></b> Lệnh lãi vi phạm kế hoạch vẫn là lệnh tồi.</div></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 5</div><h4>Nền phiên Á: hai mức để chờ</h4><p>Trước khi London mở, phiên Á thường chỉ tạo một biên hẹp. Việc của bạn không phải dự đoán hướng, mà đánh dấu hai mức thanh khoản: đỉnh và đáy phiên Á. Mọi kịch bản trong ngày sẽ xoay quanh hai mức này.</p><ul><li>Đánh dấu Asian high (BSL) và Asian low (SSL)</li><li>Ghi chú biên độ: hẹp bất thường = dễ có displacement</li><li>Chưa vào lệnh trong phiên Á</li></ul><div class="st-note "><b></b> Phiên Á tạo nền, không tạo lệnh.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 5</div><h4>Quét một đầu: lấy thanh khoản</h4><p>London mở thường quét một đầu trước khi đi hướng thật. Đặc điểm nhận dạng: giá xuyên qua mức, nhưng đóng cửa trở lại bên trong. Đây là dấu hiệu đổi phe, chưa phải lệnh.</p><ul><li>Wick xuyên mức, close quay vào trong</li><li>Không đuổi theo cú quét — đó là bẫy phổ biến</li><li>Chờ cấu trúc khung nhỏ xác nhận</li></ul><div class="st-note "><b></b> Sweep chỉ là điều kiện cần, chưa đủ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 5</div><h4>Displacement + MSS: bằng chứng có dòng lệnh</h4><p>Nhịp đảo phải có xung lực: nến thân lớn, đóng cửa dứt khoát qua swing gần nhất, để lại khoảng trống giá. Không có displacement thì cú quét chỉ là nhiễu.</p><ul><li>Nến đóng cửa qua swing, range &gt; 1,2 ATR</li><li>Có FVG để lại trên khung vào lệnh</li><li>Đây là lúc bắt đầu tìm điểm vào, chưa phải vào</li></ul><div class="st-note "><b></b> Không có displacement = không có setup.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 5</div><h4>Hồi về vùng: vào lệnh tại giá tốt</h4><p>Sau displacement, giá thường hồi về FVG/OB. Đặt limit tại CE (50% FVG) hoặc chờ nến xác nhận tại vùng. Vào ở đây cho stop gần và R:R cao hơn nhiều so với đuổi theo nhịp đã chạy.</p><ul><li>Limit tại CE hoặc 0,705 của nhịp đẩy</li><li>Stop ngoài đáy/đỉnh vừa quét</li><li>Nếu giá không hồi, bỏ — không đuổi</li></ul><div class="st-note pos"><b>Nguyên tắc:</b> Giá tốt nhất luôn nằm ở chỗ bạn phải chờ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 5 / 5</div><h4>Chạy tới thanh khoản đối diện</h4><p>Target mặc định là vùng thanh khoản bên kia: PDH / HTF BSL đối diện, EQH. Chốt partial theo luật đã viết, phần còn lại trailing theo cấu trúc — không dời stop ra xa, không đổi target giữa lệnh.</p><ul><li>Target 1: EQ hoặc vùng đối diện gần nhất</li><li>Chốt 50% ở 1R nếu đã ghi trong playbook</li><li>Trailing chỉ theo swing mới, không theo cảm giác</li></ul><div class="st-note "><b></b> Lệnh lãi vi phạm kế hoạch vẫn là lệnh tồi.</div></div></div>
   </div>
   <div class="st-nav">
     <button class="st-btn" data-prev type="button">← Trước</button>
@@ -1084,8 +1083,8 @@ html.js tr.rv{transform:translateY(8px)}
 <rect class="bear" x="266.8" y="92" width="10.4" height="12.0" rx="1.4"/>
 <line class="wick" x1="296" y1="84" x2="296" y2="110"/>
 <rect class="bull" x="290.8" y="90" width="10.4" height="14.0" rx="1.4"/>
-    <line class="bl-hi" x1="188" y1="90" x2="660" y2="90"/>
-    <text x="640" y="84" text-anchor="end" class="hi">BSL · EQH</text>
+    <line class="bl-hi" x1="188" y1="84" x2="660" y2="84"/>
+    <text x="640" y="78" text-anchor="end" class="hi">BSL · EQH</text>
     <line class="bl" x1="212" y1="120" x2="640" y2="120"/>
     <text x="636" y="134" text-anchor="end">swing low</text>
   </g>
@@ -1102,13 +1101,13 @@ html.js tr.rv{transform:translateY(8px)}
 <rect class="bear" x="362.8" y="142" width="10.4" height="36.0" rx="1.4"/>
 <line class="wick" x1="392" y1="158" x2="392" y2="182"/>
 <rect class="bull" x="386.8" y="168" width="10.4" height="10.0" rx="1.4"/>
-    <text x="646" y="114" text-anchor="end" fill="#ff7a8f">MSS</text>
+    <text x="372" y="114" fill="#ff7a8f">MSS</text>
   </g>
   <g data-lv="3">
-    <rect x="352" y="106" width="72" height="36" rx="4" fill="url(#fg)" stroke="#8b7bff" stroke-dasharray="3 4"/>
-    <line x1="352" y1="124" x2="424" y2="124" stroke="#8b7bff" stroke-dasharray="2 3"/>
-    <text x="430" y="114" class="hi">FVG</text>
-    <text x="430" y="130">CE 50%</text>
+    <rect x="352" y="112" width="72" height="26" rx="4" fill="url(#fg)" stroke="#8b7bff" stroke-dasharray="3 4"/>
+    <line x1="352" y1="125" x2="424" y2="125" stroke="#8b7bff" stroke-dasharray="2 3"/>
+    <text x="430" y="106" class="hi">FVG</text>
+    <text x="430" y="120">CE 50%</text>
     <line class="wick" x1="416" y1="120" x2="416" y2="172"/>
 <rect class="bull" x="410.8" y="128" width="10.4" height="40.0" rx="1.4"/>
 <line class="wick" x1="440" y1="122" x2="440" y2="148"/>
@@ -1117,10 +1116,10 @@ html.js tr.rv{transform:translateY(8px)}
   <g data-lv="4">
     <line x1="352" y1="56" x2="600" y2="56" stroke="#ff7a8f" stroke-width="1.3" stroke-dasharray="5 4"/>
     <text x="596" y="50" text-anchor="end" fill="#ff7a8f">stop</text>
-    <circle cx="424" cy="124" r="4.5" fill="#3ddc97"/>
-    <line x1="424" y1="124" x2="424" y2="56" stroke="rgba(255,122,143,.5)" stroke-dasharray="3 4"/>
-    <line x1="424" y1="124" x2="470" y2="124" stroke="rgba(61,220,151,.5)" stroke-width=".9"/>
-    <text x="474" y="128" class="hi">entry</text>
+    <circle cx="416" cy="125" r="4.5" fill="#3ddc97"/>
+    <line x1="416" y1="125" x2="416" y2="56" stroke="rgba(255,122,143,.5)" stroke-dasharray="3 4"/>
+    <line x1="416" y1="125" x2="470" y2="125" stroke="rgba(61,220,151,.5)" stroke-width=".9"/>
+    <text x="474" y="138" class="hi">entry</text>
   </g>
   <g data-lv="5">
     <line class="wick" x1="464" y1="134" x2="464" y2="184"/>
@@ -1180,10 +1179,10 @@ html.js tr.rv{transform:translateY(8px)}
 <rect class="bull" x="226.8" y="146" width="10.4" height="10.0" rx="1.4"/>
   <line class="bl-hi" x1="40" y1="136" x2="660" y2="136"/>
   <text x="44" y="126" class="hi">kháng cự của range</text>
-  <line class="wick" x1="254" y1="100" x2="254" y2="152"/>
+  <line class="wick" x1="254" y1="102" x2="254" y2="152"/>
 <rect class="bull" x="248.8" y="108" width="10.4" height="38.0" rx="1.4"/>
-<line class="wick" x1="278" y1="102" x2="278" y2="128"/>
-<rect class="bear" x="272.8" y="108" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="278" y1="106" x2="278" y2="142"/>
+<rect class="bear" x="272.8" y="108" width="10.4" height="16.0" rx="1.4"/>
   <g data-lv="0">
     <line class="wick" x1="302" y1="76" x2="302" y2="126"/>
 <rect class="bull" x="296.8" y="84" width="10.4" height="36.0" rx="1.4"/>
@@ -1197,33 +1196,33 @@ html.js tr.rv{transform:translateY(8px)}
 <rect class="bear" x="384.8" y="44" width="10.4" height="8.0" rx="1.4"/>
 <line class="wick" x1="412" y1="26" x2="412" y2="58"/>
 <rect class="bull" x="406.8" y="34" width="10.4" height="18.0" rx="1.4"/>
-    <circle cx="262" cy="96" r="5" fill="#3ddc97"/>
+    <circle cx="262" cy="102" r="5" fill="#3ddc97"/>
     <g data-only="0">
-      <line x1="262" y1="96" x2="470" y2="96" stroke="rgba(61,220,151,.55)" stroke-width="1" stroke-dasharray="4 4"/>
-      <line x1="262" y1="156" x2="470" y2="156" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
-      <text x="478" y="93" class="big hi" fill="#3ddc97">entry</text>
-      <text x="478" y="160" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+      <line x1="262" y1="102" x2="470" y2="102" stroke="rgba(61,220,151,.55)" stroke-width="1" stroke-dasharray="4 4"/>
+      <line x1="262" y1="154" x2="470" y2="154" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="478" y="99" class="big hi" fill="#3ddc97">entry</text>
+      <text x="478" y="158" fill="#ff7a8f" style="font-size:10.5px">stop</text>
     </g>
   </g>
   <g data-lv="1">
     <circle cx="278" cy="136" r="5" fill="#3fd6ea"/>
     <g data-only="1">
       <line x1="278" y1="136" x2="470" y2="136" stroke="rgba(63,214,234,.4)" stroke-dasharray="2 4"/>
-      <line x1="278" y1="172" x2="470" y2="172" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <line x1="278" y1="166" x2="470" y2="166" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
       <text x="478" y="133" class="big hi" fill="#3fd6ea">entry</text>
-      <text x="478" y="176" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+      <text x="478" y="170" fill="#ff7a8f" style="font-size:10.5px">stop</text>
     </g>
   </g>
   <g data-lv="2">
-    <circle cx="254" cy="122" r="5" fill="#8b7bff"/>
+    <circle cx="278" cy="142" r="5" fill="#8b7bff"/>
     <g data-only="2">
-      <line x1="254" y1="122" x2="470" y2="122" stroke="rgba(139,123,255,.4)" stroke-dasharray="2 4"/>
-      <line x1="254" y1="186" x2="470" y2="186" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
-      <text x="478" y="119" class="big hi" fill="#8b7bff">entry</text>
-      <text x="478" y="190" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+      <line x1="278" y1="142" x2="470" y2="142" stroke="rgba(139,123,255,.4)" stroke-dasharray="2 4"/>
+      <line x1="278" y1="164" x2="470" y2="164" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="478" y="139" class="big hi" fill="#8b7bff">entry</text>
+      <text x="478" y="168" fill="#ff7a8f" style="font-size:10.5px">stop</text>
     </g>
   </g>
-</svg><div class="figcap"><span data-cap="0">Model 1 · chờ nến đóng cửa qua đỉnh tín hiệu: an toàn, R:R thấp hơn</span><span data-cap="1" style="display:none">Model 2 · chờ giá retest lại biên vừa phá: giá tốt hơn, nhiều lệnh hụt</span><span data-cap="2" style="display:none">Model 3 · limit trước tại 50% thân nến: R:R cao nhất, dễ bị quét rồi mới đi</span></div></div>
+</svg><div class="figcap"><span data-cap="0">Model 1 · chờ nến đóng cửa qua đỉnh tín hiệu: an toàn, R:R thấp hơn</span><span data-cap="1" style="display:none">Model 2 · chờ giá retest lại biên vừa phá: giá tốt hơn, nhiều lệnh hụt</span><span data-cap="2" style="display:none">Model 3 · limit sâu tại vùng gốc/FVG của nến phá: stop ngắn nhất, R:R cao nhất, dễ bị quét rồi mới đi</span></div></div>
     <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 3</div><h4>Xác nhận — chờ nến đóng cửa</h4><p>Đặt Buy/Sell Stop vượt đỉnh/đáy nến tín hiệu ngay khi nến tín hiệu đóng cửa, hoặc chờ nến kế tiếp đóng cửa vượt qua rồi vào bằng lệnh thị trường (market order). Tỉ lệ thắng cao hơn nhưng giá vào xấu hơn, stop xa hơn, nên R:R giảm.</p><ul><li>Trigger: Buy/Sell Stop ngay khi nến tín hiệu đóng cửa, hoặc close nến kế tiếp rồi market order</li><li>Stop: dưới biên vừa phá + đệm spread</li><li>Hợp với: người mới, tài khoản thi cần an toàn</li></ul><div class="st-note "><b></b> Đánh đổi: an toàn hơn, ăn ít hơn trên mỗi lần đúng.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 3</div><h4>Retest — chờ giá quay lại biên</h4><p>Chờ phá vỡ rồi vào khi giá quay lại test chính vùng vừa phá. Giá tốt hơn, stop gần hơn, R:R cao hơn — nhưng nhiều lệnh "hụt" vì giá không bao giờ quay lại.</p><ul><li>Trigger: giá test lại biên/FVG của nến phá</li><li>Stop: trong biên vừa phá</li><li>Hợp với: xu hướng mạnh, breakout range rõ</li></ul><div class="st-note "><b></b> Nếu giá chạy luôn không hồi: ghi "missed", không đuổi.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 3</div><h4>Dự phóng — limit trước khi giá tới</h4><p>Đặt limit tại 50% thân nến tín hiệu, CE của FVG, fib 0,705 hoặc Mean Threshold của OB. Giá tốt nhất, R:R cao nhất, nhưng tỉ lệ thắng thấp hơn và dễ bị quét rồi giá mới đi.</p><ul><li>Trigger: limit tại CE / 0,705 / MT của OB</li><li>Stop: ngoài vùng gốc</li><li>Hợp với: người đã có dữ liệu xác nhận vùng phản ứng tốt</li></ul><div class="st-note neg"><b>Điều kiện:</b> Chỉ dùng khi bạn có số liệu — không dùng vì "thấy rẻ".</div></div></div>
   </div>
   <div class="st-nav">

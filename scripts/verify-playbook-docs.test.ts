@@ -409,3 +409,58 @@ describe("Task 5: HTML links, Ch 8 bar charts, calculator & checklist JS", () =>
     expect(verdict.classList.contains("ok")).toBe(true);
   });
 });
+
+describe("Task 6: HTML SVG geometry & domain accuracy", () => {
+  test("Ch 2 candle SVG uses green bullish gradient matching 'tô xanh'", () => {
+    const { html } = readPlaybookFiles();
+    const sec2 = html.slice(html.indexOf('id="sec-2-giai-phau-cay-nen"'), html.indexOf('id="sec-3-cau-truc-thi-truong"'));
+    expect(sec2).toContain('stop-color="#3ddc97"');
+    expect(sec2).not.toContain('id="cg2" x1="0" y1="0" x2="1" y2="0">\n      <stop offset="0" stop-color="#8b7bff"');
+  });
+
+  test("Ch 3 structure SVG does not mislabel initial swing as HH or final pullback as confirmed HL", () => {
+    const { html } = readPlaybookFiles();
+    const sec3 = html.slice(html.indexOf('id="sec-3-cau-truc-thi-truong"'), html.indexOf('id="sec-4-vung-gia-thanh-khoan"'));
+    expect(sec3).not.toContain('<text x="126" y="108" text-anchor="middle">HH</text>');
+    expect(sec3).not.toContain('<text x="490" y="140" text-anchor="middle">HL</text>');
+  });
+
+  test("Ch 4 S/R band SVG probes inside y=132..166 band rather than hovering above y=132", () => {
+    const { html } = readPlaybookFiles();
+    const sec4 = html.slice(html.indexOf('id="sec-4-vung-gia-thanh-khoan"'), html.indexOf('id="sec-5-thoi-diem-phien"'));
+    expect(sec4).not.toContain('cy="130"');
+  });
+
+  test("Ch 5 London SVG has valid non-overlapping bullish FVG (y=118..138, CE=128) and visual R:R >= 2.0", () => {
+    const { html } = readPlaybookFiles();
+    const sec5 = html.slice(html.indexOf('id="sec-5-thoi-diem-phien"'), html.indexOf('id="sec-6-bo-setup-cot-loi"'));
+    expect(sec5).toContain('y="118" width="42" height="20"');
+    expect(sec5).toContain('y1="128" x2="348" y2="128"');
+    expect(sec5).toContain('y1="16" x2="620" y2="16"');
+    expect(sec5).toContain('y2="184"');
+    expect((128 - 16) / (184 - 128)).toBeGreaterThanOrEqual(2.0);
+  });
+
+  test("Ch 6.6 SMC 'A' SVG draws EQH at y=84 and true wick-to-wick bearish FVG at y=112..138 (CE=125)", () => {
+    const { html } = readPlaybookFiles();
+    const sec6 = html.slice(html.indexOf('id="sec-6-bo-setup-cot-loi"'), html.indexOf('id="sec-7-ba-cach-vao-lenh"'));
+    expect(sec6).toContain('y1="84" x2="660" y2="84"');
+    expect(sec6).toContain('y="112" width="72" height="26"');
+    expect(sec6).toContain('y1="125" x2="424" y2="125"');
+  });
+
+  test("Ch 7 Entry Models SVG strictly orders stop distance Model 3 < Model 2 < Model 1 and touches resistance y=136", () => {
+    const { html } = readPlaybookFiles();
+    const sec7 = html.slice(html.indexOf('id="sec-7-ba-cach-vao-lenh"'), html.indexOf('id="sec-8-stop-loss-quan-tri-von"'));
+    const m1 = sec7.match(/data-only="0"[\s\S]*?y1="(\d+)"[\s\S]*?y1="(\d+)"/);
+    const m2 = sec7.match(/data-only="1"[\s\S]*?y1="(\d+)"[\s\S]*?y1="(\d+)"/);
+    const m3 = sec7.match(/data-only="2"[\s\S]*?y1="(\d+)"[\s\S]*?y1="(\d+)"/);
+    expect(m1 && m2 && m3).toBeTruthy();
+    const r1 = Number(m1![2]) - Number(m1![1]);
+    const r2 = Number(m2![2]) - Number(m2![1]);
+    const r3 = Number(m3![2]) - Number(m3![1]);
+    expect(r3).toBeLessThan(r2);
+    expect(r2).toBeLessThan(r1);
+    expect(sec7).toContain('x1="278" y1="106" x2="278" y2="142"');
+  });
+});
