@@ -153,7 +153,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
 
   test("tools-api.md documents all live REST API routes and zero removed endpoints", () => {
     const liveRoutes = extractApiRoutesFromCode();
-    expect(liveRoutes.length).toBe(34);
+    expect(liveRoutes.length).toBe(38);
 
     const toolsApiDoc = readRepoFile("docs/2-architecture/tools-api.md");
     for (const route of liveRoutes) {

@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 17 AI Tools & 34 REST APIs
+# Architecture: 17 AI Tools & 38 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for every server tool in `lib/tools/`, the AI orchestration layer (`PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`), and all **34 REST & SSE endpoints** routed through `src/routes/api.$.ts`.
+> **TL;DR:** Exact contracts for every server tool in `lib/tools/`, the AI orchestration layer (`PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`), and all **38 REST & SSE endpoints** routed through `src/routes/api.$.ts`.
 
 ---
 
@@ -73,7 +73,7 @@ sequenceDiagram
 
 ---
 
-## 3. All 34 REST & SSE APIs (`src/routes/api.$.ts`)
+## 3. All 38 REST & SSE APIs (`src/routes/api.$.ts`)
 
 All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.ts`), which lazily imports handlers from `app/api/*`, boots the 24/7 MT5 worker once per process, and converts client aborts/benign disconnects cleanly to `499`.
 
@@ -130,6 +130,15 @@ All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.
 | `/api/telegram/send-position-charts` | `POST` | Render and send Sharp PNG candlestick chart per open position |
 | `/api/telegram/send-account-growth` | `POST` | Send account summary + Sharp PNG equity growth chart |
 | `/api/telegram/test-chart` | `POST` | Render and dispatch a test Sharp chart PNG |
+
+### 3.5 Gate.io Finance APIs (4 Endpoints)
+
+| Endpoint | Methods | Key Params / Body | Purpose |
+| :--- | :---: | :--- | :--- |
+| `/api/gate/account` | `GET` | `refresh? ('0'\|'1')`, `range? ('24h'\|'7d'\|'30d'\|'all')` | Live Gate.io multi-wallet snapshot (NAV, Gate Stocks/ETF, dividends, Simple Earn, Spot/Dust, FX) + 5-min SQLite equity history |
+| `/api/gate/config` | `GET`, `POST` | `POST`: `{ apiKey, apiSecret, testConnection? }` | Masked server credential status and LAN-guarded read-only API key verification/save (`data/gate/gate-server-config.json`, mode `0600`) |
+| `/api/gate/history` | `GET` | `range? ('24h'\|'7d'\|'30d'\|'all')`, `uid?` | Chronological `gate_equity_snapshots` equity history |
+| `/api/gate/telegram-report` | `POST` | `{ config?, targetChatId? }` | Formats and sends Gate.io financial digest via configured Telegram channels |
 
 ---
 
