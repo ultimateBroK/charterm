@@ -92,8 +92,10 @@ export async function GET(req: Request) {
     const riskRaw = Number(url.searchParams.get("riskPercent") || url.searchParams.get("risk") || 0.5);
     const accountBalance = Number.isFinite(balanceRaw) && balanceRaw > 0 ? balanceRaw : 10_000;
     const riskPercent = Number.isFinite(riskRaw) && riskRaw > 0 ? riskRaw : 0.5;
+    const mode = (url.searchParams.get("mode") || "").toLowerCase();
+    const includeBacktest = mode !== "compact" && url.searchParams.get("includeBacktest") !== "false";
 
-    const cacheKey = `playbook_v2:${opts.symbol}:${opts.timeframe}:${htf}:${executionModel}:${accountBalance}:${riskPercent}:${opts.source ?? "default"}`;
+    const cacheKey = `playbook_v2:${opts.symbol}:${opts.timeframe}:${htf}:${executionModel}:${accountBalance}:${riskPercent}:${opts.source ?? "default"}:${includeBacktest ? "full" : "compact"}`;
     if (!opts.bypassCache) {
       const cached = cacheGet<PlaybookTelemetryReport>(cacheKey);
       if (cached) {
@@ -132,25 +134,27 @@ export async function GET(req: Request) {
 
     let backtestLtfBars: OhlcBar[] | undefined;
     let backtestHtfBars: OhlcBar[] | undefined;
-    try {
-      const deepLtf = queryHistoricalCandles({
-        symbol: opts.symbol,
-        timeframe: opts.timeframe,
-        limit: 2500,
-      });
-      if (deepLtf.length > ltfBars.length) {
-        backtestLtfBars = mergeBarsChronological(deepLtf, ltfBars, 2500);
+    if (includeBacktest) {
+      try {
+        const deepLtf = queryHistoricalCandles({
+          symbol: opts.symbol,
+          timeframe: opts.timeframe,
+          limit: 2500,
+        });
+        if (deepLtf.length > ltfBars.length) {
+          backtestLtfBars = mergeBarsChronological(deepLtf, ltfBars, 2500);
+        }
+        const deepHtf = queryHistoricalCandles({
+          symbol: opts.symbol,
+          timeframe: htf,
+          limit: 600,
+        });
+        if (deepHtf.length > (htfBars?.length ?? 0)) {
+          backtestHtfBars = mergeBarsChronological(deepHtf, htfBars ?? [], 600);
+        }
+      } catch {
+        /* fallback to live series bars */
       }
-      const deepHtf = queryHistoricalCandles({
-        symbol: opts.symbol,
-        timeframe: htf,
-        limit: 600,
-      });
-      if (deepHtf.length > (htfBars?.length ?? 0)) {
-        backtestHtfBars = mergeBarsChronological(deepHtf, htfBars ?? [], 600);
-      }
-    } catch {
-      /* fallback to live series bars */
     }
 
     const data: PlaybookTelemetryReport = runPlaybookPipeline({
@@ -161,6 +165,7 @@ export async function GET(req: Request) {
       htfBars,
       backtestLtfBars,
       backtestHtfBars,
+      includeBacktest,
       executionModel,
       accountBalance,
       riskPercent,

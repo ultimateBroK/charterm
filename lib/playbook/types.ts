@@ -438,6 +438,8 @@ export interface PlaybookPipelineInput {
   /** Deeper historical bars for the 100-trade historical proof audit */
   backtestLtfBars?: OhlcBar[];
   backtestHtfBars?: OhlcBar[];
+  /** Skip the 100-trade backtest calculation for lightweight Cockpit telemetry */
+  includeBacktest?: boolean;
   executionModel?: ExecutionModel;
   accountBalance?: number;
   riskPercent?: number;

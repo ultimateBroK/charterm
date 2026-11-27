@@ -1341,4 +1341,41 @@ describe("Playbook page SSR", () => {
     expect(chasedEn).not.toContain("Giá chạy quá");
     expect(chasedEn).not.toContain("51/10");
   });
+
+  it("skips 100-trade backtest calculation when includeBacktest is false while preserving stages 1-7 and signal", () => {
+    const ltfBars = barsEndingNear(4000, 4200, 4060);
+    const htfBars = ltfBars.filter((_, index) => index % 4 === 0);
+    const now = ltfBars[ltfBars.length - 1]!.timestamp;
+
+    const fullReport = runPlaybookPipeline({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h1",
+      ltfBars,
+      htfBars,
+      executionModel: "limit_ce",
+      accountBalance: 10_000,
+      riskPercent: 0.5,
+      now,
+    });
+
+    const compactReport = runPlaybookPipeline({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h1",
+      ltfBars,
+      htfBars,
+      executionModel: "limit_ce",
+      accountBalance: 10_000,
+      riskPercent: 0.5,
+      includeBacktest: false,
+      now,
+    });
+
+    expect(compactReport.backtest.totalTrades).toBe(0);
+    expect(compactReport.stage8Audit.totalTrades).toBe(0);
+    expect(compactReport.topVerdict).toEqual(fullReport.topVerdict);
+    expect(compactReport.signal).toEqual(fullReport.signal);
+    expect(compactReport.stages.slice(0, 7)).toEqual(fullReport.stages.slice(0, 7));
+  });
 });

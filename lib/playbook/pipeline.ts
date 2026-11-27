@@ -973,12 +973,17 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
     decimals,
   });
 
-  const backtestLtf = (input.backtestLtfBars?.length ? input.backtestLtfBars : ltfBars).filter((b) => Number.isFinite(b.close));
-  const backtestHtf = (input.backtestHtfBars?.length ? input.backtestHtfBars : htfBars)?.filter((b) => Number.isFinite(b.close));
+  const includeBacktest = input.includeBacktest !== false;
+  const backtestLtf = includeBacktest
+    ? (input.backtestLtfBars?.length ? input.backtestLtfBars : ltfBars).filter((b) => Number.isFinite(b.close))
+    : ltfBars;
+  const backtestHtf = includeBacktest
+    ? (input.backtestHtfBars?.length ? input.backtestHtfBars : htfBars)?.filter((b) => Number.isFinite(b.close))
+    : htfBars;
 
   let backtest: PriceActionBacktestResult;
   try {
-    backtest = backtestLtf.length >= 20
+    backtest = includeBacktest && backtestLtf.length >= 20
       ? runPriceActionBacktest({
           symbol,
           ltfBars: backtestLtf,
