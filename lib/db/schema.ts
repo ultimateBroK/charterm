@@ -89,3 +89,26 @@ export const tradingSignals = sqliteTable(
   ],
 );
 
+export const gateEquitySnapshots = sqliteTable(
+  "gate_equity_snapshots",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    accountUid: integer("account_uid").notNull(),
+    recordedAt: integer("recorded_at").notNull(),
+    bucketMinute: integer("bucket_minute").notNull(),
+    totalUsdt: real("total_usdt").notNull(),
+    totalBtc: real("total_btc").notNull(),
+    unrealizedPnlUsdt: real("unrealized_pnl_usdt").notNull().default(0),
+    stocksEquityUsdt: real("stocks_equity_usdt").notNull().default(0),
+    earnUsdt: real("earn_usdt").notNull().default(0),
+    spotUsdt: real("spot_usdt").notNull().default(0),
+    futuresUsdt: real("futures_usdt").notNull().default(0),
+    todayPnlUsdt: real("today_pnl_usdt").notNull().default(0),
+    cumulativeDividendsUsdt: real("cumulative_dividends_usdt").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("gate_equity_uid_bucket_idx").on(table.accountUid, table.bucketMinute),
+    index("gate_equity_recorded_idx").on(table.accountUid, table.recordedAt),
+  ],
+);
+

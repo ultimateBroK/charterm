@@ -35,6 +35,11 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/mt5/trade-chart": () => import("@/app/api/mt5/trade-chart/route"),
   "/api/mt5/strategy-fingerprint": () =>
     import("@/app/api/mt5/strategy-fingerprint/route"),
+  "/api/gate/account": () => import("@/app/api/gate/account/route"),
+  "/api/gate/config": () => import("@/app/api/gate/config/route"),
+  "/api/gate/history": () => import("@/app/api/gate/history/route"),
+  "/api/gate/telegram-report": () =>
+    import("@/app/api/gate/telegram-report/route"),
   "/api/telegram/test": () => import("@/app/api/telegram/test/route"),
   "/api/telegram/send-positions": () =>
     import("@/app/api/telegram/send-positions/route"),

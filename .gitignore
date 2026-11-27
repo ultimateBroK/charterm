@@ -48,6 +48,7 @@ graphify-out/
 .tanstack/
 .codedbignore
 docs/superpowers/
+docs/gate-api/
 PROMPT-REBUILD-BACKEND.md
 # debug
 npm-debug.log*
