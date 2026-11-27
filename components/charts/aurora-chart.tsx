@@ -1182,6 +1182,7 @@ export function AuroraChart({
   const countdownTf = countdownTarget?.timeframe;
   const countdownSym = countdownTarget?.symbol;
   const countdownDisabled = countdownTarget?.disabled ?? false;
+  const countdownIgnoreHoliday = countdownTarget?.ignoreHolidayClosed ?? false;
   useEffect(() => {
     if (countdown !== undefined || !countdownTf) return;
 
@@ -1194,7 +1195,9 @@ export function AuroraChart({
         }
         return;
       }
-      const next = computeCountdownState(countdownTf, countdownSym);
+      const next = computeCountdownState(countdownTf, countdownSym, {
+        ignoreHolidayClosed: countdownIgnoreHoliday,
+      });
       const nextStr = next.isClosed || !next.countdownStr ? undefined : next.countdownStr;
       if (countdownRef.current !== nextStr) {
         countdownRef.current = nextStr;
@@ -1226,7 +1229,7 @@ export function AuroraChart({
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }
     };
-  }, [countdown, countdownTf, countdownSym, countdownDisabled, drawCountdownOnly]);
+  }, [countdown, countdownTf, countdownSym, countdownDisabled, countdownIgnoreHoliday, drawCountdownOnly]);
   // Direct DOM legend update (Zero React component re-renders)
   const updateDomLegend = useCallback((pointerHover: HoverData | null) => {
     let resolvedHover = pointerHover;

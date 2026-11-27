@@ -157,7 +157,7 @@ const CME_HOLIDAYS: RawHoliday[] = [
   { date: "2026-07-03", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60 },
   { date: "2026-09-07", nameVi: "Lễ Lao Động", nameEn: "Labor Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
   { date: "2026-11-26", nameVi: "Lễ Tạ Ơn (Thanksgiving)", nameEn: "Thanksgiving Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
-  { date: "2026-11-27", nameVi: "Sau Lễ Tạ Ơn (Đóng sớm)", nameEn: "Day After Thanksgiving", status: "early_close", earlyCloseMin: 13 * 60 + 45, equityEarlyCloseMin: 13 * 60 + 15 },
+  { date: "2026-11-27", nameVi: "Sau Lễ Tạ Ơn (Đóng sớm)", nameEn: "Day After Thanksgiving", status: "early_close", earlyCloseMin: 14 * 60 + 45, equityEarlyCloseMin: 13 * 60 + 15 },
   { date: "2026-12-25", nameVi: "Lễ Giáng Sinh", nameEn: "Christmas Day", status: "closed" },
   // 2027
   { date: "2027-01-01", nameVi: "Tết Dương Lịch", nameEn: "New Year's Day", status: "closed" },
@@ -169,7 +169,7 @@ const CME_HOLIDAYS: RawHoliday[] = [
   { date: "2027-07-05", nameVi: "Quốc Khánh Mỹ (nghỉ bù)", nameEn: "Independence Day (observed)", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
   { date: "2027-09-06", nameVi: "Lễ Lao Động", nameEn: "Labor Day", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
   { date: "2027-11-25", nameVi: "Lễ Tạ Ơn", nameEn: "Thanksgiving", status: "early_close", earlyCloseMin: 14 * 60 + 30, equityEarlyCloseMin: 13 * 60, reopenMin: 18 * 60 },
-  { date: "2027-11-26", nameVi: "Sau Lễ Tạ Ơn (Đóng sớm)", nameEn: "Day After Thanksgiving", status: "early_close", earlyCloseMin: 13 * 60 + 45, equityEarlyCloseMin: 13 * 60 + 15 },
+  { date: "2027-11-26", nameVi: "Sau Lễ Tạ Ơn (Đóng sớm)", nameEn: "Day After Thanksgiving", status: "early_close", earlyCloseMin: 14 * 60 + 45, equityEarlyCloseMin: 13 * 60 + 15 },
   { date: "2027-12-24", nameVi: "Lễ Giáng Sinh (nghỉ bù)", nameEn: "Christmas Day (observed)", status: "closed" },
 ];
 
@@ -698,6 +698,45 @@ export function isSymbolMarketClosed(
 }
 
 /**
+ * Checks whether the market is hard-closed (weekend, daily maintenance break, or off-hours),
+ * excluding scheduled exchange holidays where CFD brokers may continue quoting live prices.
+ */
+export function isSymbolHardClosed(
+  symbolInput: string,
+  at: Date | number = new Date(),
+): boolean {
+  const res = isSymbolMarketClosed(symbolInput, at);
+  return res.isClosed && res.status !== "holiday_closed";
+}
+
+function isCandleIntervalClosedWith(
+  barStartMs: number,
+  stepMs: number,
+  isPointClosed: (atMs: number) => boolean,
+): boolean {
+  if (!isPointClosed(barStartMs)) {
+    return false;
+  }
+  if (stepMs <= 60_000) {
+    return true;
+  }
+
+  const barEndProbeMs = barStartMs + stepMs - 60_000;
+  if (barEndProbeMs > barStartMs && !isPointClosed(barEndProbeMs)) {
+    return false;
+  }
+
+  const probeStepMs = stepMs <= 3_600_000 ? 900_000 : 3_600_000;
+  for (let probe = barStartMs + probeStepMs; probe < barEndProbeMs; probe += probeStepMs) {
+    if (!isPointClosed(probe)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
  * Checks whether an entire candle interval [barStartMs, barStartMs + stepMs) falls
  * inside closed market hours. Returns false if any portion of the candle overlaps
  * an open trading session (e.g. an H4 22:00 UTC bar whose 23:00-02:00 UTC span is open).
@@ -707,26 +746,27 @@ export function isCandleIntervalMarketClosed(
   barStartMs: number,
   stepMs: number,
 ): boolean {
-  if (!isSymbolMarketClosed(symbolInput, barStartMs).isClosed) {
-    return false;
-  }
-  if (stepMs <= 60_000) {
-    return true;
-  }
+  return isCandleIntervalClosedWith(
+    barStartMs,
+    stepMs,
+    (atMs) => isSymbolMarketClosed(symbolInput, atMs).isClosed,
+  );
+}
 
-  const barEndProbeMs = barStartMs + stepMs - 60_000;
-  if (barEndProbeMs > barStartMs && !isSymbolMarketClosed(symbolInput, barEndProbeMs).isClosed) {
-    return false;
-  }
-
-  const probeStepMs = stepMs <= 3_600_000 ? 900_000 : 3_600_000;
-  for (let probe = barStartMs + probeStepMs; probe < barEndProbeMs; probe += probeStepMs) {
-    if (!isSymbolMarketClosed(symbolInput, probe).isClosed) {
-      return false;
-    }
-  }
-
-  return true;
+/**
+ * Checks whether an entire candle interval falls inside hard-closed market hours
+ * (weekend, daily break, or off-hours), allowing live holiday broker bars through.
+ */
+export function isCandleIntervalHardClosed(
+  symbolInput: string,
+  barStartMs: number,
+  stepMs: number,
+): boolean {
+  return isCandleIntervalClosedWith(
+    barStartMs,
+    stepMs,
+    (atMs) => isSymbolHardClosed(symbolInput, atMs),
+  );
 }
 
 // ── COUNTDOWN TO NEXT EVENT ────────────────────────────────────────────────

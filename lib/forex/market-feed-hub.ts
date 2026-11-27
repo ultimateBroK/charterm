@@ -30,7 +30,7 @@ import {
 } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { fetchGateTicker } from "./gate";
-import { isSymbolMarketClosed } from "./market-schedule";
+import { isSymbolHardClosed, isSymbolMarketClosed } from "./market-schedule";
 
 export type CandleSubscriber = (candle: LiveCandle) => void;
 
@@ -291,6 +291,10 @@ export class MarketFeedHub {
 
   private async seedMt5Timeframe(symbol: string, canonTf: string): Promise<void> {
     if (canonTf === "m1") return;
+    if (isSymbolMarketClosed(symbol).status === "holiday_closed") {
+      const m1 = this.aggregator.getCandle(symbol, "m1");
+      if (!m1 || Date.now() - m1.timestamp > 90_000) return;
+    }
     try {
       const res = await fetchMt5LiveCandle(symbol, canonTf);
       if (!res?.candle) return;
@@ -339,7 +343,8 @@ export class MarketFeedHub {
     const pollLoop = async () => {
       if (!isRunning) return;
 
-      if (isSymbolMarketClosed(symbol).isClosed) {
+      const mStatus = isSymbolMarketClosed(symbol);
+      if (mStatus.isClosed && mStatus.status !== "holiday_closed") {
         if (isRunning) {
           timer = setTimeout(pollLoop, 5000);
         }
@@ -378,6 +383,8 @@ export class MarketFeedHub {
           if (currentSource) {
             currentSource.lastSuccessTimestamp = Date.now();
           }
+        } else if (mStatus.status === "holiday_closed") {
+          currentInterval = 5000;
         } else {
           // Failover to Gate TradFi WS after 3 consecutive failures (~1s at micro-poll speed)
           if (getMt5ConsecutiveFailures() >= 3) {
@@ -543,7 +550,7 @@ export class MarketFeedHub {
   public handleIncomingM1Bar(symbol: string, bar: M1Bar): void {
     const cleanSymbol = symbol.trim().toUpperCase();
     const barTimeMs = bar.time > 1e11 ? bar.time : bar.time * 1000;
-    if (isSymbolMarketClosed(cleanSymbol, barTimeMs).isClosed) {
+    if (isSymbolHardClosed(cleanSymbol, barTimeMs)) {
       return;
     }
     const tfs = this.activeTimeframes.get(cleanSymbol);

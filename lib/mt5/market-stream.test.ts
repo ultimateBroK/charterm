@@ -348,6 +348,122 @@ describe("mt5 market-stream", () => {
       expect(res).toBeNull();
     });
 
+    it("emits live candle during holiday_closed when MT5 history contains the current bucket bar", async () => {
+      const originalFetch = globalThis.fetch;
+      // 2026-11-27T20:00:10Z = 15:00 EST (holiday_closed after 14:45 NY early close)
+      const holidayLiveAt = new Date("2026-11-27T20:00:10Z");
+      const bucketSec = Math.floor(holidayLiveAt.getTime() / 60000) * 60;
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-holiday-live" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: 3641.5, ask: 3641.9 }]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: bucketSec, open: 3640.0, high: 3642.0, low: 3639.5, close: 3641.5, tick_volume: 12 },
+                    ]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const res = await fetchMt5LiveCandle("XAUUSD", "M1", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: holidayLiveAt,
+        });
+        expect(res).not.toBeNull();
+        expect(res?.candle.time).toBe(bucketSec);
+        expect(res?.candle.close).toBe(3641.5);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("returns null during holiday_closed when MT5 history only has a stale pre-halt bar and bid is static", async () => {
+      const originalFetch = globalThis.fetch;
+      const holidayHaltAt = new Date("2026-11-27T20:00:10Z");
+      const bucketSec = Math.floor(holidayHaltAt.getTime() / 60000) * 60;
+      const staleBarSec = bucketSec - 600;
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-holiday-stale" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "XAUUSD.x", bid: 3641.5, ask: 3641.9 }]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: staleBarSec, open: 3640.0, high: 3642.0, low: 3639.5, close: 3641.5, tick_volume: 12 },
+                    ]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const res = await fetchMt5LiveCandle("XAUUSD", "M1", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: holidayHaltAt,
+        });
+        expect(res).toBeNull();
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
     it("does not corrupt cached server offset when weekend trade_server_last_known_time is stale", async () => {
       resetMt5TradeServerOffset();
       const originalFetch = globalThis.fetch;

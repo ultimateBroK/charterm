@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   getCandleRemainingSeconds,
+  computeCountdownState,
   formatCountdown,
 } from "./use-candle-countdown";
 
@@ -56,5 +57,23 @@ describe("use-candle-countdown", () => {
     const wednesday = new Date("2026-03-25T14:00:00Z");
     expect(getCandleRemainingSeconds("m1", "XAUUSD", wednesday)).toBeGreaterThan(0);
     expect(getCandleRemainingSeconds("m5", "EURUSD", wednesday)).toBeGreaterThan(0);
+  });
+
+  it("supports ignoreHolidayClosed only for holiday_closed and never for weekend_closed", () => {
+    const holidayHalt = new Date("2026-11-27T20:10:00Z"); // 15:10 EST -> holiday_closed
+    expect(getCandleRemainingSeconds("h1", "XAUUSD", holidayHalt)).toBe(0);
+    expect(
+      getCandleRemainingSeconds("h1", "XAUUSD", holidayHalt, { ignoreHolidayClosed: true }),
+    ).toBeGreaterThan(0);
+
+    const state = computeCountdownState("h1", "XAUUSD", { ignoreHolidayClosed: true }, holidayHalt);
+    expect(state.isClosed).toBe(false);
+    expect(state.marketStatus).toBe("holiday_early_close");
+    expect(state.countdownStr.length).toBeGreaterThan(0);
+
+    const saturday = new Date("2026-03-28T12:00:00Z");
+    expect(
+      getCandleRemainingSeconds("h1", "XAUUSD", saturday, { ignoreHolidayClosed: true }),
+    ).toBe(0);
   });
 });

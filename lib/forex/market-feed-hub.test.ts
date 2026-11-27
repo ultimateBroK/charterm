@@ -141,5 +141,39 @@ describe("market-feed-hub", () => {
       unsub();
       expect(hub.getSubscriberCount("XAUUSD")).toBe(0);
     });
+
+    it("emits incoming M1 bars during holiday_closed but drops them during weekend_closed", () => {
+      const updates: LiveCandle[] = [];
+      const unsub = hub.subscribe("XAUUSD", "m1", (c) => updates.push(c), "gate");
+
+      // 2026-11-27T20:00:00Z = 15:00 EST (holiday_closed) -> accepted when proven live
+      const holidaySec = Math.floor(new Date("2026-11-27T20:00:00.000Z").getTime() / 1000);
+      hub.handleIncomingM1Bar("XAUUSD", {
+        time: holidaySec,
+        open: 3640,
+        high: 3643,
+        low: 3639,
+        close: 3642,
+        volume: 10,
+        source: "mt5",
+      });
+      expect(updates.length).toBe(1);
+      expect(updates[0]!.time).toBe(holidaySec);
+
+      // 2026-03-28T12:00:00Z = Saturday (weekend_closed) -> dropped
+      const weekendSec = Math.floor(new Date("2026-03-28T12:00:00.000Z").getTime() / 1000);
+      hub.handleIncomingM1Bar("XAUUSD", {
+        time: weekendSec,
+        open: 3642,
+        high: 3642,
+        low: 3642,
+        close: 3642,
+        volume: 1,
+        source: "mt5",
+      });
+      expect(updates.length).toBe(1);
+
+      unsub();
+    });
   });
 });

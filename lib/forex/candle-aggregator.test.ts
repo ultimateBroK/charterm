@@ -524,6 +524,31 @@ describe("candle-aggregator", () => {
       expect(res.length).toBe(3);
     });
 
+    it("merges a real live candle during holiday_closed while still refusing weekend_closed", () => {
+      const holidaySec = Math.floor(new Date("2026-11-27T20:00:00Z").getTime() / 1000);
+      const baseAtHoliday: TradingCandle[] = [
+        { time: holidaySec - 60, open: 3638, high: 3641, low: 3637, close: 3640, volume: 10 },
+      ];
+      const liveHoliday: LiveCandle = {
+        symbol: "XAUUSD",
+        timeframe: "m1",
+        time: holidaySec,
+        open: 3640,
+        high: 3643,
+        low: 3639,
+        close: 3642,
+        volume: 12,
+        isClosed: false,
+        timestamp: holidaySec * 1000,
+        source: "mt5",
+      };
+
+      const res = fillCandleGaps(baseAtHoliday, liveHoliday, "m1");
+      expect(res.length).toBe(2);
+      expect(res[1]!.time).toBe(holidaySec);
+      expect(res[1]!.close).toBe(3642);
+    });
+
     it("allows appending live candle for 24/7 crypto symbols on weekends", () => {
       const saturdaySec = Math.floor(new Date("2026-03-28T12:00:00Z").getTime() / 1000);
       const liveCrypto: LiveCandle = {

@@ -187,6 +187,7 @@ export type AuroraChartProps = {
     timeframe: string;
     symbol?: string;
     disabled?: boolean;
+    ignoreHolidayClosed?: boolean;
   };
   /** Callback fired when user scrolls near the earliest candle history (prepend trigger) */
   onLoadOlderCandles?: (earliestTimeSec: number) => Promise<void> | void;

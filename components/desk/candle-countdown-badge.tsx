@@ -10,6 +10,7 @@ export interface CandleCountdownBadgeProps {
   timeframe: string;
   symbol: string;
   isVi: boolean;
+  ignoreHolidayClosed?: boolean;
   /** "row" keeps the countdown visible inside the phone tools menu. */
   placement?: "chip" | "row";
 }
@@ -18,9 +19,12 @@ export const CandleCountdownBadge = memo(function CandleCountdownBadge({
   timeframe,
   symbol,
   isVi,
+  ignoreHolidayClosed = false,
   placement = "chip",
 }: CandleCountdownBadgeProps) {
-  const { countdownStr, isClosed } = useCandleCountdown(timeframe, symbol);
+  const { countdownStr, isClosed } = useCandleCountdown(timeframe, symbol, {
+    ignoreHolidayClosed,
+  });
 
   if (isClosed || !countdownStr) {
     return null;

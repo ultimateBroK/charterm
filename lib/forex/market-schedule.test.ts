@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import {
   getSymbolProfile,
   isSymbolMarketClosed,
+  isSymbolHardClosed,
   isCandleIntervalMarketClosed,
+  isCandleIntervalHardClosed,
   getSymbolMarketStatus,
   getSymbolWeeklySchedule,
   getSymbolUpcomingHolidays,
@@ -140,6 +142,35 @@ describe("Symbol Market Schedule Engine", () => {
       const eurThanks = isSymbolMarketClosed("EURUSD", thanksMorning);
       assert.equal(eurThanks.isClosed, false);
       assert.equal(eurThanks.status, "holiday_early_close");
+    });
+
+    it("keeps Metals (XAUUSD) open until 14:45 NY on Day After Thanksgiving and treats holiday_closed as not hard-closed", () => {
+      // 2026-11-27 19:10 UTC = 14:10 EST = 2026-11-28 02:10 VN -> OPEN (early close at 14:45 NY / 02:45 VN)
+      const blackFriOpen = new Date("2026-11-27T19:10:00Z");
+      const sOpen = getSymbolMarketStatus("XAUUSD", blackFriOpen, "en");
+      assert.equal(sOpen.isClosed, false);
+      assert.equal(sOpen.status, "holiday_early_close");
+      assert.equal(sOpen.countdown?.type, "close");
+      assert.equal(sOpen.countdown?.timeVN, "2026-11-28 02:45 (UTC+7)");
+
+      // 2026-11-27 19:45 UTC = 14:45 EST -> holiday_closed, but NOT hard-closed
+      const blackFriHalt = new Date("2026-11-27T19:45:00Z");
+      const sHalt = isSymbolMarketClosed("XAUUSD", blackFriHalt);
+      assert.equal(sHalt.isClosed, true);
+      assert.equal(sHalt.status, "holiday_closed");
+      assert.equal(isSymbolHardClosed("XAUUSD", blackFriHalt), false);
+      assert.equal(isCandleIntervalHardClosed("XAUUSD", blackFriHalt.getTime(), 3600_000), false);
+
+      // Good Friday is also holiday_closed, not hard-closed
+      const goodFriday = new Date("2026-04-03T15:00:00Z");
+      assert.equal(isSymbolHardClosed("XAUUSD", goodFriday), false);
+      assert.equal(isCandleIntervalHardClosed("XAUUSD", goodFriday.getTime(), 3600_000), false);
+
+      // Weekend and daily break ARE hard-closed
+      assert.equal(isSymbolHardClosed("XAUUSD", saturday), true);
+      assert.equal(isCandleIntervalHardClosed("XAUUSD", saturday.getTime(), 3600_000), true);
+      assert.equal(isSymbolHardClosed("XAUUSD", wednesday1730NY), true);
+      assert.equal(isCandleIntervalHardClosed("XAUUSD", Date.parse("2026-11-09T22:00:00.000Z"), 3600_000), true);
     });
   });
 

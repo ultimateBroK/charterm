@@ -530,6 +530,7 @@ export function TerminalCanvas({
     liveSource,
     isMarketClosed,
     marketClosedReason,
+    isHolidayLiveOverride,
     isLiveFeedActive,
     handleLoadOlderCandles,
     isLoadingOlder,
@@ -802,8 +803,9 @@ export function TerminalCanvas({
       timeframe,
       symbol,
       disabled: barReplay.isReplayActive || isMarketClosed,
+      ignoreHolidayClosed: isHolidayLiveOverride,
     }),
-    [timeframe, symbol, barReplay.isReplayActive, isMarketClosed],
+    [timeframe, symbol, barReplay.isReplayActive, isMarketClosed, isHolidayLiveOverride],
   );
 
   const [dismissedSlWarningSig, setDismissedSlWarningSig] = useState<string | null>(null);
@@ -1082,7 +1084,12 @@ export function TerminalCanvas({
                       <span>{isVi ? "Đóng cửa" : "Closed"}</span>
                     </Badge>
                   ) : (
-                    <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
+                    <CandleCountdownBadge
+                      timeframe={timeframe}
+                      symbol={symbol}
+                      isVi={isVi}
+                      ignoreHolidayClosed={isHolidayLiveOverride}
+                    />
                   )}
                 </div>
 
@@ -1296,7 +1303,12 @@ export function TerminalCanvas({
                         <span>{isVi ? "Đóng" : "Closed"}</span>
                       </Badge>
                     ) : (
-                      <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
+                      <CandleCountdownBadge
+                        timeframe={timeframe}
+                        symbol={symbol}
+                        isVi={isVi}
+                        ignoreHolidayClosed={isHolidayLiveOverride}
+                      />
                     )}
                   </div>
                 </div>

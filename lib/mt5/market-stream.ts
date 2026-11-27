@@ -515,9 +515,11 @@ export async function fetchMt5LiveCandle(
   const now = options?.at !== undefined
     ? (typeof options.at === "number" ? options.at : options.at.getTime())
     : Date.now();
-  if (isSymbolMarketClosed(cleanSymbol, now).isClosed) {
+  const marketStatus = isSymbolMarketClosed(cleanSymbol, now);
+  if (marketStatus.isClosed && marketStatus.status !== "holiday_closed") {
     return null;
   }
+  const isHolidayProbe = marketStatus.status === "holiday_closed";
   const cleanBase = cleanSymbol.replace(/[^A-Z0-9]/g, "");
   const cachedBroker = brokerSymbolCache.get(cleanBase);
   const brokerSymbol = cachedBroker ?? (await resolveMt5BrokerSymbol(cleanSymbol, options));
@@ -617,6 +619,17 @@ export async function fetchMt5LiveCandle(
     // Before get_chart_history creates the new bucket bar, track live ticks cleanly from closePrice
     // without anchoring to a stale prior close or stretching wicks artificially.
     const isCurrentBucket = baseBar !== null && baseBar.time === bucketSec;
+    const active = activeCandleCache.get(cacheKey);
+    if (isHolidayProbe) {
+      const hasAdjacentPriceMove =
+        active !== undefined &&
+        bucketSec - active.bucketSec <= tfSec &&
+        livePrice !== null &&
+        livePrice !== active.lastClose;
+      if (!isCurrentBucket && !hasAdjacentPriceMove) {
+        return null;
+      }
+    }
 
     const initialOpen =
       isCurrentBucket && baseBar && baseBar.open > 0 ? baseBar.open : closePrice;
@@ -636,7 +649,6 @@ export async function fetchMt5LiveCandle(
     }
     const volume = isCurrentBucket ? (baseBar?.volume ?? 1) : 1;
 
-    const active = activeCandleCache.get(cacheKey);
     if (!active || active.bucketSec !== bucketSec) {
       const result: Mt5LiveCandleResult = {
         symbol: cleanSymbol,

@@ -10,7 +10,7 @@ import {
   TIMEFRAME_MS,
   TIMEFRAME_SECONDS,
 } from "./candle-aggregator";
-import { isCandleIntervalMarketClosed } from "./market-schedule";
+import { isCandleIntervalHardClosed } from "./market-schedule";
 
 /**
  * Resolves overlap between two bars within `0.7 * stepMs`.
@@ -158,7 +158,7 @@ export function sanitizeClosedMarketCandles(db: DatabaseSync): number {
   for (const row of candidateRows) {
     const sym = row.symbol.trim().toUpperCase();
     const stepMs = TIMEFRAME_MS[normalizeTimeframe(row.timeframe)] ?? 60_000;
-    if (isCandleIntervalMarketClosed(sym, row.timestamp, stepMs)) {
+    if (isCandleIntervalHardClosed(sym, row.timestamp, stepMs)) {
       toDelete.push(row);
     }
   }
@@ -369,8 +369,8 @@ export function saveCandlesBatch(
     ) {
       continue;
     }
-    // Intraday filter: drop candles whose entire interval falls during closed market hours
-    if (stepMs <= 14400_000 && isCandleIntervalMarketClosed(sym, ts, stepMs)) {
+    // Intraday filter: drop candles whose entire interval falls during hard-closed market hours
+    if (stepMs <= 14400_000 && isCandleIntervalHardClosed(sym, ts, stepMs)) {
       continue;
     }
 

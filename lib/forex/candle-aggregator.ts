@@ -4,7 +4,7 @@
  * (M1, M3, M5, M15, M30, H1, H4, D1, etc.) with exact time bucketing and O(1) lookups.
  */
 
-import { isCandleIntervalMarketClosed } from "./market-schedule";
+import { isCandleIntervalHardClosed, isCandleIntervalMarketClosed } from "./market-schedule";
 import { sanitizeOhlcValues, toUnixMillis, toUnixSeconds } from "./candle";
 import { isCryptoSymbol } from "./instruments";
 import type { TradingCandle } from "@/lib/charts/types";
@@ -534,7 +534,7 @@ export function fillCandleGaps(
     const liveTimeSec = toUnixSeconds(liveCandle.time);
     const canonTf = normalizeTimeframe(timeframe);
     const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
-    if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
+    if (liveCandle.symbol && isCandleIntervalHardClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
       return [];
     }
     return [
@@ -562,9 +562,9 @@ export function fillCandleGaps(
   const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
-  // If live candle falls entirely in market closed hours (weekend, holiday, maintenance break),
+  // If live candle falls entirely in hard-closed market hours (weekend or maintenance break),
   // halt appending or synthesizing any candles into closed time
-  if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
+  if (liveCandle.symbol && isCandleIntervalHardClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
     return baseCandles;
   }
   const minThresholdSec = Math.floor(stepSec * 0.70);

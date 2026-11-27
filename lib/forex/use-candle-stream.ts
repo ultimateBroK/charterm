@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TIMEFRAME_MS, normalizeTimeframe, type LiveCandle } from "./candle-aggregator";
-import { isCandleIntervalMarketClosed } from "./market-schedule";
+import { isCandleIntervalHardClosed } from "./market-schedule";
 
 export type CandleStreamState = {
   liveCandle: LiveCandle | null;
@@ -119,7 +119,7 @@ export function useCandleStream(
             ) {
               const candleTimeMs = data.time > 1e11 ? data.time : data.time * 1000;
               const stepMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000;
-              if (!isCandleIntervalMarketClosed(symbol, candleTimeMs, stepMs)) {
+              if (!isCandleIntervalHardClosed(symbol, candleTimeMs, stepMs)) {
                 scheduleBatchUpdate(data as LiveCandle);
               }
             }
