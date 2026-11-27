@@ -5,7 +5,7 @@ import {
   type PositionChartLevels,
   type OhlcBar,
 } from "@/lib/telegram/chart-image";
-import { fetchChartBars } from "@/lib/telegram/chart-renderer";
+import { fetchChartBars, ensurePositionCandleCoverage } from "@/lib/telegram/chart-renderer";
 import { getMt5History, getMt5Positions } from "@/lib/mt5/service";
 import type { ForexTimeframe } from "@/lib/forex/series-types";
 import { evaluateMarketCounterfactual } from "@/lib/desk/market-counterfactual";
@@ -307,6 +307,10 @@ export async function GET(req: Request) {
       closeTime: closeTs ? new Date(closeTs).toISOString() : undefined,
       isClosed,
     };
+
+    if (barSourceType !== "synthetic") {
+      bars = ensurePositionCandleCoverage(bars, posLevels, "m30");
+    }
 
     const svg = buildPositionChartSvg({
       bars,

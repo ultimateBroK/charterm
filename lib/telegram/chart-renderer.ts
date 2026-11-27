@@ -17,17 +17,22 @@ import { resolveForexSymbol } from "@/lib/forex/instruments";
 import type { ForexTimeframe } from "@/lib/forex/series-types";
 import {
   buildPositionChartSvg,
+  parseMt5OpenTimeToUtcMs,
   CHART_WIDTH,
   CHART_HEIGHT,
   type PositionChartLevels,
 } from "./chart-image";
+import {
+  TIMEFRAME_MS,
+  normalizeTimeframe,
+} from "@/lib/forex/candle-aggregator";
 import {
   fetchMtMarketDataKlines,
   toOhlcBars,
   type MtMarketDataTimeframe,
 } from "@/lib/mt5/market-data";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
-import { fetchMt5Klines } from "@/lib/mt5/market-stream";
+import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 
 // Disable Sharp libvips memory/file cache so SVG rasters never get stale in RAM
 sharp.cache(false);
@@ -148,6 +153,124 @@ export async function fetchChartBars(
   return fetchPromise;
 }
 
+function mergeLiveBar(
+  bars: OhlcBar[],
+  liveBar: { time: number; open: number; high: number; low: number; close: number; volume?: number } | null | undefined,
+): OhlcBar[] {
+  if (!liveBar || !Number.isFinite(liveBar.time) || liveBar.time <= 0) return bars;
+  const liveTs = liveBar.time > 1e11 ? liveBar.time : liveBar.time * 1000;
+  if (
+    !Number.isFinite(liveBar.open) ||
+    !Number.isFinite(liveBar.high) ||
+    !Number.isFinite(liveBar.low) ||
+    !Number.isFinite(liveBar.close)
+  ) {
+    return bars;
+  }
+
+  const out = bars.slice();
+  const idx = out.findIndex((b) => b.timestamp === liveTs);
+  if (idx >= 0) {
+    const existing = out[idx]!;
+    out[idx] = {
+      ...existing,
+      high: Math.max(existing.high, liveBar.high, liveBar.close),
+      low: Math.min(existing.low, liveBar.low, liveBar.close),
+      close: liveBar.close,
+      volume: Math.max(existing.volume ?? 0, liveBar.volume ?? 0),
+    };
+    return out;
+  }
+
+  const last = out[out.length - 1];
+  if (!last || liveTs > last.timestamp) {
+    out.push({
+      timestamp: liveTs,
+      open: liveBar.open,
+      high: Math.max(liveBar.high, liveBar.open, liveBar.close),
+      low: Math.min(liveBar.low, liveBar.open, liveBar.close),
+      close: liveBar.close,
+      volume: liveBar.volume ?? 0,
+    });
+  }
+  return out;
+}
+
+/**
+ * Ensures the rendered candle series includes the active/closing candle bucket
+ * and covers minor broker-spread wicks when a trade opens or closes inside the
+ * forming candle before REST history publishes it.
+ */
+export function ensurePositionCandleCoverage(
+  bars: OhlcBar[],
+  position: PositionChartLevels,
+  timeframe = "m30",
+): OhlcBar[] {
+  if (bars.length === 0) return bars;
+  const tfMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 30 * 60 * 1000;
+  const out = bars.map((b) => ({ ...b }));
+
+  const subPositions =
+    position.positions && position.positions.length > 0 ? position.positions : [position];
+
+  const coverPriceAt = (rawTime: string | undefined, price: number | undefined, isExit: boolean) => {
+    if (!rawTime || price === undefined || !Number.isFinite(price) || price <= 0) return;
+    const utcMs = parseMt5OpenTimeToUtcMs(rawTime, out, price);
+    if (utcMs === null || !Number.isFinite(utcMs)) return;
+
+    const bucketMs = Math.floor(utcMs / tfMs) * tfMs;
+    const lastBar = out[out.length - 1]!;
+
+    // Append forming candle if trade happened in the newest bucket not yet returned by history
+    if (bucketMs > lastBar.timestamp && bucketMs - lastBar.timestamp <= tfMs * 4) {
+      const gap = Math.round((bucketMs - lastBar.timestamp) / tfMs);
+      let prevClose = lastBar.close;
+      for (let step = 1; step <= gap; step++) {
+        const ts = lastBar.timestamp + step * tfMs;
+        const isTarget = step === gap;
+        const barOpen = prevClose;
+        const barClose = isTarget ? price : prevClose;
+        out.push({
+          timestamp: ts,
+          open: barOpen,
+          high: Math.max(barOpen, barClose),
+          low: Math.min(barOpen, barClose),
+          close: barClose,
+        });
+        prevClose = barClose;
+      }
+      return;
+    }
+
+    // Only adjust wick on the matching candle (and within tight 0.5% spread tolerance)
+    const idx = out.findIndex((b, i) =>
+      utcMs >= b.timestamp && (i === out.length - 1 ? utcMs < b.timestamp + tfMs : utcMs < out[i + 1]!.timestamp)
+    );
+    if (idx < 0) return;
+    const target = out[idx]!;
+    const spreadTol = target.close * 0.005;
+    if (price < target.low && target.low - price <= spreadTol) {
+      target.low = price;
+      if (isExit && idx === out.length - 1) target.close = price;
+    } else if (price > target.high && price - target.high <= spreadTol) {
+      target.high = price;
+      if (isExit && idx === out.length - 1) target.close = price;
+    }
+  };
+
+  for (const sub of subPositions) {
+    coverPriceAt(sub.openTime ?? position.openTime, sub.openPrice, false);
+    const isClosed = sub.isClosed === true || position.isClosed === true;
+    if (isClosed) {
+      const exitTime = sub.closeTime ?? position.closeTime;
+      const exitPrice = sub.currentPrice ?? position.currentPrice;
+      coverPriceAt(exitTime, exitPrice, true);
+    }
+  }
+
+  return out;
+}
+
 async function fetchChartBarsUncached(
   symbol: string,
   mtMarketDataKey?: string,
@@ -161,14 +284,23 @@ async function fetchChartBarsUncached(
 
   const minBarsThreshold = range ? 10 : MIN_BARS;
 
-  // 1. If MT5 Terminal is connected, fetch direct broker candles
+  // 1. If MT5 Terminal is connected, fetch direct broker candles (+ live forming candle)
   if (isMt5Connected()) {
     try {
-      let mtBars = await fetchMt5Klines(symbol, targetTf.toUpperCase(), 500).catch(() => null);
+      const stepMs = TIMEFRAME_MS[normalizeTimeframe(targetTf)] ?? 30 * 60 * 1000;
+      const needsLiveBar = !range || range.endTimeSec * 1000 >= Date.now() - 2 * stepMs;
+      const [mtRes, liveRes] = await Promise.all([
+        fetchMt5Klines(symbol, targetTf.toUpperCase(), 500).catch(() => null),
+        needsLiveBar ? fetchMt5LiveCandle(symbol, targetTf.toUpperCase()).catch(() => null) : Promise.resolve(null),
+      ]);
+      let mtBars = mtRes;
       if (!mtBars || mtBars.length < minBarsThreshold) {
         mtBars = await fetchMt5Klines(cleanSymbol, targetTf.toUpperCase(), 500).catch(() => null);
       }
       if (mtBars && mtBars.length >= minBarsThreshold) {
+        if (liveRes?.candle) {
+          mtBars = mergeLiveBar(mtBars, liveRes.candle);
+        }
         let matchingBars = mtBars;
         if (range) {
           const startMs = range.beginTimeSec * 1000;
@@ -338,6 +470,8 @@ export async function renderPositionChartPng(
     }
   }
 
+  const coveredBars = ensurePositionCandleCoverage(data.bars, pos, data.timeframe);
+
   const sourceNote =
     opts.sourceNote ??
     (data.source === "gate"
@@ -345,7 +479,7 @@ export async function renderPositionChartPng(
       : "Nguồn: MetaTrader MarketData MCP");
 
   const svg = buildPositionChartSvg({
-    bars: data.bars,
+    bars: coveredBars,
     symbol,
     position: pos,
     language: opts.language ?? "vi",

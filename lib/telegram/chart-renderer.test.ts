@@ -4,6 +4,7 @@ import {
   fetchChartBars,
   renderPositionChartPng,
   buildDemoPosition,
+  ensurePositionCandleCoverage,
 } from "./chart-renderer";
 import { buildPositionChartSvg } from "./chart-image";
 import type { OhlcBar } from "@/lib/forex/analyze";
@@ -91,5 +92,81 @@ describe("chart-renderer M30 timeframe", () => {
     const lastBar = data.bars[data.bars.length - 1];
     assert.ok(firstBar.timestamp <= oct28UtcMs, "First bar should be before or at open time");
     assert.ok(lastBar.timestamp >= oct28UtcMs, "Last bar should be after open time");
+  });
+});
+
+describe("ensurePositionCandleCoverage", () => {
+  it("appends a missing forming M30 bar when position closes past the last closed bar", () => {
+    const startTs = Date.UTC(2026, 10, 27, 12, 0, 0);
+    const closedBars: OhlcBar[] = [
+      { timestamp: startTs, open: 3678, high: 3681, low: 3672, close: 3674 },
+      { timestamp: startTs + 30 * 60_000, open: 3674, high: 3676, low: 3668, close: 3670 },
+    ];
+
+    const covered = ensurePositionCandleCoverage(
+      closedBars,
+      {
+        type: "SELL",
+        openPrice: 3679.03,
+        currentPrice: 3649.03,
+        openTime: "2026.11.27 11:31:31",
+        closeTime: "2026.11.27 15:20:03",
+        isClosed: true,
+      },
+      "m30"
+    );
+
+    const expectedCloseBucket = Date.UTC(2026, 10, 27, 13, 0, 0);
+    assert.equal(covered.length, 3);
+    assert.equal(covered[2]!.timestamp, expectedCloseBucket);
+    assert.equal(covered[2]!.open, 3670);
+    assert.equal(covered[2]!.close, 3649.03);
+    assert.ok(covered[2]!.low <= 3649.03);
+  });
+
+  it("extends tight spread wick within 0.5% without modifying prices outside tolerance", () => {
+    const startTs = Date.UTC(2026, 10, 27, 13, 0, 0);
+    const bar: OhlcBar = {
+      timestamp: startTs,
+      open: 3670,
+      high: 3672,
+      low: 3651,
+      close: 3652,
+    };
+
+    const widened = ensurePositionCandleCoverage(
+      [bar],
+      {
+        type: "SELL",
+        openPrice: 3675,
+        currentPrice: 3649.03,
+        openTime: new Date(startTs).toISOString(),
+        closeTime: new Date(startTs + 10 * 60_000).toISOString(),
+        isClosed: true,
+      },
+      "m30"
+    );
+    assert.equal(widened[0]!.low, 3649.03);
+
+    const untouchedFx: OhlcBar = {
+      timestamp: startTs,
+      open: 1.09,
+      high: 1.092,
+      low: 1.089,
+      close: 1.091,
+    };
+    const fxResult = ensurePositionCandleCoverage(
+      [untouchedFx],
+      {
+        type: "SELL",
+        openPrice: 1.091,
+        currentPrice: 1.05,
+        openTime: new Date(startTs).toISOString(),
+        closeTime: new Date(startTs + 10 * 60_000).toISOString(),
+        isClosed: true,
+      },
+      "m30"
+    );
+    assert.equal(fxResult[0]!.low, 1.089);
   });
 });

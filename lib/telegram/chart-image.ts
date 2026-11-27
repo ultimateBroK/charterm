@@ -14,6 +14,7 @@
  *   - NOW price   #eab308 (amber, solid)
  */
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { parseTradeDate } from "@/lib/mt5/prop-firm-reset";
 export type { OhlcBar };
 
 export const CHART_WIDTH = 1600;
@@ -125,19 +126,21 @@ export function parseMt5OpenTimeToUtcMs(
   if (match) {
     const [, y, m, d, hh, mm, ss] = match.map((v) => parseInt(v, 10));
     const naiveUtc = Date.UTC(y, m - 1, d, hh, mm, ss);
+    // DST-aware MetaQuotes broker offset (+2 EET in winter, +3 EEST in summer)
+    const dstDate = parseTradeDate(trimmed);
+    const dstUtc = dstDate ? dstDate.getTime() : naiveUtc - 3 * 3600 * 1000;
+    const dstOffH = Math.round((naiveUtc - dstUtc) / 3_600_000);
+    const altBrokerOffH = dstOffH === 2 ? 3 : 2;
 
     if (bars && bars.length > 0) {
       const minBarTs = bars[0]!.timestamp;
       const maxBarTs = bars[bars.length - 1]!.timestamp + 60 * 60 * 1000;
       const nowUtcMs = Date.now();
 
-      // Candidate offsets in hours:
-      // +3: MT5 EEST (Summer) / Broker Server Time (ICMarkets, Exness, RoboForex, XM)
-      // +2: MT5 EET (Winter)
-      //  0: UTC
-      // +7: ICT (Vietnam / Local)
-      // -5: EST (New York)
-      const candidateOffsets = [3, 2, 0, 7, 1, -5];
+      // Candidate offsets in hours: prioritize current DST-aware broker offset first
+      const candidateOffsets = [dstOffH, altBrokerOffH, 0, 7, 1, -5];
+      const barStepMs =
+        bars.length > 1 ? Math.max(60_000, bars[1]!.timestamp - bars[0]!.timestamp) : 30 * 60_000;
 
       // If openPrice is provided, look for the candidate offset whose candle covers openPrice within tolerance
       if (openPrice !== undefined && openPrice > 0) {
@@ -149,7 +152,7 @@ export function parseMt5OpenTimeToUtcMs(
             const bar = bars.find(
               (b, idx) =>
                 candUtc >= b.timestamp &&
-                (idx === bars.length - 1 || candUtc < bars[idx + 1]!.timestamp)
+                (idx === bars.length - 1 ? candUtc < b.timestamp + barStepMs : candUtc < bars[idx + 1]!.timestamp)
             );
             if (bar && openPrice >= bar.low - priceTolerance && openPrice <= bar.high + priceTolerance) {
               return candUtc;
@@ -158,8 +161,13 @@ export function parseMt5OpenTimeToUtcMs(
         }
       }
 
-      // If no price match within tolerance, pick standard MT5 server offset (+3 or +2) that is valid and <= now
-      for (const offH of [3, 2, 0, 7]) {
+      // If no price match within tolerance, trust DST-aware broker offset as long as it isn't in the future
+      // or before the chart range (allow candUtc > lastBar so missing forming candles can still be covered).
+      if (dstUtc <= nowUtcMs + 60_000 && dstUtc >= minBarTs) {
+        return dstUtc;
+      }
+
+      for (const offH of [altBrokerOffH, 0, 7]) {
         const candUtc = naiveUtc - offH * 3600 * 1000;
         if (candUtc <= nowUtcMs + 60_000 && candUtc >= minBarTs && candUtc <= maxBarTs) {
           return candUtc;
@@ -167,8 +175,7 @@ export function parseMt5OpenTimeToUtcMs(
       }
     }
 
-    // Default fallback: assume MT5 EEST server time (UTC+3)
-    return naiveUtc - 3 * 3600 * 1000;
+    return dstUtc;
   }
 
   const ts = Date.parse(trimmed);
@@ -515,11 +522,11 @@ export function buildPositionChartSvg(
           parts.push(`<circle cx="${subExitX.toFixed(1)}" cy="${exitY.toFixed(1)}" r="7" fill="${trailColor}" opacity="0.3"/>`);
           parts.push(`<circle cx="${subExitX.toFixed(1)}" cy="${exitY.toFixed(1)}" r="4" fill="${trailColor}" stroke="#ffffff" stroke-width="1.5"/>`);
 
-          // 3. Exit marker icon
+          // 3. Exit marker icon anchored cleanly past both the candle wick and exit price dot
           const exitArrowSymbol = "✕";
           const exitLabelY = subIsBuy
-            ? Math.max(plotY0 + 20, exitBarHighY - 10)
-            : Math.min(plotY1 - 8, exitBarLowY + 24);
+            ? Math.max(plotY0 + 20, Math.min(exitBarHighY, exitY) - 10)
+            : Math.min(plotY1 - 8, Math.max(exitBarLowY, exitY) + 24);
           parts.push(
             `<text x="${subExitX.toFixed(1)}" y="${exitLabelY.toFixed(1)}" text-anchor="middle" font-family="${CHART_FONT}" font-size="20" font-weight="bold" fill="${trailColor}">${exitArrowSymbol}</text>`
           );

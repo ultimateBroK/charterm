@@ -388,5 +388,56 @@ describe("buildPositionChartSvg with closed positions and execution trail", () =
     assert.ok(svg.includes("#f43f5e"), "loss trade should use rose color for execution trail");
     assert.ok(svg.includes("P/L -250.00"), "should render negative profit in header");
   });
+
+  it("places exit ✕ below the exit circle on SELL close even when closePrice sits below exit candle low", () => {
+    const sellBars: OhlcBar[] = Array.from({ length: 12 }, (_, i) => ({
+      timestamp: baseTs + i * barInterval,
+      open: 3678 - i,
+      high: 3681 - i,
+      low: 3668 - i,
+      close: 3674 - i,
+    }));
+    const svg = buildPositionChartSvg({
+      bars: sellBars,
+      symbol: "XAUUSD.x",
+      position: {
+        type: "SELL",
+        openPrice: 3679.03,
+        currentPrice: 3649.03,
+        openTime: new Date(baseTs + 2 * barInterval).toISOString(),
+        closeTime: new Date(baseTs + 11 * barInterval).toISOString(),
+        sl: 3689.03,
+        tp: 3649.03,
+        profit: 119.8,
+        isClosed: true,
+      },
+      timeframeLabel: "M30",
+    });
+
+    const dotMatch = svg.match(/<circle[^>]*cy="([0-9.]+)"[^>]*r="4"/);
+    const crossMatch = svg.match(/<text[^>]*y="([0-9.]+)"[^>]*>✕<\/text>/);
+    assert.ok(dotMatch, "exit dot circle should be rendered");
+    assert.ok(crossMatch, "exit ✕ icon should be rendered");
+    const dotCy = Number(dotMatch![1]);
+    const crossY = Number(crossMatch![1]);
+    assert.ok(crossY > dotCy, `expected ✕ (${crossY}) below exit dot (${dotCy}) on SELL close`);
+  });
+
+  it("parses winter EET MT5 timestamps (UTC+2) instead of UTC+3 even when UTC+3 bar price also fits", () => {
+    const startTs = Date.UTC(2026, 10, 27, 7, 0, 0);
+    const novBars: OhlcBar[] = Array.from({ length: 16 }, (_, i) => ({
+      timestamp: startTs + i * barInterval,
+      open: 3678.5,
+      high: 3681.0,
+      low: 3643.5,
+      close: 3676.0,
+    }));
+
+    const parsedOpen = parseMt5OpenTimeToUtcMs("2026.11.27 11:31:31", novBars, 3679.03);
+    const parsedClose = parseMt5OpenTimeToUtcMs("2026.11.27 15:20:03", novBars, 3649.03);
+
+    assert.equal(parsedOpen, Date.UTC(2026, 10, 27, 9, 31, 31));
+    assert.equal(parsedClose, Date.UTC(2026, 10, 27, 13, 20, 3));
+  });
 });
 
