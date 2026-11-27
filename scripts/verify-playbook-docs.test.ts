@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dir, "..");
@@ -201,5 +201,211 @@ describe("Task 4: Chapters 11-14 scenarios, metrics, hubs & glossary (MD & HTML)
       expect(doc).toContain("/portfolio?tab=backtest");
       expect(doc).toContain("/playbook");
     }
+  });
+});
+
+function createClassList() {
+  const set = new Set<string>();
+  return {
+    add: (...cls: string[]) => cls.forEach((c) => set.add(c)),
+    remove: (...cls: string[]) => cls.forEach((c) => set.delete(c)),
+    toggle: (c: string, force?: boolean) => {
+      if (force === undefined) {
+        if (set.has(c)) set.delete(c);
+        else set.add(c);
+      } else if (force) {
+        set.add(c);
+      } else {
+        set.delete(c);
+      }
+    },
+    contains: (c: string) => set.has(c),
+  };
+}
+
+function createMockElement(initialValue = "") {
+  const listeners: Record<string, Array<() => void>> = {};
+  return {
+    value: initialValue,
+    checked: false,
+    innerHTML: "",
+    textContent: "",
+    style: {} as Record<string, string>,
+    classList: createClassList(),
+    addEventListener(ev: string, fn: () => void) {
+      (listeners[ev] ??= []).push(fn);
+    },
+    dispatch(ev: string) {
+      for (const fn of listeners[ev] ?? []) fn();
+    },
+  };
+}
+
+describe("Task 5: HTML links, Ch 8 bar charts, calculator & checklist JS", () => {
+  test("has zero stray &gt; in href attributes and all relative repo links exist on disk", () => {
+    const { html } = readPlaybookFiles();
+    const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);
+    for (const h of hrefs) {
+      expect(h).not.toContain("&gt;");
+      expect(h).not.toContain(">");
+      if (!h.startsWith("#") && !h.startsWith("http://") && !h.startsWith("https://")) {
+        const resolved = path.resolve(path.dirname(HTML_PATH), h);
+        expect(existsSync(resolved)).toBe(true);
+      }
+    }
+  });
+
+  test("fixes Ch 8 HTML bar chart caption, adds 1:2,5, and does not draw -0,10R as positive bar", () => {
+    const { html } = readPlaybookFiles();
+    expect(html).not.toContain("Dưới 40% là vùng nguy hiểm");
+    expect(html).toContain("Trên 40%");
+    const panel2Start = html.indexOf("Kỳ vọng mỗi lệnh ở tỉ lệ thắng 45%");
+    const panel2End = html.indexOf("Thiệt hại khi nhồi lệnh đều lot");
+    const panel2 = html.slice(panel2Start, panel2End);
+    expect(panel2).toContain("1:2,5");
+    expect(panel2).toContain("+0,58R");
+    expect(panel2).not.toContain('width:8.0%;--bc:#ff6b81');
+  });
+
+  test("calculator JS computes 2R from actual floored risk, keeps <small> units, and fixes <0.01 warning", () => {
+    const { html } = readPlaybookFiles();
+    expect(html).not.toContain("Hãy nới stop theo cấu trúc hoặc giảm rủi ro");
+    expect(html).not.toContain("out2R.textContent = (riskUsd*2)");
+    expect(html).toContain("actual*2");
+    expect(html).toContain("<small>lot</small>");
+    expect(html).toContain("<small>USD</small>");
+  });
+
+  test("interactive 10.2 checklist enforces hard-veto gates on mandatory questions", () => {
+    const { html } = readPlaybookFiles();
+    expect(html).toContain('data-veto="1"');
+    expect(html).toContain("vetoFail");
+  });
+
+  test("executes embedded position size calculator JS with default and tiny accounts", () => {
+    const { html } = readPlaybookFiles();
+    const start = html.indexOf("/* ---------- position size calculator ---------- */");
+    const end = html.indexOf("/* ---------- interactive 9-point checklist ---------- */");
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const calcScript = html.slice(start, end);
+
+    const bal = createMockElement("50000");
+    const risk = createMockElement("0.5");
+    const stop = createMockElement("16");
+    const contract = createMockElement("100");
+    const outLot = createMockElement();
+    const outRisk = createMockElement();
+    const out2R = createMockElement();
+    const outActual = createMockElement();
+    const warn = createMockElement();
+    const hot = createMockElement();
+
+    const selectors: Record<string, ReturnType<typeof createMockElement>> = {
+      '[data-in="balance"]': bal,
+      '[data-in="risk"]': risk,
+      '[data-in="stop"]': stop,
+      '[data-in="contract"]': contract,
+      '[data-out="lot"]': outLot,
+      '[data-out="risk"]': outRisk,
+      '[data-out="2r"]': out2R,
+      '[data-out="actual"]': outActual,
+      ".calc-warn": warn,
+      ".co.hot": hot,
+    };
+    const mockBox = { querySelector: (sel: string) => selectors[sel] ?? null };
+    const mockDoc = {
+      querySelectorAll: (sel: string) => (sel === "[data-calc]" ? [mockBox] : []),
+    };
+
+    new Function("document", calcScript)(mockDoc);
+
+    expect(outLot.innerHTML).toBe("0.15<small>lot</small>");
+    expect(outRisk.innerHTML).toBe("250<small>USD</small>");
+    expect(outActual.innerHTML).toBe("240<small>USD</small>");
+    expect(out2R.innerHTML).toBe("480<small>USD</small>");
+    expect(hot.classList.contains("hot")).toBe(true);
+    expect(warn.classList.contains("on")).toBe(false);
+
+    bal.value = "500";
+    bal.dispatch("input");
+    expect(outLot.innerHTML).toBe("0.00<small>lot</small>");
+    expect(outActual.innerHTML).toBe("0<small>USD</small>");
+    expect(out2R.innerHTML).toBe("0<small>USD</small>");
+    expect(warn.classList.contains("on")).toBe(true);
+    expect(warn.textContent).toContain("0,01");
+    expect(warn.textContent).not.toContain("nới stop theo cấu trúc");
+  });
+
+  test("executes embedded 10.2 checklist JS and enforces hard-veto gates", () => {
+    const { html } = readPlaybookFiles();
+    const checkHtmlStart = html.indexOf('<div class="check" data-check');
+    const checkHtmlEnd = html.indexOf("<h3>10.3", checkHtmlStart);
+    const checkHtml = html.slice(checkHtmlStart, checkHtmlEnd);
+    const labelAttrs = [...checkHtml.matchAll(/<label class="ck"([^>]*)>/g)].map((m) => m[1]!);
+    expect(labelAttrs).toHaveLength(9);
+
+    const start = html.indexOf("/* ---------- interactive 9-point checklist ---------- */");
+    const end = html.indexOf("})();", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const checkScript = html.slice(start, end);
+
+    const meter = createMockElement();
+    const verdict = createMockElement();
+    const reset = createMockElement();
+    const checkboxes = labelAttrs.map((attrs) => {
+      const wMatch = attrs.match(/data-w="([^"]+)"/);
+      const vetoMatch = attrs.match(/data-veto="([^"]+)"/);
+      const row = {
+        getAttribute: (name: string) => {
+          if (name === "data-w") return wMatch ? wMatch[1]! : null;
+          if (name === "data-veto") return vetoMatch ? vetoMatch[1]! : null;
+          return null;
+        },
+      };
+      return Object.assign(createMockElement(), {
+        closest: (sel: string) => (sel === ".ck" ? row : null),
+      });
+    });
+
+    const mockBox = {
+      getAttribute: (name: string) => {
+        if (name === "data-total") return "9";
+        if (name === "data-pass") return "7";
+        return null;
+      },
+      querySelectorAll: (sel: string) => (sel === 'input[type="checkbox"]' ? checkboxes : []),
+      querySelector: (sel: string) => {
+        if (sel === ".meter i") return meter;
+        if (sel === ".verdict") return verdict;
+        if (sel === ".reset") return reset;
+        return null;
+      },
+    };
+    const mockDoc = {
+      querySelectorAll: (sel: string) => (sel === "[data-check]" ? [mockBox] : []),
+    };
+
+    new Function("document", checkScript)(mockDoc);
+
+    // Check 7 boxes while leaving mandatory veto #6 (SL, index 5) and #7 (>=2R, index 6) unchecked
+    for (const idx of [0, 1, 2, 3, 4, 7, 8]) {
+      checkboxes[idx]!.checked = true;
+    }
+    checkboxes[0]!.dispatch("change");
+    expect(verdict.innerHTML).toContain("BỎ — thiếu điều kiện bắt buộc");
+    expect(verdict.innerHTML).not.toContain("VÀO LỆNH");
+    expect(verdict.classList.contains("no")).toBe(true);
+    expect(verdict.classList.contains("ok")).toBe(false);
+
+    // Reset, then check all 5 veto boxes (#2,#6,#7,#8,#9 -> indices 1,5,6,7,8) + 2 non-veto (0,2) = 7/9
+    reset.dispatch("click");
+    for (const idx of [0, 1, 2, 5, 6, 7, 8]) {
+      checkboxes[idx]!.checked = true;
+    }
+    checkboxes[1]!.dispatch("change");
+    expect(verdict.innerHTML).toContain("VÀO LỆNH");
+    expect(verdict.classList.contains("ok")).toBe(true);
   });
 });
