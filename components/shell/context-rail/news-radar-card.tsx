@@ -120,10 +120,13 @@ export function NewsRadarCard({
     highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <section className="flex flex-col gap-1.5 p-2.5 text-card-foreground">
-      {/* Header — single line with title on left, red badge + chevron on right */}
+    <section className="flex flex-col gap-2 p-2.5 text-card-foreground">
+      {/* Avionics Bay 04 Header — index chip + single line title, red badge + chevron */}
       <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
+            04
+          </span>
           <CalendarIcon className="size-3.5 text-warn shrink-0" />
           <span className="tracking-wider truncate">
             {headerTitle}
@@ -181,13 +184,15 @@ export function NewsRadarCard({
 
       <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
           {events.length > 0 ? (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               {events.map((ev, idx) => {
                 const isHigh = ev.impact === "high";
+                const isMedium = ev.impact === "medium";
                 const isLockout = isHighImpactLockout(ev);
                 const diffMins = Math.round(
                   (new Date(ev.at).getTime() - now.getTime()) / 60000,
                 );
+                const isImminent = diffMins > 0 && diffMins <= 30;
                 const countdown = getCountdownText(ev.at);
                 const timeOnly = new Intl.DateTimeFormat("en-GB", {
                   timeZone: "Asia/Ho_Chi_Minh",
@@ -200,10 +205,10 @@ export function NewsRadarCard({
                   <div
                     key={`${ev.at}-${idx}`}
                     className={cn(
-                      "flex flex-col gap-1 p-2 rounded-lg border transition-all",
+                      "relative overflow-hidden flex flex-col gap-1 pl-3 pr-2 py-1.5 rounded-lg border transition-colors",
                       isLockout
                         ? "bg-destructive/10 border-destructive/50"
-                        : "bg-muted/25 border-border-subtle hover:bg-muted/35",
+                        : "bg-background/65 border-border-subtle hover:bg-muted/30",
                     )}
                     title={
                       isVi
@@ -211,11 +216,23 @@ export function NewsRadarCard({
                         : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
                     }
                   >
+                    <span
+                      className={cn(
+                        "absolute inset-y-1.5 left-1 w-[3px] rounded-full",
+                        isHigh
+                          ? "bg-bear"
+                          : isMedium
+                            ? "bg-warn"
+                            : "bg-muted-foreground/35",
+                      )}
+                      aria-hidden="true"
+                    />
+
                     {/* Top Row: Currency Badge, Full-Width Title, VN Time */}
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
                         <Badge
-                          variant={isHigh ? "destructive" : "warning"}
+                          variant={isHigh ? "destructive" : isMedium ? "warning" : "outline"}
                           size="sm"
                           className="h-4 px-1 text-[9.5px] font-mono font-bold shrink-0"
                         >
@@ -260,9 +277,11 @@ export function NewsRadarCard({
                           countdown === "đang ra tin" ||
                             countdown === "releasing now"
                             ? "text-destructive font-bold"
-                            : diffMins > 0
-                              ? "text-primary"
-                              : "text-muted-foreground/70",
+                            : isImminent
+                              ? "px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-semibold leading-none"
+                              : diffMins > 0
+                                ? "text-primary"
+                                : "text-muted-foreground/70",
                         )}
                       >
                         {diffMins > 0 ? (

@@ -125,4 +125,20 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toMatch(/\b(bg|text|border)-(emerald|rose|amber|sky|indigo)-[0-9]+/);
     expect(html).toContain('data-slot="badge"');
   });
+
+  it("renders avionics callsign badge, linear margin gauge, and 24H session radar without vital strip", () => {
+    const rawHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail risk={mockRisk} symbol="XAUUSD" timeframe="h1" />
+      </QueryClientProvider>,
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("XAUUSD · H1");
+    expect(html).not.toContain('data-slot="cockpit-vital-strip"');
+    expect(html).toContain("1.5R");
+    expect(html).toContain('data-slot="session-radar-24h"');
+    expect(html).toContain("24H RADAR (VN)");
+    expect(html).toContain('aria-label="Mức sử dụng ký quỹ"');
+  });
 });

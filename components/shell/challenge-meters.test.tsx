@@ -107,6 +107,10 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("var(--bear)");
     expect(html).toContain("var(--warn)");
     expect(html).toContain("var(--bull)");
+
+    // Avionics bay index + needle pointer + zone calibration marks render cleanly
+    expect(html).toContain(">02<");
+    expect(html).toContain("<polygon");
   });
 
   it("renders danger state with hard stop lock banner", () => {

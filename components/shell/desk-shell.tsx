@@ -326,7 +326,16 @@ export function DeskShell({
                 <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
                   <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
                 </div>
-                <span className="size-1.5 rounded-full bg-bull" />
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    risk?.overallStatus === "danger"
+                      ? "bg-bear animate-pulse"
+                      : risk?.overallStatus === "warning"
+                        ? "bg-warn"
+                        : "bg-bull",
+                  )}
+                />
               </div>
 
               {/* Middle Vertical Text Label */}
@@ -365,6 +374,21 @@ export function DeskShell({
                       : "LIVE"}
                   </span>
                 ) : null}
+                {risk?.daily ? (
+                  <span
+                    className={cn(
+                      "[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold px-1 py-0.5 rounded border leading-none tabular-nums whitespace-nowrap",
+                      risk.daily.bufferPercent >= 60
+                        ? "text-bull bg-bull/12 border-bull/30"
+                        : risk.daily.bufferPercent >= 30
+                          ? "text-warn bg-warn/12 border-warn/30"
+                          : "text-bear bg-bear/12 border-bear/30",
+                    )}
+                    title={isVi ? "Ngân sách rủi ro còn lại trong ngày" : "Daily R-budget remaining"}
+                  >
+                    {`${risk.daily.remainingInR.toFixed(1)}R`}
+                  </span>
+                ) : null}
                 {risk?.accountAgeDays ? (
                   <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
                     {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
@@ -374,7 +398,16 @@ export function DeskShell({
 
               {/* Bottom Status / Icon */}
               <div className="flex flex-col items-center gap-1 shrink-0">
-                <ShieldCheckIcon className="size-3.5 text-bull" />
+                <ShieldCheckIcon
+                  className={cn(
+                    "size-3.5",
+                    risk?.overallStatus === "danger"
+                      ? "text-bear"
+                      : risk?.overallStatus === "warning"
+                        ? "text-warn"
+                        : "text-bull",
+                  )}
+                />
                 <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
               </div>
             </button>

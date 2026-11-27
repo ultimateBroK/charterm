@@ -15,7 +15,10 @@ import {
   Gauge,
   GaugeArc,
   GaugeDot,
+  GaugeMarks,
+  GaugeNeedle,
   GaugeText,
+  GaugeTickFill,
   GaugeTicks,
   GaugeTooltip,
   GaugeTrack,
@@ -189,13 +192,16 @@ export function ChallengeMeters({
   return (
     <section
       className={cn(
-        "flex flex-col gap-1.5 p-2.5 text-card-foreground",
+        "flex flex-col gap-2 p-2.5 text-card-foreground",
         className
       )}
     >
-      {/* Header with Collapsible Toggle — single-line guaranteed */}
+      {/* Avionics Bay 02 Header — index chip + title + phase + age + status + chevron */}
       <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
+            02
+          </span>
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
         </div>
@@ -248,9 +254,9 @@ export function ChallengeMeters({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
-          {/* Compact Model & Target Sub-strip — zero truncation */}
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 py-1.5 rounded-lg bg-muted/25 border border-border-subtle text-xs">
+      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-2">
+          {/* Compact Model & Target Mission Strip — zero truncation */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 py-1.5 rounded-lg bg-background/60 border border-border-subtle text-xs">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="font-semibold text-foreground whitespace-nowrap" title={modelDisplayName}>
                 {modelDisplayName}
@@ -273,7 +279,7 @@ export function ChallengeMeters({
             </div>
           </div>
 
-          {/* 1. Asymmetric Hero Telemetry Pod: Calibrated 230° Dial (left) + Live Readout Stack (right) */}
+          {/* 1. Asymmetric Hero Avionics Telemetry Pod: Calibrated 230° Dial + Pointer + LED Tick Ring */}
           {(() => {
             const heroAccent = isFunded
               ? risk.profitTarget.currentProfit >= 0
@@ -290,9 +296,9 @@ export function ChallengeMeters({
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
             return (
-              <div className="px-2 py-2 rounded-lg bg-muted/20 border border-border-subtle grid grid-cols-[132px_minmax(0,1fr)] items-center gap-2.5">
+              <div className="p-2.5 rounded-xl bg-background/70 border border-border-strong/50 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--foreground)_5%,transparent)] grid grid-cols-[136px_minmax(0,1fr)] items-center gap-2.5">
                 {/* Left: 230° Calibrated Precision Dial */}
-                <div className="w-[132px] h-[100px] relative flex items-center justify-center shrink-0">
+                <div className="w-[136px] h-[104px] relative flex items-center justify-center shrink-0">
                   <Gauge
                     value={isFunded ? (risk.profitTarget.currentProfit >= 0 ? 100 : 0) : targetPct}
                     min={0}
@@ -322,43 +328,52 @@ export function ChallengeMeters({
                       </filter>
                     </defs>
 
-                    <GaugeTicks
-                      count={20}
+                    <GaugeTickFill
+                      count={32}
                       length={7}
-                      width={2.2}
+                      litLength={11}
+                      width={2.4}
                       offset={24}
-                      color="var(--muted-foreground)"
-                      opacity={0.22}
+                      color={heroAccent}
+                      dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
                     />
                     <GaugeTicks
                       count={4}
-                      length={12}
-                      width={3.2}
-                      offset={25}
+                      length={14}
+                      width={3}
+                      offset={24}
                       color="var(--muted-foreground)"
-                      opacity={0.52}
+                      opacity={0.55}
                     />
                     <GaugeTrack
                       width={2}
                       offset={-18}
                       color="var(--foreground)"
-                      opacity={0.07}
+                      opacity={0.08}
                       cap="round"
                     />
                     <GaugeTrack
-                      width={16}
+                      width={15}
                       color="var(--foreground)"
                       opacity={0.11}
                       cap="round"
                     />
                     <GaugeArc
-                      width={16}
+                      width={15}
                       color={`url(#${heroGradId})`}
                       cap="round"
                       filter={`url(#${heroGlowId})`}
                     />
+                    <GaugeNeedle
+                      style="pointer"
+                      length={0.94}
+                      width={7}
+                      tail={0}
+                      gap={118}
+                      color="var(--foreground)"
+                    />
                     <GaugeDot
-                      radius={6.5}
+                      radius={6}
                       color="var(--foreground)"
                       halo={3.5}
                       haloColor={heroAccent}
@@ -493,10 +508,19 @@ export function ChallengeMeters({
             );
           })()}
 
-          {/* 2. Twin Risk Shield Instruments: Khiên Ngày & Khiên Tổng */}
-          <div className="grid grid-cols-2 gap-1.5">
+          {/* 2. Twin Risk Shield Avionics Pods: Khiên Ngày & Khiên Tổng */}
+          <div className="grid grid-cols-2 gap-2">
             {/* Dial 3A: Khiên Ngày */}
-            <div className="p-2 rounded-lg bg-muted/20 border border-border-subtle flex flex-col items-center min-w-0">
+            <div
+              className={cn(
+                "p-2 rounded-xl bg-background/65 border border-border-subtle border-t-2 flex flex-col items-center min-w-0",
+                dailyBufferPct >= 60
+                  ? "border-t-bull/65"
+                  : dailyBufferPct >= 30
+                    ? "border-t-warn/75"
+                    : "border-t-bear/85",
+              )}
+            >
               <div className="w-[114px] h-[86px] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
@@ -512,26 +536,34 @@ export function ChallengeMeters({
                 >
                   <GaugeZones
                     zones={RISK_SHIELD_ZONES}
-                    width={4.5}
-                    offset={20}
-                    gap={5}
-                    opacity={0.5}
+                    width={5}
+                    offset={21}
+                    gap={4}
+                    opacity={0.62}
                     endCap="round"
                   />
-                  <GaugeTicks
-                    count={10}
-                    length={5}
-                    width={2}
-                    offset={-16}
-                    color="var(--muted-foreground)"
-                    opacity={0.2}
+                  <GaugeMarks
+                    values={[30, 60]}
+                    length={10}
+                    width={2.5}
+                    offset={21}
+                    color="var(--card)"
                   />
-                  <GaugeTrack width={15} color="var(--foreground)" opacity={0.11} cap="round" />
-                  <GaugeArc width={15} color={dailyColor} cap="round" />
-                  <GaugeDot radius={5.5} color="var(--foreground)" halo={3} haloColor={dailyColor} />
+                  <GaugeTickFill
+                    count={20}
+                    length={4.5}
+                    litLength={7.5}
+                    width={2.2}
+                    offset={-16}
+                    color={dailyColor}
+                    dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
+                  />
+                  <GaugeTrack width={14} color="var(--foreground)" opacity={0.11} cap="round" />
+                  <GaugeArc width={14} color={dailyColor} cap="round" />
+                  <GaugeDot radius={5} color="var(--foreground)" halo={3} haloColor={dailyColor} />
                   <GaugeText
-                    y={-18}
-                    fontSize={76}
+                    y={-14}
+                    fontSize={74}
                     weight="bold"
                     font="mono"
                     className="fill-foreground font-bold tabular-nums"
@@ -540,7 +572,7 @@ export function ChallengeMeters({
                   </GaugeText>
                   <GaugeText
                     y={52}
-                    fontSize={48}
+                    fontSize={46}
                     font="mono"
                     className="fill-foreground/80 font-semibold tabular-nums"
                   >
@@ -592,7 +624,7 @@ export function ChallengeMeters({
 
               {/* Prop Firm Reset Countdown badge */}
               <div
-                className="flex items-center justify-center gap-1 text-[11px] w-full px-1.5 py-0.5 rounded-md bg-background/50 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/40 transition-colors"
+                className="flex items-center justify-center gap-1 text-[11px] w-full px-1.5 py-0.5 rounded-md bg-muted/30 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/45 transition-colors"
                 title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", " VN") || "05:00 VN"}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${risk.resetInfo?.ruleExplanationVi || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
                 <ClockIcon className="size-3 shrink-0 text-warn" />
@@ -660,7 +692,16 @@ export function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div className="p-2 rounded-lg bg-muted/20 border border-border-subtle flex flex-col items-center min-w-0">
+            <div
+              className={cn(
+                "p-2 rounded-xl bg-background/65 border border-border-subtle border-t-2 flex flex-col items-center min-w-0",
+                maxDdBufferPct >= 60
+                  ? "border-t-bull/65"
+                  : maxDdBufferPct >= 30
+                    ? "border-t-warn/75"
+                    : "border-t-bear/85",
+              )}
+            >
               <div className="w-[114px] h-[86px] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}
@@ -676,26 +717,34 @@ export function ChallengeMeters({
                 >
                   <GaugeZones
                     zones={RISK_SHIELD_ZONES}
-                    width={4.5}
-                    offset={20}
-                    gap={5}
-                    opacity={0.5}
+                    width={5}
+                    offset={21}
+                    gap={4}
+                    opacity={0.62}
                     endCap="round"
                   />
-                  <GaugeTicks
-                    count={10}
-                    length={5}
-                    width={2}
-                    offset={-16}
-                    color="var(--muted-foreground)"
-                    opacity={0.2}
+                  <GaugeMarks
+                    values={[30, 60]}
+                    length={10}
+                    width={2.5}
+                    offset={21}
+                    color="var(--card)"
                   />
-                  <GaugeTrack width={15} color="var(--foreground)" opacity={0.11} cap="round" />
-                  <GaugeArc width={15} color={maxDdColor} cap="round" />
-                  <GaugeDot radius={5.5} color="var(--foreground)" halo={3} haloColor={maxDdColor} />
+                  <GaugeTickFill
+                    count={20}
+                    length={4.5}
+                    litLength={7.5}
+                    width={2.2}
+                    offset={-16}
+                    color={maxDdColor}
+                    dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
+                  />
+                  <GaugeTrack width={14} color="var(--foreground)" opacity={0.11} cap="round" />
+                  <GaugeArc width={14} color={maxDdColor} cap="round" />
+                  <GaugeDot radius={5} color="var(--foreground)" halo={3} haloColor={maxDdColor} />
                   <GaugeText
-                    y={-18}
-                    fontSize={76}
+                    y={-14}
+                    fontSize={74}
                     weight="bold"
                     font="mono"
                     className="fill-foreground font-bold tabular-nums"
@@ -704,7 +753,7 @@ export function ChallengeMeters({
                   </GaugeText>
                   <GaugeText
                     y={52}
-                    fontSize={48}
+                    fontSize={46}
                     font="mono"
                     className="fill-foreground/80 font-semibold tabular-nums"
                   >
@@ -770,7 +819,7 @@ export function ChallengeMeters({
             </div>
           </div>
 
-          {/* 3. Unified Compact Telemetry Footer (Account Age + Discipline) */}
+          {/* 3. Unified Compact Flight Recorder Footer (Account Age + Discipline) */}
           <div className="rounded-lg bg-muted/20 border border-border-subtle divide-y divide-border-subtle text-xs font-sans">
             <div className="px-2 py-1.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">

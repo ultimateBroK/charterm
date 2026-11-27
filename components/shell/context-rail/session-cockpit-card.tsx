@@ -20,6 +20,7 @@ import {
   ICT_KILLZONES,
   isInSessionWindow,
   nyMinuteOfDay,
+  utcMinuteOfDay,
 } from "@/lib/forex/sessions";
 import { marketClosedReason } from "@/lib/forex/holiday-utils";
 
@@ -29,11 +30,51 @@ export type SessionCockpitCardProps = {
   defaultCollapsed?: boolean;
 };
 
-const FOREX_PILLS = [
-  { id: "sydney", code: "SYD", name: "Sydney", vnHours: "04:00 - 13:00", vnOpen: "04:00" },
-  { id: "tokyo", code: "TKO", name: "Tokyo", vnHours: "07:00 - 16:00", vnOpen: "07:00" },
-  { id: "london", code: "LDN", name: "London", vnHours: "14:00 - 23:00", vnOpen: "14:00" },
-  { id: "new_york", code: "NYC", name: "New York", vnHours: "20:00 - 05:00", vnOpen: "20:00" },
+type SessionPillDef = {
+  id: string;
+  code: string;
+  name: string;
+  vnHours: string;
+  vnOpen: string;
+  vnSegments: Array<{ startMin: number; endMin: number }>;
+};
+
+const FOREX_PILLS: SessionPillDef[] = [
+  {
+    id: "sydney",
+    code: "SYD",
+    name: "Sydney",
+    vnHours: "04:00 - 13:00",
+    vnOpen: "04:00",
+    vnSegments: [{ startMin: 4 * 60, endMin: 13 * 60 }],
+  },
+  {
+    id: "tokyo",
+    code: "TKO",
+    name: "Tokyo",
+    vnHours: "07:00 - 16:00",
+    vnOpen: "07:00",
+    vnSegments: [{ startMin: 7 * 60, endMin: 16 * 60 }],
+  },
+  {
+    id: "london",
+    code: "LDN",
+    name: "London",
+    vnHours: "14:00 - 23:00",
+    vnOpen: "14:00",
+    vnSegments: [{ startMin: 14 * 60, endMin: 23 * 60 }],
+  },
+  {
+    id: "new_york",
+    code: "NYC",
+    name: "New York",
+    vnHours: "20:00 - 05:00",
+    vnOpen: "20:00",
+    vnSegments: [
+      { startMin: 20 * 60, endMin: 24 * 60 },
+      { startMin: 0, endMin: 5 * 60 },
+    ],
+  },
 ];
 
 export function SessionCockpitCard({
@@ -122,6 +163,8 @@ export function SessionCockpitCard({
   const isLdnActive = isPillActive("london", "London");
   const isNycActive = isPillActive("new_york", "New York");
   const isOverlapActive = isLdnActive && isNycActive;
+  const vnMinuteOfDay = useMemo(() => (utcMinuteOfDay(now) + 7 * 60) % 1440, [now]);
+  const vnNowPct = ((vnMinuteOfDay / 1440) * 100).toFixed(2);
 
   // Active Silver Bullet window
   const activeSb = silverBullets.find((sb) => sb.active);
@@ -174,10 +217,13 @@ export function SessionCockpitCard({
   }, [now, isClosed, activeKillzones, isVi]);
 
   return (
-    <section className="flex flex-col gap-1.5 p-2.5 text-card-foreground">
-      {/* Header — title + live market status + chevron */}
+    <section className="flex flex-col gap-2 p-2.5 text-card-foreground">
+      {/* Avionics Bay 03 Header — index chip + title + live market status + chevron */}
       <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
+            03
+          </span>
           <ClockIcon className="size-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">
             {isVi ? "Phiên Giao Dịch" : "Forex Sessions"}
@@ -238,9 +284,9 @@ export function SessionCockpitCard({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
+      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-2">
           {isClosed ? (
-            <div className="p-2 rounded-lg bg-muted/25 border border-border-subtle text-xs text-muted-foreground/90 leading-snug">
+            <div className="p-2.5 rounded-xl bg-background/65 border border-border-subtle text-xs text-muted-foreground/90 leading-snug">
               <span>
                 {closedReason ||
                   (isVi
@@ -267,7 +313,86 @@ export function SessionCockpitCard({
                   {holidayNotice}
                 </div>
               )}
-              {/* 4-Pill World Session Matrix — compact avionics switches */}
+
+              {/* 24H Live Avionics Session Radar Strip */}
+              <div
+                data-slot="session-radar-24h"
+                className="rounded-xl bg-background/70 border border-border-subtle p-2 flex flex-col gap-1.5"
+              >
+                <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                  <span className="uppercase tracking-wider font-semibold text-muted-foreground">
+                    24H RADAR (VN)
+                  </span>
+                  <span
+                    className={cn(
+                      "px-1.5 py-0.5 rounded border leading-none font-semibold",
+                      isOverlapActive
+                        ? "border-primary/40 bg-primary/15 text-primary"
+                        : "border-border-subtle bg-muted/40 text-muted-foreground",
+                    )}
+                  >
+                    {isOverlapActive
+                      ? (isVi ? "ĐỈNH LDN·NYC" : "PEAK LDN·NYC")
+                      : "LDN·NYC 20–23h"}
+                  </span>
+                </div>
+
+                <div className="relative h-11 rounded-md bg-muted/20 border border-border-subtle/70 overflow-hidden flex flex-col justify-between py-1">
+                  {/* Peak Overlap Band: 20:00–23:00 VN (1200..1380 / 1440 = 83.33%..95.83%) */}
+                  <div
+                    className="absolute inset-y-0 bg-primary/12 border-x border-primary/25 pointer-events-none"
+                    style={{ left: "83.33%", width: "12.5%" }}
+                    aria-hidden="true"
+                  />
+
+                  {FOREX_PILLS.map((pill) => {
+                    const active = isPillActive(pill.id, pill.name);
+                    return (
+                      <div key={`radar-${pill.id}`} className="relative h-1.5 w-full">
+                        {pill.vnSegments.map((seg, idx) => {
+                          const leftPct = ((seg.startMin / 1440) * 100).toFixed(2);
+                          const widthPct = (((seg.endMin - seg.startMin) / 1440) * 100).toFixed(2);
+                          return (
+                            <span
+                              key={idx}
+                              className={cn(
+                                "absolute inset-y-0 rounded-full transition-colors",
+                                active
+                                  ? isOverlapActive && (pill.id === "london" || pill.id === "new_york")
+                                    ? "bg-primary/85"
+                                    : "bg-bull/80"
+                                  : "bg-muted-foreground/22",
+                              )}
+                              style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                              title={`${pill.code}: ${pill.vnHours} VN`}
+                            />
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+
+                  {/* Live NOW vertical sweep cursor */}
+                  <div
+                    className="absolute inset-y-0 w-[1.5px] bg-primary pointer-events-none z-10"
+                    style={{ left: `${vnNowPct}%` }}
+                    suppressHydrationWarning
+                    aria-hidden="true"
+                  >
+                    <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 size-1.5 rotate-45 bg-primary rounded-[1px]" />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[9.5px] font-mono tabular-nums text-muted-foreground/75 leading-none px-0.5">
+                  <span>00</span>
+                  <span>06</span>
+                  <span>12</span>
+                  <span>18</span>
+                  <span>24</span>
+                </div>
+              </div>
+
+              {/* 4-Switch Avionics World Session Matrix */}
               <div className="grid grid-cols-4 gap-1">
                 {FOREX_PILLS.map((pill) => {
                   const active = isPillActive(pill.id, pill.name);
@@ -277,7 +402,7 @@ export function SessionCockpitCard({
                       className={cn(
                         "flex flex-col px-1.5 py-1.5 rounded-lg border text-center transition-colors",
                         active
-                          ? "bg-bull/12 border-bull/35 text-bull"
+                          ? "bg-bull/12 border-bull/35 border-t-2 border-t-bull text-bull"
                           : "bg-muted/20 border-border-subtle text-muted-foreground hover:bg-muted/35",
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
@@ -288,7 +413,7 @@ export function SessionCockpitCard({
                           className={cn(
                             "size-1.5 rounded-full shrink-0",
                             active
-                              ? "bg-bull"
+                              ? "bg-bull animate-pulse"
                               : "bg-muted-foreground/30",
                           )}
                         />
@@ -306,7 +431,7 @@ export function SessionCockpitCard({
                 })}
               </div>
 
-              {/* ICT Killzone & Overlap Compact Ledger — zero forced 155px clipping */}
+              {/* ICT Killzone & Overlap Transponder Ledger */}
               <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle text-xs">
                 <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                   <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">

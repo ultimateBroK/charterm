@@ -164,6 +164,21 @@ export function ContextRail({
     }
   }, [checkScrollOverflow, account, risk, sessionData, events]);
 
+  const statusLedClass =
+    risk?.overallStatus === "danger"
+      ? "bg-bear animate-pulse"
+      : risk?.overallStatus === "warning"
+        ? "bg-warn"
+        : risk?.overallStatus === "safe"
+          ? "bg-bull"
+          : "bg-primary";
+
+  const callsignLabel = useMemo(() => {
+    if (!symbol && !timeframe) return null;
+    const parts = [symbol?.toUpperCase(), timeframe?.toUpperCase()].filter(Boolean);
+    return parts.join(" · ");
+  }, [symbol, timeframe]);
+
   return (
     <div
       className={cn(
@@ -172,18 +187,26 @@ export function ContextRail({
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
-      {/* 1. Fixed Pinned Cockpit Header with Live Phase Telemetry & Collapse Button */}
-      <div className="flex items-center justify-between gap-2 h-9 px-2.5 border-b border-border-subtle shrink-0 bg-card">
+      {/* 1. Master Flight Deck Header Bezel */}
+      <div className="flex items-center justify-between gap-2 h-9 px-2.5 border-b border-border-subtle shrink-0 bg-background/40">
         <div className="flex items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-xs uppercase tracking-wider">
-          <span className="size-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+          <span
+            className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
+            aria-hidden="true"
+          />
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span className="truncate">{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
+          {callsignLabel && (
+            <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none whitespace-nowrap shrink-0">
+              {callsignLabel}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {risk?.overallStatus && (
             <span
               className={cn(
-                "text-[11px] font-semibold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight",
+                "text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight whitespace-nowrap",
                 risk.overallStatus === "safe"
                   ? "text-bull bg-bull/10 border-bull/25"
                   : risk.overallStatus === "warning"
@@ -217,22 +240,22 @@ export function ContextRail({
         </div>
       </div>
 
-      {/* 2. Scrollable Body — dense, zero-clipping instrument stack */}
+      {/* 2. Scrollable Instrument Bays — dense, zero-clipping instrument stack */}
       <div
         ref={scrollContainerRef}
         onScroll={checkScrollOverflow}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col divide-y divide-border-subtle pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
       >
-        {/* 1. Account & Capital Cockpit */}
+        {/* Bay 01: Account & Capital Cockpit */}
         <AccountCockpitCard account={account} risk={risk ?? null} />
 
-        {/* 2. Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
+        {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
         <ChallengeMeters risk={risk ?? null} />
 
-        {/* 3. Session & ICT Killzone Cockpit (4-Pill Matrix & Countdown) */}
+        {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
         <SessionCockpitCard sessionData={sessionData} now={now} />
 
-        {/* 4. Upcoming Economic News & Prop Firm Lockout Radar */}
+        {/* Bay 04: Upcoming Economic News & Prop Firm Lockout Radar */}
         <NewsRadarCard
           events={events}
           highImpactCount={highImpactCount}
