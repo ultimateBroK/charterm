@@ -798,7 +798,7 @@ export function renderBoxes(
           ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
 
           // Micro diagonal hatch texture inside unmitigated glass OB zones near price
-          if (b.glassStyle && !isMitigated && prox >= 0.4 && boxWidth >= 14 && boxHeight >= 10) {
+          if (b.glassStyle && !isMitigated && prox >= 0.65 && boxWidth >= 14 && boxHeight >= 10) {
             ctx.save();
             ctx.beginPath();
             ctx.rect(xLeft, minY, boxWidth, boxHeight);

@@ -884,6 +884,35 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(farCtx.texts.some((t) => t.text === "-OB (Cung)")).toBe(true);
   });
 
+  it("renderBoxes applies diagonal hatch only when glass OB proximity >= 0.65", () => {
+    const midOb: TradingBox = {
+      id: "smc-bull-ob-mid",
+      top: 175,
+      bottom: 155,
+      startBarIndex: 1,
+      endBarIndex: 8,
+      color: "rgba(16, 185, 129, 0.18)",
+      borderColor: "rgba(52, 211, 153, 0.9)",
+      glassStyle: true,
+      kind: "ob",
+      direction: "bull",
+      proximity: 0.5,
+    };
+    const hotOb: TradingBox = {
+      ...midOb,
+      id: "smc-bull-ob-hot",
+      proximity: 0.65,
+    };
+
+    const midCtx = createMockCtx();
+    renderBoxes(midCtx.ctx, [midOb], baseViewport, times, 474);
+    const hotCtx = createMockCtx();
+    renderBoxes(hotCtx.ctx, [hotOb], baseViewport, times, 474);
+
+    // At prox=0.65, diagonal hatch adds an extra path stroke compared to prox=0.50
+    expect(hotCtx.strokes.length).toBe(midCtx.strokes.length + 1);
+  });
+
   it("switches to line chart LOD only when candleSpacing drops below threshold", () => {
     expect(shouldRenderZoomedOutLineChart(LINE_CHART_LOD_SPACING_PX - 0.5)).toBe(true);
     expect(shouldRenderZoomedOutLineChart(1.2)).toBe(true);

@@ -607,6 +607,84 @@ describe("Chart Cleaner Suite", () => {
       });
       assert.equal(staleBoxes.some((b) => b.isLiveHalt), true);
     });
+
+    it("deduplicates barely-overlapping or near-touching same-side -OB supply zones", () => {
+      const lastT = sampleCandles[sampleCandles.length - 1]!.time;
+      const stackedObSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        smc: {
+          bullObs: [],
+          bullBbs: [],
+          bearObs: [
+            { top: 3758, bottom: 3738, mid: 3748, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: false },
+            // 4pt overlap on 20pt span (20% < old 35% threshold) -> must now deduplicate
+            { top: 3742, bottom: 3722, mid: 3732, startTime: sampleCandles[1]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: false },
+          ],
+          bearBbs: [],
+        },
+      };
+
+      const boxes = buildCleanBoxes({
+        suite: stackedObSuite,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 3654,
+        atrValue: 18,
+      });
+
+      const bearObs = boxes.filter((b) => b.kind === "ob" && b.direction === "bear");
+      assert.equal(bearObs.length, 1);
+      // Keeps the closer-to-price / newer lower supply block (3722..3742)
+      assert.equal(bearObs[0]!.bottom, 3722);
+    });
+
+    it("applies tighter co-existence cap (maxObs=2, maxBbs=1, hides far mitigated) in smc_pro focus mode", () => {
+      const lastT = sampleCandles[sampleCandles.length - 1]!.time;
+      const crowdedSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        smc: {
+          bullObs: [
+            { top: 3600, bottom: 3580, mid: 3590, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+            { top: 3500, bottom: 3480, mid: 3490, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+            { top: 3350, bottom: 3330, mid: 3340, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+          ],
+          bearObs: [
+            { top: 4100, bottom: 4080, mid: 4090, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: true },
+          ],
+          bullBbs: [
+            { top: 3545, bottom: 3530, mid: 3537.5, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: true, mitigated: false },
+            { top: 3430, bottom: 3415, mid: 3422.5, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: true, mitigated: false },
+          ],
+          bearBbs: [],
+        },
+      };
+
+      const focusBoxes = buildCleanBoxes({
+        suite: crowdedSuite,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 3654,
+        atrValue: 15,
+        clarityMode: "focus",
+      });
+
+      assert.equal(focusBoxes.filter((b) => b.kind === "ob" && b.direction === "bull").length, 2);
+      assert.equal(focusBoxes.filter((b) => b.kind === "breaker" && b.direction === "bull").length, 1);
+      // Far mitigated bear OB (4080..4100, proximity 0) pruned in focus mode
+      assert.equal(focusBoxes.filter((b) => b.kind === "ob" && b.direction === "bear").length, 0);
+
+      const fullBoxes = buildCleanBoxes({
+        suite: crowdedSuite,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 3654,
+        atrValue: 15,
+        clarityMode: "full",
+      });
+      assert.equal(fullBoxes.filter((b) => b.kind === "ob" && b.direction === "bull").length, 3);
+      assert.equal(fullBoxes.filter((b) => b.kind === "breaker" && b.direction === "bull").length, 2);
+      assert.equal(fullBoxes.filter((b) => b.kind === "ob" && b.direction === "bear").length, 1);
+    });
   });
 
   describe("buildCleanSegments", () => {

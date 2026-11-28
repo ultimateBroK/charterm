@@ -300,12 +300,19 @@ type SmcTaggedBlock = {
   isBreaker: boolean;
 };
 
-function blocksOverlapVertically(a: SmcTaggedBlock, b: SmcTaggedBlock): boolean {
+function blocksOverlapVertically(
+  a: SmcTaggedBlock,
+  b: SmcTaggedBlock,
+  atrValue?: number,
+): boolean {
   const minSpan = Math.min(Math.max(1e-9, a.top - a.bottom), Math.max(1e-9, b.top - b.bottom));
   const overlap = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom);
-  if (overlap > 0 && overlap / minSpan >= 0.35) return true;
+  if (overlap > 0 && overlap / minSpan >= 0.15) return true;
   const gap = Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top);
-  return gap >= 0 && gap <= minSpan * 0.15;
+  const safeAtr =
+    typeof atrValue === "number" && Number.isFinite(atrValue) && atrValue > 0 ? atrValue : 0;
+  const gapTol = Math.max(minSpan * 0.3, safeAtr * 0.35);
+  return gap >= 0 && gap <= gapTol;
 }
 
 function isBlockInPriceZone(
@@ -337,6 +344,8 @@ function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
   lastCandle?: TradingCandle,
   maxObs = 3,
   maxBbs = 2,
+  atrValue?: number,
+  pruneFarMitigated = false,
 ): { obs: T[]; bbs: T[] } {
   const distanceToPrice = (block: T) => {
     if (!proxScale) return 0;
@@ -378,7 +387,15 @@ function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
   for (const candidate of entries) {
     if (!candidate.isBreaker && obCount >= maxObs) continue;
     if (candidate.isBreaker && bbCount >= maxBbs) continue;
-    if (kept.some((existing) => blocksOverlapVertically(existing.block, candidate.block))) {
+    if (
+      pruneFarMitigated &&
+      proxScale &&
+      isEffectiveMitigated(candidate.block) &&
+      computePriceProximity(candidate.block.bottom, candidate.block.top, proxScale) < 0.35
+    ) {
+      continue;
+    }
+    if (kept.some((existing) => blocksOverlapVertically(existing.block, candidate.block, atrValue))) {
       continue;
     }
     kept.push(candidate);
@@ -619,8 +636,31 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       return block.endTime;
     };
 
-    const bullDedup = deduplicateSameSideSmc(suite.smc.bullObs, suite.smc.bullBbs, proxScale, lastCandle);
-    const bearDedup = deduplicateSameSideSmc(suite.smc.bearObs, suite.smc.bearBbs, proxScale, lastCandle);
+    const isFocusCoexistence =
+      (options.clarityMode ?? "focus") !== "full" &&
+      Boolean(indicators.pp || indicators.htf);
+    const maxObs = isFocusCoexistence ? 2 : 3;
+    const maxBbs = isFocusCoexistence ? 1 : 2;
+    const bullDedup = deduplicateSameSideSmc(
+      suite.smc.bullObs,
+      suite.smc.bullBbs,
+      proxScale,
+      lastCandle,
+      maxObs,
+      maxBbs,
+      options.atrValue,
+      isFocusCoexistence,
+    );
+    const bearDedup = deduplicateSameSideSmc(
+      suite.smc.bearObs,
+      suite.smc.bearBbs,
+      proxScale,
+      lastCandle,
+      maxObs,
+      maxBbs,
+      options.atrValue,
+      isFocusCoexistence,
+    );
     const bullObs = bullDedup.obs;
     const bullBbs = bullDedup.bbs;
     const bearObs = bearDedup.obs;
