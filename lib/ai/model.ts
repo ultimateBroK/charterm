@@ -46,7 +46,7 @@ export function getModel(
 
 // ── Legacy compat ──────────────────────────────────────────────
 
-export const deepSeek = createDeepSeek({
+const deepSeek = createDeepSeek({
   apiKey: process.env.DEEPSEEK_API_KEY ?? "",
   baseURL: process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
 });
@@ -81,7 +81,7 @@ export type ReasoningEffort =
   | "xhigh"
   | "ultra";
 
-export const DEEPSEEK_REASONING_EFFORT_MAP: Record<string, CanonicalReasoningEffort> = {
+const DEEPSEEK_REASONING_EFFORT_MAP: Record<string, CanonicalReasoningEffort> = {
   minimal: "low",
   low: "low",
   medium: "high",

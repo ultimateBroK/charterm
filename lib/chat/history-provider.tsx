@@ -119,9 +119,9 @@ export function createFormattedHistoryProvider(
       return new FormattedStorageHistoryAdapter(
         storage,
         prefix,
-        () => aui.threadListItem().getState().remoteId,
+        () => aui.threadListItem.getState().remoteId,
         async () => {
-          const { remoteId } = await aui.threadListItem().initialize();
+          const { remoteId } = await aui.threadListItem.initialize();
           return remoteId;
         },
       );

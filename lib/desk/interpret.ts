@@ -1,4 +1,4 @@
-import { generateObject, zodSchema } from "ai";
+import { generateText, Output, zodSchema } from "ai";
 import {
   getChatModel,
   getDeepSeekProviderOptions,
@@ -49,9 +49,9 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
   try {
     const model = getChatModel();
     const [genResult, jevResult] = await Promise.all([
-      generateObject({
+      generateText({
         model,
-        schema: zodSchema(InterpretSignalSchema),
+        output: Output.object({ schema: zodSchema(InterpretSignalSchema) }),
         system,
         prompt: `Build a trader-style signal from this desk snapshot. Link layers; respect dataInventory.missing; use preScore as scaffold then apply playbook overrides.\n\n${JSON.stringify(ctx, null, 2)}`,
         providerOptions: getDeepSeekProviderOptions(false),
@@ -83,7 +83,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
         reason: String(err),
       })),
     ]);
-    const { object } = genResult;
+    const { output: object } = genResult;
 
     const alignedSignal: "buy" | "sell" | "wait" = tierInfo.signal;
 

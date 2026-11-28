@@ -94,7 +94,7 @@ function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
     if (rawTransport instanceof AssistantChatTransport) {
       rawTransport.setRuntime(runtime);
       rawTransport.__internal_setGetThreadListItem(() =>
-        aui.threadListItem.source ? aui.threadListItem() : undefined,
+        aui.threadListItem.source ? aui.threadListItem : undefined,
       );
     }
   }, [rawTransport, runtime, aui]);

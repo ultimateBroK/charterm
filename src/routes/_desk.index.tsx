@@ -37,10 +37,12 @@ export const Route = createFileRoute("/_desk/")({
   },
   loader: async ({ context: { queryClient }, deps }) => {
     const url = `/api/desk/series?symbol=${deps.symbol}&timeframe=${deps.timeframe}&source=${DEFAULT_FOREX_DATA_SOURCE}`;
-    await queryClient.prefetchQuery({
-      queryKey: [url],
-      queryFn: () => fetchDeskSeriesServer({ data: deps }),
-    });
+    await queryClient
+      .query({
+        queryKey: [url],
+        queryFn: () => fetchDeskSeriesServer({ data: deps }),
+      })
+      .catch(() => {});
   },
   component: TerminalCanvas,
 });
