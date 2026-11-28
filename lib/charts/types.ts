@@ -59,6 +59,10 @@ export type TradingMarker = {
   shape: "circle" | "square" | "arrowUp" | "arrowDown";
   text?: string;
   price?: number;
+  /** Semantic category used for spatial decluttering and visual weight */
+  kind?: "sweep" | "position" | "history" | "playbook" | "custom";
+  /** Higher priority wins when markers collide on the same bar or pixel slot */
+  priority?: number;
 };
 
 export type TradingBox = {
@@ -175,6 +179,8 @@ export type TradingSegment = {
   glow?: boolean;
   /** Proximity to current price (0 = far/dimmed, 1 = near/highlighted) */
   proximity?: number;
+  /** Number of distinct analysis sources merged into this confluent price level */
+  confluenceCount?: number;
   label?: string;
   labelPosition?: "left" | "center" | "right";
   labelColor?: string;

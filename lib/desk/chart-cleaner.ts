@@ -8,7 +8,8 @@ import type {
   TradingPolyline,
   TradingSegment,
 } from "@/lib/charts/types";
-import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import type { IndicatorClarityMode, IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import { applyAnalysisRailBudget, mergeConfluentAnalysisRays } from "./level-confluence";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";
 import {
   getSymbolMarketBreakBoxes,
@@ -120,6 +121,7 @@ export type CleanBoxesOptions = {
   timeframe?: string;
   decimals?: number;
   nowMs?: number;
+  clarityMode?: IndicatorClarityMode;
 };
 
 export type ProximityScale = {
@@ -1006,6 +1008,7 @@ export type CleanMarkersOptions = {
   candleData?: TradingCandle[];
   liquiditySweeps?: LiquiditySweepResult | null;
   locale?: "vi" | "en";
+  clarityMode?: IndicatorClarityMode;
 };
 
 /**
@@ -1144,6 +1147,7 @@ export type CleanSegmentsOptions = {
   liquidity?: unknown;
   liquiditySweeps?: LiquiditySweepResult | null;
   locale?: "vi" | "en";
+  clarityMode?: IndicatorClarityMode;
 };
 
 function formatSweepSourceTag(source: LiquidityPoolSource): string {
@@ -1514,7 +1518,17 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     }
   }
 
-  return segments;
+  const clarityMode = options.clarityMode ?? "focus";
+  const merged = mergeConfluentAnalysisRays(segments, {
+    atrValue: options.atrValue,
+    decimals: options.decimals,
+    clarityMode,
+  });
+  return applyAnalysisRailBudget(merged, {
+    currentPrice: options.currentPrice,
+    maxPerSide: 3,
+    clarityMode,
+  });
 }
 
 export type CleanPolylinesOptions = {

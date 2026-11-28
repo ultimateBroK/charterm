@@ -26,6 +26,10 @@ export type IndicatorKey =
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
+export type IndicatorClarityMode = "focus" | "full";
+export const DEFAULT_INDICATOR_CLARITY_MODE: IndicatorClarityMode = "focus";
+export const IND_CLARITY_KEY = "desk:analyze:clarity:v1";
+
 export type IndicatorPresetId =
   | "trend_mtf"
   | "vwap"
@@ -303,6 +307,26 @@ export function saveIndicatorPrefs(value: IndicatorVisibility) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(IND_PREF_KEY, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadIndicatorClarityMode(): IndicatorClarityMode {
+  if (typeof window === "undefined") return DEFAULT_INDICATOR_CLARITY_MODE;
+  try {
+    const raw = localStorage.getItem(IND_CLARITY_KEY);
+    if (raw === "focus" || raw === "full") return raw;
+    return DEFAULT_INDICATOR_CLARITY_MODE;
+  } catch {
+    return DEFAULT_INDICATOR_CLARITY_MODE;
+  }
+}
+
+export function saveIndicatorClarityMode(mode: IndicatorClarityMode) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(IND_CLARITY_KEY, mode);
   } catch {
     /* ignore */
   }

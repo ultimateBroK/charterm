@@ -1118,5 +1118,87 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(r5?.label, undefined);
       assert.ok((r5?.opacity ?? 1) <= 0.16);
     });
+
+    it("merges confluent SSL + 2D Low and budgets right-rail labels in smc_pro focus mode, while full mode restores all", () => {
+      const denseHtfSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        htf: {
+          pdh: 3695,
+          pdl: 3580,
+          d2High: 3740,
+          d2Low: 3426.57,
+          pwh: 3901.29,
+          pwl: 3502.84,
+        },
+      };
+      const densePivot = {
+        history: [
+          {
+            periodKey: "2026-11-28",
+            startTs: 1710000000,
+            endTs: 1710086400,
+            levels: {
+              pivot: 3647.39,
+              r1: 3799.6,
+              r2: 3860,
+              r3: 3940,
+              s1: 3495.19,
+              s2: 3440,
+              s3: 3390,
+            },
+          },
+        ],
+      };
+      const sweeps = {
+        unsweptBsl: [
+          { id: "liq-bsl-1", side: "buy_side" as const, source: "swing_high" as const, level: 3685.23, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
+          { id: "liq-bsl-2", side: "buy_side" as const, source: "swing_high" as const, level: 3758.66, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
+        ],
+        unsweptSsl: [
+          { id: "liq-ssl-1", side: "sell_side" as const, source: "swing_low" as const, level: 3557.74, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
+          { id: "liq-ssl-2", side: "sell_side" as const, source: "swing_low" as const, level: 3426.57, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
+        ],
+        liveSweeps: [],
+        recentSweeps: [],
+        hasRecentLowSweep: false,
+        hasRecentHighSweep: false,
+        atr: 18,
+      };
+
+      const focusSegs = buildCleanSegments({
+        suite: denseHtfSuite,
+        pivot: densePivot,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 3654.11,
+        atrValue: 18,
+        decimals: 2,
+        liquiditySweeps: sweeps,
+        clarityMode: "focus",
+      });
+
+      const confluent3426 = focusSegs.filter((s) => Math.abs(s.y1 - 3426.57) < 0.01);
+      assert.equal(confluent3426.length, 1);
+      assert.ok(confluent3426[0]!.label?.includes("SSL · 2D Low"));
+
+      const staticAnalysisLabels = focusSegs.filter(
+        (s) => s.labelLane === "analysis" && s.label && s.labelVisibility !== "hover",
+      );
+      assert.ok(staticAnalysisLabels.length <= 6);
+
+      const fullSegs = buildCleanSegments({
+        suite: denseHtfSuite,
+        pivot: densePivot,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 3654.11,
+        atrValue: 18,
+        decimals: 2,
+        liquiditySweeps: sweeps,
+        clarityMode: "full",
+      });
+      const full3426 = fullSegs.filter((s) => Math.abs(s.y1 - 3426.57) < 0.01);
+      assert.equal(full3426.length, 2);
+    });
   });
 });
