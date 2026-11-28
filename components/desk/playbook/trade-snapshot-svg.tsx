@@ -90,28 +90,147 @@ const PAD_TOP = 24;
 const PAD_BOTTOM = 22;
 const RIGHT_GUTTER = 88;
 const MIN_PILL_GAP = 17;
+const MIN_TICK_GAP = 12;
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
-function formatAxisTime(sec: number, showDate: boolean): string {
+function localDayKey(sec: number): string {
   const ms = sec < 1e11 ? sec * 1000 : sec;
-  try {
-    return new Intl.DateTimeFormat("vi-VN", {
-      ...(showDate ? { day: "2-digit", month: "2-digit" } : {}),
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date(ms));
-  } catch {
-    const iso = new Date(ms).toISOString();
-    return showDate ? `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}` : iso.slice(11, 16);
-  }
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+export function formatAxisTime(sec: number, showDate: boolean, timeframe?: string): string {
+  const ms = sec < 1e11 ? sec * 1000 : sec;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return "";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  const isDailyOrHigher = timeframe
+    ? ["d1", "w1", "mn"].includes(timeframe.toLowerCase())
+    : false;
+  if (!showDate) return `${hh}:${min}`;
+  if (isDailyOrHigher) return `${dd}/${mm}`;
+  return `${dd}/${mm} ${hh}:${min}`;
 }
 
 function formatFullTime(sec: number): string {
   return formatAxisTime(sec, true);
+}
+
+export interface SnapshotXAxisTick {
+  index: number;
+  x: number;
+  label: string;
+  anchor: "start" | "middle" | "end";
+}
+
+function estimateTickWidth(label: string): number {
+  return label.length * 6.0;
+}
+
+function computeTickBounds(
+  x: number,
+  label: string,
+  anchor: "start" | "middle" | "end",
+): { left: number; right: number } {
+  const w = estimateTickWidth(label);
+  if (anchor === "start") return { left: x, right: x + w };
+  if (anchor === "end") return { left: x - w, right: x };
+  return { left: x - w / 2, right: x + w / 2 };
+}
+
+/**
+ * Builds collision-free X-axis ticks for TradeSnapshotSvg, guaranteeing zero overlapping
+ * multi-day timestamps (e.g., H4/H1) regardless of container width.
+ */
+export function buildSnapshotXTicks(params: {
+  candles: readonly Pick<TradingCandle, "time">[];
+  plotLeft: number;
+  plotRight: number;
+  timeframe: string;
+  indexToX: (idx: number) => number;
+}): SnapshotXAxisTick[] {
+  const { candles, plotLeft, plotRight, timeframe, indexToX } = params;
+  const count = candles.length;
+  if (count === 0) return [];
+
+  const plotWidth = Math.max(1, plotRight - plotLeft);
+  const spansMultiDay =
+    count >= 2 && localDayKey(candles[0]!.time) !== localDayKey(candles[count - 1]!.time);
+  const isDailyOrHigher = ["d1", "w1", "mn"].includes(timeframe.toLowerCase());
+  const formatTf = isDailyOrHigher ? timeframe : undefined;
+
+  const makeLabel = (sec: number, compactDateOnly = false): string => {
+    if (compactDateOnly) return formatAxisTime(sec, true, "d1");
+    return formatAxisTime(sec, spansMultiDay, formatTf);
+  };
+
+  const firstX = Math.max(plotLeft, indexToX(0));
+  const firstLabel = makeLabel(candles[0]!.time);
+  const firstTick: SnapshotXAxisTick = {
+    index: 0,
+    x: firstX,
+    label: firstLabel,
+    anchor: "start",
+  };
+  if (count === 1) return [firstTick];
+
+  const lastIdx = count - 1;
+  const lastX = Math.min(plotRight, indexToX(lastIdx));
+  const lastLabel = makeLabel(candles[lastIdx]!.time);
+  let lastTick: SnapshotXAxisTick = {
+    index: lastIdx,
+    x: lastX,
+    label: lastLabel,
+    anchor: "end",
+  };
+
+  let firstBounds = computeTickBounds(firstTick.x, firstTick.label, "start");
+  let lastBounds = computeTickBounds(lastTick.x, lastTick.label, "end");
+
+  if (firstBounds.right + MIN_TICK_GAP > lastBounds.left) {
+    if (spansMultiDay) {
+      firstTick.label = makeLabel(candles[0]!.time, true);
+      lastTick = { ...lastTick, label: makeLabel(candles[lastIdx]!.time, true) };
+      firstBounds = computeTickBounds(firstTick.x, firstTick.label, "start");
+      lastBounds = computeTickBounds(lastTick.x, lastTick.label, "end");
+    }
+    if (firstBounds.right + MIN_TICK_GAP > lastBounds.left) {
+      return [firstTick];
+    }
+  }
+
+  const desired = clamp(
+    Math.floor(plotWidth / (spansMultiDay && !isDailyOrHigher ? 116 : 74)),
+    2,
+    spansMultiDay && !isDailyOrHigher ? 5 : 6,
+  );
+
+  const kept: SnapshotXAxisTick[] = [firstTick];
+  let prevRight = firstBounds.right;
+  const seenIndices = new Set<number>([0, lastIdx]);
+
+  for (let t = 1; t < desired - 1; t++) {
+    const idx = Math.round((t / (desired - 1)) * lastIdx);
+    if (seenIndices.has(idx)) continue;
+    seenIndices.add(idx);
+
+    const x = indexToX(idx);
+    const label = makeLabel(candles[idx]!.time);
+    const bounds = computeTickBounds(x, label, "middle");
+    if (bounds.left >= prevRight + MIN_TICK_GAP && bounds.right + MIN_TICK_GAP <= lastBounds.left) {
+      kept.push({ index: idx, x, label, anchor: "middle" });
+      prevRight = bounds.right;
+    }
+  }
+
+  kept.push(lastTick);
+  return kept;
 }
 
 interface PlacedLevelPill extends SnapshotLevelDef {
@@ -286,35 +405,17 @@ export function TradeSnapshotSvg({
     return out;
   }, [effectiveHeight, placedPills, plotHeight, plotTop, yMax, ySpan]);
 
-  const spansMultiDay = useMemo(() => {
-    if (candles.length < 2) return false;
-    const firstDay = new Date(candles[0]!.time * 1000).toDateString();
-    const lastDay = new Date(candles[candles.length - 1]!.time * 1000).toDateString();
-    return firstDay !== lastDay;
-  }, [candles]);
-
-  const xTicks = useMemo(() => {
-    if (count === 0) return [];
-    const desired = clamp(Math.floor(plotWidth / 82), 3, 6);
-    if (count <= desired) {
-      return candles.map((bar, i) => ({ index: i, x: indexToX(i), label: formatAxisTime(bar.time, spansMultiDay) }));
-    }
-    const ticks: Array<{ index: number; x: number; label: string }> = [];
-    for (let t = 0; t < desired; t++) {
-      const idx = Math.round((t / (desired - 1)) * (count - 1));
-      const bar = candles[idx]!;
-      const prevIdx = ticks.length > 0 ? ticks[ticks.length - 1]!.index : -1;
-      const prevDay = prevIdx >= 0 ? new Date(candles[prevIdx]!.time * 1000).toDateString() : "";
-      const currDay = new Date(bar.time * 1000).toDateString();
-      const showDate = spansMultiDay && (t === 0 || currDay !== prevDay);
-      ticks.push({
-        index: idx,
-        x: indexToX(idx),
-        label: formatAxisTime(bar.time, showDate),
-      });
-    }
-    return ticks;
-  }, [candles, count, indexToX, plotWidth, spansMultiDay]);
+  const xTicks = useMemo(
+    () =>
+      buildSnapshotXTicks({
+        candles,
+        plotLeft,
+        plotRight,
+        timeframe,
+        indexToX,
+      }),
+    [candles, indexToX, plotLeft, plotRight, timeframe],
+  );
 
   // Build trajectory polyline through chronological execution milestones (entry -> tp1 -> exit)
   const trajectoryPoints = useMemo(() => {
@@ -1007,7 +1108,7 @@ export function TradeSnapshotSvg({
                 key={`${tick.index}-${idx}`}
                 x={tick.x}
                 y={effectiveHeight - 6}
-                textAnchor={idx === 0 ? "start" : idx === xTicks.length - 1 ? "end" : "middle"}
+                textAnchor={tick.anchor}
                 fill="var(--muted-foreground)"
                 fontSize={9.5}
                 fontFamily="var(--font-mono, ui-monospace, monospace)"

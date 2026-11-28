@@ -22,6 +22,7 @@ import {
 import {
   advanceSignalLifecycle,
   decorateTrackedSignal,
+  isPlausibleLiveBarForSignal,
   isTerminalSignalStatus,
   normalizeTimestampMs,
   type SignalStatsSummary,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/signals/signal-lifecycle";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import { isCryptoSymbol } from "@/lib/forex/instruments";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import {
@@ -326,22 +328,35 @@ export function usePlaybookSignal({
     }
 
     const liveTsMs = normalizeTimestampMs(liveCandle.time);
+    const liveBarPayload = {
+      timestamp: liveTsMs,
+      open: liveCandle.open,
+      high: liveCandle.high,
+      low: liveCandle.low,
+      close: liveCandle.close,
+    };
+    const lastServerBar = report.recentCandles?.[report.recentCandles.length - 1];
+    const maxPct = isCryptoSymbol(cleanSymbol) ? 0.15 : 0.025;
+    const matchesRecentServerBar =
+      !lastServerBar ||
+      !(lastServerBar.close > 0) ||
+      Math.abs(liveTsMs - normalizeTimestampMs(lastServerBar.timestamp)) > stepMs * 3 ||
+      [liveBarPayload.open, liveBarPayload.high, liveBarPayload.low, liveBarPayload.close].every(
+        (px) => Math.abs(px - lastServerBar.close) / lastServerBar.close <= maxPct,
+      );
+
     let nextTracked = report.trackedSignal ?? null;
     if (
       nextTracked &&
       nextTracked.symbol.toUpperCase() === cleanSymbol &&
-      nextTracked.timeframe.toLowerCase() === FIXED_TIMEFRAME
+      nextTracked.timeframe.toLowerCase() === FIXED_TIMEFRAME &&
+      matchesRecentServerBar &&
+      isPlausibleLiveBarForSignal(liveBarPayload, nextTracked)
     ) {
       const advanced = advanceSignalLifecycle(
         nextTracked,
         [],
-        {
-          timestamp: liveTsMs,
-          open: liveCandle.open,
-          high: liveCandle.high,
-          low: liveCandle.low,
-          close: liveCandle.close,
-        },
+        liveBarPayload,
         liveClockMs ?? Date.now(),
       );
       nextTracked = decorateTrackedSignal(advanced, {
