@@ -59,7 +59,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/panelui/spinner';
 

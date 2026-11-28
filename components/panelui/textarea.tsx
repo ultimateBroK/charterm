@@ -30,7 +30,7 @@
  */
 import { Field as BaseField } from '@base-ui/react/field';
 import { useCallback, useLayoutEffect, useRef, type ComponentProps, type Ref } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 const textareaVariants = tv({
   base: [

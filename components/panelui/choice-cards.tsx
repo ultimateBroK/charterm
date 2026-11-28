@@ -30,7 +30,7 @@
 import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { createContext, useContext, useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';

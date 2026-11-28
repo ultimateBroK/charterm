@@ -157,8 +157,8 @@
   --ring: oklch(0.46 0.12 165);
 
   --bull: oklch(0.460 0.120 168.0);
-  --bear: oklch(0.52 0.18 25);
-  --warn: oklch(0.48 0.14 70);
+  --bear: oklch(0.52 0.19 25);
+  --warn: oklch(0.50 0.14 70);
   --info: oklch(0.5 0.11 245);
 
   --chart-1: oklch(0.46 0.12 165);
@@ -209,18 +209,18 @@
     0 1px 2px oklch(0 0 0 / 0.45),
     0 4px 14px -2px oklch(0 0 0 / 0.30);
 
-  --card: oklch(0.068 0.003 250);
+  --card: oklch(0.082 0.004 250);
   --card-foreground: oklch(0.96 0.004 250);
-  --popover: oklch(0.10 0.004 250);
+  --popover: oklch(0.115 0.005 250);
   --popover-foreground: oklch(0.96 0.004 250);
   /* Primary Accent: Electric Mint Emerald */
   --primary: oklch(0.78 0.145 160);
   --primary-foreground: oklch(0.12 0.02 250);
-  --secondary: oklch(0.10 0.004 250);
+  --secondary: oklch(0.105 0.004 250);
   --secondary-foreground: oklch(0.93 0.01 250);
-  --muted: oklch(0.095 0.004 250);
+  --muted: oklch(0.055 0.003 250);
   --muted-foreground: oklch(0.74 0.008 250);
-  --accent: oklch(0.105 0.005 250);
+  --accent: oklch(0.125 0.005 250);
   --accent-foreground: oklch(0.96 0.01 250);
   --destructive: oklch(0.68 0.205 24);
   --destructive-foreground: oklch(0.98 0.005 24);
@@ -407,36 +407,6 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .text-info {
     color: var(--info);
   }
-  .bg-bull\/10 {
-    background-color: color-mix(in oklab, var(--bull) 12%, transparent);
-  }
-  .bg-bull\/15 {
-    background-color: color-mix(in oklab, var(--bull) 15%, transparent);
-  }
-  .bg-bear\/10 {
-    background-color: color-mix(in oklab, var(--bear) 12%, transparent);
-  }
-  .bg-bear\/15 {
-    background-color: color-mix(in oklab, var(--bear) 15%, transparent);
-  }
-  .bg-warn\/10 {
-    background-color: color-mix(in oklab, var(--warn) 12%, transparent);
-  }
-  .bg-warn\/15 {
-    background-color: color-mix(in oklab, var(--warn) 15%, transparent);
-  }
-  .border-bull\/25 {
-    border-color: color-mix(in oklab, var(--bull) 25%, transparent);
-  }
-  .border-bear\/25 {
-    border-color: color-mix(in oklab, var(--bear) 25%, transparent);
-  }
-  .border-bear\/30 {
-    border-color: color-mix(in oklab, var(--bear) 30%, transparent);
-  }
-  .border-warn\/30 {
-    border-color: color-mix(in oklab, var(--warn) 30%, transparent);
-  }
 
   /* Soft primary fills — replace bg-emerald-500/15 etc. */
   .bg-primary-soft {
@@ -592,7 +562,8 @@ pre,
 }
 
 .aui-md-summary:focus-visible {
-  ring: 2px solid var(--ring);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 /* ── Dynamic Animated Emojis (Crisp Static with Subtle Micro-Interactions) ── */
@@ -601,61 +572,49 @@ pre,
   transform-origin: center center;
   vertical-align: -0.1em;
   margin: 0 0.08em;
-  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), filter 0.15s ease;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
 }
 
 .anim-emoji:hover {
-  transform: scale(1.18);
+  transform: scale(1.12);
   cursor: default;
 }
 
-/* Semantic hover states (antislop R-19: zero infinite auto-loops) */
-.anim-emoji-pulse-green:hover {
-  filter: drop-shadow(0 0 4px rgba(34, 197, 94, 0.6));
-}
-
-.anim-emoji-pulse-red:hover {
-  filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.6));
+/* Semantic hover states (restrained terminal micro-motion, zero neon glow) */
+.anim-emoji-pulse-green:hover,
+.anim-emoji-pulse-red:hover,
+.anim-emoji-target:hover,
+.anim-emoji-flash:hover,
+.anim-emoji-glow:hover {
+  opacity: 0.9;
 }
 
 .anim-emoji-pulse-gray:hover {
-  filter: brightness(1.2);
-}
-
-.anim-emoji-flash:hover {
-  filter: drop-shadow(0 0 6px rgba(234, 179, 8, 0.7));
+  opacity: 0.85;
 }
 
 .anim-emoji-up:hover {
-  transform: translateY(-2px) scale(1.18);
+  transform: translateY(-1px) scale(1.12);
 }
 
 .anim-emoji-down:hover {
-  transform: translateY(2px) scale(1.18);
-}
-
-.anim-emoji-target:hover {
-  filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.6));
+  transform: translateY(1px) scale(1.12);
 }
 
 .anim-emoji-compass:hover {
-  transform: rotate(15deg) scale(1.18);
+  transform: rotate(12deg) scale(1.12);
 }
 
 .anim-emoji-spin:hover {
-  transform: rotate(45deg) scale(1.18);
+  transform: rotate(30deg) scale(1.12);
 }
 
 .anim-emoji-float:hover {
-  transform: translateY(-2px) scale(1.18);
+  transform: translateY(-1px) scale(1.12);
 }
 
 .anim-emoji-shake:hover {
-  transform: rotate(-4deg) scale(1.18);
-}
-
-.anim-emoji-glow:hover {
-  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.6));
+  transform: rotate(-4deg) scale(1.12);
 }
 
 @media (prefers-reduced-motion: reduce) {

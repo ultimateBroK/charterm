@@ -52,7 +52,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type * as ReactTypes from 'react';

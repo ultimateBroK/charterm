@@ -58,7 +58,7 @@
  */
 import { Toast as BaseToast } from '@base-ui/react/toast';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { maskStyle, prefersReducedMotion, SweepCells, useCardSweep, type SweepPhase } from './dither';
 import { DitherText } from './dither-text';
 

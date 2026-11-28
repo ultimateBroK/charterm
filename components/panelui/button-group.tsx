@@ -36,7 +36,8 @@
  * toolbar is built: one track per kind of action.
  */
 import type { ComponentProps, ElementType as RenderElementType } from 'react';
-import { tv, type VariantProps } from 'tailwind-variants';
+import type { VariantProps } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 

@@ -31,7 +31,7 @@
 import { Toggle as BaseToggle } from '@base-ui/react/toggle';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 export type ChipSize = 'sm' | 'md' | 'lg';
 export type ChipColor = 'primary' | 'success' | 'info' | 'warning' | 'destructive';

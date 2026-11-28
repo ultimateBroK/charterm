@@ -46,20 +46,20 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 
 const cardVariants = tv({
   slots: {
-    root: 'group/card flex flex-col rounded-2xl border bg-card text-card-foreground shadow-xs',
+    root: 'group/card flex flex-col rounded-xl border bg-card text-card-foreground shadow-xs',
     header: [
-      'grid auto-rows-min grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-1.5 p-6',
+      'grid auto-rows-min grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-1 p-4',
       'has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]',
-      'group-data-[size=sm]/card:gap-y-1 group-data-[size=sm]/card:p-4',
+      'group-data-[size=sm]/card:gap-y-0.5 group-data-[size=sm]/card:p-3',
     ],
-    title: 'text-lg font-semibold leading-tight tracking-[-0.01em] group-data-[size=sm]/card:text-base',
-    description: 'text-sm text-muted-foreground',
+    title: 'text-sm font-semibold leading-tight tracking-[-0.01em] group-data-[size=sm]/card:text-xs',
+    description: 'text-xs text-muted-foreground',
     // Its own column, across both of the heading's rows, so a long title wraps
     // beside it instead of underneath it.
     action: 'col-start-2 row-span-2 row-start-1 self-start justify-self-end',
     // `first:` for a card with no header, which would otherwise start flush.
     content:
-      'px-6 pb-6 first:pt-6 group-data-[size=sm]/card:px-4 group-data-[size=sm]/card:pb-4 group-data-[size=sm]/card:first:pt-4',
+      'px-4 pb-4 first:pt-4 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:pb-3 group-data-[size=sm]/card:first:pt-3',
     footer: 'flex items-center gap-2',
   },
   variants: {
@@ -67,7 +67,7 @@ const cardVariants = tv({
       /** Part of the card: same surface, continuing the content's padding. */
       plain: {
         footer:
-          'px-6 pb-6 first:pt-6 group-data-[size=sm]/card:px-4 group-data-[size=sm]/card:pb-4 group-data-[size=sm]/card:first:pt-4',
+          'px-4 pb-4 first:pt-4 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:pb-3 group-data-[size=sm]/card:first:pt-3',
       },
       /**
        * A band set into the bottom of the card: a rule across its top, a step
@@ -76,7 +76,7 @@ const cardVariants = tv({
        */
       panel: {
         footer:
-          'mt-auto rounded-b-[calc(var(--radius-2xl)-1px)] border-t bg-muted/60 px-6 py-4 group-data-[size=sm]/card:px-4 group-data-[size=sm]/card:py-3',
+          'mt-auto rounded-b-[calc(var(--radius-xl)-1px)] border-t bg-muted/60 px-4 py-3 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:py-2.5',
       },
     },
   },

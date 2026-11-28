@@ -58,7 +58,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { RollingNumber } from '@/components/panelui/rolling-number';
 
 export type UsageState = 'idle' | 'active' | 'done';

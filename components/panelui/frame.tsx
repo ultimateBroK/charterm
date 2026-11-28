@@ -74,14 +74,14 @@ const frameVariants = tv({
   slots: {
     root: 'group/frame flex flex-col text-foreground',
     header: [
-      'grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 px-4 pt-2.5 pb-3',
+      'grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 px-3.5 pt-2 pb-2',
       'has-data-[slot=frame-action]:grid-cols-[minmax(0,1fr)_auto]',
       // The action spans two rows, so with no description the second is empty
       // and a gap under the title would only add height.
       'has-data-[slot=frame-description]:gap-y-0.5',
-      'group-data-[variant=inset]/frame:px-3 group-data-[variant=inset]/frame:pt-1 group-data-[variant=inset]/frame:pb-2.5',
+      'group-data-[variant=inset]/frame:px-3 group-data-[variant=inset]/frame:pt-1 group-data-[variant=inset]/frame:pb-2',
       'group-data-[variant=plain]/frame:px-1',
-      'group-data-[variant=band]/frame:px-3.5 group-data-[variant=band]/frame:py-2.5',
+      'group-data-[variant=band]/frame:px-3 group-data-[variant=band]/frame:py-2',
     ],
     /*
      * One part in two places. In the header it labels the tray, so it stays
@@ -102,13 +102,12 @@ const frameVariants = tv({
       'flex flex-col divide-y overflow-hidden bg-card text-card-foreground',
       // A band holds one figure, not a list of rows, so nothing in it is ruled off.
       'group-data-[variant=band]/frame:divide-y-0',
-      'group-data-[variant=default]/frame:rounded-t-2xl group-data-[variant=default]/frame:border-t',
-      'group-data-[variant=plain]/frame:rounded-3xl group-data-[variant=plain]/frame:border group-data-[variant=plain]/frame:shadow-xs',
-      'group-data-[variant=inset]/frame:rounded-[30px] group-data-[variant=inset]/frame:bg-popover group-data-[variant=inset]/frame:text-popover-foreground group-data-[variant=inset]/frame:shadow-xs',
-      // 18px is the band's 24 less its 6px of padding: one corner, two curves.
-      'group-data-[variant=band]/frame:rounded-[1.125rem] group-data-[variant=band]/frame:border group-data-[variant=band]/frame:shadow-xs',
+      'group-data-[variant=default]/frame:rounded-t-xl group-data-[variant=default]/frame:border-t',
+      'group-data-[variant=plain]/frame:rounded-xl group-data-[variant=plain]/frame:border group-data-[variant=plain]/frame:shadow-xs',
+      'group-data-[variant=inset]/frame:rounded-xl group-data-[variant=inset]/frame:bg-popover group-data-[variant=inset]/frame:text-popover-foreground group-data-[variant=inset]/frame:shadow-xs',
+      'group-data-[variant=band]/frame:rounded-xl group-data-[variant=band]/frame:border group-data-[variant=band]/frame:shadow-xs',
     ],
-    row: 'flex w-full items-center gap-3 px-4 py-3 text-start',
+    row: 'flex w-full items-center gap-3 px-3.5 py-2.5 text-start',
     rowPressable: [
       'cursor-pointer outline-none transition-colors hover:bg-muted/60',
       'focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
@@ -118,32 +117,32 @@ const frameVariants = tv({
     content: 'flex min-w-0 flex-1 flex-col gap-0.5',
     actions: 'flex shrink-0 items-center gap-1.5',
     section: 'flex flex-col divide-y',
-    sectionTitle: 'bg-muted/40 px-4 pt-2.5 pb-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground',
+    sectionTitle: 'bg-muted/40 px-3.5 pt-2 pb-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground',
     footer: [
-      'flex items-center gap-2 px-4 pt-3 pb-3.5',
+      'flex items-center gap-2 px-3.5 pt-2.5 pb-3',
       // Under `inset` the band is a row of equal decisions: equal widths, full pills.
-      'group-data-[variant=inset]/frame:gap-3.5 group-data-[variant=inset]/frame:px-[18px] group-data-[variant=inset]/frame:pt-4 group-data-[variant=inset]/frame:pb-2.5',
-      'group-data-[variant=inset]/frame:*:h-11 group-data-[variant=inset]/frame:*:flex-1 group-data-[variant=inset]/frame:*:rounded-full',
+      'group-data-[variant=inset]/frame:gap-3 group-data-[variant=inset]/frame:px-3.5 group-data-[variant=inset]/frame:pt-3 group-data-[variant=inset]/frame:pb-2',
+      'group-data-[variant=inset]/frame:*:h-10 group-data-[variant=inset]/frame:*:flex-1 group-data-[variant=inset]/frame:*:rounded-full',
       'group-data-[variant=plain]/frame:px-1',
-      'group-data-[variant=band]/frame:px-3.5 group-data-[variant=band]/frame:pt-2.5 group-data-[variant=band]/frame:pb-1',
+      'group-data-[variant=band]/frame:px-3 group-data-[variant=band]/frame:pt-2 group-data-[variant=band]/frame:pb-1',
     ],
   },
   variants: {
     variant: {
       default: {
         // `overflow-hidden` is what gives the panel the shell's bottom corners.
-        root: 'overflow-hidden rounded-3xl border bg-muted',
+        root: 'overflow-hidden rounded-2xl border bg-muted',
       },
       plain: {},
       band: {
-        root: 'rounded-3xl bg-muted p-1.5',
+        root: 'rounded-2xl bg-muted p-1',
       },
       inset: {
         // The band is the popover surface with black mixed in, so it is the
         // darker of the two in either theme, which a step on a grey scale
         // cannot promise: those run darker one way and lighter the other.
         root: [
-          'rounded-[38px] p-2 ring-1 ring-foreground/[0.06]',
+          'rounded-2xl p-1.5 ring-1 ring-foreground/[0.06]',
           'bg-[color-mix(in_oklab,var(--popover),black_5%)] dark:bg-[color-mix(in_oklab,var(--popover),black_14%)]',
         ],
       },

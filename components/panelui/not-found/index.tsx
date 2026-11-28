@@ -47,7 +47,7 @@
  * time it draws, so a change of theme needs nothing from the page.
  */
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { GLYPH_COLUMNS, GLYPH_ROWS, ICONS, digitGlyph, type Glyph } from './glyphs';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';

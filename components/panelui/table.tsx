@@ -44,7 +44,7 @@
  * a grid of values, Frame's rows read better.
  */
 import type { ComponentProps, CSSProperties } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';

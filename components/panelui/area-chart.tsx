@@ -73,7 +73,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 const MemoChart = memo(Chart) as typeof Chart;
 import { mergeProps } from '@base-ui/react/merge-props';

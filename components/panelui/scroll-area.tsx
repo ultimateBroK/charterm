@@ -1,6 +1,6 @@
 import { ScrollArea as Primitive } from '@base-ui/react/scroll-area';
 import { forwardRef, type ComponentProps, type ReactNode, type Ref } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 

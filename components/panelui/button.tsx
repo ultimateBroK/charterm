@@ -53,7 +53,7 @@ export const buttonVariants = tv({
         'border bg-background text-foreground shadow-xs hover:not-disabled:bg-accent hover:not-disabled:text-accent-foreground dark:bg-input/30',
       ghost: 'text-foreground hover:not-disabled:bg-accent hover:not-disabled:text-accent-foreground',
       destructive:
-        'bg-destructive text-white shadow-xs hover:not-disabled:bg-destructive/90 focus-visible:ring-destructive/40',
+        'bg-destructive text-destructive-foreground shadow-xs hover:not-disabled:bg-destructive/90 focus-visible:ring-destructive/40',
       link: 'text-foreground underline-offset-4 hover:underline',
     },
     size: {

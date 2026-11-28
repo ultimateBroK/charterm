@@ -84,8 +84,8 @@ const kpiVariants = tv({
   variants: {
     surface: {
       true: {
-        root: 'rounded-3xl border bg-card p-5 text-card-foreground',
-        group: 'rounded-3xl border bg-card p-5 text-card-foreground',
+        root: 'rounded-xl border bg-card p-3.5 text-card-foreground',
+        group: 'rounded-xl border bg-card p-3.5 text-card-foreground',
       },
     },
     color: {
@@ -362,6 +362,8 @@ export interface KpiChartProps extends Omit<ComponentProps<'svg'>, 'children' | 
   inline?: boolean;
   /** How thick the line is, in pixels. */
   strokeWidth?: number;
+  /** Accessible description of the series for screen readers. */
+  label?: string;
 }
 
 /** The box an inline chart is given, in pixels. */
@@ -397,6 +399,7 @@ function KpiChart({
   height,
   inline = false,
   strokeWidth = 2,
+  label,
   className,
   style,
   render,
@@ -421,7 +424,7 @@ function KpiChart({
     props: mergeProps(
       {
         role: 'img',
-        'aria-label': 'Trend',
+        'aria-label': label ?? 'Trend',
         viewBox: `0 0 ${GRID_WIDTH} ${GRID_HEIGHT}`,
         preserveAspectRatio: 'none',
         className: slots.chart({ className }),

@@ -70,7 +70,7 @@ import {
 } from 'react';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { BREADCRUMB_ELLIPSIS, collapseBreadcrumbItems } from './collapse';
 
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */

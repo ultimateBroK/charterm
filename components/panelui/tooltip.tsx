@@ -48,7 +48,7 @@
  */
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 export type TooltipVariant = 'solid' | 'outline' | 'shortcut' | 'rich' | 'tone';
 export type TooltipTone = 'info' | 'success' | 'warning' | 'destructive';

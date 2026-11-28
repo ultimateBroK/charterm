@@ -1,7 +1,7 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { CheckboxGroup as BaseCheckboxGroup } from '@base-ui/react/checkbox-group';
 import type { CSSProperties } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 export type CheckboxSize = 'sm' | 'md' | 'lg';
 export type CheckboxColor = 'primary' | 'success' | 'info' | 'destructive';

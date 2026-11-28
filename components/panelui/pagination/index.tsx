@@ -68,7 +68,7 @@
  * under the pointer.
  */
 import { Children, createContext, useCallback, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import {
   clampPage,

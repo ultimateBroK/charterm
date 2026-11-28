@@ -37,7 +37,7 @@
  * replaces steps aside.
  */
 import { Field as BaseField } from '@base-ui/react/field';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { Label, type LabelProps } from '@/components/panelui/label';
 
 const fieldVariants = tv({

@@ -28,7 +28,7 @@
  * in. `size` gives three steps; a `size-*` class sets any other.
  */
 import type { ComponentProps } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 
 /*
  * Every look runs on keyframes of its own, shipped with the component so it

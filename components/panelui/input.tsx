@@ -28,7 +28,7 @@
  */
 import { Input as BaseInput } from '@base-ui/react/input';
 import type { ComponentProps, MouseEvent, Ref } from 'react';
-import { tv } from 'tailwind-variants';
+import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
