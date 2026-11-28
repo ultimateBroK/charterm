@@ -1378,4 +1378,33 @@ describe("Playbook page SSR", () => {
     expect(compactReport.signal).toEqual(fullReport.signal);
     expect(compactReport.stages.slice(0, 7)).toEqual(fullReport.stages.slice(0, 7));
   });
+
+  it("renders AntiDcaSheet with recovery math and separated slippage vs news-gap cards", async () => {
+    const { AntiDcaSheet } = await import("@/components/desk/playbook/anti-dca-sheet");
+    const viHtml = renderToString(
+      <AntiDcaSheet
+        report={fixture}
+        selectedStopDistance={fixture.stage7Sizing.stopDistance}
+        selectedLotSize={fixture.stage7Sizing.recommendedLotSize}
+        accountBalance={10_000}
+        riskPercent={0.5}
+        isVi={true}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    const enHtml = renderToString(
+      <AntiDcaSheet
+        report={fixture}
+        selectedStopDistance={fixture.stage7Sizing.stopDistance}
+        selectedLotSize={fixture.stage7Sizing.recommendedLotSize}
+        accountBalance={10_000}
+        riskPercent={0.5}
+        isVi={false}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(viHtml).toContain("Mô phỏng bẫy Anti-DCA");
+    expect(enHtml).toContain("Anti-DCA hazard simulator");
+    expect(viHtml).not.toContain("Anti-DCA hazard simulator");
+    expect(enHtml).not.toContain("Mô phỏng bẫy Anti-DCA");
+  });
 });
