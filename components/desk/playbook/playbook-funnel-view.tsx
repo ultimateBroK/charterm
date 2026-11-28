@@ -105,10 +105,12 @@ export function PlaybookFunnelView({
   report,
   isVi,
   isLive = false,
+  onOpenPreTrade,
 }: {
   report: PlaybookTelemetryReport;
   isVi: boolean;
   isLive?: boolean;
+  onOpenPreTrade?: () => void;
 }) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme !== "light";
@@ -570,43 +572,57 @@ export function PlaybookFunnelView({
                   </Button>
                 </ButtonGroup>
 
-                <Popover>
-                  <PopoverTrigger asChild>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onOpenPreTrade && (activeStage.stageNumber === 6 || activeStage.stageNumber === 7) ? (
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
-                      className="h-7 gap-1.5 rounded-lg border-warn/35 bg-warn/10 px-2 text-[11px] font-sans font-semibold text-warn hover:not-disabled:bg-warn/18 shrink-0"
+                      onClick={onOpenPreTrade}
+                      className="h-7 px-2 text-[11px] font-medium shrink-0"
                     >
-                      <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
-                      <span>{isVi ? "Mục 13 · Lỗi" : "Sec 13 · Tip"}</span>
+                      {isVi ? "Mở Cổng Vào Lệnh" : "Pre-Trade Gate"}
                     </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    side="left"
-                    align="end"
-                    collisionPadding={12}
-                    className="w-[min(20rem,calc(100vw-1.5rem))] p-3 space-y-2.5 text-xs bg-popover border-border"
-                  >
-                    <div className="font-semibold text-[13px] text-foreground">
-                      {isVi ? activeStage.questionVi : activeStage.questionEn}
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {isVi ? activeStage.verdictVi : activeStage.verdictEn}
-                    </p>
-                    <Alert tone="warning" variant="plain">
-                      <Alert.Icon />
-                      <Alert.Title className="text-xs">
-                        {isVi ? "Lỗi thường gặp (Mục 13)" : "Common Miss (Sec 13)"}
-                      </Alert.Title>
-                      <Alert.Description className="text-xs leading-snug">
-                        {isVi
-                          ? `${activeStage.commonMistakeVi} ${activeStage.fixAdviceVi}`
-                          : `${activeStage.commonMistakeEn} ${activeStage.fixAdviceEn}`}
-                      </Alert.Description>
-                    </Alert>
-                  </PopoverContent>
-                </Popover>
+                  ) : null}
+
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        className="h-7 gap-1.5 rounded-lg border-warn/35 bg-warn/10 px-2 text-[11px] font-sans font-semibold text-warn hover:not-disabled:bg-warn/18 shrink-0"
+                      >
+                        <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
+                        <span>{isVi ? "Mục 13 · Lỗi" : "Sec 13 · Tip"}</span>
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      side="left"
+                      align="end"
+                      collisionPadding={12}
+                      className="w-[min(20rem,calc(100vw-1.5rem))] p-3 space-y-2.5 text-xs bg-popover border-border"
+                    >
+                      <div className="font-semibold text-[13px] text-foreground">
+                        {isVi ? activeStage.questionVi : activeStage.questionEn}
+                      </div>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {isVi ? activeStage.verdictVi : activeStage.verdictEn}
+                      </p>
+                      <Alert tone="warning" variant="plain">
+                        <Alert.Icon />
+                        <Alert.Title className="text-xs">
+                          {isVi ? "Lỗi thường gặp (Mục 13)" : "Common Miss (Sec 13)"}
+                        </Alert.Title>
+                        <Alert.Description className="text-xs leading-snug">
+                          {isVi
+                            ? `${activeStage.commonMistakeVi} ${activeStage.fixAdviceVi}`
+                            : `${activeStage.commonMistakeEn} ${activeStage.fixAdviceEn}`}
+                        </Alert.Description>
+                      </Alert>
+                    </PopoverContent>
+                  </Popover>
+                </div>
               </footer>
             </div>
           </Inspector>

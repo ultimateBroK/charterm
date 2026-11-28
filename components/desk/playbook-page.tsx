@@ -29,6 +29,7 @@ import {
 import {
   advanceSignalLifecycle,
   decorateTrackedSignal,
+  isPlausibleLiveBarForSignal,
   isTerminalSignalStatus,
   normalizeTimestampMs,
   type SignalStatsSummary,
@@ -36,12 +37,12 @@ import {
 } from "@/lib/signals/signal-lifecycle";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import { isCryptoSymbol } from "@/lib/forex/instruments";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useI18n } from "@/lib/i18n";
 import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
-import { PlaybookScorecardView } from "./playbook/playbook-scorecard-view";
-import { PlaybookSizingView } from "./playbook/playbook-sizing-view";
+import { PlaybookPreTradeView } from "./playbook/playbook-pretrade-view";
 import { PlaybookBacktestView, PlaybookLiveView } from "./playbook/playbook-audit-view";
 import { PlaybookCommandDeck } from "./playbook/playbook-command-deck";
 import {
@@ -64,7 +65,7 @@ const MODELS: Array<{ id: ExecutionModel; vi: string; en: string }> = [
   { id: "retest", vi: "Retest", en: "Retest" },
 ];
 
-type PlaybookTab = "funnel" | "scorecard" | "sizing" | "live" | "backtest";
+type PlaybookTab = "funnel" | "pretrade" | "live" | "backtest";
 
 const SUB_PAGES: Array<{
   id: PlaybookTab;
@@ -72,8 +73,7 @@ const SUB_PAGES: Array<{
   en: string;
 }> = [
   { id: "funnel", vi: "8 Bước Thực Chiến", en: "8-Step Funnel" },
-  { id: "scorecard", vi: "Scorecard A+", en: "A+ Scorecard" },
-  { id: "sizing", vi: "Lot & Anti-DCA", en: "Sizing & Anti-DCA" },
+  { id: "pretrade", vi: "Cổng Vào Lệnh", en: "Pre-Trade Gate" },
   { id: "live", vi: "Tín Hiệu Live", en: "Live Signals" },
   { id: "backtest", vi: "Backtest 100 Lệnh", en: "100-Trade Backtest" },
 ];
@@ -86,11 +86,13 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const rawTab = (searchParams.get("tab") || "funnel").toLowerCase();
   const tab: PlaybookTab =
-    rawTab === "scorecard" || rawTab === "sizing" || rawTab === "live" || rawTab === "backtest"
-      ? rawTab
-      : rawTab === "audit"
-        ? "backtest"
-        : "funnel";
+    rawTab === "pretrade" || rawTab === "scorecard" || rawTab === "sizing"
+      ? "pretrade"
+      : rawTab === "live"
+        ? "live"
+        : rawTab === "backtest" || rawTab === "audit"
+          ? "backtest"
+          : "funnel";
   const symbol = (searchParams.get("symbol") || initialReport?.symbol || "XAUUSD").toUpperCase();
   const timeframe = FIXED_TIMEFRAME;
   const htf = FIXED_HTF;
@@ -319,22 +321,35 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     }
 
     const liveTsMs = normalizeTimestampMs(liveCandle.time);
+    const liveBarPayload = {
+      timestamp: liveTsMs,
+      open: liveCandle.open,
+      high: liveCandle.high,
+      low: liveCandle.low,
+      close: liveCandle.close,
+    };
+    const lastServerBar = report.recentCandles?.[report.recentCandles.length - 1];
+    const maxPct = isCryptoSymbol(symbol) ? 0.15 : 0.025;
+    const matchesRecentServerBar =
+      !lastServerBar ||
+      !(lastServerBar.close > 0) ||
+      Math.abs(liveTsMs - normalizeTimestampMs(lastServerBar.timestamp)) > stepMs * 3 ||
+      [liveBarPayload.open, liveBarPayload.high, liveBarPayload.low, liveBarPayload.close].every(
+        (px) => Math.abs(px - lastServerBar.close) / lastServerBar.close <= maxPct,
+      );
+
     let nextTracked = report.trackedSignal ?? null;
     if (
       nextTracked &&
       nextTracked.symbol.toUpperCase() === symbol.toUpperCase() &&
-      nextTracked.timeframe.toLowerCase() === timeframe.toLowerCase()
+      nextTracked.timeframe.toLowerCase() === timeframe.toLowerCase() &&
+      matchesRecentServerBar &&
+      isPlausibleLiveBarForSignal(liveBarPayload, nextTracked)
     ) {
       const advanced = advanceSignalLifecycle(
         nextTracked,
         [],
-        {
-          timestamp: liveTsMs,
-          open: liveCandle.open,
-          high: liveCandle.high,
-          low: liveCandle.low,
-          close: liveCandle.close,
-        },
+        liveBarPayload,
         liveClockMs ?? Date.now(),
       );
       nextTracked = decorateTrackedSignal(advanced, {
@@ -712,7 +727,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           isStreamConnected={isStreamConnected}
           cancelling={cancelling}
           onCancelPending={(signalId) => void handleCancelPending(signalId)}
-          onOpenScorecard={() => handleTabChange("scorecard")}
+          onOpenScorecard={() => handleTabChange("pretrade")}
           onOpenAudit={() => handleTabChange(quickStats?.label === "BT" ? "backtest" : "live")}
           soundEnabled={soundSettings.enabled}
           onToggleSound={handleToggleSoundQuick}
@@ -787,8 +802,13 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           data-tab={tab}
           className="min-w-0 w-full flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
         >
-          {tab === "scorecard" ? <PlaybookScorecardView report={displayReport} isVi={isVi} /> : null}
-          {tab === "sizing" ? <PlaybookSizingView report={displayReport} isVi={isVi} /> : null}
+          {tab === "pretrade" ? (
+            <PlaybookPreTradeView
+              report={displayReport}
+              isVi={isVi}
+              onOpenFunnel={() => handleTabChange("funnel")}
+            />
+          ) : null}
           {tab === "live" ? (
             <PlaybookLiveView
               report={displayReport}
@@ -817,7 +837,12 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             />
           ) : null}
           {tab === "funnel" ? (
-            <PlaybookFunnelView report={displayReport} isVi={isVi} isLive={isStreamConnected} />
+            <PlaybookFunnelView
+              report={displayReport}
+              isVi={isVi}
+              isLive={isStreamConnected}
+              onOpenPreTrade={() => handleTabChange("pretrade")}
+            />
           ) : null}
         </div>
       ) : null}

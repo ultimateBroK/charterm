@@ -411,8 +411,8 @@ export function PlaybookCommandDeck({
                       onClick={onOpenScorecard}
                       title={
                         isVi
-                          ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để xem Scorecard`
-                          : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Scorecard`
+                          ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để mở Cổng Vào Lệnh`
+                          : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Pre-Trade Gate`
                       }
                       className="h-8 @[1180px]/deck:h-7 gap-1 px-1.5"
                     >

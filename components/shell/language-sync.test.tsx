@@ -397,12 +397,26 @@ describe("UI Language & Settings Synchronization", () => {
     expect(journalCurrent).toHaveLength(1);
     expect(journalCurrent[0]).toContain('href="/portfolio?tab=backtest"');
 
-    const playbookHtml = await renderCommandBarAt("/playbook?tab=scorecard", "en");
-    const playbookCurrent = (playbookHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+    const playbookPreTradeHtml = await renderCommandBarAt("/playbook?tab=pretrade", "en");
+    const playbookPreTradeCurrent = (playbookPreTradeHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
       a.includes('aria-current="page"')
     );
-    expect(playbookCurrent).toHaveLength(1);
-    expect(playbookCurrent[0]).toContain('href="/playbook?tab=scorecard"');
+    expect(playbookPreTradeCurrent).toHaveLength(1);
+    expect(playbookPreTradeCurrent[0]).toContain('href="/playbook?tab=pretrade"');
+
+    const playbookScorecardAliasHtml = await renderCommandBarAt("/playbook?tab=scorecard", "en");
+    const playbookScorecardCurrent = (playbookScorecardAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(playbookScorecardCurrent).toHaveLength(1);
+    expect(playbookScorecardCurrent[0]).toContain('href="/playbook?tab=pretrade"');
+
+    const playbookSizingAliasHtml = await renderCommandBarAt("/playbook?tab=sizing", "en");
+    const playbookSizingCurrent = (playbookSizingAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
+      a.includes('aria-current="page"')
+    );
+    expect(playbookSizingCurrent).toHaveLength(1);
+    expect(playbookSizingCurrent[0]).toContain('href="/playbook?tab=pretrade"');
 
     const playbookLiveHtml = await renderCommandBarAt("/playbook?tab=live", "en");
     const playbookLiveCurrent = (playbookLiveHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>

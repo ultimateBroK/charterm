@@ -203,11 +203,12 @@ describe("Playbook page SSR", () => {
     return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
   }
 
-  it("renders the funnel, scorecard, sizing, live, and backtest tabs in Vietnamese and English", async () => {
+  it("renders the funnel, pretrade (plus scorecard/sizing aliases), live, and backtest tabs in Vietnamese and English", async () => {
     const cases = [
       { tab: "funnel", entry: "/playbook", vi: "Thị trường đang đi hướng nào?", en: "Which way is the market going?" },
-      { tab: "scorecard", entry: "/playbook?tab=scorecard", vi: "Chín câu hỏi trước khi bóp cò", en: "Nine questions before the trigger" },
-      { tab: "sizing", entry: "/playbook?tab=sizing", vi: "Mô phỏng nhồi lệnh ngược chiều", en: "Averaging-down hazard" },
+      { tab: "pretrade", entry: "/playbook?tab=pretrade", vi: "Chín câu hỏi trước khi bóp cò", en: "Nine questions before the trigger" },
+      { tab: "pretrade", entry: "/playbook?tab=scorecard", vi: "Chín câu hỏi trước khi bóp cò", en: "Nine questions before the trigger" },
+      { tab: "pretrade", entry: "/playbook?tab=sizing", vi: "Bốn cách đặt stop", en: "Four stop placements" },
       { tab: "live", entry: "/playbook?tab=live", vi: "Sổ lệnh", en: "Ledger" },
       { tab: "backtest", entry: "/playbook?tab=backtest", vi: "Xác suất chuỗi thua trong 100 lệnh", en: "Losing-streak probability in 100 trades" },
       { tab: "backtest", entry: "/playbook?tab=audit", vi: "Xác suất chuỗi thua trong 100 lệnh", en: "Losing-streak probability in 100 trades" },
