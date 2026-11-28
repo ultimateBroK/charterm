@@ -557,7 +557,6 @@ export function ShadowTradeInspectionDialog({
                   size="lg"
                   color="success"
                   className="h-2 border border-border/40"
-                  indicatorClassName="bg-gradient-to-r from-cyan-500 via-emerald-500 to-emerald-400"
                 />
 
                 {/* Markers (BELOW track) */}

@@ -65,9 +65,9 @@ export function RiskGuardSummaryBar({
       case "danger":
         return {
           variant: "warning" as const,
-          pill: "bg-orange-500/15 text-orange-500 border-orange-500/30",
+          pill: "bg-warn/15 text-warn border-warn/30",
           color: "warning" as ProgressColor,
-          barClass: "bg-orange-500",
+          barClass: "bg-warn",
           label: isVi ? "Nguy Hiểm" : "Danger",
         };
       case "breached":

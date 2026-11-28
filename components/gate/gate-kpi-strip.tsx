@@ -91,8 +91,8 @@ export function GateKpiStrip({
           </Kpi.Value>
         </Kpi.Content>
         <Kpi.Footer className={footerPad}>
-          <span>UID {snapshot?.accountUid || "—"}</span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">UID {snapshot?.accountUid || "—"}</span>
+          <span className="font-mono tabular-nums">
             {currency === "USDT"
               ? `${(m?.totalNavBtc ?? 0).toFixed(6)} BTC`
               : formatMoney(totalNavUsdt, "USDT", fx)}
@@ -111,9 +111,9 @@ export function GateKpiStrip({
           <Kpi.Actions>
             <span
               className={cn(
-                "rounded px-1.5 py-0.5 font-mono text-micro",
+                "rounded px-1.5 py-0.5 font-mono text-micro tabular-nums",
                 pnlPositive
-                  ? "bg-emerald-500/15 text-[var(--success)]"
+                  ? "bg-success/15 text-[var(--success)]"
                   : "bg-destructive/15 text-destructive",
               )}
             >
@@ -138,7 +138,7 @@ export function GateKpiStrip({
           <span>{isVi ? "Hôm nay:" : "Today:"}</span>
           <span
             className={cn(
-              "font-mono font-medium",
+              "font-mono font-medium tabular-nums",
               todayPositive ? "text-[var(--success)]" : "text-destructive",
             )}
           >
@@ -156,7 +156,7 @@ export function GateKpiStrip({
             Gate Stocks / ETF
           </Kpi.Title>
           <Kpi.Actions>
-            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground">
+            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground tabular-nums">
               {snapshot?.stockPositions.length ?? 0} {isVi ? "mã" : "pos"}
             </span>
           </Kpi.Actions>
@@ -168,8 +168,8 @@ export function GateKpiStrip({
           </Kpi.Value>
         </Kpi.Content>
         <Kpi.Footer className={footerPad}>
-          <span>{isVi ? "Tiền mặt:" : "Cash:"} {formatMoney(stocksCashUsdt, currency, fx)}</span>
-          <span className="font-mono">
+          <span className="tabular-nums">{isVi ? "Tiền mặt:" : "Cash:"} {formatMoney(stocksCashUsdt, currency, fx)}</span>
+          <span className="font-mono tabular-nums">
             {totalNavUsdt > 0 ? `${((stocksEquityUsdt / totalNavUsdt) * 100).toFixed(1)}%` : "0%"}
           </span>
         </Kpi.Footer>
@@ -184,7 +184,7 @@ export function GateKpiStrip({
             {isVi ? "Cổ Tức, Earn & Spot" : "Dividends, Earn & Spot"}
           </Kpi.Title>
           <Kpi.Actions>
-            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground">
+            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground tabular-nums">
               Fee {formatMoney(totalStockFeesUsdt, "USDT", fx)}
             </span>
           </Kpi.Actions>
@@ -196,13 +196,13 @@ export function GateKpiStrip({
           </Kpi.Value>
         </Kpi.Content>
         <Kpi.Footer className={footerPad}>
-          <span>
+          <span className="tabular-nums">
             {isVi ? "Cổ tức:" : "Div:"}{" "}
             {formatMoney(totalDividendsUsdt, currency, fx, {
               decimals: currency === "USDT" ? 4 : undefined,
             })}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             Spot {formatMoney(spotTotalUsdt, currency, fx)}
           </span>
         </Kpi.Footer>

@@ -20,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
+import { Badge } from "@/components/panelui/badge";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
@@ -742,7 +743,7 @@ export function ShadowAuditDashboard({
         {/* ═══ 1. HERO SECTION: Per-Trade Shadow Divergence Table ═══ */}
         <section
           data-shadow-hero-table
-          className="rounded-xl border border-border/45 bg-card/75 overflow-hidden flex flex-col lg:min-h-0"
+          className="rounded-xl border border-border/80 bg-card overflow-hidden flex flex-col lg:min-h-0"
         >
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-border/35 bg-muted/10">
             <div className="flex items-center gap-2 min-w-0">
@@ -945,7 +946,7 @@ export function ShadowAuditDashboard({
                       </TableCell>
 
                       {/* Col 6: Delta $ (Visible everywhere) */}
-                      <TableCell align="end" className="py-2 px-2 whitespace-nowrap font-mono font-semibold">
+                      <TableCell align="end" className="py-2 px-2 whitespace-nowrap font-mono font-semibold tabular-nums">
                         <span
                           className={cn(
                             Math.abs(row.deltaPnl) < 0.05 || isSkippedLuckyWin
@@ -1054,7 +1055,7 @@ export function ShadowAuditDashboard({
         {/* ═══ 2. RIGHT RAIL: Curve + $ Bias Ranking + Priority Prescription ═══ */}
         <aside className="min-w-0 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 space-y-2.5">
           {/* Card 2A: Compact Counterfactual Equity Curve */}
-          <div className="rounded-xl border border-border/45 bg-card/75 p-3 space-y-2">
+          <div className="rounded-xl border border-border/80 bg-card p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 min-w-0">
                 <BarChart3 className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -1125,7 +1126,7 @@ export function ShadowAuditDashboard({
           </div>
 
           {/* Card 2B: Biases Ranked by $ Impact */}
-          <div className="rounded-xl border border-border/45 bg-card/75 p-3 space-y-2">
+          <div className="rounded-xl border border-border/80 bg-card p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-foreground">
                 {isVi ? "Xếp hạng bias theo $" : "Biases Ranked by $"}
@@ -1242,7 +1243,7 @@ export function ShadowAuditDashboard({
 
           {/* Card 2C: Priority Behavioral Prescription (1-line + Expand) */}
           {primaryRecommendation && (
-            <div className="rounded-xl border border-border/45 bg-card/75 p-3 space-y-1.5">
+            <div className="rounded-xl border border-border/80 bg-card p-3 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Lightbulb className="h-3.5 w-3.5 text-warn shrink-0" />
@@ -1316,54 +1317,52 @@ function RuleBadge({
 }) {
   if (!rule) {
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-bull/10 text-bull border border-bull/25">
+      <Badge variant="success" size="sm" className="font-medium">
         {isVi ? "KỶ LUẬT" : "CLEAN"}
-      </span>
+      </Badge>
     );
   }
 
-  const labelMap: Record<NonNullable<ShadowTradeComparison["ruleViolated"]>, { vi: string; en: string; cls: string }> = {
+  const labelMap: Record<
+    NonNullable<ShadowTradeComparison["ruleViolated"]>,
+    { vi: string; en: string; variant: "info" | "warning" | "destructive" | "default" }
+  > = {
     ProtectiveExit: {
       vi: "BẢO TOÀN",
       en: "PROTECT",
-      cls: "bg-info/10 text-info border-info/25",
+      variant: "info",
     },
     EarlyExit: {
       vi: "CHỐT NON",
       en: "EARLY EXIT",
-      cls: "bg-warn/15 text-warn border-warn/30",
+      variant: "warning",
     },
     Revenge: {
       vi: "TRẢ THÙ",
       en: "REVENGE",
-      cls: "bg-bear/15 text-bear border-bear/30",
+      variant: "destructive",
     },
     FOMO: {
       vi: "FOMO",
       en: "FOMO",
-      cls: "bg-warn/15 text-warn border-warn/30",
+      variant: "warning",
     },
     Disposition: {
       vi: "GỒNG LỖ",
       en: "DISPOSITION",
-      cls: "bg-bear/15 text-bear border-bear/30",
+      variant: "destructive",
     },
     Anchoring: {
       vi: "NEO SL",
       en: "ANCHORING",
-      cls: "bg-primary/15 text-primary border-primary/30",
+      variant: "default",
     },
   };
 
   const entry = labelMap[rule];
   return (
-    <span
-      className={cn(
-        "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium border",
-        entry.cls
-      )}
-    >
+    <Badge variant={entry.variant} size="sm" className="font-medium">
       {isVi ? entry.vi : entry.en}
-    </span>
+    </Badge>
   );
 }

@@ -405,7 +405,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
                 <div className="flex items-center gap-1 text-micro text-muted-foreground">
                   <ShieldCheckIcon className="size-3" /> UID
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-semibold">
+                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                   {snapshot.feeInfo.userId}
                 </div>
               </div>
@@ -413,7 +413,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
                 <div className="flex items-center gap-1 text-micro text-muted-foreground">
                   <PercentIcon className="size-3" /> Spot Maker / Taker
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-semibold">
+                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                   {(snapshot.feeInfo.makerFee * 100).toFixed(2)}% /{" "}
                   {(snapshot.feeInfo.takerFee * 100).toFixed(2)}%
                 </div>
@@ -422,14 +422,14 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
                 <div className="flex items-center gap-1 text-micro text-muted-foreground">
                   <LayersIcon className="size-3" /> Futures Maker / Taker
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-semibold">
+                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                   {(snapshot.feeInfo.futuresMakerFee * 100).toFixed(3)}% /{" "}
                   {(snapshot.feeInfo.futuresTakerFee * 100).toFixed(3)}%
                 </div>
               </div>
               <div className="rounded-xl border border-border/70 bg-muted/20 p-2">
                 <div className="text-micro text-muted-foreground">GT Fee Discount</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold">
+                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                   {snapshot.feeInfo.gtDiscount
                     ? isVi
                       ? "Đang bật"

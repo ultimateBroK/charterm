@@ -212,7 +212,7 @@ export function GateChartsRow({
                             : formatCompactCenter(snapshot.metrics.totalNavUsdt)}
                         </span>
                         {matched ? (
-                          <span className="text-micro font-mono text-muted-foreground">
+                          <span className="text-micro font-mono tabular-nums text-muted-foreground">
                             {matched.sharePct.toFixed(1)}%
                           </span>
                         ) : null}
@@ -399,7 +399,7 @@ export function GateChartsRow({
           {curveMode === "equity" ? (
             equityChartData.length < 2 ? (
               <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-4 text-center">
-                <div className="font-mono text-lg font-bold text-foreground">
+                <div className="font-mono text-lg font-bold tabular-nums text-foreground">
                   {formatMoney(snapshot.metrics.totalNavUsdt, currency, fx)}
                 </div>
                 <p className="mt-1 max-w-md text-xs text-muted-foreground">

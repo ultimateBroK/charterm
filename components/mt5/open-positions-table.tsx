@@ -143,7 +143,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         accessorKey: "ticket",
         sortable: true,
         cell: (pos) => (
-          <span className="font-mono text-muted-foreground text-[11px]">
+          <span className="font-mono text-muted-foreground text-[11px] tabular-nums">
             #{pos.ticket}
           </span>
         ),
@@ -211,7 +211,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         cell: (pos) => {
           const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
           return (
-            <span className="font-mono font-semibold text-foreground text-[11px]">
+            <span className="font-mono font-semibold text-foreground text-[11px] tabular-nums">
               <RollingNumber
                 value={pos.currentPrice}
                 format={{

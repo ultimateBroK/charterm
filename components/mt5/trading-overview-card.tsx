@@ -706,10 +706,10 @@ export function TradingOverviewCard({
       <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0">
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 items-stretch lg:flex-[1.35] lg:min-h-0">
       {/* Section 3: Daily net cumulative P&L */}
-      <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+      <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5 relative z-10 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs" />
+            <span className="size-2 rounded-full bg-bull" />
             <h3 className="text-base font-bold text-foreground">Daily Net Cumulative P&L</h3>
           </div>
 
@@ -1540,7 +1540,7 @@ export function TradingOverviewCard({
                 <span>Overlay</span>
                 <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
                 {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
-                  <span className="size-1.5 rounded-full bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
+                  <span className="size-1.5 rounded-full bg-warn" />
                 )}
               </Button>
             </PopoverTrigger>
@@ -1639,7 +1639,7 @@ export function TradingOverviewCard({
                           <span
                             className={cn(
                               "mt-1 size-2 rounded-full shrink-0",
-                              active ? "bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" : "bg-muted-foreground/40"
+                              active ? "bg-warn" : "bg-muted-foreground/40"
                             )}
                           />
                           <div className="min-w-0">
@@ -1807,7 +1807,7 @@ export function TradingOverviewCard({
                   <span
                     className={cn(
                       "font-bold font-mono text-xs tabular-nums",
-                      data.profitFactor >= 1.5 ? "text-bull" : data.profitFactor >= 1.0 ? "text-amber-500" : "text-bear"
+                      data.profitFactor >= 1.5 ? "text-bull" : data.profitFactor >= 1.0 ? "text-warn" : "text-bear"
                     )}
                   >
                     {data.profitFactor.toFixed(2)}
