@@ -126,16 +126,19 @@ export function mergeConfluentAnalysisRays(
 
     const primary = ranked[0]!;
     const tags: string[] = [];
+    const tagTokenSets: Array<Set<string>> = [];
     for (const entry of ranked) {
       const tag = stripTrailingPrice(entry.seg.label ?? "");
       if (!tag) continue;
-      const upper = tag.toUpperCase();
-      const alreadyCovered = tags.some((existing) => {
-        const exUp = existing.toUpperCase();
-        return exUp === upper || exUp.includes(upper) || upper.includes(exUp);
+      const candidateTokens = new Set(tag.toUpperCase().split(/\s+/).filter(Boolean));
+      const alreadyCovered = tagTokenSets.some((exTokens) => {
+        const candidateInExisting = [...candidateTokens].every((tok) => exTokens.has(tok));
+        const existingInCandidate = [...exTokens].every((tok) => candidateTokens.has(tok));
+        return candidateInExisting || existingInCandidate;
       });
       if (!alreadyCovered) {
         tags.push(tag);
+        tagTokenSets.push(candidateTokens);
       }
     }
 

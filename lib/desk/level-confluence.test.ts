@@ -119,6 +119,18 @@ describe("mergeConfluentAnalysisRays", () => {
     expect(lowCluster?.confluenceCount).toBe(2);
     expect(lowCluster?.label).toBe("PDL · 2D Low 1.07800");
   });
+
+  it("does not swallow single-letter Pivot 'P' when converging with PDH/PDL/PWH/PWL", () => {
+    const segments: TradingSegment[] = [
+      makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.9 }),
+      makeRay({ id: "pp-2026-11-28-P", y1: 3710, label: "P 3710.00", kind: "custom", proximity: 0.9 }),
+    ];
+
+    const merged = mergeConfluentAnalysisRays(segments, { atrValue: 18, decimals: 2 });
+    expect(merged.length).toBe(1);
+    expect(merged[0]!.confluenceCount).toBe(2);
+    expect(merged[0]!.label).toBe("PDH · P 3710.00");
+  });
 });
 
 describe("applyAnalysisRailBudget", () => {
