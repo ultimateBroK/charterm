@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { getTableColumns } from "drizzle-orm";
-import { tradingSignals } from "@/lib/db/schema";
+import { gateEquitySnapshots, tradingSignals } from "@/lib/db/schema";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const MAX_IMAGE_BYTES = 650 * 1024; // 650 KB cap per committed doc asset
@@ -37,6 +37,8 @@ const REQUIRED_VISUAL_ASSETS: ReadonlyArray<{ path: string; width: number; heigh
   { path: "docs/assets/screens/shadow-audit.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/playbook.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/copilot.png", width: 1280, height: 800 },
+  { path: "docs/assets/screens/gate-finance.png", width: 1280, height: 800 },
+  { path: "docs/assets/screens/pretrade-gate.png", width: 1280, height: 800 },
 ];
 
 function readRepoFile(relPath: string): string {
@@ -135,10 +137,19 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).toContain("docs/assets/hero-showcase.png");
     expect(readme).toContain("docs/assets/hubs-showcase.png");
     expect(readme).toContain("docs/assets/theme-split.png");
+    expect(readme).toContain("docs/assets/screens/gate-finance.png");
+    expect(readme).toContain("docs/assets/screens/pretrade-gate.png");
+    expect(readme).toContain("53 PanelUI Primitives");
+    expect(readme).toContain("38 APIs");
     expect(readme).toContain("```mermaid");
     expect(readme).not.toContain("1386 tests");
+    expect(readme).not.toContain("1,653");
+    expect(readme).not.toContain("38 PanelUI");
+    expect(readme).not.toContain("34 APIs");
+    expect(readme).not.toContain("34 REST");
     expect(readme).not.toContain("31 REST APIs");
     expect(readme).not.toContain("7 Telegram APIs");
+    expect(readme).not.toContain("price-action-strategy-dock.tsx");
   });
 
   test("every leaf doc includes top navigation bar and bottom Next reading link", () => {
@@ -209,10 +220,20 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(primitiveCount).toBe(53);
 
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
+    const docsIndex = readRepoFile("docs/README.md");
     expect(spec).toContain(`${primitiveCount}`);
     expect(spec).toContain("PanelUI");
     expect(spec).toContain("```mermaid");
     expect(spec).toContain("/api/audio/tts");
+    expect(spec).toContain("38 REST");
+    expect(spec).not.toContain("34 REST");
+    expect(spec).not.toContain("34 Routes");
+    expect(spec).not.toContain("38 primitives");
+    expect(docsIndex).toContain("38 REST");
+    expect(docsIndex).toContain("53 primitives");
+    expect(docsIndex).not.toContain("34 REST");
+    expect(docsIndex).not.toContain("34 APIs");
+    expect(docsIndex).not.toContain("38 primitives");
   });
 
   test("database.md reflects 5-column trading_signals unique index and snapshot_json", () => {
@@ -238,19 +259,25 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(opsDoc).not.toContain("nltk");
   });
 
-  test("database.md and docs/README.md match live trading_signals column count and candle cache PRAGMA", () => {
+  test("database.md and docs/README.md match live trading_signals and gate_equity_snapshots column counts and candle cache PRAGMA", () => {
     const liveColumnCount = Object.keys(getTableColumns(tradingSignals)).length;
+    const gateColumnCount = Object.keys(getTableColumns(gateEquitySnapshots)).length;
     const dbDoc = readRepoFile("docs/2-architecture/database.md");
     const docsIndex = readRepoFile("docs/README.md");
     const candleStorage = readRepoFile("lib/forex/candle-storage.ts");
 
     expect(liveColumnCount).toBe(47);
+    expect(gateColumnCount).toBe(13);
     expect(dbDoc).toContain(`${liveColumnCount} Columns`);
     expect(dbDoc).toContain(`${liveColumnCount} cols`);
+    expect(dbDoc).toContain("gate_equity_snapshots");
+    expect(dbDoc).toContain(`${gateColumnCount} Columns`);
     expect(dbDoc).not.toContain("38 Columns");
     expect(dbDoc).not.toContain("38 cols");
     expect(docsIndex).toContain(`${liveColumnCount}-col`);
     expect(docsIndex).toContain(`${liveColumnCount}-column`);
+    expect(docsIndex).toContain(`${gateColumnCount}-col`);
+    expect(docsIndex).toContain(`${gateColumnCount}-column`);
     expect(docsIndex).not.toContain("38-col");
 
     const cacheMatch = candleStorage.match(/PRAGMA cache_size\s*=\s*(-?\d+)/);
@@ -283,8 +310,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).not.toContain("verified against live server tool output through `GroundingGate`");
   });
 
-  test("overview.md, system-spec.md, zen-wellness.md, and README.md match live drawings, scorecard, and SSR defaults", () => {
+  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, Gate Finance, Pre-Trade Gate, scorecard, and SSR defaults", () => {
     const overview = readRepoFile("docs/1-user-guide/overview.md");
+    const mt5Doc = readRepoFile("docs/1-user-guide/mt5-telegram.md");
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
     const zen = readRepoFile("docs/1-user-guide/zen-wellness.md");
     const readme = readRepoFile("README.md");
@@ -299,6 +327,12 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
     expect(overview).toContain("`ray`");
     expect(overview).toContain("8 tools");
+    expect(overview).toContain("/portfolio?tab=gate");
+    expect(overview).toContain("/playbook?tab=pretrade");
+    expect(overview).toContain("../assets/screens/pretrade-gate.png");
+    expect(overview).not.toContain("price-action-strategy-dock.tsx");
+    expect(mt5Doc).toContain("/portfolio?tab=gate");
+    expect(mt5Doc).toContain("../assets/screens/gate-finance.png");
 
     // 7-criterion / 9-point scorecard weights (2 + 2 + 1 + 1 + 1 + 1 + 1 = 9)
     expect(zen).toContain("7 criteria");
