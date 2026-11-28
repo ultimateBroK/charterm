@@ -73,15 +73,52 @@ export class GestureKinematicsController {
   private hasMeasuredDimensions: boolean = false;
   private isFlinging: boolean = false;
   private dragDeltaBars: number = 0;
+  private hasDirtyPriceOffset: boolean = false;
   private needsRender: boolean = true;
+  private cachedRect: DOMRect | null = null;
 
   constructor(callbacks: KinematicsCallbacks, config: Partial<KinematicsConfig> = {}) {
     this.callbacks = callbacks;
     this.config = { ...DEFAULT_KINEMATICS, ...config };
   }
 
+  private invalidateRect = (): void => {
+    this.cachedRect = null;
+  };
+
+  private getElementRect(forceRefresh = false): DOMRect | null {
+    if (!this.element) return null;
+    if (!forceRefresh && this.cachedRect) {
+      return this.cachedRect;
+    }
+    this.cachedRect = this.element.getBoundingClientRect();
+    return this.cachedRect;
+  }
+
+  private emitHoverAtPointer(e: PointerEvent): void {
+    if (!this.element || !this.callbacks.onCrosshairMove) return;
+    const rect = this.getElementRect(false);
+    if (!rect) return;
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    if (relX >= 0 && relX <= this.width && relY >= 0 && relY <= this.height) {
+      this.callbacks.onCrosshairMove(relX, relY);
+    } else {
+      this.callbacks.onCrosshairMove(null, null);
+    }
+  }
+
+  public isActivelyDragging(): boolean {
+    return this.isDragging || this.isScalingPrice || this.isScalingTime;
+  }
+
+  public isInteracting(): boolean {
+    return this.isDragging || this.isFlinging || this.isScalingPrice || this.isScalingTime;
+  }
+
   public attach(element: HTMLElement): void {
     this.element = element;
+    this.cachedRect = null;
 
     // Passive false to allow preventDefault on wheel/touch
     element.addEventListener("pointerdown", this.onPointerDown);
@@ -90,6 +127,8 @@ export class GestureKinematicsController {
       window.addEventListener("pointermove", this.onPointerMove);
       window.addEventListener("pointerup", this.onPointerUp);
       window.addEventListener("pointercancel", this.onPointerUp);
+      window.addEventListener("resize", this.invalidateRect, { passive: true });
+      window.addEventListener("scroll", this.invalidateRect, { passive: true, capture: true });
     }
     element.addEventListener("wheel", this.onWheel, { passive: false });
 
@@ -99,6 +138,7 @@ export class GestureKinematicsController {
 
   public detach(): void {
     this.clearTouchHoldTimer();
+    this.cachedRect = null;
     if (this.element) {
       this.element.removeEventListener("pointerdown", this.onPointerDown);
       this.element.removeEventListener("pointerleave", this.onPointerLeave);
@@ -109,6 +149,8 @@ export class GestureKinematicsController {
       window.removeEventListener("pointermove", this.onPointerMove);
       window.removeEventListener("pointerup", this.onPointerUp);
       window.removeEventListener("pointercancel", this.onPointerUp);
+      window.removeEventListener("resize", this.invalidateRect);
+      window.removeEventListener("scroll", this.invalidateRect, { capture: true });
     }
 
     this.stopLoop();
@@ -140,6 +182,7 @@ export class GestureKinematicsController {
     this.timeScaleHeight = timeScaleHeight;
     this.panesHeight = Math.max(0, panesHeight);
     this.hasMeasuredDimensions = true;
+    this.cachedRect = null;
 
     const nextPlotWidth = this.getPlotWidth();
     if (
@@ -336,8 +379,8 @@ export class GestureKinematicsController {
     this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (this.activePointers.size === 1) {
-      if (this.element) {
-        const rect = this.element.getBoundingClientRect();
+      const rect = this.getElementRect(true);
+      if (rect) {
         const relX = e.clientX - rect.left;
         const relY = e.clientY - rect.top;
         const zone = this.getInteractionZone(relX, relY);
@@ -349,6 +392,9 @@ export class GestureKinematicsController {
           this.lastPointerY = e.clientY;
           this.velocityX = 0;
           this.clearTouchHoldTimer();
+          if (e.pointerType !== "touch") {
+            this.callbacks.onCrosshairMove?.(null, null);
+          }
           this.wakeUp();
           return;
         }
@@ -363,6 +409,9 @@ export class GestureKinematicsController {
           this.lastTimeScaleAnchor =
             this.candleCount > 0 && this.logicalRange.to >= this.candleCount - 4 ? 0.88 : 0.5;
           this.clearTouchHoldTimer();
+          if (e.pointerType !== "touch") {
+            this.callbacks.onCrosshairMove?.(null, null);
+          }
           this.wakeUp();
           return;
         }
@@ -378,6 +427,9 @@ export class GestureKinematicsController {
       this.lastPointerY = e.clientY;
       this.lastPointerTime = performance.now();
       this.velocityX = 0;
+      if (e.pointerType !== "touch") {
+        this.callbacks.onCrosshairMove?.(null, null);
+      }
 
       if (e.pointerType === "touch") {
         this.touchDownX = e.clientX;
@@ -393,11 +445,13 @@ export class GestureKinematicsController {
             this.isTouchScrubbing = true;
             this.isDragging = false;
             this.velocityX = 0;
-            const rect = this.element.getBoundingClientRect();
-            this.callbacks.onCrosshairMove?.(
-              downClientX - rect.left,
-              downClientY - rect.top,
-            );
+            const touchRect = this.getElementRect(false);
+            if (touchRect) {
+              this.callbacks.onCrosshairMove?.(
+                downClientX - touchRect.left,
+                downClientY - touchRect.top,
+              );
+            }
           }
         }, 280);
       }
@@ -415,7 +469,7 @@ export class GestureKinematicsController {
       this.initialPinchDistance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       this.initialPinchSpan = this.logicalRange.to - this.logicalRange.from;
       const plotWidth = this.getPlotWidth();
-      const rect = this.element?.getBoundingClientRect();
+      const rect = this.getElementRect(true);
       const midRelX = rect ? ((p1.x + p2.x) / 2 - rect.left) : plotWidth / 2;
       this.pinchAnchorRatio = Math.max(0, Math.min(1, midRelX / plotWidth));
       this.pinchAnchorLogical = this.logicalRange.from + this.pinchAnchorRatio * this.initialPinchSpan;
@@ -465,21 +519,22 @@ export class GestureKinematicsController {
       }
       if (this.isTouchScrubbing && this.activePointers.size === 1) {
         if (this.element && this.callbacks.onCrosshairMove) {
-          const rect = this.element.getBoundingClientRect();
-          this.callbacks.onCrosshairMove(e.clientX - rect.left, e.clientY - rect.top);
+          const rect = this.getElementRect(false);
+          if (rect) {
+            this.callbacks.onCrosshairMove(e.clientX - rect.left, e.clientY - rect.top);
+          }
         }
         return;
       }
-    } else if (this.element && this.callbacks.onCrosshairMove) {
-      // Mouse / pen hover crosshair
-      const rect = this.element.getBoundingClientRect();
-      const relX = e.clientX - rect.left;
-      const relY = e.clientY - rect.top;
-      if (relX >= 0 && relX <= this.width && relY >= 0 && relY <= this.height) {
-        this.callbacks.onCrosshairMove(relX, relY);
-      } else {
-        this.callbacks.onCrosshairMove(null, null);
-      }
+    } else if (
+      this.element &&
+      this.callbacks.onCrosshairMove &&
+      !this.isDragging &&
+      !this.isScalingPrice &&
+      !this.isScalingTime
+    ) {
+      // Mouse / pen hover crosshair (suppressed while actively dragging/scaling)
+      this.emitHoverAtPointer(e);
     }
 
     if (!this.isDragging) return;
@@ -537,6 +592,7 @@ export class GestureKinematicsController {
         const pSpan = Math.max(1e-8, this.priceRange.max - this.priceRange.min);
         this.manualPriceOffset += sign * (dy / Math.max(10, plotH)) * pSpan;
       }
+      this.hasDirtyPriceOffset = true;
     }
 
     this.needsRender = true;
@@ -547,8 +603,6 @@ export class GestureKinematicsController {
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
     this.lastPointerTime = now;
-
-    this.updateTargetPriceRange();
   };
 
   private onPointerUp = (e: PointerEvent): void => {
@@ -559,6 +613,11 @@ export class GestureKinematicsController {
     if ((this.isScalingPrice || this.isScalingTime) && this.activePointers.size === 0) {
       this.isScalingPrice = false;
       this.isScalingTime = false;
+      this.needsRender = true;
+      this.wakeUp();
+      if (e.pointerType !== "touch") {
+        this.emitHoverAtPointer(e);
+      }
       return;
     }
 
@@ -607,6 +666,11 @@ export class GestureKinematicsController {
       } else {
         this.velocityX = 0;
         this.isFlinging = false;
+        this.needsRender = true;
+        this.wakeUp();
+      }
+      if (e.pointerType !== "touch") {
+        this.emitHoverAtPointer(e);
       }
     }
   };
@@ -614,8 +678,8 @@ export class GestureKinematicsController {
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
 
-    if (!this.element) return;
-    const rect = this.element.getBoundingClientRect();
+    const rect = this.getElementRect(false);
+    if (!rect) return;
     const mouseX = Math.max(0, Math.min(this.getPlotWidth(), e.clientX - rect.left));
 
     // Support trackpad two-finger horizontal panning
@@ -768,12 +832,15 @@ export class GestureKinematicsController {
         needsRender = true;
       }
     }
-    if (this.dragDeltaBars !== 0) {
-      this.logicalRange.from += this.dragDeltaBars;
-      this.logicalRange.to += this.dragDeltaBars;
-      this.targetLogicalRange.from = this.logicalRange.from;
-      this.targetLogicalRange.to = this.logicalRange.to;
-      this.dragDeltaBars = 0;
+    if (this.dragDeltaBars !== 0 || this.hasDirtyPriceOffset) {
+      if (this.dragDeltaBars !== 0) {
+        this.logicalRange.from += this.dragDeltaBars;
+        this.logicalRange.to += this.dragDeltaBars;
+        this.targetLogicalRange.from = this.logicalRange.from;
+        this.targetLogicalRange.to = this.logicalRange.to;
+        this.dragDeltaBars = 0;
+      }
+      this.hasDirtyPriceOffset = false;
       this.updateTargetPriceRange();
       needsRender = true;
     }
@@ -867,7 +934,7 @@ export class GestureKinematicsController {
 
     // Emit viewport update
     const viewport = this.getViewportState(effectiveDpr);
-    if (needsRender || this.isFlinging || this.isDragging) {
+    if (needsRender || this.isFlinging) {
       this.callbacks.onViewportChange(viewport, effectiveDpr);
     }
 

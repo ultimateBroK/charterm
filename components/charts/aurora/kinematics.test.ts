@@ -343,5 +343,117 @@ describe("GestureKinematicsController", () => {
         raf.cleanup();
       }
     });
+
+    it("suppresses crosshair/layout churn during mouse drag and skips static pan redraws", () => {
+      const raf = setupMockRaf();
+      const origWindow = globalThis.window;
+      const winListeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = winListeners.get(name) ?? [];
+          list.push(fn);
+          winListeners.set(name, list);
+        },
+        removeEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = (winListeners.get(name) ?? []).filter((item) => item !== fn);
+          winListeners.set(name, list);
+        },
+      };
+      const emitWin = (name: string, event: Record<string, unknown>) => {
+        for (const fn of winListeners.get(name) ?? []) {
+          if (typeof fn === "function") fn(event as unknown as Event);
+          else fn.handleEvent(event as unknown as Event);
+        }
+      };
+
+      try {
+        let rectCalls = 0;
+        const listeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+        const mockEl = {
+          addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+            const list = listeners.get(name) ?? [];
+            list.push(fn);
+            listeners.set(name, list);
+          },
+          removeEventListener: (name: string, fn?: EventListenerOrEventListenerObject) => {
+            if (!fn) {
+              listeners.delete(name);
+              return;
+            }
+            const list = (listeners.get(name) ?? []).filter((item) => item !== fn);
+            listeners.set(name, list);
+          },
+          getBoundingClientRect: () => {
+            rectCalls++;
+            return {
+              left: 0,
+              top: 0,
+              right: 800,
+              bottom: 500,
+              width: 800,
+              height: 500,
+              x: 0,
+              y: 0,
+              toJSON: () => {},
+            };
+          },
+          emit: (name: string, event: Record<string, unknown>) => {
+            for (const fn of listeners.get(name) ?? []) {
+              if (typeof fn === "function") fn(event as unknown as Event);
+              else fn.handleEvent(event as unknown as Event);
+            }
+          },
+        } as unknown as HTMLElement & { emit: (name: string, event: Record<string, unknown>) => void };
+
+        let viewportCalls = 0;
+        const crosshairCalls: Array<{ x: number | null; y: number | null }> = [];
+        const controller = new GestureKinematicsController({
+          onViewportChange: () => {
+            viewportCalls++;
+          },
+          onCrosshairMove: (x, y) => {
+            crosshairCalls.push({ x, y });
+          },
+        });
+        controller.setDimensions(800, 500, 1, 60, 26);
+        controller.setRange({ from: 0, to: 100 }, true);
+        controller.attach(mockEl);
+        viewportCalls = 0;
+
+        // Pointer down on plot clears crosshair once and caches rect once
+        mockEl.emit("pointerdown", { pointerId: 1, button: 0, pointerType: "mouse", clientX: 200, clientY: 200 });
+        expect(rectCalls).toBe(1);
+        expect(crosshairCalls).toEqual([{ x: null, y: null }]);
+        expect(controller.isActivelyDragging()).toBe(true);
+        expect(controller.isInteracting()).toBe(true);
+
+        // 20 rapid pointermove events during drag: zero crosshair calls & zero extra getBoundingClientRect calls
+        for (let i = 1; i <= 20; i++) {
+          emitWin("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 200 + i, clientY: 200 });
+        }
+        expect(rectCalls).toBe(1);
+        expect(crosshairCalls.length).toBe(1);
+
+        // Step once to apply coalesced dragDeltaBars
+        controller.step(performance.now() + 16);
+        expect(viewportCalls).toBe(1);
+
+        // Step again while holding mouse stationary: zero redundant redraws
+        viewportCalls = 0;
+        controller.step(performance.now() + 32);
+        expect(viewportCalls).toBe(0);
+
+        // Release pointer: restores crosshair once from cached rect and ends drag
+        emitWin("pointerup", { pointerId: 1, pointerType: "mouse", clientX: 220, clientY: 210 });
+        expect(rectCalls).toBe(1);
+        expect(controller.isActivelyDragging()).toBe(false);
+        expect(crosshairCalls[crosshairCalls.length - 1]).toEqual({ x: 220, y: 210 });
+
+        controller.detach();
+      } finally {
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        raf.cleanup();
+      }
+    });
   });
 });
