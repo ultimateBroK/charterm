@@ -446,4 +446,194 @@ describe("SQLite trading_signals repository", () => {
     expect(filtered.stats.totalSignals).toBe(2);
     expect(filtered.stats.symbolBreakdown.map((r) => r.symbol).sort()).toEqual(["EURUSD", "XAUUSD"]);
   });
+
+  it("rejects outlier liveBar spikes in evaluateLiveSignalInDb without mutating status or snapshot", () => {
+    const db = createMemoryDb();
+    const M5 = 5 * 60 * 1000;
+    const sync1 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        stance: "sell",
+        executionModel: "confirmation",
+        entryPrice: 3678.03,
+        entryMin: 3677.0,
+        entryMax: 3679.0,
+        stopLoss: 3687.82,
+        takeProfit1: 3658.45,
+        takeProfit2: 3648.65,
+      }),
+      ltfBars: [{ timestamp: T0, open: 3680, high: 3681, low: 3677, close: 3678.03 }],
+      nowMs: T0,
+      db,
+    });
+    const id = sync1.displaySignal!.id;
+    expect(sync1.displaySignal?.status).toBe("ACTIVE");
+
+    // Corrupt forming bar dropping ~3% to 3568.24 -> must be rejected cleanly
+    const spiked = evaluateLiveSignalInDb({
+      id,
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      liveBar: {
+        timestamp: T0 + M5,
+        open: 3678.56,
+        high: 3680.46,
+        low: 3568.24,
+        close: 3568.24,
+      },
+      nowMs: T0 + M5 + 56_000,
+      db,
+    });
+    expect(spiked?.status).toBe("ACTIVE");
+    expect(spiked?.tp1HitAt).toBeNull();
+    expect(spiked?.hitTime).toBeNull();
+    expect(spiked?.snapshotSummary).toBeNull();
+
+    const stored = getTrackedSignalById(id, db);
+    expect(stored?.status).toBe("ACTIVE");
+    expect(stored?.snapshotJson).toBeNull();
+  });
+
+  it("blocks duplicate same-POI re-entry within cooldown after TP2_HIT or CHASED and allows once cooldown expires", () => {
+    const db = createMemoryDb();
+    const M5 = 5 * 60 * 1000;
+
+    // 1. Long-held XAUUSD SELL fills and hits TP2_HIT 20 bars after confirmed_bar_time
+    const bars0: OhlcBar[] = [{ timestamp: T0, open: 3675, high: 3677, low: 3674, close: 3676 }];
+    syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        stance: "sell",
+        entryPrice: 3678.03,
+        entryMin: 3677,
+        entryMax: 3679,
+        stopLoss: 3687.82,
+        takeProfit1: 3658.45,
+        takeProfit2: 3648.65,
+      }),
+      ltfBars: bars0,
+      nowMs: T0,
+      db,
+    });
+    const runBars: OhlcBar[] = [...bars0];
+    for (let i = 1; i < 20; i++) {
+      runBars.push({
+        timestamp: T0 + i * M5,
+        open: 3678,
+        high: 3680,
+        low: 3670,
+        close: 3672,
+      });
+    }
+    runBars.push({ timestamp: T0 + 20 * M5, open: 3660, high: 3661, low: 3647, close: 3648 });
+    syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 20 * M5, { symbol: "XAUUSD", timeframe: "m5", executable: false, stance: "wait" }),
+      ltfBars: runBars,
+      nowMs: T0 + 20 * M5,
+      db,
+    });
+
+    // 3 bars after hit_time (even though 23 bars after confirmed_bar_time), same POI (~3679.01) must be blocked!
+    const dupAfterTp2 = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 23 * M5, {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        stance: "sell",
+        setup: "trend_pullback",
+        entryPrice: 3679.01,
+        entryMin: 3678,
+        entryMax: 3680,
+        stopLoss: 3685.85,
+        takeProfit1: 3665.33,
+        takeProfit2: 3658.49,
+      }),
+      ltfBars: [{ timestamp: T0 + 23 * M5, open: 3677, high: 3679, low: 3675, close: 3676 }],
+      nowMs: T0 + 23 * M5,
+      db,
+    });
+    expect(dupAfterTp2.created).toBe(false);
+
+    // 13 bars after hit_time (>12 bar cooldown) at same POI -> allowed
+    const afterCooldown = syncPlaybookSignalLifecycle({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 33 * M5, {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        stance: "sell",
+        setup: "trend_pullback",
+        entryPrice: 3679.01,
+        entryMin: 3678,
+        entryMax: 3680,
+        stopLoss: 3685.85,
+        takeProfit1: 3665.33,
+        takeProfit2: 3658.49,
+      }),
+      ltfBars: [{ timestamp: T0 + 33 * M5, open: 3677, high: 3679, low: 3675, close: 3676 }],
+      nowMs: T0 + 33 * M5,
+      db,
+    });
+    expect(afterCooldown.created).toBe(true);
+
+    // 2. CHASED spam blocking on another symbol
+    syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0, {
+        symbol: "EURUSD",
+        timeframe: "m5",
+        stance: "buy",
+        entryPrice: 1.1,
+        entryMin: 1.0998,
+        entryMax: 1.1002,
+        stopLoss: 1.098,
+        takeProfit1: 1.104,
+        takeProfit2: 1.106,
+      }),
+      ltfBars: [{ timestamp: T0, open: 1.1005, high: 1.101, low: 1.1003, close: 1.1006 }],
+      nowMs: T0,
+      db,
+    });
+    // Next bar chases >65% toward TP1
+    syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + M5, { symbol: "EURUSD", timeframe: "m5", executable: false, stance: "wait" }),
+      ltfBars: [
+        { timestamp: T0, open: 1.1005, high: 1.101, low: 1.1003, close: 1.1006 },
+        { timestamp: T0 + M5, open: 1.101, high: 1.1032, low: 1.1009, close: 1.103 },
+      ],
+      nowMs: T0 + M5,
+      db,
+    });
+    const dupAfterChased = syncPlaybookSignalLifecycle({
+      symbol: "EURUSD",
+      timeframe: "m5",
+      signal: makeGradeASignal(T0 + 2 * M5, {
+        symbol: "EURUSD",
+        timeframe: "m5",
+        stance: "buy",
+        entryPrice: 1.1,
+        entryMin: 1.0998,
+        entryMax: 1.1002,
+        stopLoss: 1.098,
+        takeProfit1: 1.104,
+        takeProfit2: 1.106,
+      }),
+      ltfBars: [{ timestamp: T0 + 2 * M5, open: 1.1005, high: 1.101, low: 1.1003, close: 1.1006 }],
+      nowMs: T0 + 2 * M5,
+      db,
+    });
+    expect(dupAfterChased.created).toBe(false);
+  });
 });

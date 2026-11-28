@@ -1,6 +1,7 @@
 import { getPipMetrics } from "@/lib/common/formatting";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
+import { isCryptoSymbol } from "@/lib/forex/instruments";
 import {
   SETUP_METADATA,
   type ExecutionModel,
@@ -276,6 +277,54 @@ export function isPlausibleBarForEntry(
   return true;
 }
 
+/**
+ * Stricter forming-bar guard for live SSE / ticker evaluation: rejects abnormal
+ * intrabar spikes (e.g. corrupt/cross-feed quotes) relative to bar.open or recent price.
+ */
+export function isPlausibleLiveBarForSignal(
+  bar: Pick<LiveBarLike, "open" | "high" | "low" | "close" | "timestamp" | "time">,
+  record: Pick<
+    TrackedSignalRecord,
+    | "symbol"
+    | "timeframe"
+    | "entryPrice"
+    | "entryFilledPrice"
+    | "currentPrice"
+    | "evaluatedAt"
+    | "confirmedBarTime"
+  >,
+): boolean {
+  const refEntry = record.entryFilledPrice ?? record.entryPrice;
+  if (!isPlausibleBarForEntry(bar, refEntry)) {
+    return false;
+  }
+  const isCrypto = isCryptoSymbol(record.symbol);
+  const maxBarRangePct = isCrypto ? 0.18 : 0.025;
+  if ((bar.high - bar.low) / bar.open > maxBarRangePct) {
+    return false;
+  }
+  if (Math.abs(bar.close - bar.open) / bar.open > maxBarRangePct) {
+    return false;
+  }
+  if (
+    record.currentPrice != null &&
+    Number.isFinite(record.currentPrice) &&
+    record.currentPrice > 0
+  ) {
+    const tfMs = TIMEFRAME_MS[record.timeframe.toLowerCase()] ?? 15 * 60 * 1000;
+    const barTs = normalizeTimestampMs(bar.timestamp ?? bar.time ?? 0);
+    const evalTs = record.evaluatedAt ? Date.parse(record.evaluatedAt) : record.confirmedBarTime;
+    if (barTs > 0 && Number.isFinite(evalTs) && Math.abs(barTs - evalTs) <= tfMs * 3) {
+      for (const px of [bar.open, bar.high, bar.low, bar.close]) {
+        if (Math.abs(px - record.currentPrice) / record.currentPrice > maxBarRangePct) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
 function toNormalizedBars(
   bars: OhlcBar[],
   liveBar?: LiveBarLike | null,
@@ -335,7 +384,9 @@ export function advanceSignalLifecycle(
   liveBar?: LiveBarLike | null,
   nowMs?: number,
 ): TrackedSignalRecord {
-  const normalizedBars = toNormalizedBars(bars, liveBar, record.entryPrice);
+  const safeLiveBar =
+    liveBar && isPlausibleLiveBarForSignal(liveBar, record) ? liveBar : null;
+  const normalizedBars = toNormalizedBars(bars, safeLiveBar, record.entryPrice);
   const confirmedTs = normalizeTimestampMs(record.confirmedBarTime);
   const latestBar = normalizedBars[normalizedBars.length - 1];
   const latestClose = latestBar?.close ?? record.currentPrice ?? record.entryPrice;
@@ -355,10 +406,9 @@ export function advanceSignalLifecycle(
   const isBuy = record.stance === "buy";
   const maxPending = record.maxPendingBars > 0 ? record.maxPendingBars : DEFAULT_MAX_PENDING_BARS;
   const tfMs = TIMEFRAME_MS[record.timeframe.toLowerCase()] ?? 15 * 60 * 1000;
-  const liveBarTs =
-    liveBar && isPlausibleBarForEntry(liveBar, record.entryPrice)
-      ? normalizeTimestampMs(liveBar.timestamp ?? liveBar.time ?? evaluatedMs)
-      : null;
+  const liveBarTs = safeLiveBar
+    ? normalizeTimestampMs(safeLiveBar.timestamp ?? safeLiveBar.time ?? evaluatedMs)
+    : null;
 
   /**
    * When an event triggers on the actively forming liveBar during SSE evaluation,
@@ -584,7 +634,25 @@ export function advanceSignalLifecycle(
     const refEntry = entryFilledPrice ?? record.entryPrice;
 
     if (status === "ACTIVE") {
-      updateExcursions(bar, refEntry);
+      // On the limit-fill bar itself, bar.high/bar.low may contain pre-fill wicks from before entry triggered.
+      // Check SL conservatively via wick, but only credit TP1/TP2 on the fill bar if bar.close reaches target.
+      const isFillBar =
+        record.executionModel !== "confirmation" &&
+        entryFilledAt != null &&
+        bar.timestamp <= entryFilledAt &&
+        entryFilledAt < bar.timestamp + tfMs;
+
+      if (isFillBar) {
+        const favDiff = isBuy ? bar.close - refEntry : refEntry - bar.close;
+        const advDiff = isBuy ? refEntry - bar.low : bar.high - refEntry;
+        mfePips = Math.max(mfePips, Math.max(0, round1(favDiff * pipMultiplier)));
+        maePips = Math.max(maePips, Math.max(0, round1(advDiff * pipMultiplier)));
+      } else {
+        updateExcursions(bar, refEntry);
+      }
+
+      const tpProbeLow = isFillBar ? bar.close : bar.low;
+      const tpProbeHigh = isFillBar ? bar.close : bar.high;
 
       if (isBuy) {
         if (bar.low <= record.stopLoss) {
@@ -596,10 +664,10 @@ export function advanceSignalLifecycle(
           invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
           break;
         }
-        if (bar.high >= record.takeProfit1) {
+        if (tpProbeHigh >= record.takeProfit1) {
           tp1HitAt = eventTs;
           activeStopLoss = refEntry;
-          if (bar.high >= record.takeProfit2) {
+          if (tpProbeHigh >= record.takeProfit2) {
             status = "TP2_HIT";
             hitPrice = record.takeProfit2;
             hitTime = new Date(eventTs).toISOString();
@@ -622,10 +690,10 @@ export function advanceSignalLifecycle(
           invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
           break;
         }
-        if (bar.low <= record.takeProfit1) {
+        if (tpProbeLow <= record.takeProfit1) {
           tp1HitAt = eventTs;
           activeStopLoss = refEntry;
-          if (bar.low <= record.takeProfit2) {
+          if (tpProbeLow <= record.takeProfit2) {
             status = "TP2_HIT";
             hitPrice = record.takeProfit2;
             hitTime = new Date(eventTs).toISOString();

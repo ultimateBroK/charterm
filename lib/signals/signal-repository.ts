@@ -5,6 +5,7 @@ import type { TradingCandle } from "@/lib/charts/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { normalizeTimeframe, TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
 import { queryHistoricalCandles } from "@/lib/forex/candle-storage";
+import { isCryptoSymbol } from "@/lib/forex/instruments";
 import {
   MIN_EXECUTABLE_SCORE,
   SETUP_METADATA,
@@ -20,6 +21,7 @@ import {
   DEFAULT_MAX_PENDING_BARS,
   isOpenSignalStatus,
   isPlausibleBarForEntry,
+  isPlausibleLiveBarForSignal,
   isTerminalSignalStatus,
   normalizeTimestampMs,
   TERMINAL_DISPLAY_WINDOW_MS,
@@ -690,7 +692,8 @@ const POI_REENTRY_COOLDOWN_BARS = 12;
 
 /**
  * Prevents spamming duplicate signals at the exact same exhausted POI price
- * after an EXPIRED / INVALIDATED / SL_HIT outcome within the cooldown window.
+ * within the cooldown window after a recent terminal outcome (measured from
+ * the later of `confirmed_bar_time` and `hit_time`).
  */
 function hasRecentExhaustedSamePoi(
   db: DatabaseSync,
@@ -702,19 +705,32 @@ function hasRecentExhaustedSamePoi(
   confirmedBarTime: number,
 ): boolean {
   const tfMs = TIMEFRAME_MS[timeframe.toLowerCase()] ?? 15 * 60 * 1000;
-  const minConfirmedTime = confirmedBarTime - POI_REENTRY_COOLDOWN_BARS * tfMs;
+  const cooldownMs = POI_REENTRY_COOLDOWN_BARS * tfMs;
   const rows = getCachedStatement(
     db,
-    `SELECT entry_price FROM trading_signals
+    `SELECT entry_price, confirmed_bar_time, hit_time FROM trading_signals
      WHERE symbol = ? AND timeframe = ? AND source = 'live' AND stance = ?
-       AND status IN ('EXPIRED', 'INVALIDATED', 'SL_HIT')
-       AND confirmed_bar_time >= ? AND confirmed_bar_time < ?
+       AND status IN ('EXPIRED', 'INVALIDATED', 'SL_HIT', 'CHASED', 'TP2_HIT', 'BE_HIT')
+       AND confirmed_bar_time < ?
      ORDER BY confirmed_bar_time DESC
-     LIMIT 6`,
-  ).all(symbol, timeframe, stance, minConfirmedTime, confirmedBarTime) as Array<{ entry_price: number }>;
+     LIMIT 12`,
+  ).all(symbol, timeframe, stance, confirmedBarTime) as Array<{
+    entry_price: number;
+    confirmed_bar_time: number;
+    hit_time: string | null;
+  }>;
 
-  const tolerance = Math.max(riskDist * 0.15, entryPrice * 0.0001);
-  return rows.some((row) => Math.abs(row.entry_price - entryPrice) <= tolerance);
+  const tolerance = Math.max(riskDist * 0.2, entryPrice * 0.0003);
+  return rows.some((row) => {
+    const parsedHitMs = row.hit_time ? Date.parse(row.hit_time) : 0;
+    const lastEventMs =
+      Number.isFinite(parsedHitMs) && parsedHitMs > 0
+        ? Math.max(row.confirmed_bar_time, parsedHitMs)
+        : row.confirmed_bar_time;
+    const withinCooldown =
+      confirmedBarTime >= lastEventMs - tfMs && confirmedBarTime - lastEventMs <= cooldownMs;
+    return withinCooldown && Math.abs(row.entry_price - entryPrice) <= tolerance;
+  });
 }
 
 /**
@@ -857,6 +873,7 @@ export function evaluateLiveSignalInDb(params: {
   liveBar: LiveBarLike;
   nowMs?: number;
   db?: DatabaseSync;
+  candleDb?: DatabaseSync;
 }): TrackedSignalView | null {
   const db = params.db ?? getDb();
   let existing: TrackedSignalRecord | null = null;
@@ -878,10 +895,15 @@ export function evaluateLiveSignalInDb(params: {
       awaitingNewSetup: isTerminalSignalStatus(existing.status),
     });
   }
-  if (!isPlausibleBarForEntry(params.liveBar, existing.entryPrice)) {
-    return decorateTrackedSignal(existing, {
-      awaitingNewSetup: isTerminalSignalStatus(existing.status),
-    });
+  if (
+    !isPlausibleBarForEntry(params.liveBar, existing.entryPrice) ||
+    !isPlausibleLiveBarForSignal(params.liveBar, existing)
+  ) {
+    return stripRawSnapshotForView(
+      decorateTrackedSignal(existing, {
+        awaitingNewSetup: isTerminalSignalStatus(existing.status),
+      }),
+    );
   }
 
   if (isTerminalSignalStatus(existing.status)) {
@@ -892,10 +914,45 @@ export function evaluateLiveSignalInDb(params: {
   }
 
   const evalNow = params.nowMs ?? Date.now();
+  const tfMs = TIMEFRAME_MS[existing.timeframe.toLowerCase()] ?? 15 * 60 * 1000;
+  const liveTs = normalizeTimestampMs(params.liveBar.timestamp ?? params.liveBar.time ?? evalNow);
+  const maxPct = isCryptoSymbol(existing.symbol) ? 0.15 : 0.025;
+  try {
+    const recentBars = queryHistoricalCandles(
+      {
+        symbol: existing.symbol,
+        timeframe: existing.timeframe,
+        fromTs: Math.max(0, liveTs - tfMs * 3),
+        toTs: liveTs + tfMs,
+        limit: 2,
+      },
+      params.candleDb,
+    );
+    const refBar = recentBars[recentBars.length - 1];
+    if (refBar && refBar.close > 0 && Math.abs(liveTs - refBar.timestamp) <= tfMs * 3) {
+      const diverges = [
+        params.liveBar.open,
+        params.liveBar.high,
+        params.liveBar.low,
+        params.liveBar.close,
+      ].some((px) => Math.abs(px - refBar.close) / refBar.close > maxPct);
+      if (diverges) {
+        return stripRawSnapshotForView(
+          decorateTrackedSignal(existing, {
+            awaitingNewSetup: isTerminalSignalStatus(existing.status),
+          }),
+        );
+      }
+    }
+  } catch {
+    /* candle DB unavailable in isolated unit tests */
+  }
+
   const advancedRaw = advanceSignalLifecycle(existing, [], params.liveBar, evalNow);
   const advanced = captureMilestoneSnapshotsIfNeeded(existing, advancedRaw, {
     liveBar: params.liveBar,
     nowMs: evalNow,
+    candleDb: params.candleDb,
   });
   persistSignalUpdate(db, advanced);
   return stripRawSnapshotForView(

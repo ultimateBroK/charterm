@@ -3,14 +3,19 @@ import { apiError } from "@/lib/api/response";
 import type { TradingCandle } from "@/lib/charts/types";
 import { runPlaybookPipeline } from "@/lib/playbook";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { toUnixMillis } from "@/lib/forex/candle";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import { isCryptoSymbol } from "@/lib/forex/instruments";
+import { getMarketFeedHub } from "@/lib/forex/market-feed-hub";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { NewsEventLite } from "@/lib/signals/news-window";
 import { DEFAULT_PLAYBOOK_SYMBOLS, sanitizePlaybookSymbols } from "@/lib/lab-settings";
 import {
   computeSignalRMultiples,
+  decorateTrackedSignal,
   isTerminalSignalStatus,
+  normalizeTimestampMs,
   type LiveBarLike,
   type TrackedSignalRecord,
   type TrackedSignalStatus,
@@ -36,6 +41,7 @@ import {
 import {
   cancelPendingSignalInDb,
   evaluateLiveSignalInDb,
+  getOpenSignalForPair,
   getTrackedSignalById,
   listTrackedSignals,
   resolveCandlesForSignalSnapshot,
@@ -442,6 +448,54 @@ export async function POST(req: Request) {
         typeof body.eventTimeMs === "number" && Number.isFinite(body.eventTimeMs) && body.eventTimeMs > 0
           ? body.eventTimeMs
           : Date.now();
+
+      if (symbol && timeframe) {
+        const hubCandle = getMarketFeedHub().getAggregator().getCandle(symbol, timeframe);
+        const liveTs = normalizeTimestampMs(liveBar.timestamp ?? liveBar.time ?? 0);
+        if (
+          hubCandle &&
+          hubCandle.close > 0 &&
+          liveTs > 0 &&
+          toUnixMillis(hubCandle.time) === liveTs
+        ) {
+          const maxPct = isCryptoSymbol(symbol) ? 0.1 : 0.015;
+          const divergesFromHub = [
+            liveBar.open,
+            liveBar.high,
+            liveBar.low,
+            liveBar.close,
+          ].some(
+            (px) =>
+              typeof px === "number" &&
+              Number.isFinite(px) &&
+              Math.abs(px - hubCandle.close) / hubCandle.close > maxPct,
+          );
+          if (divergesFromHub) {
+            const currentRec = id
+              ? getTrackedSignalById(id)
+              : getOpenSignalForPair(symbol, timeframe);
+            const statsScope = listTrackedSignals({
+              symbol: symbol ?? "ALL",
+              timeframe: timeframe ?? "all",
+            });
+            return Response.json({
+              success: true,
+              data: {
+                signal: currentRec
+                  ? {
+                      ...decorateTrackedSignal(currentRec, {
+                        awaitingNewSetup: isTerminalSignalStatus(currentRec.status),
+                      }),
+                      snapshotJson: null,
+                    }
+                  : null,
+                stats: statsScope.stats,
+              },
+            });
+          }
+        }
+      }
+
       const updated = evaluateLiveSignalInDb({ id, symbol, timeframe, liveBar, nowMs: eventTimeMs });
       const statsScope = listTrackedSignals({
         symbol: symbol ?? "ALL",

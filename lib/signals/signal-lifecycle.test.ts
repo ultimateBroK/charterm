@@ -328,4 +328,77 @@ describe("signal-lifecycle state machine", () => {
     expect(res.entryFilledAt).toBe(T0 + 1 * M15);
     expect(res.tp1HitAt).toBeNull();
   });
+
+  it("rejects forming liveBar spike (e.g. XAUUSD 3678 -> 3568) without triggering phantom TP2", () => {
+    const rec = makeRecord({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      stance: "sell",
+      status: "ACTIVE",
+      entryPrice: 3678.03,
+      entryFilledPrice: 3678.03,
+      entryFilledAt: T0 + 5 * 60_000,
+      stopLoss: 3687.82,
+      activeStopLoss: 3687.82,
+      takeProfit1: 3658.45,
+      takeProfit2: 3648.65,
+      currentPrice: 3678.56,
+      evaluatedAt: new Date(T0 + 5 * 60_000).toISOString(),
+    });
+    const res = advanceSignalLifecycle(
+      rec,
+      [],
+      {
+        timestamp: T0 + 10 * 60_000,
+        open: 3678.56,
+        high: 3680.46,
+        low: 3568.24,
+        close: 3568.24,
+      },
+      T0 + 10 * 60_000 + 30_000,
+    );
+    expect(res.status).toBe("ACTIVE");
+    expect(res.tp1HitAt).toBeNull();
+    expect(res.hitTime).toBeNull();
+    expect(res.maxFavorablePips).toBe(0);
+  });
+
+  it("does not allow pre-fill wick on the limit fill bar to trigger TP1/TP2 on subsequent live ticks of the same bar", () => {
+    const M5 = 5 * 60 * 1000;
+    const fillBarOpen = T0 + M5;
+    const rec = makeRecord({
+      timeframe: "m5",
+      stance: "sell",
+      executionModel: "limit_ce",
+      entryPrice: 3678.03,
+      entryMin: 3676.0,
+      entryMax: 3679.0,
+      stopLoss: 3687.82,
+      activeStopLoss: 3687.82,
+      takeProfit1: 3658.45,
+      takeProfit2: 3648.65,
+      currentPrice: 3674,
+    });
+
+    // Tick 1: fills SELL limit on bar open 3674 -> high 3679 -> close 3677 (while earlier pre-fill wick touched 3657!)
+    const filled = advanceSignalLifecycle(
+      rec,
+      [],
+      { timestamp: fillBarOpen, open: 3674, high: 3679, low: 3657, close: 3677 },
+      fillBarOpen + 60_000,
+    );
+    expect(filled.status).toBe("ACTIVE");
+    expect(filled.entryFilledAt).toBe(fillBarOpen + 60_000);
+    expect(filled.tp1HitAt).toBeNull();
+
+    // Tick 2 on SAME fill bar: close is 3676 (above TP1=3658.45), bar.low still carries pre-fill 3657
+    const nextTickSameBar = advanceSignalLifecycle(
+      filled,
+      [],
+      { timestamp: fillBarOpen, open: 3674, high: 3679, low: 3657, close: 3676 },
+      fillBarOpen + 90_000,
+    );
+    expect(nextTickSameBar.status).toBe("ACTIVE");
+    expect(nextTickSameBar.tp1HitAt).toBeNull();
+  });
 });
