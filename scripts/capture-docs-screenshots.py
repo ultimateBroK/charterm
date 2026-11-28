@@ -225,6 +225,14 @@ def main() -> None:
         if want("copilot"):
             capture(page, "/chat", "copilot.png", theme="dark", settle_ms=2200)
 
+        # 9. Gate.io Finance Dashboard (/portfolio?tab=gate)
+        if want("gate-finance"):
+            capture(page, "/portfolio?tab=gate", "gate-finance.png", theme="dark", settle_ms=2200)
+
+        # 10. Playbook Pre-Trade Gate (/playbook?tab=pretrade)
+        if want("pretrade-gate"):
+            capture(page, "/playbook?tab=pretrade", "pretrade-gate.png", theme="dark", settle_ms=2400)
+
         browser.close()
 
     print(f"[capture-docs] Done! Captured live views into {RAW_DIR}")
