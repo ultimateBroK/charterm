@@ -84,7 +84,9 @@ import {
   formatScaledPrice,
   generatePriceTicks,
   generateTimeTicks,
+  type PriceTick,
   ScaleRenderer,
+  type TimeTick,
 } from "./aurora/scale-renderer";
 import { getAuroraTheme } from "./aurora/theme";
 import type { PaneLayout, ViewportState } from "./aurora/types";
@@ -545,15 +547,53 @@ export function AuroraChart({
   };
   const lastBgKeyRef = useRef<string>("");
   const lastBgRefsRef = useRef<{ bands: typeof bands; boxes: typeof boxes; theme: typeof theme } | null>(null);
+  const containerRectRef = useRef<DOMRect | null>(null);
+  const lastCursorRef = useRef<string>("");
+  const lastContainerBgRef = useRef<string>("");
+  const pendingCrosshairRef = useRef<{ x: number | null; y: number | null } | null>(null);
+  const hudRafRef = useRef<number | null>(null);
+  const scaleOverlayCacheRef = useRef({
+    width: -1,
+    height: -1,
+    liveDisplay: "",
+    liveY: Number.NaN,
+    liveBg: "",
+    liveShadow: "",
+    cdDisplay: "",
+    cdY: Number.NaN,
+    cdBg: "",
+    cdBorder: "",
+    cdColor: "",
+    crossDisplay: "",
+    crossY: Number.NaN,
+    crossBg: "",
+    crossBorder: "",
+    crossColor: "",
+  });
+
+  const setContainerCursor = useCallback((cursor: string) => {
+    const el = containerRef.current;
+    if (el && lastCursorRef.current !== cursor) {
+      lastCursorRef.current = cursor;
+      el.style.cursor = cursor;
+    }
+  }, []);
 
   const syncScaleOverlay = useCallback(
     (vp: ViewportState, totalPlotH: number) => {
       const overlay = scaleOverlayRef.current;
       if (!overlay) return;
 
+      const cache = scaleOverlayCacheRef.current;
       const { priceScaleWidth } = vp.dimensions;
-      overlay.style.width = `${priceScaleWidth}px`;
-      overlay.style.height = `${totalPlotH}px`;
+      if (cache.width !== priceScaleWidth) {
+        cache.width = priceScaleWidth;
+        overlay.style.width = `${priceScaleWidth}px`;
+      }
+      if (cache.height !== totalPlotH) {
+        cache.height = totalPlotH;
+        overlay.style.height = `${totalPlotH}px`;
+      }
 
       const {
         theme: currentTheme,
@@ -586,20 +626,33 @@ export function AuroraChart({
           if (y >= 0 && y <= totalPlotH) {
             const badgeColor = isLastBull ? currentTheme.bull : currentTheme.bear;
             const pulse = candleAnimatorRef.current.getPulse();
+            const liveY = Math.round(y - 9);
+            const liveShadow =
+              pulse && pulse.intensity > 0
+                ? `0 0 ${Math.round(8 * pulse.intensity)}px ${
+                    pulse.direction === "up"
+                      ? currentTheme.bull
+                      : pulse.direction === "down"
+                        ? currentTheme.bear
+                        : badgeColor
+                  }`
+                : "none";
 
-            liveBadge.style.display = "flex";
-            liveBadge.style.transform = `translateY(${Math.round(y - 9)}px)`;
-            liveBadge.style.backgroundColor = badgeColor;
-            if (pulse && pulse.intensity > 0) {
-              const haloColor =
-                pulse.direction === "up"
-                  ? currentTheme.bull
-                  : pulse.direction === "down"
-                    ? currentTheme.bear
-                    : badgeColor;
-              liveBadge.style.boxShadow = `0 0 ${Math.round(8 * pulse.intensity)}px ${haloColor}`;
-            } else {
-              liveBadge.style.boxShadow = "none";
+            if (cache.liveDisplay !== "flex") {
+              cache.liveDisplay = "flex";
+              liveBadge.style.display = "flex";
+            }
+            if (cache.liveY !== liveY) {
+              cache.liveY = liveY;
+              liveBadge.style.transform = `translate3d(0, ${liveY}px, 0)`;
+            }
+            if (cache.liveBg !== badgeColor) {
+              cache.liveBg = badgeColor;
+              liveBadge.style.backgroundColor = badgeColor;
+            }
+            if (cache.liveShadow !== liveShadow) {
+              cache.liveShadow = liveShadow;
+              liveBadge.style.boxShadow = liveShadow;
             }
 
             if (!livePriceCtrlRef.current) {
@@ -615,29 +668,59 @@ export function AuroraChart({
 
             if (cdBadge && cdTextEl) {
               if (currentCountdown && y + 26 <= totalPlotH) {
-                cdBadge.style.display = "flex";
-                cdBadge.style.transform = `translateY(${Math.round(y + 10)}px)`;
-                cdBadge.style.backgroundColor = isDarkTheme
-                  ? "rgba(15, 23, 42, 0.92)"
-                  : currentTheme.badgeBg;
-                cdBadge.style.borderColor = badgeColor;
-                cdBadge.style.color = isDarkTheme ? "#e2e8f0" : currentTheme.badgeText;
+                const cdY = Math.round(y + 10);
+                const cdBg = isDarkTheme ? "rgba(15, 23, 42, 0.92)" : currentTheme.badgeBg;
+                const cdColor = isDarkTheme ? "#e2e8f0" : currentTheme.badgeText;
+
+                if (cache.cdDisplay !== "flex") {
+                  cache.cdDisplay = "flex";
+                  cdBadge.style.display = "flex";
+                }
+                if (cache.cdY !== cdY) {
+                  cache.cdY = cdY;
+                  cdBadge.style.transform = `translate3d(0, ${cdY}px, 0)`;
+                }
+                if (cache.cdBg !== cdBg) {
+                  cache.cdBg = cdBg;
+                  cdBadge.style.backgroundColor = cdBg;
+                }
+                if (cache.cdBorder !== badgeColor) {
+                  cache.cdBorder = badgeColor;
+                  cdBadge.style.borderColor = badgeColor;
+                }
+                if (cache.cdColor !== cdColor) {
+                  cache.cdColor = cdColor;
+                  cdBadge.style.color = cdColor;
+                }
 
                 if (!countdownCtrlRef.current) {
                   countdownCtrlRef.current = new RollingTextController(cdTextEl, 180);
                 }
                 countdownCtrlRef.current.setValue(currentCountdown, "time");
-              } else {
+              } else if (cache.cdDisplay !== "none") {
+                cache.cdDisplay = "none";
                 cdBadge.style.display = "none";
               }
             }
           } else {
-            liveBadge.style.display = "none";
-            if (cdBadge) cdBadge.style.display = "none";
+            if (cache.liveDisplay !== "none") {
+              cache.liveDisplay = "none";
+              liveBadge.style.display = "none";
+            }
+            if (cdBadge && cache.cdDisplay !== "none") {
+              cache.cdDisplay = "none";
+              cdBadge.style.display = "none";
+            }
           }
         } else {
-          liveBadge.style.display = "none";
-          if (cdBadge) cdBadge.style.display = "none";
+          if (cache.liveDisplay !== "none") {
+            cache.liveDisplay = "none";
+            liveBadge.style.display = "none";
+          }
+          if (cdBadge && cache.cdDisplay !== "none") {
+            cache.cdDisplay = "none";
+            cdBadge.style.display = "none";
+          }
         }
       }
 
@@ -646,13 +729,29 @@ export function AuroraChart({
       const crossTextEl = crosshairTextRef.current;
       if (crossBadge && crossTextEl) {
         if (crosshairPrice != null && Number.isFinite(crosshairPrice)) {
-          const crossY = priceToScreenY(crosshairPrice, vp.priceRange, totalPlotH);
-          if (crossY >= 0 && crossY <= totalPlotH) {
-            crossBadge.style.display = "flex";
-            crossBadge.style.transform = `translateY(${Math.round(crossY - 9)}px)`;
-            crossBadge.style.backgroundColor = currentTheme.badgeBg;
-            crossBadge.style.borderColor = currentTheme.border;
-            crossBadge.style.color = currentTheme.badgeText;
+          const crossYRaw = priceToScreenY(crosshairPrice, vp.priceRange, totalPlotH);
+          if (crossYRaw >= 0 && crossYRaw <= totalPlotH) {
+            const crossY = Math.round(crossYRaw - 9);
+            if (cache.crossDisplay !== "flex") {
+              cache.crossDisplay = "flex";
+              crossBadge.style.display = "flex";
+            }
+            if (cache.crossY !== crossY) {
+              cache.crossY = crossY;
+              crossBadge.style.transform = `translate3d(0, ${crossY}px, 0)`;
+            }
+            if (cache.crossBg !== currentTheme.badgeBg) {
+              cache.crossBg = currentTheme.badgeBg;
+              crossBadge.style.backgroundColor = currentTheme.badgeBg;
+            }
+            if (cache.crossBorder !== currentTheme.border) {
+              cache.crossBorder = currentTheme.border;
+              crossBadge.style.borderColor = currentTheme.border;
+            }
+            if (cache.crossColor !== currentTheme.badgeText) {
+              cache.crossColor = currentTheme.badgeText;
+              crossBadge.style.color = currentTheme.badgeText;
+            }
 
             if (!crosshairCtrlRef.current) {
               crosshairCtrlRef.current = new RollingTextController(crossTextEl, 90);
@@ -664,10 +763,12 @@ export function AuroraChart({
               basePrice,
             );
             crosshairCtrlRef.current.setValue(crossText, "number");
-          } else {
+          } else if (cache.crossDisplay !== "none") {
+            cache.crossDisplay = "none";
             crossBadge.style.display = "none";
           }
-        } else {
+        } else if (cache.crossDisplay !== "none") {
+          cache.crossDisplay = "none";
           crossBadge.style.display = "none";
         }
       }
@@ -675,8 +776,54 @@ export function AuroraChart({
     [],
   );
 
+  const applyCrosshairPosition = useCallback((screenX: number | null, screenY: number | null) => {
+    if (!hudControllerRef.current || !viewportRef.current) return;
+    const layout = bufferRef.current.getLayout();
+    hudControllerRef.current.setPointerPosition(
+      screenX,
+      screenY,
+      viewportRef.current,
+      layout.buffer,
+      layout.count,
+      layout.times,
+    );
+    // Hit test timeline marks lane
+    const hits = timelineMarkHitsRef.current;
+    if (hits.length > 0 && screenX != null && screenY != null) {
+      let foundHit: RenderedTimelineMarkHit | null = null;
+      for (let i = 0; i < hits.length; i++) {
+        const h = hits[i]!;
+        if (Math.hypot(screenX - h.x, screenY - h.y) <= h.radius + 6) {
+          foundHit = h;
+          break;
+        }
+      }
+      if (foundHit) {
+        setHoveredMarkInfo({
+          marks: foundHit.marks,
+          x: foundHit.x,
+          y: foundHit.y,
+        });
+      } else if (hoveredMarkInfoRef.current) {
+        setHoveredMarkInfo(null);
+      }
+    } else if (hoveredMarkInfoRef.current) {
+      setHoveredMarkInfo(null);
+    }
+  }, []);
+
   // Redraw full frame
   const drawFrame = useCallback((includeCanvasBadges = false) => {
+    if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(hudRafRef.current);
+      hudRafRef.current = null;
+    }
+    if (pendingCrosshairRef.current) {
+      const pending = pendingCrosshairRef.current;
+      pendingCrosshairRef.current = null;
+      applyCrosshairPosition(pending.x, pending.y);
+    }
+
     const vp = viewportRef.current;
     if (!vp) return;
 
@@ -704,8 +851,10 @@ export function AuroraChart({
     const paneLayouts = getPaneLayouts(currentH);
     const buffer = bufferRef.current;
     const layout = buffer.getLayout();
+    const isInteracting = Boolean(kinematicsRef.current?.isInteracting());
 
-    if (containerRef.current) {
+    if (containerRef.current && lastContainerBgRef.current !== theme.background) {
+      lastContainerBgRef.current = theme.background;
       containerRef.current.style.backgroundColor = theme.background;
     }
 
@@ -733,13 +882,17 @@ export function AuroraChart({
       }
     }
 
+    // Compute axis ticks once per frame and share between grid and axes
+    let sharedPriceTicks: PriceTick[] | undefined;
+    let sharedTimeTicks: TimeTick[] | undefined;
+
     // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
     // Skip expensive full-canvas clear + grid/band/box redraw on live ticks when viewport/bg inputs are unchanged
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
       const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
       const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${clearW}|${clearH}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}`;
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${clearW}|${clearH}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isInteracting ? 1 : 0}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -753,17 +906,26 @@ export function AuroraChart({
           bgCtx.scale(canvasDpr, canvasDpr);
           bgCtx.clearRect(0, 0, clearW, clearH);
 
-          const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
-          const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
+          sharedPriceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals);
+          sharedTimeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
 
           // Grid
-          renderGrid(bgCtx, vp, theme, priceTicks, timeTicks, totalPlotH);
+          renderGrid(
+            bgCtx,
+            vp,
+            theme,
+            sharedPriceTicks.map((t) => t.price),
+            sharedTimeTicks,
+            totalPlotH,
+          );
 
           // Bands / Clouds (Linefill)
           renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
 
           // SMC Boxes (Fill pass behind candles)
-          renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill");
+          renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill", {
+            fastPass: isInteracting,
+          });
 
           bgCtx.restore();
           lastBgKeyRef.current = bgKey;
@@ -908,7 +1070,9 @@ export function AuroraChart({
           levels,
           countdown,
           candleAnimatorRef.current.getPulse(),
-          useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
+          useDomOverlay
+            ? { skipLivePriceBadge: true, skipCrosshairBadge: true, precomputedTicks: sharedPriceTicks }
+            : { precomputedTicks: sharedPriceTicks },
         );
         if (useDomOverlay) {
           syncScaleOverlay(vp, totalPlotH);
@@ -929,6 +1093,7 @@ export function AuroraChart({
           theme,
           crosshairLogical,
           crosshairX,
+          sharedTimeTicks,
         );
 
         ctx.restore();
@@ -971,7 +1136,7 @@ export function AuroraChart({
         ctx.restore();
       }
     }
-  }, [getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
+  }, [applyCrosshairPosition, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
@@ -1040,55 +1205,68 @@ export function AuroraChart({
       ctx.restore();
     }
 
-    // 2. Draw Scales crosshair badges immediately (Zero delay)
+    // 2. Draw Scales crosshair badges immediately (fast-path when DOM scale overlay handles price pill)
     const scalesCanvas = scalesCanvasRef.current;
     if (scalesCanvas) {
       const sCtx = getScalesCtx();
       if (sCtx) {
         sCtx.save();
         sCtx.scale(dpr, dpr);
-        sCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
 
-        const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
-        const lastPrice = lastCandle ? lastCandle.close : null;
-        const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
-        const crosshairPrice = hudControllerRef.current.getHoverPrice();
         const crosshairLogical = hudControllerRef.current.getHoverLogical();
         const crosshairX = hudControllerRef.current.getCrosshairX();
         const useDomOverlay = Boolean(scaleOverlayRef.current);
-        scaleRendererRef.current.renderPriceScale(
-          sCtx,
-          vp,
-          currentTheme,
-          currentDecimals,
-          lastPrice,
-          isLastBull,
-          crosshairPrice,
-          currentLevels,
-          currentCountdown,
-          candleAnimatorRef.current.getPulse(),
-          useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
-        );
+
         if (useDomOverlay) {
+          // Right price axis badges live in DOM overlay; only redraw the bottom time-scale strip
+          const timeScaleTop = Math.max(vp.dimensions.plotHeight, vp.dimensions.height - vp.dimensions.timeScaleHeight);
+          sCtx.clearRect(0, timeScaleTop, vp.dimensions.width, vp.dimensions.height - timeScaleTop);
           syncScaleOverlay(vp, totalPlotH);
+          scaleRendererRef.current.renderTimeScale(
+            sCtx,
+            vp,
+            layout.times,
+            currentTheme,
+            crosshairLogical,
+            crosshairX,
+          );
+        } else {
+          sCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+
+          const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+          const lastPrice = lastCandle ? lastCandle.close : null;
+          const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+          const crosshairPrice = hudControllerRef.current.getHoverPrice();
+          scaleRendererRef.current.renderPriceScale(
+            sCtx,
+            vp,
+            currentTheme,
+            currentDecimals,
+            lastPrice,
+            isLastBull,
+            crosshairPrice,
+            currentLevels,
+            currentCountdown,
+            candleAnimatorRef.current.getPulse(),
+          );
+
+          scaleRendererRef.current.renderSubPanePriceScales(
+            sCtx,
+            vp,
+            currentPanes,
+            paneLayouts,
+            currentTheme,
+          );
+
+          scaleRendererRef.current.renderTimeScale(
+            sCtx,
+            vp,
+            layout.times,
+            currentTheme,
+            crosshairLogical,
+            crosshairX,
+          );
         }
-
-        scaleRendererRef.current.renderSubPanePriceScales(
-          sCtx,
-          vp,
-          currentPanes,
-          paneLayouts,
-          currentTheme,
-        );
-
-        scaleRendererRef.current.renderTimeScale(
-          sCtx,
-          vp,
-          layout.times,
-          currentTheme,
-          crosshairLogical,
-          crosshairX,
-        );
 
         sCtx.restore();
       }
@@ -1751,40 +1929,36 @@ export function AuroraChart({
           }
         },
         onCrosshairMove: (screenX, screenY) => {
-          if (!hudControllerRef.current || !viewportRef.current) return;
-          const layout = bufferRef.current.getLayout();
-          hudControllerRef.current.setPointerPosition(
-            screenX,
-            screenY,
-            viewportRef.current,
-            layout.buffer,
-            layout.count,
-            layout.times,
-          );
-          // Hit test timeline marks lane
-          const hits = timelineMarkHitsRef.current;
-          if (hits.length > 0 && screenX != null && screenY != null) {
-            let foundHit: RenderedTimelineMarkHit | null = null;
-            for (let i = 0; i < hits.length; i++) {
-              const h = hits[i]!;
-              if (Math.hypot(screenX - h.x, screenY - h.y) <= h.radius + 6) {
-                foundHit = h;
-                break;
-              }
+          if (screenX === null && screenY === null) {
+            if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+              cancelAnimationFrame(hudRafRef.current);
+              hudRafRef.current = null;
             }
-            if (foundHit) {
-              setHoveredMarkInfo({
-                marks: foundHit.marks,
-                x: foundHit.x,
-                y: foundHit.y,
-              });
-            } else if (hoveredMarkInfoRef.current) {
-              setHoveredMarkInfo(null);
-            }
-          } else if (hoveredMarkInfoRef.current) {
-            setHoveredMarkInfo(null);
+            pendingCrosshairRef.current = null;
+            applyCrosshairPosition(null, null);
+            drawHudOnlyRef.current();
+            return;
           }
-          drawHudOnlyRef.current();
+
+          pendingCrosshairRef.current = { x: screenX, y: screenY };
+          if (typeof requestAnimationFrame === "undefined") {
+            const pending = pendingCrosshairRef.current;
+            pendingCrosshairRef.current = null;
+            applyCrosshairPosition(pending.x, pending.y);
+            drawHudOnlyRef.current();
+            return;
+          }
+
+          if (hudRafRef.current == null) {
+            hudRafRef.current = requestAnimationFrame(() => {
+              hudRafRef.current = null;
+              const pending = pendingCrosshairRef.current;
+              pendingCrosshairRef.current = null;
+              if (!pending) return;
+              applyCrosshairPosition(pending.x, pending.y);
+              drawHudOnlyRef.current();
+            });
+          }
         },
         onFrameStep: (now) => {
           const animator = candleAnimatorRef.current;
@@ -1836,9 +2010,25 @@ export function AuroraChart({
         hasInitializedRangeRef.current = true;
       }
     }
+    const invalidateContainerRect = () => {
+      containerRectRef.current = null;
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("scroll", invalidateContainerRect, { passive: true, capture: true });
+      window.addEventListener("resize", invalidateContainerRect, { passive: true });
+    }
     controller.attach(container);
 
     return () => {
+      if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(hudRafRef.current);
+        hudRafRef.current = null;
+      }
+      pendingCrosshairRef.current = null;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("scroll", invalidateContainerRect, { capture: true });
+        window.removeEventListener("resize", invalidateContainerRect);
+      }
       controller.detach();
       kinematicsRef.current = null;
       hasInitializedRangeRef.current = false;
@@ -1891,6 +2081,7 @@ export function AuroraChart({
       lastH = h;
       lastDpr = dpr;
       backingDprRef.current = dpr;
+      containerRectRef.current = null;
 
       dimensionsRef.current = { width: w, height: h };
 
@@ -2327,6 +2518,7 @@ export function AuroraChart({
       if (e.button !== 0 || !containerRef.current || !viewportRef.current) return;
 
       const rect = containerRef.current.getBoundingClientRect();
+      containerRectRef.current = rect;
       const relX = e.clientX - rect.left;
       const relY = e.clientY - rect.top;
       const vp = viewportRef.current;
@@ -2439,20 +2631,32 @@ export function AuroraChart({
   const handleContainerPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!containerRef.current || !viewportRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
+
+      // Fast short-circuit during normal chart pan/axis scale: zero layout reads or drawing hit-tests
+      if (
+        kinematicsRef.current?.isActivelyDragging() &&
+        !draggingHandleRef.current &&
+        !isShiftMeasuringRef.current &&
+        activeToolRef.current === "cursor"
+      ) {
+        setContainerCursor("grabbing");
+        return;
+      }
+
+      const rect = containerRectRef.current ?? (containerRectRef.current = containerRef.current.getBoundingClientRect());
       const relX = e.clientX - rect.left;
       const relY = e.clientY - rect.top;
 
       // Update adaptive pointer cursor for axes & plot
       const zone = kinematicsRef.current?.getInteractionZone(relX, relY) ?? "plot";
       if (zone === "price-scale") {
-        containerRef.current.style.cursor = "ns-resize";
+        setContainerCursor("ns-resize");
       } else if (zone === "time-scale") {
-        containerRef.current.style.cursor = "ew-resize";
+        setContainerCursor("ew-resize");
       } else if (draggingHandleRef.current) {
-        containerRef.current.style.cursor = "grabbing";
+        setContainerCursor("grabbing");
       } else {
-        containerRef.current.style.cursor = "crosshair";
+        setContainerCursor("crosshair");
       }
 
       const shouldSnap =
@@ -2525,11 +2729,14 @@ export function AuroraChart({
 
       drawHudOnlyRef.current();
     },
-    [resolveSnappedChartPoint],
+    [resolveSnappedChartPoint, setContainerCursor],
   );
 
   const handleContainerPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!draggingHandleRef.current && !isShiftMeasuringRef.current && activeToolRef.current === "cursor") {
+        setContainerCursor("crosshair");
+      }
       if (isShiftMeasuringRef.current) {
         isShiftMeasuringRef.current = false;
         snapIndicatorRef.current = null;
@@ -2560,7 +2767,7 @@ export function AuroraChart({
         }
       }
     },
-    [finalizeDraft],
+    [finalizeDraft, setContainerCursor],
   );
 
   const handleContainerContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
