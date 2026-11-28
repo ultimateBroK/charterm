@@ -93,11 +93,13 @@ import {
   type RightMarginPreset,
 } from "@/lib/desk/chart-viewport";
 import {
+  type IndicatorClarityMode,
   type IndicatorVisibility,
+  DEFAULT_INDICATOR_CLARITY_MODE,
   DEFAULT_INDICATORS,
-} from "@/lib/desk/indicator-profiles";
-import {
+  loadIndicatorClarityMode,
   loadIndicatorPrefs,
+  saveIndicatorClarityMode,
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
 
@@ -161,15 +163,24 @@ export function TerminalCanvas({
   const [chartDrawingCount, setChartDrawingCount] = useState(0);
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
+  const [clarityMode, setClarityMode] = useState<IndicatorClarityMode>(
+    DEFAULT_INDICATOR_CLARITY_MODE,
+  );
 
   useEffect(() => {
     setIndicators(loadIndicatorPrefs());
+    setClarityMode(loadIndicatorClarityMode());
   }, []);
 
   const handleIndicatorsChange = (next: IndicatorVisibility) => {
     setIndicators(next);
     saveIndicatorPrefs(next);
   };
+
+  const handleClarityModeChange = useCallback((next: IndicatorClarityMode) => {
+    setClarityMode(next);
+    saveIndicatorClarityMode(next);
+  }, []);
 
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const [chartSettingsTab, setChartSettingsTab] = useState<"feed" | "indicators" | "overlays">("feed");
@@ -743,6 +754,7 @@ export function TerminalCanvas({
     symbol,
     timeframe,
     indicators,
+    clarityMode,
     tradeOverlayConfig,
     locale,
     isDark,
@@ -1029,6 +1041,8 @@ export function TerminalCanvas({
                   <ChartTemplateButton
                     indicators={indicators}
                     onIndicatorsChange={handleIndicatorsChange}
+                    clarityMode={clarityMode}
+                    onClarityModeChange={handleClarityModeChange}
                     onOpenAdvancedSettings={() => {
                       setChartSettingsTab("indicators");
                       setChartSettingsOpen(true);
@@ -1086,6 +1100,8 @@ export function TerminalCanvas({
                   <ChartTemplateButton
                     indicators={indicators}
                     onIndicatorsChange={handleIndicatorsChange}
+                    clarityMode={clarityMode}
+                    onClarityModeChange={handleClarityModeChange}
                     onOpenAdvancedSettings={() => {
                       setMobileToolsOpen(false);
                       setChartSettingsTab("indicators");
@@ -1738,6 +1754,8 @@ export function TerminalCanvas({
         onAutoRefreshSecChange={setAutoRefreshSec}
         indicators={indicators}
         onIndicatorsChange={handleIndicatorsChange}
+        clarityMode={clarityMode}
+        onClarityModeChange={handleClarityModeChange}
         tradeOverlayConfig={tradeOverlayConfig}
         onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
         rightMarginPreset={rightMarginPreset}

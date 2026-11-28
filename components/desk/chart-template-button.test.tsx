@@ -93,4 +93,17 @@ describe("ChartTemplateButton Component", () => {
     expect(html).toContain("data-slot=\"popover-trigger\"");
     expect(html).not.toContain("data-slot=\"hover-card-trigger\"");
   });
+
+  it("accepts clarityMode and onClarityModeChange props cleanly without altering trigger geometry", () => {
+    const html = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.smc_pro}
+        onIndicatorsChange={() => {}}
+        clarityMode="focus"
+        onClarityModeChange={() => {}}
+      />
+    );
+    expect(html).toContain("SMC Pro");
+    expect(html).toContain("h-7");
+  });
 });

@@ -4,12 +4,16 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   INDICATOR_KEYS,
   DEFAULT_INDICATORS,
+  DEFAULT_INDICATOR_CLARITY_MODE,
+  IND_CLARITY_KEY,
   PRESETS,
   IND_PREF_KEY,
   sanitizeVisibility,
   detectPreset,
   loadIndicatorPrefs,
   saveIndicatorPrefs,
+  loadIndicatorClarityMode,
+  saveIndicatorClarityMode,
   type IndicatorVisibility,
 } from "./indicator-profiles";
 
@@ -185,5 +189,20 @@ describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
   it("recovers from corrupt storage payload", () => {
     g.localStorage.setItem(IND_PREF_KEY, "{broken");
     assert.deepEqual(loadIndicatorPrefs(), DEFAULT_INDICATORS);
+  });
+});
+
+describe("loadIndicatorClarityMode / saveIndicatorClarityMode", () => {
+  it("defaults to focus, round-trips full, and ignores invalid storage without mutating IndicatorVisibility", () => {
+    assert.equal(loadIndicatorClarityMode(), DEFAULT_INDICATOR_CLARITY_MODE);
+    assert.equal(DEFAULT_INDICATOR_CLARITY_MODE, "focus");
+
+    saveIndicatorPrefs(PRESETS.smc_pro);
+    saveIndicatorClarityMode("full");
+    assert.equal(loadIndicatorClarityMode(), "full");
+    assert.deepEqual(loadIndicatorPrefs(), PRESETS.smc_pro);
+
+    g.localStorage.setItem(IND_CLARITY_KEY, "garbage");
+    assert.equal(loadIndicatorClarityMode(), "focus");
   });
 });

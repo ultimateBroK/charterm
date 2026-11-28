@@ -26,7 +26,10 @@ import {
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
-import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import type {
+  IndicatorClarityMode,
+  IndicatorVisibility,
+} from "@/lib/desk/indicator-profiles";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
 import {
@@ -52,6 +55,7 @@ export interface UseTerminalAnnotationsOptions {
   symbol: string;
   timeframe: string;
   indicators: IndicatorVisibility;
+  clarityMode?: IndicatorClarityMode;
   tradeOverlayConfig: TradeOverlayConfig;
   locale: string;
   isDark: boolean;
@@ -85,6 +89,7 @@ export function useTerminalAnnotations({
   symbol,
   timeframe,
   indicators,
+  clarityMode = "focus",
   tradeOverlayConfig,
   locale,
   isDark,
@@ -349,6 +354,7 @@ export function useTerminalAnnotations({
       locale: locale as "vi" | "en",
       timeframe,
       decimals,
+      clarityMode,
     });
   }, [
     effectiveSuite,
@@ -361,6 +367,7 @@ export function useTerminalAnnotations({
     locale,
     timeframe,
     decimals,
+    clarityMode,
   ]);
 
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -378,8 +385,9 @@ export function useTerminalAnnotations({
       candleData: indicatorCandles,
       liquiditySweeps,
       locale: locale as "vi" | "en",
+      clarityMode,
     });
-  }, [effectiveSuite, indicators, indicatorCandles, liquiditySweeps, locale]);
+  }, [effectiveSuite, indicators, indicatorCandles, liquiditySweeps, locale, clarityMode]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
@@ -392,6 +400,7 @@ export function useTerminalAnnotations({
       decimals,
       liquiditySweeps,
       locale: locale as "vi" | "en",
+      clarityMode,
     });
   }, [
     effectiveSuite,
@@ -403,6 +412,7 @@ export function useTerminalAnnotations({
     decimals,
     liquiditySweeps,
     locale,
+    clarityMode,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {
