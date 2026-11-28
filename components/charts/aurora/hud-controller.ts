@@ -120,12 +120,17 @@ export function findHoveredSegment(
     const l2 = seg.x2 ?? (seg.t2 != null ? timeToLogical(seg.t2, times) : null);
     if (l1 == null || l2 == null) continue;
 
-    const x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
+    let x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
     const y1 = priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
-    const x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
+    let x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
     const y2 = priceToScreenY(seg.y2, viewport.priceRange, mainPlotHeight);
     if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) {
       continue;
+    }
+    if (Math.abs(y2 - y1) < 0.5) {
+      if (y1 < -16 || y1 > mainPlotHeight + 16) continue;
+      if (seg.extend === "right" || seg.extend === "both") x2 = plotWidth;
+      if (seg.extend === "left" || seg.extend === "both") x1 = 0;
     }
 
     const segDist = pointToSegmentDist(pointerX, pointerY, x1, y1, x2, y2);
@@ -500,10 +505,20 @@ export class HUDController {
       if (hoveredSeg && hoveredSeg.label) {
         const l1 = hoveredSeg.x1 ?? (hoveredSeg.t1 != null ? timeToLogical(hoveredSeg.t1, times) : 0);
         const l2 = hoveredSeg.x2 ?? (hoveredSeg.t2 != null ? timeToLogical(hoveredSeg.t2, times) : 0);
-        const x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
+        let x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
         const y1 = priceToScreenY(hoveredSeg.y1, viewport.priceRange, activeMainH);
-        const x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
+        let x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
         const y2 = priceToScreenY(hoveredSeg.y2, viewport.priceRange, activeMainH);
+        const isExtendedRight =
+          Math.abs(y2 - y1) < 0.5 &&
+          (hoveredSeg.extend === "right" || hoveredSeg.extend === "both");
+        if (isExtendedRight) x2 = plotWidth;
+        if (
+          Math.abs(y2 - y1) < 0.5 &&
+          (hoveredSeg.extend === "left" || hoveredSeg.extend === "both")
+        ) {
+          x1 = 0;
+        }
         const accent = hoveredSeg.labelColor || hoveredSeg.color;
 
         ctx.save();
@@ -528,7 +543,8 @@ export class HUDController {
           const tw = Math.ceil(ctx.measureText(hoveredSeg.label).width);
           const pw = tw + 12;
           const ph = 18;
-          const px = Math.round(Math.min(plotWidth - pw - 6, Math.max(6, x2 + 6)));
+          const rawPx = isExtendedRight ? plotWidth - pw - 6 : x2 + 6;
+          const px = Math.round(Math.min(plotWidth - pw - 6, Math.max(6, rawPx)));
           const py = Math.round(Math.min(activeMainH - ph - 6, Math.max(6, y2 - ph / 2)));
           ctx.fillStyle =
             hoveredSeg.labelBgColor ??

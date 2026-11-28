@@ -623,4 +623,43 @@ describe("ScaleRenderer & HUDController", () => {
 
     hud.destroy();
   });
+
+  it("findHoveredSegment detects budget-hidden right-extended analysis rays across the right margin", () => {
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 15 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 750,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const segments: TradingSegment[] = [
+      {
+        id: "htf-pwh",
+        x1: 4, // x = 200
+        y1: 180, // y = 94.8
+        x2: 6, // raw x2 = 300, extended right to plotWidth = 750
+        y2: 180,
+        color: "#2563EB",
+        extend: "right",
+        label: "PWH 180.00",
+        labelLane: "analysis",
+        labelVisibility: "hover",
+        kind: "ray",
+      },
+    ];
+
+    // Hovering far into the right margin at x = 680, y = 95 must hit the extended ray
+    expect(findHoveredSegment(segments, viewport, times, 474, 680, 95)?.id).toBe("htf-pwh");
+    // Far vertically should miss
+    expect(findHoveredSegment(segments, viewport, times, 474, 680, 220)).toBeNull();
+  });
 });

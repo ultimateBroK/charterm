@@ -1097,4 +1097,100 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.some((t) => t.text === "Entry")).toBe(true);
     expect(texts.some((t) => t.text === "PDH")).toBe(false);
   });
+
+  it("culls off-screen horizontal kind='ray' levels vertically instead of clamping them into the visible plot", () => {
+    const { ctx, texts, strokes } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "htf-pwh-offscreen",
+        x1: 5,
+        y1: 260, // well above priceRange.max (200) -> negative screen Y
+        x2: 9,
+        y2: 260,
+        color: "#2563EB",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "PWH 260.00",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "ray",
+      },
+      {
+        id: "htf-pwl-offscreen",
+        x1: 5,
+        y1: 40, // well below priceRange.min (100) -> screen Y > mainPlotHeight
+        x2: 9,
+        y2: 40,
+        color: "#2563EB",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "PWL 40.00",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "ray",
+      },
+      {
+        id: "pp-r1-visible",
+        x1: 2,
+        y1: 195,
+        x2: 9,
+        y2: 195,
+        color: "#0077FF",
+        lineStyle: "solid",
+        extend: "right",
+        label: "R1 195.00",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "custom",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    expect(texts.some((t) => t.text === "PWH 260.00")).toBe(false);
+    expect(texts.some((t) => t.text === "PWL 40.00")).toBe(false);
+    expect(texts.some((t) => t.text === "R1 195.00")).toBe(true);
+    expect(strokes.length).toBe(1);
+  });
+
+  it("clips distant analysis rays (proximity < 0.38) to the right margin and omits dark pill plate", () => {
+    const { ctx, texts, paths, fills } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 15 },
+      dimensions: { ...baseViewport.dimensions, width: 1000, plotWidth: 935 },
+    };
+    // last candle is logical 9 => x = 9/15 * 935 = 561
+    const farRay: TradingSegment = {
+      id: "pp-far-S1",
+      x1: 1, // would start at x=62 across candles without clipping
+      y1: 120,
+      x2: 10,
+      y2: 120,
+      color: "#FF1100",
+      lineStyle: "solid",
+      extend: "right",
+      proximity: 0.2,
+      label: "S1 120.00",
+      labelPosition: "right",
+      labelLane: "analysis",
+      glassBorderColor: "rgba(255, 255, 255, 0.12)",
+      kind: "custom",
+    };
+
+    beginLabelFrame();
+    renderSegments(ctx, [farRay], wideMarginViewport, times, 474, theme);
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    expect(texts.some((t) => t.text === "S1 120.00")).toBe(true);
+    expect(paths.length).toBe(1);
+    // Clipped to right margin (> lastCandleX = 561), never slicing across candles
+    expect(paths[0]!.fromX).toBeGreaterThan(561);
+    // Frameless dimmed label: no background pill fill
+    expect(fills.length).toBe(0);
+  });
 });

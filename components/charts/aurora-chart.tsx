@@ -807,15 +807,22 @@ export function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
-        // Protect bottom timeline rail and bottom-right viewport controls (% Log Reset) from canvas label collisions
-        if (marks && marks.length > 0) {
-          reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 24), w: plotWidth, h: 24 });
+        // Protect bottom timeline rail, bottom-right viewport controls (% Log Reset), and bottom-left legend pill
+        const hasMarksRail = Boolean(marks && marks.length > 0);
+        if (hasMarksRail) {
+          reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 28), w: plotWidth, h: 28 });
         }
         reserveLabelRect({
-          x: Math.max(0, plotWidth - 116),
-          y: Math.max(0, totalPlotH - (marks && marks.length > 0 ? 52 : 34)),
-          w: 116,
-          h: 34,
+          x: Math.max(0, plotWidth - 156),
+          y: Math.max(0, totalPlotH - (hasMarksRail ? 64 : 40)),
+          w: 156,
+          h: 36,
+        });
+        reserveLabelRect({
+          x: 8,
+          y: Math.max(0, totalPlotH - (hasMarksRail ? 64 : 40)),
+          w: 240,
+          h: 30,
         });
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)

@@ -1405,6 +1405,22 @@ export function renderSegments(
     if (seg.extend !== "left" && seg.extend !== "both" && Math.max(x1, x2) < -30) continue;
     if (seg.extend !== "right" && seg.extend !== "both" && Math.min(x1, x2) > plotWidth + 30) continue;
 
+    // Vertical frustum culling: never render or clamp horizontal segments/rays off-screen
+    const isHorizontalSeg = Math.abs(y2 - y1) < 0.5;
+    if (isHorizontalSeg && (y1 < -16 || y1 > mainPlotHeight + 16)) continue;
+
+    // Distant right-extended analysis rays stay quietly inside the right margin instead of cutting across candles
+    const segProx = seg.proximity ?? 1;
+    if (
+      isAnalysisRail &&
+      isHorizontalSeg &&
+      seg.extend === "right" &&
+      segProx < 0.38 &&
+      rightMarginPx >= 60
+    ) {
+      x1 = Math.max(x1, lastCandleX + 6);
+    }
+
     ctx.save();
     const baseOpacity = seg.opacity != null ? Math.max(0.05, Math.min(1, seg.opacity)) : 1;
     ctx.globalAlpha = baseOpacity;
@@ -1532,18 +1548,18 @@ export function renderSegments(
 
       // Frustum culling & boundary checks for segment badges
       let shouldDrawLabel = true;
-      if (seg.kind !== "ray") {
+      if (ly < -bh || ly > mainPlotHeight + bh) {
+        shouldDrawLabel = false;
+      } else if (seg.kind !== "ray") {
         if (seg.labelPosition === "right" && (x2 < 0 || x2 > plotWidth + 20)) {
           shouldDrawLabel = false;
         } else if (seg.labelPosition === "left" && (x1 < -20 || x1 > plotWidth)) {
           shouldDrawLabel = false;
         } else if ((seg.labelPosition === "center" || !seg.labelPosition) && (lx < -bw / 2 || lx > plotWidth + bw / 2)) {
           shouldDrawLabel = false;
-        } else if (ly < -bh || ly > mainPlotHeight + bh) {
-          shouldDrawLabel = false;
         }
       } else {
-        // Open position ray: keep badge pinned at right edge if ray crosses viewport
+        // Open position / HTF ray: keep badge pinned at right edge if ray crosses viewport
         if (x1 >= plotWidth || x2 < 0) {
           shouldDrawLabel = false;
         }
@@ -1558,7 +1574,7 @@ export function renderSegments(
           } else {
             bx = Math.round(Math.max(marginLeftX, plotWidth - bw - 6));
           }
-          placementOpts = { nudge: true, maxNudgePx: 44 };
+          placementOpts = { nudge: true, maxNudgePx: 18 };
         } else if (useTwoColRail && isPosSeg) {
           bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(marginLeftX, lx - bw / 2)));
           placementOpts = { nudge: true, maxNudgePx: 44 };
@@ -1580,24 +1596,29 @@ export function renderSegments(
             ? "rgba(8, 10, 14, 0.86)"
             : seg.labelBgColor ||
               (isDark ? "rgba(8, 10, 14, 0.82)" : "rgba(248, 250, 252, 0.92)");
+        const confluenceBoost = (seg.confluenceCount ?? 1) > 1 ? 4 : 0;
         const labelPriority = isPosSeg
           ? LABEL_PRIORITY.position
-          : LABEL_PRIORITY.segment;
-        const segProx = seg.proximity ?? 1;
-        const badgeAlpha = segProx < 0.7 ? 0.3 + 0.7 * (segProx / 0.7) : 1;
+          : isAnalysisRail
+            ? Math.round(LABEL_PRIORITY.segment - 8 + segProx * 8 + confluenceBoost)
+            : LABEL_PRIORITY.segment;
+        const isDimAnalysisLabel = isAnalysisRail && segProx < 0.45;
+        const badgeAlpha = segProx < 0.7 ? 0.35 + 0.65 * (segProx / 0.7) : 1;
         submitLabel(ctx, labelRect, labelPriority, (c) => {
           c.save();
           if (badgeAlpha < 0.99) {
             c.globalAlpha = badgeAlpha;
           }
-          c.fillStyle = bg;
-          c.beginPath();
-          safeRoundRect(c, bx, by, Math.ceil(bw), bh, LABEL_RADIUS);
-          c.fill();
-          if (borderColor) {
-            c.strokeStyle = borderColor;
-            c.lineWidth = 1;
-            c.stroke();
+          if (!isDimAnalysisLabel) {
+            c.fillStyle = bg;
+            c.beginPath();
+            safeRoundRect(c, bx, by, Math.ceil(bw), bh, LABEL_RADIUS);
+            c.fill();
+            if (borderColor) {
+              c.strokeStyle = borderColor;
+              c.lineWidth = 1;
+              c.stroke();
+            }
           }
           c.font = LABEL_FONT;
           c.textBaseline = "middle";
