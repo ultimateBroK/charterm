@@ -57,7 +57,6 @@ export function ChallengeMeters({
   const isVi = locale === "vi";
   const uid = useId().replace(/:/g, "");
   const heroGradId = `cockpit-hero-grad-${uid}`;
-  const heroGlowId = `cockpit-hero-glow-${uid}`;
   const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
 
   useEffect(() => {
@@ -160,26 +159,26 @@ export function ChallengeMeters({
         return {
           label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
           shortLabel: "P1",
-          badgeClass: "text-info bg-info/15 border-info/30",
+          variant: "info" as const,
         };
       case "phase2":
         return {
           label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
           shortLabel: "P2",
-          badgeClass: "text-warn bg-warn/15 border-warn/30",
+          variant: "warning" as const,
         };
       case "phase3":
         return {
           label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
           shortLabel: "P3",
-          badgeClass: "text-primary bg-primary/15 border-primary/30",
+          variant: "default" as const,
         };
       case "funded":
       default:
         return {
           label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
           shortLabel: "LIVE",
-          badgeClass: "text-bull bg-bull/15 border-bull/30",
+          variant: "success" as const,
         };
     }
   })();
@@ -206,40 +205,42 @@ export function ChallengeMeters({
           <span className="tracking-wider whitespace-nowrap">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <span
-            className={cn(
-              "font-semibold px-1.5 py-0.5 rounded text-[11px] border leading-none tracking-tight whitespace-nowrap",
-              phaseBadge.badgeClass
-            )}
+          <Badge
+            variant={phaseBadge.variant}
+            size="sm"
+            className="font-semibold whitespace-nowrap"
             title={phaseBadge.label}
           >
             {phaseBadge.shortLabel}
-          </span>
+          </Badge>
           {risk.accountAgeDays > 0 && (
-            <span
-              className="font-semibold px-1.5 py-0.5 rounded text-[11px] border border-border-subtle bg-muted/40 text-muted-foreground leading-none tracking-tight whitespace-nowrap"
+            <Badge
+              variant="outline"
+              size="sm"
+              className="font-semibold text-muted-foreground whitespace-nowrap"
               title={risk.firstTradeDate ? (isVi ? `Hoạt động ${risk.accountAgeDays} ngày (kể từ lệnh đầu: ${risk.firstTradeDate})` : `Active for ${risk.accountAgeDays} days (first trade: ${risk.firstTradeDate})`) : undefined}
             >
               <span className="font-mono tabular-nums">{risk.accountAgeDays}</span>
               {isVi ? " ngày" : "d"}
-            </span>
+            </Badge>
           )}
-          <span
-            className={cn(
-              "font-semibold px-1.5 py-0.5 rounded text-[11px] border leading-none tracking-tight whitespace-nowrap",
+          <Badge
+            variant={
               risk.overallStatus === "safe"
-                ? "text-bull bg-bull/15 border-bull/30"
+                ? "success"
                 : risk.overallStatus === "warning"
-                  ? "text-warn bg-warn/15 border-warn/30"
-                  : "text-bear bg-bear/15 border-bear/30"
-            )}
+                  ? "warning"
+                  : "destructive"
+            }
+            size="sm"
+            className="font-semibold whitespace-nowrap"
           >
             {risk.overallStatus === "safe"
               ? (isVi ? "AN TOÀN" : "SAFE")
               : risk.overallStatus === "warning"
                 ? (isVi ? "CẢNH BÁO" : "WARNING")
                 : (isVi ? "NGUY HIỂM" : "DANGER")}
-          </span>
+          </Badge>
           <Button
             variant="ghost"
             size="icon-xs"
@@ -272,7 +273,7 @@ export function ChallengeMeters({
                   {isVi ? "Không áp target" : "No Target"}
                 </span>
               ) : (
-                <span className="text-muted-foreground whitespace-nowrap">
+                <span className="text-muted-foreground whitespace-nowrap font-mono tabular-nums">
                   Target: <strong className="text-foreground">{risk.profitTarget.targetPercent}%</strong>
                 </span>
               )}
@@ -296,7 +297,7 @@ export function ChallengeMeters({
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
             return (
-              <div className="p-2.5 rounded-xl bg-background/70 border border-border-strong/50 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--foreground)_5%,transparent)] grid grid-cols-[136px_minmax(0,1fr)] items-center gap-2.5">
+              <div className="p-2.5 rounded-xl bg-background/70 border border-border grid grid-cols-[136px_minmax(0,1fr)] items-center gap-2.5">
                 {/* Left: 230° Calibrated Precision Dial */}
                 <div className="w-[136px] h-[104px] relative flex items-center justify-center shrink-0">
                   <Gauge
@@ -316,16 +317,6 @@ export function ChallengeMeters({
                         <stop offset="0%" stopColor={heroStartColor} />
                         <stop offset="100%" stopColor={heroAccent} />
                       </linearGradient>
-                      <filter id={heroGlowId} x="-25%" y="-25%" width="150%" height="150%">
-                        <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
-                        <feComponentTransfer in="blur" result="softGlow">
-                          <feFuncA type="linear" slope="0.38" />
-                        </feComponentTransfer>
-                        <feMerge>
-                          <feMergeNode in="softGlow" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
                     </defs>
 
                     <GaugeTickFill
@@ -362,7 +353,6 @@ export function ChallengeMeters({
                       width={15}
                       color={`url(#${heroGradId})`}
                       cap="round"
-                      filter={`url(#${heroGlowId})`}
                     />
                     <GaugeNeedle
                       style="pointer"
@@ -511,16 +501,7 @@ export function ChallengeMeters({
           {/* 2. Twin Risk Shield Avionics Pods: Khiên Ngày & Khiên Tổng */}
           <div className="grid grid-cols-2 gap-2">
             {/* Dial 3A: Khiên Ngày */}
-            <div
-              className={cn(
-                "p-2 rounded-xl bg-background/65 border border-border-subtle border-t-2 flex flex-col items-center min-w-0",
-                dailyBufferPct >= 60
-                  ? "border-t-bull/65"
-                  : dailyBufferPct >= 30
-                    ? "border-t-warn/75"
-                    : "border-t-bear/85",
-              )}
-            >
+            <div className="p-2 rounded-xl bg-background/65 border border-border-subtle flex flex-col items-center min-w-0">
               <div className="w-[114px] h-[86px] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
@@ -692,16 +673,7 @@ export function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div
-              className={cn(
-                "p-2 rounded-xl bg-background/65 border border-border-subtle border-t-2 flex flex-col items-center min-w-0",
-                maxDdBufferPct >= 60
-                  ? "border-t-bull/65"
-                  : maxDdBufferPct >= 30
-                    ? "border-t-warn/75"
-                    : "border-t-bear/85",
-              )}
-            >
+            <div className="p-2 rounded-xl bg-background/65 border border-border-subtle flex flex-col items-center min-w-0">
               <div className="w-[114px] h-[86px] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}

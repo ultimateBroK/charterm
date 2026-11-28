@@ -241,9 +241,20 @@ export function AccountCockpitCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="h-5 px-1.5 text-[11px] font-semibold">
-            LIVE
-          </Badge>
+          {account?.isLive ? (
+            <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="font-semibold">
+              LIVE
+            </Badge>
+          ) : (
+            <Badge
+              variant="outline"
+              size="sm"
+              title={account ? "MT5 Demo / Evaluation Feed" : "MT5 Offline (Preview Fallback)"}
+              className="font-mono font-semibold text-muted-foreground"
+            >
+              {account ? "DEMO" : "SIM"}
+            </Badge>
+          )}
           <Button
             variant="ghost"
             size="icon-xs"
@@ -275,7 +286,7 @@ export function AccountCockpitCard({
       </div>
 
       {/* Primary Machined Equity Readout Well */}
-      <div className="rounded-xl border border-border-strong/55 bg-background/70 p-2.5 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--foreground)_5%,transparent)] flex flex-col gap-2">
+      <div className="rounded-xl border border-border bg-background/70 p-2.5 flex flex-col gap-2">
         <div className="flex items-end justify-between gap-2">
           <div className="flex flex-col gap-1 min-w-0">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground leading-none whitespace-nowrap">
@@ -341,7 +352,7 @@ export function AccountCockpitCard({
             >
               {firmName}
             </span>
-            <Badge variant={phaseMeta.variant} size="sm" className="h-5 px-1.5 text-[11px] font-semibold shrink-0">
+            <Badge variant={phaseMeta.variant} size="sm" className="font-semibold shrink-0">
               {phaseMeta.label}
             </Badge>
           </div>

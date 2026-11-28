@@ -277,14 +277,12 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             ? {
                 opacity: 0,
                 y: embedded ? 4 : 8,
-                scale: 0.86,
-                filter: "blur(2px)",
+                scale: 0.92,
               }
             : {
                 opacity: 0.96,
                 y: 0,
                 scale: 1,
-                filter: "blur(0px)",
               }
         }
         transition={
@@ -340,13 +338,11 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                filter: "blur(0px)",
               }
             : {
                 opacity: 0,
-                y: embedded ? 14 : 20,
-                scale: 0.9,
-                filter: "blur(4px)",
+                y: embedded ? 12 : 16,
+                scale: 0.94,
               }
         }
         transition={
@@ -388,7 +384,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             setOpenSubmenu(nextValue);
           }}
           aria-label={isVi ? "Chính" : "Primary"}
-          barClassName="h-[52px] gap-1 rounded-[24px] p-1.5 ring-1 ring-border-strong/75 shadow-[0_18px_42px_-12px_rgb(0_0_0/0.72)]"
+          barClassName="h-[52px] gap-1 rounded-[24px] p-1.5 ring-1 ring-border-strong/75 shadow-lg"
         >
           <NavigationMenu.List className="m-0 p-0 gap-0.5">
             {SHELL_HUBS.map((hub, idx) => {

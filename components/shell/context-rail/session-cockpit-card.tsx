@@ -235,23 +235,24 @@ export function SessionCockpitCard({
             <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium" />
           </span>
           {isClosed ? (
-            <span className="text-[11px] px-1.5 py-0.5 rounded border border-warn/30 bg-warn/10 text-warn font-semibold leading-none whitespace-nowrap">
+            <Badge variant="warning" size="sm" className="font-semibold whitespace-nowrap">
               {isVi ? "ĐÓNG" : "CLOSED"}
-            </span>
+            </Badge>
           ) : (
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               {holidayNotice && (
-                <span
-                  className="text-[10px] px-1 py-0.5 rounded border border-warn/35 bg-warn/10 text-warn font-semibold leading-none"
+                <Badge
+                  variant="warning"
+                  size="sm"
+                  className="font-semibold"
                   title={holidayNotice}
                 >
                   {isVi ? "LỄ" : "HOL"}
-                </span>
+                </Badge>
               )}
-              <span className="text-[11px] px-1.5 py-0.5 rounded border border-bull/25 bg-bull/10 text-bull font-semibold leading-none inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="size-1.5 rounded-full bg-bull" />
-                <span>{isVi ? "MỞ" : "OPEN"}</span>
-              </span>
+              <Badge variant="success" size="sm" dot className="font-semibold whitespace-nowrap">
+                {isVi ? "MỞ" : "OPEN"}
+              </Badge>
             </span>
           )}
           <Button
@@ -323,18 +324,18 @@ export function SessionCockpitCard({
                   <span className="uppercase tracking-wider font-semibold text-muted-foreground">
                     24H RADAR (VN)
                   </span>
-                  <span
+                  <Badge
+                    variant={isOverlapActive ? "info" : "outline"}
+                    size="sm"
                     className={cn(
-                      "px-1.5 py-0.5 rounded border leading-none font-semibold",
-                      isOverlapActive
-                        ? "border-primary/40 bg-primary/15 text-primary"
-                        : "border-border-subtle bg-muted/40 text-muted-foreground",
+                      "font-semibold",
+                      isOverlapActive ? "text-primary" : "text-muted-foreground",
                     )}
                   >
                     {isOverlapActive
                       ? (isVi ? "ĐỈNH LDN·NYC" : "PEAK LDN·NYC")
                       : "LDN·NYC 20–23h"}
-                  </span>
+                  </Badge>
                 </div>
 
                 <div className="relative h-11 rounded-md bg-muted/20 border border-border-subtle/70 overflow-hidden flex flex-col justify-between py-1">
@@ -413,7 +414,7 @@ export function SessionCockpitCard({
                           className={cn(
                             "size-1.5 rounded-full shrink-0",
                             active
-                              ? "bg-bull animate-pulse"
+                              ? "bg-bull"
                               : "bg-muted-foreground/30",
                           )}
                         />
@@ -440,7 +441,7 @@ export function SessionCockpitCard({
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <Badge variant="warning" size="sm" dot="pulse" className="h-5 px-1.5 text-[11px] font-semibold shrink-0">
+                    <Badge variant="warning" size="sm" dot className="font-semibold shrink-0">
                       {activeKillzones.map((k) => k.label).join(", ")}
                     </Badge>
                   ) : nextKz ? (
@@ -478,7 +479,7 @@ export function SessionCockpitCard({
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <Badge variant="success" size="sm" dot="pulse" className="h-5 px-1.5 text-[11px] font-semibold shrink-0">
+                    <Badge variant="success" size="sm" dot className="font-semibold shrink-0">
                       <FlameIcon className="size-2.5 shrink-0" />
                       <span>
                         {isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}
@@ -495,7 +496,7 @@ export function SessionCockpitCard({
                 {activeSb && (
                   <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-primary">
                     <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
-                      <RadioIcon className="w-3 h-3 animate-spin shrink-0" />
+                      <RadioIcon className="w-3 h-3 shrink-0" />
                       <span>Silver Bullet:</span>
                     </span>
                     <span className="font-bold underline">

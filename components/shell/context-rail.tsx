@@ -8,6 +8,7 @@ import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import {
   DEFAULT_CALENDAR_FILTER_STATE,
@@ -197,29 +198,30 @@ export function ContextRail({
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span className="truncate">{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
           {callsignLabel && (
-            <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none whitespace-nowrap shrink-0">
+            <Badge variant="outline" size="sm" className="font-mono text-micro text-muted-foreground whitespace-nowrap shrink-0">
               {callsignLabel}
-            </span>
+            </Badge>
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {risk?.overallStatus && (
-            <span
-              className={cn(
-                "text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded border leading-none uppercase tracking-tight whitespace-nowrap",
+            <Badge
+              variant={
                 risk.overallStatus === "safe"
-                  ? "text-bull bg-bull/10 border-bull/25"
+                  ? "success"
                   : risk.overallStatus === "warning"
-                    ? "text-warn bg-warn/10 border-warn/30"
-                    : "text-bear bg-bear/10 border-bear/30",
-              )}
+                    ? "warning"
+                    : "destructive"
+              }
+              size="sm"
+              className="font-mono uppercase tracking-tight whitespace-nowrap"
             >
               {risk.overallStatus === "safe"
                 ? (isVi ? "ỔN ĐỊNH" : "NOMINAL")
                 : risk.overallStatus === "warning"
                   ? (isVi ? "CHÚ Ý" : "CAUTION")
                   : (isVi ? "CẢNH BÁO" : "ALERT")}
-            </span>
+            </Badge>
           )}
           {onCollapse && (
             <Button
