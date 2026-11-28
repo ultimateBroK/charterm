@@ -1065,7 +1065,11 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
   }
 
   if (indicators.liq && liquiditySweeps) {
-    for (const ev of liquiditySweeps.recentSweeps) {
+    const recentSweeps =
+      options.clarityMode === "full"
+        ? liquiditySweeps.recentSweeps
+        : liquiditySweeps.recentSweeps.slice(0, 3);
+    for (const ev of recentSweeps) {
       if (ev.sweepTime == null) continue;
       const isBsl = ev.side === "buy_side";
       markers.push({
@@ -1075,6 +1079,8 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
         shape: isBsl ? "arrowDown" : "arrowUp",
         text: isBsl ? "⚡ BSL" : "⚡ SSL",
         price: ev.sweepExtreme ?? ev.level,
+        kind: "sweep",
+        priority: 80,
       });
     }
 
@@ -1088,6 +1094,8 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
         shape: "circle",
         text: isBsl ? "⚡ BSL..." : "⚡ SSL...",
         price: ev.sweepExtreme ?? ev.level,
+        kind: "sweep",
+        priority: 95,
       });
     }
   }
@@ -1539,7 +1547,11 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       });
     }
 
-    for (const swept of recentSweeps.slice(0, 6)) {
+    const sweptTrails =
+      options.clarityMode === "full"
+        ? recentSweeps.slice(0, 6)
+        : recentSweeps.slice(0, 3);
+    for (const swept of sweptTrails) {
       if (swept.sweepTime == null) continue;
       const isBsl = swept.side === "buy_side";
       segments.push({
@@ -1551,7 +1563,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         color: isBsl ? "#FB7185" : "#10B981",
         lineWidth: 1,
         lineStyle: "dotted",
-        opacity: 0.5,
+        opacity: 0.32,
         endpoint: "circle",
         kind: "liquidity",
       });

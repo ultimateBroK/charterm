@@ -650,18 +650,18 @@ export function buildTradeOverlays(
   const histWinLineColor = isDark
     ? config.density === "detailed"
       ? "rgba(16, 185, 129, 0.85)"
-      : "rgba(16, 185, 129, 0.6)"
+      : "rgba(16, 185, 129, 0.32)"
     : config.density === "detailed"
       ? "rgba(5, 150, 105, 0.9)"
-      : "rgba(5, 150, 105, 0.75)";
+      : "rgba(5, 150, 105, 0.45)";
 
   const histLossLineColor = isDark
     ? config.density === "detailed"
       ? "rgba(244, 63, 94, 0.85)"
-      : "rgba(244, 63, 94, 0.6)"
+      : "rgba(244, 63, 94, 0.32)"
     : config.density === "detailed"
       ? "rgba(220, 38, 38, 0.9)"
-      : "rgba(220, 38, 38, 0.75)";
+      : "rgba(220, 38, 38, 0.45)";
 
   const histWinLabelBg = isDark ? "rgba(6, 78, 59, 0.9)" : "rgba(240, 253, 244, 0.96)";
   const histWinLabelColor = isDark ? "#10b981" : "#047857";
@@ -777,6 +777,8 @@ export function buildTradeOverlays(
             shape: isBuy ? "arrowUp" : "arrowDown",
             text: config.density === "detailed" ? `${pos.type} ${pos.volume}L` : undefined,
             price: pos.openPrice,
+            kind: "position",
+            priority: 90,
           });
         }
 
@@ -933,6 +935,8 @@ export function buildTradeOverlays(
           shape: isBuy ? "arrowUp" : "arrowDown",
           text: config.density === "detailed" ? `${h.type} ${h.volume}L${tagSuffix}` : undefined,
           price: h.openPrice,
+          kind: "history",
+          priority: 30,
         });
       }
 
@@ -944,6 +948,8 @@ export function buildTradeOverlays(
         shape: isWin ? "circle" : "square",
         text: config.density === "detailed" ? pnlText : undefined,
         price: h.closePrice,
+        kind: "history",
+        priority: 20,
       });
       // 2.3 Trade Segment (Entry -> Exit)
       if (config.showHistoryLines) {

@@ -1278,5 +1278,93 @@ describe("Chart Cleaner Suite", () => {
       const full3426 = fullSegs.filter((s) => Math.abs(s.y1 - 3426.57) < 0.01);
       assert.equal(full3426.length, 2);
     });
+
+    it("tags sweep markers with semantic kind/priority, caps recentSweeps to 3 in focus mode, and softens swept trails to 0.32 opacity", () => {
+      const manySweeps = {
+        unsweptBsl: [],
+        unsweptSsl: [],
+        liveSweeps: [
+          {
+            id: "liq-live-1",
+            side: "sell_side" as const,
+            source: "asia_low" as const,
+            level: 2140,
+            originTime: 1710000000,
+            originBarIndex: 0,
+            status: "sweeping_live" as const,
+            sweepTime: 1710000240,
+            sweepBarIndex: 4,
+            sweepExtreme: 2138,
+            members: 1,
+          },
+        ],
+        recentSweeps: [1, 2, 3, 4, 5].map((i) => ({
+          id: `liq-swept-${i}`,
+          side: "buy_side" as const,
+          source: "swing_high" as const,
+          level: 2180 + i,
+          originTime: 1710000000,
+          originBarIndex: 0,
+          status: "swept" as const,
+          sweepTime: 1710000000 + i * 60,
+          sweepBarIndex: i,
+          sweepMode: "wick_1bar" as const,
+          sweepExtreme: 2181 + i,
+          members: 1,
+        })),
+        hasRecentLowSweep: false,
+        hasRecentHighSweep: true,
+        atr: 6,
+      };
+
+      const focusMarkers = buildCleanMarkers({
+        indicators: PRESETS.smc_blocks,
+        candleData: sampleCandles,
+        liquiditySweeps: manySweeps,
+        clarityMode: "focus",
+      });
+      // 3 recentSweeps + 1 liveSweep
+      assert.equal(focusMarkers.length, 4);
+      const liveM = focusMarkers.find((m) => m.text?.includes("..."));
+      const recentM = focusMarkers.find((m) => !m.text?.includes("..."));
+      assert.equal(liveM?.kind, "sweep");
+      assert.equal(liveM?.priority, 95);
+      assert.equal(recentM?.kind, "sweep");
+      assert.equal(recentM?.priority, 80);
+
+      const fullMarkers = buildCleanMarkers({
+        indicators: PRESETS.smc_blocks,
+        candleData: sampleCandles,
+        liquiditySweeps: manySweeps,
+        clarityMode: "full",
+      });
+      assert.equal(fullMarkers.length, 6);
+
+      const focusSegs = buildCleanSegments({
+        indicators: PRESETS.smc_blocks,
+        candles: sampleCandles,
+        currentPrice: 2172,
+        atrValue: 6,
+        decimals: 2,
+        liquiditySweeps: manySweeps,
+        clarityMode: "focus",
+      });
+      const focusTrails = focusSegs.filter((s) => s.id.endsWith("-swept"));
+      assert.equal(focusTrails.length, 3);
+      assert.equal(focusTrails[0]?.opacity, 0.32);
+
+      const fullSegs = buildCleanSegments({
+        indicators: PRESETS.smc_blocks,
+        candles: sampleCandles,
+        currentPrice: 2172,
+        atrValue: 6,
+        decimals: 2,
+        liquiditySweeps: manySweeps,
+        clarityMode: "full",
+      });
+      const fullTrails = fullSegs.filter((s) => s.id.endsWith("-swept"));
+      assert.equal(fullTrails.length, 5);
+      assert.equal(fullTrails[0]?.opacity, 0.32);
+    });
   });
 });

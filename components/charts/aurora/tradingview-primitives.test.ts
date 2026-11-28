@@ -6,9 +6,11 @@ import {
   renderBoxes,
   renderLevels,
   renderLivePriceLine,
+  renderMarkers,
   renderPolylines,
   renderSegments,
   renderZoomedOutLineChart,
+  selectVisibleMarkers,
   shouldRenderZoomedOutLineChart,
 } from "./primitives-renderer";
 import { getAuroraTheme } from "./theme";
@@ -1221,5 +1223,58 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(paths[0]!.fromX).toBeGreaterThan(561);
     // Frameless dimmed label: no background pill fill
     expect(fills.length).toBe(0);
+  });
+
+  it("selectVisibleMarkers collapses crowded history markers while preserving higher-priority sweeps and positions", () => {
+    const markers = [
+      // 5 closed history markers stacked on bar 4 & bar 5 (same aboveBar slot)
+      { time: 1240, position: "aboveBar" as const, color: "#ec4899", shape: "arrowDown" as const, kind: "history" as const, priority: 30 },
+      { time: 1240, position: "aboveBar" as const, color: "#10b981", shape: "circle" as const, kind: "history" as const, priority: 20 },
+      { time: 1240, position: "aboveBar" as const, color: "#f43f5e", shape: "square" as const, kind: "history" as const, priority: 20 },
+      { time: 1240, position: "aboveBar" as const, color: "#FB7185", shape: "arrowDown" as const, text: "⚡ BSL", kind: "sweep" as const, priority: 80 },
+      // Open position on bar 7
+      { time: 1420, position: "belowBar" as const, color: "#10b981", shape: "arrowUp" as const, kind: "position" as const, priority: 90 },
+    ];
+
+    const slots = selectVisibleMarkers(markers, baseViewport, times, 474, null);
+    // Bar 4 collapses to the sweep marker with clusterCount >= 1; bar 7 keeps position marker
+    expect(slots.some((s) => s.marker.kind === "sweep" && s.marker.text === "⚡ BSL")).toBe(true);
+    expect(slots.some((s) => s.marker.kind === "position")).toBe(true);
+    expect(slots.length).toBe(2);
+  });
+
+  it("selectVisibleMarkers suppresses unlabeled history confetti in zoomed-out line chart LOD (<2.6px/bar)", () => {
+    const zoomedOutVp: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 600 }, // 735 / 600 = 1.225px < 2.6px
+    };
+    const markers = [
+      { time: 1240, position: "aboveBar" as const, color: "#ec4899", shape: "arrowDown" as const, kind: "history" as const, priority: 30 },
+      { time: 1300, position: "aboveBar" as const, color: "#FB7185", shape: "arrowDown" as const, text: "⚡ BSL", kind: "sweep" as const, priority: 80 },
+      { time: 1360, position: "belowBar" as const, color: "#10b981", shape: "arrowUp" as const, kind: "position" as const, priority: 90 },
+    ];
+
+    const slots = selectVisibleMarkers(markers, zoomedOutVp, times, 474, null);
+    expect(slots.some((s) => s.marker.kind === "history")).toBe(false);
+    expect(slots.some((s) => s.marker.kind === "sweep")).toBe(true);
+    expect(slots.some((s) => s.marker.kind === "position")).toBe(true);
+  });
+
+  it("renderMarkers draws subtle outer halo ring when multiple history markers collapse into one slot", () => {
+    const { ctx, arcs, texts } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const markers = [
+      { time: 1240, position: "aboveBar" as const, color: "#ec4899", shape: "circle" as const, kind: "history" as const, priority: 30 },
+      { time: 1240, position: "aboveBar" as const, color: "#10b981", shape: "circle" as const, kind: "history" as const, priority: 20 },
+      { time: 1360, position: "aboveBar" as const, color: "#FB7185", shape: "arrowDown" as const, text: "⚡ BSL", kind: "sweep" as const, priority: 80 },
+    ];
+
+    beginLabelFrame();
+    renderMarkers(ctx, markers, baseViewport, times, 474, null, theme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    // One collapsed history circle (r = 3.2 * 0.82) + outer cluster halo (r = 5.5)
+    expect(arcs.some((a) => Math.abs(a.r - 5.5) < 0.01)).toBe(true);
+    expect(texts.some((t) => t.text === "⚡ BSL")).toBe(true);
   });
 });

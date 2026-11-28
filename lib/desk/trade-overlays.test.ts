@@ -1122,4 +1122,46 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
 
     expect(matchesNewsPriority("low", "all")).toBe(true);
   });
+
+  it("tags open position markers with higher priority than closed history markers and softens sleek history lines", () => {
+    const res = buildTradeOverlays({
+      positions: [
+        {
+          ticket: 101,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2905,
+          currentPrice: 2920,
+          profit: 150,
+          openTime: baseTime,
+        },
+      ],
+      history: [
+        {
+          ticket: 202,
+          symbol: "XAUUSD",
+          type: "SELL",
+          volume: 0.1,
+          openPrice: 2915,
+          closePrice: 2905,
+          profit: 100,
+          openTime: baseTime + 300,
+          closeTime: baseTime + 600,
+        },
+      ],
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { density: "sleek" },
+      isDark: true,
+    });
+
+    const posMarker = res.markers.find((m) => m.kind === "position");
+    const histMarkers = res.markers.filter((m) => m.kind === "history");
+    expect(posMarker).toBeDefined();
+    expect(histMarkers.length).toBe(2);
+    expect((posMarker!.priority ?? 0)).toBeGreaterThan(histMarkers[0]!.priority ?? 0);
+    const histSeg = res.segments.find((s) => s.id === "hist-seg-202");
+    expect(histSeg?.color).toBe("rgba(16, 185, 129, 0.32)");
+  });
 });

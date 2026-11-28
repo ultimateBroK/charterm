@@ -1895,30 +1895,54 @@ export function renderLivePriceLine(
   ctx.restore();
 }
 
+export interface VisibleMarkerSlot {
+  marker: TradingMarker;
+  x: number;
+  y: number;
+  clusterCount: number;
+}
+
+function defaultMarkerPriority(m: TradingMarker): number {
+  if (typeof m.priority === "number") return m.priority;
+  if (m.kind === "position") return 90;
+  if (m.kind === "sweep") return 80;
+  if (m.kind === "playbook") return 75;
+  if (m.kind === "history") return 25;
+  return m.text ? 60 : 40;
+}
+
 /**
- * Renders markers (aboveBar, belowBar, inBar signals).
+ * Frustum-culls, applies zoom-out LOD, and spatially deduplicates candle markers
+ * so dense trade histories never turn the chart into overlapping confetti.
  */
-export function renderMarkers(
-  ctx: CanvasRenderingContext2D,
+export function selectVisibleMarkers(
   markers: TradingMarker[],
   viewport: ViewportState,
   times: Float64Array,
   mainPlotHeight: number,
   buffer?: CandleDataBuffer | null,
-  theme?: AuroraTheme,
-): void {
-  if (!markers || markers.length === 0) return;
+): VisibleMarkerSlot[] {
+  if (!markers || markers.length === 0) return [];
   const { plotWidth } = viewport.dimensions;
+  const candleSpacing =
+    plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
+  const isZoomedOut = shouldRenderZoomedOutLineChart(candleSpacing);
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, plotWidth, mainPlotHeight);
-  ctx.clip();
+  const candidates: Array<{
+    marker: TradingMarker;
+    x: number;
+    y: number;
+    priority: number;
+    order: number;
+  }> = [];
 
-  for (const m of markers) {
+  for (let i = 0; i < markers.length; i++) {
+    const m = markers[i]!;
+    if (isZoomedOut && m.kind === "history" && !m.text) continue;
+
     const logical = timeToLogical(m.time, times);
     const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-    if (x < -20 || x > plotWidth + 20) continue;
+    if (!Number.isFinite(x) || x < -20 || x > plotWidth + 20) continue;
 
     const idx = Math.round(logical);
     const candle = buffer ? buffer.getCandle(idx) : null;
@@ -1938,39 +1962,122 @@ export function renderMarkers(
       else if (m.position === "belowBar") y = mainPlotHeight - 20;
     }
 
+    if (!Number.isFinite(y)) continue;
+    candidates.push({
+      marker: m,
+      x,
+      y,
+      priority: defaultMarkerPriority(m),
+      order: i,
+    });
+  }
+
+  candidates.sort((a, b) => b.priority - a.priority || b.marker.time - a.marker.time || b.order - a.order);
+
+  const placed: VisibleMarkerSlot[] = [];
+  for (const cand of candidates) {
+    const minDx = cand.marker.kind === "history" ? 12 : 8;
+    const minDy = 10;
+    const collision = placed.find(
+      (slot) =>
+        slot.marker.position === cand.marker.position &&
+        Math.abs(slot.x - cand.x) < minDx &&
+        Math.abs(slot.y - cand.y) < minDy,
+    );
+    if (collision) {
+      if (cand.marker.kind === "history") {
+        collision.clusterCount += 1;
+        continue;
+      }
+      // Always keep labeled or high-priority markers (sweep / position) even near other markers
+      if (defaultMarkerPriority(collision.marker) > cand.priority && !cand.marker.text) {
+        collision.clusterCount += 1;
+        continue;
+      }
+    }
+    placed.push({
+      marker: cand.marker,
+      x: cand.x,
+      y: cand.y,
+      clusterCount: 1,
+    });
+  }
+
+  return placed;
+}
+
+/**
+ * Renders markers (aboveBar, belowBar, inBar signals) with spatial decluttering & visual weight hierarchy.
+ */
+export function renderMarkers(
+  ctx: CanvasRenderingContext2D,
+  markers: TradingMarker[],
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+  buffer?: CandleDataBuffer | null,
+  theme?: AuroraTheme,
+): void {
+  const slots = selectVisibleMarkers(markers, viewport, times, mainPlotHeight, buffer);
+  if (slots.length === 0) return;
+  const { plotWidth } = viewport.dimensions;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, mainPlotHeight);
+  ctx.clip();
+
+  for (const { marker: m, x, y, clusterCount } of slots) {
     const isDark = theme ? theme.isDark : true;
+    const isHistory = m.kind === "history";
+    const scale = isHistory ? 0.82 : 1;
+
     ctx.save();
+    if (isHistory) {
+      ctx.globalAlpha = 0.65;
+    }
     ctx.fillStyle = m.color;
     ctx.strokeStyle = isDark ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 255, 255, 0.95)";
     ctx.lineWidth = 1;
 
     if (m.shape === "arrowUp") {
       ctx.beginPath();
-      ctx.moveTo(x, y - 5);
-      ctx.lineTo(x - 4, y + 3);
-      ctx.lineTo(x + 4, y + 3);
+      ctx.moveTo(x, y - 5 * scale);
+      ctx.lineTo(x - 4 * scale, y + 3 * scale);
+      ctx.lineTo(x + 4 * scale, y + 3 * scale);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (m.shape === "arrowDown") {
       ctx.beginPath();
-      ctx.moveTo(x, y + 5);
-      ctx.lineTo(x - 4, y - 3);
-      ctx.lineTo(x + 4, y - 3);
+      ctx.moveTo(x, y + 5 * scale);
+      ctx.lineTo(x - 4 * scale, y - 3 * scale);
+      ctx.lineTo(x + 4 * scale, y - 3 * scale);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (m.shape === "circle") {
       ctx.beginPath();
-      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.arc(x, y, 3.2 * scale, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else {
-      ctx.fillRect(x - 3, y - 3, 6, 6);
-      ctx.strokeRect(x - 3, y - 3, 6, 6);
+      const half = 3 * scale;
+      ctx.fillRect(x - half, y - half, half * 2, half * 2);
+      ctx.strokeRect(x - half, y - half, half * 2, half * 2);
+    }
+
+    // Subtle outer halo ring when multiple history executions collapsed onto this bar
+    if (isHistory && clusterCount > 1 && typeof ctx.arc === "function") {
+      ctx.strokeStyle = colorToRgba(m.color, 0.55);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     if (m.text) {
+      ctx.globalAlpha = 1;
       ctx.font = `600 10px ${LABEL_FONT_FAMILY}`;
       const textMetrics = ctx.measureText(m.text);
       const textWidth = Math.ceil(textMetrics.width);
