@@ -23,7 +23,7 @@
 **Example high-signal prompt:**
 > `"Analyze XAUUSD M15, last 7 days, SMC (FVG, OB, OTE, NY Silver Bullet), top-down [H1] [M15] [M5] with next_24h news check."`
 
-*(You can also type `/` in the composer for quick slash commands like `/pn XAUUSD`, `/plan XAUUSD`, `/news today`, and `/session`, or toggle **Swarm** mode in the top bar for multi-persona committee review.)*
+*(You can also type `/` in the composer for quick slash commands like `/pn XAUUSD`, `/plan XAUUSD`, `/news today`, and `/session`, toggle **Swarm** mode in the top bar for multi-persona committee review, and monitor both input/output and DeepSeek reasoning tokens via the PanelUI `Usage` ring in the header.)*
 
 ---
 

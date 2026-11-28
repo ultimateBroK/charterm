@@ -3,7 +3,7 @@
 # Operations: Tool Workflows, Health Checks & Anti-Patterns
 
 > [!TIP]
-> **TL;DR:** Standard AI tool pipelines (`A–O`), live health checks for MT5 MCP, Telegram, and Neural TTS, the automated verification suite (`1,653+ tests`), and hard anti-patterns.
+> **TL;DR:** Standard AI tool pipelines (`A–O`), live health checks for MT5 MCP, Gate.io Finance, Telegram, and Neural TTS, the automated verification suite (`1,806 tests`), and hard anti-patterns.
 
 ---
 
@@ -112,14 +112,24 @@ curl "http://localhost:3000/api/audio/tts?status=1"
 curl "http://localhost:3000/api/audio/tts?warm=1&lang=en"
 ```
 
-### 2.4 Verification Suite
+### 2.4 Gate.io Finance (`/api/gate/*`)
 
 ```bash
-bun run typecheck                     # tsc --noEmit (0 errors)
-bun test                              # Full suite (1,653+ tests across 190 files)
-bun test scripts/verify-docs.test.ts  # Docs parity, links, and <=650 KB asset checks
-bun run test:forex                    # Forex domain integration gate (alias: test:gate)
-bun run test:bun                      # Core Bun unit tests (risk, calendar, interpret, bridge)
+curl http://localhost:3000/api/gate/config
+curl "http://localhost:3000/api/gate/account?range=7d"
+curl "http://localhost:3000/api/gate/history?range=7d"
+curl -X POST http://localhost:3000/api/gate/telegram-report
+```
+
+### 2.5 Verification Suite
+
+```bash
+bun run typecheck                             # tsc --noEmit (0 errors)
+bun test                                      # Full suite (1,806 tests across 204 files)
+bun test scripts/verify-docs.test.ts          # Docs parity, links, and <=650 KB asset checks
+bun test scripts/verify-playbook-docs.test.ts # Playbook math & HTML/MD parity checks
+bun run test:forex                            # Forex domain integration gate (alias: test:gate)
+bun run test:bun                              # Core Bun unit tests (risk, calendar, interpret, bridge)
 ```
 
 ---

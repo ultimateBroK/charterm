@@ -15,6 +15,7 @@ flowchart LR
         KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
         MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
         SIG["trading_signals (47 cols)<br/>5-Col No-Repaint Unique Index · Milestone Snapshots"]
+        GATE["gate_equity_snapshots (13 cols)<br/>5-Min Buckets · Multi-Wallet NAV"]
     end
 
     subgraph CandleDB["2. Dedicated Candle DB — data/market-history.sqlite (WAL)"]
@@ -59,6 +60,12 @@ stateDiagram-v2
 - **Indexes**:
   - `UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)` (`trading_signals_symbol_tf_bar_idx`) — enforces zero repaint while allowing independent `live` vs `shadow` tracking per setup.
   - `INDEX(status)` (`trading_signals_status_idx`).
+
+### 2.4 `gate_equity_snapshots` (13 Columns)
+- **Columns**: `id` (`INTEGER PRIMARY KEY AUTOINCREMENT`), `account_uid`, `recorded_at`, `bucket_minute`, `total_usdt`, `total_btc`, `unrealized_pnl_usdt`, `stocks_equity_usdt`, `earn_usdt`, `spot_usdt`, `futures_usdt`, `today_pnl_usdt`, `cumulative_dividends_usdt`.
+- **Indexes**:
+  - `UNIQUE(account_uid, bucket_minute)` (`gate_equity_uid_bucket_idx`) — deduplicates 5-minute snapshot buckets per Gate.io UID.
+  - `INDEX(account_uid, recorded_at)` (`gate_equity_recorded_idx`).
 
 ---
 

@@ -1,9 +1,9 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Overview](./overview.md) · **MT5 & Telegram** · [Next: Discipline & Shadow Audit →](./zen-wellness.md)
+[Home](../../README.md) · [Docs Index](../README.md) · [← Overview](./overview.md) · **MT5, Gate & Telegram** · [Next: Discipline & Shadow Audit →](./zen-wellness.md)
 
-# User Guide: MT5 Native MCP, Risk Guard & Telegram
+# User Guide: MT5 Native MCP, Gate.io Finance, Risk Guard & Telegram
 
 > [!TIP]
-> **TL;DR:** Connect MetaTrader 5 over local Native MCP (`22345–22350`) with sub-5 ms latency, monitor prop firm drawdown limits on 230° `ChallengeMeters`, stream live fills over `/api/mt5/events` SSE, and push Sharp PNG trade/equity reports via **6 Telegram endpoints**.
+> **TL;DR:** Connect MetaTrader 5 over local Native MCP (`22345–22350`) with sub-5 ms latency, track **Gate.io multi-wallet NAV, Stocks/ETF, and Simple Earn** at `/portfolio?tab=gate`, monitor prop firm drawdown limits on 230° `ChallengeMeters`, stream live fills over `/api/mt5/events` SSE, and push Sharp PNG trade/equity reports via **6 Telegram endpoints** + Gate digest.
 
 <p align="center">
   <img src="../assets/screens/portfolio.png" alt="Charterm Portfolio & Quant hub showing Account Spine, Prop Buffer, Weekly Trade Distribution, and Session breakdown" width="100%" />
@@ -42,6 +42,7 @@ flowchart LR
 
 ### 2.1 Multi-Port Auto-Detection & Config Hydration
 - **Candidate ports (`lib/mt5/mcp-detector.ts`)**: Probes `22345`, `22346`, `22347`, `22348`, `22349`, and `22350` automatically.
+- **Broker suffixes & DST server time**: Preserves broker Market Watch symbol suffixes (e.g., `.r`, `m`, `#`) when resolving quotes and threads DST-aware `serverOffsetHours` across tables and `TradeChronometer`.
 - **Per-port API keys**: `resolveMcpApiKey` checks `portKeys[port]` first, then falls back to the default `apiKey`.
 - **Official MarketData Key**: Optionally supply `MT5_MARKET_DATA_KEY` (`mq-...`) for MetaTrader MarketData MCP historical candles.
 - **Server Config Hydration**: Open `/portfolio` → **MT5 & Telegram** tab to inspect live connection state (Connected / Disconnected, broker, login, server, latency) and edit candidate ports, per-port keys, or Telegram credentials directly with instant server persistence (`/api/mt5/config`).
@@ -115,6 +116,23 @@ curl -X POST http://localhost:3000/api/telegram/send-account-growth
 ```
 
 </details>
+
+---
+
+## 5. Gate.io Finance Dashboard (`/portfolio?tab=gate`)
+
+<p align="center">
+  <img src="../assets/screens/gate-finance.png" alt="Gate.io Finance Dashboard showing multi-wallet NAV, Stocks/ETF, Dividends, and Simple Earn" width="100%" />
+</p>
+
+Charterm includes a read-only **Gate.io v4 Finance** workstation inside `/portfolio?tab=gate` (`lib/gate/*`, `components/gate/*`):
+
+- **Read-Only Credential Setup**: Supply `GATE_API_KEY` and `GATE_API_SECRET` in `.env.local` or configure them directly in the UI via `GateConfigDialog` (LAN-guarded `POST /api/gate/config` verifies read-only access and persists `data/gate/gate-server-config.json` with `0600` permissions).
+- **3 Sub-Views (`?subtab=overview | stocks | wallets`)**:
+  - **Overview**: Total multi-wallet NAV, Today PnL, Unrealized PnL, Stocks/ETF equity, Simple Earn, Spot & Futures breakdown, plus 5-minute SQLite equity history (`gate_equity_snapshots`) across `24h`, `7d`, `30d`, and `all` ranges.
+  - **Stocks & ETF (`?subtab=stocks`)**: Gate Stocks/ETF positions, orders, and cumulative dividend payouts.
+  - **Crypto & Earn (`?subtab=wallets`)**: Simple Earn yields, Spot/Dust holdings, and transaction logs.
+- **Currency Toggle, CSV Export & Telegram Digest**: Switch live display units between `USD`, `VND`, and `BTC`, export positions/orders/earn-interest/transactions to CSV, or push a formatted digest via `POST /api/gate/telegram-report`.
 
 ---
 

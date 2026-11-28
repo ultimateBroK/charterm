@@ -58,7 +58,7 @@
 
 **3-Mode Rendering on `AuroraChart`:**
 1. **Historical Separator**: Dashed vertical line at Friday close / Sunday open with pip gap badge.
-2. **Live Halt Projection**: Shaded right-edge zone during `weekend_closed` / `daily_break` plus live UTC+7 reopen countdown.
+2. **Live Halt Projection**: Shaded right-edge zone during `weekend_closed` / `daily_break` plus live UTC+7 reopen countdown (distinguishing hard market closes from holiday probes).
 3. **Timeframe Adaptation**: Full markers on `M1–H4`, thin separator on `D1`, hidden on `W1`, `MN1`, and `crypto`.
 
 ---
@@ -83,6 +83,7 @@
 
 ### 5.3 No-Repaint Anchor & Replay Integrity
 - **5-Column DB Anchor**: Every persisted signal locks to a closed bar timestamp (`confirmed_bar_time`) under `UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`.
+- **Strict Engine Gate & Execution Guards**: The Playbook engine enforces `MIN_EXECUTABLE_SCORE = 8` (`>= 8/9` on the 9-point scorecard), blocks phantom fills and same-POI re-entries, and filters divergent live ticks against the bar range.
 - **Vela Bar Replay**: Strictly slices bars to `[0..T]` so overlays and structure math never peek past bar `T`.
 - **6 Behavioral Biases**: `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit` measured via counterfactual delta `Delta = Equity_shadow - Equity_actual`.
 

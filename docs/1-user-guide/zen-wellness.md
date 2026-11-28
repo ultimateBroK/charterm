@@ -21,7 +21,7 @@
 
 ## 2. `MtfHud` (`components/desk/mtf-hud.tsx`)
 
-A dockable, collapsible multi-timeframe confluence HUD on `/` (exported as `MtfHud` and `PerformanceHud`):
+A dockable, collapsible multi-timeframe confluence HUD on `/` (exported as `MtfHud` and `PerformanceHud`; **collapsed by default** so right-edge live candles stay unobstructed until clicked):
 - **10-Timeframe Strip**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `1d` with live Bull/Bear tally (`X/10 Bullish`). Click any badge to jump directly to that timeframe.
 - **EMA 89 Context**: Reads active timeframe bias (`Above EMA (+Bullish)` / `Below EMA (-Bearish)`).
 - **HTF Conflict Banner**: Surfaces a warning whenever your execution timeframe fights HTF direction, paired with a 1-click **`Sync HTF`** jump button.
@@ -29,9 +29,9 @@ A dockable, collapsible multi-timeframe confluence HUD on `/` (exported as `MtfH
 
 ---
 
-## 3. The 9-Point A+ Scorecard (`/playbook?tab=scorecard`)
+## 3. The 9-Point A+ Scorecard (`/playbook?tab=pretrade`)
 
-Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 points**). **Grade A** requires **>= 7/9** (`5–6` = Grade B wait; `< 5` = Grade C skip) with `R:R >= 2.0:1`:
+Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 points**) and integrated into the 3-column **Pre-Trade Gate** (`/playbook?tab=pretrade`; legacy aliases `?tab=scorecard`, `?tab=sizing`). **Grade A** requires **>= 7/9** (`5–6` = Grade B wait; `< 5` = Grade C skip) with `R:R >= 2.0:1`, while the automated Playbook signal engine enforces an even stricter **`MIN_EXECUTABLE_SCORE = 8`** (`>= 8/9`):
 
 | # | Criterion | Max Pts | Scoring Rule |
 | ---: | :--- | :---: | :--- |
@@ -69,7 +69,7 @@ Powered by `lib/desk/behavioral-bias-engine.ts`, Shadow Audit replays your close
 
 ## 5. 230° Risk Guard Dials & Calm Desk Acoustics
 
-- **230° `ChallengeMeters` (`components/shell/challenge-meters.tsx`)**: Tracks Profit Target progress, Daily Shield remaining R-buffer, Max DD Shield floor, and Prop Firm reset countdown (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) right inside the Terminal cockpit.
+- **230° `ChallengeMeters` & Avionics `ContextRail` (`components/shell/challenge-meters.tsx`, `components/shell/context-rail.tsx`)**: Tracks Profit Target progress, Daily Shield remaining R-buffer, Max DD Shield floor, 24H session radar, and Prop Firm reset countdown (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) right inside the Terminal cockpit alongside the simplified `RiskGuardCard` on `/portfolio`.
 - **Calm Audio Cues (`lib/audio/sound-packs.ts`)**: Choose `robinhood` (warm soft SL cue) or `bloomberg` (composed studio cues) in Settings to avoid jarring buzzer sounds that trigger emotional re-entries after a stop-out.
 
 **Reference Playbooks (Vietnamese):**

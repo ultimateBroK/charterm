@@ -82,19 +82,19 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 Default runner environment variables (override with `-e`): `PORT=3000`, `DEEPSEEK_MODEL=deepseek-flash`, `DEEPSEEK_REASONING_EFFORT=max`.
 
 ### 5.2 PWA (`public/sw.js`, `public/offline.html`, `components/install-prompt.tsx`)
-Open `http://localhost:3000` in Chrome, Edge, or Safari and click **Install** to launch Charterm as a standalone desktop/mobile app with offline fallback.
+Open `http://localhost:3000` in Chrome, Edge, or Safari and click **Install** to launch Charterm as a standalone desktop/mobile app with the `charterm-v2` service worker and institutional AMOLED offline fallback shell.
 
 ---
 
 ## 6. Docs Visual Refresh & Parity Runbook
 
-Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all 10 showcase PNGs and verify 100% documentation parity in three commands (with `bun dev` or `bun run start` running on port `3000`):
+Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all 12 showcase PNGs and verify 100% documentation parity in three commands (with `bun dev` or `bun run start` running on port `3000`):
 
 ```bash
-# 1. Capture 8 live HiDPI views (WebGL2 + Dark/Cool Paper Light) into gitignored docs/assets/raw/
+# 1. Capture 10 live HiDPI views (WebGL2 + Dark/Cool Paper Light) into gitignored docs/assets/raw/
 pixi run python scripts/capture-docs-screenshots.py
 
-# 2. Compose hero-showcase.png, hubs-showcase.png, theme-split.png & 7 framed screens (<=650 KB each)
+# 2. Compose hero-showcase.png, hubs-showcase.png, theme-split.png & 9 framed screens (<=650 KB each)
 bun run scripts/compose-docs-showcase.ts
 
 # 3. Verify links, PNG integrity, file-size cap, and live codebase parity

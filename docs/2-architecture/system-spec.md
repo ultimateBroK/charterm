@@ -17,10 +17,11 @@ flowchart TB
         AUDIO["Client Audio Queue<br/>7 Trading / 9 Playbook Packs · Sequential Playback"]
     end
 
-    subgraph Server["TanStack Start API Multiplexer (src/routes/api.$.ts -> 34 Routes)"]
+    subgraph Server["TanStack Start API Multiplexer (src/routes/api.$.ts -> 38 Routes)"]
         CORE["Core (4)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts"]
         DESK["Desk & Playbook (16)<br/>Series · SMC · Signals · Backtest · SSE Candle Stream"]
         MT5API["MT5 & Quant (8)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint"]
+        GATEAPI["Gate.io Finance (4)<br/>Account · Config · History · Telegram Digest"]
         TGAPI["Telegram Suite (6)<br/>Positions · Sharp Charts · Account Growth"]
     end
 
@@ -31,12 +32,13 @@ flowchart TB
         DB["Dual SQLite WAL<br/>data/charterm.sqlite + data/market-history.sqlite"]
     end
 
-    HUBS --> CORE & DESK & MT5API & TGAPI
+    HUBS --> CORE & DESK & MT5API & GATEAPI & TGAPI
     CHART --> DESK
     AUDIO --> CORE & MT5API
     DESK --> FEED & SMC & DB
     CORE --> TTS & DB
     MT5API --> FEED & DB
+    GATEAPI --> DB
 ```
 
 ---
@@ -46,15 +48,16 @@ flowchart TB
 | Layer | Paths | Responsibility |
 | :--- | :--- | :--- |
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API multiplexer (`api.$.ts`), 308 redirects (`$.tsx`). |
-| **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, Vela Bar Replay, docked header drawing toolbar, Strategy Dock, MT5 bottom tray, `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `MtfHud`, `ContextRail`, 230° `ChallengeMeters`. |
+| **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, 24px OHLC telemetry bar, Vela Bar Replay, docked header drawing toolbar, `TerminalBottomDock` (Positions/History/News), `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, avionics `ContextRail`, 230° `ChallengeMeters`. |
 | **Aurora WebGL2 Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | 5-layer GPU instanced SDF candle renderer, `Float64Array` buffer, single-pass `label-layer.ts`, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
 | **PanelUI Design System** | `components/panelui/*` (**53 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
-| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | Live 8-stage Price Action funnel (`runPlaybookPipeline`, `buildDcaHazardTable`) + tracked signal lifecycle (`/api/desk/playbook/signals`). |
+| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | Consolidated 4-tab `Inspector` workspace (`runPlaybookPipeline`, `PlaybookPreTradeView`, `AntiDcaSheet`, `usePlaybookSignal` chart overlay) + tracked signal lifecycle (`/api/desk/playbook/signals`). |
 | **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Compiled Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
-| **Audio & Neural TTS** | `lib/audio/*`, `app/api/audio/tts/route.ts`, `scripts/tts_worker.py` | 7 Trading / 9 Playbook sound packs, sequential cue playback, local Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis. |
+| **Audio & Neural TTS** | `lib/audio/*`, `app/api/audio/tts/route.ts`, `scripts/tts_worker.py` | Web Audio mastering bus (`lib/audio/audio-master.ts`, 56 mastered MP3 cues), 7 Trading / 9 Playbook sound packs, sequential cue playback, local Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis with PCM loudness mastering. |
 | **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `lib/market/contract-spec.ts` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
 | **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts`, `lib/forex/gate-ws.ts` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation. |
-| **Desk & Signal APIs** | `src/routes/api.$.ts`, `app/api/*`, `lib/desk/*`, `lib/signals/*` | **34 REST & SSE endpoints** + signal lifecycle + panoramic milestone snapshot engine. |
+| **Desk & Signal APIs** | `src/routes/api.$.ts`, `app/api/*`, `lib/desk/*`, `lib/signals/*` | **38 REST & SSE endpoints** + signal lifecycle + panoramic milestone snapshot engine. |
+| **Gate.io Finance** | `lib/gate/*`, `components/gate/*`, `app/api/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
 | **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
 | **MT5, Guard & Telegram** | `lib/mt5/*`, `app/api/mt5/*`, `app/api/telegram/*` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, `grammy` + `sharp` Telegram suite (6 endpoints). |
 | **AI Copilot & Tools** | `app/api/chat/route.ts`, `lib/tools/*`, `lib/ai/*` | AI SDK v7 `streamText`, **17 server tools**, `PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`. |
@@ -96,7 +99,7 @@ Charterm's interface is standardized on **53 PanelUI Web primitives** built over
 ### 4.2 Vela Bar Replay, Docked Drawings & Logistic Gate
 - **Vela Bar Replay (`use-bar-replay.ts`)**: Strictly slices candle memory to `[0..T]` with zero lookahead (`0.5x`, `1x`, `2x`, `5x`).
 - **Docked Header Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`)**: Localized controls docked cleanly in the terminal header with `off | weak | strong` OHLC magnet snap (`snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), primitive conversion (`drawingsToPrimitives`), and 8 tools (`cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`).
-- **Strategy Dock & Logistic Gate (`lib/signals/gate/`)**: Evaluates 6 Pure Price Action setups across 3 execution models with an optional logistic meta-label filter (`models/signal-gate.json`, shadow mode default `SIGNAL_GATE_SHADOW !== "0"`).
+- **Playbook Overlay & Logistic Gate (`usePlaybookSignal`, `lib/signals/gate/`)**: Evaluates 6 Pure Price Action setups across 3 execution models (`MIN_EXECUTABLE_SCORE = 8` on the 9-point scorecard) with an optional logistic meta-label filter (`models/signal-gate.json`, shadow mode default `SIGNAL_GATE_SHADOW !== "0"`).
 
 ---
 
@@ -131,15 +134,17 @@ flowchart LR
 - Maintains a bounded **64-entry gzip LRU cache** (`Bun.gzipSync`, level 6) for immutable `/assets/*` payloads and dynamically compresses eligible JSON/HTML responses while bypassing `text/event-stream`.
 - Boots the 24/7 MT5 background worker via `instrumentation.ts` and suppresses client disconnect noise via `lib/common/benign-network-errors.ts`.
 
-### 6.2 Core Design Tokens (`app/globals.css`)
+### 6.2 Core Design Tokens & Type Scale (`app/globals.css`)
+
+Typography uses `Inter Variable` + `JetBrains Mono Variable` across a 7-step semantic terminal scale (`--text-micro` `11px` floor through `--text-kpi-hero` `24px`).
 
 | Token | AMOLED Obsidian (Dark) | Cool Paper (Light) | Role |
 | :--- | :--- | :--- | :--- |
 | `--background` | `oklch(0 0 0)` (`#000000`) | `oklch(0.985 0.003 240)` | Canvas level 0 |
-| `--card` | `oklch(0.068 0.003 250)` | `oklch(1 0 0)` | Surface level 1 + hairline border |
+| `--card` | `oklch(0.082 0.004 250)` | `oklch(1 0 0)` | Surface level 1 + hairline border |
 | `--primary` | `oklch(0.78 0.145 160)` | `oklch(0.46 0.12 165)` | Brand focal accent |
 | `--bull` | `oklch(0.75 0.155 158)` | `oklch(0.460 0.120 168.0)` | Bullish / Buy / TP |
-| `--bear` | `oklch(0.68 0.205 24)` | `oklch(0.52 0.18 25)` | Bearish / Sell / SL |
+| `--bear` | `oklch(0.68 0.205 24)` | `oklch(0.52 0.19 25)` | Bearish / Sell / SL |
 
 ### 6.3 SSR Hydration Contract (TanStack Start + React 19)
 1. Never access `window`, `document`, `localStorage`, or `sessionStorage` during render.
@@ -148,4 +153,4 @@ flowchart LR
 
 ---
 
-**Next → [17 AI Tools & 34 REST APIs](./tools-api.md)**
+**Next → [17 AI Tools & 38 REST APIs](./tools-api.md)**
