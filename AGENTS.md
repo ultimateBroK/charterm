@@ -24,7 +24,7 @@
 - Legacy 308 redirects (`src/routes/$.tsx`): `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`.
 
 ## 3. Pure Price Action & Gate 6 Invariant
-- **Gate 6**: NO lagging-indicator identifiers (`computeClassicPack`, `computeEmaPack`, `computeVwapPack`, `computeDivergences`, `BollingerBands`, etc.) in `lib/`, `components/`, `app/`, `toolkit/` (excluding tests & `components/mt5/` account-curve charts).
+- **Gate 6**: NO legacy lagging-indicator identifiers (`computeClassicPack`, `computeVwapPack`, `computeDivergences`, `BollingerBands`, etc.) in `lib/`, `components/`, `app/`, `src/`, `toolkit/` (excluding tests, `components/mt5/` account-curve charts, and display-only chart overlays `computeEmaPack` EMA 89 / `computeAnchoredVwap` excluded from factor scoring).
 - **6 Setups**: `trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, `smc_a_sequence`.
 - **3 Execution Models**: `confirmation`, `retest`, `limit_ce`.
 - **A+ Scorecard (9 Points)**: Grade A >= 7/9 (`MIN_EXECUTABLE_SCORE = 8` in automated Playbook engine), R:R >= 2.0:1, risk 0.25%–0.50% equity.

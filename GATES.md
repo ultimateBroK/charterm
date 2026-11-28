@@ -1,4 +1,6 @@
-# Acceptance Gates: Pure Price Action Migration
+# Acceptance Gates: Charterm
+
+Last verified: 2026-11-28 — Living verification checklist for Pure Price Action invariants, build/test integrity, and shell architecture.
 
 ## Gate 1: No Lagging Indicators in Factor Scoring
 CHECK: bun test lib/desk/interpret-confluence.test.ts
@@ -13,145 +15,85 @@ STATUS: VERIFIED PASS (18 pass, 0 fail)
 ## Gate 3: 9-Point A+ Scorecard & Sizing Pass
 CHECK: bun test lib/forex/price-action-scorecard.test.ts
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (5 pass, 0 fail)
+STATUS: VERIFIED PASS (7 pass, 0 fail)
 
 ## Gate 4: Desk Test Suite Integrity
 CHECK: bun test lib/desk/
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (167 pass, 0 fail)
+STATUS: VERIFIED PASS (217 pass, 0 fail — 22 files)
 
 ## Gate 5: TypeScript Compilation Zero Error
-CHECK: bun x tsc --noEmit
-EXPECT: 0 fail
+CHECK: bun run typecheck
+EXPECT: exit 0
 STATUS: VERIFIED PASS (exit code 0, 0 errors)
 
-## Gate 6: Zero Lagging-Indicator Code Identifiers
-CHECK: grep -rnE "computeClassicPack|computeEmaPack|computeVwapPack|computeDivergences|BollingerBands|rsiMatch|emaAlignment|priceVsEma|DeskEmaOverlay|classicOverlay|indicators\.classic|indicators\.ema" lib components app toolkit --include="*.ts" --include="*.tsx" | grep -v "\.test\." | grep -v "^components/mt5/"
+## Gate 6: Zero Legacy Lagging-Indicator Identifiers
+CHECK: grep -rnE "computeClassicPack|computeVwapPack|computeDivergences|BollingerBands|rsiMatch|emaAlignment|priceVsEma|DeskEmaOverlay|classicOverlay|indicators\.classic" lib components app src toolkit --include="*.ts" --include="*.tsx" | grep -v "\.test\." | grep -v "^components/mt5/"
 EXPECT: 0 lines
 STATUS: VERIFIED PASS (0 lines)
-NOTE: copy cấm đoán (TRADER_PLAYBOOK, system-trading "Vứt bỏ RSI/MACD…") và markdown-sanitizer được phép nhắc tên chỉ báo.
-NOTE: `components/mt5/` nằm ngoài phạm vi gate — `trading-overview-card.tsx` vẽ MA/EMA/Bollinger trên **đường cong lợi nhuận tích luỹ của tài khoản** (phân tích hiệu suất), không phải biểu đồ giá thị trường. User ruling 2026-10-18: giữ nguyên, không xoá.
+NOTE: Anti-indicator copy (`TRADER_PLAYBOOK`, system prompts warning against RSI/MACD) and `markdown-sanitizer` are allowed to mention indicator names.
+NOTE: `components/mt5/` is outside this gate — `components/mt5/trading-overview-card.tsx` draws MA/EMA/Bollinger on the **cumulative account equity curve** (performance analytics), not market price charts (user ruling 2026-10-18: keep as-is).
+NOTE: Optional visual chart overlays in `lib/forex/indicators/suite-engine.ts` (`computeEmaPack` → EMA 89 only, `computeAnchoredVwap`) toggled via `lib/desk/indicator-profiles.ts` are display-only overlays and excluded from factor scoring (enforced by Gate 1).
 
 ## Gate 7: Forecast Engine Removed
 CHECK: ls lib/desk/forecast.ts lib/tools/forex-forecast.ts lib/forex/indicators/kalman.ts lib/forex/indicators/auto-regression.ts lib/forex/indicators/hybrid-forecast.ts 2>&1
-EXPECT: "No such file" cho cả 5
+EXPECT: "No such file" for all 5
 STATUS: VERIFIED PASS (5/5 "No such file or directory")
 
-## Gate 8: Full Suite Integrity
+## Gate 8: Full Test Suite Integrity
 CHECK: bun test
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (860 pass, 0 fail — 83 files)
+STATUS: VERIFIED PASS (1806 pass, 0 fail — 204 files)
 
-## Gate 9: TypeScript + Build Zero Error
-CHECK: bun x tsc --noEmit && bun run build
+## Gate 9: TypeScript + Rsbuild Production Build Zero Error
+CHECK: bun run typecheck && bun run build
 EXPECT: exit 0
-STATUS: VERIFIED PASS (exit code 0; "✓ built in 588ms")
-NOTE: `bun run build` overwrites the `dist/` that `charterm.service` serves from, and
-the unit only rebuilds in its `ExecStartPre` — so a manual build leaves the live server
-emitting chunk names that no longer exist. On 2026-10-18 exactly that happened: the
-browser hit `Failed to fetch dynamically imported module:
-/assets/_desk.macro-C5AiE5Cl.js`, because a missing `/assets/*` used to fall through to
-SSR and come back as `200 text/html`. Pair any manual build with
-`systemctl --user restart charterm.service`, or run it while the unit is stopped.
+STATUS: VERIFIED PASS (exit code 0; Rsbuild v2.3.1 built in 2.82s client / 1.38s ssr)
+NOTE: `bun run build` runs `rsbuild build` and overwrites `dist/`. If a production server (`bun run start` or a systemd service) is running against `dist/`, restart it after rebuilding to avoid stale asset chunk references.
 
-## Gate 10: Chat Composer Contract
+## Gate 10: Chat Logic & Composer Contract
 CHECK: bun test lib/chat/
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (39 pass, 0 fail — 3 files)
-NOTE: pure logic for the composer only — slash-menu visibility and the queued-message
-state (`lib/chat/slash-menu-state.ts`, `lib/chat/message-queue-state.ts`). The React
-wiring in `components/assistant-ui/thread.tsx` and `hooks/use-composer-message-queue.ts`
-is not covered here: the repo has no DOM/jsdom test environment, so those paths need a
-manual check in the browser.
+STATUS: VERIFIED PASS (53 pass, 0 fail — 6 files)
+NOTE: Covers pure chat logic (`chat-context-builder`, `chat-storage`, `event-log`, `message-queue-state`, `message-sanitizer`, `slash-menu-state`). React wiring in `components/assistant-ui/thread.tsx` and `hooks/use-composer-message-queue.ts` still requires manual browser verification (no DOM/jsdom test env).
 
+## Gate 11: Forex Domain Integration Suite (`test:gate`)
+CHECK: bun run test:forex
+EXPECT: 0 fail
+STATUS: VERIFIED PASS (68 pass, 0 fail — 26 suites)
 
----
+## Gate 12: Bun Core & Rust FFI SMC Bridge
+CHECK: bun run test:bun
+EXPECT: 0 fail
+STATUS: VERIFIED PASS (36 pass, 0 fail — 4 files)
+NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond Rust FFI (`libcharterm_core`) no-lookahead SMC scan/backtest.
 
-## Desk V2 — P2: Terminal Canvas & Layout Persistence (2026-10-19)
+## Gate 13: Playbook & Pre-Trade Gate Math
+CHECK: bun test lib/playbook/
+EXPECT: 0 fail
+STATUS: VERIFIED PASS (28 pass, 0 fail — 2 files)
 
-Scope: `components/panels/terminal-canvas.tsx` (flag `NEXT_PUBLIC_DESK_V2=1`).
-
-|Check|EXPECT|STATUS|
-|---|---|---|
-|`bun test lib/desk/`|0 fail|VERIFIED PASS (167/0)|
-|`bun run typecheck`|0 errors|VERIFIED PASS|
-|`bun run build`|exit 0|VERIFIED PASS ("✓ built in 632ms")|
-|`bun run test`|0 fail|VERIFIED PASS (856/0 — 202 suites)|
-|Insight tab wired real data|"SMC Quick Score" hiển thị điểm `scoreMarketConfluence` thật (không còn mock "Grade A 8/9")|VERIFIED — XAUUSD H1: "Bán Mạnh (Đồng Thuận Cao) · 15/100, Bull 7% · Bear 93% · Net −6.9, Vùng Premium, BOS BEAR" (browser 2026-10-19)|
-|Layout persistence|localStorage `react-resizable-panels:desk-terminal-layout:chart:bottom`, chỉ lưu sau drag người dùng|VERIFIED — drag chart→77.1/22.9, reload giữ nguyên 77.2/22.8, reset về 62/38 sau khi clear key|
-|Zero-scroll viewport|`scrollHeight ≤ innerHeight`|VERIFIED (900/900)|
-|MT5 fetch qua `useDeskFetch`|bỏ setInterval tay + mock fallback trong canvas|DONE — vị thế 0/0 hiển thị đúng từ `/api/mt5/account` (GOAT FUNDED LTD.)|
-
-Removed: `lib/shell/panels.ts` (dead-code scaffold, 0 import).
-Types: `ConfluenceScore`/`SignalTierInfo` được export tên từ `lib/desk` thay vì `ReturnType<...>`.
+## Gate 14: Docs & Live-Codebase Parity
+CHECK: bun test scripts/verify-docs.test.ts
+EXPECT: 0 fail
+STATUS: VERIFIED PASS (14 pass, 0 fail)
+NOTE: Enforces parity for 38 REST APIs, 17 AI tools, 53 PanelUI primitives, 8 indicator presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols), and 12 doc screenshots.
 
 ---
 
-## Desk V2 — Clean Cutover — Gamified Progression Removed (2026-10-19)
+## Shell & Architecture Invariants (Current)
 
-Scope: Đã gỡ bỏ toàn bộ engine gamified (`lib/progression/`), các widgets (`RankChip`, `QuestList`, `StreakStrip`), và `hooks/use-progression.ts`. Tách biệt `ChallengeMeters` (`components/shell/challenge-meters.tsx`) và tạo `hooks/use-desk-risk.ts` chỉ quản trị rủi ro quỹ thực (`calculateRiskGuard`).
-
-|Check|EXPECT|STATUS|
+| Invariant | Check / Source | Status |
 |---|---|---|
-|`bun run typecheck`|0 errors|VERIFIED PASS|
-|`bun run test`|0 fail|VERIFIED PASS|
-|Zero dead references|`grep -rn "lib/progression"` = 0 lines in src/components/hooks/lib|VERIFIED PASS (0 references)|
-|Zero gamified widgets|`grep -rn "RankChip\|QuestList\|StreakStrip"` = 0 lines in src/components/hooks/lib|VERIFIED PASS (0 references)|
-|ChallengeMeters tách biệt|vị trí `components/shell/challenge-meters.tsx`, sử dụng `useDeskRisk`|VERIFIED PASS|
-|Chrome sạch|CommandBar, ContextRail, StatusBar không còn XP/streak/rank|VERIFIED PASS|
-## Desk V2 — P5: 4 Hub Liên Kết + Journal Wiring + SSR Fix (2026-10-19)
-
-Scope: `hooks/use-desk-risk.ts`, SSR-safe layout storage
-trong `components/panels/terminal-canvas.tsx`.
-
-|Check|EXPECT|STATUS|
-|---|---|---|
-|`bun run typecheck`|0 errors|VERIFIED PASS|
-|`bun run build`|exit 0|VERIFIED ("✓ built in 683ms")|
-|`bun run test`|0 fail|VERIFIED (872/0)|
-|4 hub truy cập|`/`, `/macro`, `/portfolio`, `/chat` 200|VERIFIED (curl 200×4)|
-|Route legacy redirect|`/terminal` `/analyze` `/sessions` `/mt5` → 308|VERIFIED (curl 308×4; REDIRECTS map trùng `next.config.js`)|
-|SSR không crash|server render root OK|VERIFIED — phát hiện + sửa `useDefaultLayout` đọc `localStorage` trên server (TanStack Start SSR): thêm `layoutStorage` shim no-op SSR; trước fix SSR log `Cannot read properties of undefined (reading 'getItem')`|
-|Layout persistence sau shim|drag → lưu → reload giữ nguyên|VERIFIED — 74.61/25.39 lưu, reload render 74.65/25.35|
-|Widgets sau SSR fix|Rank/Challenge/Quests/Streak/StatusBar render, 0 JS error|VERIFIED (browser)|
-|Journal wiring|`buildDays` đọc backtest records: journalBeforeEntry (record ≤ openTime+15'), aGradeTrades (score ≥ 70), journalNotes (notes non-empty)|DONE — hydration-safe qua useEffect|
-|Floating panel nổi|Shell V2 không render FloatingConnectionHub (chỉ V1 DashboardShell)|VERIFIED — connection status đã là dot trong StatusBar + RailNav|
-
-NOTE P5: 2 bảng redirect (`src/routes/$.tsx` + `next.config.js`) vẫn song song —
-cả hai giữ cho Vite (client nav) và Next (API host) stack; sẽ gộp ở phân khu D
-khi xoá V1 shell.
-
-## Desk V2 — P6: A11y & Hiệu Năng (2026-10-19)
-
-Scope: phím tắt hub trong `components/shell/desk-shell.tsx`, ⌘K toggle trong
-`components/terminal/command-palette.tsx`, `aria-live="off"` đồng hồ StatusBar.
-
-|Check|EXPECT|STATUS|
-|---|---|---|
-|`bun run typecheck`|0 errors|VERIFIED PASS|
-|`bun run build`|exit 0|VERIFIED ("✓ built in 653ms")|
-|`bun run test`|0 fail|VERIFIED (872/0)|
-|Ctrl+1..4 chuyển hub|Ctrl+2→`/macro`, Ctrl+3→`/portfolio`, Ctrl+4→`/chat`, Ctrl+1→`/`|VERIFIED (browser keyboard)|
-|⌘K/Ctrl+K mở palette|input search hiện, ESC đóng|VERIFIED — palette mở bằng phím (trước đây chỉ đóng được), Escape đóng OK|
-|Đồng hồ StatusBar không đọc bởi screen reader|`aria-live="off"`|VERIFIED|
-|CLS|< 0.05|VERIFIED — 0.02 (browser vitals)|
-
-**Desk V2 (P0–P6) hoàn thành.** Phân khu A đóng; tiếp theo theo bản đồ: E (kiểm kê
-dữ liệu vật lý) → B (tách file khổng lồ) → C (lib nứt lớp) → D (xoá trùng lặp V1/V2).
+| Zero gamification references | `grep -rnE "lib/progression\|RankChip\|QuestList\|StreakStrip" src components hooks lib --include="*.ts" --include="*.tsx"` → 0 lines; risk guard isolated to `components/shell/challenge-meters.tsx` + `hooks/use-desk-risk.ts` | VERIFIED PASS (0 lines) |
+| 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/playbook`, `/chat` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
+| Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (14 legacy paths; `next.config.js` and Vite stack removed) | VERIFIED |
+| Build & SSR stack | Pure TanStack Start + Rsbuild (`rsbuild.config.ts`) | VERIFIED |
 
 ---
-## Merge verification — `main` → `pa-completion` (2026-10-18)
 
-`main` carried an earlier parallel WIP (commits 09:44–09:45) that hollowed the
-indicator fields to `null` and kept the forecast engine (`/plan-forecast`), plus
-UI/prompt redesign work. The completion branch (commits 09:52–10:18) removes them
-outright. Merge resolution: the `lib/**` contract is the completion branch's
-(`DeskSeriesIndicators = { atr, pivot, sr }`; forecast + lagging packs deleted);
-`main`'s orthogonal work is preserved (analysis-detail rewrite, candle anatomy
-`candleMetrics`, 9-criteria A+ prompt, ATR SL buffer, 0.25–0.5% risk text) with its
-forecast/RSI remnants stripped. `main`'s duplicate `computeAtrSeries` (superseded by
-`lib/forex/indicators/atr.ts`) was dropped as dead code.
+## Historical Milestones (Archive)
 
-Gates 1–9 re-verified on the merged tree: Gate 1 (1/0), Gate 2 (18/0), Gate 3 (5/0),
-Gate 4 (167/0), Gate 5 (0 errors), Gate 6 (0 lines), Gate 7 (5/5 absent),
-Gate 8 (831 pass / 0 fail), Gate 9 (tsc 0 + `vite build` exit 0).
+- **2026-10-18**: Pure Price Action migration & `main` → `pa-completion` merge (forecast engine & legacy lagging indicator packs removed).
+- **2026-10-19**: Desk V2 cutover (P0–P6) & gamification removal (`lib/progression/`, XP/rank/streak widgets deleted; SSR-safe layout storage & real MT5/SMC wiring).
+- **2026-11-28**: Refreshed `GATES.md` to Rsbuild/5-hub architecture, expanded to Gates 1–14, and aligned Gate 6 wording with display-only EMA 89 / Anchored VWAP chart overlays.
