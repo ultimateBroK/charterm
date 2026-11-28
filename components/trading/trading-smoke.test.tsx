@@ -7,11 +7,9 @@ import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { I18nProvider } from "@/lib/i18n";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { OverviewKpiBento } from "@/components/mt5/trading-overview/overview-kpi-bento";
-import { BentoStatCard } from "@/components/ui/bento-stat-card";
-import { ProgressMeter } from "@/components/ui/progress-meter";
 import { DirectionBadge, PnlDisplay, VolumeDisplay, PipDisplay, MetricCell } from "@/components/trading/trading-atoms";
 import { TradingTable } from "@/components/trading/trading-table";
-import { SvgReplayViewer, isTpExitLabelOverlapping } from "@/components/trading/dialogs/svg-replay-viewer";
+import { SvgReplayViewer, isExitLabelOverlapping } from "@/components/trading/dialogs/svg-replay-viewer";
 import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
 import { ConfigCard, ConfigStatusBanner } from "@/components/ui/config-card";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
@@ -268,7 +266,7 @@ describe("Trading UI Smoke Test", () => {
 
     // Overlapping TP and EXIT prices suppress duplicate EXIT label so TP stays legible
     expect(
-      isTpExitLabelOverlapping(
+      isExitLabelOverlapping(
         {
           type: "SELL",
           openPrice: 3769.64,
@@ -286,7 +284,7 @@ describe("Trading UI Smoke Test", () => {
 
     // Overlapping SL and EXIT prices suppress duplicate EXIT label so SL stays legible
     expect(
-      isTpExitLabelOverlapping(
+      isExitLabelOverlapping(
         {
           type: "BUY",
           openPrice: 4050.11,
@@ -301,7 +299,7 @@ describe("Trading UI Smoke Test", () => {
       ),
     ).toBe(true);
     expect(
-      isTpExitLabelOverlapping(
+      isExitLabelOverlapping(
         {
           type: "SELL",
           openPrice: 3769.64,

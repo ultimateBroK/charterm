@@ -81,7 +81,6 @@ export function isTimeframeActive(
 export type MtfHudProps = {
   suite?: DeskIndicatorSuite;
   showMtfDash?: boolean;
-  showPerfTable?: boolean; // kept for backwards compatibility
   currentTimeframe?: string;
   onSelectTimeframe?: (tf: string) => void;
   className?: string;

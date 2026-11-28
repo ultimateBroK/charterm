@@ -1,8 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef, useCallback, lazy, Suspense, memo } from "react";
-import { motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -13,50 +11,24 @@ import { useGroupRef, usePanelRef, type Layout, type LayoutChangedMeta } from "r
 import { TerminalBottomDock } from "./terminal-canvas/terminal-bottom-dock";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type {
-  DeskSeriesIndicators,
-  DeskSeriesResponse,
   DeskSmcResponse,
-  DeskSessionResponse,
   DeskCalendarResponse,
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { AuroraChart } from "@/components/charts/aurora-chart";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
-import type {
-  TradingBand,
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingMarker,
-  TradingPolyline,
-  TradingSegment,
-  TimelineMark,
-} from "@/lib/charts/types";
-import {
-  buildCleanBands,
-  buildCleanLines,
-  buildCleanBoxes,
-  buildCleanLevels,
-  buildCleanMarkers,
-  buildCleanPolylines,
-  buildCleanSegments,
-} from "@/lib/desk/chart-cleaner";
+import type { TimelineMark } from "@/lib/charts/types";
 import { PerformanceHud } from "@/components/desk/mtf-hud";
 import {
-  buildTradeOverlays,
-  DEFAULT_TRADE_OVERLAY_CONFIG,
   isMatchingSymbol,
   loadTradeOverlayPrefs,
   matchesNewsPriority,
   saveTradeOverlayPrefs,
-  type NewsPriorityFilter,
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
-import { useCandleStream } from "@/lib/forex/use-candle-stream";
-import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
   useTerminalStreamData,
   useTerminalAnnotations,
@@ -78,7 +50,6 @@ import { useI18n } from "@/lib/i18n";
 import { LAB_SETTINGS_KEY, persistDataSourceToServer } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
-import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
 import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
 import {
   BookOpenCheckIcon,
@@ -161,11 +132,10 @@ export function TerminalCanvas({
   timeframe: propTimeframe,
   className,
 }: TerminalCanvasProps) {
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
   const isVi = locale === "vi";
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme !== "light";
-  const m = t.mt5Monitor;
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = useMemo(
@@ -523,11 +493,9 @@ export function TerminalCanvas({
   const {
     candles: streamCandles,
     chartLoading,
-    refetchSeries,
     seriesData,
     liveCandle,
     isLiveConnected,
-    liveSource,
     isMarketClosed,
     marketClosedReason,
     isHolidayLiveOverride,
@@ -551,16 +519,11 @@ export function TerminalCanvas({
   const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
   const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Fetch SMC structure for the insight tab
-  const { data: smcData, loading: smcLoading } = useDeskFetch<DeskSmcResponse>(
+  const { data: smcData } = useDeskFetch<DeskSmcResponse>(
     `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`,
     { refreshIntervalMs }
   );
 
-  // Fetch session state for the killzone chip
-  const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
-    "/api/desk/session",
-    { refreshIntervalMs: 30_000 }
-  );
   // Fetch economic calendar for timeline marks lane
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
     "/api/desk/calendar?scope=week&limit=40",
@@ -733,13 +696,6 @@ export function TerminalCanvas({
     }
   );
 
-  const killzoneLabel = useMemo(() => {
-    const active = sessionData?.killzones?.[0]?.label;
-    if (active) return active;
-    if (sessionData?.isClosed) return isVi ? "Thị trường đóng" : "Market Closed";
-    return isVi ? "Giờ giữa phiên" : "Between sessions";
-  }, [sessionData, isVi]);
-
   // Broker Basis Delta computation (Gate TradFi vs MT5 Broker Quotes)
   const mt5LivePrice = currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
   const chartLastPrice = liveCandle?.close ?? (candles.length ? candles[candles.length - 1]!.close : null);
@@ -766,18 +722,13 @@ export function TerminalCanvas({
 
   // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
   const {
-    indicatorCandles,
     currentPrice,
     liquiditySweeps,
     slWarnings,
     chartLines,
     chartBoxes,
-    chartLevels,
-    chartMarkers,
-    chartSegments,
     chartPolylines,
     chartBands,
-    tradeOverlays,
     combinedLevels,
     combinedMarkers,
     combinedSegments,

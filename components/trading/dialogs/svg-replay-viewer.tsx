@@ -103,9 +103,6 @@ export function isExitLabelOverlapping(
   );
 }
 
-/** @deprecated Use isExitLabelOverlapping */
-export const isTpExitLabelOverlapping = isExitLabelOverlapping;
-
 export function SvgReplayViewer({
   svgContent,
   bars,

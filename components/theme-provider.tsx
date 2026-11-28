@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 
 export type Theme = "light" | "dark" | "system";
 
@@ -366,7 +366,7 @@ export function ThemeProvider({
 }
 
 export function useTheme(): UseThemeReturn {
-  const state = useStore(themeStore);
+  const state = useSelector(themeStore);
 
   const setTheme = React.useCallback((nextTheme: Theme, options?: SetThemeOptions) => {
     const nextResolved = resolveTheme(nextTheme);

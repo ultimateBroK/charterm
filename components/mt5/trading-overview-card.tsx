@@ -9,14 +9,10 @@ import {
   LayoutGrid,
   BarChart2,
   CalendarIcon,
-  DollarSign,
   Target,
-  Percent,
-  PieChart,
   ArrowRightIcon,
   LayersIcon,
   HistoryIcon,
-  ShieldCheckIcon,
   FlameIcon,
   CoinsIcon,
 } from "lucide-react";
@@ -80,33 +76,12 @@ const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] }; // overview-tab accent
 const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] }; // integrations accent
 const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 
-const SPARK_CONFIG_PROFIT = {
-  value: { label: "Net P&L", colors: EMERALD },
-} satisfies ChartConfig;
-
-const SPARK_CONFIG_LOSS = {
-  value: { label: "Net P&L", colors: ROSE },
-} satisfies ChartConfig;
-
-const WEEKLY_CONFIG = {
-  wins: { label: "Wins", colors: EMERALD },
-  losses: { label: "Losses", colors: ROSE },
-} satisfies ChartConfig;
-
 const CUMULATIVE_CONFIG = {
   cumulativePnl: { label: "Cumulative P&L", colors: EMERALD },
   pnlPos: { label: "Cumulative Gain", colors: EMERALD },
   pnlNeg: { label: "Cumulative Loss", colors: ROSE },
   dayPnlPos: { label: "Daily Profit Bar", colors: EMERALD },
   dayPnlNeg: { label: "Daily Loss Bar", colors: ROSE },
-} satisfies ChartConfig;
-
-const DAILY_CONFIG = {
-  pnlPos: { label: "Profit", colors: EMERALD },
-  pnlNeg: { label: "Loss", colors: ROSE },
-  ma7: { label: "7-Day MA", colors: PURPLE },
-  ma30: { label: "30-Day MA", colors: AMBER },
-  linReg: { label: "Linear Regression", colors: CYAN },
 } satisfies ChartConfig;
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
@@ -337,18 +312,6 @@ export function TradingOverviewCard({
     if (worstL === 0) return data.netPnL > 0 ? 99.9 : 0;
     return data.netPnL / worstL;
   }, [data.netPnL, data.performanceOverview.worstTrade]);
-  // Split daily P&L into positive/negative series so the composed chart can
-  // stack them with sign-colored bars (emerald up / rose down).
-  const dailyPnlData = React.useMemo(
-    () =>
-      data.dailyPnl.points.map((p) => ({
-        date: p.date,
-        pnlPos: p.pnl >= 0 ? p.pnl : 0,
-        pnlNeg: p.pnl < 0 ? p.pnl : 0,
-        ma7: p.ma7,
-      })),
-    [data]
-  );
 
   // Filter cumulative PnL chart data and metrics dynamically based on timeframe
   const filteredCumulative = React.useMemo(() => {
@@ -443,21 +406,6 @@ export function TradingOverviewCard({
   const [cumViewMode, setCumViewMode] = useState<"equity" | "drawdown" | "both">("equity");
   const [cumXAxisDays, setCumXAxisDays] = useState<"trading" | "weekdays" | "calendar">("trading");
 
-  // Count active insights filters for button badge
-  const activeInsightsCount = [
-    cumShowMa7,
-    cumShowEma10,
-    cumShowEma20,
-    cumShowMa30,
-    cumShowBollingerBands,
-    cumShowLinearReg,
-    cumShowStdDevBands,
-    cumShowMarketRegime,
-    cumShowRollingSharpe,
-    cumShowDailyPnlBars,
-    cumShowMonthlyDividers,
-  ].filter(Boolean).length;
-
   // Dynamic calculation for Cumulative P&L insights, indicators, drawdown, and x-axis options
   const computedCumulativeData = React.useMemo(() => {
     return calculateCumulativeAnalytics(filteredCumulative.points, cumXAxisDays);
@@ -477,16 +425,6 @@ export function TradingOverviewCard({
   const [showOutliers, setShowOutliers] = useState(false);
   const [showMonthlyDividers, setShowMonthlyDividers] = useState(true);
   const [xAxisMode, setXAxisMode] = useState<"trading" | "weekdays" | "calendar">("trading");
-
-  // Section 6 Radars (Weekday, Session, Pairs): Stats toggle (show/hide footer) & Highlight modes
-  const [showWeekdayStats, setShowWeekdayStats] = useState(true);
-  const [weekdayHighlightMode, setWeekdayHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
-
-  const [showSessionStats, setShowSessionStats] = useState(true);
-  const [sessionHighlightMode, setSessionHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
-
-  const [showPairsStats, setShowPairsStats] = useState(true);
-  const [pairsHighlightMode, setPairsHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
 
   // Dynamic Net Daily P&L calculation based on Overlay settings and X-Axis mode
   const computedDailyPnlData = React.useMemo(

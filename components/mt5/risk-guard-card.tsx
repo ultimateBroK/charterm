@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
@@ -17,7 +17,6 @@ import {
   ChevronDownIcon,
   SparklesIcon,
   ZapIcon,
-  LayersIcon,
   CoinsIcon,
   TrendingUpIcon,
   CpuIcon,
@@ -31,10 +30,8 @@ import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/
 import {
   calculateRiskGuard,
   autoDetectPropFirm,
-  RISK_GUARD_PRESETS,
   DEFAULT_RISK_GUARD_CONFIG,
   FIRM_BRAND_THEMES,
-  PRODUCT_RISK_RULES,
   PROP_FIRM_MODELS,
   getModelsForFirm,
   getModelDrawdownTypeName,
@@ -44,13 +41,10 @@ import {
   getProductNewsRule,
   getProductWeekendRule,
   type RiskGuardConfig,
-  type RiskPresetId,
   type RiskFirmId,
   type RiskPhaseId,
   type RiskAssetCategory,
   type RiskStatusLevel,
-  type PropFirmAccountModel,
-  type DrawdownType,
 } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
@@ -105,9 +99,6 @@ export function RiskGuardCard({
 
   const {
     config,
-    setConfig,
-    isManualOverride,
-    setIsManualOverride,
     dbStatus,
     saveConfig,
     resetToAutoDetect,
@@ -244,15 +235,6 @@ export function RiskGuardCard({
     handleSaveConfig(updated);
   };
 
-  const handleSelectFirmAndPhase = (firm: RiskFirmId, phase: RiskPhaseId) => {
-    const key = `${firm}_${phase === "phase1" ? "p1" : phase === "phase2" ? "p2" : "funded"}` as RiskPresetId;
-    const target = RISK_GUARD_PRESETS[key] || RISK_GUARD_PRESETS.custom;
-    handleSaveConfig({
-      ...target,
-      activeAssetClass: config.activeAssetClass || target.activeAssetClass,
-    });
-  };
-
   const handleSelectAssetClass = (asset: RiskAssetCategory) => {
     const updated: RiskGuardConfig = {
       ...config,
@@ -324,20 +306,6 @@ export function RiskGuardCard({
   };
 
   const statusBadge = getStatusBadge(risk.overallStatus);
-
-  const firmsList: { id: RiskFirmId; name: string }[] = [
-    { id: "goat", name: "Goat Funded" },
-    { id: "ftmo", name: "FTMO" },
-    { id: "the5ers", name: "The 5%ers" },
-    { id: "e8", name: "E8 Markets" },
-    { id: "custom", name: "Tùy biến" },
-  ];
-
-  const phasesList: { id: RiskPhaseId; nameVi: string; nameEn: string }[] = [
-    { id: "phase1", nameVi: "Phase 1 (Đánh giá)", nameEn: "Phase 1" },
-    { id: "phase2", nameVi: "Phase 2 (Xác minh)", nameEn: "Phase 2" },
-    { id: "funded", nameVi: "Funded (Tài khoản thật)", nameEn: "Funded" },
-  ];
 
   const assetsList: { id: RiskAssetCategory; labelVi: string; labelEn: string; icon: any }[] = [
     { id: "forex", labelVi: "Forex (Ngoại hối)", labelEn: "Forex FX", icon: CoinsIcon },

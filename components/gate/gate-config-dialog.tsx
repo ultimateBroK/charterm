@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { KeyRoundIcon, ShieldAlertIcon, CheckCircle2Icon } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
@@ -35,7 +35,7 @@ export function GateConfigDialog({
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
     setFormSuccess(null);

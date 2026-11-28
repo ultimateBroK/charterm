@@ -24,8 +24,8 @@ export const ThreadFollowupSuggestions: FC = () => {
               "aui-thread-followup-suggestion h-auto py-1.5 text-xs sm:text-sm whitespace-normal",
             )}
             prompt={suggestion.prompt}
-            method="replace"
-            autoSend
+            clearComposer
+            send
           >
             {suggestion.prompt}
           </ThreadPrimitive.Suggestion>

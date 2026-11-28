@@ -130,8 +130,3 @@ export function InstallAppSection() {
     </div>
   );
 }
-
-/** Kept as no-op export for backwards compatibility; install lives in SettingsSheet. */
-export function InstallPrompt() {
-  return null;
-}

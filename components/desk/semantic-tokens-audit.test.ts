@@ -46,9 +46,7 @@ describe("PanelUI migration static regression guards", () => {
 
   it("has zero hardcoded Tailwind palette classes or legacy hex backgrounds in migrated hubs", () => {
     const targets = [
-      "components/desk/price-action-strategy-dock.tsx",
       "components/desk/chart-settings-dialog.tsx",
-      "components/panels/terminal-canvas/strategy-header-popover.tsx",
       "components/chat/trading-desk-committee.tsx",
       "components/charts/chart-market-status-badge.tsx",
       "components/shell/command-bar.tsx",

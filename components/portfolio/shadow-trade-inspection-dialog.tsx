@@ -12,21 +12,12 @@ import { useI18n } from "@/lib/i18n";
 import {
   Scale,
   Brain,
-  TrendingUp,
-  TrendingDown,
   Clock,
-  Target,
-  AlertTriangle,
   Copy,
   Check,
-  RefreshCw,
-  BarChart3,
   ShieldAlert,
   Sparkles,
-  ArrowRight,
   X,
-  Maximize2,
-  Minimize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/common/formatting";
@@ -36,8 +27,6 @@ import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-stri
 import {
   DirectionBadge,
   VolumeDisplay,
-  PnlDisplay,
-  PipDisplay,
 } from "@/components/trading/trading-atoms";
 
 export interface ShadowTradeInspectionDialogProps {
@@ -268,7 +257,7 @@ export function ShadowTradeInspectionDialog({
   const displayCloseTime = chartMeta?.resolvedCloseTimeUtc || trade?.closeTime;
 
   // Harmonize Delta tone, sign, labels, and text across heuristic and counterfactual modes
-  const { deltaTone, deltaBadgeLabel, displayDeltaPnlStr, row3Title, row3StatusLabel } = useMemo(() => {
+  const { deltaTone, deltaBadgeLabel, displayDeltaPnlStr, row3StatusLabel } = useMemo(() => {
     return computeDialogDeltaPresentation({
       isProtective,
       isRevenge,

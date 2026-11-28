@@ -6,9 +6,6 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
   RotateCcwIcon,
-  CalendarIcon,
-  ArrowUpRightIcon,
-  ArrowDownRightIcon,
   ChevronsRightIcon,
   CameraIcon,
   CopyIcon,
@@ -26,12 +23,7 @@ import { Dialog } from "@/components/panelui/dialog";
 import { Spinner } from "@/components/panelui/spinner";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
 import type {
-  TradingBox,
   TradingCandle,
-  TradingLevel,
-  TradingLine,
-  TradingMarker,
-  TradingPane,
   TimelineMark,
 } from "@/lib/charts/types";
 import type { AuroraChartProps } from "./aurora/types";
@@ -71,7 +63,6 @@ import {
 import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
 import type { TradingPriceScaleConfig } from "@/lib/charts/types";
 import {
-  colorToRgba,
   renderBands,
   renderBoxes,
   renderFallbackCandles,
@@ -473,7 +464,6 @@ export function AuroraChart({
 
   // Layout calculations (narrow viewports reclaim 7px for candles while staying legible)
   const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 60 : 66), []);
-  const priceScaleWidth = 65;
   const timeScaleHeight = 26;
   const paneCount = panes.length;
   const calculatedHeight = fitContainerHeight ? (dimensionsRef.current?.height || height) : height + paneCount * 96;
