@@ -36,6 +36,61 @@ export type CandleSubscriber = (candle: LiveCandle) => void;
 
 export type PreferredDataSource = "mt5" | "gate" | "auto";
 
+/**
+ * Rejects abrupt single-tick / short-interval price spikes (e.g., cross-symbol or corrupt feed ticks)
+ * while permitting wider gaps after >15 minutes of inactivity (session breaks / weekends).
+ */
+export function isPlausibleLivePriceMove(
+  prevClose: number,
+  nextPrice: number,
+  symbol: string,
+  deltaSec: number,
+): boolean {
+  if (!Number.isFinite(prevClose) || !Number.isFinite(nextPrice) || prevClose <= 0 || nextPrice <= 0) {
+    return false;
+  }
+  if (deltaSec > 15 * 60) {
+    return true;
+  }
+  const maxPct = isCryptoSymbol(symbol) ? 0.15 : 0.025;
+  return Math.abs(nextPrice - prevClose) / prevClose <= maxPct;
+}
+
+/**
+ * Validates an incoming M1 bar against single-bar range bounds and continuity vs the active candle.
+ */
+export function isPlausibleIncomingM1Bar(
+  bar: M1Bar,
+  symbol: string,
+  prevCandle?: LiveCandle | null,
+): boolean {
+  if (
+    !Number.isFinite(bar.open) ||
+    !Number.isFinite(bar.high) ||
+    !Number.isFinite(bar.low) ||
+    !Number.isFinite(bar.close)
+  ) {
+    return false;
+  }
+  if (bar.open <= 0 || bar.high <= 0 || bar.low <= 0 || bar.close <= 0 || bar.high < bar.low) {
+    return false;
+  }
+  const maxRangePct = isCryptoSymbol(symbol) ? 0.2 : 0.035;
+  if ((bar.high - bar.low) / bar.open > maxRangePct) {
+    return false;
+  }
+  if (prevCandle && prevCandle.close > 0) {
+    const barTimeMs = bar.time > 1e11 ? bar.time : bar.time * 1000;
+    const deltaSec = Math.max(0, Math.floor(barTimeMs / 1000) - prevCandle.time);
+    for (const px of [bar.open, bar.high, bar.low, bar.close]) {
+      if (!isPlausibleLivePriceMove(prevCandle.close, px, symbol, deltaSec)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 type ActiveSourceType = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
 type ActiveSourceState = {
   symbol: string;
@@ -555,6 +610,16 @@ export class MarketFeedHub {
     }
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs || tfs.size === 0) return;
+    const firstActiveTf = tfs.keys().next().value;
+    const refCandle =
+      this.aggregator.getCandle(cleanSymbol, "m1") ??
+      (firstActiveTf ? this.aggregator.getCandle(cleanSymbol, firstActiveTf) : null);
+    if (!isPlausibleIncomingM1Bar(bar, cleanSymbol, refCandle)) {
+      console.warn(
+        `[MarketFeedHub] Dropping outlier M1 bar for ${cleanSymbol} (O:${bar.open} H:${bar.high} L:${bar.low} C:${bar.close} vs ref:${refCandle?.close ?? "none"})`,
+      );
+      return;
+    }
     for (const tf of tfs.keys()) {
       const res = this.aggregator.processM1Bar(cleanSymbol, tf, bar);
       this.dispatchCandleUpdates(cleanSymbol, tf, res);
@@ -571,6 +636,21 @@ export class MarketFeedHub {
     }
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs || tfs.size === 0) return;
+    const firstActiveTf = tfs.keys().next().value;
+    const refCandle =
+      this.aggregator.getCandle(cleanSymbol, "m1") ??
+      (firstActiveTf ? this.aggregator.getCandle(cleanSymbol, firstActiveTf) : null);
+    if (refCandle && refCandle.close > 0) {
+      const tickTimeMs =
+        tick.timestamp && Number.isFinite(tick.timestamp) ? tick.timestamp : Date.now();
+      const deltaSec = Math.max(0, Math.floor(tickTimeMs / 1000) - refCandle.time);
+      if (!isPlausibleLivePriceMove(refCandle.close, tick.price, cleanSymbol, deltaSec)) {
+        console.warn(
+          `[MarketFeedHub] Dropping outlier tick for ${cleanSymbol} (${tick.price} vs ref:${refCandle.close})`,
+        );
+        return;
+      }
+    }
     for (const tf of tfs.keys()) {
       const res = this.aggregator.processTick(cleanSymbol, tf, tick);
       this.dispatchCandleUpdates(cleanSymbol, tf, res);

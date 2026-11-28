@@ -538,8 +538,18 @@ export async function fetchMt5LiveCandle(
       const symInfo =
         symbolsList.find(
           (s: any) =>
-            s.symbol === brokerSymbol || s.symbol?.toUpperCase() === brokerSymbol.toUpperCase()
-        ) || symbolsList[0];
+            s &&
+            typeof s === "object" &&
+            (s.symbol === brokerSymbol ||
+              s.symbol?.toUpperCase() === brokerSymbol.toUpperCase() ||
+              s.symbol?.toUpperCase() === cleanSymbol)
+        ) ??
+        (symbolsList.length === 1 &&
+        symbolsList[0] &&
+        typeof symbolsList[0] === "object" &&
+        !symbolsList[0].symbol
+          ? symbolsList[0]
+          : undefined);
 
       if (symInfo) {
         const bid = Number(symInfo.bid);

@@ -175,5 +175,70 @@ describe("market-feed-hub", () => {
 
       unsub();
     });
+
+    it("rejects sudden >2.5% TradFi outlier M1 bars and ticks while allowing normal moves and >15m session gaps", () => {
+      const updates: LiveCandle[] = [];
+      const unsub = hub.subscribe("XAUUSD", "m5", (c) => updates.push(c), "gate");
+      const baseSec = Math.floor(Date.parse("2026-11-27T09:30:00.000Z") / 1000);
+
+      // Seed valid XAUUSD price at 3678.56
+      hub.handleIncomingM1Bar("XAUUSD", {
+        time: baseSec,
+        open: 3678.5,
+        high: 3679.2,
+        low: 3678.1,
+        close: 3678.56,
+        volume: 10,
+        source: "mt5",
+      });
+      expect(updates).toHaveLength(1);
+
+      // Corrupt spike M1 bar dropping ~3% to 3568.24 in the next minute -> must be dropped
+      hub.handleIncomingM1Bar("XAUUSD", {
+        time: baseSec + 60,
+        open: 3678.56,
+        high: 3680.46,
+        low: 3568.24,
+        close: 3568.24,
+        volume: 10,
+        source: "mt5",
+      });
+      expect(updates).toHaveLength(1);
+      expect(hub.getAggregator().getCandle("XAUUSD", "m5")?.close).toBe(3678.56);
+
+      // Corrupt outlier tick dropping ~3% -> must be dropped
+      hub.handleIncomingTick("XAUUSD", {
+        symbol: "XAUUSD",
+        price: 3568.24,
+        timestamp: (baseSec + 90) * 1000,
+        source: "gate",
+      });
+      expect(updates).toHaveLength(1);
+
+      // Legitimate 0.2% move -> accepted
+      hub.handleIncomingTick("XAUUSD", {
+        symbol: "XAUUSD",
+        price: 3672.1,
+        timestamp: (baseSec + 120) * 1000,
+        source: "gate",
+      });
+      expect(updates).toHaveLength(2);
+      expect(hub.getAggregator().getCandle("XAUUSD", "m5")?.close).toBe(3672.1);
+
+      // >15m gap (e.g. 2h break) with >2.5% move -> allowed (emits closed previous M5 + new M5)
+      hub.handleIncomingM1Bar("XAUUSD", {
+        time: baseSec + 2 * 3600,
+        open: 3570,
+        high: 3572,
+        low: 3568,
+        close: 3569,
+        volume: 15,
+        source: "mt5",
+      });
+      expect(updates.length).toBeGreaterThanOrEqual(3);
+      expect(hub.getAggregator().getCandle("XAUUSD", "m5")?.close).toBe(3569);
+
+      unsub();
+    });
   });
 });

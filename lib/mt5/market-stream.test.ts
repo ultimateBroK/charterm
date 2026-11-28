@@ -778,5 +778,68 @@ describe("mt5 market-stream", () => {
         resetMt5TradeServerOffset();
       }
     });
+
+    it("does not fall back to another symbol's bid/ask when brokerSymbol is absent from Market Watch", async () => {
+      const originalFetch = globalThis.fetch;
+      clearActiveCandleCache();
+      clearMt5SymbolCache();
+      const openWeekday = new Date("2026-03-25T14:00:10Z");
+      const bucketSec = Math.floor(openWeekday.getTime() / 60000) * 60;
+
+      globalThis.fetch = mock(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-no-cross-symbol" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          // Returns another symbol (BTCUSD) instead of XAUUSD.x
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "BTCUSD", bid: 85000, ask: 85050 }]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: bucketSec, open: 3678.0, high: 3679.0, low: 3677.5, close: 3678.5, tick_volume: 10 },
+                    ]),
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        const res = await fetchMt5LiveCandle("XAUUSD", "M1", {
+          endpoint: "http://127.0.0.1:22346/mcp",
+          at: openWeekday,
+        });
+        expect(res).not.toBeNull();
+        // Must use XAUUSD chart history close (3678.5), NOT BTCUSD bid (85000)!
+        expect(res?.price).toBe(3678.5);
+        expect(res?.candle.close).toBe(3678.5);
+        expect(res?.candle.high).toBe(3679.0);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
   });
 });
