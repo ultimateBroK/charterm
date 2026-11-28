@@ -17,6 +17,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DurationFlow } from "@/components/desk/rolling-time";
+import { groupByDateAndTime } from "@/lib/time/display";
 import type { DeskCalendarEvent } from "@/lib/desk";
 import type { ImpactLevel } from "@/components/desk/calendar-timeline";
 
@@ -184,122 +185,135 @@ export function NewsRadarCard({
 
       <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
           {events.length > 0 ? (
-            <div className="flex flex-col gap-1.5">
-              {events.map((ev, idx) => {
-                const isHigh = ev.impact === "high";
-                const isMedium = ev.impact === "medium";
-                const isLockout = isHighImpactLockout(ev);
-                const diffMins = Math.round(
-                  (new Date(ev.at).getTime() - now.getTime()) / 60000,
-                );
-                const isImminent = diffMins > 0 && diffMins <= 30;
-                const countdown = getCountdownText(ev.at);
-                const timeOnly = new Intl.DateTimeFormat("en-GB", {
-                  timeZone: "Asia/Ho_Chi_Minh",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: false,
-                }).format(new Date(ev.at));
+            <div className="flex flex-col gap-2">
+              {groupByDateAndTime(events, (ev) => ev.at).map((group) => (
+                <div key={group.date} className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 px-0.5">
+                    <span className="font-mono tabular-nums text-[10px] font-semibold text-muted-foreground whitespace-nowrap">
+                      {group.date}
+                    </span>
+                    <span className="h-px flex-1 bg-border-subtle" aria-hidden="true" />
+                  </div>
 
-                return (
-                  <div
-                    key={`${ev.at}-${idx}`}
-                    className={cn(
-                      "relative overflow-hidden flex flex-col gap-1 pl-3 pr-2 py-1.5 rounded-lg border transition-colors",
-                      isLockout
-                        ? "bg-destructive/10 border-destructive/50"
-                        : "bg-background/65 border-border-subtle hover:bg-muted/30",
-                    )}
-                    title={
-                      isVi
-                        ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`
-                        : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
-                    }
-                  >
-                    <span
-                      className={cn(
-                        "absolute inset-y-1.5 left-1 w-[3px] rounded-full",
-                        isHigh
-                          ? "bg-bear"
-                          : isMedium
-                            ? "bg-warn"
-                            : "bg-muted-foreground/35",
-                      )}
-                      aria-hidden="true"
-                    />
+                  {group.slots.map((slot) => {
+                    const lead = slot.items[0]!;
+                    const slotHasLockout = slot.items.some((ev) => isHighImpactLockout(ev));
+                    const diffMins = Math.round(
+                      (new Date(lead.at).getTime() - now.getTime()) / 60000,
+                    );
+                    const isImminent = diffMins > 0 && diffMins <= 30;
+                    const countdown = getCountdownText(lead.at);
 
-                    {/* Top Row: Currency Badge, Full-Width Title, VN Time */}
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                        <Badge
-                          variant={isHigh ? "destructive" : isMedium ? "warning" : "outline"}
-                          size="sm"
-                          className="h-4 px-1 text-[9.5px] font-mono font-bold shrink-0"
-                        >
-                          {ev.currency}
-                        </Badge>
-                        <span className="text-[10.5px] text-foreground font-medium leading-tight truncate">
-                          {ev.title}
-                        </span>
-                      </div>
-
-                      <span className="font-mono tabular-nums text-[10px] text-foreground font-semibold shrink-0 whitespace-nowrap">
-                        {timeOnly}
-                      </span>
-                    </div>
-
-                    {/* Bottom Row: Forecast details and countdown */}
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-muted-foreground pt-0.5">
-                      <span className="truncate min-w-0 flex-1">
-                        {ev.actual ? (
-                          <span className="truncate">
-                            <span className="text-foreground font-semibold">
-                              {isVi ? `TT: ${ev.actual}` : `Act: ${ev.actual}`}
-                            </span>
-                            <span className="opacity-80">
-                              {` · `}
-                              {isVi
-                                ? `DB: ${ev.forecast || "--"}`
-                                : `Fcst: ${ev.forecast || "--"}`}
-                            </span>
-                          </span>
-                        ) : (
-                          <span>
-                            {isVi
-                              ? `Dự báo: ${ev.forecast || "--"}`
-                              : `Forecast: ${ev.forecast || "--"}`}
-                          </span>
-                        )}
-                      </span>
-                      <span
+                    return (
+                      <div
+                        key={`${group.date}-${slot.time}`}
                         className={cn(
-                          "tabular-nums shrink-0 font-medium whitespace-nowrap",
-                          countdown === "đang ra tin" ||
-                            countdown === "releasing now"
-                            ? "text-destructive font-bold"
-                            : isImminent
-                              ? "px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-semibold leading-none"
-                              : diffMins > 0
-                                ? "text-primary"
-                                : "text-muted-foreground/70",
+                          "rounded-lg border overflow-hidden transition-colors",
+                          slotHasLockout
+                            ? "bg-destructive/10 border-destructive/50"
+                            : "bg-background/65 border-border-subtle",
                         )}
                       >
-                        {diffMins > 0 ? (
-                          <DurationFlow
-                            totalMinutes={diffMins}
-                            locale={isVi ? "vi" : "en"}
-                            spaced={false}
-                            prefix={isVi ? "sau " : "in "}
-                            className="font-mono"
-                          />
-                        ) : (
-                          countdown
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                        <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-muted/25 border-b border-border-subtle/70 text-[10px] font-mono tabular-nums">
+                          <span className="font-semibold text-foreground whitespace-nowrap">
+                            {slot.time}
+                          </span>
+                          <span
+                            className={cn(
+                              "tabular-nums shrink-0 font-medium whitespace-nowrap",
+                              countdown === "đang ra tin" ||
+                                countdown === "releasing now"
+                                ? "text-destructive font-bold"
+                                : isImminent
+                                  ? "px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-semibold leading-none"
+                                  : diffMins > 0
+                                    ? "text-primary"
+                                    : "text-muted-foreground/70",
+                            )}
+                          >
+                            {diffMins > 0 ? (
+                              <DurationFlow
+                                totalMinutes={diffMins}
+                                locale={isVi ? "vi" : "en"}
+                                spaced={false}
+                                prefix={isVi ? "sau " : "in "}
+                                className="font-mono"
+                              />
+                            ) : (
+                              countdown
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="divide-y divide-border-subtle/60">
+                          {slot.items.map((ev, idx) => {
+                            const isHigh = ev.impact === "high";
+                            const isMedium = ev.impact === "medium";
+                            return (
+                              <div
+                                key={`${ev.at}-${ev.currency}-${idx}`}
+                                className="relative flex flex-col gap-0.5 pl-3 pr-2 py-1.5 hover:bg-muted/30 transition-colors"
+                                title={
+                                  isVi
+                                    ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`
+                                    : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
+                                }
+                              >
+                                <span
+                                  className={cn(
+                                    "absolute inset-y-1.5 left-1 w-[3px] rounded-full",
+                                    isHigh
+                                      ? "bg-bear"
+                                      : isMedium
+                                        ? "bg-warn"
+                                        : "bg-muted-foreground/35",
+                                  )}
+                                  aria-hidden="true"
+                                />
+
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <Badge
+                                    variant={isHigh ? "destructive" : isMedium ? "warning" : "outline"}
+                                    size="sm"
+                                    className="h-4 px-1 text-[9.5px] font-mono font-bold shrink-0"
+                                  >
+                                    {ev.currency}
+                                  </Badge>
+                                  <span className="text-[10.5px] text-foreground font-medium leading-tight truncate">
+                                    {ev.title}
+                                  </span>
+                                </div>
+
+                                <div className="text-[10px] font-mono text-muted-foreground truncate">
+                                  {ev.actual ? (
+                                    <span>
+                                      <span className="text-foreground font-semibold">
+                                        {isVi ? `TT: ${ev.actual}` : `Act: ${ev.actual}`}
+                                      </span>
+                                      <span className="opacity-80">
+                                        {` · `}
+                                        {isVi
+                                          ? `DB: ${ev.forecast || "--"}`
+                                          : `Fcst: ${ev.forecast || "--"}`}
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    <span>
+                                      {isVi
+                                        ? `Dự báo: ${ev.forecast || "--"}`
+                                        : `Forecast: ${ev.forecast || "--"}`}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           ) : (
             <div className="py-2.5 px-2 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground font-mono">

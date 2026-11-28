@@ -31,6 +31,7 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { fill, useI18n, type Messages } from "@/lib/i18n";
 import {
+  formatDualZoneDateTime,
   formatEventTimeShortPair,
   formatInZone,
   LABEL_UTC,
@@ -245,6 +246,7 @@ function dayKey(iso: string): string {
 function dayHeading(iso: string): { utc: string; utc7: string } {
   const opts: Intl.DateTimeFormatOptions = {
     weekday: "short",
+    year: "numeric",
     month: "short",
     day: "numeric",
   };
@@ -347,6 +349,7 @@ function EventRow({
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const short = formatEventTimeShortPair(e.at);
+  const dual = formatDualZoneDateTime(e.at);
   const rel = formatRelativeMs(e.ts - nowMs, t.calendar);
 
   const isQualitative = !e.forecast?.trim() && !e.previous?.trim();
@@ -430,12 +433,12 @@ function EventRow({
         className={cn(
           "grid grid-cols-1 gap-1 sm:items-center sm:gap-1.5",
           compact
-            ? "sm:grid-cols-[8rem_minmax(0,1fr)_3.75rem_3.75rem_4.75rem_1.75rem]"
-            : "sm:grid-cols-[10rem_minmax(0,1fr)_4.75rem_4.75rem_5.75rem_2rem]",
+            ? "sm:grid-cols-[10rem_minmax(0,1fr)_3.75rem_3.75rem_4.75rem_1.75rem]"
+            : "sm:grid-cols-[13.5rem_minmax(0,1fr)_4.75rem_4.75rem_5.75rem_2rem]",
         )}
       >
         {/* Col 1: Time (UTC+7 / UTC) */}
-        <div className="min-w-0 pl-1.5 sm:pl-1 flex items-center gap-1 font-mono text-[11px] tabular-nums whitespace-nowrap">
+        <div className="min-w-0 pl-1.5 sm:pl-1 flex items-center gap-1.5 font-mono text-[11px] tabular-nums whitespace-nowrap">
           {showTime ? (
             <>
               <span className="font-semibold text-[12px] text-primary">
@@ -448,7 +451,7 @@ function EventRow({
               ) : null}
               <span
                 className={cn(
-                  "ml-auto sm:ml-0 rounded px-1 py-0 text-[11px] font-medium truncate",
+                  "ml-auto sm:ml-0 rounded px-1 py-0 text-[11px] font-medium whitespace-nowrap shrink-0",
                   e.status === "live"
                     ? "bg-warn/15 text-warn font-semibold"
                     : e.isNext
@@ -508,14 +511,29 @@ function EventRow({
           </PopoverTrigger>
           <PopoverContent align="start" className="w-72 p-2.5 space-y-1.5 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-mono">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono">
                 <span className="font-bold text-foreground">{e.currency}</span>
-                <span className="text-primary font-semibold">
-                  {short.utc7} {LABEL_UTC7}
-                </span>
-                <span className="text-muted-foreground">
-                  · {short.utc} {LABEL_UTC}
-                </span>
+                {dual?.sharedDate ? (
+                  <>
+                    <span className="text-muted-foreground">{dual.sharedDate}</span>
+                    <span className="text-muted-foreground/45">·</span>
+                    <span className="text-primary font-semibold">
+                      {dual.utc7Time} {LABEL_UTC7}
+                    </span>
+                    <span className="text-muted-foreground">
+                      · {dual.utcTime} {LABEL_UTC}
+                    </span>
+                  </>
+                ) : dual ? (
+                  <>
+                    <span className="text-primary font-semibold">
+                      {dual.utc7Date} · {dual.utc7Time} {LABEL_UTC7}
+                    </span>
+                    <span className="text-muted-foreground">
+                      · {dual.utcDate} · {dual.utcTime} {LABEL_UTC}
+                    </span>
+                  </>
+                ) : null}
               </div>
               <span
                 className={cn(
@@ -958,13 +976,21 @@ export function CalendarTimeline({
 
   const renderGroupHeading = (g: AgendaDayGroup) => (
     <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-2.5 py-1 text-[11px]">
-      <div className="flex items-center gap-1.5 min-w-0">
-        <span className="font-semibold text-primary truncate">
-          {g.heading.utc7} {LABEL_UTC7}
-        </span>
-        <span className="text-muted-foreground truncate">
-          · {g.heading.utc} {LABEL_UTC}
-        </span>
+      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+        {g.heading.utc7 === g.heading.utc ? (
+          <span className="font-semibold text-primary whitespace-nowrap">
+            {g.heading.utc7}
+          </span>
+        ) : (
+          <>
+            <span className="font-semibold text-primary whitespace-nowrap">
+              {g.heading.utc7} {LABEL_UTC7}
+            </span>
+            <span className="text-muted-foreground whitespace-nowrap">
+              · {g.heading.utc} {LABEL_UTC}
+            </span>
+          </>
+        )}
       </div>
       <div className="tabular-nums text-muted-foreground shrink-0">
         <span className="text-foreground/85">
@@ -1016,8 +1042,8 @@ export function CalendarTimeline({
       className={cn(
         "hidden sm:grid items-center gap-1.5 border-b border-border/60 bg-muted/20 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
         compact
-          ? "sm:grid-cols-[8rem_minmax(0,1fr)_3.75rem_3.75rem_4.75rem_1.75rem]"
-          : "sm:grid-cols-[10rem_minmax(0,1fr)_4.75rem_4.75rem_5.75rem_2rem]",
+          ? "sm:grid-cols-[10rem_minmax(0,1fr)_3.75rem_3.75rem_4.75rem_1.75rem]"
+          : "sm:grid-cols-[13.5rem_minmax(0,1fr)_4.75rem_4.75rem_5.75rem_2rem]",
       )}
     >
       <span className="pl-1">

@@ -216,7 +216,7 @@ export function MacroPulseBar({
                 isClosed ? "bg-warn" : "bg-primary",
               )}
             />
-            <span className="max-w-[160px] truncate">
+            <span>
               {isClosed ? closedReason ?? t.sessions.marketClosed : t.sessions.deskOpen}
             </span>
           </span>

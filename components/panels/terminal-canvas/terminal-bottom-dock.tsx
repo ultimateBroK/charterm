@@ -25,6 +25,7 @@ import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Switch } from "@/components/panelui/switch";
 import { Tabs } from "@/components/panelui/tabs";
 import { DurationFlow } from "@/components/desk/rolling-time";
+import { groupByDateAndTime } from "@/lib/time/display";
 import {
   Popover,
   PopoverContent,
@@ -214,6 +215,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       (ev) => ev.title.toLowerCase().includes(q) || ev.currency.toLowerCase().includes(q),
     );
   }, [filteredNewsEvents, searchTerm]);
+
+  const groupedNews = useMemo(
+    () => groupByDateAndTime(shownNews, (ev) => ev.at),
+    [shownNews],
+  );
 
   const tabs = useMemo(
     () =>
@@ -1179,83 +1185,108 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </div>
             </div>
           ) : (
-            shownNews.map((ev, idx) => {
-              const isHigh = ev.impact === "high";
-              const isMed = ev.impact === "medium";
-              const stripeCls = isHigh
-                ? "bg-bear"
-                : isMed
-                  ? "bg-warn"
-                  : "bg-info";
-              const badgeVariant = isHigh ? "destructive" : isMed ? "warning" : "info";
-              const eventMs = new Date(ev.at).getTime();
-              const minutesUntil = Number.isFinite(eventMs)
-                ? Math.round((eventMs - newsNowMs) / 60_000)
-                : null;
-              const isUpcoming = minutesUntil !== null && minutesUntil > 0;
-              const timeStr = new Date(ev.at).toLocaleString(isVi ? "vi-VN" : "en-US", {
-                month: "2-digit",
-                day: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit",
-              });
-
-              return (
-                <div
-                  key={`${ev.currency}-${ev.title}-${ev.at}-${idx}`}
-                  className="relative overflow-hidden flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 rounded-lg border border-border/50 bg-card/45 pl-3.5 pr-3 py-2 text-xs hover:bg-card/80 hover:border-border-strong/70 transition-colors"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn("absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full", stripeCls)}
-                  />
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <Badge
-                      variant={badgeVariant}
-                      size="sm"
-                      className="text-[10px] font-mono font-bold uppercase shrink-0"
-                    >
-                      {ev.currency}
-                    </Badge>
-                    <span className="font-medium text-foreground truncate">{ev.title}</span>
+            <div className="space-y-2.5">
+              {groupedNews.map((group) => (
+                <div key={group.date} className="space-y-1.5">
+                  <div className="flex items-center gap-2 px-1 pt-0.5 first:pt-0">
+                    <span className="font-mono tabular-nums text-[10.5px] font-semibold text-foreground/80 whitespace-nowrap">
+                      {group.date}
+                    </span>
+                    <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
+                    <span className="font-mono tabular-nums text-[10px] text-muted-foreground/75">
+                      {group.totalCount}
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-3 text-[11px] shrink-0">
-                    {isUpcoming && minutesUntil !== null ? (
-                      <DurationFlow
-                        totalMinutes={minutesUntil}
-                        locale={locale}
-                        prefix={isVi ? "Còn " : "in "}
-                        className="px-1.5 py-0.5 rounded-[4px] border border-primary/25 bg-primary/10 font-mono tabular-nums text-[10px] font-semibold text-primary"
-                      />
-                    ) : (
-                      <span className="font-mono tabular-nums text-[10.5px] text-muted-foreground/80">{timeStr}</span>
-                    )}
+                  <div className="space-y-1.5">
+                    {group.slots.map((slot) => {
+                      const slotMs = new Date(slot.items[0]!.at).getTime();
+                      const minutesUntil = Number.isFinite(slotMs)
+                        ? Math.round((slotMs - newsNowMs) / 60_000)
+                        : null;
+                      const isUpcoming = minutesUntil !== null && minutesUntil > 0;
 
-                    <div className="flex items-center gap-2.5 text-[10.5px]">
-                      {ev.actual && (
-                        <span className="text-bull font-semibold">
-                          <span className="text-muted-foreground/60 font-normal mr-1">Act</span>
-                          <span className="font-mono tabular-nums">{ev.actual}</span>
-                        </span>
-                      )}
-                      {ev.forecast && (
-                        <span className="text-foreground/85">
-                          <span className="text-muted-foreground/60 mr-1">Fcst</span>
-                          <span className="font-mono tabular-nums">{ev.forecast}</span>
-                        </span>
-                      )}
-                      {ev.previous && (
-                        <span className="hidden md:inline text-muted-foreground">
-                          <span className="text-muted-foreground/55 mr-1">Prev</span>
-                          <span className="font-mono tabular-nums">{ev.previous}</span>
-                        </span>
-                      )}
-                    </div>
+                      return (
+                        <div
+                          key={`${group.date}-${slot.time}`}
+                          className="rounded-lg border border-border/50 bg-card/45 overflow-hidden flex items-stretch"
+                        >
+                          <div className="min-w-[84px] sm:min-w-[96px] shrink-0 border-r border-border/40 bg-muted/20 px-2 py-2 flex flex-col items-start justify-center gap-1">
+                            <span className="font-mono tabular-nums text-[11px] font-semibold text-foreground/90 leading-none whitespace-nowrap">
+                              {slot.time}
+                            </span>
+                            {isUpcoming && minutesUntil !== null && (
+                              <DurationFlow
+                                totalMinutes={minutesUntil}
+                                locale={locale}
+                                prefix={isVi ? "Còn " : "in "}
+                                className="px-1 py-0.5 rounded-[4px] border border-primary/25 bg-primary/10 font-mono tabular-nums text-[9.5px] font-semibold text-primary leading-none"
+                              />
+                            )}
+                          </div>
+
+                          <div className="flex-1 min-w-0 divide-y divide-border/35">
+                            {slot.items.map((ev, idx) => {
+                              const isHigh = ev.impact === "high";
+                              const isMed = ev.impact === "medium";
+                              const stripeCls = isHigh
+                                ? "bg-bear"
+                                : isMed
+                                  ? "bg-warn"
+                                  : "bg-info";
+                              const badgeVariant = isHigh ? "destructive" : isMed ? "warning" : "info";
+
+                              return (
+                                <div
+                                  key={`${ev.currency}-${ev.title}-${ev.at}-${idx}`}
+                                  className="relative flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pl-3 pr-3 py-2 text-xs hover:bg-card/80 transition-colors"
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn("absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full", stripeCls)}
+                                  />
+                                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                                    <Badge
+                                      variant={badgeVariant}
+                                      size="sm"
+                                      className="text-[10px] font-mono font-bold uppercase shrink-0"
+                                    >
+                                      {ev.currency}
+                                    </Badge>
+                                    <span className="font-medium text-foreground truncate">{ev.title}</span>
+                                  </div>
+
+                                  <div className="flex items-center gap-2.5 text-[10.5px] shrink-0">
+                                    {ev.actual && (
+                                      <span className="text-bull font-semibold">
+                                        <span className="text-muted-foreground/60 font-normal mr-1">Act</span>
+                                        <span className="font-mono tabular-nums">{ev.actual}</span>
+                                      </span>
+                                    )}
+                                    {ev.forecast && (
+                                      <span className="text-foreground/85">
+                                        <span className="text-muted-foreground/60 mr-1">Fcst</span>
+                                        <span className="font-mono tabular-nums">{ev.forecast}</span>
+                                      </span>
+                                    )}
+                                    {ev.previous && (
+                                      <span className="hidden md:inline text-muted-foreground">
+                                        <span className="text-muted-foreground/55 mr-1">Prev</span>
+                                        <span className="font-mono tabular-nums">{ev.previous}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              );
-            })
+              ))}
+            </div>
           )}
             </ScrollArea>
           )}

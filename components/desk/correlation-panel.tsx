@@ -18,7 +18,7 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Badge } from "@/components/panelui/badge";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
-import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";
+import { formatDateTimeSeparated, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 export type CorrelationPanelProps = {
@@ -1012,7 +1012,7 @@ export function CorrelationPanel({
                   <span className="font-medium leading-snug sm:truncate">
                     {t.correlation.newsCollision}: {pairCollisions[0]!.currency}{" "}
                     {pairCollisions[0]!.title} (
-                    {formatEventTimeShortPair(pairCollisions[0]!.at).utc7}{" "}
+                    {formatDateTimeSeparated(pairCollisions[0]!.at)}{" "}
                     {LABEL_UTC7})
                   </span>
                 </div>

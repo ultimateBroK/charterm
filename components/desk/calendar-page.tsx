@@ -37,7 +37,7 @@ import {
 } from "@/lib/desk/macro-timeline";
 import { localizeError, useI18n } from "@/lib/i18n";
 import {
-  formatEventTimeShortPair,
+  formatDualZoneDateTime,
   formatInZone,
   LABEL_UTC,
   LABEL_UTC7,
@@ -441,8 +441,8 @@ export function CalendarPage({
     (c) => !(CORE_CURRENCIES as readonly string[]).includes(c),
   );
 
-  const spotlightPair = briefing.spotlight
-    ? formatEventTimeShortPair(briefing.spotlight.at)
+  const spotlightTime = briefing.spotlight
+    ? formatDualZoneDateTime(briefing.spotlight.at)
     : null;
   const spotlightSession = briefing.spotlight
     ? classifyCalendarEventSession(briefing.spotlight.at)
@@ -930,12 +930,29 @@ export function CalendarPage({
                         {briefing.spotlight.title}
                       </h3>
                       <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px] tabular-nums">
-                        <span className="text-primary font-semibold">
-                          {spotlightPair?.utc7} {LABEL_UTC7} ·{" "}
-                          <span className="text-muted-foreground font-normal">
-                            {spotlightPair?.utc} {LABEL_UTC}
+                        {spotlightTime?.sharedDate ? (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span className="text-muted-foreground">{spotlightTime.sharedDate}</span>
+                            <span className="text-muted-foreground/45">·</span>
+                            <span className="text-primary font-semibold">
+                              {spotlightTime.utc7Time} {LABEL_UTC7}
+                            </span>
+                            <span className="text-muted-foreground/45">·</span>
+                            <span className="text-muted-foreground font-normal">
+                              {spotlightTime.utcTime} {LABEL_UTC}
+                            </span>
                           </span>
-                        </span>
+                        ) : spotlightTime ? (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span className="text-primary font-semibold">
+                              {spotlightTime.utc7Date} · {spotlightTime.utc7Time} {LABEL_UTC7}
+                            </span>
+                            <span className="text-muted-foreground/45">·</span>
+                            <span className="text-muted-foreground font-normal">
+                              {spotlightTime.utcDate} · {spotlightTime.utcTime} {LABEL_UTC}
+                            </span>
+                          </span>
+                        ) : null}
                         {spotlightMinsLeft != null && spotlightMinsLeft > 0 ? (
                           <DurationFlow
                             totalMinutes={spotlightMinsLeft}
@@ -979,9 +996,9 @@ export function CalendarPage({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                       {briefing.nextHigh ? (
-                        <span className="truncate font-mono text-[10.5px] text-bear">
+                        <span className="font-mono text-[10.5px] text-bear leading-snug">
                           Tier-1: {briefing.nextHigh.currency}{" "}
                           {briefing.nextHigh.title}
                         </span>

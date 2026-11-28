@@ -28,7 +28,7 @@ import {
   windowSegmentsOnUtcMap,
 } from "@/lib/forex/sessions/window-math";
 import { useI18n } from "@/lib/i18n";
-import { formatEventTimeShortPair, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
+import { groupByDateAndTime, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 const MACRO_ACTIVE_COLOR =
@@ -159,35 +159,44 @@ function NewsLane({
                         : "left-1/2 -translate-x-1/2",
                   )}
                 >
-                  <div className="space-y-1.5">
-                    {pin.events.map((ev, idx) => {
-                      const tp = formatEventTimeShortPair(ev.at);
-                      return (
+                  <div className="space-y-2">
+                    {groupByDateAndTime(pin.events, (ev) => ev.at).map((g) =>
+                      g.slots.map((slot) => (
                         <div
-                          key={`${ev.currency}-${ev.title}-${idx}`}
-                          className="flex flex-col gap-0.5 border-b border-border/40 pb-1 last:border-b-0 last:pb-0"
+                          key={`${g.date}-${slot.time}`}
+                          className="space-y-1 border-b border-border/40 pb-1.5 last:border-b-0 last:pb-0"
                         >
-                          <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                          <div className="flex items-center justify-between gap-2 font-mono text-[10.5px]">
+                            <span className="text-muted-foreground">{g.date}</span>
                             <span className="font-semibold text-primary">
-                              {tp.utc7} {LABEL_UTC7}
-                            </span>
-                            <span
-                              className={cn(
-                                "rounded px-1 py-0 text-[10px] font-bold uppercase",
-                                ev.impact === "high"
-                                  ? "bg-bear/15 text-bear"
-                                  : "bg-warn/15 text-warn",
-                              )}
-                            >
-                              {ev.currency}
+                              {slot.time} {LABEL_UTC7}
                             </span>
                           </div>
-                          <div className="text-[12px] font-medium leading-snug text-foreground">
-                            {ev.title}
+                          <div className="space-y-1">
+                            {slot.items.map((ev, idx) => (
+                              <div
+                                key={`${ev.currency}-${ev.title}-${idx}`}
+                                className="flex items-start gap-1.5"
+                              >
+                                <span
+                                  className={cn(
+                                    "mt-0.5 rounded px-1 py-0 text-[10px] font-bold uppercase shrink-0",
+                                    ev.impact === "high"
+                                      ? "bg-bear/15 text-bear"
+                                      : "bg-warn/15 text-warn",
+                                  )}
+                                >
+                                  {ev.currency}
+                                </span>
+                                <span className="text-[12px] font-medium leading-snug text-foreground">
+                                  {ev.title}
+                                </span>
+                              </div>
+                            ))}
                           </div>
                         </div>
-                      );
-                    })}
+                      )),
+                    )}
                   </div>
                 </div>
               ) : null}

@@ -22,6 +22,7 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Spinner } from "@/components/panelui/spinner";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
+import { formatFullDateTimeParts, groupByDateAndTime } from "@/lib/time/display";
 import type {
   TradingCandle,
   TimelineMark,
@@ -2883,30 +2884,45 @@ export function AuroraChart({
                     <span>Tin tức ({newsItems.length})</span>
                     <span className="text-bear">News</span>
                   </div>
-                  {newsItems.slice(0, 3).map((m) => {
-                    const imp = String(m.data?.impact ?? "").toUpperCase();
-                    const impVariant = imp === "HIGH" ? "destructive" : imp === "MEDIUM" ? "warning" : "info";
-                    const accent = m.glyph?.color || (isDark ? "#ff4660" : "#dc2626");
-                    return (
-                      <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/45 px-2 py-1.5 border border-border-subtle">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="inline-block size-2 rounded-full shrink-0"
-                            style={{ background: accent }}
-                          />
-                          <span className="font-semibold text-[11px] text-foreground truncate flex-1">{m.title}</span>
-                          {imp && (
-                            <Badge variant={impVariant} size="sm" className="h-4 px-1 text-[9.5px] uppercase font-bold">
-                              {imp}
-                            </Badge>
-                          )}
-                        </div>
-                        {m.tooltip && (
-                          <p className="text-[10px] text-muted-foreground truncate">{m.tooltip}</p>
+                  {groupByDateAndTime(newsItems.slice(0, 3), (m) => toUnixSeconds(m.time)).map((g) =>
+                    g.slots.map((s) => (
+                      <div key={`${g.date}-${s.time}`} className="flex flex-col gap-1">
+                        {g.date !== "—" && (
+                          <div className="flex items-center gap-1.5 font-mono tabular-nums text-[9.5px] text-muted-foreground/85 px-0.5">
+                            <span>{g.date}</span>
+                            <span className="opacity-45">·</span>
+                            <span className="text-foreground/90 font-semibold">{s.time}</span>
+                          </div>
                         )}
+                        <div className="flex flex-col gap-1">
+                          {s.items.map((m) => {
+                            const imp = String(m.data?.impact ?? "").toUpperCase();
+                            const impVariant = imp === "HIGH" ? "destructive" : imp === "MEDIUM" ? "warning" : "info";
+                            const accent = m.glyph?.color || (isDark ? "#ff4660" : "#dc2626");
+                            return (
+                              <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/45 px-2 py-1.5 border border-border-subtle">
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="inline-block size-2 rounded-full shrink-0"
+                                    style={{ background: accent }}
+                                  />
+                                  <span className="font-semibold text-[11px] text-foreground truncate flex-1">{m.title}</span>
+                                  {imp && (
+                                    <Badge variant={impVariant} size="sm" className="h-4 px-1 text-[9.5px] uppercase font-bold">
+                                      {imp}
+                                    </Badge>
+                                  )}
+                                </div>
+                                {m.tooltip && (
+                                  <p className="text-[10px] text-muted-foreground truncate">{m.tooltip}</p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                    );
-                  })}
+                    )),
+                  )}
                   {newsItems.length > 3 && (
                     <span className="text-[10px] text-muted-foreground">+{newsItems.length - 3} tin khác…</span>
                   )}
@@ -2976,15 +2992,7 @@ export function AuroraChart({
           const leadMark = selectedMarkCluster[0]!;
           const leadColor = leadMark.glyph?.color || "#38bdf8";
           const anchorSec = toUnixSeconds(leadMark.time);
-          const anchorTimeStr =
-            anchorSec > 0
-              ? new Date(anchorSec * 1000).toLocaleString("vi-VN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  day: "2-digit",
-                  month: "2-digit",
-                })
-              : "";
+          const anchorTimeParts = anchorSec > 0 ? formatFullDateTimeParts(anchorSec) : null;
 
           const headerTag =
             hasBothColumns
@@ -3025,9 +3033,11 @@ export function AuroraChart({
                       {headerTag}
                     </Dialog.Title>
                   </div>
-                  {anchorTimeStr && (
-                    <span className="font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
-                      {anchorTimeStr}
+                  {anchorTimeParts && (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums shrink-0">
+                      <span className="text-muted-foreground">{anchorTimeParts.date}</span>
+                      <span className="text-muted-foreground/45">·</span>
+                      <span className="text-foreground font-semibold">{anchorTimeParts.time}</span>
                     </span>
                   )}
                 </div>

@@ -18,6 +18,7 @@ import { Slider } from "@/components/panelui/slider";
 import { useI18n } from "@/lib/i18n";
 import type { UseBarReplayReturn } from "./use-bar-replay";
 import { toUnixMillis } from "@/lib/forex/candle";
+import { formatFullDateTimeParts } from "@/lib/time/display";
 
 export interface ReplayToolbarProps {
   replay: UseBarReplayReturn;
@@ -54,14 +55,9 @@ export const ReplayToolbar = memo(function ReplayToolbar({
     { label: "5x", ms: 200 },
   ];
 
-  const formattedTime = currentReplayCandle
-    ? new Date(toUnixMillis(currentReplayCandle.time)).toLocaleString(isVi ? "vi-VN" : "en-US", {
-        month: "numeric",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const timeParts = currentReplayCandle
+    ? formatFullDateTimeParts(toUnixMillis(currentReplayCandle.time))
+    : null;
 
   return (
     <div
@@ -165,7 +161,13 @@ export const ReplayToolbar = memo(function ReplayToolbar({
           />
         </div>
         <div className="flex flex-col font-mono text-[10px] leading-tight tabular-nums">
-          <span className="text-foreground font-semibold tabular-nums">{formattedTime}</span>
+          {timeParts && (
+            <span className="inline-flex items-center gap-1 text-foreground font-semibold tabular-nums">
+              <span className="text-muted-foreground font-normal">{timeParts.date}</span>
+              <span className="text-muted-foreground/45">·</span>
+              <span>{timeParts.time}</span>
+            </span>
+          )}
           <span className="text-muted-foreground text-[9px] inline-flex items-baseline tabular-nums">
             <RollingNumber
               value={cursorIndex + 1}

@@ -292,4 +292,76 @@ describe("TerminalBottomDock", () => {
     expect(collapsedHtml).toContain('aria-label="Expand dock"');
     expect(collapsedHtml).not.toContain("rotate-180");
   });
+
+  it("renders News events separated by date and grouped by shared date and time without 12h or MM/DD", () => {
+    const upcomingAt = new Date(Date.now() + 60 * 60_000).toISOString();
+    const html = renderToString(
+      <TerminalBottomDock
+        activeTab="news"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={[]}
+        history={[]}
+        filteredNewsEvents={[
+          {
+            title: "CB Consumer Confidence",
+            currency: "USD",
+            at: "2026-11-24T15:00:00.000Z",
+            impact: "medium",
+            actual: "103.3",
+            forecast: "97.4",
+            previous: "91.9",
+          },
+          {
+            title: "Flash Manufacturing PMI",
+            currency: "USD",
+            at: "2026-11-23T14:45:00.000Z",
+            impact: "medium",
+            actual: "54.5",
+            forecast: "54.5",
+            previous: "54.0",
+          },
+          {
+            title: "Flash Services PMI",
+            currency: "USD",
+            at: "2026-11-23T14:45:00.000Z",
+            impact: "medium",
+            actual: "54.7",
+            forecast: "55.6",
+            previous: "56.1",
+          },
+          {
+            title: "FOMC Minutes",
+            currency: "USD",
+            at: upcomingAt,
+            impact: "high",
+            forecast: "--",
+            previous: "--",
+          },
+        ]}
+        tradeOverlayConfig={{ ...DEFAULT_TRADE_OVERLAY_CONFIG, newsPriorityFilter: "medium_high" }}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("2026-11-24");
+    expect(html).toContain("22:00");
+    expect(html).not.toContain("2026-11-24 22:00");
+    expect(html).not.toContain("11/24");
+    expect(html).not.toContain("10:00 PM");
+
+    // Shared date (2026-11-23) and shared time (21:45) each appear only once for both PMI events
+    expect(html.split("2026-11-23").length - 1).toBe(1);
+    expect(html.split("21:45").length - 1).toBe(1);
+    expect(html).toContain("Flash Manufacturing PMI");
+    expect(html).toContain("Flash Services PMI");
+    expect(html).toContain("in ");
+  });
 });
