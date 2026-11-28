@@ -1407,4 +1407,22 @@ describe("Playbook page SSR", () => {
     expect(viHtml).not.toContain("Anti-DCA hazard simulator");
     expect(enHtml).not.toContain("Mô phỏng bẫy Anti-DCA");
   });
+
+  it("renders unified PlaybookPreTradeView with grader, interactive sizing, SOP 10.2, and bilingual parity", async () => {
+    const { PlaybookPreTradeView } = await import("@/components/desk/playbook/playbook-pretrade-view");
+    const viHtml = renderToString(<PlaybookPreTradeView report={fixture} isVi={true} />).replace(/<!--.*?-->/g, "");
+    const enHtml = renderToString(<PlaybookPreTradeView report={fixture} isVi={false} />).replace(/<!--.*?-->/g, "");
+
+    expect(viHtml).toContain("Scorecard A+ 9 điểm");
+    expect(viHtml).toContain("Bốn cách đặt stop");
+    expect(viHtml).toContain("Chín câu hỏi trước khi bóp cò");
+    expect(viHtml).toContain("Mô phỏng bẫy Anti-DCA");
+    expect(viHtml).not.toContain("Nine questions before the trigger");
+
+    expect(enHtml).toContain("9-point A+ scorecard");
+    expect(enHtml).toContain("Four stop placements");
+    expect(enHtml).toContain("Nine questions before the trigger");
+    expect(enHtml).toContain("Anti-DCA hazard simulator");
+    expect(enHtml).not.toContain("Chín câu hỏi trước khi bóp cò");
+  });
 });
