@@ -148,8 +148,7 @@ function getToolPattern(toolName: string): DotMatrixPatternId {
     lower.includes("run") ||
     lower.includes("compile") ||
     lower.includes("exec") ||
-    lower.includes("forex") ||
-    lower.includes("indicator")
+    lower.includes("forex")
   ) {
     return "compile";
   }

@@ -1,17 +1,16 @@
 "use client";
 
 import { useCallback } from "react";
+import { useAui } from "@assistant-ui/react";
 import {
   ChartLineIcon,
   CloudSunIcon,
   CoinsIcon,
   TerminalIcon,
-  TrendingUpIcon,
 } from "lucide-react";
 
 import { ProductLogo } from "@/components/brand/product-logo";
 import { Button } from "@/components/panelui/button";
-import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
 
 const QUICK_COMMANDS = [
@@ -22,28 +21,28 @@ const QUICK_COMMANDS = [
 ] as const;
 
 export function ChatWelcome() {
-  const brand = getBrand();
+  const aui = useAui();
   const { t } = useI18n();
 
-  const handleInsertPrompt = useCallback((prompt: string) => {
-    try {
-      const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
-      if (textarea) {
-        textarea.value = prompt;
-        textarea.dispatchEvent(new Event("input", { bubbles: true }));
-        textarea.focus();
+  const handleInsertPrompt = useCallback(
+    (prompt: string) => {
+      try {
+        aui.composer.setText(prompt);
+        const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
+        textarea?.focus();
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
-    }
-  }, []);
+    },
+    [aui],
+  );
 
   return (
     <div className="aui-thread-welcome-root mx-auto flex w-full max-w-(--thread-max-width) flex-col items-center px-3 sm:px-4 text-center">
       <div className="mb-2 sm:mb-3 flex items-center justify-center">
         <ProductLogo
           iconOnly
-          markClassName="size-9 sm:size-11 drop-shadow-[0_0_24px_var(--glow-primary)]"
+          markClassName="size-9 sm:size-11"
           className="justify-center"
         />
       </div>

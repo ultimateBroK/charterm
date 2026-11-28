@@ -36,7 +36,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
   return (
     <div
       className={cn(
-        "my-2.5 overflow-hidden rounded-xl border border-border/70 bg-card/80 shadow-xs backdrop-blur-md transition-all duration-200",
+        "my-2.5 overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs transition-colors duration-200",
         status === "running" && "border-primary/40 bg-primary/5",
         className,
       )}
@@ -80,7 +80,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
             <ChevronDown
               className={cn(
                 "h-4 w-4 transition-transform duration-200 ease-in-out",
-                isOpen && "rotate-180"
+                isOpen ? "rotate-0" : "-rotate-90"
               )}
             />
           </div>

@@ -73,7 +73,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
       data-tool-ui-id={article.id}
       data-slot="link-preview-card"
       className={cn(
-        "group relative flex flex-col justify-between rounded-lg border border-border/50 bg-card/60 p-3.5 backdrop-blur-sm transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-md",
+        "group relative flex flex-col justify-between rounded-lg border border-border/80 bg-card p-3.5 transition-colors duration-200 hover:border-primary/40 hover:bg-card",
         className,
       )}
     >

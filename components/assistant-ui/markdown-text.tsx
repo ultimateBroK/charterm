@@ -630,7 +630,7 @@ export const defaultComponents: Components = {
     return (
       <code
         className={cn(
-          !isCodeBlock && "aui-md-inline-code bg-muted/80 text-foreground dark:text-emerald-400/90 border border-border/40 rounded-md px-1.5 py-0.5 font-mono text-[0.85em] font-medium",
+          !isCodeBlock && "aui-md-inline-code bg-muted/80 text-foreground dark:text-primary border border-border/40 rounded-md px-1.5 py-0.5 font-mono text-[0.85em] font-medium",
           className,
         )}
         {...props}

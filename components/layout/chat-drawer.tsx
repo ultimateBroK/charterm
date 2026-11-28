@@ -224,7 +224,6 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
           }
         >
           <BotIcon className={cn("size-4 shrink-0 text-primary", iconClassName)} />
-          <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary ring-2 ring-background" />
         </Tooltip.Trigger>
         <Tooltip.Content side="bottom">AI Copilot Drawer (Ctrl+J)</Tooltip.Content>
       </Tooltip>

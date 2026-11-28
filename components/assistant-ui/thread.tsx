@@ -310,6 +310,12 @@ const ThreadContextUsage: FC = () => {
       for (const part of msg.content) {
         if (part.type === "text" && "text" in part) {
           chars += part.text.length;
+        } else if (part.type === "reasoning" && "text" in part) {
+          chars += part.text.length;
+        } else if (part.type === "tool-call") {
+          const argsLen = "argsText" in part && typeof part.argsText === "string" ? part.argsText.length : 0;
+          const resLen = "result" in part && part.result != null ? JSON.stringify(part.result).length : 0;
+          chars += argsLen + resLen;
         }
       }
       if (msg.role === "user") uChars += chars;
@@ -337,7 +343,7 @@ const ThreadContextUsage: FC = () => {
   return (
     <Usage
       limit={limit}
-      state={isRunning ? "active" : hasMessages ? "done" : "idle"}
+      state={isRunning || hasMessages ? "active" : "idle"}
       label={isVi ? "Ngữ cảnh phiên" : "Session context"}
       segments={segments}
     >
@@ -461,7 +467,7 @@ const AssistantWorkingIndicator: FC = () => {
     return (
       <span
         data-slot="aui_assistant-message-indicator"
-        className="text-muted-foreground inline-flex items-center gap-2.5 py-1.5 px-3 rounded-full border border-border/60 bg-card/60 backdrop-blur-xs shadow-2xs align-middle"
+        className="text-muted-foreground inline-flex items-center gap-2.5 py-1.5 px-3 rounded-full border border-border bg-card align-middle"
       >
         <DotMatrixLoader
           pattern="loading"
@@ -652,7 +658,7 @@ const UserMessage: FC = () => {
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         <Message from="user" className="w-auto justify-end">
           <Message.Content className="max-w-none items-end">
-            <Message.Bubble className="aui-user-message-content peer bg-muted/70 text-foreground rounded-[1.125rem] rounded-se-sm px-3.5 py-2 text-sm leading-relaxed break-words [overflow-wrap:anywhere] empty:hidden border border-border/45 shadow-2xs dark:bg-primary/12 dark:border-primary/25 dark:ring-1 dark:ring-primary/15 dark:text-foreground">
+            <Message.Bubble className="aui-user-message-content peer bg-muted text-foreground rounded-2xl rounded-se-sm px-3.5 py-2 text-sm leading-relaxed break-words [overflow-wrap:anywhere] empty:hidden border border-border">
               <MessagePrimitive.Parts />
             </Message.Bubble>
           </Message.Content>

@@ -109,7 +109,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               <Frame.Title className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Hội Đồng Giao Dịch Đa Tác Nhân" : "Trading Desk Swarm Committee"}
               </Frame.Title>
-              <Badge variant="success" size="sm" className="h-4 px-1.5 text-[9px]">
+              <Badge variant="secondary" size="sm" className="h-4 px-1.5 text-[9px]">
                 HKUDS / 4-AGENT SWARM
               </Badge>
             </div>
@@ -354,7 +354,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               className="text-[11px] hover:not-disabled:text-bull hover:not-disabled:border-bull/35"
             >
               {copiedPine ? <Check className="size-3 text-bull" /> : <FileCode className="size-3" />}
-              {copiedPine ? "Đã chép Pine v6!" : "Pine Script v6"}
+              {copiedPine ? (isVi ? "Đã chép Pine v6!" : "Copied Pine v6!") : "Pine Script v6"}
             </Button>
 
             <Button
@@ -364,7 +364,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               className="text-[11px] hover:not-disabled:text-info hover:not-disabled:border-info/35"
             >
               {copiedMql5 ? <Check className="size-3 text-info" /> : <FileCode className="size-3" />}
-              {copiedMql5 ? "Đã chép MQL5 EA!" : "MetaTrader 5 EA"}
+              {copiedMql5 ? (isVi ? "Đã chép MQL5 EA!" : "Copied MQL5 EA!") : "MetaTrader 5 EA"}
             </Button>
 
             <Button
@@ -374,7 +374,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
               className="text-[11px] border-primary/35 text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
             >
               {copiedPlan ? <Check className="size-3" /> : <Copy className="size-3" />}
-              {copiedPlan ? "Đã chép kế hoạch!" : "Sao chép Plan"}
+              {copiedPlan ? (isVi ? "Đã chép kế hoạch!" : "Plan Copied!") : (isVi ? "Sao chép Plan" : "Copy Plan")}
             </Button>
           </div>
         </div>

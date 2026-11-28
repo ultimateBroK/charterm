@@ -58,7 +58,7 @@ export function enhanceTextWithAnimatedEmojis(text: string): React.ReactNode {
       return (
         <span
           key={`grounding-${index}`}
-          className="inline-flex items-center gap-0.5 px-1 py-0.2 mx-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 select-none align-middle cursor-help"
+          className="inline-flex items-center gap-0.5 px-1 py-0.2 mx-0.5 rounded text-[10px] font-mono font-bold bg-bull/15 text-bull border border-bull/30 select-none align-middle cursor-help"
           title="Financial Grounding Gate: Số liệu giá & rủi ro đã đối soát khớp dữ liệu MT5"
         >
           ✓

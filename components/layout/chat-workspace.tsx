@@ -86,6 +86,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
 }) => {
   const { locale } = useI18n();
   const [width, setWidth] = useState<number>(DEFAULT_CHAT_LIST_WIDTH);
+  const latestWidthRef = useRef<number>(DEFAULT_CHAT_LIST_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
   const door = useSlidingDoor(!collapsed, {
     durationMs: 300,
@@ -103,6 +104,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
         savedWidth <= MAX_CHAT_LIST_WIDTH
       ) {
         setWidth(savedWidth);
+        latestWidthRef.current = savedWidth;
       }
     } catch {
       /* ignore */
@@ -115,6 +117,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
     setIsResizing(true);
     const startX = e.clientX;
     const startWidth = width;
+    latestWidthRef.current = startWidth;
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const delta = moveEvent.clientX - startX;
@@ -122,6 +125,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
         Math.max(startWidth + delta, MIN_CHAT_LIST_WIDTH),
         MAX_CHAT_LIST_WIDTH,
       );
+      latestWidthRef.current = nextWidth;
       setWidth(nextWidth);
     };
 
@@ -130,7 +134,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
       globalThis.removeEventListener("mousemove", onMouseMove);
       globalThis.removeEventListener("mouseup", onMouseUp);
       try {
-        localStorage.setItem(CHAT_LIST_WIDTH_KEY, String(width));
+        localStorage.setItem(CHAT_LIST_WIDTH_KEY, String(latestWidthRef.current));
       } catch {
         /* ignore */
       }
@@ -148,7 +152,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
       className={cn(
         "bg-card hidden flex-col md:flex overflow-hidden rounded-l-xl border-r border-border/40 shrink-0 will-change-transform [contain:layout_style]",
         door.isOverlay
-          ? "absolute inset-y-0 left-0 z-30 shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] transition-transform duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          ? "absolute inset-y-0 left-0 z-30 shadow-lg transition-transform duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
           : "relative z-10 translate-x-0 shadow-xs",
         door.isOverlay &&
           (door.slidIn
@@ -628,7 +632,7 @@ function ChatInner({
           "relative h-full w-full overflow-hidden flex flex-col",
           embedInDesk
             ? "border-0 bg-transparent rounded-none shadow-none"
-            : "rounded-2xl border border-border/40 bg-card/20"
+            : "rounded-xl border border-border/40 bg-card/20"
         )}
       >
         {content}

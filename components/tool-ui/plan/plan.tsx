@@ -41,7 +41,7 @@ export function PlanView({ plan, className }: PlanProps) {
       data-tool-ui-id={plan.id}
       data-slot="plan-tracker"
       className={cn(
-        "my-3 rounded-xl border border-border/60 bg-card/80 p-3.5 sm:p-4 shadow-xs backdrop-blur-md transition-all duration-200",
+        "my-3 rounded-xl border border-border/80 bg-card p-3.5 sm:p-4 shadow-xs transition-colors duration-200",
         className,
       )}
     >
@@ -87,7 +87,7 @@ export function PlanView({ plan, className }: PlanProps) {
             <ChevronDown
               className={cn(
                 "size-4 transition-transform duration-300 ease-in-out",
-                !isPlanCollapsed && "rotate-180",
+                isPlanCollapsed ? "-rotate-90" : "rotate-0",
               )}
             />
           </Button>
