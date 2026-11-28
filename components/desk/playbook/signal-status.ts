@@ -1,4 +1,5 @@
 import type { TrackedSignalStatus } from "@/lib/signals/signal-lifecycle";
+import { formatDateTimeSeparated, formatFullDateTimeParts, TZ_UTC7 } from "@/lib/time/display";
 
 export type SignalBadgeVariant = "success" | "destructive" | "warning" | "secondary" | "outline";
 
@@ -66,20 +67,7 @@ export function formatVoidReasonShort(
 }
 
 export function formatSignalTimestamp(ts: number | string | null | undefined): string {
-  if (ts == null) return "—";
-  const ms = typeof ts === "number" ? (ts < 1e11 ? ts * 1000 : ts) : Date.parse(ts);
-  if (!Number.isFinite(ms) || ms <= 0) return "—";
-  try {
-    return new Intl.DateTimeFormat("vi-VN", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date(ms));
-  } catch {
-    return new Date(ms).toISOString().slice(5, 16).replace("T", " ");
-  }
+  return formatDateTimeSeparated(ts);
 }
 
 export function formatSignalClock(ts: number | string | null | undefined): string {
@@ -118,43 +106,44 @@ export function isBarAlignedTimestamp(
 }
 
 /**
- * Displays live-tick timestamps with seconds (`21:57:14 23-11`) and marks
- * closed-bar reconstructed timestamps with a leading tilde (`~21:55 23-11`).
+ * Displays live-tick timestamps with seconds (`2026-11-23 · 21:57:14`) and marks
+ * closed-bar reconstructed timestamps with a tilde on the time (`~21:55` / `~2026-11-23 · 21:55`).
  */
 export function formatSignalTimestampDetailed(
   ts: number | string | null | undefined,
   options?: { timeframe?: string; includeDate?: boolean; markBarReplay?: boolean },
-): { text: string; isLiveTick: boolean } {
-  if (ts == null) return { text: "—", isLiveTick: false };
+): { text: string; date: string; time: string; isLiveTick: boolean } {
+  if (ts == null) return { text: "—", date: "—", time: "—", isLiveTick: false };
   const ms = typeof ts === "number" ? (ts < 1e11 ? ts * 1000 : ts) : Date.parse(ts);
-  if (!Number.isFinite(ms) || ms <= 0) return { text: "—", isLiveTick: false };
+  if (!Number.isFinite(ms) || ms <= 0) return { text: "—", date: "—", time: "—", isLiveTick: false };
 
   const d = new Date(ms);
   const hasSeconds = d.getSeconds() !== 0 || !isBarAlignedTimestamp(ms, options?.timeframe);
   const includeDate = options?.includeDate ?? true;
   const markBarReplay = options?.markBarReplay ?? true;
+  const prefix = !hasSeconds && markBarReplay ? "~" : "";
 
-  try {
-    const formatted = new Intl.DateTimeFormat("vi-VN", {
-      ...(includeDate ? { day: "2-digit", month: "2-digit" } : {}),
-      hour: "2-digit",
-      minute: "2-digit",
-      ...(hasSeconds ? { second: "2-digit" } : {}),
-      hourCycle: "h23",
-    }).format(d);
+  const parts = formatFullDateTimeParts(ms, { withSeconds: hasSeconds });
+  if (parts) {
+    const time = `${prefix}${parts.time}`;
     return {
-      text: !hasSeconds && markBarReplay ? `~${formatted}` : formatted,
-      isLiveTick: hasSeconds,
-    };
-  } catch {
-    const iso = d.toISOString();
-    const clock = hasSeconds ? iso.slice(11, 19) : iso.slice(11, 16);
-    const datePart = includeDate ? ` ${iso.slice(8, 10)}-${iso.slice(5, 7)}` : "";
-    return {
-      text: `${!hasSeconds && markBarReplay ? "~" : ""}${clock}${datePart}`,
+      text: includeDate ? `${prefix}${parts.date} · ${parts.time}` : time,
+      date: parts.date,
+      time,
       isLiveTick: hasSeconds,
     };
   }
+
+  const iso = d.toISOString();
+  const date = iso.slice(0, 10);
+  const clock = hasSeconds ? iso.slice(11, 19) : iso.slice(11, 16);
+  const time = `${prefix}${clock}`;
+  return {
+    text: includeDate ? `${prefix}${date} · ${clock}` : time,
+    date,
+    time,
+    isLiveTick: hasSeconds,
+  };
 }
 
 export function formatSignalDuration(

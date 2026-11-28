@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { ShadowTradeInspectionDialog } from "./shadow-trade-inspection-dialog";
+import { formatDateString, formatExecutionWindow, ShadowTradeInspectionDialog } from "./shadow-trade-inspection-dialog";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import type { ShadowTradeComparison } from "@/lib/desk/behavioral-bias-engine";
 
@@ -52,5 +52,17 @@ describe("ShadowTradeInspectionDialog layout & presentation", () => {
     // Must not render redundant double-prefix labels
     expect(html).not.toContain("Target TP: SL:");
     expect(html).not.toContain("Skipped (Bỏ lệnh)");
+  });
+
+  it("formats execution timestamps separated and merges shared dates in execution windows", () => {
+    expect(formatDateString("2026-11-16T08:32:00.000Z")).toBe("2026-11-16 · 08:32 UTC");
+    expect(formatDateString("2026-11-16T10:38:00.000Z")).toBe("2026-11-16 · 10:38 UTC");
+    expect(formatDateString("2026-10-28 12:16:12")).toBe("2026-10-28 · 09:16 UTC");
+    expect(formatExecutionWindow("2026-11-16T08:32:00.000Z", "2026-11-16T10:38:00.000Z")).toBe(
+      "2026-11-16 · 08:32 → 10:38 UTC",
+    );
+    expect(formatExecutionWindow("2026-11-16T23:30:00.000Z", "2026-11-17T01:15:00.000Z")).toBe(
+      "2026-11-16 · 23:30 → 2026-11-17 · 01:15 UTC",
+    );
   });
 });

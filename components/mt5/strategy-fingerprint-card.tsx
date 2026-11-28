@@ -16,6 +16,7 @@ import type {
   DimensionBucket,
 } from "@/lib/desk/strategy-fingerprint";
 import { useI18n } from "@/lib/i18n";
+import { formatFullDateTimeParts } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 import {
@@ -37,14 +38,17 @@ function formatMoney(v: number): string {
   return `${sign}$${Math.abs(v).toFixed(2)}`;
 }
 
-function formatUtcShort(ms: number): string {
-  if (!ms) return "-";
-  const d = new Date(ms);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mi = String(d.getMinutes()).padStart(2, "0");
-  return `${mm}-${dd} ${hh}:${mi}`;
+function renderUtcSeparated(ms: number) {
+  if (!ms) return <span>-</span>;
+  const parts = formatFullDateTimeParts(ms);
+  if (!parts) return <span>-</span>;
+  return (
+    <span className="inline-flex items-center gap-1 tabular-nums">
+      <span className="text-muted-foreground/75">{parts.date}</span>
+      <span className="opacity-40">·</span>
+      <span className="text-foreground/90 font-medium">{parts.time}</span>
+    </span>
+  );
 }
 
 function DimensionList({
@@ -452,7 +456,7 @@ export function StrategyFingerprintCard({
               <TableRow key={t.ticket} className="border-border/30">
                 <TableCell className="py-1.5 pr-2 pl-0 text-muted-foreground">#{t.ticket}</TableCell>
                 <TableCell className="py-1.5 pr-2 whitespace-nowrap text-muted-foreground">
-                  {formatUtcShort(t.openTimeUtcMs)}
+                  {renderUtcSeparated(t.openTimeUtcMs)}
                 </TableCell>
                 <TableCell className={cn("py-1.5 pr-2 font-bold", t.type === "BUY" ? "text-bull" : "text-bear")}>
                   {t.type}

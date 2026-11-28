@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/common/formatting";
+import { formatDateTimeRange, formatDateTimeSeparated, TZ_UTC } from "@/lib/time/display";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
 import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
@@ -280,7 +281,7 @@ export function ShadowTradeInspectionDialog({
     const lines = [
       `# Phân Tích Chi Tiết Lệnh & Đối Soát Shadow Account`,
       `Lệnh: #${trade.ticket} ${trade.symbol} (${trade.type} ${trade.volume} Lot)`,
-      `Thời gian: ${displayOpenTime ? formatDateString(displayOpenTime) : "N/A"} ➔ ${formatDateString(displayCloseTime)}`,
+      `Thời gian: ${formatExecutionWindow(displayOpenTime, displayCloseTime)}`,
       `- PnL Thực tế: ${formatCurrency(comparison.actualPnl)} (Giá đóng: ${trade.closePrice.toFixed(decimals)}, Giữ: ${comparison.actualDurationMin}m, ${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)} pips)`,
       `- PnL Kỷ luật Shadow: ${formatCurrency(effectiveShadowPnl)} (Mục tiêu: ${shadowTargetLabel}, Chuẩn: ${comparison.shadowDurationMin}m, ${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)} pips)`,
       `- Delta-PnL Chênh lệch: ${displayDeltaPnlStr} (${deltaPips >= 0 ? `+` : ""}${deltaPips.toFixed(1)} pips)`,
@@ -357,9 +358,7 @@ export function ShadowTradeInspectionDialog({
           {/* Center: Execution Timing (Single non-wrapping line) */}
           <div className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-md border border-border/50 whitespace-nowrap shrink-0">
             <Clock className="h-3 w-3 text-muted-foreground/70 shrink-0" />
-            <span>{displayOpenTime ? formatDateString(displayOpenTime).replace(" UTC", "") : "N/A"}</span>
-            <span className="text-muted-foreground/50">→</span>
-            <span>{formatDateString(displayCloseTime)}</span>
+            <span>{formatExecutionWindow(displayOpenTime, displayCloseTime)}</span>
             <span className="text-muted-foreground/80">
               · {comparison.actualDurationMin}m
               {comparison.shadowDurationMin !== comparison.actualDurationMin && (
@@ -1054,16 +1053,14 @@ function getRuleDisciplineText(comp: ShadowTradeComparison, isVi: boolean): stri
   return isVi ? "Tuân thủ chặt chẽ kế hoạch giao dịch" : "Follow pre-defined trade plan";
 }
 
-export function formatDateString(str?: string | null): string {
-  if (!str) return "N/A";
+function parseInspectionUtcDate(str?: string | null): Date | null {
+  if (!str) return null;
   try {
     const trimmed = str.trim();
     // String with explicit UTC Z or offset
     if (trimmed.includes("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
       const d = new Date(trimmed);
-      if (!isNaN(d.getTime())) {
-        return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
-      }
+      if (!isNaN(d.getTime())) return d;
     }
     // Naive MT5 broker time without timezone (e.g. "2026-10-28T12:16:12" or "2026-10-28 12:16:12")
     // Standard MT5 broker server offset is UTC+3 (EEST summer) / UTC+2 (EET winter)
@@ -1073,14 +1070,34 @@ export function formatDateString(str?: string | null): string {
       // Fallback: subtract 3 hours to convert MT5 broker server time to UTC
       const utcMs = Date.UTC(y, m - 1, d, hh, mm, ss) - 3 * 3600 * 1000;
       const dateObj = new Date(utcMs);
-      return dateObj.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+      if (!isNaN(dateObj.getTime())) return dateObj;
     }
     const d = new Date(trimmed);
-    if (isNaN(d.getTime())) return str;
-    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+    return isNaN(d.getTime()) ? null : d;
   } catch {
-    return str;
+    return null;
   }
+}
+
+export function formatDateString(str?: string | null): string {
+  if (!str) return "N/A";
+  const d = parseInspectionUtcDate(str);
+  if (!d) return str;
+  return `${formatDateTimeSeparated(d, { timeZone: TZ_UTC })} UTC`;
+}
+
+export function formatExecutionWindow(
+  openStr?: string | null,
+  closeStr?: string | null,
+): string {
+  const openDate = parseInspectionUtcDate(openStr);
+  const closeDate = parseInspectionUtcDate(closeStr);
+  if (openDate && closeDate) {
+    return formatDateTimeRange(openDate, closeDate, { timeZone: TZ_UTC, suffix: "UTC" });
+  }
+  if (closeDate) return formatDateString(closeStr);
+  if (openDate) return formatDateString(openStr);
+  return "N/A";
 }
 export function computeDialogDeltaPresentation(params: {
   isProtective: boolean;

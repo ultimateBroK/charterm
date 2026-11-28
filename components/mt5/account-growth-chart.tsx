@@ -15,6 +15,7 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { IconMorph } from "@/components/ui/icon-morph";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
+import { formatDateTimeSeparated } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 type AccountGrowthChartProps = {
@@ -111,16 +112,8 @@ export function AccountGrowthChart({
 
       let dateLabel = `Lệnh #${idx + 1}`;
       if (h.closeTime) {
-        try {
-          const d = new Date(h.closeTime);
-          const day = String(d.getDate()).padStart(2, "0");
-          const month = String(d.getMonth() + 1).padStart(2, "0");
-          const hours = String(d.getHours()).padStart(2, "0");
-          const mins = String(d.getMinutes()).padStart(2, "0");
-          dateLabel = `${day}/${month} ${hours}:${mins}`;
-        } catch {
-          dateLabel = h.closeTime.substring(5, 16);
-        }
+        const formatted = formatDateTimeSeparated(h.closeTime);
+        dateLabel = formatted === "—" ? h.closeTime.substring(0, 16) : formatted;
       }
 
       points.push({

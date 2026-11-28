@@ -17,6 +17,7 @@ import {
 import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactual";
 import { ShadowTradeInspectionDialog } from "./shadow-trade-inspection-dialog";
 import { useI18n } from "@/lib/i18n";
+import { formatDateTimeRange, formatDateTimeSeparated } from "@/lib/time/display";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
@@ -95,13 +96,9 @@ const BIAS_CATALOG: Array<{
 
 function formatShortTime(ts: string): string {
   const ms = parseDateMs(ts);
-  if (!Number.isFinite(ms) || ms <= 0) return ts.slice(5, 16);
-  const d = new Date(ms);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mi = String(d.getMinutes()).padStart(2, "0");
-  return `${dd}/${mm} ${hh}:${mi}`;
+  if (!Number.isFinite(ms) || ms <= 0) return ts.slice(0, 16);
+  const formatted = formatDateTimeSeparated(ms);
+  return formatted === "—" ? ts.slice(0, 16) : formatted;
 }
 
 function formatTradeTimeWindow(openTs: string, closeTs: string): string {
@@ -110,21 +107,7 @@ function formatTradeTimeWindow(openTs: string, closeTs: string): string {
   if (!Number.isFinite(openMs) || openMs <= 0 || !Number.isFinite(closeMs) || closeMs <= 0) {
     return formatShortTime(closeTs || openTs);
   }
-  const o = new Date(openMs);
-  const c = new Date(closeMs);
-  const sameDay =
-    o.getFullYear() === c.getFullYear() &&
-    o.getMonth() === c.getMonth() &&
-    o.getDate() === c.getDate();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const openHm = `${pad(o.getHours())}:${pad(o.getMinutes())}`;
-  const closeHm = `${pad(c.getHours())}:${pad(c.getMinutes())}`;
-  const closeDate = `${pad(c.getDate())}/${pad(c.getMonth() + 1)}`;
-  if (sameDay) {
-    return `${closeDate} · ${openHm} → ${closeHm}`;
-  }
-  const openDate = `${pad(o.getDate())}/${pad(o.getMonth() + 1)}`;
-  return `${openDate} ${openHm} → ${closeDate} ${closeHm}`;
+  return formatDateTimeRange(openMs, closeMs);
 }
 
 function formatSignedUsd(value: number): string {

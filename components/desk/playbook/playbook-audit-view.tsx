@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIcon,
   AlertTriangleIcon,
@@ -86,6 +86,7 @@ import {
 } from "./audit-analytics-panels";
 import { AuditTradeChart } from "./audit-trade-chart";
 import { PlaybookSymbolPicker } from "./playbook-symbol-picker";
+import { formatDateTimeRange, formatFullDateTimeParts } from "@/lib/time/display";
 import { formatPlaybookPrice } from "./format";
 import {
   formatBacktestExitBadge,
@@ -1235,7 +1236,7 @@ export function PlaybookAuditView({
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{isVi ? "Thời gian giữ" : "Hold"}</div>
                       <div className="text-[13px] font-semibold text-foreground">{btHold || `${selectedTrade.barsHeld}b`}</div>
                       <div className="text-[10px] text-muted-foreground">
-                        {formatSignalTimestamp(selectedTrade.entryTimestamp)} → {formatSignalClock(selectedTrade.exitTimestamp)}
+                        {formatDateTimeRange(selectedTrade.entryTimestamp, selectedTrade.exitTimestamp)}
                       </div>
                     </div>
                   </div>
@@ -1477,6 +1478,19 @@ function LiveTrackerSection({
     () => visibleSignals.slice((safePage - 1) * pageSize, safePage * pageSize),
     [pageSize, safePage, visibleSignals],
   );
+  const groupSignalsByDate = sortKey === "time";
+  const signalDateCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const sig of pagedSignals) {
+      const fmt = formatSignalTimestampDetailed(sig.entryFilledAt ?? sig.confirmedBarTime, {
+        timeframe: sig.timeframe,
+        markBarReplay: sig.entryFilledAt != null,
+      });
+      counts.set(fmt.date, (counts.get(fmt.date) ?? 0) + 1);
+    }
+    return counts;
+  }, [pagedSignals]);
+
   const startItem = visibleSignals.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const endItem = Math.min(visibleSignals.length, safePage * pageSize);
 
@@ -1776,16 +1790,43 @@ function LiveTrackerSection({
           ) : (
             <>
             <div className="@[920px]/audit:hidden space-y-1.5 overflow-y-auto pr-0.5 flex-1 min-h-0">
-              {pagedSignals.map((sig) => (
-                <LiveSignalMobileCard
-                  key={sig.id}
-                  signal={sig}
-                  isVi={isVi}
-                  cancellingId={cancellingId}
-                  onCancelPending={onCancelPending}
-                  onSelect={onSelectSignal}
-                />
-              ))}
+              {pagedSignals.map((sig, idx) => {
+                const primaryFmt = formatSignalTimestampDetailed(sig.entryFilledAt ?? sig.confirmedBarTime, {
+                  timeframe: sig.timeframe,
+                  markBarReplay: sig.entryFilledAt != null,
+                });
+                const prevSig = idx > 0 ? pagedSignals[idx - 1] : null;
+                const prevFmt = prevSig
+                  ? formatSignalTimestampDetailed(prevSig.entryFilledAt ?? prevSig.confirmedBarTime, {
+                      timeframe: prevSig.timeframe,
+                      markBarReplay: prevSig.entryFilledAt != null,
+                    })
+                  : null;
+                const showDateHeader = groupSignalsByDate && (!prevFmt || prevFmt.date !== primaryFmt.date);
+                return (
+                  <Fragment key={sig.id}>
+                    {showDateHeader ? (
+                      <div className="flex items-center gap-2 px-1 pt-1 first:pt-0 font-mono tabular-nums">
+                        <span className="text-[10.5px] font-semibold text-foreground/80 whitespace-nowrap">
+                          {primaryFmt.date}
+                        </span>
+                        <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
+                        <span className="text-[10px] text-muted-foreground/75">
+                          {signalDateCounts.get(primaryFmt.date) ?? 1}
+                        </span>
+                      </div>
+                    ) : null}
+                    <LiveSignalMobileCard
+                      signal={sig}
+                      isVi={isVi}
+                      hideDate={groupSignalsByDate}
+                      cancellingId={cancellingId}
+                      onCancelPending={onCancelPending}
+                      onSelect={onSelectSignal}
+                    />
+                  </Fragment>
+                );
+              })}
             </div>
 
             <div className="hidden @[920px]/audit:block min-w-0 flex-1 min-h-0 rounded-xl border border-border/65 bg-background/35 overflow-auto">
@@ -1839,7 +1880,7 @@ function LiveTrackerSection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pagedSignals.map((sig) => {
+                {pagedSignals.map((sig, idx) => {
                   const dec = priceDecimalsFor(sig.symbol);
                   const parsedSc = parseScorecardSummary(sig.scorecardJson);
                   const isCounterHtf = parsedSc.htfScore === 0;
@@ -1850,6 +1891,24 @@ function LiveTrackerSection({
                     timeframe: sig.timeframe,
                     markBarReplay: sig.entryFilledAt != null,
                   });
+                  const prevSig = idx > 0 ? pagedSignals[idx - 1] : null;
+                  const prevFmt = prevSig
+                    ? formatSignalTimestampDetailed(prevSig.entryFilledAt ?? prevSig.confirmedBarTime, {
+                        timeframe: prevSig.timeframe,
+                        markBarReplay: prevSig.entryFilledAt != null,
+                      })
+                    : null;
+                  const showDateHeader = groupSignalsByDate && (!prevFmt || prevFmt.date !== primaryFmt.date);
+                  const curKind = sig.entryFilledAt ? "in" : "sig";
+                  const prevKind = prevSig?.entryFilledAt ? "in" : "sig";
+                  const isSameTimeAsPrev =
+                    groupSignalsByDate &&
+                    Boolean(
+                      prevFmt &&
+                        prevFmt.date === primaryFmt.date &&
+                        prevFmt.time === primaryFmt.time &&
+                        prevKind === curKind,
+                    );
                   const waitDur = sig.entryFilledAt
                     ? formatSignalDuration(sig.confirmedBarTime, sig.entryFilledAt)
                     : "";
@@ -1861,22 +1920,37 @@ function LiveTrackerSection({
                     Math.abs(sig.entryFilledPrice - sig.entryPrice) > Math.pow(10, -dec);
 
                   return (
-                    <TableRow
-                      key={sig.id}
-                      tabIndex={0}
-                      role="button"
-                      onClick={() => onSelectSignal(sig)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          onSelectSignal(sig);
-                        }
-                      }}
-                      className={cn(
-                        "font-mono cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
-                        rowAccentClass(sig.status),
-                      )}
-                    >
+                    <Fragment key={sig.id}>
+                      {showDateHeader ? (
+                        <TableRow className="bg-muted/25 hover:bg-muted/25 border-b border-border/50">
+                          <TableCell colSpan={8} className="py-1 px-3.5">
+                            <div className="flex items-center gap-2 font-mono tabular-nums">
+                              <span className="text-[11px] font-semibold text-foreground/85 whitespace-nowrap">
+                                {primaryFmt.date}
+                              </span>
+                              <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
+                              <span className="text-[10.5px] text-muted-foreground">
+                                {signalDateCounts.get(primaryFmt.date) ?? 1}
+                              </span>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                      <TableRow
+                        tabIndex={0}
+                        role="button"
+                        onClick={() => onSelectSignal(sig)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            onSelectSignal(sig);
+                          }
+                        }}
+                        className={cn(
+                          "font-mono cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
+                          rowAccentClass(sig.status),
+                        )}
+                      >
                       {/* 1. Pair / TF / Score / HTF */}
                       <TableCell className="py-1.5 pr-2 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
@@ -2035,9 +2109,24 @@ function LiveTrackerSection({
                                 : "Closed-bar open timestamp (bar replay)"
                           }
                         >
-                          {sig.entryFilledAt
-                            ? `${isVi ? "Vào" : "In"} ${primaryFmt.text}`
-                            : `${isVi ? "Chờ" : "Sig"} ${primaryFmt.text}`}
+                          {isSameTimeAsPrev ? (
+                            <span className="text-muted-foreground/55">↳</span>
+                          ) : (
+                            <>
+                              <span className="text-[10.5px] text-muted-foreground/75 mr-1.5">
+                                {sig.entryFilledAt ? (isVi ? "Vào" : "In") : (isVi ? "Chờ" : "Sig")}
+                              </span>
+                              {!groupSignalsByDate ? (
+                                <>
+                                  <span className="text-muted-foreground/80">{primaryFmt.date}</span>
+                                  <span className="mx-1 text-muted-foreground/40">·</span>
+                                </>
+                              ) : null}
+                              <span className={primaryFmt.isLiveTick ? "text-foreground font-medium" : "text-muted-foreground"}>
+                                {primaryFmt.time}
+                              </span>
+                            </>
+                          )}
                         </div>
                         <div className="text-[11px] text-muted-foreground">
                           {sig.entryFilledAt && holdDur
@@ -2072,6 +2161,7 @@ function LiveTrackerSection({
                         )}
                       </TableCell>
                     </TableRow>
+                    </Fragment>
                   );
                 })}
               </TableBody>
@@ -2203,7 +2293,7 @@ function BacktestAuditSection({
 
   const periodRange =
     audit.periodStartMs && audit.periodEndMs
-      ? `${formatSignalTimestamp(audit.periodStartMs)} → ${formatSignalTimestamp(audit.periodEndMs)}`
+      ? formatDateTimeRange(audit.periodStartMs, audit.periodEndMs)
       : null;
 
   const filteredTrades = useMemo(() => {
@@ -2241,6 +2331,16 @@ function BacktestAuditSection({
       ),
     [filteredTrades, safeTradePage, tradePageSize],
   );
+  const groupTradesByDate = sortKey === "id";
+  const tradeDateCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const trade of pagedTrades) {
+      const dateKey = formatFullDateTimeParts(trade.entryTimestamp)?.date ?? "—";
+      counts.set(dateKey, (counts.get(dateKey) ?? 0) + 1);
+    }
+    return counts;
+  }, [pagedTrades]);
+
   const tradeStartItem = filteredTrades.length === 0 ? 0 : (safeTradePage - 1) * tradePageSize + 1;
   const tradeEndItem = Math.min(filteredTrades.length, safeTradePage * tradePageSize);
 
@@ -2821,15 +2921,36 @@ function BacktestAuditSection({
               ) : (
                 <>
                 <div className="@[820px]/audit:hidden space-y-1.5 overflow-y-auto pr-0.5 flex-1 min-h-0">
-                  {pagedTrades.map((trade) => (
-                    <BacktestTradeMobileCard
-                      key={trade.id}
-                      trade={trade}
-                      decimals={decimals}
-                      isVi={isVi}
-                      onSelect={onSelectTrade}
-                    />
-                  ))}
+                  {pagedTrades.map((trade, idx) => {
+                    const entryDate = formatFullDateTimeParts(trade.entryTimestamp)?.date ?? "—";
+                    const prevDate =
+                      idx > 0
+                        ? (formatFullDateTimeParts(pagedTrades[idx - 1]!.entryTimestamp)?.date ?? "—")
+                        : null;
+                    const showDateHeader = groupTradesByDate && prevDate !== entryDate;
+                    return (
+                      <Fragment key={trade.id}>
+                        {showDateHeader ? (
+                          <div className="flex items-center gap-2 px-1 pt-1 first:pt-0 font-mono tabular-nums">
+                            <span className="text-[10.5px] font-semibold text-foreground/80 whitespace-nowrap">
+                              {entryDate}
+                            </span>
+                            <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
+                            <span className="text-[10px] text-muted-foreground/75">
+                              {tradeDateCounts.get(entryDate) ?? 1}
+                            </span>
+                          </div>
+                        ) : null}
+                        <BacktestTradeMobileCard
+                          trade={trade}
+                          decimals={decimals}
+                          isVi={isVi}
+                          hideDate={groupTradesByDate}
+                          onSelect={onSelectTrade}
+                        />
+                      </Fragment>
+                    );
+                  })}
                 </div>
                 <div className="hidden @[820px]/audit:block min-w-0 flex-1 min-h-0 rounded-xl border border-border/65 bg-background/35 overflow-auto">
                 <Table
@@ -2875,7 +2996,7 @@ function BacktestAuditSection({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pagedTrades.map((trade) => {
+                    {pagedTrades.map((trade, idx) => {
                       const exitBadge = formatBacktestExitBadge(trade.exitReason, isVi);
                       const riskDist =
                         trade.initialRiskDist && trade.initialRiskDist > 0
@@ -2883,9 +3004,40 @@ function BacktestAuditSection({
                           : Math.max(0.00001, Math.abs(trade.entryPrice - trade.stopLoss));
                       const mfeR = trade.mfeR ?? trade.mfePoints / riskDist;
                       const maeR = trade.maeR ?? trade.maePoints / riskDist;
+                      const entryParts = formatFullDateTimeParts(trade.entryTimestamp);
+                      const entryDate = entryParts?.date ?? "—";
+                      const entryTime = entryParts?.time ?? "—";
+                      const prevParts =
+                        idx > 0
+                          ? formatFullDateTimeParts(pagedTrades[idx - 1]!.entryTimestamp)
+                          : null;
+                      const showDateHeader =
+                        groupTradesByDate && (!prevParts || prevParts.date !== entryDate);
+                      const isSameTimeAsPrev =
+                        groupTradesByDate &&
+                        Boolean(
+                          prevParts &&
+                            prevParts.date === entryDate &&
+                            prevParts.time === entryTime,
+                        );
                       return (
+                        <Fragment key={trade.id}>
+                          {showDateHeader ? (
+                            <TableRow className="bg-muted/25 hover:bg-muted/25 border-b border-border/50">
+                              <TableCell colSpan={10} className="py-1 px-3.5">
+                                <div className="flex items-center gap-2 font-mono tabular-nums">
+                                  <span className="text-[11px] font-semibold text-foreground/85 whitespace-nowrap">
+                                    {entryDate}
+                                  </span>
+                                  <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
+                                  <span className="text-[10.5px] text-muted-foreground">
+                                    {tradeDateCounts.get(entryDate) ?? 1}
+                                  </span>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
                         <TableRow
-                          key={trade.id}
                           tabIndex={0}
                           role="button"
                           onClick={() => onSelectTrade(trade)}
@@ -2899,7 +3051,17 @@ function BacktestAuditSection({
                         >
                           <TableCell className="py-1 pr-2 text-muted-foreground">{trade.id}</TableCell>
                           <TableCell className="py-1 pr-2 text-[11.5px] text-muted-foreground whitespace-nowrap">
-                            {formatSignalTimestamp(trade.entryTimestamp)}
+                            {isSameTimeAsPrev ? (
+                              <span className="text-muted-foreground/55">↳</span>
+                            ) : groupTradesByDate ? (
+                              <span className="text-foreground/90 font-medium">{entryTime}</span>
+                            ) : (
+                              <>
+                                <span className="text-muted-foreground/75">{entryDate}</span>
+                                <span className="mx-1 text-muted-foreground/40">·</span>
+                                <span className="text-foreground/90 font-medium">{entryTime}</span>
+                              </>
+                            )}
                           </TableCell>
                           <TableCell
                             className="py-1 pr-2 font-sans truncate max-w-[11rem]"
@@ -2941,6 +3103,7 @@ function BacktestAuditSection({
                             {trade.pnlUsd >= 0 ? "+" : ""}{trade.pnlUsd.toFixed(0)}
                           </TableCell>
                         </TableRow>
+                        </Fragment>
                       );
                     })}
                   </TableBody>

@@ -14,11 +14,11 @@ import { Button } from "@/components/panelui/button";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
+import { formatFullDateTimeParts } from "@/lib/time/display";
 import { formatPlaybookPrice } from "./format";
 import {
   formatBacktestExitBadge,
   formatSignalDuration,
-  formatSignalTimestamp,
   formatSignalTimestampDetailed,
   formatSignedR,
   formatVoidReasonShort,
@@ -342,12 +342,14 @@ export function ForensicSignalRail({
 export function LiveSignalMobileCard({
   signal: sig,
   isVi,
+  hideDate = false,
   cancellingId,
   onCancelPending,
   onSelect,
 }: {
   signal: TrackedSignalView;
   isVi: boolean;
+  hideDate?: boolean;
   cancellingId: string | null;
   onCancelPending: (signalId: string) => void;
   onSelect: (sig: TrackedSignalView) => void;
@@ -532,13 +534,22 @@ export function LiveSignalMobileCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground">
-        <span className={cn("truncate", primaryFmt.isLiveTick && "text-foreground/90")}>
-          {sig.entryFilledAt
-            ? `${isVi ? "Vào" : "In"} ${primaryFmt.text}`
-            : `${isVi ? "Chờ" : "Sig"} ${primaryFmt.text}`}
-          {" · "}
-          {durationLabel}
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground">
+        <span className={cn("inline-flex flex-wrap items-center gap-1", primaryFmt.isLiveTick && "text-foreground/90")}>
+          <span className="text-muted-foreground/75">
+            {sig.entryFilledAt ? (isVi ? "Vào" : "In") : (isVi ? "Chờ" : "Sig")}
+          </span>
+          {!hideDate ? (
+            <>
+              <span className="text-muted-foreground/80">{primaryFmt.date}</span>
+              <span className="opacity-45">·</span>
+            </>
+          ) : null}
+          <span className={primaryFmt.isLiveTick ? "text-foreground font-medium" : ""}>
+            {primaryFmt.time}
+          </span>
+          <span className="opacity-45">·</span>
+          <span>{durationLabel}</span>
         </span>
 
         {sig.status === "PENDING" ? (
@@ -571,11 +582,13 @@ export function BacktestTradeMobileCard({
   trade,
   decimals,
   isVi,
+  hideDate = false,
   onSelect,
 }: {
   trade: BacktestTrade;
   decimals: number;
   isVi: boolean;
+  hideDate?: boolean;
   onSelect: (trade: BacktestTrade) => void;
 }) {
   const exitBadge = formatBacktestExitBadge(trade.exitReason, isVi);
@@ -586,6 +599,7 @@ export function BacktestTradeMobileCard({
   const mfeR = trade.mfeR ?? trade.mfePoints / riskDist;
   const maeR = trade.maeR ?? trade.maePoints / riskDist;
   const positive = trade.pnlR >= 0;
+  const entryParts = formatFullDateTimeParts(trade.entryTimestamp);
 
   return (
     <div
@@ -614,9 +628,17 @@ export function BacktestTradeMobileCard({
           <Badge variant={exitBadge.variant} size="sm">
             {exitBadge.label}
           </Badge>
-          <span className="font-mono text-[10.5px] text-muted-foreground">
-            {formatSignalTimestamp(trade.entryTimestamp)}
-          </span>
+          {entryParts ? (
+            <span className="font-mono text-[10.5px] text-muted-foreground inline-flex items-center gap-1">
+              {!hideDate ? (
+                <>
+                  <span>{entryParts.date}</span>
+                  <span className="opacity-45">·</span>
+                </>
+              ) : null}
+              <span className="text-foreground/85">{entryParts.time}</span>
+            </span>
+          ) : null}
         </div>
 
         <div className="font-mono text-right shrink-0 tabular-nums">

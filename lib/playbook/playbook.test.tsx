@@ -939,11 +939,17 @@ describe("Playbook page SSR", () => {
     const barFmt = formatSignalTimestampDetailed(barOpenMs, { timeframe: "m5" });
     expect(barFmt.isLiveTick).toBe(false);
     expect(barFmt.text.startsWith("~")).toBe(true);
+    expect(barFmt.text).toContain("2026-11-23 · ");
+    expect(barFmt.date).toBe("2026-11-23");
+    expect(barFmt.time).toBe("~21:55");
 
     const liveFmt = formatSignalTimestampDetailed(liveTickMs, { timeframe: "m5" });
     expect(liveFmt.isLiveTick).toBe(true);
+    expect(liveFmt.text).toContain("2026-11-23 · ");
     expect(liveFmt.text).toContain(":14");
     expect(liveFmt.text.startsWith("~")).toBe(false);
+    expect(liveFmt.date).toBe("2026-11-23");
+    expect(liveFmt.time).toBe("21:57:14");
 
     expect(formatSignalDuration(barOpenMs, barOpenMs + 45 * 60_000)).toBe("45m");
     expect(formatSignalDuration(barOpenMs, barOpenMs + 100 * 60_000)).toBe("1h40m");

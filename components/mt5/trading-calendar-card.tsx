@@ -21,6 +21,7 @@ import {
   type DayTradeData,
 } from "@/lib/mt5/calendar-calc";
 import { formatCurrency } from "@/lib/mt5/format";
+import { formatDateTimeSeparated } from "@/lib/time/display";
 import { Badge } from "@/components/panelui/badge";
 import { Card } from "@/components/panelui/card";
 import { HeatmapChart, buildHeatmapCalendar, type HeatmapCell } from "@/components/panelui/heatmap-chart";
@@ -1072,7 +1073,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground/70 font-mono px-0.5">
                         <div className="flex items-center gap-1.5 text-muted-foreground/60">
                           {trade.closeTime ? (
-                            <span>Closed: {new Date(trade.closeTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                            <span>Closed: {formatDateTimeSeparated(trade.closeTime, { withSeconds: true })}</span>
                           ) : null}
                         </div>
                         <div className="flex items-center gap-2.5 ml-auto">
