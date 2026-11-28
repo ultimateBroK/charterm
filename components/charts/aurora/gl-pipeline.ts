@@ -67,6 +67,14 @@ export class AuroraGLPipeline {
 
   // Uniform locations cache
   private uniforms: Record<string, WebGLUniformLocation | null> = {};
+  private cachedThemeKey = "";
+  private cachedThemeVecs: {
+    bull: Float32Array;
+    bear: Float32Array;
+    bullWick: Float32Array;
+    bearWick: Float32Array;
+    border: Float32Array;
+  } | null = null;
 
   private totalCandles: number = 0;
   private isContextLost: boolean = false;
@@ -413,12 +421,25 @@ export class AuroraGLPipeline {
       gl.uniform1f(this.uniforms.uIsLog, priceRange.isLog ? 1.0 : 0.0);
     }
 
-    // Theme colors
-    const bullVec = parseColorToVec4(theme.bull);
-    const bearVec = parseColorToVec4(theme.bear);
-    const bullWickVec = parseColorToVec4(theme.bullWick);
-    const bearWickVec = parseColorToVec4(theme.bearWick);
-    const borderVec = parseColorToVec4(theme.border);
+    // Theme colors (cached across frames when theme palette is unchanged)
+    const themeKey = `${theme.bull}|${theme.bear}|${theme.bullWick}|${theme.bearWick}|${theme.border}`;
+    if (themeKey !== this.cachedThemeKey || !this.cachedThemeVecs) {
+      this.cachedThemeKey = themeKey;
+      this.cachedThemeVecs = {
+        bull: new Float32Array(parseColorToVec4(theme.bull)),
+        bear: new Float32Array(parseColorToVec4(theme.bear)),
+        bullWick: new Float32Array(parseColorToVec4(theme.bullWick)),
+        bearWick: new Float32Array(parseColorToVec4(theme.bearWick)),
+        border: new Float32Array(parseColorToVec4(theme.border)),
+      };
+    }
+    const {
+      bull: bullVec,
+      bear: bearVec,
+      bullWick: bullWickVec,
+      bearWick: bearWickVec,
+      border: borderVec,
+    } = this.cachedThemeVecs;
 
     if (this.uniforms.uBullColor) gl.uniform4fv(this.uniforms.uBullColor, bullVec);
     if (this.uniforms.uBearColor) gl.uniform4fv(this.uniforms.uBearColor, bearVec);

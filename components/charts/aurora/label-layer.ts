@@ -177,16 +177,53 @@ export interface FlatLabelStyle {
   font?: string;
 }
 
+const TEXT_WIDTH_CACHE_MAX = 512;
+const textWidthCache = new WeakMap<CanvasRenderingContext2D, Map<string, number>>();
+
+/**
+ * Cached text width lookup scoped per CanvasRenderingContext2D so hot render loops
+ * avoid repeated `ctx.save()` / `ctx.measureText()` / `ctx.restore()` calls.
+ */
+export function measureTextWidthCached(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  font: string = LABEL_FONT,
+): number {
+  let ctxCache = textWidthCache.get(ctx);
+  const key = `${font}\0${text}`;
+  if (ctxCache) {
+    const hit = ctxCache.get(key);
+    if (hit !== undefined) return hit;
+  } else {
+    ctxCache = new Map();
+    textWidthCache.set(ctx, ctxCache);
+  }
+
+  let width: number;
+  if (ctx.font === font) {
+    width = ctx.measureText(text).width;
+  } else {
+    ctx.save();
+    ctx.font = font;
+    width = ctx.measureText(text).width;
+    ctx.restore();
+  }
+
+  if (ctxCache.size >= TEXT_WIDTH_CACHE_MAX) {
+    ctxCache.clear();
+  }
+  ctxCache.set(key, width);
+  return width;
+}
+
 /** Measure the size a flat label will occupy. */
 export function measureFlatLabel(
   ctx: CanvasRenderingContext2D,
   text: string,
   style: Pick<FlatLabelStyle, "dot" | "font" | "background">,
 ): { w: number; h: number; textW: number } {
-  ctx.save();
-  ctx.font = style.font ?? LABEL_FONT;
-  const textW = Math.ceil(ctx.measureText(text).width);
-  ctx.restore();
+  const font = style.font ?? LABEL_FONT;
+  const textW = Math.ceil(measureTextWidthCached(ctx, text, font));
   const dotW = style.dot ? LABEL_DOT_SIZE * 2 + 4 : 0;
   return { w: Math.round(textW + dotW + LABEL_PAD_X * 2), h: LABEL_HEIGHT, textW };
 }
@@ -198,8 +235,9 @@ export function drawFlatLabel(
   x: number,
   y: number,
   style: FlatLabelStyle,
+  premeasured?: { w: number; h: number },
 ): void {
-  const { w, h } = measureFlatLabel(ctx, text, style);
+  const { w, h } = premeasured ?? measureFlatLabel(ctx, text, style);
   const ix = Math.round(x);
   const iy = Math.round(y);
   ctx.save();
@@ -244,7 +282,7 @@ export function submitFlatLabel(
 ): LabelRect {
   const { w, h } = measureFlatLabel(ctx, text, style);
   const rect = { x, y, w, h };
-  submitLabel(ctx, rect, priority, (c) => drawFlatLabel(c, text, x, y, style), options);
+  submitLabel(ctx, rect, priority, (c) => drawFlatLabel(c, text, x, y, style, rect), options);
   return rect;
 }
 

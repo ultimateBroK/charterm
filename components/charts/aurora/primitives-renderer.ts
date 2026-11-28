@@ -36,6 +36,7 @@ import {
   LABEL_PRIORITY,
   LABEL_RADIUS,
   measureFlatLabel,
+  measureTextWidthCached,
   submitFlatLabel,
   submitLabel,
 } from "./label-layer";
@@ -59,13 +60,21 @@ export interface PrimitiveRenderOptions {
 }
 
 
+const COLOR_RGBA_CACHE_MAX = 512;
+const colorRgbaCache = new Map<string, string>();
+
 /**
  * Normalizes any color format (hex, rgb, rgba) to rgba(r, g, b, alpha) string.
  * Ensures gradients and glass transparency work consistently across all color representations.
  */
 export function colorToRgba(color: string, alpha: number): string {
   if (!color) return `rgba(255, 255, 255, ${alpha})`;
+  const cacheKey = `${color}\0${alpha}`;
+  const cached = colorRgbaCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+
   const trimmed = color.trim();
+  let result = trimmed;
 
   // Hex format: #RGB, #RGBA, #RRGGBB, #RRGGBBAA
   if (trimmed.startsWith("#")) {
@@ -80,25 +89,27 @@ export function colorToRgba(color: string, alpha: number): string {
       const r = parseInt(hex.slice(0, 2), 16) || 0;
       const g = parseInt(hex.slice(2, 4), 16) || 0;
       const b = parseInt(hex.slice(4, 6), 16) || 0;
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      result = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+  } else {
+    // rgb / rgba format
+    const rgbMatch = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgbMatch) {
+      const r = parseInt(rgbMatch[1]!, 10);
+      const g = parseInt(rgbMatch[2]!, 10);
+      const b = parseInt(rgbMatch[3]!, 10);
+      result = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    } else if (/rgba?\([^\)]+\)/i.test(trimmed)) {
+      // Fallback for rgba replacement if already ending with digits/dots and closing paren
+      result = trimmed.replace(/,\s*[\d.]+\)$/g, `, ${alpha})`);
     }
   }
 
-  // rgb / rgba format
-  const rgbMatch = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-  if (rgbMatch) {
-    const r = parseInt(rgbMatch[1]!, 10);
-    const g = parseInt(rgbMatch[2]!, 10);
-    const b = parseInt(rgbMatch[3]!, 10);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  if (colorRgbaCache.size >= COLOR_RGBA_CACHE_MAX) {
+    colorRgbaCache.clear();
   }
-
-  // Fallback for rgba replacement if already ending with digits/dots and closing paren
-  if (/rgba?\([^\)]+\)/i.test(trimmed)) {
-    return trimmed.replace(/,\s*[\d.]+\)$/g, `, ${alpha})`);
-  }
-
-  return trimmed;
+  colorRgbaCache.set(cacheKey, result);
+  return result;
 }
 /**
  * Draws an arrowhead pointing from (fromX, fromY) to (toX, toY).
@@ -233,7 +244,7 @@ export function renderBoxes(
   times: Float64Array,
   mainPlotHeight: number,
   pass: "all" | "fill" | "overlay" = "all",
-  options?: { reservePositionLane?: boolean },
+  options?: { reservePositionLane?: boolean; fastPass?: boolean },
 ): void {
   if (!boxes || boxes.length === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -797,8 +808,15 @@ export function renderBoxes(
           }
           ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
 
-          // Micro diagonal hatch texture inside unmitigated glass OB zones near price
-          if (b.glassStyle && !isMitigated && prox >= 0.65 && boxWidth >= 14 && boxHeight >= 10) {
+          // Micro diagonal hatch texture inside unmitigated glass OB zones near price (skipped during fast drag/fling pass)
+          if (
+            b.glassStyle &&
+            !isMitigated &&
+            !options?.fastPass &&
+            prox >= 0.65 &&
+            boxWidth >= 14 &&
+            boxHeight >= 10
+          ) {
             ctx.save();
             ctx.beginPath();
             ctx.rect(xLeft, minY, boxWidth, boxHeight);
@@ -875,19 +893,25 @@ export function renderBoxes(
             ctx.fillRect(xLeft, minY, Math.min(3, boxWidth), boxHeight);
           }
 
+          const baseLineW = isHotZone ? (b.borderWidth ?? 1.5) + 0.4 : (b.borderWidth ?? 1.5);
+          const primaryAlpha = isMitigated ? 0.45 : 0.22 + 0.75 * prox;
           ctx.strokeStyle = borderColor;
-          ctx.lineWidth = isHotZone ? (b.borderWidth ?? 1.5) + 0.4 : (b.borderWidth ?? 1.5);
-          ctx.globalAlpha = isMitigated ? 0.45 : 0.22 + 0.75 * prox;
           ctx.setLineDash(zoneDash);
           if (isHotZone) {
-            ctx.shadowColor = borderColor;
-            ctx.shadowBlur = 6;
+            // Layered translucent underlay avoids CPU Canvas2D shadowBlur during pan/fling
+            ctx.lineWidth = baseLineW + 3;
+            ctx.globalAlpha = primaryAlpha * 0.22;
+            ctx.beginPath();
+            ctx.moveTo(xLeft, snap(proximalY));
+            ctx.lineTo(xRight, snap(proximalY));
+            ctx.stroke();
           }
+          ctx.lineWidth = baseLineW;
+          ctx.globalAlpha = primaryAlpha;
           ctx.beginPath();
           ctx.moveTo(xLeft, snap(proximalY));
           ctx.lineTo(xRight, snap(proximalY));
           ctx.stroke();
-          ctx.shadowBlur = 0;
           ctx.setLineDash([]);
         }
 
@@ -988,20 +1012,15 @@ export function renderBoxes(
       }
 
       if (pass !== "fill" && b.midline) {
-        // Single delicate luminous centerline (brightens near price, dims when far)
-        ctx.strokeStyle = colorToRgba(borderColor, (0.22 + 0.18 * strength) * proxScale);
-        ctx.lineWidth = 1;
+        // Single delicate luminous centerline (avoids CPU shadowBlur and keeps single clean stroke)
         ctx.setLineDash(DASH_DOTTED);
-        if (prox >= 0.6) {
-          ctx.shadowColor = colorToRgba(borderColor, 0.55);
-          ctx.shadowBlur = 4;
-        }
+        ctx.strokeStyle = colorToRgba(borderColor, (0.22 + 0.18 * strength) * proxScale);
+        ctx.lineWidth = prox >= 0.6 ? 1.25 : 1;
         ctx.beginPath();
         ctx.moveTo(xLeft, midY);
         ctx.lineTo(xRight, midY);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.shadowBlur = 0;
       }
 
       ctx.restore();
@@ -1134,7 +1153,7 @@ function findTimeBounds(
   toTime: number,
 ): [number, number] {
   const n = data.length;
-  if (n === 0) return [0, 0];
+  if (n === 0 || data[n - 1]!.time < fromTime || data[0]!.time > toTime) return [1, 0];
 
   let low = 0;
   let high = n - 1;
@@ -1445,14 +1464,21 @@ export function renderSegments(
     } else {
       ctx.strokeStyle = seg.color;
     }
-    ctx.lineWidth = seg.lineWidth || 1.5;
+    const mainLineW = seg.lineWidth || 1.5;
     const dash = seg.lineStyle === "dashed" ? [4, 3] : seg.lineStyle === "dotted" ? [2, 2] : [];
     ctx.setLineDash(dash);
     if (seg.glow) {
-      ctx.shadowColor = seg.color;
-      ctx.shadowBlur = 4;
+      // Soft wide underlay avoids CPU shadowBlur per segment on every frame
+      ctx.lineWidth = mainLineW + 2.5;
+      ctx.globalAlpha = baseOpacity * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.globalAlpha = baseOpacity;
     }
 
+    ctx.lineWidth = mainLineW;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -1525,12 +1551,12 @@ export function renderSegments(
       let wSuffix = 0;
 
       if (prefix && suffix) {
-        wPrefix = ctx.measureText(prefix).width;
-        wSep = ctx.measureText(sep).width;
-        wSuffix = ctx.measureText(suffix).width;
+        wPrefix = measureTextWidthCached(ctx, prefix, LABEL_FONT);
+        wSep = measureTextWidthCached(ctx, sep, LABEL_FONT);
+        wSuffix = measureTextWidthCached(ctx, suffix, LABEL_FONT);
         tw = wPrefix + wSep + wSuffix;
       } else {
-        tw = ctx.measureText(seg.label).width;
+        tw = measureTextWidthCached(ctx, seg.label, LABEL_FONT);
       }
 
       const bw = tw + 10;
@@ -1783,9 +1809,9 @@ export function renderLevels(
     if (diff < 16) {
       if (item.isPosition) {
         const shiftedY = Math.round(Math.min(mainPlotHeight - 2, lastLabelY + 16));
-        const metrics = ctx.measureText(item.title);
+        const textWidth = measureTextWidthCached(ctx, item.title, LABEL_FONT);
         ctx.fillStyle = labelPillBg;
-        ctx.fillRect(4, shiftedY - 14, Math.ceil(metrics.width + 6), 13);
+        ctx.fillRect(4, shiftedY - 14, Math.ceil(textWidth + 6), 13);
         ctx.fillStyle = item.color;
         ctx.fillText(item.title, 7, shiftedY - 4);
         lastLabelY = shiftedY;
@@ -1795,9 +1821,9 @@ export function renderLevels(
       }
     } else {
       const iy = Math.round(item.y);
-      const metrics = ctx.measureText(item.title);
+      const textWidth = measureTextWidthCached(ctx, item.title, LABEL_FONT);
       ctx.fillStyle = labelPillBg;
-      ctx.fillRect(4, iy - 14, Math.ceil(metrics.width + 6), 13);
+      ctx.fillRect(4, iy - 14, Math.ceil(textWidth + 6), 13);
       ctx.fillStyle = item.color;
       ctx.fillText(item.title, 7, iy - 4);
       lastLabelY = iy;
@@ -2078,9 +2104,9 @@ export function renderMarkers(
 
     if (m.text) {
       ctx.globalAlpha = 1;
-      ctx.font = `600 10px ${LABEL_FONT_FAMILY}`;
-      const textMetrics = ctx.measureText(m.text);
-      const textWidth = Math.ceil(textMetrics.width);
+      const markerFont = `600 10px ${LABEL_FONT_FAMILY}`;
+      ctx.font = markerFont;
+      const textWidth = Math.ceil(measureTextWidthCached(ctx, m.text, markerFont));
       const textHeight = 13;
       const ix = Math.round(x);
       const textY = Math.round(m.position === "aboveBar" ? y - 13 : y + 13);
@@ -2206,14 +2232,20 @@ export function renderSubPanes(
       ctx.restore();
     }
 
-    // Series lines / histograms
+    // Series lines / histograms (frustum-culled to visible viewport time range)
+    const fromTime = logicalToTime(viewport.logicalRange.from - 2, times);
+    const toTime = logicalToTime(viewport.logicalRange.to + 2, times);
     for (const s of pane.series) {
       if (!s.data || s.data.length === 0) continue;
+      const [startIdx, endIdx] = findTimeBounds(s.data, fromTime, toTime);
+      if (startIdx > endIdx) continue;
       ctx.save();
 
       if (s.kind === "histogram") {
         const zeroY = priceToScreenY(0, subRange, height, top);
-        for (const pt of s.data) {
+        for (let i = startIdx; i <= endIdx; i++) {
+          const pt = s.data[i];
+          if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) continue;
           const logical = timeToLogical(pt.time, times);
           const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
           const y = priceToScreenY(pt.value, subRange, height, top);
@@ -2227,7 +2259,12 @@ export function renderSubPanes(
         ctx.beginPath();
         let started = false;
 
-        for (const pt of s.data) {
+        for (let i = startIdx; i <= endIdx; i++) {
+          const pt = s.data[i];
+          if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
+            started = false;
+            continue;
+          }
           const logical = timeToLogical(pt.time, times);
           const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
           const y = priceToScreenY(pt.value, subRange, height, top);

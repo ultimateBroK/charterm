@@ -19,9 +19,11 @@ import { cacheClearAll } from "@/lib/forex/cache";
 import { normalizeCandles } from "@/components/charts/aurora-chart";
 import { CandleDataBuffer } from "@/components/charts/aurora/data-buffer";
 import { timeToLogical } from "@/components/charts/aurora/spatial-math";
-import { renderLines } from "@/components/charts/aurora/primitives-renderer";
-import type { TradingCandle, TradingLine } from "@/lib/charts/types";
-import type { ViewportState } from "@/components/charts/aurora/types";
+import { renderLines, renderSubPanes } from "@/components/charts/aurora/primitives-renderer";
+import { generateTimeTicks } from "@/components/charts/aurora/scale-renderer";
+import { getAuroraTheme } from "@/components/charts/aurora/theme";
+import type { TradingCandle, TradingLine, TradingPane } from "@/lib/charts/types";
+import type { PaneLayout, ViewportState } from "@/components/charts/aurora/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { SuiteBar } from "@/lib/forex/indicators/suite/types";
 
@@ -469,6 +471,92 @@ describe("Performance Benchmark Suite", () => {
       // Target: < 300 points evaluated out of 10,000 total points in the line
       expect(evaluatedPointCount).toBeLessThan(300);
       expect(evaluatedPointCount).toBeGreaterThan(50);
+    });
+
+    it("generates intraday time ticks for 500 visible bars in < 1ms average", () => {
+      const count = 2500;
+      const baseSec = 1700000000;
+      const times = new Float64Array(count);
+      for (let i = 0; i < count; i++) {
+        times[i] = baseSec + i * 900;
+      }
+
+      // Warmup JIT
+      generateTimeTicks({ from: 1000, to: 1500 }, times, 1200);
+
+      const iterations = 50;
+      const t0 = performance.now();
+      let lastTicksLen = 0;
+      for (let i = 0; i < iterations; i++) {
+        const ticks = generateTimeTicks({ from: 1000 + i, to: 1500 + i }, times, 1200);
+        lastTicksLen = ticks.length;
+      }
+      const elapsedPerCall = (performance.now() - t0) / iterations;
+
+      expect(lastTicksLen).toBeGreaterThan(2);
+      expect(elapsedPerCall).toBeLessThan(1.0);
+    });
+
+    it("frustum-culls sub-pane series points via renderSubPanes (< 300 draw calls out of 10,000)", () => {
+      const count = 10000;
+      const baseSec = 1700000000;
+      const times = new Float64Array(count);
+      const data: Array<{ time: number; value: number }> = new Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const t = baseSec + i * 60;
+        times[i] = t;
+        data[i] = { time: t, value: 50 + Math.sin(i * 0.1) * 20 };
+      }
+
+      const panes: TradingPane[] = [
+        {
+          id: "rsi",
+          label: "RSI",
+          series: [
+            { id: "rsi-line", color: "#38bdf8", data },
+            { id: "rsi-hist", kind: "histogram", color: "#10b981", data },
+          ],
+        },
+      ];
+      const paneLayouts: PaneLayout[] = [
+        { id: "rsi", top: 450, height: 120, plotHeight: 120, isMain: false },
+      ];
+      const viewport: ViewportState = {
+        logicalRange: { from: 500, to: 600 },
+        priceRange: { min: 1980, max: 2020 },
+        dimensions: { width: 1000, height: 600, plotWidth: 900, plotHeight: 450, dpr: 1 },
+      };
+
+      let drawCallCount = 0;
+      const mockCtx = {
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        rect: () => {},
+        clip: () => {},
+        setLineDash: () => {},
+        strokeStyle: "",
+        fillStyle: "",
+        font: "",
+        lineWidth: 1,
+        moveTo: (x: number, y: number) => {
+          if (y > 450) drawCallCount++;
+        },
+        lineTo: (x: number, y: number) => {
+          if (y > 450) drawCallCount++;
+        },
+        fillRect: () => {
+          drawCallCount++;
+        },
+        fillText: () => {},
+        stroke: () => {},
+      } as unknown as CanvasRenderingContext2D;
+
+      renderSubPanes(mockCtx, panes, paneLayouts, viewport, times, getAuroraTheme(true));
+
+      expect(drawCallCount).toBeLessThan(300);
+      expect(drawCallCount).toBeGreaterThan(100);
     });
   });
 });

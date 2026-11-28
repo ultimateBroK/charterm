@@ -199,6 +199,10 @@ function pickNiceTimeStep(desiredStepSec: number, minStepSec: number): number {
   return NICE_TIME_STEPS_SEC[NICE_TIME_STEPS_SEC.length - 1]!;
 }
 
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
 /**
  * TradingView-style calendar-aligned time tick generator:
  * - Aligns ticks to clean local clock / day / month / year boundaries
@@ -236,19 +240,29 @@ export function generateTimeTicks(
   let prevMonth = -1;
   let prevDay = -1;
   let prevBucket = -1;
+  let curDayMidnightSec = -1;
   let lastDayTickMs = -Infinity;
   let lastMonthTickIdx = -Infinity;
+
+  // Reuse single Date instances to eliminate per-bar Date & string allocations
+  const d = new Date(0);
+  const scratchDay = new Date(0);
+  const getDayMidnightSec = (y: number, m: number, day: number): number => {
+    scratchDay.setFullYear(y, m, day);
+    scratchDay.setHours(0, 0, 0, 0);
+    return Math.floor(scratchDay.getTime() / 1000);
+  };
 
   // Seed previous bar's calendar fields when firstIdx > 0 so bar[firstIdx] accurately detects day/month/year transitions
   if (firstIdx > 0 && firstIdx - 1 < times.length) {
     const prevSec = toUnixSeconds(times[firstIdx - 1]!);
     if (Number.isFinite(prevSec) && prevSec > 0) {
-      const pd = new Date(prevSec * 1000);
-      prevYear = pd.getFullYear();
-      prevMonth = pd.getMonth();
-      prevDay = pd.getDate();
-      const midnightSec = Math.floor(new Date(prevYear, prevMonth, prevDay).getTime() / 1000);
-      prevBucket = Math.floor((prevSec - midnightSec) / stepSec);
+      d.setTime(prevSec * 1000);
+      prevYear = d.getFullYear();
+      prevMonth = d.getMonth();
+      prevDay = d.getDate();
+      curDayMidnightSec = getDayMidnightSec(prevYear, prevMonth, prevDay);
+      prevBucket = Math.floor((prevSec - curDayMidnightSec) / stepSec);
     }
   }
 
@@ -257,18 +271,18 @@ export function generateTimeTicks(
     const sec = toUnixSeconds(rawTime);
     if (!Number.isFinite(sec) || sec <= 0) continue;
 
-    const d = new Date(sec * 1000);
+    d.setTime(sec * 1000);
     const yyyy = d.getFullYear();
     const mm = d.getMonth();
     const dd = d.getDate();
-    const hh = String(d.getHours()).padStart(2, "0");
-    const mi = String(d.getMinutes()).padStart(2, "0");
-    const ddStr = String(dd).padStart(2, "0");
-    const mmStr = String(mm + 1).padStart(2, "0");
 
     const yearChanged = prevYear !== -1 && yyyy !== prevYear;
     const monthChanged = prevMonth !== -1 && (mm !== prevMonth || yearChanged);
     const dayChanged = prevDay !== -1 && (dd !== prevDay || monthChanged);
+
+    if (curDayMidnightSec === -1 || dd !== prevDay || mm !== prevMonth || yyyy !== prevYear) {
+      curDayMidnightSec = getDayMidnightSec(yyyy, mm, dd);
+    }
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
 
@@ -282,7 +296,7 @@ export function generateTimeTicks(
         x,
         priority: WEIGHT_PRIORITY.year,
       });
-      lastDayTickMs = new Date(yyyy, mm, dd).getTime();
+      lastDayTickMs = curDayMidnightSec * 1000;
       lastMonthTickIdx = yyyy * 12 + mm;
     } else if (monthChanged) {
       candidates.push({
@@ -294,7 +308,7 @@ export function generateTimeTicks(
         x,
         priority: WEIGHT_PRIORITY.month,
       });
-      lastDayTickMs = new Date(yyyy, mm, dd).getTime();
+      lastDayTickMs = curDayMidnightSec * 1000;
       lastMonthTickIdx = yyyy * 12 + mm;
     } else if (isMonthlyStep) {
       const mIdx = yyyy * 12 + mm;
@@ -312,12 +326,13 @@ export function generateTimeTicks(
         lastMonthTickIdx = mIdx;
       }
     } else if (dayChanged) {
-      const dayMidnightMs = new Date(yyyy, mm, dd).getTime();
+      const dayMidnightMs = curDayMidnightSec * 1000;
       const daysSince = Math.round((dayMidnightMs - lastDayTickMs) / 86_400_000);
       if (!isDailyStep || daysSince >= stepDays || lastDayTickMs === -Infinity) {
+        const ddStr = pad2(dd);
         const text =
           stepSec <= 86400
-            ? `${ddStr}/${mmStr}`
+            ? `${ddStr}/${pad2(mm + 1)}`
             : ddStr;
         candidates.push({
           logical: i,
@@ -331,8 +346,7 @@ export function generateTimeTicks(
         lastDayTickMs = dayMidnightMs;
       }
     } else if (!isDailyStep) {
-      const midnightSec = Math.floor(new Date(yyyy, mm, dd).getTime() / 1000);
-      const elapsedDaySec = Math.max(0, sec - midnightSec);
+      const elapsedDaySec = Math.max(0, sec - curDayMidnightSec);
       const bucket = Math.floor(elapsedDaySec / stepSec);
       const isExactClock = elapsedDaySec % stepSec < barStep;
 
@@ -340,7 +354,7 @@ export function generateTimeTicks(
         candidates.push({
           logical: i,
           time: sec,
-          text: `${hh}:${mi}`,
+          text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
           weight: stepSec >= 3600 ? "hour" : "minute",
           isDayBoundary: false,
           x,
@@ -351,7 +365,7 @@ export function generateTimeTicks(
         candidates.push({
           logical: i,
           time: sec,
-          text: `${hh}:${mi}`,
+          text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
           weight: "hour",
           isDayBoundary: false,
           x,
@@ -362,8 +376,7 @@ export function generateTimeTicks(
     }
 
     if (dayChanged) {
-      const midnightSec = Math.floor(new Date(yyyy, mm, dd).getTime() / 1000);
-      prevBucket = Math.floor(Math.max(0, sec - midnightSec) / stepSec);
+      prevBucket = Math.floor(Math.max(0, sec - curDayMidnightSec) / stepSec);
     }
     prevYear = yyyy;
     prevMonth = mm;
@@ -377,14 +390,12 @@ export function generateTimeTicks(
     for (let i = startFallback; i <= lastIdx; i += rawStep) {
       const time = i < times.length ? times[i]! : logicalToTime(i, times, barStep);
       const sec = toUnixSeconds(time);
-      const d = new Date(sec * 1000);
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mi = String(d.getMinutes()).padStart(2, "0");
+      d.setTime(sec * 1000);
       const x = logicalToScreenX(i, logicalRange, plotWidth);
       candidates.push({
         logical: i,
         time: sec,
-        text: `${hh}:${mi}`,
+        text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
         weight: "minute",
         isDayBoundary: false,
         x,
@@ -416,6 +427,7 @@ export function generateTimeTicks(
 export interface PriceScaleRenderOptions {
   skipLivePriceBadge?: boolean;
   skipCrosshairBadge?: boolean;
+  precomputedTicks?: PriceTick[];
 }
 
 export class ScaleRenderer {
@@ -455,7 +467,7 @@ export class ScaleRenderer {
     }
 
     // Price ticks
-    const ticks = generatePriceTicks(viewport.priceRange, plotHeight, decimals);
+    const ticks = options?.precomputedTicks ?? generatePriceTicks(viewport.priceRange, plotHeight, decimals);
     ctx.font = SCALE_FONT;
     ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "left";
@@ -751,6 +763,7 @@ export class ScaleRenderer {
     theme: AuroraTheme,
     crosshairLogical: number | null,
     crosshairX?: number | null,
+    precomputedTicks?: TimeTick[],
   ): void {
     const { width, height, timeScaleHeight, plotWidth, plotHeight } =
       viewport.dimensions;
@@ -770,7 +783,7 @@ export class ScaleRenderer {
     ctx.stroke();
 
     // Time ticks
-    const ticks = generateTimeTicks(viewport.logicalRange, times, plotWidth);
+    const ticks = precomputedTicks ?? generateTimeTicks(viewport.logicalRange, times, plotWidth);
     ctx.textAlign = "center";
 
     for (const tick of ticks) {
