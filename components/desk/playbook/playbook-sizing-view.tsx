@@ -82,7 +82,7 @@ export function PlaybookSizingView({
             <Card.Title as="h2" className="text-xs font-semibold">
               {isVi ? "Bốn cách đặt stop" : "Four stop placements"}
             </Card.Title>
-            <Card.Description className="text-[13px]">
+            <Card.Description className="text-xs">
               {isVi ? "Mục 8.1. Tiền suy ra từ stop, không ngược lại." : "Section 8.1. Money follows the stop, not the other way around."}
             </Card.Description>
             <Card.Action>
@@ -124,7 +124,7 @@ export function PlaybookSizingView({
 
             {selected ? (
               <>
-                <p className="text-[13px] text-muted-foreground leading-snug whitespace-normal break-words" title={isVi ? selected.formulaVi : selected.formulaEn}>
+                <p className="text-xs text-muted-foreground leading-snug whitespace-normal break-words" title={isVi ? selected.formulaVi : selected.formulaEn}>
                   {isVi ? selected.formulaVi : selected.formulaEn}
                 </p>
                 <Kpi.Group
@@ -173,7 +173,7 @@ export function PlaybookSizingView({
             ) : null}
           </Card.Content>
 
-          <Card.Footer variant="panel" className="py-1.5 px-3 text-[13px] text-muted-foreground flex-wrap gap-1">
+          <Card.Footer variant="panel" className="py-1.5 px-3 text-xs text-muted-foreground flex-wrap gap-1">
             {isVi ? (
               <>
                 <span>Hòa vốn cần thắng</span>
@@ -203,7 +203,7 @@ export function PlaybookSizingView({
             <Card.Title as="h2" className="text-xs font-semibold">{isVi ? "Bảng lot nhanh" : "Quick lot table"}</Card.Title>
           </Card.Header>
           <Card.Content className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin px-3 pb-2">
-            <Table density="compact" striped className="w-full text-[13px]">
+            <Table density="compact" striped className="w-full text-xs">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-6 py-1 px-1.5 font-medium">{isVi ? "Vốn" : "Balance"}</TableHead>
@@ -238,7 +238,7 @@ export function PlaybookSizingView({
           <Card.Title as="h2" className="text-xs font-semibold text-bear">
             {isVi ? "Mô phỏng nhồi lệnh ngược chiều" : "Averaging-down hazard"}
           </Card.Title>
-          <Card.Description className="text-[13px]">
+          <Card.Description className="text-xs">
             {isVi
               ? "Mục 8.7. Lot đều, stop giữ nguyên khoảng cách sau entry cuối. Đây không phải kế hoạch vào lệnh."
               : "Section 8.7. Equal lots, stop kept a fixed distance beyond the last add. This is not an entry plan."}
@@ -293,14 +293,14 @@ export function PlaybookSizingView({
             </Slider>
           </div>
 
-          <div className="shrink-0 overflow-hidden rounded-xl border border-border/65 bg-background/45">
-            <div className="flex items-center justify-between gap-2 border-b border-border/55 px-3 py-1.5">
-              <span className="text-[13px] font-medium text-foreground">{isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}</span>
-              <span className="font-mono text-[13px] font-medium text-bear">
+          <div className="shrink-0 overflow-hidden rounded-lg border-t border-border/55 pt-2">
+            <div className="flex items-center justify-between gap-2 pb-1.5">
+              <span className="text-xs font-medium text-foreground">{isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}</span>
+              <span className="font-mono text-xs font-medium text-bear tabular-nums">
                 {worstLossPct.toFixed(2)}%
               </span>
             </div>
-            <div className="p-2">
+            <div>
               <AreaChart
                 data={dcaChartData}
                 xDataKey="add"
@@ -324,7 +324,7 @@ export function PlaybookSizingView({
             </div>
           </div>
 
-          <Table density="compact" striped containerClassName="shrink-0" className="min-w-[27rem] text-[13px]">
+          <Table density="compact" striped containerClassName="shrink-0" className="min-w-[27rem] text-xs">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="h-6 py-1 pr-2 font-medium">{isVi ? "Lần" : "Adds"}</TableHead>

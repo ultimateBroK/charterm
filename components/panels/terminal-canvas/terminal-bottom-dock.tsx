@@ -302,7 +302,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       ) : (
                         <span>{tab.labelFull}</span>
                       )}
-                      <Tabs.Badge className="h-4 min-w-4 px-1 text-[10px] font-mono">
+                      <Tabs.Badge className="h-4 min-w-4 px-1 text-[10px] font-mono tabular-nums">
                         {tab.count}
                       </Tabs.Badge>
                     </Tabs.Trigger>

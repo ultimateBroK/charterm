@@ -1379,7 +1379,7 @@ export function CorrelationPanel({
                         : "min-h-8 px-1 text-xs font-medium",
                       cellStyle(v, diagonal),
                       isSelected
-                        ? "ring-2 ring-primary ring-offset-1 ring-offset-background shadow-[0_0_12px_rgba(0,230,153,0.5)] z-10 font-bold"
+                        ? "ring-2 ring-primary ring-offset-1 ring-offset-background z-10 font-bold"
                         : "hover:scale-[1.01] hover:z-10",
                     )}
                   >
@@ -1480,7 +1480,7 @@ export function CorrelationPanel({
             className="h-2 flex-1 rounded-full border border-border/40"
             style={{
               background:
-                "linear-gradient(90deg, rgba(239,68,68,0.5) 0%, rgba(120,120,120,0.15) 50%, rgba(16,185,129,0.5) 100%)",
+                "linear-gradient(90deg, color-mix(in oklab, var(--bear) 55%, transparent) 0%, color-mix(in oklab, var(--muted-foreground) 18%, transparent) 50%, color-mix(in oklab, var(--bull) 55%, transparent) 100%)",
             }}
             aria-hidden
           />

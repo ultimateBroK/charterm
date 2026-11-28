@@ -10,10 +10,10 @@ import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 
 export function LoadingRow({ label }: { label: string }) {
   return (
-    <div className="my-2 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-background/60 px-4 py-3 text-sm text-muted-foreground">
+    <div className="my-2 flex items-center gap-3 rounded-xl border border-border bg-card/80 px-4 py-3 text-sm text-muted-foreground">
       <DotMatrixLoader
         pattern="stream"
-        className="size-7 shrink-0 text-emerald-400"
+        className="size-7 shrink-0 text-primary"
         label={label}
       />
       <span>{label}</span>

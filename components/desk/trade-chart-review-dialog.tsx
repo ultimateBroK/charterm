@@ -116,12 +116,12 @@ const EMOTION_DESCRIPTIONS: Record<TradeJournalEmotion, { vi: string; en: string
   Chased: {
     vi: "Đuổi giá khi nến đã chạy xa POI",
     en: "Chased price far beyond planned POI",
-    dot: "bg-orange-400",
+    dot: "bg-warn",
   },
   EarlyExit: {
     vi: "Đóng lệnh sớm trước TP vì lo sợ",
     en: "Closed winner prematurely out of anxiety",
-    dot: "bg-yellow-400",
+    dot: "bg-warn",
   },
   Revenge: {
     vi: "Vào lệnh gỡ gạc sau lệnh thua",

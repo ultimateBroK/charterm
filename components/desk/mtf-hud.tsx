@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, memo } from "react";
+import { useState, memo } from "react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   ActivityIcon,
   ArrowLeftRightIcon,
   AlertTriangleIcon,
@@ -98,35 +96,21 @@ function MtfHudImpl({
 }: MtfHudProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  // null follows the viewport: open on a desk, closed on a phone so the
-  // confluence card does not cover the last candles.
-  const [forcedOpen, setForcedOpen] = useState<boolean | null>(null);
+  // Default collapsed so the live right-edge candles stay unobstructed; user can expand on click.
+  const [forcedOpen, setForcedOpen] = useState<boolean>(false);
   const [dockLeft, setDockLeft] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [isWide, setIsWide] = useState(true);
-
-  useEffect(() => {
-    setMounted(true);
-    if (typeof window === "undefined") return;
-    const mql = window.matchMedia("(min-width: 768px)");
-    const sync = () => setIsWide(mql.matches);
-    sync();
-    mql.addEventListener("change", sync);
-    return () => mql.removeEventListener("change", sync);
-  }, []);
 
   if (!suite || !showMtfDash || !suite.mtfDashboard) {
     return null;
   }
 
-  const isOpen = forcedOpen ?? isWide;
+  const isOpen = forcedOpen;
 
   const mtf = suite.mtfDashboard;
   const currentKz = suite.killzones && suite.killzones.length > 0
     ? suite.killzones[suite.killzones.length - 1]
     : null;
 
-  const ema89 = mtf.ema89Trend;
   const totalTfs = mtf.timeframes.length || 10;
   const isOverallBull = mtf.bullCount >= Math.ceil(totalTfs * 0.6);
   const isOverallBear = mtf.bullCount <= Math.floor(totalTfs * 0.4);
@@ -138,10 +122,8 @@ function MtfHudImpl({
     <div
       className={cn(
         "pointer-events-auto absolute z-20 rounded-xl border border-border bg-popover/95 text-popover-foreground shadow-lg overflow-hidden transition-[opacity,background-color,border-color,box-shadow] duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
-        dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-10",
-        forcedOpen === true && "w-[min(19.5rem,calc(100vw-1.25rem))]",
-        forcedOpen === false && "w-auto",
-        forcedOpen === null && "w-auto md:w-[304px]",
+        dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-12",
+        forcedOpen ? "w-[min(19.5rem,calc(100vw-1.25rem))] md:w-[304px]" : "w-auto",
         className
       )}
     >
@@ -159,15 +141,12 @@ function MtfHudImpl({
 
           <div className="flex items-center gap-1 shrink-0">
             {/* Compact rating pill when collapsed */}
-            {(forcedOpen === false || forcedOpen === null) && (
+            {!forcedOpen && (
               <Badge
                 variant={ratingBadgeVariant}
                 size="sm"
                 dot
-                className={cn(
-                  "font-mono text-[10px] font-bold",
-                  forcedOpen === null && "md:hidden",
-                )}
+                className="font-mono text-[10px] font-bold tabular-nums"
               >
                 {mtf.bullCount}/{totalTfs}
               </Badge>
@@ -186,26 +165,13 @@ function MtfHudImpl({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-expanded={mounted ? isOpen : undefined}
-              onClick={() => {
-                setForcedOpen((current) => {
-                  const wide = window.matchMedia("(min-width: 768px)").matches;
-                  const currentlyOpen = current === true || (current === null && wide);
-                  return !currentlyOpen;
-                });
-              }}
+              aria-expanded={isOpen}
+              onClick={() => setForcedOpen((v) => !v)}
               className="size-8 md:pointer-fine:size-6 rounded-md text-muted-foreground hover:text-foreground touch-manipulation active:scale-90 transition-transform duration-150"
               title={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
               aria-label={isVi ? "Thu gọn hoặc mở bảng đồng thuận" : "Collapse or expand confluence"}
             >
-              {mounted || forcedOpen !== null ? (
-                <ToggleChevron open={mounted ? isOpen : Boolean(forcedOpen)} className="size-3.5" />
-              ) : (
-                <>
-                  <ChevronUpIcon className="hidden size-3.5 md:block" />
-                  <ChevronDownIcon className="size-3.5 md:hidden" />
-                </>
-              )}
+              <ToggleChevron open={isOpen} className="size-3.5" />
             </Button>
           </div>
         </div>
@@ -271,7 +237,7 @@ function MtfHudImpl({
                     className="absolute right-1 top-1 size-1 rounded-full bg-foreground shadow-xs"
                   />
                 )}
-                <span className={cn("text-[10px] leading-none", isActive ? "font-black text-foreground" : "font-semibold")}>
+                <span className={cn("text-[10px] leading-none tabular-nums", isActive ? "font-black text-foreground" : "font-semibold")}>
                   {t.name}
                 </span>
                 {t.isBull ? (
@@ -334,31 +300,31 @@ function MtfHudImpl({
           );
         })()}
 
-        {/* Compact Telemetry Footer: EMA 89 + ICT Session */}
-        {(ema89 || currentKz) && (
+        {/* Compact Telemetry Footer: HTF Structure Bias + ICT Session */}
+        {(mtf.htfBias || currentKz) && (
           <div className="flex flex-col gap-1.5 pt-2 border-t border-border-subtle font-mono text-[10px]">
-            {ema89 && (
+            {mtf.htfBias && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground truncate">
-                  EMA 89{currentTimeframe ? ` (${currentTimeframe.toUpperCase()})` : ""}{" "}
-                  <span className="text-foreground font-semibold tabular-nums">
-                    <RollingNumber
-                      value={ema89.emaValue}
-                      format={{ maximumFractionDigits: 2, useGrouping: false }}
-                      duration={300}
-                    />
-                  </span>
+                  {isVi ? "Xu hướng HTF" : "HTF Bias"}
                 </span>
-                <span
-                  className={cn(
-                    "px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0",
-                    ema89.isAbove
-                      ? "bg-bull/10 text-bull border-bull/25"
-                      : "bg-bear/10 text-bear border-bear/25"
-                  )}
+                <Badge
+                  variant={
+                    mtf.htfBias === "bull"
+                      ? "success"
+                      : mtf.htfBias === "bear"
+                        ? "destructive"
+                        : "outline"
+                  }
+                  size="sm"
+                  className="font-mono font-bold uppercase"
                 >
-                  {ema89.isAbove ? (isVi ? "Trên EMA (+)" : "Above (+)") : (isVi ? "Dưới EMA (-)" : "Below (-)")}
-                </span>
+                  {mtf.htfBias === "bull"
+                    ? (isVi ? "Tăng (Bull)" : "Bullish")
+                    : mtf.htfBias === "bear"
+                      ? (isVi ? "Giảm (Bear)" : "Bearish")
+                      : (isVi ? "Trung lập" : "Neutral")}
+                </Badge>
               </div>
             )}
             {currentKz && (
@@ -374,9 +340,6 @@ function MtfHudImpl({
             </div>
           );
 
-          if (!mounted && forcedOpen === null) {
-            return <div className="max-md:hidden">{bodyInner}</div>;
-          }
           return <CollapsibleContent open={isOpen}>{bodyInner}</CollapsibleContent>;
         })()}
     </div>

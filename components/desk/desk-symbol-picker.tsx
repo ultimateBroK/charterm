@@ -62,6 +62,8 @@ export interface DeskSymbolPickerProps {
   variant?: "terminal" | "playbook";
   /** Optional live price pill for terminal mode. */
   livePrice?: number | null;
+  /** Tick/candle direction for semantic livePrice badge color. */
+  priceTrend?: "bull" | "bear" | "flat";
   decimals?: number;
   /** Semantic stance spine indicator for playbook mode. */
   stanceTone?: "buy" | "sell" | "wait" | null;
@@ -84,6 +86,7 @@ export function DeskSymbolPicker({
   onResetSymbols,
   variant = "terminal",
   livePrice = null,
+  priceTrend = "flat",
   decimals = 2,
   stanceTone = null,
   onOpenCommandPalette,
@@ -178,9 +181,15 @@ export function DeskSymbolPicker({
               <span className="font-bold text-xs tracking-tight text-foreground">{symbol}</span>
               {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
                 <Badge
-                  variant="success"
+                  variant={
+                    priceTrend === "bull"
+                      ? "success"
+                      : priceTrend === "bear"
+                        ? "destructive"
+                        : "outline"
+                  }
                   size="sm"
-                  className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold"
+                  className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
                 >
                   <RollingNumber
                     value={livePrice}

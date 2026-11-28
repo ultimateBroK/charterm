@@ -2662,13 +2662,10 @@ export function AuroraChart({
             className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground"
           >
             <span
-              className={cn(
-                "size-1.5 shrink-0 rounded-full",
-                isWebGLSupported ? "bg-bull" : "bg-warn",
-              )}
+              className="size-1.5 shrink-0 rounded-full bg-bull"
               aria-hidden="true"
             />
-            <span>Aurora · {isWebGLSupported ? "WebGL2 SDF" : "2D Canvas"}</span>
+            <span>OHLC</span>
           </span>
           <div
             ref={legendOhlcContainerRef}
@@ -2721,19 +2718,9 @@ export function AuroraChart({
           {isLoadingOlder ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-medium text-warn">
               <Spinner size="sm" variant="ring" className="size-2.5" />
-              <span>Đang tải nến…</span>
+              <span>Loading…</span>
             </span>
           ) : null}
-          <span className="hidden items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground/60 lg:inline-flex">
-            <span
-              className={cn(
-                "size-1.5 shrink-0 rounded-full",
-                isWebGLSupported ? "bg-bull/80" : "bg-warn/80",
-              )}
-              aria-hidden="true"
-            />
-            <span>{isWebGLSupported ? "WebGL2" : "2D"}</span>
-          </span>
         </div>
       </div>
 

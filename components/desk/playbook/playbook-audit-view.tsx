@@ -3071,14 +3071,3 @@ function MetricCell({
     </Kpi>
   );
 }
-
-function TradeDetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <Frame.Row className="px-3 py-2">
-      <Frame.Content>
-        <Frame.Title className="text-xs text-muted-foreground">{label}</Frame.Title>
-      </Frame.Content>
-      <Frame.Actions className="font-mono text-xs font-medium">{value}</Frame.Actions>
-    </Frame.Row>
-  );
-}

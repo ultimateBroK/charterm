@@ -15,6 +15,7 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Slider } from "@/components/panelui/slider";
+import { useI18n } from "@/lib/i18n";
 import type { UseBarReplayReturn } from "./use-bar-replay";
 import { toUnixMillis } from "@/lib/forex/candle";
 
@@ -27,6 +28,8 @@ export const ReplayToolbar = memo(function ReplayToolbar({
   replay,
   className,
 }: ReplayToolbarProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const {
     isReplayActive,
     isPlaying,
@@ -52,7 +55,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
   ];
 
   const formattedTime = currentReplayCandle
-    ? new Date(toUnixMillis(currentReplayCandle.time)).toLocaleString("vi-VN", {
+    ? new Date(toUnixMillis(currentReplayCandle.time)).toLocaleString(isVi ? "vi-VN" : "en-US", {
         month: "numeric",
         day: "numeric",
         hour: "2-digit",
@@ -70,7 +73,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
       {/* Badge Mode */}
       <div className="pr-1.5 border-r border-border/50">
         <Badge variant="warning" size="sm" className="gap-1 font-mono font-bold">
-          <HistoryIcon className="size-3 animate-pulse" />
+          <HistoryIcon className="size-3" />
           <span>BAR REPLAY</span>
         </Badge>
       </div>
@@ -83,8 +86,8 @@ export const ReplayToolbar = memo(function ReplayToolbar({
             size="icon-xs"
             onClick={stepBackward}
             disabled={cursorIndex <= 1}
-            title="Tua lùi 1 nến (Step Back)"
-            aria-label="Step Back"
+            title={isVi ? "Tua lùi 1 nến (Step Back)" : "Step back 1 bar"}
+            aria-label={isVi ? "Tua lùi 1 nến" : "Step Back"}
             className="size-9 pointer-fine:size-7 touch-manipulation"
           >
             <SkipBackIcon className="size-3.5" />
@@ -94,7 +97,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
             variant="default"
             size="xs"
             onClick={togglePlay}
-            title={isPlaying ? "Tạm dừng (Pause)" : "Bắt đầu chạy nến (Play)"}
+            title={isPlaying ? (isVi ? "Tạm dừng (Pause)" : "Pause replay") : (isVi ? "Bắt đầu chạy nến (Play)" : "Start replay")}
             className={cn(
               "h-9 pointer-fine:h-7 gap-1.5 touch-manipulation",
               isPlaying &&
@@ -104,12 +107,12 @@ export const ReplayToolbar = memo(function ReplayToolbar({
             {isPlaying ? (
               <>
                 <PauseIcon className="size-3.5 fill-current" />
-                <span>Dừng</span>
+                <span>{isVi ? "Dừng" : "Pause"}</span>
               </>
             ) : (
               <>
                 <PlayIcon className="size-3.5 fill-current" />
-                <span>Chạy</span>
+                <span>{isVi ? "Chạy" : "Play"}</span>
               </>
             )}
           </Button>
@@ -119,8 +122,8 @@ export const ReplayToolbar = memo(function ReplayToolbar({
             size="icon-xs"
             onClick={stepForward}
             disabled={cursorIndex >= totalBars - 1}
-            title="Tua tới 1 nến (Step Forward)"
-            aria-label="Step Forward"
+            title={isVi ? "Tua tới 1 nến (Step Forward)" : "Step forward 1 bar"}
+            aria-label={isVi ? "Tua tới 1 nến" : "Step Forward"}
             className="size-9 pointer-fine:size-7 touch-manipulation"
           >
             <SkipForwardIcon className="size-3.5" />
@@ -136,7 +139,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
               size="xs"
               aria-pressed={speedMs === s.ms}
               onClick={() => setSpeedMs(s.ms)}
-              className="h-8 pointer-fine:h-6 px-2 pointer-fine:px-1.5 font-mono text-[10px] touch-manipulation"
+              className="h-8 pointer-fine:h-6 px-2 pointer-fine:px-1.5 font-mono text-[10px] tabular-nums touch-manipulation"
             >
               {s.label}
             </Button>
@@ -161,15 +164,15 @@ export const ReplayToolbar = memo(function ReplayToolbar({
             }
           />
         </div>
-        <div className="flex flex-col font-mono text-[10px] leading-tight">
-          <span className="text-foreground font-semibold">{formattedTime}</span>
-          <span className="text-muted-foreground text-[9px] inline-flex items-baseline">
+        <div className="flex flex-col font-mono text-[10px] leading-tight tabular-nums">
+          <span className="text-foreground font-semibold tabular-nums">{formattedTime}</span>
+          <span className="text-muted-foreground text-[9px] inline-flex items-baseline tabular-nums">
             <RollingNumber
               value={cursorIndex + 1}
               format={{ useGrouping: false, maximumFractionDigits: 0 }}
               duration={220}
             />
-            /{totalBars} bars
+            /{totalBars} {isVi ? "nến" : "bars"}
           </span>
         </div>
       </div>
@@ -179,8 +182,8 @@ export const ReplayToolbar = memo(function ReplayToolbar({
         variant="ghost"
         size="icon-xs"
         onClick={stopReplay}
-        title="Thoát chế độ Replay"
-        aria-label="Thoát chế độ Replay"
+        title={isVi ? "Thoát chế độ Replay" : "Exit Replay mode"}
+        aria-label={isVi ? "Thoát chế độ Replay" : "Exit Replay mode"}
         className="ml-auto size-9 pointer-fine:size-6 hover:not-disabled:bg-destructive/20 hover:not-disabled:text-destructive text-muted-foreground touch-manipulation"
       >
         <XIcon className="size-3.5" />

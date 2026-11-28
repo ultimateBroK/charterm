@@ -432,7 +432,7 @@ export function MarketScheduleChart({
           <div className="rounded-xl border border-border/50 bg-background/60 p-3 shrink-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <StatusBadge status={status.status} isVi={isVi} />
-              <span className="font-mono text-[10px] text-muted-foreground truncate">
+              <span className="font-mono text-[10px] tabular-nums text-muted-foreground truncate">
                 {timezoneMode === "utc7"
                   ? `${status.currentTimeVN} (UTC+7)`
                   : timezoneMode === "exchange"
@@ -457,7 +457,7 @@ export function MarketScheduleChart({
                   <ClockIcon className="size-3 shrink-0" />
                   {isVi ? status.countdown.formattedVi : status.countdown.formattedEn}
                 </span>
-                <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                <span className="font-mono text-[10px] tabular-nums text-muted-foreground shrink-0">
                   {timezoneMode === "utc7"
                     ? status.countdown.timeVN
                     : status.countdown.timeExchange}
@@ -569,7 +569,7 @@ export function MarketScheduleChart({
             />
             {isVi ? hoveredSegment.segment.labelVi : hoveredSegment.segment.labelEn}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+          <div className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
             {hoveredSegment.dayName}: {hoveredSegment.segment.targetTimeRange} (
             {timezoneMode === "utc7"
               ? "Giờ VN"

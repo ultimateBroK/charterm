@@ -1473,7 +1473,7 @@ function Stage6ScorecardVisual({ report, isVi }: { report: PlaybookTelemetryRepo
             litLength={14}
             width={3}
             color={gradeColor}
-            dimColor="rgba(161, 161, 170, 0.22)"
+            dimColor="color-mix(in oklab, var(--muted-foreground) 22%, transparent)"
           />
 
           {/* Active spring-animated progress arc */}

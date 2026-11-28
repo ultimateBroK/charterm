@@ -1025,6 +1025,15 @@ export function TerminalCanvas({
                   isVi={isVi}
                   variant="terminal"
                   livePrice={liveCandle?.close ?? null}
+                  priceTrend={
+                    liveCandle
+                      ? liveCandle.close > liveCandle.open
+                        ? "bull"
+                        : liveCandle.close < liveCandle.open
+                          ? "bear"
+                          : "flat"
+                      : "flat"
+                  }
                   decimals={decimals}
                   onSelect={handleSymbolChange}
                   onOpenCommandPalette={() => {
@@ -1046,7 +1055,7 @@ export function TerminalCanvas({
                 <div
                   role="group"
                   aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-                  className="hidden @[960px]/toolbar:inline-flex items-center min-w-0 overflow-x-auto scrollbar-none"
+                  className="hidden @[780px]/toolbar:inline-flex items-center min-w-0 overflow-x-auto scrollbar-none"
                 >
                   <TimeframeBar
                     timeframe={timeframe}
@@ -1057,7 +1066,7 @@ export function TerminalCanvas({
                 <span
                   role="separator"
                   aria-orientation="vertical"
-                  className="hidden @[960px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
+                  className="hidden @[780px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
                 />
 
                 <div
@@ -1284,7 +1293,7 @@ export function TerminalCanvas({
             }
             subHeaderSlot={
               <>
-                <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
+                <div className="@[780px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
                   <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
                     <TimeframeBar
                       timeframe={timeframe}
@@ -1369,13 +1378,13 @@ export function TerminalCanvas({
                       )}
 
                       {playbookOverlayEnabled && (
-                        <Badge
-                          variant="info"
-                          size="sm"
-                          dot={playbookHasLiveSignal ? "pulse" : false}
-                          className="rounded-full px-2 h-5 font-mono text-[10.5px] font-semibold gap-1.5"
-                        >
-                          <span>
+                        <div className="inline-flex items-center gap-1 rounded-full border border-info/30 bg-info/10 pl-1.5 pr-1 h-5 font-mono text-[10.5px]">
+                          <Badge
+                            variant="info"
+                            size="sm"
+                            dot={playbookHasLiveSignal ? "pulse" : false}
+                            className="h-4 border-0 bg-transparent px-0.5 font-mono text-[10.5px] font-semibold"
+                          >
                             Playbook H1→M5
                             {playbookSignal.loading && !playbookOverlayReport
                               ? isVi
@@ -1384,13 +1393,13 @@ export function TerminalCanvas({
                               : playbookOverlayReport?.topVerdict
                                 ? ` · ${playbookStanceLabel ?? ""} ${playbookOverlayReport.topVerdict.totalScore}/9`
                                 : ""}
-                          </span>
+                          </Badge>
                           <button
                             type="button"
                             onClick={cyclePlaybookOverlayLayer}
                             aria-label={isVi ? "Đổi lớp hiển thị Playbook" : "Cycle Playbook overlay layer"}
                             title={isVi ? "Bấm để đổi lớp hiển thị (Lệnh / POI / Cấu trúc / Tất cả)" : "Click to cycle overlay layer (Exec / POI / Struct / All)"}
-                            className="inline-flex items-center rounded px-1 py-0.2 bg-info/15 hover:bg-info/25 text-info cursor-pointer"
+                            className="inline-flex items-center rounded px-1 py-0.2 bg-info/15 hover:bg-info/25 text-info font-semibold cursor-pointer"
                           >
                             {playbookOverlayLayer === "execution"
                               ? isVi
@@ -1411,11 +1420,11 @@ export function TerminalCanvas({
                             onClick={togglePlaybookOverlay}
                             aria-label={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
                             title={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
-                            className="inline-flex items-center justify-center rounded-full hover:bg-info/20 p-0.5 cursor-pointer"
+                            className="inline-flex items-center justify-center rounded-full text-info hover:bg-info/20 p-0.5 cursor-pointer"
                           >
                             <XIcon className="size-2.5" />
                           </button>
-                        </Badge>
+                        </div>
                       )}
                     </div>
 

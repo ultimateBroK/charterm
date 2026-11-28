@@ -4,6 +4,7 @@ import { memo } from "react";
 import { ClockIcon } from "lucide-react";
 import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
 import { TimeFlow } from "@/components/desk/rolling-time";
+import { Badge } from "@/components/panelui/badge";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 
 export interface CandleCountdownBadgeProps {
@@ -31,11 +32,13 @@ export const CandleCountdownBadge = memo(function CandleCountdownBadge({
   }
 
   return (
-    <div
+    <Badge
+      variant="outline"
+      size="sm"
       className={
         placement === "row"
-          ? "flex w-full items-center gap-1.5 px-2.5 h-11 rounded-lg border border-border bg-card font-mono text-xs text-foreground/90"
-          : `inline-flex items-center gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border border-border bg-card font-mono text-xs text-foreground/90 shrink-0 cursor-default`
+          ? "flex w-full justify-start gap-1.5 px-2.5 h-11 rounded-lg bg-card font-mono text-xs text-foreground/90 tabular-nums"
+          : `inline-flex items-center gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg bg-card font-mono text-xs text-foreground/90 tabular-nums shrink-0 cursor-default`
       }
       title={isVi ? "Thời gian còn lại của nến hiện tại" : "Remaining time for current candle"}
     >
@@ -43,6 +46,6 @@ export const CandleCountdownBadge = memo(function CandleCountdownBadge({
       <span className="tabular-nums font-mono" suppressHydrationWarning>
         <TimeFlow time={countdownStr} duration={180} className="font-mono" />
       </span>
-    </div>
+    </Badge>
   );
 });

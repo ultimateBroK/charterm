@@ -174,7 +174,7 @@ export function PlaybookScorecardView({
                 litLength={6.5}
                 width={2}
                 color={gradeColor}
-                dimColor="rgba(161, 161, 170, 0.25)"
+                dimColor="color-mix(in oklab, var(--muted-foreground) 25%, transparent)"
               />
               <GaugeArc width={7} color={gradeColor} cap="round" />
               <GaugeMarks values={[7]} length={12} width={2} color="var(--foreground)" opacity={0.85} />
@@ -192,8 +192,8 @@ export function PlaybookScorecardView({
 
         <Frame variant="band" className="flex-1 min-h-0 min-w-0 flex flex-col">
           <Frame.Header className="py-1.5 px-3 shrink-0">
-            <Frame.Title className="text-xs">{isVi ? "Hình thái 7 trụ A+" : "7-pillar A+ profile"}</Frame.Title>
-            <Frame.Action className="font-mono text-[13px]">{total}/9</Frame.Action>
+            <Frame.Title className="text-xs font-semibold">{isVi ? "Hình thái 7 trụ A+" : "7-pillar A+ profile"}</Frame.Title>
+            <Frame.Action className="font-mono text-xs">{total}/9</Frame.Action>
           </Frame.Header>
           <Frame.Panel className="flex-1 min-h-0 flex items-center justify-center p-2 overflow-hidden">
             <RadarChart
@@ -230,8 +230,8 @@ export function PlaybookScorecardView({
 
       <Frame className="min-w-0 lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
         <Frame.Header className="py-2 px-3 shrink-0">
-          <Frame.Title className="text-xs">{isVi ? "Scorecard A+ 9 điểm" : "9-point A+ scorecard"}</Frame.Title>
-          <Frame.Action className="text-[13px]">
+          <Frame.Title className="text-xs font-semibold">{isVi ? "Scorecard A+ 9 điểm" : "9-point A+ scorecard"}</Frame.Title>
+          <Frame.Action className="text-xs">
             {isVi ? "7 tiêu chí" : "7 criteria"}
           </Frame.Action>
         </Frame.Header>
@@ -244,7 +244,7 @@ export function PlaybookScorecardView({
                   <p className="text-xs font-medium text-foreground whitespace-normal leading-tight">
                     {isVi ? item.nameVi : item.name}
                   </p>
-                  <p className="text-[12.5px] text-muted-foreground whitespace-normal leading-snug">
+                  <p className="text-xs text-muted-foreground whitespace-normal leading-snug">
                     {isVi ? item.reasonVi : item.reason}
                   </p>
                 </Frame.Content>
@@ -292,8 +292,8 @@ export function PlaybookScorecardView({
 
       <Frame className="min-w-0 md:col-span-2 lg:col-span-1 lg:h-full lg:min-h-0 flex flex-col rounded-2xl">
         <Frame.Header className="py-2 px-3 shrink-0">
-          <Frame.Title className="text-xs">{isVi ? "Chín câu hỏi trước khi bóp cò" : "Nine questions before the trigger"}</Frame.Title>
-          <Frame.Action className="font-mono text-[13px]">
+          <Frame.Title className="text-xs font-semibold">{isVi ? "Chín câu hỏi trước khi bóp cò" : "Nine questions before the trigger"}</Frame.Title>
+          <Frame.Action className="font-mono text-xs">
             SOP 10.2 · {report.stage6Scorecard.sopPassedCount}/9
           </Frame.Action>
         </Frame.Header>
@@ -301,7 +301,7 @@ export function PlaybookScorecardView({
           {report.stage6Scorecard.sopChecklist.map((question) => (
             <Frame.Row key={question.index} className="px-3 py-1.5 items-start">
               <Frame.Content>
-                <p className="text-[13px] font-normal text-foreground whitespace-normal leading-snug">
+                <p className="text-xs font-normal text-foreground whitespace-normal leading-snug">
                   <span className="font-mono text-muted-foreground">{question.index}. </span>
                   {isVi ? question.questionVi : question.questionEn}
                 </p>
@@ -320,7 +320,7 @@ export function PlaybookScorecardView({
           ))}
         </Frame.Panel>
         <Frame.Footer className="py-1.5 px-3 flex-wrap justify-between gap-1.5 shrink-0">
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {isVi ? "10 luật kỷ luật" : "10 screen rules"}
           </span>
           <Sheet side="right">

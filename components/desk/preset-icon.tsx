@@ -22,21 +22,21 @@ export type IndicatorPreset = IndicatorPresetId | "custom";
 export function renderPresetIcon(preset: IndicatorPreset | string, className = "size-3.5"): React.ReactNode {
   switch (preset) {
     case "smc_blocks":
-      return <BoxesIcon className={cn(className, "text-emerald-400")} />;
+      return <BoxesIcon className={cn(className, "text-bull")} />;
     case "smc_pro":
-      return <CompassIcon className={cn(className, "text-cyan-400")} />;
+      return <CompassIcon className={cn(className, "text-info")} />;
     case "trend_mtf":
-      return <TrendingUpIcon className={cn(className, "text-amber-400")} />;
+      return <TrendingUpIcon className={cn(className, "text-warn")} />;
     case "key_levels":
-      return <TargetIcon className={cn(className, "text-rose-400")} />;
+      return <TargetIcon className={cn(className, "text-bear")} />;
     case "vwap":
-      return <WavesIcon className={cn(className, "text-sky-400")} />;
+      return <WavesIcon className={cn(className, "text-info")} />;
     case "clean":
       return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
     case "pivots":
-      return <CrosshairIcon className={cn(className, "text-orange-400")} />;
+      return <CrosshairIcon className={cn(className, "text-warn")} />;
     case "full":
-      return <LayersIcon className={cn(className, "text-indigo-400")} />;
+      return <LayersIcon className={cn(className, "text-primary")} />;
     default:
       return <SlidersHorizontalIcon className={cn(className, "text-primary")} />;
   }
