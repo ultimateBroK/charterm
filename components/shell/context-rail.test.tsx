@@ -126,7 +126,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain('data-slot="badge"');
   });
 
-  it("renders avionics callsign badge, linear margin gauge, and 24H session radar without vital strip", () => {
+  it("omits header callsign and status badges while rendering linear margin gauge and 24H session radar without vital strip", () => {
     const rawHtml = renderToString(
       <QueryClientProvider client={queryClient}>
         <ContextRail risk={mockRisk} symbol="XAUUSD" timeframe="h1" />
@@ -134,7 +134,9 @@ describe("ContextRail Visual & Collapse Verification", () => {
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("XAUUSD · H1");
+    expect(html).not.toContain("XAUUSD · H1");
+    expect(html).not.toContain("NOMINAL");
+    expect(html).not.toContain("ỔN ĐỊNH");
     expect(html).not.toContain('data-slot="cockpit-vital-strip"');
     expect(html).toContain("1.5R");
     expect(html).toContain('data-slot="session-radar-24h"');
