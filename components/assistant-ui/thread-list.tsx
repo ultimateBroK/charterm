@@ -5,6 +5,7 @@ import { Input } from "@/components/panelui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { formatDateTimeSeparated } from "@/lib/time/display";
 import {
   AuiIf,
   ThreadListItemMorePrimitive,
@@ -358,22 +359,7 @@ const ThreadListSkeleton: FC = () => {
 
 function formatThreadDate(date: Date | undefined) {
   if (!date) return "";
-  const now = new Date();
-  const isToday =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-
-  if (isToday) {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  }
-
-  const isSameYear = date.getFullYear() === now.getFullYear();
-  if (isSameYear) {
-    return date.toLocaleDateString([], { month: "short", day: "numeric" });
-  }
-
-  return date.toLocaleDateString([], { day: "2-digit", month: "2-digit", year: "2-digit" });
+  return formatDateTimeSeparated(date, { fallback: "" });
 }
 
 export const ThreadListItem: FC = () => {

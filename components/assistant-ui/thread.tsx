@@ -27,6 +27,7 @@ import { Button } from "@/components/panelui/button";
 import { Message } from "@/components/panelui/message";
 import { Usage } from "@/components/panelui/usage";
 import { cn } from "@/lib/utils";
+import { formatDateTimeSeparated } from "@/lib/time/display";
 import {
   ActionBarMorePrimitive,
   ActionBarPrimitive,
@@ -577,10 +578,7 @@ const MessageMetadataHeader: FC = () => {
   const createdAt = useAuiState((s) => s.message.createdAt);
   if (!createdAt) return null;
 
-  const formatted =
-    createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
-    " · " +
-    createdAt.toLocaleDateString([], { day: "2-digit", month: "2-digit" });
+  const formatted = formatDateTimeSeparated(createdAt);
 
   return (
     <div className="px-2.5 py-1 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between gap-2">
