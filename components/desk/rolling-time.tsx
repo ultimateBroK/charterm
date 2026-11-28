@@ -102,7 +102,7 @@ export function TimeFlow({
     >
       <span className="sr-only">{`${prefixStr}${srText}${suffixStr}`}</span>
       {prefix != null && prefix !== '' && (
-        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none whitespace-pre">
           {prefix}
         </span>
       )}
@@ -119,7 +119,7 @@ export function TimeFlow({
         ))}
       </span>
       {suffix != null && suffix !== '' && (
-        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none whitespace-pre">
           {suffix}
         </span>
       )}
@@ -200,7 +200,7 @@ export function DurationFlow({
     >
       <span className="sr-only">{`${prefixStr}${labelBody}${suffixStr}`}</span>
       {prefix != null && prefix !== '' && (
-        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none whitespace-pre">
           {prefix}
         </span>
       )}
@@ -228,7 +228,7 @@ export function DurationFlow({
         )}
       </span>
       {suffix != null && suffix !== '' && (
-        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none">
+        <span aria-hidden="true" className="inline-flex items-center shrink-0 leading-none whitespace-pre">
           {suffix}
         </span>
       )}

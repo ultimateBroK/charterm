@@ -40,4 +40,10 @@ describe("TimeFlow & DurationFlow", () => {
     expect(exactHoursHtml).toContain("<span class=\"sr-only\">2h</span>");
     expect(exactHoursHtml).not.toContain("<span>m</span>");
   });
+
+  it("preserves trailing space in DurationFlow prefix via whitespace-pre", () => {
+    const html = renderToString(<DurationFlow totalMinutes={2263} locale="en" prefix="in " />);
+    expect(html).toContain("<span class=\"sr-only\">in 37h 43m</span>");
+    expect(html).toContain("whitespace-pre");
+  });
 });

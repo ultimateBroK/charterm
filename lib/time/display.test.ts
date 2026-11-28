@@ -11,11 +11,18 @@ import {
   TZ_UTC,
   TZ_UTC7,
   formatDateTimePair,
+  formatDateTimeRange,
+  formatDateTimeSeparated,
+  formatDualZoneDateTime,
   formatEventTimePair,
   formatEventTimeShortPair,
+  formatFullDateTime,
+  formatFullDateTimePair,
+  formatFullDateTimeParts,
   formatInZone,
   formatTimePair,
   formatTimePairLine,
+  groupByDateAndTime,
 } from "./display";
 
 // Fixed instant: 2024-01-15 (Mon) 08:30:45 UTC → 15:30:45 in UTC+7.
@@ -91,4 +98,97 @@ test("default-argument formatters do not throw", () => {
   assert.equal(typeof formatTimePair().utc, "string");
   assert.equal(typeof formatDateTimePair().utc7, "string");
   assert.equal(typeof formatTimePairLine(), "string");
+});
+
+test("formatFullDateTime returns canonical YYYY-MM-DD HH:mm across Date, ISO, ms, and sec", () => {
+  assert.equal(formatFullDateTime(ISO, { timeZone: TZ_UTC }), "2024-01-15 08:30");
+  assert.equal(formatFullDateTime(ISO), "2024-01-15 15:30");
+  assert.equal(formatFullDateTime(DATE), "2024-01-15 15:30");
+  assert.equal(formatFullDateTime(MS), "2024-01-15 15:30");
+  assert.equal(formatFullDateTime(Math.floor(MS / 1000)), "2024-01-15 15:30");
+  assert.equal(
+    formatFullDateTime(ISO, { timeZone: TZ_UTC, withSeconds: true }),
+    "2024-01-15 08:30:45",
+  );
+  assert.equal(
+    formatFullDateTime("2024-01-15T00:05:00.000Z", { timeZone: TZ_UTC }),
+    "2024-01-15 00:05",
+  );
+  assert.equal(formatFullDateTime(null), "—");
+  assert.equal(formatFullDateTime(""), "—");
+  assert.equal(formatFullDateTime(0), "—");
+  assert.equal(formatFullDateTime("not-a-date"), "—");
+  assert.equal(formatFullDateTime(ISO, { timeZone: "Totally/Bogus" }), "—");
+});
+
+test("formatFullDateTimePair returns dual-zone YYYY-MM-DD HH:mm", () => {
+  assert.deepEqual(formatFullDateTimePair(ISO), {
+    utc: "2024-01-15 08:30",
+    utc7: "2024-01-15 15:30",
+  });
+});
+
+test("formatFullDateTimeParts and formatDateTimeSeparated separate date and time", () => {
+  assert.deepEqual(formatFullDateTimeParts(ISO), { date: "2024-01-15", time: "15:30" });
+  assert.deepEqual(
+    formatFullDateTimeParts(ISO, { timeZone: TZ_UTC, withSeconds: true }),
+    { date: "2024-01-15", time: "08:30:45" },
+  );
+  assert.equal(formatFullDateTimeParts(null), null);
+  assert.equal(formatDateTimeSeparated(ISO), "2024-01-15 · 15:30");
+  assert.equal(formatDateTimeSeparated(ISO, { timeZone: TZ_UTC, withSeconds: true }), "2024-01-15 · 08:30:45");
+});
+
+test("formatDateTimeRange merges identical dates and times", () => {
+  assert.equal(
+    formatDateTimeRange("2026-11-16T08:32:00.000Z", "2026-11-16T08:32:00.000Z", { timeZone: TZ_UTC, suffix: "UTC" }),
+    "2026-11-16 · 08:32 UTC",
+  );
+  assert.equal(
+    formatDateTimeRange("2026-11-16T08:32:00.000Z", "2026-11-16T10:38:00.000Z", { timeZone: TZ_UTC, suffix: "UTC" }),
+    "2026-11-16 · 08:32 → 10:38 UTC",
+  );
+  assert.equal(
+    formatDateTimeRange("2026-11-16T23:30:00.000Z", "2026-11-17T01:15:00.000Z", { timeZone: TZ_UTC, suffix: "UTC" }),
+    "2026-11-16 · 23:30 → 2026-11-17 · 01:15 UTC",
+  );
+});
+
+test("formatDualZoneDateTime detects shared date vs midnight boundary", () => {
+  assert.deepEqual(formatDualZoneDateTime("2026-11-24T15:00:00.000Z"), {
+    sharedDate: "2026-11-24",
+    utc7Date: "2026-11-24",
+    utc7Time: "22:00",
+    utcDate: "2026-11-24",
+    utcTime: "15:00",
+  });
+  assert.deepEqual(formatDualZoneDateTime("2026-11-24T20:00:00.000Z"), {
+    sharedDate: null,
+    utc7Date: "2026-11-25",
+    utc7Time: "03:00",
+    utcDate: "2026-11-24",
+    utcTime: "20:00",
+  });
+});
+
+test("groupByDateAndTime merges shared dates and shared times while preserving order", () => {
+  const items = [
+    { id: 1, at: "2026-11-24T15:00:00.000Z" },
+    { id: 2, at: "2026-11-23T14:45:00.000Z" },
+    { id: 3, at: "2026-11-23T14:45:00.000Z" },
+    { id: 4, at: "2026-11-23T13:00:00.000Z" },
+  ];
+  const groups = groupByDateAndTime(items, (x) => x.at);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0]!.date, "2026-11-24");
+  assert.equal(groups[0]!.totalCount, 1);
+  assert.deepEqual(groups[0]!.slots, [{ time: "22:00", items: [items[0]!] }]);
+
+  assert.equal(groups[1]!.date, "2026-11-23");
+  assert.equal(groups[1]!.totalCount, 3);
+  assert.equal(groups[1]!.slots.length, 2);
+  assert.equal(groups[1]!.slots[0]!.time, "21:45");
+  assert.deepEqual(groups[1]!.slots[0]!.items, [items[1]!, items[2]!]);
+  assert.equal(groups[1]!.slots[1]!.time, "20:00");
+  assert.deepEqual(groups[1]!.slots[1]!.items, [items[3]!]);
 });
