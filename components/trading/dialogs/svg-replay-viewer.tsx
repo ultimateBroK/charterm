@@ -17,7 +17,7 @@ import {
 } from "@/components/panelui/candlestick-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { RollingNumber } from "@/components/panelui/rolling-number";
+import { useI18n } from "@/lib/i18n";
 import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { cn } from "@/lib/utils";
 
@@ -119,9 +119,12 @@ export function SvgReplayViewer({
   symbol,
   barSource,
   onDownloadPng,
-  title = "M30 Candlestick Review (Captured View)",
+  title,
   className,
 }: SvgReplayViewerProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const resolvedTitle = title ?? (isVi ? "Biểu đồ nến M30" : "M30 Candlestick Review");
   const [copied, setCopied] = React.useState(false);
   const [downloading, setDownloading] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
@@ -225,7 +228,7 @@ export function SvgReplayViewer({
       if (onDownloadPng) {
         await onDownloadPng();
       } else {
-        const res = await fetch(`/api/mt5/trade-chart?ticket=${ticket}&format=png`);
+        const res = await fetch(`/api/mt5/trade-chart?ticket=${ticket}&format=png&language=${locale}`);
         if (!res.ok) throw new Error("Failed to download PNG chart");
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
@@ -257,7 +260,7 @@ export function SvgReplayViewer({
         <div className="flex items-center gap-2">
           <BarChart3 className="size-4 text-primary shrink-0" />
           <span className="text-xs font-semibold text-foreground uppercase tracking-wide truncate">
-            {title}
+            {resolvedTitle}
           </span>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
             M30
@@ -276,7 +279,7 @@ export function SvgReplayViewer({
           )}
         </div>
 
-        <ButtonGroup aria-label="Chart actions">
+        <ButtonGroup aria-label={isVi ? "Thao tác biểu đồ" : "Chart actions"}>
           {onToggleFullscreen && (
             <Button
               type="button"
@@ -284,7 +287,11 @@ export function SvgReplayViewer({
               size="xs"
               onClick={onToggleFullscreen}
               className="gap-1 px-2 text-[11px] font-sans"
-              title={isFullscreen ? "Thu gọn" : "Phóng to biểu đồ"}
+              title={
+                isFullscreen
+                  ? (isVi ? "Thu gọn" : "Exit fullscreen")
+                  : (isVi ? "Phóng to biểu đồ" : "Expand chart")
+              }
             >
               {isFullscreen ? (
                 <Minimize2 className="size-3.5" />
@@ -292,7 +299,9 @@ export function SvgReplayViewer({
                 <Maximize2 className="size-3.5" />
               )}
               <span className="hidden sm:inline">
-                {isFullscreen ? "Thu gọn" : "Phóng to"}
+                {isFullscreen
+                  ? (isVi ? "Thu gọn" : "Collapse")
+                  : (isVi ? "Phóng to" : "Expand")}
               </span>
             </Button>
           )}
@@ -304,7 +313,7 @@ export function SvgReplayViewer({
               onClick={onReload}
               disabled={loading}
               className="gap-1 px-2 text-[11px] font-sans"
-              title="Tải lại biểu đồ"
+              title={isVi ? "Tải lại biểu đồ" : "Reload chart"}
             >
               <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
             </Button>
@@ -316,14 +325,16 @@ export function SvgReplayViewer({
               size="xs"
               onClick={handleCopySvg}
               className="gap-1 px-2 text-[11px] font-mono"
-              title="Sao chép mã SVG"
+              title={isVi ? "Sao chép mã SVG" : "Copy SVG markup"}
             >
               {copied ? (
                 <Check className="size-3.5 text-bull" />
               ) : (
                 <Copy className="size-3.5" />
               )}
-              <span className="hidden sm:inline">{copied ? "Copied" : "SVG"}</span>
+              <span className="hidden sm:inline">
+                {copied ? (isVi ? "Đã chép" : "Copied") : "SVG"}
+              </span>
             </Button>
           )}
           {(ticket || onDownloadPng) && (
@@ -334,7 +345,7 @@ export function SvgReplayViewer({
               onClick={defaultDownloadPng}
               disabled={downloading}
               className="gap-1 px-2 text-[11px] font-mono text-primary hover:not-disabled:text-primary"
-              title="Tải ảnh PNG"
+              title={isVi ? "Tải ảnh PNG" : "Download PNG"}
             >
               <Download className="size-3.5" />
               <span>{downloading ? "..." : "PNG"}</span>
@@ -351,7 +362,9 @@ export function SvgReplayViewer({
         {loading ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground p-8">
             <RefreshCw className="size-6 animate-spin text-primary" />
-            <span className="text-xs font-sans">Đang dựng biểu đồ nến M30...</span>
+            <span className="text-xs font-sans">
+              {isVi ? "Đang dựng biểu đồ nến M30..." : "Rendering M30 candlestick chart..."}
+            </span>
           </div>
         ) : error ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center max-w-sm mx-auto p-6">
@@ -359,7 +372,7 @@ export function SvgReplayViewer({
             <p className="text-xs text-muted-foreground font-sans">{error}</p>
             {onReload && (
               <Button type="button" variant="outline" size="xs" onClick={onReload} className="font-sans">
-                Thử lại
+                {isVi ? "Thử lại" : "Retry"}
               </Button>
             )}
           </div>
@@ -381,15 +394,7 @@ export function SvgReplayViewer({
                 value={
                   activeClose !== null ? (
                     <span className="inline-flex items-baseline gap-2 font-mono text-sm sm:text-base font-bold tabular-nums">
-                      <RollingNumber
-                        value={activeClose}
-                        format={{
-                          minimumFractionDigits: decimals,
-                          maximumFractionDigits: decimals,
-                          useGrouping: false,
-                        }}
-                        duration={180}
-                      />
+                      <span className="tabular-nums">{activeClose.toFixed(decimals)}</span>
                       <span
                         className={cn(
                           "text-[11px] font-medium",
@@ -413,6 +418,8 @@ export function SvgReplayViewer({
                   ) : undefined
                 }
                 legend
+                risingLabel={isVi ? "Tăng" : "Up"}
+                fallingLabel={isVi ? "Giảm" : "Down"}
               />
 
               <PanelCandlestickChart.Grid rows={4} opacity={0.5} />
@@ -427,7 +434,7 @@ export function SvgReplayViewer({
                 />
               ) : null}
 
-              {levels && levels.sl > 0 ? (
+              {levels && levels.sl > 0 && !(shadowTargetPrice && Math.abs(levels.sl - shadowTargetPrice) < 1e-4) ? (
                 <PanelCandlestickChart.ReferenceLine
                   y={levels.sl}
                   color="destructive"
@@ -436,7 +443,7 @@ export function SvgReplayViewer({
                 />
               ) : null}
 
-              {levels && levels.tp > 0 ? (
+              {levels && levels.tp > 0 && !(shadowTargetPrice && Math.abs(levels.tp - shadowTargetPrice) < 1e-4) ? (
                 <PanelCandlestickChart.ReferenceLine
                   y={levels.tp}
                   color="success"
@@ -502,7 +509,9 @@ export function SvgReplayViewer({
             dangerouslySetInnerHTML={{ __html: svgContent }}
           />
         ) : (
-          <span className="text-xs font-mono text-muted-foreground">Không có dữ liệu biểu đồ</span>
+          <span className="text-xs font-mono text-muted-foreground">
+            {isVi ? "Không có dữ liệu biểu đồ" : "No chart data available"}
+          </span>
         )}
       </div>
     </div>

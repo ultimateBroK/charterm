@@ -225,6 +225,7 @@ export function TradeChartReviewDialog({
         profit: String(trade.profit),
         openTime: trade.openTime || "",
         format: "json",
+        language: locale,
       });
       if (closeTime) {
         params.set("closeTime", closeTime);
@@ -243,11 +244,14 @@ export function TradeChartReviewDialog({
       setLevels(data.levels ?? null);
       setStats(data.stats);
     } catch (err: any) {
-      setError(err?.message || "Lỗi tải biểu đồ M30");
+      setError(
+        err?.message ||
+          (isVi ? "Lỗi tải biểu đồ M30" : "Failed to load M30 candlestick chart")
+      );
     } finally {
       setLoading(false);
     }
-  }, [trade]);
+  }, [trade, locale, isVi]);
 
   useEffect(() => {
     if (open && trade) {
@@ -332,11 +336,14 @@ export function TradeChartReviewDialog({
         profit: String(trade.profit),
         openTime: trade.openTime || "",
         format: "png",
+        language: locale,
       });
       if (closeTime) params.set("closeTime", closeTime);
 
       const res = await fetch(`/api/mt5/trade-chart?${params.toString()}`);
-      if (!res.ok) throw new Error("Tải ảnh PNG thất bại");
+      if (!res.ok) {
+        throw new Error(isVi ? "Tải ảnh PNG thất bại" : "Failed to download PNG");
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -347,7 +354,7 @@ export function TradeChartReviewDialog({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(err?.message || "Không thể tải ảnh PNG");
+      alert(err?.message || (isVi ? "Không thể tải ảnh PNG" : "Unable to download PNG"));
     }
   };
 

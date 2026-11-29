@@ -9,6 +9,7 @@ import { fetchChartBars, ensurePositionCandleCoverage } from "@/lib/telegram/cha
 import { getMt5History, getMt5Positions } from "@/lib/mt5/service";
 import type { ForexTimeframe } from "@/lib/forex/series-types";
 import { evaluateMarketCounterfactual } from "@/lib/desk/market-counterfactual";
+import { recordCounterfactualToCache } from "@/lib/desk/shadow-counterfactual-service";
 
 function computePips(
   symbol: string,
@@ -225,7 +226,8 @@ export async function GET(req: Request) {
     // Try fetching real M30 bars with historical range query first, falling back to live bars
     let bars: OhlcBar[] = [];
     let barSourceType: "gate" | "mt" | "synthetic" = "synthetic";
-    let barSourceNote = "Nguồn: Gate TradFi · M30";
+    let barSourceNote =
+      language === "vi" ? "Nguồn: Gate TradFi · Khung M30" : "Source: Gate TradFi · M30";
 
     try {
       let fetched = await fetchChartBars(
@@ -243,9 +245,14 @@ export async function GET(req: Request) {
       if (fetched && fetched.bars && fetched.bars.length >= 15) {
         bars = fetched.bars;
         barSourceType = fetched.source === "gate" ? "gate" : "mt";
-        barSourceNote = fetched.source === "gate"
-          ? "Nguồn: Gate TradFi · Khung M30"
-          : "Nguồn: MetaTrader MarketData MCP · Khung M30";
+        barSourceNote =
+          fetched.source === "gate"
+            ? language === "vi"
+              ? "Nguồn: Gate TradFi · Khung M30"
+              : "Source: Gate TradFi · M30"
+            : language === "vi"
+            ? "Nguồn: MetaTrader MarketData MCP · Khung M30"
+            : "Source: MetaTrader MarketData MCP · M30";
       }
     } catch {
       // fallback to synthesis
@@ -361,28 +368,35 @@ export async function GET(req: Request) {
     const resolvedCloseTimeUtc = closeTs ? new Date(closeTs).toISOString() : undefined;
 
     // Evaluate real-market counterfactual ONLY on real Gate/MT bars (never on synthetic random walks)
+    const evaluatedTrade = {
+      ticket: ticket || 0,
+      symbol,
+      type,
+      volume,
+      openPrice,
+      closePrice: effectiveClosePrice,
+      sl,
+      tp,
+      profit: profit ?? 0,
+      swap,
+      commission,
+      openTime: resolvedOpenTimeUtc,
+      closeTime: resolvedCloseTimeUtc || resolvedOpenTimeUtc,
+    };
+
     const counterfactual =
       barSourceType !== "synthetic"
         ? evaluateMarketCounterfactual(
-            {
-              ticket: ticket || 0,
-              symbol,
-              type,
-              volume,
-              openPrice,
-              closePrice: effectiveClosePrice,
-              sl,
-              tp,
-              profit: profit ?? 0,
-              swap,
-              commission,
-              openTime: resolvedOpenTimeUtc,
-              closeTime: resolvedCloseTimeUtc || resolvedOpenTimeUtc,
-            },
+            evaluatedTrade,
             bars,
-            closeTs || undefined
+            closeTs || undefined,
+            openTs || undefined
           )
         : null;
+
+    if (barSourceType !== "synthetic" && counterfactual && ticket) {
+      recordCounterfactualToCache(evaluatedTrade, counterfactual, closeTs || undefined);
+    }
 
     return Response.json({
       success: true,
