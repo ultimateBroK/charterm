@@ -29,7 +29,7 @@ function getStoredRefreshSec(): number {
 }
 
 export function useMt5AutoRefresh() {
-  const [autoRefreshSec, setAutoRefreshSecState] = useState<number>(getStoredRefreshSec);
+  const [autoRefreshSec, setAutoRefreshSecState] = useState<number>(DEFAULT_AUTO_REFRESH_SEC);
 
   useEffect(() => {
     // Sync on mount in case changed before mount

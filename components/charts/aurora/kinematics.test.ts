@@ -455,5 +455,41 @@ describe("GestureKinematicsController", () => {
         raf.cleanup();
       }
     });
+
+    it("syncs price range after height glide without snapping and eases to updated target", () => {
+      const raf = setupMockRaf();
+      try {
+        const mockEl = createMockElement();
+        const controller = new GestureKinematicsController(
+          { onViewportChange: () => {} },
+          { autoScaleEasing: true },
+        );
+        const candleData = new Float32Array([
+          0, 0, 100, 110, 95, 105, 1, 1,
+          1, 1, 105, 112, 98, 108, 1, 1,
+        ]);
+        controller.setDimensions(800, 600, 1, 60, 26);
+        controller.setCandleData(candleData, 2, 8);
+        controller.setRange({ from: 0, to: 2 }, true);
+        controller.attach(mockEl);
+        controller.step(1000);
+
+        const projected = { min: 80, max: 120, isLog: false, inverted: false };
+        controller.syncPriceRangeForHeight(projected, false);
+        expect(controller.getPriceRange().min).toBeCloseTo(80, 6);
+        expect(controller.getPriceRange().max).toBeCloseTo(120, 6);
+        expect(controller.getViewportState(1).targetPriceRange.min).toBeCloseTo(80, 6);
+        expect(controller.getViewportState(1).targetPriceRange.max).toBeCloseTo(120, 6);
+
+        controller.syncPriceRangeForHeight(projected, true);
+        expect(controller.getPriceRange().min).toBeCloseTo(80, 6);
+        expect(controller.getViewportState(1).targetPriceRange.min).toBeGreaterThan(80);
+        expect(controller.isLoopActive()).toBe(true);
+
+        controller.detach();
+      } finally {
+        raf.cleanup();
+      }
+    });
   });
 });

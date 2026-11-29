@@ -92,6 +92,18 @@ const ThreadRail: FC<ThreadRailProps> = ({
     durationMs: 300,
     animateOnChange,
   });
+  const [hasMountedRail, setHasMountedRail] = useState(!collapsed);
+  const wasRailMountedRef = useRef(!collapsed);
+
+  if (door.isMounted && !hasMountedRail) {
+    setHasMountedRail(true);
+  }
+
+  useEffect(() => {
+    wasRailMountedRef.current = hasMountedRail;
+  }, [hasMountedRail]);
+
+  const isRailVisible = wasRailMountedRef.current ? !collapsed : door.slidIn;
 
   useEffect(() => {
     try {
@@ -144,41 +156,56 @@ const ThreadRail: FC<ThreadRailProps> = ({
     globalThis.addEventListener("mouseup", onMouseUp);
   };
 
-  if (!door.isMounted) return null;
+  if (!hasMountedRail) return null;
 
   return (
     <aside
-      style={{ width: `${width}px` }}
+      style={{ width: collapsed ? "0px" : `${width}px` }}
+      aria-hidden={door.phase === "closed" || undefined}
+      inert={door.phase === "closed" ? true : undefined}
       className={cn(
-        "bg-card hidden flex-col md:flex overflow-hidden rounded-l-xl border-r border-border/40 shrink-0 will-change-transform [contain:layout_style]",
-        door.isOverlay
-          ? "absolute inset-y-0 left-0 z-30 shadow-lg transition-transform duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
-          : "relative z-10 translate-x-0 shadow-xs",
-        door.isOverlay &&
-          (door.slidIn
-            ? "translate-x-0"
-            : "-translate-x-[calc(100%+12px)] pointer-events-none"),
-        isResizing && "select-none shadow-md",
+        "hidden md:flex relative h-full min-h-0 overflow-hidden shrink-0 rounded-l-xl [contain:layout_style]",
+        !isResizing &&
+          animateOnChange &&
+          "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        isResizing && "select-none",
       )}
     >
-      <ScrollArea className="flex-1 min-h-0 w-full min-w-[200px]">
-        <ThreadList />
-      </ScrollArea>
+      <div
+        style={{ width: `${width}px` }}
+        onTransitionEnd={door.onTransitionEnd}
+        className={cn(
+          "bg-card relative flex flex-col h-full shrink-0 rounded-l-xl border-r border-border/40 [contain:layout_style_paint]",
+          animateOnChange &&
+            "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          door.isOverlay && "will-change-[transform,opacity]",
+          isRailVisible
+            ? "translate-x-0 opacity-100"
+            : "-translate-x-4 opacity-0 pointer-events-none",
+          door.phase === "closed" && "invisible pointer-events-none",
+          !door.isOverlay && "shadow-xs",
+          isResizing && "shadow-md",
+        )}
+      >
+        <ScrollArea className="flex-1 min-h-0 w-full min-w-[200px]">
+          <ThreadList />
+        </ScrollArea>
 
-      {/* Resizable Drag Handle */}
-      {!door.isOverlay && (
-        <div
-          onMouseDown={handleMouseDown}
-          className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
-          title={
-            locale === "vi"
-              ? "Kéo để điều chỉnh kích thước danh sách chat"
-              : "Drag to resize chat list"
-          }
-        >
-          <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
-        </div>
-      )}
+        {/* Resizable Drag Handle */}
+        {!collapsed && !door.isOverlay && (
+          <div
+            onMouseDown={handleMouseDown}
+            className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
+            title={
+              locale === "vi"
+                ? "Kéo để điều chỉnh kích thước danh sách chat"
+                : "Drag to resize chat list"
+            }
+          >
+            <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
+          </div>
+        )}
+      </div>
     </aside>
   );
 };

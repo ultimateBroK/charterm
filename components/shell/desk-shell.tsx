@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
@@ -18,7 +18,11 @@ import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
-import { useSlidingDoor } from "@/components/ui/collapsible-motion";
+import {
+  notifyChartLayoutGlide,
+  notifyChartLayoutGlideEnd,
+  notifyChartLayoutGlidePlay,
+} from "@/lib/terminal/layout-glide";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -85,8 +89,56 @@ export function DeskShell({
   const isPlaybook = pathname === "/playbook";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
-  const [hasToggledSidebar, setHasToggledSidebar] = useState(false);
+  const isSidebarCollapsedRef = useRef(isSidebarCollapsed);
+  isSidebarCollapsedRef.current = isSidebarCollapsed;
+  type CockpitPhase = "open" | "opening" | "closing" | "closed";
+  const [cockpitPhase, setCockpitPhase] = useState<CockpitPhase>("open");
+  const cockpitPhaseRef = useRef<CockpitPhase>("open");
+  const cockpitAsideRef = useRef<HTMLElement>(null);
+  const cockpitDoorRef = useRef<HTMLDivElement>(null);
+  const cockpitPlayRafRef = useRef<number | null>(null);
+  const cockpitSettleTimerRef = useRef<number | null>(null);
   const [isNavDockPinned, setIsNavDockPinned] = useState(false);
+
+  const getCockpitExpandedWidth = () =>
+    typeof window !== "undefined" && window.innerWidth >= 1536 ? 368 : 344;
+
+  const settleCockpitTransition = useCallback(() => {
+    if (cockpitPlayRafRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(cockpitPlayRafRef.current);
+      cockpitPlayRafRef.current = null;
+    }
+    if (cockpitSettleTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(cockpitSettleTimerRef.current);
+      cockpitSettleTimerRef.current = null;
+    }
+
+    const phase = cockpitPhaseRef.current;
+    if (phase === "opening") {
+      cockpitPhaseRef.current = "open";
+      setCockpitPhase("open");
+      const door = cockpitDoorRef.current;
+      if (door) {
+        door.style.willChange = "";
+        door.style.transition = "";
+        door.style.transform = "translate3d(0px, 0, 0)";
+        door.style.opacity = "1";
+      }
+      // Let AuroraChart settle synchronously in the ResizeObserver frame when <aside> expands,
+      // with a delayed fallback only if no layout width change occurs (e.g. mobile viewport).
+      cockpitSettleTimerRef.current = window.setTimeout(notifyChartLayoutGlideEnd, 80);
+    } else if (phase === "closing") {
+      cockpitPhaseRef.current = "closed";
+      setCockpitPhase("closed");
+      const door = cockpitDoorRef.current;
+      if (door) {
+        door.style.willChange = "";
+        door.style.transition = "";
+      }
+      notifyChartLayoutGlideEnd();
+    }
+  }, []);
+
   useEffect(() => {
     try {
       const stored = getMigratedLocalStorageItem(
@@ -94,7 +146,20 @@ export function DeskShell({
         LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY,
       );
       if (stored !== null) {
-        setIsSidebarCollapsed(stored === "1" || stored === "true");
+        const nextCollapsed = stored === "1" || stored === "true";
+        isSidebarCollapsedRef.current = nextCollapsed;
+        setIsSidebarCollapsed(nextCollapsed);
+        if (nextCollapsed) {
+          cockpitPhaseRef.current = "closed";
+          setCockpitPhase("closed");
+          const door = cockpitDoorRef.current;
+          if (door) {
+            const travelPx = getCockpitExpandedWidth() - 40;
+            door.style.transition = "none";
+            door.style.transform = `translate3d(${travelPx}px, 0, 0)`;
+            door.style.opacity = "0";
+          }
+        }
       }
       const savedNavPinned = window.localStorage.getItem(NAV_DOCK_PINNED_KEY);
       if (savedNavPinned === "1" || savedNavPinned === "true") {
@@ -104,45 +169,125 @@ export function DeskShell({
       /* ignore */
     }
 
-    let resizeTimer: number | null = null;
-    const scheduleResize = () => {
-      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        resizeTimer = null;
-        window.dispatchEvent(new Event("resize"));
-      }, 220);
-    };
     const onNavPinned = (e: Event) => {
       const detail = (e as CustomEvent<boolean>).detail;
       if (typeof detail === "boolean") {
+        notifyChartLayoutGlide({
+          axis: "y",
+          deltaPx: detail ? -64 : 64,
+          durationMs: 300,
+        });
         setIsNavDockPinned(detail);
-        scheduleResize();
       }
     };
     window.addEventListener(NAV_DOCK_PINNED_EVENT, onNavPinned);
     return () => {
-      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       window.removeEventListener(NAV_DOCK_PINNED_EVENT, onNavPinned);
+      if (cockpitPlayRafRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(cockpitPlayRafRef.current);
+        cockpitPlayRafRef.current = null;
+      }
+      if (cockpitSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(cockpitSettleTimerRef.current);
+        cockpitSettleTimerRef.current = null;
+      }
     };
   }, []);
 
   const toggleSidebar = useCallback(() => {
-    setHasToggledSidebar(true);
-    setIsSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(TERMINAL_SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
+    if (cockpitPlayRafRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(cockpitPlayRafRef.current);
+      cockpitPlayRafRef.current = null;
+    }
+    if (cockpitSettleTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(cockpitSettleTimerRef.current);
+      cockpitSettleTimerRef.current = null;
+    }
 
-  const cockpitDoor = useSlidingDoor(!isSidebarCollapsed, {
-    durationMs: 280,
-    animateOnChange: hasToggledSidebar,
-  });
+    const prevCollapsed = isSidebarCollapsedRef.current;
+    const nextCollapsed = !prevCollapsed;
+    isSidebarCollapsedRef.current = nextCollapsed;
+    const expandedW = getCockpitExpandedWidth();
+    const travelPx = expandedW - 40;
+
+    try {
+      localStorage.setItem(TERMINAL_SIDEBAR_COLLAPSED_KEY, nextCollapsed ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (reducedMotion) {
+      const settledPhase: CockpitPhase = nextCollapsed ? "closed" : "open";
+      cockpitPhaseRef.current = settledPhase;
+      setIsSidebarCollapsed(nextCollapsed);
+      setCockpitPhase(settledPhase);
+      const door = cockpitDoorRef.current;
+      if (door) {
+        door.style.transition = "none";
+        door.style.willChange = "";
+        door.style.transform = nextCollapsed
+          ? `translate3d(${travelPx}px, 0, 0)`
+          : "translate3d(0px, 0, 0)";
+        door.style.opacity = nextCollapsed ? "0" : "1";
+      }
+      return;
+    }
+
+    const isReversing =
+      cockpitPhaseRef.current === "opening" || cockpitPhaseRef.current === "closing";
+    const nextPhase: CockpitPhase = nextCollapsed ? "closing" : "opening";
+    cockpitPhaseRef.current = nextPhase;
+    setIsSidebarCollapsed(nextCollapsed);
+    setCockpitPhase(nextPhase);
+
+    notifyChartLayoutGlide({
+      axis: "x",
+      deltaPx: nextCollapsed ? travelPx : -travelPx,
+      durationMs: 300,
+      mode: "compositor",
+    });
+
+    const door = cockpitDoorRef.current;
+    if (door) {
+      door.style.willChange = "transform, opacity";
+      if (!isReversing) {
+        door.style.transition = "none";
+        if (nextCollapsed) {
+          door.style.transform = "translate3d(0px, 0, 0)";
+          door.style.opacity = "1";
+        } else {
+          door.style.transform = `translate3d(${travelPx}px, 0, 0)`;
+          door.style.opacity = "0";
+        }
+      }
+    }
+
+    if (typeof requestAnimationFrame !== "undefined") {
+      cockpitPlayRafRef.current = requestAnimationFrame(() => {
+        cockpitPlayRafRef.current = null;
+        const activeDoor = cockpitDoorRef.current;
+        if (activeDoor) {
+          void activeDoor.offsetWidth;
+          activeDoor.style.transition =
+            "transform 300ms cubic-bezier(0.32, 0.72, 0, 1), opacity 300ms cubic-bezier(0.32, 0.72, 0, 1)";
+          activeDoor.style.transform = nextCollapsed
+            ? `translate3d(${travelPx}px, 0, 0)`
+            : "translate3d(0px, 0, 0)";
+          activeDoor.style.opacity = nextCollapsed ? "0" : "1";
+        }
+        notifyChartLayoutGlidePlay();
+      });
+    } else {
+      notifyChartLayoutGlidePlay();
+    }
+
+    if (typeof window !== "undefined") {
+      cockpitSettleTimerRef.current = window.setTimeout(settleCockpitTransition, 360);
+    }
+  }, [settleCockpitTransition]);
 
   useEffect(() => {
     if (!isTerminal) return;
@@ -291,148 +436,153 @@ export function DeskShell({
           {children}
         </main>
 
-        {/* Right Terminal Sidebar — Synchronized Flex-Width + GPU Sliding Door */}
+        {/* Right Terminal Sidebar — Fixed-width in-flow reserver + GPU Compositor FLIP Door */}
         {isTerminal && (
-          <aside
-            data-expanded={!isSidebarCollapsed}
-            data-cockpit-door="right"
-            className={cn(
-              "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-1.5 pr-1.5 [contain:layout_style]",
-              hasToggledSidebar &&
-                "transition-[width] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-              !isSidebarCollapsed ? "w-[344px] 2xl:w-[368px]" : "w-[40px]",
-            )}
-          >
-            {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
-            <button
-              key="collapsed-strip-btn"
-              type="button"
-              onClick={toggleSidebar}
-              tabIndex={isSidebarCollapsed ? 0 : -1}
-              aria-hidden={!isSidebarCollapsed}
-              title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
-              aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
+          <>
+            <aside
+              ref={cockpitAsideRef}
+              data-expanded={!isSidebarCollapsed}
+              data-cockpit-door="right"
               className={cn(
-                "group absolute inset-y-1.5 right-1.5 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0",
-                hasToggledSidebar &&
-                  "transition-[opacity,transform,border-color,background-color] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-                isSidebarCollapsed
-                  ? "opacity-100 translate-x-0"
-                  : "opacity-0 translate-x-2 pointer-events-none",
+                "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 py-1.5 pr-1.5 [contain:layout_style]",
+                cockpitPhase === "open" ? "w-[344px] 2xl:w-[368px]" : "w-[40px]",
               )}
             >
-              {/* Top Toggle Arrow */}
-              <div className="flex flex-col items-center gap-1.5 shrink-0">
-                <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
-                  <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                </div>
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    risk?.overallStatus === "danger"
-                      ? "bg-bear animate-pulse"
-                      : risk?.overallStatus === "warning"
-                        ? "bg-warn"
-                        : "bg-bull",
-                  )}
-                />
-              </div>
-
-              {/* Middle Vertical Text Label */}
-              <div className="flex flex-col items-center gap-2 my-auto">
-                <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
-                  {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
-                </span>
-                {risk?.config?.phase ? (
-                  <span
-                    className={cn(
-                      "[writing-mode:vertical-rl] rotate-180 text-[10px] font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
-                      risk.config.phase === "phase1"
-                        ? "text-info bg-info/15 border-info/30"
-                        : risk.config.phase === "phase2"
-                        ? "text-warn bg-warn/15 border-warn/30"
-                        : risk.config.phase === "phase3"
-                        ? "text-primary bg-primary/15 border-primary/30"
-                        : "text-bull bg-bull/15 border-bull/30"
-                    )}
-                    title={
-                      risk.config.phase === "phase1"
-                        ? "Phase 1"
-                        : risk.config.phase === "phase2"
-                        ? "Phase 2"
-                        : risk.config.phase === "phase3"
-                        ? "Phase 3"
-                        : (isVi ? "Tài khoản thật (Funded)" : "Funded Live")
-                    }
-                  >
-                    {risk.config.phase === "phase1"
-                      ? "P1"
-                      : risk.config.phase === "phase2"
-                      ? "P2"
-                      : risk.config.phase === "phase3"
-                      ? "P3"
-                      : "LIVE"}
-                  </span>
-                ) : null}
-                {risk?.daily ? (
-                  <span
-                    className={cn(
-                      "[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold px-1 py-0.5 rounded border leading-none tabular-nums whitespace-nowrap",
-                      risk.daily.bufferPercent >= 60
-                        ? "text-bull bg-bull/12 border-bull/30"
-                        : risk.daily.bufferPercent >= 30
-                          ? "text-warn bg-warn/12 border-warn/30"
-                          : "text-bear bg-bear/12 border-bear/30",
-                    )}
-                    title={isVi ? "Ngân sách rủi ro còn lại trong ngày" : "Daily R-budget remaining"}
-                  >
-                    {`${risk.daily.remainingInR.toFixed(1)}R`}
-                  </span>
-                ) : null}
-                {risk?.accountAgeDays ? (
-                  <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
-                    {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
-                  </span>
-                ) : null}
-              </div>
-
-              {/* Bottom Status / Icon */}
-              <div className="flex flex-col items-center gap-1 shrink-0">
-                <ShieldCheckIcon
-                  className={cn(
-                    "size-3.5",
-                    risk?.overallStatus === "danger"
-                      ? "text-bear"
-                      : risk?.overallStatus === "warning"
-                        ? "text-warn"
-                        : "text-bull",
-                  )}
-                />
-                <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
-              </div>
-            </button>
-
-            {cockpitDoor.isMounted && (
-              <div
-                key="terminal-cockpit-door"
+              {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
+              <button
+                key="collapsed-strip-btn"
+                type="button"
+                onClick={toggleSidebar}
+                tabIndex={isSidebarCollapsed ? 0 : -1}
+                aria-hidden={!isSidebarCollapsed}
+                title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
+                aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
                 className={cn(
-                  "absolute inset-y-1.5 left-0 z-20 w-[338px] 2xl:w-[362px] will-change-transform",
-                  hasToggledSidebar &&
-                    "transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-                  !isSidebarCollapsed
-                    ? "translate-x-0 opacity-100"
-                    : "translate-x-3 opacity-0 pointer-events-none",
+                  "group absolute inset-y-1.5 right-1.5 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity duration-200 motion-reduce:transition-none",
+                  isSidebarCollapsed
+                    ? "opacity-100"
+                    : "opacity-0 pointer-events-none",
                 )}
               >
-                <ContextRail
-                  risk={risk}
-                  symbol={currentSymbol}
-                  timeframe={currentTimeframe}
-                  onCollapse={toggleSidebar}
-                />
-              </div>
-            )}
-          </aside>
+                {/* Top Toggle Arrow */}
+                <div className="flex flex-col items-center gap-1.5 shrink-0">
+                  <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
+                    <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                  </div>
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      risk?.overallStatus === "danger"
+                        ? "bg-bear animate-pulse"
+                        : risk?.overallStatus === "warning"
+                          ? "bg-warn"
+                          : "bg-bull",
+                    )}
+                  />
+                </div>
+
+                {/* Middle Vertical Text Label */}
+                <div className="flex flex-col items-center gap-2 my-auto">
+                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+                    {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
+                  </span>
+                  {risk?.config?.phase ? (
+                    <span
+                      className={cn(
+                        "[writing-mode:vertical-rl] rotate-180 text-[10px] font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
+                        risk.config.phase === "phase1"
+                          ? "text-info bg-info/15 border-info/30"
+                          : risk.config.phase === "phase2"
+                          ? "text-warn bg-warn/15 border-warn/30"
+                          : risk.config.phase === "phase3"
+                          ? "text-primary bg-primary/15 border-primary/30"
+                          : "text-bull bg-bull/15 border-bull/30"
+                      )}
+                      title={
+                        risk.config.phase === "phase1"
+                          ? "Phase 1"
+                          : risk.config.phase === "phase2"
+                          ? "Phase 2"
+                          : risk.config.phase === "phase3"
+                          ? "Phase 3"
+                          : (isVi ? "Tài khoản thật (Funded)" : "Funded Live")
+                      }
+                    >
+                      {risk.config.phase === "phase1"
+                        ? "P1"
+                        : risk.config.phase === "phase2"
+                        ? "P2"
+                        : risk.config.phase === "phase3"
+                        ? "P3"
+                        : "LIVE"}
+                    </span>
+                  ) : null}
+                  {risk?.daily ? (
+                    <span
+                      className={cn(
+                        "[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold px-1 py-0.5 rounded border leading-none tabular-nums whitespace-nowrap",
+                        risk.daily.bufferPercent >= 60
+                          ? "text-bull bg-bull/12 border-bull/30"
+                          : risk.daily.bufferPercent >= 30
+                            ? "text-warn bg-warn/12 border-warn/30"
+                            : "text-bear bg-bear/12 border-bear/30",
+                      )}
+                      title={isVi ? "Ngân sách rủi ro còn lại trong ngày" : "Daily R-budget remaining"}
+                    >
+                      {`${risk.daily.remainingInR.toFixed(1)}R`}
+                    </span>
+                  ) : null}
+                  {risk?.accountAgeDays ? (
+                    <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
+                      {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Bottom Status / Icon */}
+                <div className="flex flex-col items-center gap-1 shrink-0">
+                  <ShieldCheckIcon
+                    className={cn(
+                      "size-3.5",
+                      risk?.overallStatus === "danger"
+                        ? "text-bear"
+                        : risk?.overallStatus === "warning"
+                          ? "text-warn"
+                          : "text-bull",
+                    )}
+                  />
+                  <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
+                </div>
+              </button>
+            </aside>
+
+            <div
+              ref={cockpitDoorRef}
+              key="terminal-cockpit-door"
+              data-cockpit-panel="right"
+              data-phase={cockpitPhase}
+              onTransitionEnd={(e) => {
+                if (e.target === e.currentTarget && e.propertyName === "transform") {
+                  settleCockpitTransition();
+                }
+              }}
+              aria-hidden={cockpitPhase === "closed" || undefined}
+              inert={cockpitPhase === "closed" ? true : undefined}
+              className={cn(
+                "hidden xl:block absolute inset-y-1.5 right-1.5 z-30 w-[338px] 2xl:w-[362px] [contain:layout_style_paint]",
+                (cockpitPhase === "opening" || cockpitPhase === "closing") && "pointer-events-none",
+                cockpitPhase === "closed" && "invisible pointer-events-none",
+              )}
+            >
+              <ContextRail
+                active={cockpitPhase !== "closed"}
+                risk={risk}
+                symbol={currentSymbol}
+                timeframe={currentTimeframe}
+                onCollapse={toggleSidebar}
+              />
+            </div>
+          </>
         )}
       </div>
 
@@ -441,8 +591,13 @@ export function DeskShell({
         data-shell-chrome="pinned-nav-dock-bay"
         data-pinned={isNavDockPinned ? "true" : "false"}
         aria-hidden="true"
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && e.propertyName === "height") {
+            notifyChartLayoutGlideEnd();
+          }
+        }}
         className={cn(
-          "hidden md:block w-full shrink-0 transition-[height] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          "hidden md:block w-full shrink-0 transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           isNavDockPinned
             ? "h-[64px] border-t border-border-subtle/75 bg-background"
             : "h-0",

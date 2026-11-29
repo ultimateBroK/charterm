@@ -255,7 +255,7 @@ export function ChallengeMeters({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-2">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-2">
           {/* Compact Model & Target Mission Strip — zero truncation */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 py-1.5 rounded-lg bg-background/60 border border-border-subtle text-xs">
             <div className="flex items-center gap-1.5 min-w-0">

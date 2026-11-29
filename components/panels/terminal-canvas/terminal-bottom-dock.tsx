@@ -95,30 +95,29 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   onSelectSymbol,
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
-  const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>(() =>
-    loadSavedViewMode(),
-  );
+  const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>("deck");
   const [historyOutcomeFilter, setHistoryOutcomeFilter] = useState<"all" | "win" | "loss">("all");
-  const [newsNowMs, setNewsNowMs] = useState(() => Date.now());
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
-  const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 280 });
-  const dockBodyViewportRef = useRef<HTMLDivElement>(null);
-  const frozenBodyHeightRef = useRef<number | null>(null);
+  const [newsNowMs, setNewsNowMs] = useState<number>(0);
 
   useEffect(() => {
-    const el = dockBodyViewportRef.current;
-    if (!el || isChartMaximized) return;
-    const capture = () => {
-      const h = el.getBoundingClientRect().height;
-      if (h > 40) frozenBodyHeightRef.current = Math.round(h);
-    };
-    capture();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(capture);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isChartMaximized]);
+    setPositionsViewMode(loadSavedViewMode());
+    setNewsNowMs(Date.now());
+  }, []);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
+  const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 300 });
+  const [hasMountedBody, setHasMountedBody] = useState(!isChartMaximized);
+  const wasBodyMountedRef = useRef(!isChartMaximized);
+
+  if (dockDoor.isMounted && !hasMountedBody) {
+    setHasMountedBody(true);
+  }
+
+  useEffect(() => {
+    wasBodyMountedRef.current = hasMountedBody;
+  }, [hasMountedBody]);
+
+  const isBodyVisible = wasBodyMountedRef.current ? !isChartMaximized : dockDoor.slidIn;
 
   const handleViewModeChange = (mode: PositionsViewMode) => {
     setPositionsViewMode(mode);
@@ -770,13 +769,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               variant="outline"
               size="icon-xs"
               aria-expanded={!isChartMaximized}
-              onClick={() => {
-                if (!isChartMaximized && dockBodyViewportRef.current) {
-                  const h = dockBodyViewportRef.current.getBoundingClientRect().height;
-                  if (h > 40) frozenBodyHeightRef.current = Math.round(h);
-                }
-                onToggleMaximizeChart();
-              }}
+              onClick={onToggleMaximizeChart}
               className={cn(
                 `size-9 pointer-fine:size-6 ${PHONE_CHROME_SIZE} rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150`,
                 isChartMaximized &&
@@ -1049,25 +1042,21 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       </div>
 
       {/* Tab Content Area */}
-      <div
-        ref={dockBodyViewportRef}
-        className="relative flex-1 min-h-0 overflow-hidden [contain:layout_style]"
-      >
-        {dockDoor.isMounted && (
+      <div className="relative flex-1 min-h-0 overflow-hidden [contain:layout_style_paint]">
+        {hasMountedBody && (
           <div
             data-slot="dock-body"
             data-phase={dockDoor.phase}
-            style={
-              dockDoor.phase === "closing" && frozenBodyHeightRef.current
-                ? { height: `${frozenBodyHeightRef.current}px` }
-                : undefined
-            }
+            onTransitionEnd={dockDoor.onTransitionEnd}
+            aria-hidden={dockDoor.phase === "closed" || undefined}
+            inert={dockDoor.phase === "closed" ? true : undefined}
             className={cn(
-              "flex flex-col overflow-hidden transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] will-change-[transform,opacity] motion-reduce:transition-none",
-              dockDoor.phase === "closing" ? "absolute inset-x-0 top-0" : "h-full w-full",
-              dockDoor.slidIn
+              "flex flex-col h-full w-full overflow-hidden [contain:layout_style_paint] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              dockDoor.isOverlay && "will-change-[transform,opacity]",
+              isBodyVisible
                 ? "translate-y-0 opacity-100"
-                : "translate-y-2.5 opacity-0 pointer-events-none",
+                : "translate-y-3 opacity-0 pointer-events-none",
+              dockDoor.phase === "closed" && "invisible pointer-events-none",
             )}
           >
           {activeTab === "positions" && (
@@ -1201,9 +1190,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <div className="space-y-1.5">
                     {group.slots.map((slot) => {
                       const slotMs = new Date(slot.items[0]!.at).getTime();
-                      const minutesUntil = Number.isFinite(slotMs)
-                        ? Math.round((slotMs - newsNowMs) / 60_000)
-                        : null;
+                      const minutesUntil =
+                        newsNowMs > 0 && Number.isFinite(slotMs)
+                          ? Math.round((slotMs - newsNowMs) / 60_000)
+                          : null;
                       const isUpcoming = minutesUntil !== null && minutesUntil > 0;
 
                       return (

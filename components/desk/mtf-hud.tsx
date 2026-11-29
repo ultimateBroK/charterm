@@ -120,9 +120,9 @@ function MtfHudImpl({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 rounded-xl border border-border bg-popover/95 text-popover-foreground shadow-lg overflow-hidden transition-[opacity,background-color,border-color,box-shadow] duration-200 select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
+        "pointer-events-auto absolute z-20 rounded-xl border border-border bg-popover/95 text-popover-foreground shadow-lg overflow-hidden [contain:layout_style_paint] transition-[width,opacity,background-color,border-color,box-shadow] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
         dockLeft ? "md:left-4 md:right-auto md:top-12" : "md:left-auto md:right-[76px] md:top-12",
-        forcedOpen ? "w-[min(19.5rem,calc(100vw-1.25rem))] md:w-[304px]" : "w-auto",
+        forcedOpen ? "w-[min(19.5rem,calc(100vw-1.25rem))] md:w-[304px]" : "w-[228px]",
         className
       )}
     >
@@ -339,7 +339,11 @@ function MtfHudImpl({
             </div>
           );
 
-          return <CollapsibleContent open={isOpen}>{bodyInner}</CollapsibleContent>;
+          return (
+            <CollapsibleContent open={isOpen} keepMountedAfterOpen>
+              {bodyInner}
+            </CollapsibleContent>
+          );
         })()}
     </div>
   );

@@ -63,8 +63,13 @@ describe("App Shell PanelUI compliance", () => {
       "utf8",
     );
     expect(deskShellSrc).toContain('data-cockpit-door="right"');
-    expect(deskShellSrc).toContain("useSlidingDoor");
-    expect(deskShellSrc).toContain("transition-[width]");
+    expect(deskShellSrc).toContain('data-cockpit-panel="right"');
+    expect(deskShellSrc).toContain("cubic-bezier(0.32, 0.72, 0, 1)");
+    expect(deskShellSrc).toContain("notifyChartLayoutGlide");
+    expect(deskShellSrc).toContain("notifyChartLayoutGlidePlay");
+    expect(deskShellSrc).toContain("notifyChartLayoutGlideEnd");
+    expect(deskShellSrc).toContain('mode: "compositor"');
+    expect(deskShellSrc).not.toContain("transition-[width]");
 
     const chartSettingsSrc = readFileSync(
       join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),
@@ -112,5 +117,36 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain("inert={!isRevealed}");
     expect(src).toContain("suppressOpenUntilRef");
     expect(src).toContain("document.activeElement.blur()");
+  });
+
+  it("keeps SSR initial state deterministic and dispatches cockpit glide outside setIsSidebarCollapsed updater", () => {
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    const updaterIdx = deskShellSrc.indexOf("setIsSidebarCollapsed((prev)");
+    expect(updaterIdx).toBe(-1);
+
+    const refreshHookSrc = readFileSync(
+      join(process.cwd(), "lib/mt5/use-mt5-auto-refresh.ts"),
+      "utf8",
+    );
+    expect(refreshHookSrc).toContain("useState<number>(DEFAULT_AUTO_REFRESH_SEC)");
+    expect(refreshHookSrc).not.toContain("useState<number>(getStoredRefreshSec)");
+
+    const terminalCanvasSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(terminalCanvasSrc).toContain("useState<TradeOverlayConfig>(DEFAULT_TRADE_OVERLAY_CONFIG)");
+    expect(terminalCanvasSrc).not.toContain("useState<TradeOverlayConfig>(() => loadTradeOverlayPrefs())");
+
+    const bottomDockSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
+      "utf8",
+    );
+    expect(bottomDockSrc).toContain('useState<PositionsViewMode>("deck")');
+    expect(bottomDockSrc).not.toContain("useState<PositionsViewMode>(() =>");
+    expect(bottomDockSrc).not.toContain("useState(() => Date.now())");
   });
 });

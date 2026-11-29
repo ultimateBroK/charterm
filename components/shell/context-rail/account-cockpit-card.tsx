@@ -395,7 +395,7 @@ export function AccountCockpitCard({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-2">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-2">
           {/* Compact Recessed 2x2 Hairline Ledger — stacked label/value so VN labels + 6-figure balances never clip */}
           <div className="grid grid-cols-2 rounded-lg bg-muted/20 border border-border-subtle divide-x divide-border-subtle text-xs">
             <div className="flex flex-col divide-y divide-border-subtle min-w-0">

@@ -89,8 +89,15 @@ import {
   type TimeTick,
 } from "./aurora/scale-renderer";
 import { getAuroraTheme } from "./aurora/theme";
-import type { PaneLayout, ViewportState } from "./aurora/types";
+import type { PaneLayout, PriceRange, ViewportState } from "./aurora/types";
 import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
+import {
+  CHART_LAYOUT_GLIDE_END_EVENT,
+  CHART_LAYOUT_GLIDE_EVENT,
+  CHART_LAYOUT_GLIDE_PLAY_EVENT,
+  projectPriceRangeForHeight,
+  type ChartLayoutGlideDetail,
+} from "@/lib/terminal/layout-glide";
 
 export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   if (!candles || candles.length === 0) return [];
@@ -309,11 +316,12 @@ export function AuroraChart({
     [propActiveDrawingTool, onActiveDrawingToolChange],
   );
   const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
-  const [drawings, setDrawings] = useState<ChartDrawing[]>(() => loadChartDrawings(resolvedDrawingKey));
+  const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
   const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawingsHydratedRef = useRef<{ key: string; ready: boolean }>({ key: "", ready: false });
 
   const announceStatus = useCallback((msg: string) => {
     setStatusMessage("");
@@ -323,12 +331,20 @@ export function AuroraChart({
   }, []);
 
   useEffect(() => {
-    setDrawings(loadChartDrawings(resolvedDrawingKey));
+    const loaded = loadChartDrawings(resolvedDrawingKey);
+    drawingsHydratedRef.current = { key: resolvedDrawingKey, ready: false };
+    setDrawings(loaded);
     setDrawingHistory([]);
     setSelectedDrawingId(null);
   }, [resolvedDrawingKey]);
 
   useEffect(() => {
+    if (drawingsHydratedRef.current.key !== resolvedDrawingKey) return;
+    if (!drawingsHydratedRef.current.ready) {
+      drawingsHydratedRef.current.ready = true;
+      onDrawingCountChange?.(drawings.length);
+      return;
+    }
     saveChartDrawings(resolvedDrawingKey, drawings);
     onDrawingCountChange?.(drawings.length);
   }, [resolvedDrawingKey, drawings, onDrawingCountChange]);
@@ -444,6 +460,25 @@ export function AuroraChart({
   const viewportRef = useRef<ViewportState | null>(null);
   const effectiveDprRef = useRef<number>(1);
   const backingDprRef = useRef<number>(1);
+  const backingSizeRef = useRef({ w: 0, h: 0, plotW: 0, plotH: 0, dpr: 1 });
+  const isResizingRef = useRef<boolean>(false);
+  const resizeSettleTimerRef = useRef<number | null>(null);
+  const chartStageRef = useRef<HTMLDivElement>(null);
+  const plotLayersRef = useRef<HTMLDivElement>(null);
+  const activeGlideRef = useRef<{
+    axis: "x" | "y";
+    mode: "resize-track" | "compositor";
+    frozenW: number;
+    frozenH: number;
+    frozenPlotH: number;
+    frozenPriceRange?: PriceRange;
+    preRenderedExact: boolean;
+    durationMs?: number;
+    targetTranslateX?: number;
+    expectedEndW?: number;
+  } | null>(null);
+  const pendingDrawAfterGlideRef = useRef(false);
+  const glideSettleTimerRef = useRef<number | null>(null);
   const initialH = fitContainerHeight ? height : height + panes.length * 96;
   const dimensionsRef = useRef({ width: 800, height: initialH });
   const hasInitializedRangeRef = useRef<boolean>(false);
@@ -814,6 +849,10 @@ export function AuroraChart({
 
   // Redraw full frame
   const drawFrame = useCallback((includeCanvasBadges = false) => {
+    if (activeGlideRef.current) {
+      pendingDrawAfterGlideRef.current = true;
+      return;
+    }
     if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
       cancelAnimationFrame(hudRafRef.current);
       hudRafRef.current = null;
@@ -852,6 +891,7 @@ export function AuroraChart({
     const buffer = bufferRef.current;
     const layout = buffer.getLayout();
     const isInteracting = Boolean(kinematicsRef.current?.isInteracting());
+    const isFastPass = isInteracting || isResizingRef.current;
 
     if (containerRef.current && lastContainerBgRef.current !== theme.background) {
       lastContainerBgRef.current = theme.background;
@@ -890,9 +930,9 @@ export function AuroraChart({
     // Skip expensive full-canvas clear + grid/band/box redraw on live ticks when viewport/bg inputs are unchanged
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
-      const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${clearW}|${clearH}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isInteracting ? 1 : 0}`;
+      const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
+      const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -924,7 +964,7 @@ export function AuroraChart({
 
           // SMC Boxes (Fill pass behind candles)
           renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill", {
-            fastPass: isInteracting,
+            fastPass: isFastPass,
           });
 
           bgCtx.restore();
@@ -941,8 +981,8 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(canvasDpr, canvasDpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
         ctx.clearRect(0, 0, clearW, clearH);
 
         // Zoomed-out Line Chart LOD or Fallback Candles if WebGL2 is unavailable
@@ -1048,8 +1088,8 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(canvasDpr, canvasDpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
         ctx.clearRect(0, 0, clearW, clearH);
 
         const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
@@ -1107,8 +1147,8 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(canvasDpr, canvasDpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height);
+        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
+        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
         ctx.clearRect(0, 0, clearW, clearH);
         hudControllerRef.current.render(
           ctx,
@@ -1154,6 +1194,10 @@ export function AuroraChart({
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
+    if (activeGlideRef.current) {
+      pendingDrawAfterGlideRef.current = true;
+      return;
+    }
     const vp = viewportRef.current;
     if (!vp) return;
     const hudCanvas = hudCanvasRef.current;
@@ -1276,8 +1320,86 @@ export function AuroraChart({
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
 
+  // Ultra-lightweight scale-axis redraw during vertical GPU layout glides (~0.3ms, skips WebGL/primitives)
+  const drawScalesOnly = useCallback(
+    (vp: ViewportState, mainPlotH: number) => {
+      const scalesCanvas = scalesCanvasRef.current;
+      if (!scalesCanvas) return;
+      const sCtx = getScalesCtx();
+      if (!sCtx) return;
+
+      const dpr = backingDprRef.current;
+      const layout = bufferRef.current.getLayout();
+      const paneLayouts = getPaneLayouts(vp.dimensions.height);
+      const {
+        theme: currentTheme,
+        decimals: currentDecimals,
+        levels: currentLevels,
+        countdown: currentCountdown,
+        panes: currentPanes,
+      } = renderStateRef.current;
+
+      sCtx.save();
+      sCtx.scale(dpr, dpr);
+      const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
+      const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
+      sCtx.clearRect(0, 0, clearW, clearH);
+
+      const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+      const lastPrice = lastCandle ? lastCandle.close : null;
+      const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+      const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
+      const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
+      const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
+      const useDomOverlay = Boolean(scaleOverlayRef.current);
+
+      scaleRendererRef.current.renderPriceScale(
+        sCtx,
+        vp,
+        currentTheme,
+        currentDecimals,
+        lastPrice,
+        isLastBull,
+        crosshairPrice,
+        currentLevels,
+        currentCountdown,
+        candleAnimatorRef.current.getPulse(),
+        useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
+      );
+      if (useDomOverlay) {
+        syncScaleOverlay(vp, mainPlotH);
+      }
+
+      scaleRendererRef.current.renderSubPanePriceScales(
+        sCtx,
+        vp,
+        currentPanes,
+        paneLayouts,
+        currentTheme,
+      );
+
+      scaleRendererRef.current.renderTimeScale(
+        sCtx,
+        vp,
+        layout.times,
+        currentTheme,
+        crosshairLogical,
+        crosshairX,
+      );
+
+      sCtx.restore();
+    },
+    [getPaneLayouts, syncScaleOverlay],
+  );
+  const drawScalesOnlyRef = useRef(drawScalesOnly);
+  drawScalesOnlyRef.current = drawScalesOnly;
+
   // Dedicated countdown-only redraw: updates only scales canvas without touching WebGL or primitives
   const drawCountdownOnly = useCallback(() => {
+    if (activeGlideRef.current) {
+      pendingDrawAfterGlideRef.current = true;
+      return;
+    }
     const vp = viewportRef.current;
     if (!vp) return;
     const scalesCanvas = scalesCanvasRef.current;
@@ -1843,13 +1965,15 @@ export function AuroraChart({
 
     const vp = viewportRef.current;
     if (vp) {
-      const dpr = backingDprRef.current;
-      const plotW = vp.dimensions.plotWidth;
-      const plotH = vp.dimensions.plotHeight;
-      glCanvas.width = Math.max(1, Math.round(plotW * dpr));
-      glCanvas.height = Math.max(1, Math.round(plotH * dpr));
-      glCanvas.style.width = `${plotW}px`;
-      glCanvas.style.height = `${plotH}px`;
+      const dpr = backingDprRef.current || 1;
+      const plotW = Math.max(vp.dimensions.plotWidth, backingSizeRef.current.plotW);
+      const plotH = Math.max(vp.dimensions.plotHeight, backingSizeRef.current.plotH);
+      const physW = Math.max(1, Math.round(plotW * dpr));
+      const physH = Math.max(1, Math.round(plotH * dpr));
+      glCanvas.width = physW;
+      glCanvas.height = physH;
+      glCanvas.style.width = `${physW / dpr}px`;
+      glCanvas.style.height = `${physH / dpr}px`;
     }
 
     const pipeline = new AuroraGLPipeline();
@@ -2062,31 +2186,650 @@ export function AuroraChart({
 
     let lastW = 0;
     let lastH = 0;
+    let lastExactW = 0;
+    let lastExactH = 0;
     let lastDpr = 0;
+    let lastPlotW = 0;
+    let lastMainPlotH = 0;
     let hasSized = false;
+
+    const applyCanvasBackingSizes = (
+      targetW: number,
+      targetH: number,
+      targetPlotW: number,
+      targetPlotH: number,
+      dpr: number,
+      options?: { allowShrink?: boolean },
+    ) => {
+      const safeDpr = dpr > 0 ? dpr : 1;
+      const backing = backingSizeRef.current;
+      const dprChanged = safeDpr !== backing.dpr;
+      const glCanvas = glCanvasRef.current;
+      const glDesynced = glCanvas
+        ? glCanvas.width < Math.round(targetPlotW * safeDpr) ||
+          glCanvas.height < Math.round(targetPlotH * safeDpr) ||
+          glCanvas.style.width !== `${glCanvas.width / safeDpr}px` ||
+          glCanvas.style.height !== `${glCanvas.height / safeDpr}px`
+        : false;
+      const needsGrow =
+        dprChanged ||
+        glDesynced ||
+        targetW > backing.w ||
+        targetH > backing.h ||
+        targetPlotW > backing.plotW ||
+        targetPlotH > backing.plotH;
+
+      if (!options?.allowShrink && !needsGrow) {
+        return;
+      }
+
+      const resolvedW =
+        options?.allowShrink || (!hasSized && !fitContainerHeight)
+          ? targetW
+          : dprChanged
+            ? targetW + 420
+            : Math.max(backing.w, targetW + 420);
+      const resolvedH =
+        options?.allowShrink || (!hasSized && !fitContainerHeight)
+          ? targetH
+          : dprChanged
+            ? targetH + 320
+            : Math.max(backing.h, targetH + 320);
+      const resolvedPlotW =
+        options?.allowShrink || (!hasSized && !fitContainerHeight)
+          ? targetPlotW
+          : dprChanged
+            ? targetPlotW + 420
+            : Math.max(backing.plotW, targetPlotW + 420);
+      const resolvedPlotH =
+        options?.allowShrink || (!hasSized && !fitContainerHeight)
+          ? targetPlotH
+          : dprChanged
+            ? targetPlotH + 320
+            : Math.max(backing.plotH, targetPlotH + 320);
+
+      const setupCanvas = (c: HTMLCanvasElement | null) => {
+        if (!c) return;
+        const physW = Math.round(resolvedW * safeDpr);
+        const physH = Math.round(resolvedH * safeDpr);
+        const cssW = `${physW / safeDpr}px`;
+        const cssH = `${physH / safeDpr}px`;
+        if (c.width !== physW || c.height !== physH) {
+          c.width = physW;
+          c.height = physH;
+        }
+        if (c.style.width !== cssW || c.style.height !== cssH) {
+          c.style.width = cssW;
+          c.style.height = cssH;
+        }
+      };
+
+      if (glCanvas) {
+        const physPlotW = Math.round(resolvedPlotW * safeDpr);
+        const physPlotH = Math.round(resolvedPlotH * safeDpr);
+        const cssPlotW = `${physPlotW / safeDpr}px`;
+        const cssPlotH = `${physPlotH / safeDpr}px`;
+        if (glCanvas.width !== physPlotW || glCanvas.height !== physPlotH) {
+          glCanvas.width = physPlotW;
+          glCanvas.height = physPlotH;
+        }
+        if (glCanvas.style.width !== cssPlotW || glCanvas.style.height !== cssPlotH) {
+          glCanvas.style.width = cssPlotW;
+          glCanvas.style.height = cssPlotH;
+        }
+      }
+
+      setupCanvas(backgroundCanvasRef.current);
+      setupCanvas(primitivesCanvasRef.current);
+      setupCanvas(scalesCanvasRef.current);
+      setupCanvas(hudCanvasRef.current);
+
+      backingSizeRef.current = {
+        w: resolvedW,
+        h: resolvedH,
+        plotW: resolvedPlotW,
+        plotH: resolvedPlotH,
+        dpr: safeDpr,
+      };
+    };
+
+    const clearHudForGlide = () => {
+      const hudCanvas = hudCanvasRef.current;
+      const hudCtx = getHudCtx();
+      if (hudCanvas && hudCtx) {
+        hudCtx.save();
+        hudCtx.setTransform(1, 0, 0, 1, 0, 0);
+        hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+        hudCtx.restore();
+      }
+    };
+
+    const settleActiveGlide = () => {
+      if (glideSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(glideSettleTimerRef.current);
+        glideSettleTimerRef.current = null;
+      }
+      const glide = activeGlideRef.current;
+      activeGlideRef.current = null;
+      const hadPendingDraw = pendingDrawAfterGlideRef.current;
+      pendingDrawAfterGlideRef.current = false;
+
+      if (chartStageRef.current) {
+        chartStageRef.current.style.transition = "";
+        chartStageRef.current.style.transform = "";
+        chartStageRef.current.style.width = "";
+        chartStageRef.current.style.willChange = "";
+      }
+      if (plotLayersRef.current) {
+        plotLayersRef.current.style.transform = "";
+        plotLayersRef.current.style.willChange = "";
+      }
+
+      if (!glide) return;
+
+      const backing = backingSizeRef.current;
+      const shouldShrink = backing.w - lastW > 900 || backing.h - lastH > 700;
+
+      // Expanding x-glide already rendered 1 crisp full-detail frame at target frozenW
+      if (
+        glide.axis === "x" &&
+        glide.preRenderedExact &&
+        Math.abs(lastW - glide.frozenW) <= 2 &&
+        Math.abs(lastH - glide.frozenH) <= 2 &&
+        !hadPendingDraw &&
+        !isResizingRef.current
+      ) {
+        kinematicsRef.current?.wakeUp();
+        return;
+      }
+
+      if (lastW > 0 && lastH > 0) {
+        dimensionsRef.current = { width: lastW, height: lastH };
+        const activePriceScaleW = getPriceScaleWidth(lastW);
+        const currentMainPlotH = getMainPlotHeight(lastH);
+        const plotW = Math.max(10, lastW - activePriceScaleW);
+        lastPlotW = plotW;
+        lastMainPlotH = currentMainPlotH;
+
+        if (kinematicsRef.current) {
+          const panesTotalH = Math.max(0, lastH - timeScaleHeight - currentMainPlotH);
+          kinematicsRef.current.setDimensions(
+            lastW,
+            lastH,
+            lastDpr,
+            activePriceScaleW,
+            timeScaleHeight,
+            panesTotalH,
+            { silent: true, preserveBarSpacing: true },
+          );
+          if (glide.axis === "y") {
+            const settledMidPriceRange =
+              glide.frozenPriceRange && panes.length === 0
+                ? projectPriceRangeForHeight(
+                    glide.frozenPriceRange,
+                    glide.frozenPlotH,
+                    currentMainPlotH,
+                  )
+                : undefined;
+            if (settledMidPriceRange) {
+              kinematicsRef.current.syncPriceRangeForHeight(
+                settledMidPriceRange,
+                !kinematicsRef.current.isManualScaled(),
+              );
+            }
+          } else {
+            kinematicsRef.current.wakeUp();
+          }
+          viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
+        } else if (viewportRef.current) {
+          viewportRef.current = {
+            ...viewportRef.current,
+            dimensions: {
+              ...viewportRef.current.dimensions,
+              width: lastW,
+              height: lastH,
+              dpr: lastDpr,
+              priceScaleWidth: activePriceScaleW,
+              plotWidth: plotW,
+              plotHeight: Math.max(10, currentMainPlotH),
+            },
+          };
+        }
+        isResizingRef.current = false;
+        applyCanvasBackingSizes(lastW, lastH, plotW, currentMainPlotH, lastDpr, {
+          allowShrink: shouldShrink,
+        });
+        drawFrame();
+      }
+    };
+
+    const handleGlideStart = (evt: Event) => {
+      const detail = (evt as CustomEvent<ChartLayoutGlideDetail>).detail;
+      if (!detail || !hasSized || lastW <= 0 || lastH <= 0) return;
+      if (
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ) {
+        return;
+      }
+
+      if (resizeSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(resizeSettleTimerRef.current);
+        resizeSettleTimerRef.current = null;
+      }
+      if (glideSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(glideSettleTimerRef.current);
+        glideSettleTimerRef.current = null;
+      }
+
+      if (detail.axis === "x") {
+        const liveRect = container.getBoundingClientRect();
+        const exactW = liveRect.width > 0 ? liveRect.width : lastExactW || lastW;
+        const durationMs = detail.durationMs || 300;
+        const mode = detail.mode ?? "resize-track";
+        const targetW = Math.max(100, Math.round(exactW + detail.deltaPx));
+        const existing = activeGlideRef.current;
+
+        if (mode === "compositor") {
+          if (existing?.axis === "x" && existing.mode === "compositor") {
+            existing.durationMs = durationMs;
+            existing.targetTranslateX = detail.deltaPx > 0 ? 0 : -Math.abs(detail.deltaPx);
+            existing.preRenderedExact = detail.deltaPx > 0;
+            existing.expectedEndW =
+              detail.deltaPx > 0
+                ? existing.frozenW
+                : Math.max(100, Math.round(existing.frozenW - Math.abs(detail.deltaPx)));
+          } else if (detail.deltaPx > 0) {
+            const frozenW = targetW;
+            const frozenH = lastH;
+            const frozenPriceScaleW = getPriceScaleWidth(frozenW);
+            const frozenPlotW = Math.max(10, frozenW - frozenPriceScaleW);
+            const frozenPlotH = getMainPlotHeight(frozenH);
+
+            activeGlideRef.current = null;
+            isResizingRef.current = false;
+            dimensionsRef.current = { width: frozenW, height: frozenH };
+            if (kinematicsRef.current) {
+              const panesTotalH = Math.max(0, frozenH - timeScaleHeight - frozenPlotH);
+              kinematicsRef.current.setDimensions(
+                frozenW,
+                frozenH,
+                lastDpr,
+                frozenPriceScaleW,
+                timeScaleHeight,
+                panesTotalH,
+                { silent: true, preserveBarSpacing: true },
+              );
+              viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
+            } else if (viewportRef.current) {
+              viewportRef.current = {
+                ...viewportRef.current,
+                dimensions: {
+                  ...viewportRef.current.dimensions,
+                  width: frozenW,
+                  height: frozenH,
+                  dpr: lastDpr,
+                  priceScaleWidth: frozenPriceScaleW,
+                  plotWidth: frozenPlotW,
+                  plotHeight: Math.max(10, frozenPlotH),
+                },
+              };
+            }
+
+            clearHudForGlide();
+            applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
+            drawFrame();
+
+            if (chartStageRef.current) {
+              chartStageRef.current.style.transition = "none";
+              chartStageRef.current.style.willChange = "transform";
+              chartStageRef.current.style.width = `${frozenW}px`;
+              chartStageRef.current.style.transform = `translate3d(${Math.round(exactW - frozenW)}px, 0, 0)`;
+            }
+            activeGlideRef.current = {
+              axis: "x",
+              mode: "compositor",
+              frozenW,
+              frozenH,
+              frozenPlotH,
+              preRenderedExact: true,
+              durationMs,
+              targetTranslateX: 0,
+              expectedEndW: frozenW,
+            };
+          } else {
+            const frozenW = Math.max(100, Math.round(exactW));
+            clearHudForGlide();
+            if (chartStageRef.current) {
+              chartStageRef.current.style.transition = "none";
+              chartStageRef.current.style.willChange = "transform";
+              chartStageRef.current.style.width = `${frozenW}px`;
+              chartStageRef.current.style.transform = "translate3d(0px, 0, 0)";
+            }
+            activeGlideRef.current = {
+              axis: "x",
+              mode: "compositor",
+              frozenW,
+              frozenH: lastH,
+              frozenPlotH: lastMainPlotH,
+              preRenderedExact: false,
+              durationMs,
+              targetTranslateX: Math.round(detail.deltaPx),
+              expectedEndW: Math.max(100, Math.round(frozenW + detail.deltaPx)),
+            };
+          }
+        } else if (
+          existing?.axis === "x" &&
+          existing.mode === "resize-track" &&
+          Math.abs(existing.frozenH - lastH) <= 2 &&
+          existing.frozenW >= Math.max(exactW, targetW)
+        ) {
+          if (chartStageRef.current) {
+            chartStageRef.current.style.willChange = "transform";
+            chartStageRef.current.style.width = `${existing.frozenW}px`;
+            chartStageRef.current.style.transform = `translate3d(${exactW - existing.frozenW}px, 0, 0)`;
+          }
+        } else if (detail.deltaPx > 0) {
+          // Chart expanding (e.g., collapsing Cockpit): render 1 full-detail frame at target width upfront,
+          // then GPU-slide left edge inward at native monitor refresh rate (0 redraws mid-flight).
+          const frozenW = targetW;
+          const frozenH = lastH;
+          const frozenPriceScaleW = getPriceScaleWidth(frozenW);
+          const frozenPlotW = Math.max(10, frozenW - frozenPriceScaleW);
+          const frozenPlotH = getMainPlotHeight(frozenH);
+
+          activeGlideRef.current = null;
+          isResizingRef.current = false;
+          dimensionsRef.current = { width: frozenW, height: frozenH };
+          if (kinematicsRef.current) {
+            const panesTotalH = Math.max(0, frozenH - timeScaleHeight - frozenPlotH);
+            kinematicsRef.current.setDimensions(
+              frozenW,
+              frozenH,
+              lastDpr,
+              frozenPriceScaleW,
+              timeScaleHeight,
+              panesTotalH,
+              { silent: true, preserveBarSpacing: true },
+            );
+            viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
+          } else if (viewportRef.current) {
+            viewportRef.current = {
+              ...viewportRef.current,
+              dimensions: {
+                ...viewportRef.current.dimensions,
+                width: frozenW,
+                height: frozenH,
+                dpr: lastDpr,
+                priceScaleWidth: frozenPriceScaleW,
+                plotWidth: frozenPlotW,
+                plotHeight: Math.max(10, frozenPlotH),
+              },
+            };
+          }
+
+          clearHudForGlide();
+          applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
+          drawFrame();
+
+          if (chartStageRef.current) {
+            chartStageRef.current.style.willChange = "transform";
+            chartStageRef.current.style.width = `${frozenW}px`;
+            chartStageRef.current.style.transform = `translate3d(${exactW - frozenW}px, 0, 0)`;
+          }
+          activeGlideRef.current = {
+            axis: "x",
+            mode: "resize-track",
+            frozenW,
+            frozenH,
+            frozenPlotH,
+            preRenderedExact: true,
+          };
+        } else {
+          // Chart shrinking (e.g., expanding Cockpit): keep current frame frozen and GPU-slide right edge with panel.
+          clearHudForGlide();
+          if (chartStageRef.current) {
+            chartStageRef.current.style.willChange = "transform";
+            chartStageRef.current.style.width = `${exactW}px`;
+            chartStageRef.current.style.transform = "translate3d(0px, 0, 0)";
+          }
+          activeGlideRef.current = {
+            axis: "x",
+            mode: "resize-track",
+            frozenW: exactW,
+            frozenH: lastH,
+            frozenPlotH: lastMainPlotH,
+            preRenderedExact: false,
+          };
+        }
+      } else if (detail.axis === "y") {
+        const existing = activeGlideRef.current;
+        if (existing?.axis !== "y") {
+          const prevMainPlotH = getMainPlotHeight(lastH);
+          const currentPriceRange = viewportRef.current?.priceRange
+            ? { ...viewportRef.current.priceRange }
+            : undefined;
+
+          if (plotLayersRef.current) {
+            plotLayersRef.current.style.transform = "";
+            plotLayersRef.current.style.willChange = "";
+          }
+
+          if (detail.deltaPx > 0 && panes.length === 0 && currentPriceRange && viewportRef.current) {
+            // Chart growing taller (e.g., collapsing Bottom Dock): project lower price range downward
+            // so visible candles keep exact 0.00px Y coordinates while pre-rendering the newly revealed space.
+            const targetH = Math.max(100, Math.round(lastH + detail.deltaPx));
+            const targetMainPlotH = getMainPlotHeight(targetH);
+            const targetPriceScaleW = getPriceScaleWidth(lastW);
+            const extendedRange = projectPriceRangeForHeight(
+              currentPriceRange,
+              prevMainPlotH,
+              targetMainPlotH,
+            );
+
+            activeGlideRef.current = null;
+            isResizingRef.current = false;
+            dimensionsRef.current = { width: lastW, height: targetH };
+            viewportRef.current = {
+              ...viewportRef.current,
+              priceRange: extendedRange,
+              dimensions: {
+                ...viewportRef.current.dimensions,
+                width: lastW,
+                height: targetH,
+                dpr: lastDpr,
+                priceScaleWidth: targetPriceScaleW,
+                plotWidth: lastPlotW,
+                plotHeight: Math.max(10, targetMainPlotH),
+              },
+            };
+
+            clearHudForGlide();
+            applyCanvasBackingSizes(lastW, targetH, lastPlotW, targetMainPlotH, lastDpr);
+            drawFrame();
+
+            const startVp: ViewportState = {
+              ...viewportRef.current,
+              priceRange: currentPriceRange,
+              dimensions: {
+                ...viewportRef.current.dimensions,
+                width: lastW,
+                height: lastH,
+                dpr: lastDpr,
+                priceScaleWidth: targetPriceScaleW,
+                plotWidth: lastPlotW,
+                plotHeight: Math.max(10, prevMainPlotH),
+              },
+            };
+            dimensionsRef.current = { width: lastW, height: lastH };
+            viewportRef.current = startVp;
+            drawScalesOnlyRef.current(startVp, prevMainPlotH);
+
+            activeGlideRef.current = {
+              axis: "y",
+              mode: "resize-track",
+              frozenW: lastW,
+              frozenH: targetH,
+              frozenPlotH: targetMainPlotH,
+              frozenPriceRange: extendedRange,
+              preRenderedExact: true,
+            };
+          } else {
+            if (detail.deltaPx > 0 && scalesCanvasRef.current) {
+              const targetScalesH = Math.max(lastH, Math.round(lastH + detail.deltaPx + 48));
+              const physScalesW = Math.round(lastW * lastDpr);
+              const physScalesH = Math.round(targetScalesH * lastDpr);
+              if (
+                scalesCanvasRef.current.width !== physScalesW ||
+                scalesCanvasRef.current.height < physScalesH
+              ) {
+                scalesCanvasRef.current.width = physScalesW;
+                scalesCanvasRef.current.height = physScalesH;
+                scalesCanvasRef.current.style.width = `${lastW}px`;
+                scalesCanvasRef.current.style.height = `${targetScalesH}px`;
+                backingSizeRef.current.h = Math.max(backingSizeRef.current.h, targetScalesH);
+              }
+            }
+            clearHudForGlide();
+            activeGlideRef.current = {
+              axis: "y",
+              mode: "resize-track",
+              frozenW: lastW,
+              frozenH: lastH,
+              frozenPlotH: prevMainPlotH,
+              frozenPriceRange: currentPriceRange,
+              preRenderedExact: false,
+            };
+          }
+        }
+      }
+
+      if (typeof window !== "undefined") {
+        glideSettleTimerRef.current = window.setTimeout(
+          settleActiveGlide,
+          Math.max(120, (detail.durationMs || 300) + 90),
+        );
+      }
+    };
+
+    const handleGlidePlay = () => {
+      const glide = activeGlideRef.current;
+      if (!glide || glide.mode !== "compositor" || glide.axis !== "x") return;
+      const stage = chartStageRef.current;
+      if (!stage) return;
+      void stage.offsetWidth;
+      const durationMs = glide.durationMs || 300;
+      stage.style.transition = `transform ${durationMs}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+      stage.style.transform = `translate3d(${glide.targetTranslateX ?? 0}px, 0, 0)`;
+    };
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
 
       const rect = entry.contentRect;
+      const exactFallbackH = height + panes.length * 96;
+      const exactW = Math.max(100, rect.width);
+      const exactH = Math.max(
+        100,
+        fitContainerHeight && rect.height > 0 ? rect.height : exactFallbackH,
+      );
       const w = Math.max(100, Math.floor(rect.width));
-      const fallbackH = height + panes.length * 96;
-      const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
-      const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
-      const dpr = typeof window !== "undefined" ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0) : 1;
+      const measuredH = rect.height > 0 ? Math.floor(rect.height) : exactFallbackH;
+      const h = Math.max(100, fitContainerHeight ? measuredH : exactFallbackH);
+      const dpr =
+        typeof window !== "undefined"
+          ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0)
+          : 1;
 
-      if (w === lastW && h === lastH && dpr === lastDpr) return;
+      if (activeGlideRef.current) {
+        if (
+          Math.abs(exactW - lastExactW) < 0.05 &&
+          Math.abs(exactH - lastExactH) < 0.05 &&
+          dpr === lastDpr
+        ) {
+          return;
+        }
+      } else if (w === lastW && h === lastH && dpr === lastDpr) {
+        return;
+      }
+
       lastW = w;
       lastH = h;
+      lastExactW = exactW;
+      lastExactH = exactH;
       lastDpr = dpr;
       backingDprRef.current = dpr;
       containerRectRef.current = null;
 
-      dimensionsRef.current = { width: w, height: h };
-
       const currentMainPlotH = getMainPlotHeight(h);
       const activePriceScaleW = getPriceScaleWidth(w);
+      const plotW = Math.max(10, w - activePriceScaleW);
+      lastPlotW = plotW;
+      lastMainPlotH = currentMainPlotH;
+
+      const glide = activeGlideRef.current;
+      if (glide) {
+        if (glide.axis === "x" && glide.mode === "compositor") {
+          if (glide.preRenderedExact) {
+            return;
+          }
+          if (
+            glide.expectedEndW !== undefined &&
+            Math.abs(w - glide.expectedEndW) <= 8
+          ) {
+            settleActiveGlide();
+          }
+          return;
+        }
+        if (
+          glide.axis === "x" &&
+          Math.abs(h - glide.frozenH) <= 2 &&
+          dpr === backingSizeRef.current.dpr
+        ) {
+          if (chartStageRef.current) {
+            chartStageRef.current.style.transform = `translate3d(${exactW - glide.frozenW}px, 0, 0)`;
+          }
+          return;
+        }
+        if (
+          glide.axis === "y" &&
+          Math.abs(w - glide.frozenW) <= 2 &&
+          dpr === backingSizeRef.current.dpr
+        ) {
+          const midPriceRange =
+            glide.frozenPriceRange && panes.length === 0
+              ? projectPriceRangeForHeight(
+                  glide.frozenPriceRange,
+                  glide.frozenPlotH,
+                  currentMainPlotH,
+                )
+              : viewportRef.current?.priceRange;
+          dimensionsRef.current = { width: w, height: h };
+          if (viewportRef.current) {
+            const midVp: ViewportState = {
+              ...viewportRef.current,
+              ...(midPriceRange ? { priceRange: midPriceRange } : {}),
+              dimensions: {
+                ...viewportRef.current.dimensions,
+                width: w,
+                height: h,
+                dpr,
+                priceScaleWidth: activePriceScaleW,
+                plotWidth: plotW,
+                plotHeight: Math.max(10, currentMainPlotH),
+              },
+            };
+            viewportRef.current = midVp;
+            drawScalesOnlyRef.current(midVp, currentMainPlotH);
+          }
+          return;
+        }
+        // Opposite axis or DPR changed unexpectedly during glide: settle cleanly and fall through
+        settleActiveGlide();
+      }
+
+      dimensionsRef.current = { width: w, height: h };
 
       if (kinematicsRef.current) {
         const panesTotalH = Math.max(0, h - timeScaleHeight - currentMainPlotH);
@@ -2109,47 +2852,67 @@ export function AuroraChart({
             height: h,
             dpr,
             priceScaleWidth: activePriceScaleW,
-            plotWidth: Math.max(10, w - activePriceScaleW),
+            plotWidth: plotW,
             plotHeight: Math.max(10, currentMainPlotH),
           },
         };
       }
-      hasSized = true;
 
-      // Update 2D Canvas resolutions
-      const setupCanvas = (c: HTMLCanvasElement | null) => {
-        if (!c) return;
-        const physW = Math.round(w * dpr);
-        const physH = Math.round(h * dpr);
-        if (c.width !== physW || c.height !== physH) {
-          c.width = physW;
-          c.height = physH;
-          c.style.width = `${w}px`;
-          c.style.height = `${h}px`;
-        }
-      };
-      if (glCanvasRef.current) {
-        const plotW = Math.max(10, w - activePriceScaleW);
-        const physPlotW = Math.round(plotW * dpr);
-        const physPlotH = Math.round(currentMainPlotH * dpr);
-        if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
-          glCanvasRef.current.width = physPlotW;
-          glCanvasRef.current.height = physPlotH;
-          glCanvasRef.current.style.width = `${plotW}px`;
-          glCanvasRef.current.style.height = `${currentMainPlotH}px`;
-        }
+      if (!hasSized) {
+        hasSized = true;
+        applyCanvasBackingSizes(w, h, plotW, currentMainPlotH, dpr);
+        drawFrame();
+        return;
       }
 
-      setupCanvas(backgroundCanvasRef.current);
-      setupCanvas(primitivesCanvasRef.current);
-      setupCanvas(scalesCanvasRef.current);
-      setupCanvas(hudCanvasRef.current);
+      // Smooth zero-reallocation resize path: keep an over-allocated backing store with headroom
+      // during 60fps+ CSS width/flex-grow transitions, then trim only on extreme shrink.
+      isResizingRef.current = true;
+      applyCanvasBackingSizes(w, h, plotW, currentMainPlotH, dpr);
+
+      if (resizeSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(resizeSettleTimerRef.current);
+      }
+      if (typeof window !== "undefined") {
+        resizeSettleTimerRef.current = window.setTimeout(() => {
+          resizeSettleTimerRef.current = null;
+          isResizingRef.current = false;
+          const backing = backingSizeRef.current;
+          const shouldShrink = backing.w - lastW > 900 || backing.h - lastH > 700;
+          applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
+            allowShrink: shouldShrink,
+          });
+          drawFrame();
+        }, 180);
+      } else {
+        isResizingRef.current = false;
+      }
 
       drawFrame();
     });
 
+    if (typeof window !== "undefined") {
+      window.addEventListener(CHART_LAYOUT_GLIDE_EVENT, handleGlideStart);
+      window.addEventListener(CHART_LAYOUT_GLIDE_PLAY_EVENT, handleGlidePlay);
+      window.addEventListener(CHART_LAYOUT_GLIDE_END_EVENT, settleActiveGlide);
+    }
     resizeObserver.observe(container);
     return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener(CHART_LAYOUT_GLIDE_EVENT, handleGlideStart);
+        window.removeEventListener(CHART_LAYOUT_GLIDE_PLAY_EVENT, handleGlidePlay);
+        window.removeEventListener(CHART_LAYOUT_GLIDE_END_EVENT, settleActiveGlide);
+      }
+      if (resizeSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(resizeSettleTimerRef.current);
+        resizeSettleTimerRef.current = null;
+      }
+      if (glideSettleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(glideSettleTimerRef.current);
+        glideSettleTimerRef.current = null;
+      }
+      activeGlideRef.current = null;
+      isResizingRef.current = false;
       resizeObserver.disconnect();
     };
   }, [drawFrame, fitContainerHeight, getMainPlotHeight, getPriceScaleWidth, height, panes.length, timeScaleHeight]);
@@ -2946,72 +3709,172 @@ export function AuroraChart({
           touchAction: "none",
         }}
       >
-      {/* Layer 0: Background Canvas 2D (Grid, Bands, Box Fills) (z-0) */}
-      <canvas
-        ref={backgroundCanvasRef}
-        id="aurora-background-canvas"
-        className="pointer-events-none absolute left-0 top-0 z-[0]"
-      />
-
-      {/* Layer 1: GPU Base WebGL2 Canvas (z-1) */}
-      <canvas
-        key={glCanvasKey}
-        ref={glCanvasRef}
-        id="aurora-gl-canvas"
-        className={cn(
-          "pointer-events-none absolute left-0 top-0 z-[1]",
-          !isWebGLSupported && "hidden"
-        )}
-      />
-
-      {/* Layer 2: Grid & Primitives Canvas 2D (z-2) */}
-      <canvas
-        ref={primitivesCanvasRef}
-        id="aurora-primitives-canvas"
-        className="pointer-events-none absolute left-0 top-0 z-[2]"
-      />
-
-      {/* Layer 3: Scales Canvas 2D (z-3) */}
-      <canvas
-        ref={scalesCanvasRef}
-        id="aurora-scales-canvas"
-        className="pointer-events-none absolute left-0 top-0 z-[3]"
-      />
-
-      {/* Layer 4: HUD & Crosshairs Canvas 2D (z-4) */}
-      <canvas
-        ref={hudCanvasRef}
-        id="aurora-hud-canvas"
-        className="pointer-events-none absolute left-0 top-0 z-[4]"
-      />
-
-      {/* Layer 4.5: Right Price Scale Rolling Badges (Zero React re-renders) (z-5) */}
       <div
-        ref={scaleOverlayRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 z-[5] overflow-hidden"
+        ref={chartStageRef}
+        className="pointer-events-none absolute inset-0 origin-top-left"
       >
         <div
-          ref={livePriceBadgeRef}
-          style={{ display: "none" }}
-          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[3px] px-[3px] font-mono text-[10px] font-bold leading-none text-white select-none"
+          ref={plotLayersRef}
+          className="pointer-events-none absolute inset-0 z-[1] origin-top-left"
         >
-          <span ref={livePriceTextRef} className="truncate" />
+          {/* Layer 0: Background Canvas 2D (Grid, Bands, Box Fills) (z-0) */}
+          <canvas
+            ref={backgroundCanvasRef}
+            id="aurora-background-canvas"
+            className="pointer-events-none absolute left-0 top-0 z-[0]"
+          />
+
+          {/* Layer 1: GPU Base WebGL2 Canvas (z-1) */}
+          <canvas
+            key={glCanvasKey}
+            ref={glCanvasRef}
+            id="aurora-gl-canvas"
+            className={cn(
+              "pointer-events-none absolute left-0 top-0 z-[1]",
+              !isWebGLSupported && "hidden"
+            )}
+          />
+
+          {/* Layer 2: Grid & Primitives Canvas 2D (z-2) */}
+          <canvas
+            ref={primitivesCanvasRef}
+            id="aurora-primitives-canvas"
+            className="pointer-events-none absolute left-0 top-0 z-[2]"
+          />
         </div>
+
+        {/* Layer 3: Scales Canvas 2D (z-3) */}
+        <canvas
+          ref={scalesCanvasRef}
+          id="aurora-scales-canvas"
+          className="pointer-events-none absolute left-0 top-0 z-[3]"
+        />
+
+        {/* Layer 4: HUD & Crosshairs Canvas 2D (z-4) */}
+        <canvas
+          ref={hudCanvasRef}
+          id="aurora-hud-canvas"
+          className="pointer-events-none absolute left-0 top-0 z-[4]"
+        />
+
+        {/* Layer 4.5: Right Price Scale Rolling Badges (Zero React re-renders) (z-5) */}
         <div
-          ref={countdownBadgeRef}
-          style={{ display: "none" }}
-          className="absolute left-[3px] right-[3px] top-0 h-[16px] items-center justify-center rounded-[2px] border font-mono text-[10px] font-bold leading-none select-none"
+          ref={scaleOverlayRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 z-[5] overflow-hidden"
         >
-          <span ref={countdownTextRef} />
+          <div
+            ref={livePriceBadgeRef}
+            style={{ display: "none" }}
+            className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[3px] px-[3px] font-mono text-[10px] font-bold leading-none text-white select-none"
+          >
+            <span ref={livePriceTextRef} className="truncate" />
+          </div>
+          <div
+            ref={countdownBadgeRef}
+            style={{ display: "none" }}
+            className="absolute left-[3px] right-[3px] top-0 h-[16px] items-center justify-center rounded-[2px] border font-mono text-[10px] font-bold leading-none select-none"
+          >
+            <span ref={countdownTextRef} />
+          </div>
+          <div
+            ref={crosshairBadgeRef}
+            style={{ display: "none" }}
+            className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[2px] border px-[4px] font-mono text-[10px] leading-none select-none"
+          >
+            <span ref={crosshairTextRef} className="truncate" />
+          </div>
         </div>
-        <div
-          ref={crosshairBadgeRef}
-          style={{ display: "none" }}
-          className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[2px] border px-[4px] font-mono text-[10px] leading-none select-none"
-        >
-          <span ref={crosshairTextRef} className="truncate" />
-        </div>
+
+        {/* Smart Viewport Controls: % / Log / Auto Y-Scale / Jump to Live / Reset View (z-10) */}
+        {showScaleReset && (
+          <ButtonGroup
+            aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
+            className={cn(
+              "pointer-events-auto absolute right-[64px] sm:right-[72px] z-[10] border border-border bg-popover/95 shadow-sm",
+              marks.length > 0 ? "bottom-[56px] sm:bottom-[58px]" : "bottom-8 sm:bottom-9",
+            )}
+          >
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-pressed={effectivePriceScale.mode === "percentage"}
+              onClick={() =>
+                updatePriceScale({
+                  mode: effectivePriceScale.mode === "percentage" ? "normal" : "percentage",
+                })
+              }
+              title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
+              aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
+              className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
+            >
+              %
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-pressed={effectivePriceScale.mode === "logarithmic"}
+              onClick={() =>
+                updatePriceScale({
+                  mode: effectivePriceScale.mode === "logarithmic" ? "normal" : "logarithmic",
+                })
+              }
+              title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
+              aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
+              className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
+            >
+              Log
+            </Button>
+            {effectivePriceScale.invertScale && (
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-pressed={true}
+                onClick={() => updatePriceScale({ invertScale: false })}
+                title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
+                aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
+                className="h-6 px-1.5 font-mono text-[10px] font-bold text-warn touch-manipulation"
+              >
+                Inv
+              </Button>
+            )}
+            {isManualYScale && (
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-pressed={true}
+                onClick={handleResetAutoYOnly}
+                title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+                aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+                className="h-6 px-2 font-mono text-[10px] font-semibold text-primary touch-manipulation"
+              >
+                Auto
+              </Button>
+            )}
+            {isAwayFromLive && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={handleJumpToLive}
+                title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
+                aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
+                className="size-10 pointer-fine:size-6 touch-manipulation"
+              >
+                <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={handleResetScale}
+              title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
+              aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
+              className="size-10 pointer-fine:size-6 text-muted-foreground touch-manipulation"
+            >
+              <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
+            </Button>
+          </ButtonGroup>
+        )}
       </div>
 
 
@@ -3671,96 +4534,6 @@ export function AuroraChart({
             </>
           )}
         </div>
-      )}
-
-      {/* Smart Viewport Controls: % / Log / Auto Y-Scale / Jump to Live / Reset View (z-10) */}
-      {showScaleReset && (
-        <ButtonGroup
-          aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
-          className={cn(
-            "absolute right-[64px] sm:right-[72px] z-[10] border border-border bg-popover/95 shadow-sm",
-            marks.length > 0 ? "bottom-[56px] sm:bottom-[58px]" : "bottom-8 sm:bottom-9",
-          )}
-        >
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={effectivePriceScale.mode === "percentage"}
-            onClick={() =>
-              updatePriceScale({
-                mode: effectivePriceScale.mode === "percentage" ? "normal" : "percentage",
-              })
-            }
-            title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
-            aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
-            className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
-          >
-            %
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={effectivePriceScale.mode === "logarithmic"}
-            onClick={() =>
-              updatePriceScale({
-                mode: effectivePriceScale.mode === "logarithmic" ? "normal" : "logarithmic",
-              })
-            }
-            title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
-            aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
-            className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
-          >
-            Log
-          </Button>
-          {effectivePriceScale.invertScale && (
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={true}
-              onClick={() => updatePriceScale({ invertScale: false })}
-              title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
-              aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
-              className="h-6 px-1.5 font-mono text-[10px] font-bold text-warn touch-manipulation"
-            >
-              Inv
-            </Button>
-          )}
-          {isManualYScale && (
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={true}
-              onClick={handleResetAutoYOnly}
-              title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-              aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-              className="h-6 px-2 font-mono text-[10px] font-semibold text-primary touch-manipulation"
-            >
-              Auto
-            </Button>
-          )}
-          {isAwayFromLive && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={handleJumpToLive}
-              title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
-              aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
-              className="size-10 pointer-fine:size-6 touch-manipulation"
-            >
-              <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={handleResetScale}
-            title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
-            aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
-            className="size-10 pointer-fine:size-6 text-muted-foreground touch-manipulation"
-          >
-            <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
-          </Button>
-        </ButtonGroup>
       )}
       </div>
     </div>

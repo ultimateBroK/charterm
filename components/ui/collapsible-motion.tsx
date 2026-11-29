@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function ToggleChevron({
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "inline-flex items-center justify-center shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         open && (direction === "right" ? "rotate-90" : "rotate-180"),
       )}
     >
@@ -45,71 +45,168 @@ export interface CollapsibleContentProps {
   children: React.ReactNode;
   className?: string;
   innerClassName?: string;
+  keepMountedAfterOpen?: boolean;
 }
 
 /**
  * Native CSS grid-template-rows + GPU transform/opacity accordion.
- * Unmounts closed children on SSR and after exit transition to keep DOM lean.
+ * Unmounts closed children on SSR and after exit transition unless `keepMountedAfterOpen` is enabled.
  */
 export function CollapsibleContent({
   open,
   children,
   className,
   innerClassName,
+  keepMountedAfterOpen = false,
 }: CollapsibleContentProps) {
   const [rendered, setRendered] = useState(open);
   const [expanded, setExpanded] = useState(open);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isHiddenAfterClose, setIsHiddenAfterClose] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  const prevOpenRef = useRef(open);
+  const wasRenderedRef = useRef(open);
 
   if (open && !rendered) {
     setRendered(true);
   }
+  if (open && isHiddenAfterClose) {
+    setIsHiddenAfterClose(false);
+  }
+
+  const settleClose = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setIsTransitioning(false);
+    if (keepMountedAfterOpen) {
+      setIsHiddenAfterClose(true);
+    } else {
+      setRendered(false);
+    }
+  }, [keepMountedAfterOpen]);
 
   useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    const wasAlreadyMounted = wasRenderedRef.current;
+    prevOpenRef.current = open;
+    wasRenderedRef.current = rendered;
+
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
     if (open) {
-      let raf2 = 0;
-      const raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => {
+      setIsHiddenAfterClose(false);
+      if (!wasOpen) {
+        setIsTransitioning(true);
+        if (wasAlreadyMounted) {
+          // Warm DOM path: expand synchronously on Frame 0 matching PanelUI NavRail.Sub
           setExpanded(true);
+          timerRef.current = window.setTimeout(() => {
+            timerRef.current = null;
+            setIsTransitioning(false);
+          }, 300);
+          return () => {
+            if (timerRef.current !== null) {
+              window.clearTimeout(timerRef.current);
+              timerRef.current = null;
+            }
+          };
+        }
+
+        let raf2 = 0;
+        const raf1 = requestAnimationFrame(() => {
+          raf2 = requestAnimationFrame(() => {
+            setExpanded(true);
+          });
         });
-      });
-      return () => {
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
-      };
+        timerRef.current = window.setTimeout(() => {
+          timerRef.current = null;
+          setIsTransitioning(false);
+        }, 300);
+        return () => {
+          cancelAnimationFrame(raf1);
+          cancelAnimationFrame(raf2);
+          if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+          }
+        };
+      }
+      setExpanded(true);
+      setIsTransitioning(false);
+      return;
     }
 
     setExpanded(false);
+    if (!wasOpen) {
+      setIsTransitioning(false);
+      return;
+    }
+
     if (
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     ) {
-      setRendered(false);
+      settleClose();
       return;
     }
 
-    const timer = window.setTimeout(() => {
-      setRendered(false);
-    }, 185);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+    setIsTransitioning(true);
+    timerRef.current = window.setTimeout(settleClose, 300);
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [open, rendered, settleClose]);
+
+  const handleTransitionEnd = useCallback<React.TransitionEventHandler<HTMLDivElement>>(
+    (e) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.propertyName !== "grid-template-rows") return;
+      if (open) {
+        if (timerRef.current !== null) {
+          window.clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        setIsTransitioning(false);
+      } else {
+        settleClose();
+      }
+    },
+    [open, settleClose],
+  );
 
   if (!rendered) {
     return null;
   }
 
+  const isDormant = keepMountedAfterOpen && isHiddenAfterClose && !open;
+
   return (
     <div
+      onTransitionEnd={handleTransitionEnd}
+      aria-hidden={isDormant || undefined}
+      inert={isDormant ? true : undefined}
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        isTransitioning && "will-change-[grid-template-rows,opacity]",
         expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+        isDormant && "invisible pointer-events-none",
         className,
       )}
     >
-      <div className="min-h-0 overflow-hidden [contain:layout_style]">
+      <div className="min-h-0 overflow-hidden [contain:layout_style_paint]">
         <div
           className={cn(
-            "transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            expanded ? "translate-y-0" : "-translate-y-1",
+            "transition-transform duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            isTransitioning && "will-change-transform",
+            expanded ? "translate-y-0" : "-translate-y-1.5",
             innerClassName,
           )}
         >
@@ -175,6 +272,7 @@ export interface UseSlidingDoorReturn {
   slidIn: boolean;
   isMounted: boolean;
   isOverlay: boolean;
+  onTransitionEnd: React.TransitionEventHandler<HTMLElement>;
 }
 
 /**
@@ -190,11 +288,40 @@ export function useSlidingDoor(
   const [slidIn, setSlidIn] = useState<boolean>(open);
   const prevOpenRef = useRef<boolean>(open);
   const phaseRef = useRef<SlidingDoorPhase>(phase);
+  const timerRef = useRef<number | null>(null);
   phaseRef.current = phase;
+
+  const settle = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (phaseRef.current === "opening") {
+      setPhase("open");
+      setSlidIn(true);
+    } else if (phaseRef.current === "closing") {
+      setPhase("closed");
+      setSlidIn(false);
+    }
+  }, []);
+
+  const onTransitionEnd = useCallback<React.TransitionEventHandler<HTMLElement>>(
+    (e) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.propertyName !== "transform") return;
+      settle();
+    },
+    [settle],
+  );
 
   useEffect(() => {
     if (prevOpenRef.current === open) return;
     prevOpenRef.current = open;
+
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
 
     const reduced =
       typeof window !== "undefined" &&
@@ -208,7 +335,6 @@ export function useSlidingDoor(
 
     let raf1 = 0;
     let raf2 = 0;
-    let timer = 0;
 
     if (open) {
       if (phaseRef.current === "closing") {
@@ -221,10 +347,7 @@ export function useSlidingDoor(
           raf2 = requestAnimationFrame(() => setSlidIn(true));
         });
       }
-      timer = window.setTimeout(() => {
-        setPhase("open");
-        setSlidIn(true);
-      }, durationMs + 16);
+      timerRef.current = window.setTimeout(settle, durationMs + 80);
     } else {
       if (phaseRef.current === "opening") {
         setPhase("closing");
@@ -236,23 +359,24 @@ export function useSlidingDoor(
           raf2 = requestAnimationFrame(() => setSlidIn(false));
         });
       }
-      timer = window.setTimeout(() => {
-        setPhase("closed");
-        setSlidIn(false);
-      }, durationMs + 16);
+      timerRef.current = window.setTimeout(settle, durationMs + 80);
     }
 
     return () => {
       if (raf1) cancelAnimationFrame(raf1);
       if (raf2) cancelAnimationFrame(raf2);
-      if (timer) window.clearTimeout(timer);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, [open, durationMs, animateOnChange]);
+  }, [open, durationMs, animateOnChange, settle]);
 
   return {
     phase,
     slidIn,
     isMounted: phase !== "closed",
     isOverlay: phase === "opening" || phase === "closing",
+    onTransitionEnd,
   };
 }

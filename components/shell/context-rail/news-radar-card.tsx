@@ -183,7 +183,7 @@ export function NewsRadarCard({
         </Alert>
       )}
 
-      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-1.5">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-1.5">
           {events.length > 0 ? (
             <div className="flex flex-col gap-2">
               {groupByDateAndTime(events, (ev) => ev.at).map((group) => (

@@ -20,6 +20,7 @@ import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import type { TimelineMark } from "@/lib/charts/types";
 import { PerformanceHud } from "@/components/desk/mtf-hud";
 import {
+  DEFAULT_TRADE_OVERLAY_CONFIG,
   isMatchingSymbol,
   loadTradeOverlayPrefs,
   matchesNewsPriority,
@@ -102,6 +103,7 @@ import {
   saveIndicatorClarityMode,
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
+import { notifyChartLayoutGlide, notifyChartLayoutGlideEnd } from "@/lib/terminal/layout-glide";
 
 type BottomTab = "positions" | "history" | "news";
 
@@ -170,6 +172,7 @@ export function TerminalCanvas({
   useEffect(() => {
     setIndicators(loadIndicatorPrefs());
     setClarityMode(loadIndicatorClarityMode());
+    setTradeOverlayConfig(loadTradeOverlayPrefs());
   }, []);
 
   const handleIndicatorsChange = (next: IndicatorVisibility) => {
@@ -184,7 +187,7 @@ export function TerminalCanvas({
 
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const [chartSettingsTab, setChartSettingsTab] = useState<"feed" | "indicators" | "overlays">("feed");
-  const [tradeOverlayConfig, setTradeOverlayConfig] = useState<TradeOverlayConfig>(() => loadTradeOverlayPrefs());
+  const [tradeOverlayConfig, setTradeOverlayConfig] = useState<TradeOverlayConfig>(DEFAULT_TRADE_OVERLAY_CONFIG);
 
   const handleTradeOverlayConfigChange = useCallback((nextConfig: TradeOverlayConfig) => {
     setTradeOverlayConfig(nextConfig);
@@ -213,9 +216,9 @@ export function TerminalCanvas({
   const bottomPanelRef = usePanelRef();
   const [isChartMaximized, setIsChartMaximized] = useState(false);
   const isChartMaximizedRef = useRef(false);
-  const [isTogglingMaximize, setIsTogglingMaximize] = useState(false);
   const isTogglingMaximizeRef = useRef(false);
   const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toggleCleanupRef = useRef<(() => void) | null>(null);
   const [dockStrip, setDockStrip] = useState(32);
   const [chartMin, setChartMin] = useState<"58%" | "40%">("40%");
   const [chartVisibleBars, setChartVisibleBars] = useState(140);
@@ -370,7 +373,12 @@ export function TerminalCanvas({
 
   useEffect(() => {
     return () => {
-      if (toggleTimerRef.current !== null) clearTimeout(toggleTimerRef.current);
+      toggleCleanupRef.current?.();
+      toggleCleanupRef.current = null;
+      if (toggleTimerRef.current !== null) {
+        clearTimeout(toggleTimerRef.current);
+        toggleTimerRef.current = null;
+      }
       isTogglingMaximizeRef.current = false;
     };
   }, []);
@@ -379,21 +387,36 @@ export function TerminalCanvas({
     (action: "expand" | "collapse") => {
       const panel = bottomPanelRef.current;
       if (!panel) return;
+
+      toggleCleanupRef.current?.();
+      toggleCleanupRef.current = null;
       if (toggleTimerRef.current !== null) {
         clearTimeout(toggleTimerRef.current);
         toggleTimerRef.current = null;
       }
+
       ensurePanelFlexBasisZero();
       isTogglingMaximizeRef.current = true;
-      setIsTogglingMaximize(true);
 
       const groupEl =
         typeof document !== "undefined"
           ? document.getElementById("desk-terminal-layout")
           : null;
-      if (groupEl) {
+      const bottomEl =
+        typeof document !== "undefined" ? document.getElementById("bottom") : null;
+      if (groupEl && bottomEl) {
+        const groupH = groupEl.getBoundingClientRect().height;
+        const bottomH = bottomEl.getBoundingClientRect().height;
+        const targetBottomH =
+          action === "expand"
+            ? Math.max(groupH * 0.32, dockStripRef.current)
+            : dockStripRef.current;
+        const deltaPx = Math.round(bottomH - targetBottomH);
+        if (Math.abs(deltaPx) > 4) {
+          notifyChartLayoutGlide({ axis: "y", deltaPx, durationMs: 300 });
+        }
         groupEl.setAttribute("data-dock-animating", "true");
-        // Commit transition rule on outer [data-panel] elements before flexGrow mutates
+        // Commit transition rule before flex-grow mutates
         void groupEl.offsetHeight;
       }
 
@@ -413,15 +436,32 @@ export function TerminalCanvas({
         setIsChartMaximized(true);
       }
 
-      toggleTimerRef.current = setTimeout(() => {
-        toggleTimerRef.current = null;
-        isTogglingMaximizeRef.current = false;
+      const finish = () => {
+        toggleCleanupRef.current?.();
+        toggleCleanupRef.current = null;
+        if (toggleTimerRef.current !== null) {
+          clearTimeout(toggleTimerRef.current);
+          toggleTimerRef.current = null;
+        }
         if (typeof document !== "undefined") {
           document.getElementById("desk-terminal-layout")?.removeAttribute("data-dock-animating");
         }
-        setIsTogglingMaximize(false);
-        window.dispatchEvent(new Event("resize"));
-      }, 300);
+        isTogglingMaximizeRef.current = false;
+        notifyChartLayoutGlideEnd();
+      };
+
+      if (bottomEl) {
+        const onEnd = (e: TransitionEvent) => {
+          if (e.target !== bottomEl || e.propertyName !== "flex-grow") return;
+          finish();
+        };
+        bottomEl.addEventListener("transitionend", onEnd);
+        toggleCleanupRef.current = () => {
+          bottomEl.removeEventListener("transitionend", onEnd);
+        };
+      }
+
+      toggleTimerRef.current = setTimeout(finish, 340);
     },
     [bottomPanelRef, ensurePanelFlexBasisZero],
   );
@@ -934,7 +974,6 @@ export function TerminalCanvas({
       <ResizablePanelGroup
         orientation="vertical"
         id="desk-terminal-layout"
-        data-dock-animating={isTogglingMaximize ? "true" : undefined}
         className="h-full w-full"
         groupRef={panelGroupRef}
         defaultLayout={DEFAULT_TERMINAL_LAYOUT}

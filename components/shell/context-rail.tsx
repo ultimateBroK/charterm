@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
 import { useDeskFetch, useDeskSessionQuery, useMt5AccountQuery } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
@@ -29,12 +29,14 @@ export type ContextRailProps = {
   symbol?: string;
   timeframe?: string;
   onCollapse?: () => void;
+  active?: boolean;
 };
 
-export function ContextRail({
+function ContextRailImpl({
   className,
   risk,
   onCollapse,
+  active = true,
 }: ContextRailProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -48,6 +50,8 @@ export function ContextRail({
   }, []);
 
   useEffect(() => {
+    if (!active) return;
+    setNow(new Date());
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       setNow(new Date());
@@ -66,7 +70,7 @@ export function ContextRail({
         document.removeEventListener("visibilitychange", onVisibility);
       }
     };
-  }, []);
+  }, [active]);
 
   useEffect(() => {
     const handleFilterChanged = (e: Event) => {
@@ -142,9 +146,10 @@ export function ContextRail({
   }, []);
 
   useEffect(() => {
+    if (!active) return;
     const el = scrollContainerRef.current;
     if (!el) return;
-    checkScrollOverflow();
+    const initialTimer = window.setTimeout(checkScrollOverflow, 340);
     if (typeof ResizeObserver !== "undefined") {
       let rafId = 0;
       const observer = new ResizeObserver(() => {
@@ -156,11 +161,15 @@ export function ContextRail({
       });
       observer.observe(el);
       return () => {
+        window.clearTimeout(initialTimer);
         if (rafId) cancelAnimationFrame(rafId);
         observer.disconnect();
       };
     }
-  }, [checkScrollOverflow, account, risk, sessionData, events]);
+    return () => {
+      window.clearTimeout(initialTimer);
+    };
+  }, [active, checkScrollOverflow, account, risk, sessionData, events]);
 
   const statusLedClass =
     risk?.overallStatus === "danger"
@@ -246,3 +255,5 @@ export function ContextRail({
     </div>
   );
 }
+
+export const ContextRail = memo(ContextRailImpl);

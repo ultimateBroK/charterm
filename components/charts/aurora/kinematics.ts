@@ -270,6 +270,17 @@ export class GestureKinematicsController {
     return { ...this.priceRange };
   }
 
+  public syncPriceRangeForHeight(range: PriceRange, easeToTarget = true): void {
+    this.priceRange = this.applyScaleFlags({ ...range });
+    if (easeToTarget) {
+      this.updateTargetPriceRange();
+      this.needsRender = true;
+      this.wakeUp();
+    } else {
+      this.targetPriceRange = { ...this.priceRange };
+    }
+  }
+
   public getViewportState(effectiveDpr = this.dpr): ViewportState {
     const plotWidth = this.getPlotWidth();
     const plotHeight = this.getPlotHeight();

@@ -338,16 +338,33 @@ export class AuroraGLPipeline {
     gl.bufferSubData(gl.ARRAY_BUFFER, offsetBytes, candleData.subarray(lastIndex * 8, (lastIndex + 1) * 8));
   }
 
+  private ensureBackingFits(widthPx: number, heightPx: number, dpr: number): void {
+    if (!this.canvas) return;
+    const safeDpr = dpr > 0 ? dpr : 1;
+    if (this.canvas.width < widthPx || this.canvas.height < heightPx) {
+      this.canvas.width = Math.max(this.canvas.width, widthPx);
+      this.canvas.height = Math.max(this.canvas.height, heightPx);
+    }
+    if (this.canvas.style) {
+      const cssW = `${this.canvas.width / safeDpr}px`;
+      const cssH = `${this.canvas.height / safeDpr}px`;
+      if (this.canvas.style.width !== cssW) {
+        this.canvas.style.width = cssW;
+      }
+      if (this.canvas.style.height !== cssH) {
+        this.canvas.style.height = cssH;
+      }
+    }
+  }
+
   public clear(plotWidth: number, plotHeight: number, dpr: number): void {
     const gl = this.gl;
     if (!gl || this.isContextLost) return;
     const widthPx = Math.max(1, Math.round(plotWidth * dpr));
     const heightPx = Math.max(1, Math.round(plotHeight * dpr));
-    if (this.canvas && (this.canvas.width !== widthPx || this.canvas.height !== heightPx)) {
-      this.canvas.width = widthPx;
-      this.canvas.height = heightPx;
-    }
-    gl.viewport(0, 0, widthPx, heightPx);
+    this.ensureBackingFits(widthPx, heightPx, dpr);
+    const vpY = this.canvas ? Math.max(0, this.canvas.height - heightPx) : 0;
+    gl.viewport(0, vpY, widthPx, heightPx);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
@@ -371,18 +388,13 @@ export class AuroraGLPipeline {
       theme,
     } = params;
 
-    // Viewport configuration in physical pixels
+    // Viewport configuration in physical pixels (never shrink backing store during smooth panel transitions)
     const widthPx = Math.max(1, Math.round(plotWidth * dpr));
     const heightPx = Math.max(1, Math.round(plotHeight * dpr));
+    this.ensureBackingFits(widthPx, heightPx, dpr);
 
-    if (this.canvas) {
-      if (this.canvas.width !== widthPx || this.canvas.height !== heightPx) {
-        this.canvas.width = widthPx;
-        this.canvas.height = heightPx;
-      }
-    }
-
-    gl.viewport(0, 0, widthPx, heightPx);
+    const vpY = this.canvas ? Math.max(0, this.canvas.height - heightPx) : 0;
+    gl.viewport(0, vpY, widthPx, heightPx);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 

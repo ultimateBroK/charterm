@@ -218,4 +218,202 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
     expect(pipeline.hasLostContext()).toBe(true);
     expect(lostGl.createShader).not.toHaveBeenCalled();
   });
+
+  it("retains over-allocated backing buffer without shrinking during smooth resize and offsets gl.viewport from top", () => {
+    const viewportMock = mock(() => {});
+    const gl = {
+      VERTEX_SHADER: 35633,
+      FRAGMENT_SHADER: 35632,
+      ARRAY_BUFFER: 34962,
+      STATIC_DRAW: 35044,
+      DYNAMIC_DRAW: 35048,
+      FLOAT: 5126,
+      TRIANGLES: 4,
+      CULL_FACE: 2884,
+      DEPTH_TEST: 2929,
+      BLEND: 3042,
+      SRC_ALPHA: 770,
+      ONE_MINUS_SRC_ALPHA: 771,
+      LINK_STATUS: 35714,
+      COMPILE_STATUS: 35713,
+      COLOR_BUFFER_BIT: 16384,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      getShaderInfoLog: () => "",
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      getProgramInfoLog: () => "",
+      detachShader: () => {},
+      deleteProgram: () => {},
+      getUniformLocation: (_p: unknown, name: string) => ({ name }),
+      createVertexArray: () => ({}),
+      bindVertexArray: () => {},
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {},
+      vertexAttribDivisor: () => {},
+      disable: () => {},
+      enable: () => {},
+      blendFunc: () => {},
+      viewport: viewportMock,
+      clearColor: () => {},
+      clear: () => {},
+      useProgram: () => {},
+      uniform2f: () => {},
+      uniform1f: () => {},
+      uniform4fv: () => {},
+      drawArraysInstanced: () => {},
+    };
+    const canvas = {
+      width: 1200,
+      height: 800,
+      getContext: () => gl,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as HTMLCanvasElement;
+
+    const pipeline = new AuroraGLPipeline();
+    expect(pipeline.init(canvas)).toBe(true);
+    pipeline.uploadCandles(new Float32Array(16), 2);
+
+    pipeline.render({
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 100, max: 200 },
+      plotWidth: 500,
+      plotHeight: 300,
+      dpr: 2,
+      candleWidth: 8,
+      theme: {
+        isDark: true,
+        background: "#000000",
+        surface: "#000000",
+        grid: "#111111",
+        border: "#222222",
+        text: "#ffffff",
+        textMuted: "#888888",
+        bull: "#00ff00",
+        bear: "#ff0000",
+        bullWick: "#00ff00",
+        bearWick: "#ff0000",
+        crosshair: "#ffffff",
+        scaleBackground: "#000000",
+        scaleText: "#ffffff",
+        badgeBg: "#000000",
+        badgeText: "#ffffff",
+      },
+    });
+
+    // Backing store (1200x800) must not shrink to (1000x600); viewport anchors to top-left (y = 800 - 600 = 200)
+    expect(canvas.width).toBe(1200);
+    expect(canvas.height).toBe(800);
+    expect(viewportMock).toHaveBeenCalledWith(0, 200, 1000, 600);
+  });
+
+  it("keeps canvas CSS width and height strictly 1:1 with physical backing pixels when render() grows the backing store", () => {
+    const gl = {
+      VERTEX_SHADER: 1,
+      FRAGMENT_SHADER: 2,
+      COMPILE_STATUS: 3,
+      LINK_STATUS: 4,
+      ARRAY_BUFFER: 5,
+      STATIC_DRAW: 6,
+      DYNAMIC_DRAW: 7,
+      FLOAT: 8,
+      TRIANGLES: 9,
+      COLOR_BUFFER_BIT: 10,
+      CULL_FACE: 11,
+      DEPTH_TEST: 12,
+      BLEND: 13,
+      SRC_ALPHA: 14,
+      ONE_MINUS_SRC_ALPHA: 15,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      getShaderInfoLog: () => "",
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      getProgramInfoLog: () => "",
+      detachShader: () => {},
+      deleteProgram: () => {},
+      getUniformLocation: () => ({}),
+      createVertexArray: () => ({}),
+      bindVertexArray: () => {},
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {},
+      vertexAttribDivisor: () => {},
+      disable: () => {},
+      enable: () => {},
+      blendFunc: () => {},
+      viewport: () => {},
+      clearColor: () => {},
+      clear: () => {},
+      useProgram: () => {},
+      uniform2f: () => {},
+      uniform1f: () => {},
+      uniform4fv: () => {},
+      drawArraysInstanced: () => {},
+    };
+    const theme = {
+      isDark: true,
+      background: "#000000",
+      surface: "#000000",
+      grid: "#111111",
+      border: "#222222",
+      text: "#ffffff",
+      textMuted: "#888888",
+      bull: "#00ff00",
+      bear: "#ff0000",
+      bullWick: "#00ff00",
+      bearWick: "#ff0000",
+      crosshair: "#ffffff",
+      scaleBackground: "#000000",
+      scaleText: "#ffffff",
+      badgeBg: "#000000",
+      badgeText: "#ffffff",
+    };
+
+    for (const dpr of [1, 2]) {
+      const canvas = {
+        width: 1000 * dpr,
+        height: 600 * dpr,
+        style: { width: "1000px", height: "600px" },
+        getContext: () => gl,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      } as unknown as HTMLCanvasElement;
+
+      const pipeline = new AuroraGLPipeline();
+      expect(pipeline.init(canvas)).toBe(true);
+      pipeline.uploadCandles(new Float32Array(16), 2);
+
+      pipeline.render({
+        logicalRange: { from: 0, to: 10 },
+        priceRange: { min: 100, max: 200 },
+        plotWidth: 1400,
+        plotHeight: 700,
+        dpr,
+        candleWidth: 8,
+        theme,
+      });
+
+      expect(canvas.width).toBe(1400 * dpr);
+      expect(canvas.height).toBe(700 * dpr);
+      expect(parseFloat(canvas.style.width)).toBe(canvas.width / dpr);
+      expect(parseFloat(canvas.style.height)).toBe(canvas.height / dpr);
+    }
+  });
 });

@@ -285,7 +285,7 @@ export function SessionCockpitCard({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} innerClassName="flex flex-col gap-2">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-2">
           {isClosed ? (
             <div className="p-2.5 rounded-xl bg-background/65 border border-border-subtle text-xs text-muted-foreground/90 leading-snug">
               <span>

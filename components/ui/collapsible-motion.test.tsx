@@ -17,8 +17,15 @@ describe("collapsible-motion primitives", () => {
     );
     expect(closedHtml).not.toContain("Hidden body");
 
+    const warmClosedHtml = renderToString(
+      <CollapsibleContent open={false} keepMountedAfterOpen>
+        <span>Warm hidden body</span>
+      </CollapsibleContent>,
+    );
+    expect(warmClosedHtml).not.toContain("Warm hidden body");
+
     const openHtml = renderToString(
-      <CollapsibleContent open={true} innerClassName="custom-inner">
+      <CollapsibleContent open={true} keepMountedAfterOpen innerClassName="custom-inner">
         <span>Visible body</span>
       </CollapsibleContent>,
     );
@@ -56,6 +63,7 @@ describe("collapsible-motion primitives", () => {
           data-phase={door.phase}
           data-mounted={String(door.isMounted)}
           data-overlay={String(door.isOverlay)}
+          data-has-end={String(typeof door.onTransitionEnd === "function")}
         />
       );
     }
@@ -64,10 +72,12 @@ describe("collapsible-motion primitives", () => {
     expect(openHtml).toContain('data-phase="open"');
     expect(openHtml).toContain('data-mounted="true"');
     expect(openHtml).toContain('data-overlay="false"');
+    expect(openHtml).toContain('data-has-end="true"');
 
     const closedHtml = renderToString(<Probe open={false} />);
     expect(closedHtml).toContain('data-phase="closed"');
     expect(closedHtml).toContain('data-mounted="false"');
     expect(closedHtml).toContain('data-overlay="false"');
+    expect(closedHtml).toContain('data-has-end="true"');
   });
 });
