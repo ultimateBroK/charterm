@@ -144,6 +144,7 @@ export function SettingsShell({
   const innerContent = (
     <div
       data-testid="settings-command-deck"
+      data-drawer-content={mode === "drawer" || mode === "sheet" ? "" : undefined}
       className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-popover dark:bg-background text-foreground"
     >
       {/* Mobile swipe grabber hint */}

@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   DEFAULT_TRADING_SOUND_SETTINGS,
+  isPlaybookSoundAudible,
   sanitizePlaybookSoundSettings,
   sanitizeTradingSoundSettings,
   type LabSettings,
@@ -116,6 +117,13 @@ export function PlaybookSoundPanel({
   const sound = sanitizePlaybookSoundSettings(
     settings.playbookSounds ?? DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   );
+  const lastVolumeRef = useRef<number>(
+    sound.volume > 0 ? sound.volume : DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume,
+  );
+  if (sound.volume > 0) {
+    lastVolumeRef.current = sound.volume;
+  }
+  const soundAudible = isPlaybookSoundAudible(sound);
   const tradingVoice = sanitizeTradingSoundSettings(
     settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
   );
@@ -259,7 +267,7 @@ export function PlaybookSoundPanel({
       {/* Master Header */}
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          {sound.enabled ? (
+          {soundAudible ? (
             <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
           ) : (
             <VolumeXIcon className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
@@ -279,9 +287,16 @@ export function PlaybookSoundPanel({
           id="playbook-sound-master"
           checked={sound.enabled}
           onCheckedChange={(enabled) => {
-            if (enabled) unlockPlaybookAudio();
-            else stopDemo();
-            updateSound({ enabled });
+            if (enabled) {
+              unlockPlaybookAudio();
+              updateSound({
+                enabled: true,
+                volume: sound.volume > 0 ? sound.volume : lastVolumeRef.current,
+              });
+            } else {
+              stopDemo();
+              updateSound({ enabled: false });
+            }
           }}
         />
       </div>

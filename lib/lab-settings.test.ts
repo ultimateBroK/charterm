@@ -8,9 +8,13 @@ import {
   DEFAULT_TRADING_SOUND_SETTINGS,
   LAB_SETTINGS_KEY,
   fetchServerDataSource,
+  isPlaybookSoundAudible,
+  isTradingSoundAudible,
   loadLabSettings,
   persistDataSourceToServer,
   saveLabSettings,
+  togglePlaybookSoundMute,
+  toggleTradingSoundMute,
   type LabSettings,
 } from "./lab-settings";
 
@@ -278,4 +282,60 @@ test("fetchServerDataSource falls back to default on error or bad body", async (
   globalThis.fetch = (() =>
     Promise.resolve({ ok: false, status: 500, json: async () => ({}) } as Response)) as typeof fetch;
   assert.equal(await fetchServerDataSource(), DEFAULT_LAB_SETTINGS.dataSource);
+});
+
+test("toggleTradingSoundMute toggles mute and restores non-zero volume when volume is 0", () => {
+  // Audible -> muted, preserving volume
+  const audible = { ...DEFAULT_TRADING_SOUND_SETTINGS, enabled: true, volume: 0.7 };
+  assert.equal(isTradingSoundAudible(audible), true);
+  const muted = toggleTradingSoundMute(audible);
+  assert.equal(muted.enabled, false);
+  assert.equal(muted.volume, 0.7);
+  assert.equal(isTradingSoundAudible(muted), false);
+
+  // Muted with non-zero volume -> unmuted, keeping volume
+  const unmuted = toggleTradingSoundMute(muted);
+  assert.equal(unmuted.enabled, true);
+  assert.equal(unmuted.volume, 0.7);
+  assert.equal(isTradingSoundAudible(unmuted), true);
+
+  // Enabled but volume === 0 (silent) -> unmuted with restored non-zero volume
+  const silentEnabled = { ...DEFAULT_TRADING_SOUND_SETTINGS, enabled: true, volume: 0 };
+  assert.equal(isTradingSoundAudible(silentEnabled), false);
+  const restoredDefault = toggleTradingSoundMute(silentEnabled);
+  assert.equal(restoredDefault.enabled, true);
+  assert.equal(restoredDefault.volume, DEFAULT_TRADING_SOUND_SETTINGS.volume);
+  assert.equal(isTradingSoundAudible(restoredDefault), true);
+
+  // Disabled and volume === 0 -> unmuted with explicit restoreVolume
+  const mutedZero = { ...DEFAULT_TRADING_SOUND_SETTINGS, enabled: false, volume: 0 };
+  const restoredCustom = toggleTradingSoundMute(mutedZero, 0.45);
+  assert.equal(restoredCustom.enabled, true);
+  assert.equal(restoredCustom.volume, 0.45);
+  assert.equal(isTradingSoundAudible(restoredCustom), true);
+});
+
+test("togglePlaybookSoundMute toggles mute and restores non-zero volume when volume is 0", () => {
+  const audible = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS, enabled: true, volume: 0.6 };
+  assert.equal(isPlaybookSoundAudible(audible), true);
+  const muted = togglePlaybookSoundMute(audible);
+  assert.equal(muted.enabled, false);
+  assert.equal(muted.volume, 0.6);
+  assert.equal(isPlaybookSoundAudible(muted), false);
+
+  const unmuted = togglePlaybookSoundMute(muted);
+  assert.equal(unmuted.enabled, true);
+  assert.equal(unmuted.volume, 0.6);
+
+  const silentEnabled = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS, enabled: true, volume: 0 };
+  assert.equal(isPlaybookSoundAudible(silentEnabled), false);
+  const restored = togglePlaybookSoundMute(silentEnabled);
+  assert.equal(restored.enabled, true);
+  assert.equal(restored.volume, DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume);
+  assert.equal(isPlaybookSoundAudible(restored), true);
+
+  const mutedZero = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS, enabled: false, volume: 0 };
+  const restoredCustom = togglePlaybookSoundMute(mutedZero, 0.5);
+  assert.equal(restoredCustom.enabled, true);
+  assert.equal(restoredCustom.volume, 0.5);
 });

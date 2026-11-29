@@ -264,6 +264,50 @@ export function sanitizePlaybookSoundSettings(
   return result;
 }
 
+export function isTradingSoundAudible(
+  sound: Pick<TradingSoundSettings, "enabled" | "volume">,
+): boolean {
+  return Boolean(sound.enabled && sound.volume > 0);
+}
+
+export function isPlaybookSoundAudible(
+  sound: Pick<PlaybookSoundSettings, "enabled" | "volume">,
+): boolean {
+  return Boolean(sound.enabled && sound.volume > 0);
+}
+
+export function toggleTradingSoundMute(
+  sound: TradingSoundSettings,
+  restoreVolume?: number,
+): TradingSoundSettings {
+  if (isTradingSoundAudible(sound)) {
+    return sanitizeTradingSoundSettings({ ...sound, enabled: false });
+  }
+  const nextVolume =
+    sound.volume > 0
+      ? sound.volume
+      : restoreVolume && restoreVolume > 0
+        ? restoreVolume
+        : DEFAULT_TRADING_SOUND_SETTINGS.volume;
+  return sanitizeTradingSoundSettings({ ...sound, enabled: true, volume: nextVolume });
+}
+
+export function togglePlaybookSoundMute(
+  sound: PlaybookSoundSettings,
+  restoreVolume?: number,
+): PlaybookSoundSettings {
+  if (isPlaybookSoundAudible(sound)) {
+    return sanitizePlaybookSoundSettings({ ...sound, enabled: false });
+  }
+  const nextVolume =
+    sound.volume > 0
+      ? sound.volume
+      : restoreVolume && restoreVolume > 0
+        ? restoreVolume
+        : DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume;
+  return sanitizePlaybookSoundSettings({ ...sound, enabled: true, volume: nextVolume });
+}
+
 export const DEFAULT_PLAYBOOK_SYMBOLS = ["XAUUSD"] as const;
 
 export function sanitizePlaybookSymbols(raw?: unknown): string[] {

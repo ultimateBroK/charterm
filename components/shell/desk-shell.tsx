@@ -628,13 +628,15 @@ export function DeskShell({
             <Sheet.Title className="sr-only">
               {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}
             </Sheet.Title>
-            <ContextRail
-              risk={risk}
-              symbol={currentSymbol}
-              timeframe={currentTimeframe}
-              onCollapse={() => setMobileCockpitOpen(false)}
-              className="rounded-none border-0"
-            />
+            <div data-drawer-content="" className="flex h-full min-h-0 flex-col">
+              <ContextRail
+                risk={risk}
+                symbol={currentSymbol}
+                timeframe={currentTimeframe}
+                onCollapse={() => setMobileCockpitOpen(false)}
+                className="rounded-none border-0"
+              />
+            </div>
           </Sheet.Content>
         </Sheet>
       )}

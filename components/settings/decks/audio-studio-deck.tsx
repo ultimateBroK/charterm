@@ -7,6 +7,8 @@ import { useI18n } from "@/lib/i18n";
 import {
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   DEFAULT_TRADING_SOUND_SETTINGS,
+  isPlaybookSoundAudible,
+  isTradingSoundAudible,
   sanitizePlaybookSoundSettings,
   sanitizeTradingSoundSettings,
   type LabSettings,
@@ -38,6 +40,8 @@ export function AudioStudioDeck({
   const playbookSound = sanitizePlaybookSoundSettings(
     settings.playbookSounds ?? DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   );
+  const mt5On = isTradingSoundAudible(mt5Sound);
+  const playbookOn = isPlaybookSoundAudible(playbookSound);
 
   return (
     <div className="space-y-2.5">
@@ -68,7 +72,7 @@ export function AudioStudioDeck({
               <span className="text-xs font-semibold truncate">MT5 Live</span>
             </div>
             <p className="mt-0.5 font-mono text-[10px] text-muted-foreground truncate">
-              {mt5Sound.enabled
+              {mt5On
                 ? `ON · ${Math.round(mt5Sound.volume * 100)}% · 8 events`
                 : "MUTED"}
             </p>
@@ -77,7 +81,7 @@ export function AudioStudioDeck({
             aria-hidden="true"
             className={cn(
               "size-2 rounded-full shrink-0",
-              mt5Sound.enabled ? "bg-bull" : "bg-muted-foreground/35",
+              mt5On ? "bg-bull" : "bg-muted-foreground/35",
             )}
           />
         </button>
@@ -103,7 +107,7 @@ export function AudioStudioDeck({
               <span className="text-xs font-semibold truncate">Playbook</span>
             </div>
             <p className="mt-0.5 font-mono text-[10px] text-muted-foreground truncate">
-              {playbookSound.enabled
+              {playbookOn
                 ? `ON · ${Math.round(playbookSound.volume * 100)}% · 5 events`
                 : "MUTED"}
             </p>
@@ -112,7 +116,7 @@ export function AudioStudioDeck({
             aria-hidden="true"
             className={cn(
               "size-2 rounded-full shrink-0",
-              playbookSound.enabled ? "bg-bull" : "bg-muted-foreground/35",
+              playbookOn ? "bg-bull" : "bg-muted-foreground/35",
             )}
           />
         </button>

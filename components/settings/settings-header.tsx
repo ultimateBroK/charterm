@@ -17,9 +17,12 @@ import { IconMorph } from "@/components/ui/icon-morph";
 import { useI18n } from "@/lib/i18n";
 import {
   DEFAULT_TRADING_SOUND_SETTINGS,
+  isTradingSoundAudible,
   sanitizeTradingSoundSettings,
+  toggleTradingSoundMute,
   type LabSettings,
 } from "@/lib/lab-settings";
+import { stopAllTradingSounds, unlockTradingAudio } from "@/lib/audio/trading-sound";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { cn } from "@/lib/utils";
 import {
@@ -75,13 +78,25 @@ export function SettingsHeader({
   const tradingSound = sanitizeTradingSoundSettings(
     settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
   );
-  const soundOn = tradingSound.enabled && tradingSound.volume > 0;
+  const lastVolumeRef = useRef<number>(
+    tradingSound.volume > 0 ? tradingSound.volume : DEFAULT_TRADING_SOUND_SETTINGS.volume,
+  );
+  if (tradingSound.volume > 0) {
+    lastVolumeRef.current = tradingSound.volume;
+  }
+  const soundOn = isTradingSoundAudible(tradingSound);
   const providerMeta = PROVIDERS[settings.provider];
 
   const handleToggleQuickMute = () => {
+    const nextTradingSound = toggleTradingSoundMute(tradingSound, lastVolumeRef.current);
+    if (isTradingSoundAudible(nextTradingSound)) {
+      unlockTradingAudio();
+    } else {
+      stopAllTradingSounds();
+    }
     onChange({
       ...settings,
-      tradingSounds: { ...tradingSound, enabled: !tradingSound.enabled },
+      tradingSounds: nextTradingSound,
     });
   };
 
@@ -280,7 +295,7 @@ export function SettingsHeader({
               iconOn={<Volume2Icon className="size-3.5 shrink-0" aria-hidden="true" />}
               iconOff={<VolumeXIcon className="size-3.5 shrink-0" aria-hidden="true" />}
             />
-            <span className="hidden xs:inline tabular-nums text-[11px]">
+            <span className="hidden sm:inline tabular-nums text-[11px]">
               {soundOn ? `${Math.round(tradingSound.volume * 100)}%` : "MUTE"}
             </span>
           </Button>

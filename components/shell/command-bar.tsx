@@ -33,10 +33,16 @@ import type { DeskCalendarResponse } from "@/lib/desk";
 import {
   DEFAULT_LAB_SETTINGS,
   DEFAULT_TRADING_SOUND_SETTINGS,
+  isTradingSoundAudible,
   sanitizeTradingSoundSettings,
+  toggleTradingSoundMute,
   type LabSettings,
 } from "@/lib/lab-settings";
-import { playTradingSound, unlockTradingAudio } from "@/lib/audio/trading-sound";
+import {
+  playTradingSound,
+  stopAllTradingSounds,
+  unlockTradingAudio,
+} from "@/lib/audio/trading-sound";
 import { cn } from "@/lib/utils";
 import { NavAnchor } from "./nav-anchor";
 
@@ -322,24 +328,26 @@ export function CommandBar({
             const tradingSound = sanitizeTradingSoundSettings(
               settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
             );
-            const soundEnabled = tradingSound.enabled && tradingSound.volume > 0;
+            const soundEnabled = isTradingSoundAudible(tradingSound);
             return (
               <Button
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => {
-                  const nextEnabled = !tradingSound.enabled;
-                  if (nextEnabled) {
+                  const nextTradingSound = toggleTradingSoundMute(tradingSound);
+                  if (isTradingSoundAudible(nextTradingSound)) {
                     unlockTradingAudio();
                     playTradingSound("sl_tp_modify", {
-                      volume: Math.max(0.25, tradingSound.volume),
-                      pack: tradingSound.pack,
-                      voiceLang: tradingSound.voiceLang,
+                      volume: Math.max(0.25, nextTradingSound.volume),
+                      pack: nextTradingSound.pack,
+                      voiceLang: nextTradingSound.voiceLang,
                     });
+                  } else {
+                    stopAllTradingSounds();
                   }
                   onSettingsChange({
                     ...settings,
-                    tradingSounds: { ...tradingSound, enabled: nextEnabled },
+                    tradingSounds: nextTradingSound,
                   });
                 }}
                 className={cn(

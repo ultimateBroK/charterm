@@ -173,5 +173,6 @@ describe("Charterm Settings Command Deck", () => {
     );
     expect(drawerSrc).toContain('if (mode === "drawer")');
     expect(drawerSrc).toContain('data-settings-door="right"');
+    expect(drawerSrc).toContain("data-drawer-content");
   });
 });

@@ -22,6 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import {
   DEFAULT_TRADING_SOUND_SETTINGS,
+  isTradingSoundAudible,
   sanitizeTradingSoundSettings,
   type LabSettings,
   type TradingSoundPack,
@@ -77,6 +78,13 @@ export function TradingSoundSection({
   const sound = sanitizeTradingSoundSettings(
     settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
   );
+  const lastVolumeRef = useRef<number>(
+    sound.volume > 0 ? sound.volume : DEFAULT_TRADING_SOUND_SETTINGS.volume,
+  );
+  if (sound.volume > 0) {
+    lastVolumeRef.current = sound.volume;
+  }
+  const soundAudible = isTradingSoundAudible(sound);
   const volumePct = Math.round(sound.volume * 100);
   const [customClips, setCustomClips] = useState<
     Partial<Record<TradingSoundEventKind, string>>
@@ -315,7 +323,7 @@ export function TradingSoundSection({
       {/* Master Header */}
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          {sound.enabled ? (
+          {soundAudible ? (
             <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
           ) : (
             <VolumeXIcon
@@ -338,9 +346,16 @@ export function TradingSoundSection({
           id="trading-sound-master"
           checked={sound.enabled}
           onCheckedChange={(enabled) => {
-            if (enabled) unlockTradingAudio();
-            else stopPlayback();
-            updateSound({ enabled });
+            if (enabled) {
+              unlockTradingAudio();
+              updateSound({
+                enabled: true,
+                volume: sound.volume > 0 ? sound.volume : lastVolumeRef.current,
+              });
+            } else {
+              stopPlayback();
+              updateSound({ enabled: false });
+            }
           }}
         />
       </div>
