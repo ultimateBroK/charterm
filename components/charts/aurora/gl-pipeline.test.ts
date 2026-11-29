@@ -416,4 +416,127 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
       expect(parseFloat(canvas.style.height)).toBe(canvas.height / dpr);
     }
   });
+
+  it("skips redundant vertexAttribPointer and theme uniform uploads across steady-state frames, and rebinds after context restore", () => {
+    let attribCalls = 0;
+    let uniform4fvCalls = 0;
+    const listeners = new Map<string, (e: Event) => void>();
+
+    const gl = {
+      VERTEX_SHADER: 1,
+      FRAGMENT_SHADER: 2,
+      COMPILE_STATUS: 3,
+      LINK_STATUS: 4,
+      ARRAY_BUFFER: 5,
+      STATIC_DRAW: 6,
+      DYNAMIC_DRAW: 7,
+      FLOAT: 8,
+      TRIANGLES: 9,
+      COLOR_BUFFER_BIT: 10,
+      CULL_FACE: 11,
+      DEPTH_TEST: 12,
+      BLEND: 13,
+      SRC_ALPHA: 14,
+      ONE_MINUS_SRC_ALPHA: 15,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      getShaderInfoLog: () => "",
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      getProgramInfoLog: () => "",
+      detachShader: () => {},
+      deleteProgram: () => {},
+      getUniformLocation: (_p: unknown, name: string) => ({ name }),
+      createVertexArray: () => ({}),
+      bindVertexArray: () => {},
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {
+        attribCalls++;
+      },
+      vertexAttribDivisor: () => {},
+      disable: () => {},
+      enable: () => {},
+      blendFunc: () => {},
+      deleteBuffer: () => {},
+      deleteVertexArray: () => {},
+      viewport: () => {},
+      clearColor: () => {},
+      clear: () => {},
+      useProgram: () => {},
+      uniform2f: () => {},
+      uniform1f: () => {},
+      uniform4fv: () => {
+        uniform4fvCalls++;
+      },
+      drawArraysInstanced: () => {},
+    };
+
+    const canvas = {
+      width: 1000,
+      height: 600,
+      style: { width: "1000px", height: "600px" },
+      getContext: () => gl,
+      addEventListener: (ev: string, fn: (e: Event) => void) => listeners.set(ev, fn),
+      removeEventListener: () => {},
+    } as unknown as HTMLCanvasElement;
+
+    const theme = {
+      isDark: true,
+      background: "#000000",
+      surface: "#000000",
+      grid: "#111111",
+      border: "#222222",
+      text: "#ffffff",
+      textMuted: "#888888",
+      bull: "#00ff00",
+      bear: "#ff0000",
+      bullWick: "#00ff00",
+      bearWick: "#ff0000",
+      crosshair: "#ffffff",
+      scaleBackground: "#000000",
+      scaleText: "#ffffff",
+      badgeBg: "#000000",
+      badgeText: "#ffffff",
+    };
+
+    const pipeline = new AuroraGLPipeline();
+    expect(pipeline.init(canvas)).toBe(true);
+    pipeline.uploadCandles(new Float32Array(800), 100);
+
+    attribCalls = 0;
+    uniform4fvCalls = 0;
+    const params = {
+      logicalRange: { from: 20, to: 80 },
+      priceRange: { min: 100, max: 200 },
+      plotWidth: 1000,
+      plotHeight: 600,
+      dpr: 1,
+      candleWidth: 8,
+      theme,
+    };
+
+    pipeline.render(params);
+    expect(attribCalls).toBe(8);
+    expect(uniform4fvCalls).toBe(5);
+
+    pipeline.render(params);
+    expect(attribCalls).toBe(8);
+    expect(uniform4fvCalls).toBe(5);
+
+    listeners.get("webglcontextlost")?.({ preventDefault: () => {} } as Event);
+    listeners.get("webglcontextrestored")?.({} as Event);
+    attribCalls = 0;
+    uniform4fvCalls = 0;
+    pipeline.render(params);
+    expect(attribCalls).toBe(8);
+    expect(uniform4fvCalls).toBe(5);
+  });
 });

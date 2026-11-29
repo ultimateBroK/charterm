@@ -430,6 +430,40 @@ export interface PriceScaleRenderOptions {
   precomputedTicks?: PriceTick[];
 }
 
+const subPaneBoundsCache = new WeakMap<
+  TradingPane,
+  { seriesRef: TradingPane["series"]; refsRef: TradingPane["refs"]; minVal: number; maxVal: number }
+>();
+
+function getSubPaneBounds(pane: TradingPane): { minVal: number; maxVal: number } {
+  const cached = subPaneBoundsCache.get(pane);
+  if (cached && cached.seriesRef === pane.series && cached.refsRef === pane.refs) {
+    return { minVal: cached.minVal, maxVal: cached.maxVal };
+  }
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  for (const s of pane.series) {
+    for (const pt of s.data) {
+      const val = pt.value;
+      if (val < minVal) minVal = val;
+      if (val > maxVal) maxVal = val;
+    }
+  }
+  if (pane.refs) {
+    for (const r of pane.refs) {
+      const val = r.value;
+      if (val < minVal) minVal = val;
+      if (val > maxVal) maxVal = val;
+    }
+  }
+  if (!Number.isFinite(minVal) || !Number.isFinite(maxVal) || minVal === maxVal) {
+    minVal = 0;
+    maxVal = 100;
+  }
+  subPaneBoundsCache.set(pane, { seriesRef: pane.series, refsRef: pane.refs, minVal, maxVal });
+  return { minVal, maxVal };
+}
+
 export class ScaleRenderer {
   public renderPriceScale(
     ctx: CanvasRenderingContext2D,
@@ -716,24 +750,7 @@ export class ScaleRenderer {
       ctx.lineTo(width, snap(top));
       ctx.stroke();
 
-      let minVal = Infinity;
-      let maxVal = -Infinity;
-      for (const s of pane.series) {
-        for (const pt of s.data) {
-          if (pt.value < minVal) minVal = pt.value;
-          if (pt.value > maxVal) maxVal = pt.value;
-        }
-      }
-      if (pane.refs) {
-        for (const r of pane.refs) {
-          if (r.value < minVal) minVal = r.value;
-          if (r.value > maxVal) maxVal = r.value;
-        }
-      }
-      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal) || minVal === maxVal) {
-        minVal = 0;
-        maxVal = 100;
-      }
+      const { minVal, maxVal } = getSubPaneBounds(pane);
       const valDiff = maxVal - minVal;
       const subRange: PriceRange = {
         min: minVal - valDiff * 0.05,

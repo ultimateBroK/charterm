@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { findHoveredBox, findHoveredSegment, HUDController } from "./hud-controller";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "./scale-renderer";
-import type { AuroraTheme, TradingSegment, ViewportState } from "./types";
+import type { AuroraTheme, TradingPane, TradingSegment, ViewportState } from "./types";
 describe("ScaleRenderer & HUDController", () => {
   it("snaps pixel values to 0.5 boundary", () => {
     expect(snap(10.1)).toBe(10.5);
@@ -661,5 +661,113 @@ describe("ScaleRenderer & HUDController", () => {
     expect(findHoveredSegment(segments, viewport, times, 474, 680, 95)?.id).toBe("htf-pwh");
     // Far vertically should miss
     expect(findHoveredSegment(segments, viewport, times, 474, 680, 220)).toBeNull();
+  });
+
+  it("ScaleRenderer.renderSubPanePriceScales memoizes sub-pane bounds across frames and invalidates on series/refs replacement", () => {
+    const renderer = new ScaleRenderer();
+    const texts: string[] = [];
+    const ctx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      fillText: (text: string) => {
+        texts.push(text);
+      },
+      font: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      textAlign: "left",
+    } as unknown as CanvasRenderingContext2D;
+
+    const theme: AuroraTheme = {
+      isDark: true,
+      background: "#000000",
+      surface: "#000000",
+      grid: "#111111",
+      border: "#222222",
+      text: "#ffffff",
+      textMuted: "#888888",
+      bull: "#00ff00",
+      bear: "#ff0000",
+      bullWick: "#00ff00",
+      bearWick: "#ff0000",
+      crosshair: "#ffffff",
+      scaleBackground: "#000000",
+      scaleText: "#ffffff",
+      badgeBg: "#000000",
+      badgeText: "#ffffff",
+    };
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 350,
+      },
+      subPanes: [{ id: "rsi", top: 360, height: 114, plotHeight: 114, isMain: false }],
+    };
+
+    let valueReads = 0;
+    const pane: TradingPane = {
+      id: "rsi",
+      label: "RSI",
+      series: [
+        {
+          key: "rsi",
+          color: "#38bdf8",
+          data: [
+            {
+              time: 1000,
+              get value() {
+                valueReads++;
+                return 25;
+              },
+            },
+            {
+              time: 1060,
+              get value() {
+                valueReads++;
+                return 75;
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    renderer.renderSubPanePriceScales(ctx, viewport, [pane], viewport.subPanes, theme);
+    const readsAfterFirst = valueReads;
+    expect(readsAfterFirst).toBeGreaterThan(0);
+    expect(texts.length).toBeGreaterThan(0);
+
+    // Second frame with identical pane.series and pane.refs must reuse cached bounds
+    renderer.renderSubPanePriceScales(ctx, viewport, [pane], viewport.subPanes, theme);
+    expect(valueReads).toBe(readsAfterFirst);
+
+    // Replacing series reference invalidates cache and picks up new bounds
+    texts.length = 0;
+    pane.series = [
+      {
+        key: "rsi",
+        color: "#38bdf8",
+        data: [
+          { time: 1000, value: 1200 },
+          { time: 1060, value: 1800 },
+        ],
+      },
+    ];
+    renderer.renderSubPanePriceScales(ctx, viewport, [pane], viewport.subPanes, theme);
+    expect(texts.some((t) => Number(t) >= 1200 && Number(t) <= 1800)).toBe(true);
   });
 });

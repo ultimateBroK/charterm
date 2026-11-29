@@ -3,6 +3,7 @@ import { CandleDataBuffer } from "./data-buffer";
 import {
   calculateBarSpacing,
   calculateVisiblePriceRange,
+  getEstimatedBarStep,
   getNiceTickStep,
   logicalToScreenX,
   logicalToTime,
@@ -82,6 +83,18 @@ describe("spatial-math", () => {
     expect(getNiceTickStep(100, 5)).toBe(20);
     expect(getNiceTickStep(10, 5)).toBe(2);
     expect(getNiceTickStep(0.005, 5)).toBe(0.001);
+  });
+
+  it("memoizes getEstimatedBarStep on Float64Array and invalidates when mutated in place", () => {
+    const buf = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    expect(getEstimatedBarStep(buf)).toBe(60);
+    expect(getEstimatedBarStep(buf)).toBe(60);
+    buf[0] = 1000;
+    buf[1] = 4600;
+    buf[2] = 8200;
+    buf[3] = 11800;
+    buf[4] = 15400;
+    expect(getEstimatedBarStep(buf)).toBe(3600);
   });
 });
 

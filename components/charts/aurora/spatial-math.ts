@@ -12,9 +12,17 @@ import type { LogicalRange, PriceRange, ScreenPoint } from "./types";
  * Compute the median bar step in seconds from the most recent non-gap bar transitions.
  * Immune to weekend closures and session gap distortions that corrupt naive (last - first) / (n - 1).
  */
-export function getEstimatedBarStep(times: Float64Array | number[]): number {
-  const n = times.length;
-  if (n <= 1) return 60;
+interface BarStepCacheEntry {
+  length: number;
+  firstTime: number;
+  penultimateTime: number;
+  lastTime: number;
+  step: number;
+}
+
+const barStepCache = new WeakMap<Float64Array, BarStepCacheEntry>();
+
+function computeMedianBarStep(times: Float64Array | number[], n: number): number {
   const sampleStart = Math.max(0, n - 21);
   const deltas: number[] = [];
   for (let i = sampleStart; i < n - 1; i++) {
@@ -24,6 +32,39 @@ export function getEstimatedBarStep(times: Float64Array | number[]): number {
   if (deltas.length === 0) return 60;
   deltas.sort((a, b) => a - b);
   return deltas[Math.floor(deltas.length / 2)]!;
+}
+
+export function getEstimatedBarStep(times: Float64Array | number[]): number {
+  const n = times.length;
+  if (n <= 1) return 60;
+
+  if (times instanceof Float64Array) {
+    const firstTime = times[0]!;
+    const penultimateTime = times[n - 2]!;
+    const lastTime = times[n - 1]!;
+    const cached = barStepCache.get(times);
+    if (
+      cached &&
+      cached.length === n &&
+      cached.firstTime === firstTime &&
+      cached.penultimateTime === penultimateTime &&
+      cached.lastTime === lastTime
+    ) {
+      return cached.step;
+    }
+
+    const step = computeMedianBarStep(times, n);
+    barStepCache.set(times, {
+      length: n,
+      firstTime,
+      penultimateTime,
+      lastTime,
+      step,
+    });
+    return step;
+  }
+
+  return computeMedianBarStep(times, n);
 }
 
 /**

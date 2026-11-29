@@ -75,6 +75,12 @@ export class AuroraGLPipeline {
     bearWick: Float32Array;
     border: Float32Array;
   } | null = null;
+  private lastUploadedThemeKey = "";
+  private lastBoundStartIdx = -1;
+  private lastBorderWidth = Number.NaN;
+  private lastIsDark = Number.NaN;
+  private lastWickAlpha = Number.NaN;
+  private lastUploadedTotalCandles = -1;
 
   private totalCandles: number = 0;
   private isContextLost: boolean = false;
@@ -149,6 +155,12 @@ export class AuroraGLPipeline {
     this.vao = null;
     this.program = null;
     this.uniforms = {};
+    this.lastUploadedThemeKey = "";
+    this.lastBoundStartIdx = -1;
+    this.lastBorderWidth = Number.NaN;
+    this.lastIsDark = Number.NaN;
+    this.lastWickAlpha = Number.NaN;
+    this.lastUploadedTotalCandles = -1;
   }
 
   private buildResources(): boolean {
@@ -327,6 +339,7 @@ export class AuroraGLPipeline {
     this.totalCandles = count;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    this.lastBoundStartIdx = -1;
   }
 
   public updateLastCandle(candleData: Float32Array, lastIndex: number): void {
@@ -445,23 +458,42 @@ export class AuroraGLPipeline {
         border: new Float32Array(parseColorToVec4(theme.border)),
       };
     }
-    const {
-      bull: bullVec,
-      bear: bearVec,
-      bullWick: bullWickVec,
-      bearWick: bearWickVec,
-      border: borderVec,
-    } = this.cachedThemeVecs;
 
-    if (this.uniforms.uBullColor) gl.uniform4fv(this.uniforms.uBullColor, bullVec);
-    if (this.uniforms.uBearColor) gl.uniform4fv(this.uniforms.uBearColor, bearVec);
-    if (this.uniforms.uBullWickColor) gl.uniform4fv(this.uniforms.uBullWickColor, bullWickVec);
-    if (this.uniforms.uBearWickColor) gl.uniform4fv(this.uniforms.uBearWickColor, bearWickVec);
-    if (this.uniforms.uBorderColor) gl.uniform4fv(this.uniforms.uBorderColor, borderVec);
-    if (this.uniforms.uBorderWidth) gl.uniform1f(this.uniforms.uBorderWidth, borderWidth);
-    if (this.uniforms.uLastIndex) gl.uniform1f(this.uniforms.uLastIndex, this.totalCandles > 0 ? this.totalCandles - 1 : -1.0);
-    if (this.uniforms.uIsDark) gl.uniform1f(this.uniforms.uIsDark, theme.isDark !== false ? 1.0 : 0.0);
-    if (this.uniforms.uWickAlpha) gl.uniform1f(this.uniforms.uWickAlpha, theme.wickAlpha ?? 0.78);
+    if (themeKey !== this.lastUploadedThemeKey) {
+      this.lastUploadedThemeKey = themeKey;
+      const {
+        bull: bullVec,
+        bear: bearVec,
+        bullWick: bullWickVec,
+        bearWick: bearWickVec,
+        border: borderVec,
+      } = this.cachedThemeVecs;
+      if (this.uniforms.uBullColor) gl.uniform4fv(this.uniforms.uBullColor, bullVec);
+      if (this.uniforms.uBearColor) gl.uniform4fv(this.uniforms.uBearColor, bearVec);
+      if (this.uniforms.uBullWickColor) gl.uniform4fv(this.uniforms.uBullWickColor, bullWickVec);
+      if (this.uniforms.uBearWickColor) gl.uniform4fv(this.uniforms.uBearWickColor, bearWickVec);
+      if (this.uniforms.uBorderColor) gl.uniform4fv(this.uniforms.uBorderColor, borderVec);
+    }
+
+    if (borderWidth !== this.lastBorderWidth) {
+      this.lastBorderWidth = borderWidth;
+      if (this.uniforms.uBorderWidth) gl.uniform1f(this.uniforms.uBorderWidth, borderWidth);
+    }
+    const lastIndexVal = this.totalCandles > 0 ? this.totalCandles - 1 : -1.0;
+    if (this.totalCandles !== this.lastUploadedTotalCandles) {
+      this.lastUploadedTotalCandles = this.totalCandles;
+      if (this.uniforms.uLastIndex) gl.uniform1f(this.uniforms.uLastIndex, lastIndexVal);
+    }
+    const isDarkVal = theme.isDark !== false ? 1.0 : 0.0;
+    if (isDarkVal !== this.lastIsDark) {
+      this.lastIsDark = isDarkVal;
+      if (this.uniforms.uIsDark) gl.uniform1f(this.uniforms.uIsDark, isDarkVal);
+    }
+    const wickAlphaVal = theme.wickAlpha ?? 0.78;
+    if (wickAlphaVal !== this.lastWickAlpha) {
+      this.lastWickAlpha = wickAlphaVal;
+      if (this.uniforms.uWickAlpha) gl.uniform1f(this.uniforms.uWickAlpha, wickAlphaVal);
+    }
 
     // Visible instance range with 4-bar safety margin
     const startIdx = Math.max(0, Math.floor(logicalRange.from) - 4);
@@ -473,19 +505,22 @@ export class AuroraGLPipeline {
         gl.uniform1f(this.uniforms.uInstanceOffset, startIdx);
       }
 
-      // Rebind instance buffer with offset for frustum culling
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
-      const stride = 8 * 4; // 8 floats = 32 bytes
-      const byteOffset = startIdx * stride;
+      if (startIdx !== this.lastBoundStartIdx) {
+        this.lastBoundStartIdx = startIdx;
+        // Rebind instance buffer with offset for frustum culling
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+        const stride = 8 * 4; // 8 floats = 32 bytes
+        const byteOffset = startIdx * stride;
 
-      gl.vertexAttribPointer(1, 1, gl.FLOAT, false, stride, byteOffset + 0);
-      gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, byteOffset + 4);
-      gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, byteOffset + 8);
-      gl.vertexAttribPointer(4, 1, gl.FLOAT, false, stride, byteOffset + 12);
-      gl.vertexAttribPointer(5, 1, gl.FLOAT, false, stride, byteOffset + 16);
-      gl.vertexAttribPointer(6, 1, gl.FLOAT, false, stride, byteOffset + 20);
-      gl.vertexAttribPointer(7, 1, gl.FLOAT, false, stride, byteOffset + 24);
-      gl.vertexAttribPointer(8, 1, gl.FLOAT, false, stride, byteOffset + 28);
+        gl.vertexAttribPointer(1, 1, gl.FLOAT, false, stride, byteOffset + 0);
+        gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, byteOffset + 4);
+        gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, byteOffset + 8);
+        gl.vertexAttribPointer(4, 1, gl.FLOAT, false, stride, byteOffset + 12);
+        gl.vertexAttribPointer(5, 1, gl.FLOAT, false, stride, byteOffset + 16);
+        gl.vertexAttribPointer(6, 1, gl.FLOAT, false, stride, byteOffset + 20);
+        gl.vertexAttribPointer(7, 1, gl.FLOAT, false, stride, byteOffset + 24);
+        gl.vertexAttribPointer(8, 1, gl.FLOAT, false, stride, byteOffset + 28);
+      }
 
       // Draw only visible quad instances with startIdx offset
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, visibleCount);
