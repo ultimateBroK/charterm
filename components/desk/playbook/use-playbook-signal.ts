@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import {
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
+  isPlaybookSoundAudible,
   loadLabSettings,
   sanitizePlaybookSoundSettings,
   saveLabSettings,
+  togglePlaybookSoundMute,
   type LabSettings,
   type PlaybookSoundSettings,
 } from "@/lib/lab-settings";
@@ -16,6 +18,7 @@ import {
   playPlaybookSound,
   preloadCustomPlaybookClips,
   snapshotFromPlaybookReport,
+  stopAllPlaybookSounds,
   unlockPlaybookAudio,
   type PlaybookSignalSnapshot,
 } from "@/lib/audio/playbook-sound";
@@ -512,17 +515,16 @@ export function usePlaybookSignal({
   }, [effectiveReport, enabled, soundSettings]);
 
   const toggleSound = useCallback(() => {
-    unlockPlaybookAudio();
     const current = loadLabSettings();
     const currentSound = sanitizePlaybookSoundSettings(current.playbookSounds);
-    const nextSound: PlaybookSoundSettings = {
-      ...currentSound,
-      enabled: !currentSound.enabled,
-    };
+    const nextSound = togglePlaybookSoundMute(currentSound);
     saveLabSettings({ ...current, playbookSounds: nextSound });
     setSoundSettings(nextSound);
-    if (nextSound.enabled) {
+    if (isPlaybookSoundAudible(nextSound)) {
+      unlockPlaybookAudio();
       playPlaybookSound("signal", Math.max(0.25, nextSound.volume), nextSound.pack ?? "meme");
+    } else {
+      stopAllPlaybookSounds();
     }
   }, []);
 
@@ -575,7 +577,7 @@ export function usePlaybookSignal({
     executionModel,
     setExecutionModel,
     isStreamConnected,
-    soundEnabled: soundSettings.enabled,
+    soundEnabled: isPlaybookSoundAudible(soundSettings),
     toggleSound,
     reload,
     cancelPending,

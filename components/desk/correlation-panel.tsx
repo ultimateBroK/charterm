@@ -11,7 +11,6 @@ import {
   MessageSquareIcon,
 } from "lucide-react";
 
-import { RangeMeter } from "@/components/panelui/range-meter";
 import { Progress } from "@/components/panelui/progress";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";

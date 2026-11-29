@@ -239,7 +239,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
           onClose={() => setOpen(false)}
           modelName={modelLabel}
         />
-        <div className="flex-1 h-full w-full overflow-hidden flex flex-col">
+        <div data-drawer-content="" className="flex-1 h-full w-full overflow-hidden flex flex-col">
           {hasOpenedOnce && (
             <div className={cn("flex-1 h-full w-full overflow-hidden flex flex-col", !open && "hidden")}>
               <ChatWorkspaceDynamic embedInDesk prefilledPrompt={copilotQuery} />

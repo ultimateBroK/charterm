@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RotateCcwIcon } from "lucide-react";
+import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 
-import { RangeMeter } from "@/components/panelui/range-meter";
+import { Slider } from "@/components/panelui/slider";
 import { Button } from "@/components/panelui/button";
 import {
   buildTimelineNewsPins,
@@ -849,19 +849,32 @@ export function SessionTimeline({
               </Button>
             ) : null}
           </div>
-          <RangeMeter
+          <Slider
+            variant="line"
+            size="sm"
+            color="info"
             min={0}
             max={1439}
             step={15}
-            ticks={49}
             value={inspectedMinute ?? minuteOfDay}
-            marker={minuteOfDay}
-            color="info"
             label={t.sessions.timeScrubber}
-            formatValue={(v) => `${minToHhMm(v)} UTC`}
-            onValueChange={(v) => onInspectMinute(v)}
-            className="pt-1 pb-0.5 [&_[data-tag]]:hidden [&>div[aria-hidden]]:h-4"
-          />
+            format={(v) => `${minToHhMm(v)} UTC`}
+            onValueChange={(v) => onInspectMinute(Array.isArray(v) ? (v[0] ?? 0) : v)}
+            className="pt-0.5"
+          >
+            <Slider.Step
+              by={-15}
+              aria-label={isVi ? "Lùi 15 phút" : "Step back 15 minutes"}
+            >
+              <MinusIcon />
+            </Slider.Step>
+            <Slider.Step
+              by={15}
+              aria-label={isVi ? "Tiến 15 phút" : "Step forward 15 minutes"}
+            >
+              <PlusIcon />
+            </Slider.Step>
+          </Slider>
         </div>
       ) : null}
     </div>

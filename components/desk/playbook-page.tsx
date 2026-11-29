@@ -10,10 +10,12 @@ import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import {
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   DEFAULT_PLAYBOOK_SYMBOLS,
+  isPlaybookSoundAudible,
   loadLabSettings,
   sanitizePlaybookSoundSettings,
   sanitizePlaybookSymbols,
   saveLabSettings,
+  togglePlaybookSoundMute,
   type LabSettings,
   type PlaybookSoundSettings,
 } from "@/lib/lab-settings";
@@ -23,6 +25,7 @@ import {
   playPlaybookSound,
   preloadCustomPlaybookClips,
   snapshotFromPlaybookReport,
+  stopAllPlaybookSounds,
   unlockPlaybookAudio,
   type PlaybookSignalSnapshot,
 } from "@/lib/audio/playbook-sound";
@@ -625,17 +628,16 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   }, [displayReport, soundSettings]);
 
   const handleToggleSoundQuick = useCallback(() => {
-    unlockPlaybookAudio();
     const current = loadLabSettings();
     const currentSound = sanitizePlaybookSoundSettings(current.playbookSounds);
-    const nextSound: PlaybookSoundSettings = {
-      ...currentSound,
-      enabled: !currentSound.enabled,
-    };
+    const nextSound = togglePlaybookSoundMute(currentSound);
     saveLabSettings({ ...current, playbookSounds: nextSound });
     setSoundSettings(nextSound);
-    if (nextSound.enabled) {
+    if (isPlaybookSoundAudible(nextSound)) {
+      unlockPlaybookAudio();
       playPlaybookSound("signal", Math.max(0.25, nextSound.volume), nextSound.pack ?? "meme");
+    } else {
+      stopAllPlaybookSounds();
     }
   }, []);
   const verdict = displayReport?.topVerdict;
@@ -731,7 +733,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           onCancelPending={(signalId) => void handleCancelPending(signalId)}
           onOpenScorecard={() => handleTabChange("pretrade")}
           onOpenAudit={() => handleTabChange(quickStats?.label === "BT" ? "backtest" : "live")}
-          soundEnabled={soundSettings.enabled}
+          soundEnabled={isPlaybookSoundAudible(soundSettings)}
           onToggleSound={handleToggleSoundQuick}
           loading={loading}
           onReload={() => void load({ bypassCache: true })}
@@ -829,7 +831,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
                 executionModel={executionModel}
                 models={MODELS}
                 onSelectModel={(model) => pushSearch({ model })}
-                soundEnabled={soundSettings.enabled}
+                soundEnabled={isPlaybookSoundAudible(soundSettings)}
                 onToggleSound={handleToggleSoundQuick}
                 reloading={loading}
                 onReload={() => void load({ bypassCache: true })}
