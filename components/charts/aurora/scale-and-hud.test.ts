@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { findHoveredBox, findHoveredSegment, HUDController } from "./hud-controller";
-import { renderSegments } from "./primitives-renderer";
+import { renderBoxes, renderSegments } from "./primitives-renderer";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "./scale-renderer";
-import type { AuroraTheme, TradingPane, TradingSegment, ViewportState } from "./types";
+import type { AuroraTheme, TradingBox, TradingPane, TradingSegment, ViewportState } from "./types";
 describe("ScaleRenderer & HUDController", () => {
   it("snaps pixel values to 0.5 boundary", () => {
     expect(snap(10.1)).toBe(10.5);
@@ -933,5 +933,144 @@ describe("ScaleRenderer & HUDController", () => {
 
     renderSegments(mockCtx, [seg], viewport, times, 474, undefined, { fastPass: false });
     expect(gradientCalls).toBe(1);
+  });
+
+  it("renderBoxes skips linear gradient allocation during fastPass for glassStyle killzone, OB, and pivot_zone boxes", () => {
+    let gradientCalls = 0;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      fillRect: () => {},
+      setLineDash: () => {},
+      createLinearGradient: () => {
+        gradientCalls++;
+        return { addColorStop: () => {} };
+      },
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      fillText: () => {},
+      strokeStyle: "",
+      fillStyle: "",
+      lineWidth: 1,
+      globalAlpha: 1,
+      font: "",
+    } as unknown as CanvasRenderingContext2D;
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 20 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const times = new Float64Array(20);
+    for (let i = 0; i < 20; i++) times[i] = 1700000000 + i * 900;
+
+    const boxes: TradingBox[] = [
+      {
+        id: "kz-1",
+        kind: "session",
+        subKind: "killzone",
+        startTime: times[2],
+        endTime: times[8],
+        top: 180,
+        bottom: 120,
+        color: "rgba(56, 189, 248, 0.12)",
+        glassStyle: true,
+      },
+      {
+        id: "ob-1",
+        kind: "ob",
+        startTime: times[3],
+        endTime: times[15],
+        top: 165,
+        bottom: 145,
+        color: "rgba(16, 185, 129, 0.18)",
+        glassStyle: true,
+      },
+      {
+        id: "pv-1",
+        kind: "pivot_zone",
+        startTime: times[1],
+        endTime: times[18],
+        top: 155,
+        bottom: 150,
+        color: "#fbbf24",
+        glassStyle: true,
+      },
+    ];
+
+    renderBoxes(mockCtx, boxes, viewport, times, 474, "fill", { fastPass: true });
+    expect(gradientCalls).toBe(0);
+
+    renderBoxes(mockCtx, boxes, viewport, times, 474, "fill", { fastPass: false });
+    expect(gradientCalls).toBe(3);
+  });
+
+  it("renderSegments batches plain segments sharing style into a single stroke() call", () => {
+    let strokeCalls = 0;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {
+        strokeCalls++;
+      },
+      setLineDash: () => {},
+      strokeStyle: "",
+      fillStyle: "",
+      lineWidth: 1,
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 100 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const times = new Float64Array(100);
+    for (let i = 0; i < 100; i++) times[i] = 1700000000 + i * 900;
+
+    const segs: TradingSegment[] = Array.from({ length: 50 }, (_, i) => ({
+      id: `pp-s-${i}`,
+      x1: 10 + i,
+      y1: 120 + (i % 50),
+      x2: 20 + i,
+      y2: 120 + (i % 50),
+      color: "#fb8c00",
+      lineWidth: 1,
+      lineStyle: "dashed",
+    }));
+
+    renderSegments(mockCtx, segs, viewport, times, 474);
+    expect(strokeCalls).toBe(1);
   });
 });

@@ -545,6 +545,117 @@ describe("GestureKinematicsController", () => {
         raf.cleanup();
       }
     });
+
+    it("tracks isInteracting() during wheel zoom easing and clears it on final settle step", () => {
+      const raf = setupMockRaf();
+      const origWindow = (globalThis as unknown as { window: unknown }).window;
+      const origPerfNow = performance.now;
+      let nowMs = 1000;
+      performance.now = () => nowMs;
+      (globalThis as unknown as { window: unknown }).window = {
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      };
+      try {
+        const mockEl = createMockElement();
+        const interactingHistory: boolean[] = [];
+        const controller = new GestureKinematicsController(
+          {
+            onViewportChange: () => {
+              interactingHistory.push(controller.isInteracting());
+            },
+          },
+          { zoomEasing: true, zoomEaseRate: 18.5, autoScaleEasing: false },
+        );
+        controller.setDimensions(800, 500, 1, 60, 26);
+        controller.setRange({ from: 0, to: 100 }, true);
+        controller.attach(mockEl);
+        interactingHistory.length = 0;
+
+        expect(controller.isInteracting()).toBe(false);
+        mockEl.emit("wheel", {
+          preventDefault: () => {},
+          clientX: 400,
+          clientY: 250,
+          deltaX: 0,
+          deltaY: -200,
+          deltaMode: 0,
+          ctrlKey: false,
+        });
+        expect(controller.isInteracting()).toBe(true);
+
+        // Step mid-zoom: should still be interacting (fastPass active)
+        nowMs += 16;
+        controller.step(nowMs);
+        expect(controller.isInteracting()).toBe(true);
+        expect(interactingHistory[0]).toBe(true);
+
+        // Step until zoom settles: final settle callback sees isInteracting() === false
+        for (let i = 0; i < 60 && controller.isInteracting(); i++) {
+          nowMs += 30;
+          controller.step(nowMs);
+        }
+        expect(controller.isInteracting()).toBe(false);
+        expect(interactingHistory[interactingHistory.length - 1]).toBe(false);
+
+        controller.detach();
+      } finally {
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        performance.now = origPerfNow;
+        raf.cleanup();
+      }
+    });
+
+    it("shiftRange shifts logicalRange and targetLogicalRange while preserving active zoom anchor", () => {
+      const raf = setupMockRaf();
+      const origWindow = (globalThis as unknown as { window: unknown }).window;
+      (globalThis as unknown as { window: unknown }).window = {
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      };
+      try {
+        const mockEl = createMockElement();
+        const controller = new GestureKinematicsController(
+          { onViewportChange: () => {} },
+          { zoomEasing: true, zoomEaseRate: 18.5, autoScaleEasing: false },
+        );
+        controller.setDimensions(800, 500, 1, 60, 26);
+        controller.setRange({ from: 10, to: 110 }, true);
+        controller.attach(mockEl);
+
+        // Start a wheel zoom anchored at 50% (logical 60)
+        mockEl.emit("wheel", {
+          preventDefault: () => {},
+          clientX: 370,
+          clientY: 250,
+          deltaX: 0,
+          deltaY: -180,
+          deltaMode: 0,
+          ctrlKey: false,
+        });
+        controller.step(1016);
+        const beforeShift = controller.getLogicalRange();
+
+        // Prepend 50 older bars via shiftRange(50)
+        controller.shiftRange(50);
+        const afterShift = controller.getLogicalRange();
+        expect(afterShift.from).toBeCloseTo(beforeShift.from + 50, 6);
+        expect(afterShift.to).toBeCloseTo(beforeShift.to + 50, 6);
+
+        // Finish zoom easing: anchor must remain shifted +50 rather than snapping back to old indices
+        for (let i = 0; i < 60 && controller.isInteracting(); i++) {
+          controller.step(1040 + i * 30);
+        }
+        const settled = controller.getLogicalRange();
+        expect(settled.from).toBeGreaterThan(60);
+        expect(settled.to).toBeGreaterThan(110);
+
+        controller.detach();
+      } finally {
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        raf.cleanup();
+      }
+    });
   });
 
   it("normalizes wheel deltaMode (pixel, line, page) consistently", () => {

@@ -241,6 +241,7 @@ export function generateTimeTicks(
   let prevDay = -1;
   let prevBucket = -1;
   let curDayMidnightSec = -1;
+  let curDayEndSec = -1;
   let lastDayTickMs = -Infinity;
   let lastMonthTickIdx = -Infinity;
 
@@ -262,6 +263,7 @@ export function generateTimeTicks(
       prevMonth = d.getMonth();
       prevDay = d.getDate();
       curDayMidnightSec = getDayMidnightSec(prevYear, prevMonth, prevDay);
+      curDayEndSec = getDayMidnightSec(prevYear, prevMonth, prevDay + 1);
       prevBucket = Math.floor((prevSec - curDayMidnightSec) / stepSec);
     }
   }
@@ -270,6 +272,36 @@ export function generateTimeTicks(
     const rawTime = i < times.length ? times[i]! : logicalToTime(i, times, barStep);
     const sec = toUnixSeconds(rawTime);
     if (!Number.isFinite(sec) || sec <= 0) continue;
+
+    // Fast path within the same local calendar day (avoids per-bar Date mutations when zoomed out)
+    if (curDayMidnightSec !== -1 && sec >= curDayMidnightSec && sec < curDayEndSec) {
+      if (!isDailyStep) {
+        const elapsedDaySec = sec - curDayMidnightSec;
+        const bucket = Math.floor(elapsedDaySec / stepSec);
+        if (bucket !== prevBucket) {
+          const isExactClock = elapsedDaySec % stepSec < barStep;
+          if (isExactClock || stepSec >= 14400) {
+            d.setTime(sec * 1000);
+            const x = logicalToScreenX(i, logicalRange, plotWidth);
+            candidates.push({
+              logical: i,
+              time: sec,
+              text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+              weight: isExactClock ? (stepSec >= 3600 ? "hour" : "minute") : "hour",
+              isDayBoundary: false,
+              x,
+              priority: isExactClock
+                ? stepSec >= 3600
+                  ? WEIGHT_PRIORITY.hour
+                  : WEIGHT_PRIORITY.minute
+                : 10,
+            });
+          }
+          prevBucket = bucket;
+        }
+      }
+      continue;
+    }
 
     d.setTime(sec * 1000);
     const yyyy = d.getFullYear();
@@ -282,6 +314,7 @@ export function generateTimeTicks(
 
     if (curDayMidnightSec === -1 || dd !== prevDay || mm !== prevMonth || yyyy !== prevYear) {
       curDayMidnightSec = getDayMidnightSec(yyyy, mm, dd);
+      curDayEndSec = getDayMidnightSec(yyyy, mm, dd + 1);
     }
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);

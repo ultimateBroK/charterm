@@ -248,6 +248,10 @@ export function renderBoxes(
 ): void {
   if (!boxes || boxes.length === 0) return;
   const { plotWidth } = viewport.dimensions;
+  const fastPass = Boolean(options?.fastPass);
+  const barSpacing =
+    plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
+  const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
   const { lastCandleX, marginLeftX, rightMarginPx } = computeRightMarginBounds(times, viewport);
 
   ctx.save();
@@ -332,11 +336,15 @@ export function renderBoxes(
 
           ctx.save();
           if (pass !== "overlay") {
-            // Gradient tương lai mờ dần sang phải
-            const grad = ctx.createLinearGradient(xLiveStart, 0, plotWidth, 0);
-            grad.addColorStop(0, "rgba(244, 63, 94, 0.04)");
-            grad.addColorStop(1, "rgba(244, 63, 94, 0)");
-            ctx.fillStyle = grad;
+            if (!fastPass && typeof ctx.createLinearGradient === "function") {
+              // Gradient tương lai mờ dần sang phải
+              const grad = ctx.createLinearGradient(xLiveStart, 0, plotWidth, 0);
+              grad.addColorStop(0, "rgba(244, 63, 94, 0.04)");
+              grad.addColorStop(1, "rgba(244, 63, 94, 0)");
+              ctx.fillStyle = grad;
+            } else {
+              ctx.fillStyle = "rgba(244, 63, 94, 0.03)";
+            }
             ctx.fillRect(xLiveStart, 0, plotWidth - xLiveStart, mainPlotHeight);
           }
 
@@ -435,6 +443,7 @@ export function renderBoxes(
 
       const boxWidth = Math.max(2, xRight - xLeft);
       if (boxWidth <= 0 || xRight < 0 || xLeft > plotWidth) continue;
+      if (isKillzone && isZoomedOut && boxWidth < 8) continue;
 
       const hasPriceBounds =
         Number.isFinite(b.top) &&
@@ -463,14 +472,22 @@ export function renderBoxes(
       if (pass !== "overlay") {
         ctx.globalAlpha = 0.28 + 0.72 * sessionProx;
         // Backdrop: atmospheric top/bottom curtain gradient when glassStyle is enabled
-        if (b.glassStyle && hasPriceBounds && typeof ctx.createLinearGradient === "function") {
+        if (
+          !fastPass &&
+          !isZoomedOut &&
+          b.glassStyle &&
+          hasPriceBounds &&
+          typeof ctx.createLinearGradient === "function"
+        ) {
           const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
           grad.addColorStop(0, b.color || "rgba(56, 189, 248, 0.12)");
           grad.addColorStop(0.5, colorToRgba(b.color || "rgba(56, 189, 248, 0.12)", 0.015));
           grad.addColorStop(1, b.color || "rgba(56, 189, 248, 0.12)");
           ctx.fillStyle = grad;
         } else {
-          ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.04)";
+          ctx.fillStyle = b.glassStyle
+            ? colorToRgba(b.color || "rgba(56, 189, 248, 0.12)", 0.08)
+            : b.color || "rgba(56, 189, 248, 0.04)";
         }
         ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
         ctx.globalAlpha = 1;
@@ -505,7 +522,7 @@ export function renderBoxes(
             ctx.lineTo(xRight, snap(maxY));
             ctx.stroke();
 
-            if (b.midline && b.top > b.bottom && boxHeight >= 12) {
+            if (!fastPass && boxWidth >= 24 && b.midline && b.top > b.bottom && boxHeight >= 12) {
               const midPrice = (b.top + b.bottom) / 2;
               const midY = snap(priceToScreenY(midPrice, viewport.priceRange, mainPlotHeight));
               if (Number.isFinite(midY) && midY > minY + 2 && midY < maxY - 2) {
@@ -518,7 +535,7 @@ export function renderBoxes(
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                if (b.midlineLabel && boxWidth >= 52 && boxHeight >= 26 && sessionProx >= 0.35) {
+                if (!isZoomedOut && b.midlineLabel && boxWidth >= 52 && boxHeight >= 26 && sessionProx >= 0.35) {
                   const visibleLeft = Math.max(0, xLeft);
                   const visibleRight = Math.min(plotWidth, xRight);
                   const midFont = `500 10px ${LABEL_FONT_FAMILY}`;
@@ -600,7 +617,11 @@ export function renderBoxes(
 
         // Session/Killzone label: anchor to Killzone High when price-bounded
         const baseLabel = b.sessionTag || b.label;
-        if (baseLabel) {
+        if (
+          baseLabel &&
+          !(fastPass && boxWidth < 64) &&
+          !(isZoomedOut && boxWidth < 36)
+        ) {
           const visibleLeft = Math.max(0, xLeft);
           const visibleRight = Math.min(plotWidth, xRight);
           const isSessionDimmed = sessionProx < 0.35;
@@ -798,13 +819,13 @@ export function renderBoxes(
           ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
         } else {
           ctx.globalAlpha = fillAlphaScale;
-          if (b.glassStyle && typeof ctx.createLinearGradient === "function") {
+          if (!fastPass && b.glassStyle && typeof ctx.createLinearGradient === "function") {
             const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
             grad.addColorStop(0, isBullishZone ? colorToRgba(b.color, 0.04) : b.color);
             grad.addColorStop(1, isBullishZone ? b.color : colorToRgba(b.color, 0.04));
             ctx.fillStyle = grad;
           } else {
-            ctx.fillStyle = b.color;
+            ctx.fillStyle = b.glassStyle ? colorToRgba(b.color, 0.12) : b.color;
           }
           ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
 
@@ -931,7 +952,13 @@ export function renderBoxes(
         ctx.globalAlpha = 1;
 
         // Right-aligned label: push live OB/BB tags into the right-margin analysis rail when space permits
-        if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
+        if (
+          b.label &&
+          boxHeight >= 14 &&
+          boxWidth >= 40 &&
+          xRight >= 35 &&
+          !(fastPass && (isDimZone || isMitigated))
+        ) {
           const useRailPlacement = xRight >= lastCandleX - 2 && rightMarginPx >= RIGHT_RAIL_MIN_PX;
           const displayLabel = useRailPlacement ? (b.compactLabel ?? b.label) : b.label;
           const labelDot = isBreaker || isMitigated || isDimZone ? undefined : borderColor;
@@ -999,14 +1026,14 @@ export function renderBoxes(
 
       if (pass !== "overlay") {
         // Feather-soft ambient glow behind candles (highlighted near current price, subtle when distant)
-        if (typeof ctx.createLinearGradient === "function" && boxHeight >= 3) {
+        if (!fastPass && !isZoomedOut && typeof ctx.createLinearGradient === "function" && boxHeight >= 3) {
           const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
           grad.addColorStop(0, colorToRgba(borderColor, 0));
           grad.addColorStop(0.5, colorToRgba(borderColor, (0.045 + 0.045 * strength) * proxScale));
           grad.addColorStop(1, colorToRgba(borderColor, 0));
           ctx.fillStyle = grad;
         } else {
-          ctx.fillStyle = colorToRgba(borderColor, (0.05 + 0.04 * strength) * proxScale);
+          ctx.fillStyle = colorToRgba(borderColor, (0.04 + 0.03 * strength) * proxScale);
         }
         ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
       }
@@ -1032,7 +1059,7 @@ export function renderBoxes(
     if (pass !== "overlay") {
       // 1. Fill box: preserve full vibrancy for active OB/BB/FVG zones, dim mitigated zones
       ctx.globalAlpha = isMitigated ? 0.45 : isZoneBox ? 1 : 0.75;
-      if (b.glassStyle) {
+      if (!fastPass && b.glassStyle && typeof ctx.createLinearGradient === "function") {
         const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
         grad.addColorStop(0, b.color);
         grad.addColorStop(1, colorToRgba(b.color, 0.04));
@@ -1358,11 +1385,24 @@ export function renderSegments(
 ): void {
   if (!segments || segments.length === 0) return;
   const { plotWidth } = viewport.dimensions;
+  const fastPass = Boolean(options?.fastPass);
+  const barSpacing =
+    plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
+  const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
   const { lastCandleX, marginLeftX, rightMarginPx } = computeRightMarginBounds(times, viewport);
   const useTwoColRail = rightMarginPx >= RIGHT_RAIL_MIN_PX;
   const hasPosLane = segments.some(
     (s) => s.labelLane === "position" || Boolean(s.id?.startsWith("pos-")),
   );
+
+  type SegmentBatch = {
+    strokeStyle: string;
+    lineWidth: number;
+    dash: number[];
+    alpha: number;
+    coords: number[];
+  };
+  const batchedStrokes = new Map<string, SegmentBatch>();
 
   ctx.save();
   ctx.beginPath();
@@ -1429,6 +1469,19 @@ export function renderSegments(
     const isHorizontalSeg = Math.abs(y2 - y1) < 0.5;
     if (isHorizontalSeg && (y1 < -16 || y1 > mainPlotHeight + 16)) continue;
 
+    // Zoomed-out LOD: skip tiny bounded historical segments that collapse below 6px
+    if (
+      isZoomedOut &&
+      !isPosSeg &&
+      seg.extend !== "right" &&
+      seg.extend !== "left" &&
+      seg.extend !== "both" &&
+      Math.abs(x2 - x1) < 6 &&
+      Math.abs(y2 - y1) < 6
+    ) {
+      continue;
+    }
+
     // Distant right-extended analysis rays stay quietly inside the right margin instead of cutting across candles
     const segProx = seg.proximity ?? 1;
     if (
@@ -1441,95 +1494,169 @@ export function renderSegments(
       x1 = Math.max(x1, lastCandleX + 6);
     }
 
-    ctx.save();
     const baseOpacity = seg.opacity != null ? Math.max(0.05, Math.min(1, seg.opacity)) : 1;
-    ctx.globalAlpha = baseOpacity;
-    if (
-      seg.fadeStart &&
-      !options?.fastPass &&
-      typeof ctx.createLinearGradient === "function" &&
-      Math.abs(x2 - x1) > 6
-    ) {
-      const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-      if (Math.abs(y2 - y1) < 0.5 && x1 < lastCandleX && x2 > lastCandleX + 8) {
-        const tLast = Math.max(0.05, Math.min(0.92, (lastCandleX - x1) / (x2 - x1)));
-        grad.addColorStop(0, colorToRgba(seg.color, 0.08));
-        grad.addColorStop(tLast, colorToRgba(seg.color, 0.18));
-        grad.addColorStop(Math.min(1, tLast + 0.08), colorToRgba(seg.color, 0.78));
-        grad.addColorStop(1, colorToRgba(seg.color, 0.92));
-      } else {
-        grad.addColorStop(0, colorToRgba(seg.color, 0.14));
-        grad.addColorStop(0.55, colorToRgba(seg.color, 0.45));
-        grad.addColorStop(1, colorToRgba(seg.color, 0.92));
-      }
-      ctx.strokeStyle = grad;
-    } else {
-      ctx.strokeStyle = seg.fadeStart ? colorToRgba(seg.color, 0.72) : seg.color;
-    }
     const mainLineW = seg.lineWidth || 1.5;
     const dash = seg.lineStyle === "dashed" ? [4, 3] : seg.lineStyle === "dotted" ? [2, 2] : [];
-    ctx.setLineDash(dash);
-    if (seg.glow) {
-      // Soft wide underlay avoids CPU shadowBlur per segment on every frame
-      ctx.lineWidth = mainLineW + 2.5;
-      ctx.globalAlpha = baseOpacity * 0.22;
+    const usesGradient = Boolean(
+      seg.fadeStart &&
+      !fastPass &&
+      typeof ctx.createLinearGradient === "function" &&
+      Math.abs(x2 - x1) > 6,
+    );
+    const hasEndpoints =
+      seg.endpointStart === "hollow_circle" ||
+      seg.endpoint === "arrow_right" ||
+      seg.endpoint === "arrow_left" ||
+      seg.endpoint === "arrow_both" ||
+      seg.endpoint === "circle";
+
+    if (!usesGradient && !seg.glow) {
+      const strokeStyle = seg.fadeStart ? colorToRgba(seg.color, 0.72) : seg.color;
+      const dashKey = seg.lineStyle === "dashed" ? "d" : seg.lineStyle === "dotted" ? "t" : "s";
+      const batchKey = `${strokeStyle}\0${mainLineW}\0${dashKey}\0${baseOpacity}`;
+      let batch = batchedStrokes.get(batchKey);
+      if (!batch) {
+        batch = {
+          strokeStyle,
+          lineWidth: mainLineW,
+          dash,
+          alpha: baseOpacity,
+          coords: [],
+        };
+        batchedStrokes.set(batchKey, batch);
+      }
+      batch.coords.push(x1, y1, x2, y2);
+
+      if (hasEndpoints) {
+        ctx.save();
+        ctx.globalAlpha = baseOpacity;
+        if (seg.endpointStart === "hollow_circle" && typeof ctx.arc === "function") {
+          ctx.save();
+          if (x1 >= -4 && x1 <= plotWidth + 4) {
+            ctx.fillStyle = theme?.background ?? "#000000";
+            ctx.strokeStyle = seg.color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(x1, y1, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          if (x2 >= -4 && x2 <= plotWidth + 4) {
+            ctx.fillStyle = seg.color;
+            ctx.beginPath();
+            ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.fillStyle = seg.color;
+        if (seg.endpoint === "arrow_right" || seg.endpoint === "arrow_both") {
+          drawArrowhead(ctx, x1, y1, x2, y2, 8);
+        }
+        if (seg.endpoint === "arrow_left" || seg.endpoint === "arrow_both") {
+          drawArrowhead(ctx, x2, y2, x1, y1, 8);
+        }
+        if (seg.endpoint === "circle") {
+          const circleX =
+            (seg.id?.startsWith("pos-ray-") || (isPosSeg && seg.kind === "ray")) &&
+            (seg.extend === "right" || seg.extend === "both")
+              ? origX2
+              : x2;
+          ctx.beginPath();
+          ctx.arc(circleX, y2, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    } else {
+      ctx.save();
+      ctx.globalAlpha = baseOpacity;
+      if (usesGradient) {
+        const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+        if (Math.abs(y2 - y1) < 0.5 && x1 < lastCandleX && x2 > lastCandleX + 8) {
+          const tLast = Math.max(0.05, Math.min(0.92, (lastCandleX - x1) / (x2 - x1)));
+          grad.addColorStop(0, colorToRgba(seg.color, 0.08));
+          grad.addColorStop(tLast, colorToRgba(seg.color, 0.18));
+          grad.addColorStop(Math.min(1, tLast + 0.08), colorToRgba(seg.color, 0.78));
+          grad.addColorStop(1, colorToRgba(seg.color, 0.92));
+        } else {
+          grad.addColorStop(0, colorToRgba(seg.color, 0.14));
+          grad.addColorStop(0.55, colorToRgba(seg.color, 0.45));
+          grad.addColorStop(1, colorToRgba(seg.color, 0.92));
+        }
+        ctx.strokeStyle = grad;
+      } else {
+        ctx.strokeStyle = seg.fadeStart ? colorToRgba(seg.color, 0.72) : seg.color;
+      }
+      ctx.setLineDash(dash);
+      if (seg.glow) {
+        // Soft wide underlay avoids CPU shadowBlur per segment on every frame
+        ctx.lineWidth = mainLineW + 2.5;
+        ctx.globalAlpha = baseOpacity * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.globalAlpha = baseOpacity;
+      }
+
+      ctx.lineWidth = mainLineW;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-      ctx.globalAlpha = baseOpacity;
-    }
+      ctx.setLineDash([]);
 
-    ctx.lineWidth = mainLineW;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Start/end connector glyphs for entry-to-exit history trades
-    if (seg.endpointStart === "hollow_circle" && typeof ctx.arc === "function") {
-      ctx.save();
-      if (x1 >= -4 && x1 <= plotWidth + 4) {
-        ctx.fillStyle = theme?.background ?? "#000000";
-        ctx.strokeStyle = seg.color;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(x1, y1, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      // Start/end connector glyphs for entry-to-exit history trades
+      if (seg.endpointStart === "hollow_circle" && typeof ctx.arc === "function") {
+        ctx.save();
+        if (x1 >= -4 && x1 <= plotWidth + 4) {
+          ctx.fillStyle = theme?.background ?? "#000000";
+          ctx.strokeStyle = seg.color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x1, y1, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (x2 >= -4 && x2 <= plotWidth + 4) {
+          ctx.fillStyle = seg.color;
+          ctx.beginPath();
+          ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      if (x2 >= -4 && x2 <= plotWidth + 4) {
+
+      // Endpoints
+      if (hasEndpoints) {
         ctx.fillStyle = seg.color;
-        ctx.beginPath();
-        ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (seg.endpoint === "arrow_right" || seg.endpoint === "arrow_both") {
+          drawArrowhead(ctx, x1, y1, x2, y2, 8);
+        }
+        if (seg.endpoint === "arrow_left" || seg.endpoint === "arrow_both") {
+          drawArrowhead(ctx, x2, y2, x1, y1, 8);
+        }
+        if (seg.endpoint === "circle") {
+          const circleX =
+            (seg.id?.startsWith("pos-ray-") || (isPosSeg && seg.kind === "ray")) &&
+            (seg.extend === "right" || seg.extend === "both")
+              ? origX2
+              : x2;
+          ctx.beginPath();
+          ctx.arc(circleX, y2, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
 
-    // Endpoints
-    ctx.fillStyle = seg.color;
-    if (seg.endpoint === "arrow_right" || seg.endpoint === "arrow_both") {
-      drawArrowhead(ctx, x1, y1, x2, y2, 8);
-    }
-    if (seg.endpoint === "arrow_left" || seg.endpoint === "arrow_both") {
-      drawArrowhead(ctx, x2, y2, x1, y1, 8);
-    }
-    if (seg.endpoint === "circle") {
-      const circleX =
-        (seg.id?.startsWith("pos-ray-") || (isPosSeg && seg.kind === "ray")) &&
-        (seg.extend === "right" || seg.extend === "both")
-          ? origX2
-          : x2;
-      ctx.beginPath();
-      ctx.arc(circleX, y2, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // Label badge
-    if (seg.label && seg.labelVisibility !== "hover") {
+    // Label badge (skip non-extended historical labels mid-zoom; restored on settle frame)
+    if (
+      seg.label &&
+      seg.labelVisibility !== "hover" &&
+      !(fastPass && !isPosSeg && seg.extend !== "right" && seg.extend !== "both")
+    ) {
       let prefix = "";
       let sep = "";
       let suffix = "";
@@ -1546,7 +1673,6 @@ export function renderSegments(
         suffix = parenMatch[2];
       }
 
-      ctx.font = LABEL_FONT;
       let tw = 0;
       let wPrefix = 0;
       let wSep = 0;
@@ -1666,6 +1792,21 @@ export function renderSegments(
         }, placementOpts);
       }
     }
+  }
+
+  for (const batch of batchedStrokes.values()) {
+    ctx.save();
+    ctx.globalAlpha = batch.alpha;
+    ctx.strokeStyle = batch.strokeStyle;
+    ctx.lineWidth = batch.lineWidth;
+    ctx.setLineDash(batch.dash);
+    ctx.beginPath();
+    const coords = batch.coords;
+    for (let i = 0; i < coords.length; i += 4) {
+      ctx.moveTo(coords[i]!, coords[i + 1]!);
+      ctx.lineTo(coords[i + 2]!, coords[i + 3]!);
+    }
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1847,6 +1988,7 @@ export function renderLivePriceLine(
   lastCandleLogicalIndex: number,
   mainPlotHeight: number,
   pulse?: CandlePulseState,
+  fastPass = false,
 ): void {
   if (lastPrice === null || !Number.isFinite(lastPrice)) return;
   const { plotWidth } = viewport.dimensions;
@@ -1875,7 +2017,7 @@ export function renderLivePriceLine(
         : theme.bear;
 
   // Subtle horizontal laser glow band underneath the dashed ray
-  if (typeof ctx.createLinearGradient === "function" && plotWidth - snappedXStart > 4) {
+  if (!fastPass && typeof ctx.createLinearGradient === "function" && plotWidth - snappedXStart > 4) {
     const glowGrad = ctx.createLinearGradient(snappedXStart, snappedY, plotWidth, snappedY);
     glowGrad.addColorStop(0, colorToRgba(lineColor, hasPulse ? 0.28 : 0.14));
     glowGrad.addColorStop(0.6, colorToRgba(lineColor, hasPulse ? 0.18 : 0.08));
@@ -1888,7 +2030,7 @@ export function renderLivePriceLine(
   ctx.lineWidth = hasPulse ? 1 + pulse.intensity * 0.75 : 1;
   ctx.setLineDash([3, 3]);
 
-  if (hasPulse) {
+  if (!fastPass && hasPulse) {
     ctx.shadowColor = lineColor;
     ctx.shadowBlur = Math.round(4 * pulse.intensity);
   }
@@ -1899,21 +2041,18 @@ export function renderLivePriceLine(
   ctx.stroke();
 
   // Pulsing live beacon dot at active candle close
-  if (
-    xStart > 2 &&
-    xStart < plotWidth - 2 &&
-    typeof ctx.createRadialGradient === "function" &&
-    typeof ctx.arc === "function"
-  ) {
-    const haloRadius = hasPulse ? 9 + pulse.intensity * 4 : 7;
-    const halo = ctx.createRadialGradient(snappedXStart, snappedY, 1, snappedXStart, snappedY, haloRadius);
-    halo.addColorStop(0, colorToRgba(lineColor, hasPulse ? 0.55 : 0.32));
-    halo.addColorStop(1, colorToRgba(lineColor, 0));
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(snappedXStart, snappedY, haloRadius, 0, Math.PI * 2);
-    ctx.fill();
+  if (xStart > 2 && xStart < plotWidth - 2 && typeof ctx.arc === "function") {
+    if (!fastPass && typeof ctx.createRadialGradient === "function") {
+      const haloRadius = hasPulse ? 9 + pulse.intensity * 4 : 7;
+      const halo = ctx.createRadialGradient(snappedXStart, snappedY, 1, snappedXStart, snappedY, haloRadius);
+      halo.addColorStop(0, colorToRgba(lineColor, hasPulse ? 0.55 : 0.32));
+      halo.addColorStop(1, colorToRgba(lineColor, 0));
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(snappedXStart, snappedY, haloRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.fillStyle = lineColor;
     ctx.beginPath();
@@ -2311,6 +2450,7 @@ export function renderZoomedOutLineChart(
   viewport: ViewportState,
   theme: AuroraTheme,
   mainPlotHeight: number,
+  options?: { fastPass?: boolean },
 ): void {
   if (candleCount === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -2386,7 +2526,7 @@ export function renderZoomedOutLineChart(
   ctx.clip();
 
   // Subtle area gradient beneath the price line
-  if (points.length >= 2 && typeof ctx.createLinearGradient === "function") {
+  if (!options?.fastPass && points.length >= 2 && typeof ctx.createLinearGradient === "function") {
     let minY = Infinity;
     for (const p of points) {
       if (p.y < minY) minY = p.y;
@@ -2591,8 +2731,10 @@ export function renderTimelineMarks(
   times: Float64Array,
   mainPlotHeight: number,
   theme: AuroraTheme,
+  options?: { fastPass?: boolean },
 ): RenderedTimelineMarkHit[] {
   if (!marks || marks.length === 0) return [];
+  const fastPass = Boolean(options?.fastPass);
   const { plotWidth } = viewport.dimensions;
   const isDark = theme ? theme.isDark !== false : true;
   const railBg = theme?.background
@@ -2699,7 +2841,7 @@ export function renderTimelineMarks(
       const pillH = 16;
       const radius = 10;
 
-      if (hasNews && typeof ctx.createRadialGradient === "function") {
+      if (!fastPass && hasNews && typeof ctx.createRadialGradient === "function") {
         const halo = ctx.createRadialGradient(x, markY, 2, x, markY, 13);
         halo.addColorStop(0, colorToRgba(leadColor, isDark ? 0.24 : 0.18));
         halo.addColorStop(1, colorToRgba(leadColor, 0));
@@ -2751,7 +2893,7 @@ export function renderTimelineMarks(
       const radius = 8.5;
 
       // Subtle glow halo for Economic News markers
-      if (m.group === "news" && typeof ctx.createRadialGradient === "function") {
+      if (!fastPass && m.group === "news" && typeof ctx.createRadialGradient === "function") {
         const halo = ctx.createRadialGradient(x, markY, 2, x, markY, 13);
         halo.addColorStop(0, colorToRgba(color, isDark ? 0.28 : 0.18));
         halo.addColorStop(1, colorToRgba(color, 0));

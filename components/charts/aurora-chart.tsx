@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -196,7 +196,7 @@ export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   return filtered;
 }
 
-export function AuroraChart({
+export const AuroraChart = memo(function AuroraChart({
   candles = [],
   lines = [],
   levels = [],
@@ -421,25 +421,25 @@ export function AuroraChart({
 
   const getBgCtx = () => {
     if (!bgCtxRef.current && backgroundCanvasRef.current) {
-      bgCtxRef.current = backgroundCanvasRef.current.getContext("2d", { desynchronized: true });
+      bgCtxRef.current = backgroundCanvasRef.current.getContext("2d");
     }
     return bgCtxRef.current;
   };
   const getPrimitivesCtx = () => {
     if (!primitivesCtxRef.current && primitivesCanvasRef.current) {
-      primitivesCtxRef.current = primitivesCanvasRef.current.getContext("2d", { desynchronized: true });
+      primitivesCtxRef.current = primitivesCanvasRef.current.getContext("2d");
     }
     return primitivesCtxRef.current;
   };
   const getScalesCtx = () => {
     if (!scalesCtxRef.current && scalesCanvasRef.current) {
-      scalesCtxRef.current = scalesCanvasRef.current.getContext("2d", { desynchronized: true });
+      scalesCtxRef.current = scalesCanvasRef.current.getContext("2d");
     }
     return scalesCtxRef.current;
   };
   const getHudCtx = () => {
     if (!hudCtxRef.current && hudCanvasRef.current) {
-      hudCtxRef.current = hudCanvasRef.current.getContext("2d", { desynchronized: true });
+      hudCtxRef.current = hudCanvasRef.current.getContext("2d");
     }
     return hudCtxRef.current;
   };
@@ -481,12 +481,14 @@ export function AuroraChart({
   const scaleRendererRef = useRef<ScaleRenderer>(new ScaleRenderer());
   const hudControllerRef = useRef<HUDController | null>(null);
   const kinematicsRef = useRef<GestureKinematicsController | null>(null);
-  const candleAnimatorRef = useRef<CandleAnimator>(new CandleAnimator());
+  const candleAnimatorRef = useRef<CandleAnimator>(new CandleAnimator({ pulseDecayRate: 5.0 }));
   // Viewport dimensions & state
   const viewportRef = useRef<ViewportState | null>(null);
   const effectiveDprRef = useRef<number>(1);
   const backingDprRef = useRef<number>(1);
   const backingSizeRef = useRef({ w: 0, h: 0, plotW: 0, plotH: 0, dpr: 1 });
+  const needsFullBackingClearRef = useRef<boolean>(true);
+  const hudWasEmptyRef = useRef<boolean>(true);
   const isResizingRef = useRef<boolean>(false);
   const resizeSettleTimerRef = useRef<number | null>(null);
   const chartStageRef = useRef<HTMLDivElement>(null);
@@ -608,6 +610,20 @@ export function AuroraChart({
   };
   const lastBgKeyRef = useRef<string>("");
   const lastBgRefsRef = useRef<{ bands: typeof bands; boxes: typeof boxes; theme: typeof theme } | null>(null);
+  const lastScalesKeyRef = useRef<string>("");
+  const lastScalesRefsRef = useRef<{ levels: typeof levels; panes: typeof panes; theme: typeof theme } | null>(null);
+  const lastHudKeyRef = useRef<string>("");
+  const lastHudRefsRef = useRef<{
+    drawings: ChartDrawing[];
+    theme: typeof theme;
+    boxes: typeof boxes;
+    segments: typeof segments;
+    activeDrag: ChartDrawing | null;
+    draft: DrawingDraftState | null;
+    measurePreview: { t1: number; p1: number; t2: number; p2: number } | null;
+    snapIndicator: { x: number; y: number } | null;
+    hoveredDrawing: DrawingHit | null;
+  } | null>(null);
   const containerRectRef = useRef<DOMRect | null>(null);
   const lastCursorRef = useRef<string>("");
   const lastContainerBgRef = useRef<string>("");
@@ -728,18 +744,8 @@ export function AuroraChart({
           const y = priceToScreenY(lastPrice, vp.priceRange, totalPlotH);
           if (y >= 0 && y <= totalPlotH) {
             const badgeColor = isLastBull ? currentTheme.bull : currentTheme.bear;
-            const pulse = candleAnimatorRef.current.getPulse();
             const liveY = Math.round(y - 9);
-            const liveShadow =
-              pulse && pulse.intensity > 0
-                ? `0 0 ${Math.round(8 * pulse.intensity)}px ${
-                    pulse.direction === "up"
-                      ? currentTheme.bull
-                      : pulse.direction === "down"
-                        ? currentTheme.bear
-                        : badgeColor
-                  }`
-                : "none";
+            const liveShadow = "none";
 
             if (cache.liveDisplay !== "flex") {
               cache.liveDisplay = "flex";
@@ -1022,13 +1028,18 @@ export function AuroraChart({
     // Compute axis ticks once per frame and share between grid and axes
     let sharedPriceTicks: PriceTick[] | undefined;
     let sharedTimeTicks: TimeTick[] | undefined;
+    const fullClear = isResizingRef.current || needsFullBackingClearRef.current;
+    const clearW = fullClear
+      ? Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w)
+      : vp.dimensions.width;
+    const clearH = fullClear
+      ? Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h)
+      : vp.dimensions.height;
 
     // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
     // Skip expensive full-canvas clear + grid/band/box redraw on live ticks when viewport/bg inputs are unchanged
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
-      const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
       const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${activeDrag?.id ?? ""}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
@@ -1036,7 +1047,7 @@ export function AuroraChart({
         prevBgRefs.bands === bands &&
         prevBgRefs.boxes === boxes &&
         prevBgRefs.theme === theme;
-      if (bgKey !== lastBgKeyRef.current || !bgRefsSame) {
+      if (fullClear || bgKey !== lastBgKeyRef.current || !bgRefsSame) {
         const bgCtx = getBgCtx();
         if (bgCtx) {
           bgCtx.save();
@@ -1078,8 +1089,6 @@ export function AuroraChart({
       if (ctx) {
         ctx.save();
         ctx.scale(canvasDpr, canvasDpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
         ctx.clearRect(0, 0, clearW, clearH);
 
         // Zoomed-out Line Chart LOD or Fallback Candles if WebGL2 is unavailable
@@ -1091,6 +1100,7 @@ export function AuroraChart({
             vp,
             theme,
             totalPlotH,
+            { fastPass: isFastPass },
           );
         } else if (!isWebGLSupported || !glPipeline) {
           renderFallbackCandles(
@@ -1130,6 +1140,7 @@ export function AuroraChart({
         );
         renderBoxes(ctx, frameBoxes, vp, layout.times, totalPlotH, "overlay", {
           reservePositionLane,
+          fastPass: isFastPass,
         });
 
         // Indicator Lines
@@ -1146,6 +1157,7 @@ export function AuroraChart({
         const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
         const lastPrice = lastCandle ? lastCandle.close : null;
         const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+        const isLiveTickAnimating = candleAnimatorRef.current.isCurrentlyAnimating();
         renderLivePriceLine(
           ctx,
           vp,
@@ -1155,6 +1167,7 @@ export function AuroraChart({
           layout.count - 1,
           totalPlotH,
           candleAnimatorRef.current.getPulse(),
+          isFastPass || isLiveTickAnimating,
         );
         renderLevels(ctx, frameLevels, vp, theme, totalPlotH);
 
@@ -1171,6 +1184,7 @@ export function AuroraChart({
           layout.times,
           totalPlotH,
           theme,
+          { fastPass: isFastPass },
         );
 
         // Sub-panes (RSI, ATR, Histograms)
@@ -1183,99 +1197,182 @@ export function AuroraChart({
     // 3. Render Scales (Right Price & Bottom Time axes)
     const scalesCanvas = scalesCanvasRef.current;
     if (scalesCanvas) {
-      const ctx = getScalesCtx();
-      if (ctx) {
-        ctx.save();
-        ctx.scale(canvasDpr, canvasDpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
-        ctx.clearRect(0, 0, clearW, clearH);
+      const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
+      const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
+      const useDomOverlay = !includeCanvasBadges && Boolean(scaleOverlayRef.current);
+      const firstTime = layout.count > 0 ? (layout.times[0] ?? 0) : 0;
+      const lastTime = layout.count > 0 ? (layout.times[layout.count - 1] ?? 0) : 0;
+      const scalesKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.priceScale?.mode ?? ""}|${vp.priceScale?.invertScale ? 1 : 0}|${vp.basePrice ?? ""}|${vp.dimensions.width}|${vp.dimensions.height}|${vp.dimensions.priceScaleWidth}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${firstTime}|${lastTime}|${crosshairLogical ?? ""}|${crosshairX ?? ""}|${activeDrag?.id ?? ""}`;
+      const prevScalesRefs = lastScalesRefsRef.current;
+      const scalesRefsSame =
+        prevScalesRefs !== null &&
+        prevScalesRefs.levels === frameLevels &&
+        prevScalesRefs.panes === panes &&
+        prevScalesRefs.theme === theme;
 
-        const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
-        const lastPrice = lastCandle ? lastCandle.close : null;
-        const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
-        const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
-        const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
-        const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
-        const useDomOverlay = !includeCanvasBadges && Boolean(scaleOverlayRef.current);
-        scaleRendererRef.current.renderPriceScale(
-          ctx,
-          vp,
-          theme,
-          decimals,
-          lastPrice,
-          isLastBull,
-          crosshairPrice,
-          frameLevels,
-          countdown,
-          candleAnimatorRef.current.getPulse(),
-          useDomOverlay
-            ? { skipLivePriceBadge: true, skipCrosshairBadge: true, precomputedTicks: sharedPriceTicks }
-            : { precomputedTicks: sharedPriceTicks },
-        );
-        if (useDomOverlay) {
-          syncScaleOverlay(vp, totalPlotH);
+      if (!fullClear && useDomOverlay && scalesKey === lastScalesKeyRef.current && scalesRefsSame) {
+        syncScaleOverlay(vp, totalPlotH);
+      } else {
+        const ctx = getScalesCtx();
+        if (ctx) {
+          ctx.save();
+          ctx.scale(canvasDpr, canvasDpr);
+          ctx.clearRect(0, 0, clearW, clearH);
+
+          const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
+          const lastPrice = lastCandle ? lastCandle.close : null;
+          const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+          const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
+          scaleRendererRef.current.renderPriceScale(
+            ctx,
+            vp,
+            theme,
+            decimals,
+            lastPrice,
+            isLastBull,
+            crosshairPrice,
+            frameLevels,
+            countdown,
+            candleAnimatorRef.current.getPulse(),
+            useDomOverlay
+              ? { skipLivePriceBadge: true, skipCrosshairBadge: true, precomputedTicks: sharedPriceTicks }
+              : { precomputedTicks: sharedPriceTicks },
+          );
+          if (useDomOverlay) {
+            syncScaleOverlay(vp, totalPlotH);
+          }
+
+          scaleRendererRef.current.renderSubPanePriceScales(
+            ctx,
+            vp,
+            panes,
+            paneLayouts,
+            theme,
+          );
+
+          scaleRendererRef.current.renderTimeScale(
+            ctx,
+            vp,
+            layout.times,
+            theme,
+            crosshairLogical,
+            crosshairX,
+            sharedTimeTicks ?? getCachedTimeTicks(vp, layout.times),
+          );
+
+          ctx.restore();
+          if (useDomOverlay) {
+            lastScalesKeyRef.current = scalesKey;
+            lastScalesRefsRef.current = { levels: frameLevels, panes, theme };
+          } else {
+            lastScalesKeyRef.current = "";
+          }
         }
-
-        scaleRendererRef.current.renderSubPanePriceScales(
-          ctx,
-          vp,
-          panes,
-          paneLayouts,
-          theme,
-        );
-
-        scaleRendererRef.current.renderTimeScale(
-          ctx,
-          vp,
-          layout.times,
-          theme,
-          crosshairLogical,
-          crosshairX,
-          sharedTimeTicks ?? getCachedTimeTicks(vp, layout.times),
-        );
-
-        ctx.restore();
       }
     }
 
-    // 4. Render HUD & Crosshair lines
+    // 4. Render HUD & Crosshair lines (skip clearing/drawing when HUD is completely empty or unchanged)
     const hudCanvas = hudCanvasRef.current;
-    if (hudCanvas && hudControllerRef.current) {
-      const ctx = getHudCtx();
-      if (ctx) {
-        ctx.save();
-        ctx.scale(canvasDpr, canvasDpr);
-        const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
-        const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
-        ctx.clearRect(0, 0, clearW, clearH);
-        hudControllerRef.current.render(
-          ctx,
-          vp,
-          theme,
-          layout.times,
-          layout.buffer,
-          layout.count,
-          frameBoxes,
-          totalPlotH,
-          frameSegments,
-        );
-        renderDrawingHud(ctx, {
-          viewport: vp,
-          times: layout.times,
-          plotHeight: totalPlotH,
-          decimals,
-          theme,
-          drawings: drawingsRef.current,
-          selectedDrawingId: selectedDrawingIdRef.current,
-          liveDragDrawing: activeDrag,
-          hoveredDrawing: hoveredDrawingRef.current,
-          draft: draftRef.current,
-          measurePreview: measurePreviewRef.current,
-          snapIndicator: snapIndicatorRef.current,
-        });
-        ctx.restore();
+    const hud = hudControllerRef.current;
+    if (hudCanvas && hud) {
+      const crosshairX = hud.getCrosshairX();
+      const hoverPrice = hud.getHoverPrice();
+      const syncedTime = hud.getSyncedTime();
+      const currentDrawings = drawingsRef.current;
+      const currentSelectedId = selectedDrawingIdRef.current;
+      const currentDraft = draftRef.current;
+      const currentMeasure = measurePreviewRef.current;
+      const currentSnap = snapIndicatorRef.current;
+      const currentHovered = hoveredDrawingRef.current;
+
+      const hasHudContent = Boolean(
+        crosshairX != null ||
+          hoverPrice != null ||
+          syncedTime != null ||
+          currentDrawings.length > 0 ||
+          activeDrag ||
+          currentDraft ||
+          currentMeasure ||
+          currentSnap,
+      );
+      const hudKey = hasHudContent
+        ? `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${crosshairX ?? ""}|${hoverPrice ?? ""}|${syncedTime ?? ""}|${currentSelectedId ?? ""}`
+        : "";
+      const prevHudRefs = lastHudRefsRef.current;
+      const hudRefsSame =
+        prevHudRefs !== null &&
+        prevHudRefs.drawings === currentDrawings &&
+        prevHudRefs.theme === theme &&
+        prevHudRefs.boxes === frameBoxes &&
+        prevHudRefs.segments === frameSegments &&
+        prevHudRefs.activeDrag === activeDrag &&
+        prevHudRefs.draft === currentDraft &&
+        prevHudRefs.measurePreview === currentMeasure &&
+        prevHudRefs.snapIndicator === currentSnap &&
+        prevHudRefs.hoveredDrawing === currentHovered;
+
+      const skipHudDraw =
+        !fullClear &&
+        hasHudContent &&
+        hudKey === lastHudKeyRef.current &&
+        hudRefsSame;
+
+      if (!skipHudDraw && (hasHudContent || !hudWasEmptyRef.current || fullClear)) {
+        const ctx = getHudCtx();
+        if (ctx) {
+          ctx.save();
+          ctx.scale(canvasDpr, canvasDpr);
+          ctx.clearRect(0, 0, clearW, clearH);
+          if (hasHudContent) {
+            hud.render(
+              ctx,
+              vp,
+              theme,
+              layout.times,
+              layout.buffer,
+              layout.count,
+              frameBoxes,
+              totalPlotH,
+              frameSegments,
+            );
+            renderDrawingHud(ctx, {
+              viewport: vp,
+              times: layout.times,
+              plotHeight: totalPlotH,
+              decimals,
+              theme,
+              drawings: currentDrawings,
+              selectedDrawingId: currentSelectedId,
+              liveDragDrawing: activeDrag,
+              hoveredDrawing: currentHovered,
+              draft: currentDraft,
+              measurePreview: currentMeasure,
+              snapIndicator: currentSnap,
+            });
+            lastHudKeyRef.current = hudKey;
+            lastHudRefsRef.current = {
+              drawings: currentDrawings,
+              theme,
+              boxes: frameBoxes,
+              segments: frameSegments,
+              activeDrag,
+              draft: currentDraft,
+              measurePreview: currentMeasure,
+              snapIndicator: currentSnap,
+              hoveredDrawing: currentHovered,
+            };
+          } else {
+            lastHudKeyRef.current = "";
+            lastHudRefsRef.current = null;
+          }
+          ctx.restore();
+          hudWasEmptyRef.current = !hasHudContent;
+        }
       }
+    }
+
+    if (!isResizingRef.current) {
+      needsFullBackingClearRef.current = false;
     }
   }, [applyCrosshairPosition, getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
@@ -1358,6 +1455,8 @@ export function AuroraChart({
     // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
     const ctx = getHudCtx();
     if (ctx) {
+      hudWasEmptyRef.current = false;
+      lastHudKeyRef.current = "";
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
@@ -1394,6 +1493,7 @@ export function AuroraChart({
     if (scalesCanvas) {
       const sCtx = getScalesCtx();
       if (sCtx) {
+        lastScalesKeyRef.current = "";
         sCtx.save();
         sCtx.scale(dpr, dpr);
 
@@ -1483,6 +1583,7 @@ export function AuroraChart({
       if (!scalesCanvas) return;
       const sCtx = getScalesCtx();
       if (!sCtx) return;
+      lastScalesKeyRef.current = "";
 
       const dpr = backingDprRef.current;
       const layout = bufferRef.current.getLayout();
@@ -1551,7 +1652,7 @@ export function AuroraChart({
   const drawScalesOnlyRef = useRef(drawScalesOnly);
   drawScalesOnlyRef.current = drawScalesOnly;
 
-  // Dedicated countdown-only redraw: updates only scales canvas without touching WebGL or primitives
+  // Dedicated countdown-only redraw: updates only DOM overlay (0 canvas clears) or scales canvas fallback
   const drawCountdownOnly = useCallback(() => {
     if (activeGlideRef.current) {
       pendingDrawAfterGlideRef.current = true;
@@ -1559,14 +1660,19 @@ export function AuroraChart({
     }
     const vp = viewportRef.current;
     if (!vp) return;
+    const currentH = dimensionsRef.current.height;
+    const totalPlotH = getMainPlotHeight(currentH);
+    const useDomOverlay = Boolean(scaleOverlayRef.current);
+    if (useDomOverlay) {
+      syncScaleOverlay(vp, totalPlotH);
+      return;
+    }
     const scalesCanvas = scalesCanvasRef.current;
     if (!scalesCanvas) return;
     const sCtx = getScalesCtx();
     if (!sCtx) return;
     const dpr = backingDprRef.current;
     const layout = bufferRef.current.getLayout();
-    const currentH = dimensionsRef.current.height;
-    const totalPlotH = getMainPlotHeight(currentH);
     const paneLayouts = getPaneLayouts(currentH);
     const {
       theme: currentTheme,
@@ -1586,7 +1692,6 @@ export function AuroraChart({
     const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
     const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
     const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
-    const useDomOverlay = Boolean(scaleOverlayRef.current);
     scaleRendererRef.current.renderPriceScale(
       sCtx,
       vp,
@@ -1598,11 +1703,8 @@ export function AuroraChart({
       currentLevels,
       currentCountdown,
       candleAnimatorRef.current.getPulse(),
-      useDomOverlay ? { skipLivePriceBadge: true, skipCrosshairBadge: true } : undefined,
+      undefined,
     );
-    if (useDomOverlay) {
-      syncScaleOverlay(vp, totalPlotH);
-    }
 
     scaleRendererRef.current.renderSubPanePriceScales(
       sCtx,
@@ -2013,16 +2115,9 @@ export function AuroraChart({
       kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
 
       if (isPrependedBarsUpdate) {
-        // Shift camera range by +delta to seamlessly retain visual viewport position
-        const currentRange = kinematicsRef.current.getLogicalRange();
+        // Shift camera range by +delta to seamlessly retain visual viewport position and preserve active zoom easing
         const delta = layout.count - prevCount;
-        kinematicsRef.current.setRange(
-          {
-            from: currentRange.from + delta,
-            to: currentRange.to + delta,
-          },
-          true,
-        );
+        kinematicsRef.current.shiftRange(delta);
       } else if (isSlidingWindowUpdate) {
         const currentRange = kinematicsRef.current.getLogicalRange();
         const extraBars = extraRightBarsRef.current ?? 12;
@@ -2278,6 +2373,7 @@ export function AuroraChart({
         zoomEaseRate: 18.5,
         autoScaleEasing: true,
         autoScaleEaseDeadband: 0.0005,
+        idleAnimFrameIntervalMs: 32,
       },
     );
 
@@ -2388,30 +2484,30 @@ export function AuroraChart({
         return;
       }
 
-      const resolvedW =
-        options?.allowShrink || (!hasSized && !fitContainerHeight)
-          ? targetW
-          : dprChanged
-            ? targetW + 420
-            : Math.max(backing.w, targetW + 420);
-      const resolvedH =
-        options?.allowShrink || (!hasSized && !fitContainerHeight)
-          ? targetH
-          : dprChanged
-            ? targetH + 320
-            : Math.max(backing.h, targetH + 320);
-      const resolvedPlotW =
-        options?.allowShrink || (!hasSized && !fitContainerHeight)
-          ? targetPlotW
-          : dprChanged
-            ? targetPlotW + 420
-            : Math.max(backing.plotW, targetPlotW + 420);
-      const resolvedPlotH =
-        options?.allowShrink || (!hasSized && !fitContainerHeight)
-          ? targetPlotH
-          : dprChanged
-            ? targetPlotH + 320
-            : Math.max(backing.plotH, targetPlotH + 320);
+      const useExactFit =
+        Boolean(options?.allowShrink) ||
+        !hasSized ||
+        (!isResizingRef.current && !activeGlideRef.current);
+      const resolvedW = useExactFit
+        ? targetW
+        : dprChanged
+          ? targetW + 160
+          : Math.max(backing.w, targetW + 160);
+      const resolvedH = useExactFit
+        ? targetH
+        : dprChanged
+          ? targetH + 120
+          : Math.max(backing.h, targetH + 120);
+      const resolvedPlotW = useExactFit
+        ? targetPlotW
+        : dprChanged
+          ? targetPlotW + 160
+          : Math.max(backing.plotW, targetPlotW + 160);
+      const resolvedPlotH = useExactFit
+        ? targetPlotH
+        : dprChanged
+          ? targetPlotH + 120
+          : Math.max(backing.plotH, targetPlotH + 120);
 
       const setupCanvas = (c: HTMLCanvasElement | null) => {
         if (!c) return;
@@ -2456,6 +2552,11 @@ export function AuroraChart({
         plotH: resolvedPlotH,
         dpr: safeDpr,
       };
+      needsFullBackingClearRef.current = true;
+      hudWasEmptyRef.current = false;
+      lastBgKeyRef.current = "";
+      lastScalesKeyRef.current = "";
+      lastHudKeyRef.current = "";
     };
 
     const clearHudForGlide = () => {
@@ -2466,6 +2567,8 @@ export function AuroraChart({
         hudCtx.setTransform(1, 0, 0, 1, 0, 0);
         hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
         hudCtx.restore();
+        hudWasEmptyRef.current = true;
+        lastHudKeyRef.current = "";
       }
     };
 
@@ -2493,7 +2596,7 @@ export function AuroraChart({
       if (!glide) return;
 
       const backing = backingSizeRef.current;
-      const shouldShrink = backing.w - lastW > 900 || backing.h - lastH > 700;
+      const shouldShrink = backing.w - lastW > 64 || backing.h - lastH > 64;
 
       // Expanding x-glide already rendered 1 crisp full-detail frame at target frozenW
       if (
@@ -2926,6 +3029,8 @@ export function AuroraChart({
       lastDpr = dpr;
       backingDprRef.current = dpr;
       containerRectRef.current = null;
+      needsFullBackingClearRef.current = true;
+      hudWasEmptyRef.current = false;
 
       const currentMainPlotH = getMainPlotHeight(h);
       const activePriceScaleW = getPriceScaleWidth(w);
@@ -3043,7 +3148,7 @@ export function AuroraChart({
           resizeSettleTimerRef.current = null;
           isResizingRef.current = false;
           const backing = backingSizeRef.current;
-          const shouldShrink = backing.w - lastW > 900 || backing.h - lastH > 700;
+          const shouldShrink = backing.w - lastW > 64 || backing.h - lastH > 64;
           applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
             allowShrink: shouldShrink,
           });
@@ -5029,4 +5134,4 @@ export function AuroraChart({
       </div>
     </div>
   );
-}
+});

@@ -499,6 +499,30 @@ describe("Performance Benchmark Suite", () => {
       expect(elapsedPerCall).toBeLessThan(1.0);
     });
 
+    it("generates time ticks for 3,000 zoomed-out visible bars in < 1ms average", () => {
+      const count = 3000;
+      const baseSec = 1700000000;
+      const times = new Float64Array(count);
+      for (let i = 0; i < count; i++) {
+        times[i] = baseSec + i * 3600;
+      }
+
+      // Warmup JIT
+      generateTimeTicks({ from: 0, to: count - 1 }, times, 1400);
+
+      const iterations = 20;
+      const t0 = performance.now();
+      let lastLen = 0;
+      for (let i = 0; i < iterations; i++) {
+        const ticks = generateTimeTicks({ from: i, to: count - 1 - i }, times, 1400);
+        lastLen = ticks.length;
+      }
+      const elapsedPerCall = (performance.now() - t0) / iterations;
+
+      expect(lastLen).toBeGreaterThan(2);
+      expect(elapsedPerCall).toBeLessThan(1.0);
+    });
+
     it("frustum-culls sub-pane series points via renderSubPanes (< 300 draw calls out of 10,000)", () => {
       const count = 10000;
       const baseSec = 1700000000;

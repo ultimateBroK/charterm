@@ -114,6 +114,7 @@ export interface KinematicsConfig {
   autoScaleEaseRate: number;
   autoScaleEaseDeadband: number;
   dprCapHeld: number;
+  idleAnimFrameIntervalMs?: number;
 }
 
 export const DEFAULT_KINEMATICS: KinematicsConfig = {
@@ -127,6 +128,7 @@ export const DEFAULT_KINEMATICS: KinematicsConfig = {
   autoScaleEaseRate: 20.0,
   autoScaleEaseDeadband: 0.0005, // 0.05% change deadband
   dprCapHeld: 1.25,
+  idleAnimFrameIntervalMs: 0,
 };
 
 export interface CandleBufferLayout {

@@ -78,6 +78,7 @@ export class GestureKinematicsController {
   private dpr: number = 1;
   private hasMeasuredDimensions: boolean = false;
   private isFlinging: boolean = false;
+  private isZooming: boolean = false;
   private dragDeltaBars: number = 0;
   private hasDirtyPriceOffset: boolean = false;
   private dirtyTargetPriceRange: boolean = false;
@@ -87,6 +88,8 @@ export class GestureKinematicsController {
   private velocitySamples: Array<{ t: number; x: number }> = [];
   private needsRender: boolean = true;
   private cachedRect: DOMRect | null = null;
+  private lastLiveAnimRenderAt: number = 0;
+  private lastFrameAnimWasActive: boolean = false;
 
   constructor(callbacks: KinematicsCallbacks, config: Partial<KinematicsConfig> = {}) {
     this.callbacks = callbacks;
@@ -124,7 +127,13 @@ export class GestureKinematicsController {
   }
 
   public isInteracting(): boolean {
-    return this.isDragging || this.isFlinging || this.isScalingPrice || this.isScalingTime;
+    return (
+      this.isDragging ||
+      this.isFlinging ||
+      this.isScalingPrice ||
+      this.isScalingTime ||
+      this.isZooming
+    );
   }
 
   public attach(element: HTMLElement): void {
@@ -262,6 +271,24 @@ export class GestureKinematicsController {
     this.targetLogicalRange = { ...range };
     if (immediate) {
       this.logicalRange = { ...range };
+      this.isZooming = false;
+    }
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+    this.wakeUp();
+  }
+
+  public shiftRange(deltaBars: number): void {
+    if (!Number.isFinite(deltaBars) || deltaBars === 0) return;
+    this.logicalRange.from += deltaBars;
+    this.logicalRange.to += deltaBars;
+    this.targetLogicalRange.from += deltaBars;
+    this.targetLogicalRange.to += deltaBars;
+    if (this.zoomAnchorRatio !== null) {
+      this.zoomAnchorLogical += deltaBars;
+    }
+    if (this.activePointers.size === 2) {
+      this.pinchAnchorLogical += deltaBars;
     }
     this.updateTargetPriceRange();
     this.needsRender = true;
@@ -429,6 +456,7 @@ export class GestureKinematicsController {
           this.isScalingTime = false;
           this.isDragging = false;
           this.isFlinging = false;
+          this.isZooming = false;
           this.lastPointerY = e.clientY;
           this.velocityX = 0;
           this.velocitySamples = [];
@@ -444,6 +472,7 @@ export class GestureKinematicsController {
           this.isScalingPrice = false;
           this.isDragging = false;
           this.isFlinging = false;
+          this.isZooming = false;
           this.zoomAnchorRatio = null;
           this.lastPointerX = e.clientX;
           this.velocityX = 0;
@@ -466,6 +495,7 @@ export class GestureKinematicsController {
 
       this.isDragging = true;
       this.isFlinging = false;
+      this.isZooming = false;
       this.zoomAnchorRatio = null;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
@@ -763,6 +793,9 @@ export class GestureKinematicsController {
       if (!this.config.zoomEasing) {
         this.logicalRange.from = this.targetLogicalRange.from;
         this.logicalRange.to = this.targetLogicalRange.to;
+        this.isZooming = false;
+      } else {
+        this.isZooming = true;
       }
       this.dirtyTargetPriceRange = true;
       this.needsRender = true;
@@ -794,6 +827,9 @@ export class GestureKinematicsController {
       this.logicalRange.from = this.targetLogicalRange.from;
       this.logicalRange.to = this.targetLogicalRange.to;
       this.zoomAnchorRatio = null;
+      this.isZooming = false;
+    } else {
+      this.isZooming = true;
     }
 
     this.dirtyTargetPriceRange = true;
@@ -877,6 +913,7 @@ export class GestureKinematicsController {
       }
       this.rafId = null;
     }
+    this.lastFrameAnimWasActive = false;
   }
 
   public wakeUp(): void {
@@ -900,10 +937,42 @@ export class GestureKinematicsController {
     let needsRender = this.needsRender;
     this.needsRender = false;
 
+    const spanYPre = Math.max(1e-6, this.priceRange.max - this.priceRange.min);
+    const deadbandPre = this.config.autoScaleEaseDeadband || 0.0005;
+    const hasActiveGestureOrCamera =
+      needsRender ||
+      this.isDragging ||
+      this.dragDeltaBars !== 0 ||
+      this.hasDirtyPriceOffset ||
+      this.dirtyTargetPriceRange ||
+      this.edgePanVelocityPx !== 0 ||
+      this.isFlinging ||
+      this.isZooming ||
+      (this.config.zoomEasing &&
+        !this.isDragging &&
+        (this.zoomAnchorRatio !== null ||
+          Math.abs(this.targetLogicalRange.from - this.logicalRange.from) > 0.001 ||
+          Math.abs(this.targetLogicalRange.to - this.logicalRange.to) > 0.001)) ||
+      (this.config.autoScaleEasing &&
+        !this.isDragging &&
+        (Math.abs(this.targetPriceRange.min - this.priceRange.min) / spanYPre > deadbandPre ||
+          Math.abs(this.targetPriceRange.max - this.priceRange.max) / spanYPre > deadbandPre));
+
+    const idleInterval = this.config.idleAnimFrameIntervalMs ?? 0;
+    const shouldThrottleIdleAnim =
+      idleInterval > 0 &&
+      this.lastFrameAnimWasActive &&
+      !hasActiveGestureOrCamera &&
+      this.lastLiveAnimRenderAt > 0 &&
+      now - this.lastLiveAnimRenderAt < idleInterval;
+
     let frameAnimActive = false;
     // Frame step callback (e.g. smooth candle animation interpolation)
-    if (this.callbacks.onFrameStep) {
+    if (shouldThrottleIdleAnim) {
+      frameAnimActive = true;
+    } else if (this.callbacks.onFrameStep) {
       frameAnimActive = this.callbacks.onFrameStep(now);
+      this.lastFrameAnimWasActive = frameAnimActive;
       if (frameAnimActive) {
         this.updateTargetPriceRange();
         needsRender = true;
@@ -977,6 +1046,7 @@ export class GestureKinematicsController {
           const nextSpan = Math.exp(Math.log(curSpan) + logDiff * alpha);
           this.logicalRange.from = this.zoomAnchorLogical - this.zoomAnchorRatio * nextSpan;
           this.logicalRange.to = this.logicalRange.from + nextSpan;
+          this.isZooming = true;
           zoomChanged = true;
           needsRender = true;
         } else {
@@ -989,6 +1059,7 @@ export class GestureKinematicsController {
           this.logicalRange.from = this.targetLogicalRange.from;
           this.logicalRange.to = this.targetLogicalRange.to;
           this.zoomAnchorRatio = null;
+          this.isZooming = false;
           needsRender = true;
         }
       } else {
@@ -998,6 +1069,7 @@ export class GestureKinematicsController {
         if (Math.abs(diffFrom) > 0.001 || Math.abs(diffTo) > 0.001) {
           this.logicalRange.from += diffFrom * alpha;
           this.logicalRange.to += diffTo * alpha;
+          this.isZooming = true;
           zoomChanged = true;
           needsRender = true;
         } else if (
@@ -1006,13 +1078,18 @@ export class GestureKinematicsController {
         ) {
           this.logicalRange.from = this.targetLogicalRange.from;
           this.logicalRange.to = this.targetLogicalRange.to;
+          this.isZooming = false;
           zoomChanged = true;
           needsRender = true;
+        } else {
+          this.isZooming = false;
         }
       }
       if (zoomChanged && !this.config.autoScaleEasing) {
         this.updateTargetPriceRange();
       }
+    } else {
+      this.isZooming = false;
     }
 
     // 3. Smooth Y-axis auto-scaling continuous convergence
@@ -1059,6 +1136,7 @@ export class GestureKinematicsController {
     // Emit viewport update
     const viewport = this.getViewportState(effectiveDpr);
     if (needsRender || this.isFlinging) {
+      this.lastLiveAnimRenderAt = now;
       this.callbacks.onViewportChange(viewport, effectiveDpr);
     }
 
