@@ -734,4 +734,72 @@ pre,
   }
 }
 
+/* 120fps Compositor-Only Page & Subtab Transitions (transform + opacity strictly, zero WebGL readback) */
+@keyframes charterm-page-enter-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-page-enter-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-page-enter-fade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-subtab-enter-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-subtab-enter-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-route-progress-sweep {
+  0% {
+    transform: translate3d(-35%, 0, 0) scaleX(0.32);
+  }
+  50% {
+    transform: translate3d(30%, 0, 0) scaleX(0.65);
+  }
+  100% {
+    transform: translate3d(115%, 0, 0) scaleX(0.28);
+  }
+}
+
 

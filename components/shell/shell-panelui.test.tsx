@@ -149,4 +149,20 @@ describe("App Shell PanelUI compliance", () => {
     expect(bottomDockSrc).not.toContain("useState<PositionsViewMode>(() =>");
     expect(bottomDockSrc).not.toContain("useState(() => Date.now())");
   });
+
+  it("mounts GPU PageTransitionStage and RouteProgressBar in DeskShell without View Transition WebGL readback", () => {
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain("PageTransitionStage");
+    expect(deskShellSrc).toContain("RouteProgressBar");
+    expect(deskShellSrc).not.toContain("startViewTransition");
+
+    const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    expect(cssSrc).toContain("@keyframes charterm-page-enter-right");
+    expect(cssSrc).toContain("@keyframes charterm-page-enter-left");
+    expect(cssSrc).toContain("@keyframes charterm-subtab-enter-right");
+    expect(cssSrc).toContain("@keyframes charterm-subtab-enter-left");
+  });
 });

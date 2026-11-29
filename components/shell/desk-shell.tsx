@@ -11,6 +11,7 @@ import {
   RailNav,
 } from "./rail-nav";
 import { ContextRail } from "./context-rail";
+import { PageTransitionStage, RouteProgressBar } from "./page-transition-stage";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
 import { Sheet } from "@/components/panelui/sheet";
@@ -405,6 +406,7 @@ export function DeskShell({
         className
       )}
     >
+      <RouteProgressBar />
       <CommandBar
         commandPaletteOpen={commandPaletteOpen}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
@@ -433,7 +435,7 @@ export function DeskShell({
                     : "overflow-y-auto p-1.5 scrollbar-thin"
           )}
         >
-          {children}
+          <PageTransitionStage pathname={pathname}>{children}</PageTransitionStage>
         </main>
 
         {/* Right Terminal Sidebar — Fixed-width in-flow reserver + GPU Compositor FLIP Door */}
