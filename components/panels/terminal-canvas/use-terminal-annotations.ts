@@ -291,6 +291,11 @@ export function useTerminalAnnotations({
 
   const atrValue = seriesData?.indicators?.atr?.value ?? undefined;
 
+  const liveUnclosed =
+    typeof isLiveBarUnclosed === "boolean"
+      ? isLiveBarUnclosed
+      : Boolean(liveCandle && !liveCandle.isClosed);
+
   const liquiditySweeps: LiquiditySweepResult | null = useMemo(() => {
     if (!indicators.liq || indicatorCandles.length < 6) return null;
     const suiteBars: SuiteBar[] = indicatorCandles.map((c) => ({
@@ -306,10 +311,6 @@ export function useTerminalAnnotations({
         ? effectiveSuite.killzones
         : computeIctKillzones(suiteBars, { maxSessions: 12 });
     const htf = effectiveSuite?.htf ?? computeHtfLevels(suiteBars);
-    const liveUnclosed =
-      typeof isLiveBarUnclosed === "boolean"
-        ? isLiveBarUnclosed
-        : Boolean(liveCandle && !liveCandle.isClosed);
 
     return computeLiquiditySweeps(suiteBars, {
       timeframe,
@@ -327,8 +328,7 @@ export function useTerminalAnnotations({
     timeframe,
     decimals,
     atrValue,
-    isLiveBarUnclosed,
-    liveCandle,
+    liveUnclosed,
   ]);
 
   const slWarnings: SlExposureWarning[] = useMemo(() => {

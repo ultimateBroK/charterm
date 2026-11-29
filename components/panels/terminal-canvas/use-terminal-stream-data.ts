@@ -397,21 +397,32 @@ export function useTerminalStreamData({
   const MAX_PREPENDED_BARS = 10_000;
   const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const exhaustedBeforeSecRef = useRef<number | null>(null);
 
   useEffect(() => {
     setPrependedCandles([]);
+    exhaustedBeforeSecRef.current = null;
   }, [symbol, timeframe, dataSource]);
 
   const handleLoadOlderCandles = useCallback(
     async (earliestTimeSec: number) => {
       if (isLoadingOlder) return;
+      if (
+        exhaustedBeforeSecRef.current !== null &&
+        earliestTimeSec <= exhaustedBeforeSecRef.current
+      ) {
+        return;
+      }
       setIsLoadingOlder(true);
       try {
         const beforeTs = toUnixMillis(earliestTimeSec);
         const res = await fetch(
           `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=500&source=${dataSource}`,
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          exhaustedBeforeSecRef.current = earliestTimeSec;
+          return;
+        }
         const json: unknown = await res.json();
         let incomingRaw: unknown[] | undefined;
         if (json && typeof json === "object" && "candle" in json) {
@@ -466,7 +477,8 @@ export function useTerminalStreamData({
             }
           }
 
-          if (incoming.length > 0) {
+          if (incoming.length > 0 && incoming.some((c) => c.time < earliestTimeSec)) {
+            exhaustedBeforeSecRef.current = null;
             setPrependedCandles((prev) => {
               const existingTimes = new Set(prev.map((c) => c.time));
               const fresh = incoming.filter((c) => !existingTimes.has(c.time));
@@ -475,7 +487,11 @@ export function useTerminalStreamData({
                 ? merged.slice(merged.length - MAX_PREPENDED_BARS)
                 : merged;
             });
+          } else {
+            exhaustedBeforeSecRef.current = earliestTimeSec;
           }
+        } else {
+          exhaustedBeforeSecRef.current = earliestTimeSec;
         }
       } catch {
         // Silent catch for background history pagination
