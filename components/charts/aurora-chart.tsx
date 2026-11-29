@@ -605,6 +605,48 @@ export function AuroraChart({
     crossBorder: "",
     crossColor: "",
   });
+  const cachedTimeTicksRef = useRef<{
+    from: number;
+    to: number;
+    plotWidth: number;
+    count: number;
+    firstTime: number;
+    penultimateTime: number;
+    lastTime: number;
+    ticks: TimeTick[];
+  } | null>(null);
+
+  const getCachedTimeTicks = useCallback((vp: ViewportState, times: Float64Array): TimeTick[] => {
+    const count = times.length;
+    const firstTime = count > 0 ? times[0]! : 0;
+    const penultimateTime = count > 1 ? times[count - 2]! : 0;
+    const lastTime = count > 0 ? times[count - 1]! : 0;
+    const cached = cachedTimeTicksRef.current;
+    if (
+      cached &&
+      cached.from === vp.logicalRange.from &&
+      cached.to === vp.logicalRange.to &&
+      cached.plotWidth === vp.dimensions.plotWidth &&
+      cached.count === count &&
+      cached.firstTime === firstTime &&
+      cached.penultimateTime === penultimateTime &&
+      cached.lastTime === lastTime
+    ) {
+      return cached.ticks;
+    }
+    const ticks = generateTimeTicks(vp.logicalRange, times, vp.dimensions.plotWidth);
+    cachedTimeTicksRef.current = {
+      from: vp.logicalRange.from,
+      to: vp.logicalRange.to,
+      plotWidth: vp.dimensions.plotWidth,
+      count,
+      firstTime,
+      penultimateTime,
+      lastTime,
+      ticks,
+    };
+    return ticks;
+  }, []);
 
   const setContainerCursor = useCallback((cursor: string) => {
     const el = containerRef.current;
@@ -834,11 +876,19 @@ export function AuroraChart({
         }
       }
       if (foundHit) {
-        setHoveredMarkInfo({
-          marks: foundHit.marks,
-          x: foundHit.x,
-          y: foundHit.y,
-        });
+        const prev = hoveredMarkInfoRef.current;
+        if (
+          !prev ||
+          prev.x !== foundHit.x ||
+          prev.y !== foundHit.y ||
+          prev.marks !== foundHit.marks
+        ) {
+          setHoveredMarkInfo({
+            marks: foundHit.marks,
+            x: foundHit.x,
+            y: foundHit.y,
+          });
+        }
       } else if (hoveredMarkInfoRef.current) {
         setHoveredMarkInfo(null);
       }
@@ -947,7 +997,7 @@ export function AuroraChart({
           bgCtx.clearRect(0, 0, clearW, clearH);
 
           sharedPriceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals);
-          sharedTimeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
+          sharedTimeTicks = getCachedTimeTicks(vp, layout.times);
 
           // Grid
           renderGrid(
@@ -1042,7 +1092,9 @@ export function AuroraChart({
         renderPolylines(ctx, polylines, vp, layout.times, totalPlotH);
 
         // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
-        renderSegments(ctx, segments, vp, layout.times, totalPlotH, theme);
+        renderSegments(ctx, segments, vp, layout.times, totalPlotH, theme, {
+          fastPass: isFastPass,
+        });
         // Live Price Line (dashed line connecting current candle to right price scale)
         const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
         const lastPrice = lastCandle ? lastCandle.close : null;
@@ -1133,7 +1185,7 @@ export function AuroraChart({
           theme,
           crosshairLogical,
           crosshairX,
-          sharedTimeTicks,
+          sharedTimeTicks ?? getCachedTimeTicks(vp, layout.times),
         );
 
         ctx.restore();
@@ -1176,7 +1228,7 @@ export function AuroraChart({
         ctx.restore();
       }
     }
-  }, [applyCrosshairPosition, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
+  }, [applyCrosshairPosition, getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
@@ -1260,6 +1312,7 @@ export function AuroraChart({
         const crosshairLogical = hudControllerRef.current.getHoverLogical();
         const crosshairX = hudControllerRef.current.getCrosshairX();
         const useDomOverlay = Boolean(scaleOverlayRef.current);
+        const timeTicks = getCachedTimeTicks(vp, layout.times);
 
         if (useDomOverlay) {
           // Right price axis badges live in DOM overlay; only redraw the bottom time-scale strip
@@ -1273,6 +1326,7 @@ export function AuroraChart({
             currentTheme,
             crosshairLogical,
             crosshairX,
+            timeTicks,
           );
         } else {
           sCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
@@ -1309,13 +1363,14 @@ export function AuroraChart({
             currentTheme,
             crosshairLogical,
             crosshairX,
+            timeTicks,
           );
         }
 
         sCtx.restore();
       }
     }
-  }, [getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
+  }, [getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
@@ -1385,11 +1440,12 @@ export function AuroraChart({
         currentTheme,
         crosshairLogical,
         crosshairX,
+        getCachedTimeTicks(vp, layout.times),
       );
 
       sCtx.restore();
     },
-    [getPaneLayouts, syncScaleOverlay],
+    [getCachedTimeTicks, getPaneLayouts, syncScaleOverlay],
   );
   const drawScalesOnlyRef = useRef(drawScalesOnly);
   drawScalesOnlyRef.current = drawScalesOnly;
@@ -1462,10 +1518,11 @@ export function AuroraChart({
       currentTheme,
       crosshairLogical,
       crosshairX,
+      getCachedTimeTicks(vp, layout.times),
     );
 
     sCtx.restore();
-  }, [getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
+  }, [getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   // Redraw countdown timer without recalculating primitives or WebGL
   useEffect(() => {
@@ -3614,7 +3671,7 @@ export function AuroraChart({
   return (
     <div
       className={cn(
-        "flex w-full select-none flex-col overflow-hidden rounded-lg font-sans",
+        "flex w-full select-none flex-col overflow-hidden rounded-lg font-sans [contain:layout_style]",
         fitContainerHeight && "h-full min-h-0",
         className,
       )}

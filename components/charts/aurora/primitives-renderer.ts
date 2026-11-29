@@ -1354,6 +1354,7 @@ export function renderSegments(
   times: Float64Array,
   mainPlotHeight: number,
   theme?: AuroraTheme,
+  options?: { fastPass?: boolean },
 ): void {
   if (!segments || segments.length === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -1445,6 +1446,7 @@ export function renderSegments(
     ctx.globalAlpha = baseOpacity;
     if (
       seg.fadeStart &&
+      !options?.fastPass &&
       typeof ctx.createLinearGradient === "function" &&
       Math.abs(x2 - x1) > 6
     ) {
@@ -1462,7 +1464,7 @@ export function renderSegments(
       }
       ctx.strokeStyle = grad;
     } else {
-      ctx.strokeStyle = seg.color;
+      ctx.strokeStyle = seg.fadeStart ? colorToRgba(seg.color, 0.72) : seg.color;
     }
     const mainLineW = seg.lineWidth || 1.5;
     const dash = seg.lineStyle === "dashed" ? [4, 3] : seg.lineStyle === "dotted" ? [2, 2] : [];

@@ -222,7 +222,7 @@ function MtfHudImpl({
                 onClick={() => onSelectTimeframe?.(targetTf)}
                 title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                 className={cn(
-                  "relative overflow-hidden h-auto flex-col items-center justify-center py-1.5 px-1 min-h-10 pointer-fine:min-h-0 gap-0.5 rounded-lg font-mono transition-all touch-manipulation",
+                  "relative overflow-hidden h-auto flex-col items-center justify-center py-1.5 px-1 min-h-10 pointer-fine:min-h-0 gap-0.5 rounded-lg font-mono transition-[color,background-color,border-color,transform] duration-150 touch-manipulation",
                   !onSelectTimeframe && "cursor-default",
                   t.isBull
                     ? "bg-bull/10 border-bull/25 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:border-bull/45"

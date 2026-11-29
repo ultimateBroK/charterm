@@ -33,6 +33,38 @@ export interface HoverData {
   isUp: boolean;
 }
 
+const interactiveBoxesCache = new WeakMap<TradingBox[], TradingBox[]>();
+const hoverSegmentsCache = new WeakMap<TradingSegment[], TradingSegment[]>();
+
+function getInteractiveBoxes(boxes: TradingBox[]): TradingBox[] {
+  let cached = interactiveBoxesCache.get(boxes);
+  if (cached) return cached;
+  cached = [];
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i]!;
+    if (b.isSeparator || b.isLiveHalt || b.riskReward) continue;
+    if (b.kind === "ob" || b.kind === "breaker" || b.subKind === "killzone") {
+      cached.push(b);
+    }
+  }
+  interactiveBoxesCache.set(boxes, cached);
+  return cached;
+}
+
+function getHoverSegments(segments: TradingSegment[]): TradingSegment[] {
+  let cached = hoverSegmentsCache.get(segments);
+  if (cached) return cached;
+  cached = [];
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]!;
+    if (seg.label && seg.labelVisibility === "hover") {
+      cached.push(seg);
+    }
+  }
+  hoverSegmentsCache.set(segments, cached);
+  return cached;
+}
+
 /**
  * Finds the most specific interactive zone box (OB / Breaker / Killzone)
  * enclosing the hovered `(timeSec, price)` point.
@@ -45,15 +77,14 @@ export function findHoveredBox(
   if (!boxes || boxes.length === 0 || hoverTimeSec == null || hoverPrice == null) {
     return null;
   }
+  const interactive = getInteractiveBoxes(boxes);
+  if (interactive.length === 0) return null;
+
   let best: TradingBox | null = null;
   let bestPriority = -1;
   let bestSpan = Infinity;
 
-  for (const b of boxes) {
-    if (b.isSeparator || b.isLiveHalt || b.riskReward) continue;
-    const isInteractive =
-      b.kind === "ob" || b.kind === "breaker" || b.subKind === "killzone";
-    if (!isInteractive) continue;
+  for (const b of interactive) {
     if (!Number.isFinite(b.top) || !Number.isFinite(b.bottom) || b.top <= b.bottom) {
       continue;
     }
@@ -110,12 +141,14 @@ export function findHoveredSegment(
   if (!segments || segments.length === 0 || pointerX == null || pointerY == null) {
     return null;
   }
+  const hoverSegments = getHoverSegments(segments);
+  if (hoverSegments.length === 0) return null;
+
   const { plotWidth } = viewport.dimensions;
   let best: TradingSegment | null = null;
   let bestDist = Infinity;
 
-  for (const seg of segments) {
-    if (!seg.label || seg.labelVisibility !== "hover") continue;
+  for (const seg of hoverSegments) {
     const l1 = seg.x1 ?? (seg.t1 != null ? timeToLogical(seg.t1, times) : null);
     const l2 = seg.x2 ?? (seg.t2 != null ? timeToLogical(seg.t2, times) : null);
     if (l1 == null || l2 == null) continue;
@@ -157,6 +190,10 @@ export class HUDController {
   private hoverPrice: number | null = null;
   private hoverData: HoverData | null = null;
   private syncedTime: number | null = null;
+  private lastHoverKey: string | null = null;
+  private cachedSpotlightCtx: CanvasRenderingContext2D | null = null;
+  private cachedSpotlightKey = "";
+  private cachedSpotlightGrad: CanvasGradient | null = null;
 
   private unsubscribeBus: (() => void) | null = null;
   private onHoverChange: ((hover: HoverData | null) => void) | null = null;
@@ -206,6 +243,7 @@ export class HUDController {
         if (this.crosshairY == null) {
           this.hoverPrice = null;
           this.hoverData = null;
+          this.lastHoverKey = null;
           this.onHoverChange?.(null);
         }
       } else {
@@ -245,12 +283,14 @@ export class HUDController {
       screenY < 0 ||
       screenY > plotHeight
     ) {
+      const shouldNotify = this.lastHoverKey !== null || this.hoverData !== null;
       this.crosshairX = null;
       this.crosshairY = null;
       this.hoverLogical = null;
       this.hoverPrice = null;
       this.hoverData = null;
-      if (this.onHoverChange) this.onHoverChange(null);
+      this.lastHoverKey = null;
+      if (shouldNotify && this.onHoverChange) this.onHoverChange(null);
 
       if (this.syncCrosshair) {
         crosshairBus.emit({
@@ -278,35 +318,20 @@ export class HUDController {
       const high = candleData[offset + 3]!;
       const low = candleData[offset + 4]!;
       const close = candleData[offset + 5]!;
-      const isUp = close >= open;
-
-      const change = close - open;
-      const changePct = open !== 0 ? (change / open) * 100 : 0;
-      const changeStr = `${change >= 0 ? "+" : ""}${change.toFixed(this.decimals)} (${change >= 0 ? "+" : ""}${changePct.toFixed(2)}%)`;
-
       const candleTime =
         displayIdx >= 0 && displayIdx < times.length
           ? times[displayIdx]!
           : logicalToTime(displayIdx, times);
+      const hoverKey = `${displayIdx}|${candleTime}|${open}|${high}|${low}|${close}|${this.decimals}`;
 
-      const rawTime = candleTime ?? 0;
-      const sec = toUnixSeconds(rawTime);
-      const d = new Date(sec * 1000);
-      const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      this.hoverData = {
-        timeStr,
-        timeSec: sec,
-        open: open.toFixed(this.decimals),
-        high: high.toFixed(this.decimals),
-        low: low.toFixed(this.decimals),
-        close: close.toFixed(this.decimals),
-        changeStr,
-        isUp,
-      };
-
-      if (this.onHoverChange) this.onHoverChange(this.hoverData);
-    } else {
+      if (hoverKey !== this.lastHoverKey) {
+        this.lastHoverKey = hoverKey;
+        this.hoverData = this.buildHoverData(displayIdx, candleData, candleCount, times);
+        if (this.onHoverChange) this.onHoverChange(this.hoverData);
+      }
+    } else if (this.lastHoverKey !== null || this.hoverData !== null) {
       this.hoverData = null;
+      this.lastHoverKey = null;
       if (this.onHoverChange) this.onHoverChange(null);
     }
 
@@ -404,12 +429,22 @@ export class HUDController {
       const beamW = Math.max(4, Math.min(34, barSpacing * 0.85));
       if (barX >= -beamW && barX <= plotWidth + beamW) {
         ctx.save();
-        const beamGrad = ctx.createLinearGradient(0, 0, 0, activeMainH);
         const spotColor = theme.spotlight ?? (theme.isDark !== false ? "rgba(255, 255, 255, 0.032)" : "rgba(15, 23, 42, 0.03)");
-        beamGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
-        beamGrad.addColorStop(0.25, spotColor);
-        beamGrad.addColorStop(0.75, spotColor);
-        beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        const spotKey = `${activeMainH}|${spotColor}`;
+        let beamGrad =
+          this.cachedSpotlightCtx === ctx && this.cachedSpotlightKey === spotKey
+            ? this.cachedSpotlightGrad
+            : null;
+        if (!beamGrad) {
+          beamGrad = ctx.createLinearGradient(0, 0, 0, activeMainH);
+          beamGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+          beamGrad.addColorStop(0.25, spotColor);
+          beamGrad.addColorStop(0.75, spotColor);
+          beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          this.cachedSpotlightCtx = ctx;
+          this.cachedSpotlightKey = spotKey;
+          this.cachedSpotlightGrad = beamGrad;
+        }
         ctx.fillStyle = beamGrad;
         ctx.fillRect(barX - beamW / 2, 0, beamW, activeMainH);
         ctx.restore();
@@ -612,6 +647,7 @@ export class HUDController {
     if (this.hoverLogical == null || candleCount <= 0) return;
     const nearestIdx = Math.round(this.hoverLogical);
     if (nearestIdx < 0) return;
+    this.lastHoverKey = null;
     this.hoverData = this.buildHoverData(nearestIdx, candleData, candleCount, times);
     this.onHoverChange?.(this.hoverData);
   }
@@ -648,5 +684,8 @@ export class HUDController {
     this.unsubscribeFromBus();
     this.onHoverChange = null;
     this.onSyncUpdate = null;
+    this.cachedSpotlightCtx = null;
+    this.cachedSpotlightKey = "";
+    this.cachedSpotlightGrad = null;
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { findHoveredBox, findHoveredSegment, HUDController } from "./hud-controller";
+import { renderSegments } from "./primitives-renderer";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "./scale-renderer";
 import type { AuroraTheme, TradingPane, TradingSegment, ViewportState } from "./types";
 describe("ScaleRenderer & HUDController", () => {
@@ -769,5 +770,168 @@ describe("ScaleRenderer & HUDController", () => {
     ];
     renderer.renderSubPanePriceScales(ctx, viewport, [pane], viewport.subPanes, theme);
     expect(texts.some((t) => Number(t) >= 1200 && Number(t) <= 1800)).toBe(true);
+  });
+
+  it("HUDController deduplicates onHoverChange when pointer moves within the same candle bar", () => {
+    let hoverCalls = 0;
+    const hud = new HUDController("dedup-pane", false, 2, () => {
+      hoverCalls++;
+    });
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 10, max: 20 },
+      targetPriceRange: { min: 10, max: 20 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const candleData = new Float32Array([
+      0, 1700000000, 10, 15, 9, 12, 0, 1,
+      1, 1700000060, 12, 18, 11, 16, 0, 1,
+    ]);
+    const times = new Float64Array([1700000000, 1700000060]);
+
+    for (let y = 50; y < 150; y += 10) {
+      hud.setPointerPosition(10, y, viewport, candleData, 2, times);
+    }
+    expect(hoverCalls).toBe(1);
+
+    hud.setPointerPosition(80, 100, viewport, candleData, 2, times);
+    expect(hoverCalls).toBe(2);
+
+    hud.setPointerPosition(null, null, viewport, candleData, 2, times);
+    hud.setPointerPosition(null, null, viewport, candleData, 2, times);
+    expect(hoverCalls).toBe(3);
+
+    hud.destroy();
+  });
+
+  it("HUDController caches spotlight gradient across 120Hz renders on same height and theme", () => {
+    const hud = new HUDController("spot-pane", false, 2);
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 10, max: 20 },
+      targetPriceRange: { min: 10, max: 20 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const candleData = new Float32Array([
+      0, 1700000000, 10, 15, 9, 12, 0, 1,
+      1, 1700000060, 12, 18, 11, 16, 0, 1,
+    ]);
+    const times = new Float64Array([1700000000, 1700000060]);
+    const theme: AuroraTheme = {
+      background: "#000000",
+      scaleBackground: "#000000",
+      grid: "rgba(255,255,255,0.05)",
+      border: "rgba(255,255,255,0.1)",
+      scaleText: "#94a3b8",
+      crosshair: "#64748b",
+      badgeBg: "#1e293b",
+      badgeText: "#f8fafc",
+      bull: "#10b981",
+      bear: "#ef4444",
+      text: "#f8fafc",
+      subText: "#64748b",
+    };
+
+    let gradCalls = 0;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      setLineDash: () => {},
+      fillRect: () => {},
+      arc: () => {},
+      createLinearGradient: () => {
+        gradCalls++;
+        return { addColorStop: () => {} };
+      },
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    hud.setPointerPosition(10, 50, viewport, candleData, 2, times);
+    hud.render(mockCtx, viewport, theme, times, candleData, 2);
+    hud.render(mockCtx, viewport, theme, times, candleData, 2);
+    expect(gradCalls).toBe(1);
+
+    hud.destroy();
+  });
+
+  it("renderSegments skips createLinearGradient allocation during fastPass interaction frames", () => {
+    let gradientCalls = 0;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      setLineDash: () => {},
+      createLinearGradient: () => {
+        gradientCalls++;
+        return { addColorStop: () => {} };
+      },
+      strokeStyle: "",
+      fillStyle: "",
+      lineWidth: 1,
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 20 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+    const times = new Float64Array(20);
+    for (let i = 0; i < 20; i++) times[i] = 1700000000 + i * 60;
+    const seg: TradingSegment = {
+      id: "ray-1",
+      x1: 2,
+      y1: 150,
+      x2: 18,
+      y2: 150,
+      color: "#38bdf8",
+      fadeStart: true,
+    };
+
+    renderSegments(mockCtx, [seg], viewport, times, 474, undefined, { fastPass: true });
+    expect(gradientCalls).toBe(0);
+
+    renderSegments(mockCtx, [seg], viewport, times, 474, undefined, { fastPass: false });
+    expect(gradientCalls).toBe(1);
   });
 });

@@ -123,7 +123,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             size="sm"
             orientation="vertical"
             aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
-            className="backdrop-blur-md"
+            className="bg-popover/95"
           >
             <Toolbar.Button
               label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
@@ -164,7 +164,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 
       {/* Selected Drawing Quick Action Pill */}
       {selectedDrawingId && (
-        <div className="pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex items-center gap-1.5 rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-[11px] font-mono shadow-md backdrop-blur-md">
+        <div className="pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex items-center gap-1.5 rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-[11px] font-mono shadow-md">
           <span className="text-muted-foreground">
             {isVi ? "Đã chọn hình vẽ" : "Drawing selected"}
           </span>
