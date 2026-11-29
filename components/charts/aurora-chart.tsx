@@ -46,8 +46,11 @@ import { RollingTextController } from "./aurora/rolling-dom";
 import {
   applyAngleLock,
   applyDrawingHandleDrag,
+  computeEdgeAutoPanVelocity,
   createDefaultRiskRewardLevels,
   drawingsToPrimitives,
+  filterActiveDragPrimitives,
+  getDrawingHoverCursor,
   getDrawingStorageKey,
   hitTestDrawings,
   loadChartDrawings,
@@ -59,6 +62,7 @@ import {
   type ChartDrawingTool,
   type DrawingDraftState,
   type DrawingHandleKind,
+  type DrawingHit,
   type MagnetMode,
 } from "./aurora/drawings";
 import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
@@ -368,12 +372,24 @@ export function AuroraChart({
   const measurePreviewRef = useRef<{ t1: number; p1: number; t2: number; p2: number } | null>(null);
   const isShiftMeasuringRef = useRef(false);
   const snapIndicatorRef = useRef<{ x: number; y: number } | null>(null);
+  const activeDragDrawingRef = useRef<ChartDrawing | null>(null);
+  const hoveredDrawingRef = useRef<DrawingHit | null>(null);
+  const drawingHudRafRef = useRef<number | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
+  const lastPointerClientRef = useRef<{
+    x: number;
+    y: number;
+    ctrlKey: boolean;
+    shiftKey: boolean;
+  } | null>(null);
+  const syncActiveDrawingFromPointerRef = useRef<() => void>(() => {});
   const draggingHandleRef = useRef<{
     drawingId: string;
     handle: DrawingHandleKind;
     anchorStart?: { t: number; p: number; original: ChartDrawing };
     snapshotBefore: ChartDrawing[];
     moved: boolean;
+    pointerId?: number;
   } | null>(null);
 
   const userPrimitives = useMemo(
@@ -907,6 +923,10 @@ export function AuroraChart({
       cancelAnimationFrame(hudRafRef.current);
       hudRafRef.current = null;
     }
+    if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(drawingHudRafRef.current);
+      drawingHudRafRef.current = null;
+    }
     if (pendingCrosshairRef.current) {
       const pending = pendingCrosshairRef.current;
       pendingCrosshairRef.current = null;
@@ -931,6 +951,20 @@ export function AuroraChart({
       isWebGLSupported,
       countdown,
     } = renderStateRef.current;
+
+    const activeDrag = activeDragDrawingRef.current;
+    const {
+      boxes: frameBoxes,
+      segments: frameSegments,
+      levels: frameLevels,
+    } = filterActiveDragPrimitives(
+      boxes,
+      segments,
+      levels,
+      activeDrag,
+      drawingsRef.current,
+      decimals,
+    );
 
     const dpr = backingDprRef.current;
     const canvasDpr = backingDprRef.current;
@@ -982,7 +1016,7 @@ export function AuroraChart({
     if (bgCanvas) {
       const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
       const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}`;
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${activeDrag?.id ?? ""}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -1013,7 +1047,7 @@ export function AuroraChart({
           renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
 
           // SMC Boxes (Fill pass behind candles)
-          renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill", {
+          renderBoxes(bgCtx, frameBoxes, vp, layout.times, totalPlotH, "fill", {
             fastPass: isFastPass,
           });
 
@@ -1078,10 +1112,10 @@ export function AuroraChart({
         });
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)
-        const reservePositionLane = segments.some(
+        const reservePositionLane = frameSegments.some(
           (s) => s.labelLane === "position" || Boolean(s.id?.startsWith("pos-")),
         );
-        renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay", {
+        renderBoxes(ctx, frameBoxes, vp, layout.times, totalPlotH, "overlay", {
           reservePositionLane,
         });
 
@@ -1092,7 +1126,7 @@ export function AuroraChart({
         renderPolylines(ctx, polylines, vp, layout.times, totalPlotH);
 
         // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
-        renderSegments(ctx, segments, vp, layout.times, totalPlotH, theme, {
+        renderSegments(ctx, frameSegments, vp, layout.times, totalPlotH, theme, {
           fastPass: isFastPass,
         });
         // Live Price Line (dashed line connecting current candle to right price scale)
@@ -1109,7 +1143,7 @@ export function AuroraChart({
           totalPlotH,
           candleAnimatorRef.current.getPulse(),
         );
-        renderLevels(ctx, levels, vp, theme, totalPlotH);
+        renderLevels(ctx, frameLevels, vp, theme, totalPlotH);
 
         // Markers
         renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
@@ -1159,7 +1193,7 @@ export function AuroraChart({
           lastPrice,
           isLastBull,
           crosshairPrice,
-          levels,
+          frameLevels,
           countdown,
           candleAnimatorRef.current.getPulse(),
           useDomOverlay
@@ -1209,9 +1243,9 @@ export function AuroraChart({
           layout.times,
           layout.buffer,
           layout.count,
-          boxes,
+          frameBoxes,
           totalPlotH,
-          segments,
+          frameSegments,
         );
         renderDrawingHud(ctx, {
           viewport: vp,
@@ -1221,6 +1255,8 @@ export function AuroraChart({
           theme,
           drawings: drawingsRef.current,
           selectedDrawingId: selectedDrawingIdRef.current,
+          liveDragDrawing: activeDrag,
+          hoveredDrawing: hoveredDrawingRef.current,
           draft: draftRef.current,
           measurePreview: measurePreviewRef.current,
           snapIndicator: snapIndicatorRef.current,
@@ -1250,6 +1286,19 @@ export function AuroraChart({
       pendingDrawAfterGlideRef.current = true;
       return;
     }
+    if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(hudRafRef.current);
+      hudRafRef.current = null;
+    }
+    if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(drawingHudRafRef.current);
+      drawingHudRafRef.current = null;
+    }
+    if (pendingCrosshairRef.current) {
+      const pending = pendingCrosshairRef.current;
+      pendingCrosshairRef.current = null;
+      applyCrosshairPosition(pending.x, pending.y);
+    }
     const vp = viewportRef.current;
     if (!vp) return;
     const hudCanvas = hudCanvasRef.current;
@@ -1269,6 +1318,20 @@ export function AuroraChart({
       segments: currentSegments,
     } = renderStateRef.current;
 
+    const activeDrag = activeDragDrawingRef.current;
+    const {
+      boxes: frameBoxes,
+      segments: frameSegments,
+      levels: frameLevels,
+    } = filterActiveDragPrimitives(
+      currentBoxes,
+      currentSegments,
+      currentLevels,
+      activeDrag,
+      drawingsRef.current,
+      currentDecimals,
+    );
+
     // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
     const ctx = getHudCtx();
     if (ctx) {
@@ -1282,9 +1345,9 @@ export function AuroraChart({
         layout.times,
         layout.buffer,
         layout.count,
-        currentBoxes,
+        frameBoxes,
         totalPlotH,
-        currentSegments,
+        frameSegments,
       );
       renderDrawingHud(ctx, {
         viewport: vp,
@@ -1294,6 +1357,8 @@ export function AuroraChart({
         theme: currentTheme,
         drawings: drawingsRef.current,
         selectedDrawingId: selectedDrawingIdRef.current,
+        liveDragDrawing: activeDrag,
+        hoveredDrawing: hoveredDrawingRef.current,
         draft: draftRef.current,
         measurePreview: measurePreviewRef.current,
         snapIndicator: snapIndicatorRef.current,
@@ -1343,7 +1408,7 @@ export function AuroraChart({
             lastPrice,
             isLastBull,
             crosshairPrice,
-            currentLevels,
+            frameLevels,
             currentCountdown,
             candleAnimatorRef.current.getPulse(),
           );
@@ -1370,10 +1435,23 @@ export function AuroraChart({
         sCtx.restore();
       }
     }
-  }, [getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
+  }, [applyCrosshairPosition, getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
 
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
+
+  const scheduleHudDraw = useCallback(() => {
+    if (typeof requestAnimationFrame === "undefined") {
+      drawHudOnlyRef.current();
+      return;
+    }
+    if (drawingHudRafRef.current == null) {
+      drawingHudRafRef.current = requestAnimationFrame(() => {
+        drawingHudRafRef.current = null;
+        drawHudOnlyRef.current();
+      });
+    }
+  }, []);
 
   // Ultra-lightweight scale-axis redraw during vertical GPU layout glides (~0.3ms, skips WebGL/primitives)
   const drawScalesOnly = useCallback(
@@ -2007,6 +2085,10 @@ export function AuroraChart({
     draftRef.current = null;
     measurePreviewRef.current = null;
     snapIndicatorRef.current = null;
+    hoveredDrawingRef.current = null;
+    activeDragDrawingRef.current = null;
+    draggingHandleRef.current = null;
+    kinematicsRef.current?.setEdgePanVelocity(0);
     kinematicsRef.current?.setPanPaused(activeTool !== "cursor");
     drawHudOnlyRef.current();
   }, [activeTool]);
@@ -2084,6 +2166,7 @@ export function AuroraChart({
         onViewportChange: (vp, effectiveDpr) => {
           viewportRef.current = vp;
           effectiveDprRef.current = effectiveDpr;
+          syncActiveDrawingFromPointerRef.current?.();
           drawFrameRef.current();
 
           const layout = bufferRef.current.getLayout();
@@ -2205,6 +2288,10 @@ export function AuroraChart({
       if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
         cancelAnimationFrame(hudRafRef.current);
         hudRafRef.current = null;
+      }
+      if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(drawingHudRafRef.current);
+        drawingHudRafRef.current = null;
       }
       pendingCrosshairRef.current = null;
       if (typeof window !== "undefined") {
@@ -3128,6 +3215,7 @@ export function AuroraChart({
   const handleUndoDrawing = useCallback(() => {
     if (drawingHistory.length === 0) return;
     const prev = drawingHistory[drawingHistory.length - 1]!;
+    hoveredDrawingRef.current = null;
     setDrawingHistory((h) => h.slice(0, -1));
     setDrawings(prev);
     setSelectedDrawingId(null);
@@ -3136,6 +3224,7 @@ export function AuroraChart({
 
   const handleDeleteSelectedDrawing = useCallback(() => {
     if (!selectedDrawingId) return;
+    hoveredDrawingRef.current = null;
     setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
     setDrawings((prev) => prev.filter((d) => d.id !== selectedDrawingId));
     setSelectedDrawingId(null);
@@ -3144,6 +3233,10 @@ export function AuroraChart({
 
   const handleClearDrawings = useCallback(() => {
     if (drawingsRef.current.length === 0) return;
+    hoveredDrawingRef.current = null;
+    activeDragDrawingRef.current = null;
+    draggingHandleRef.current = null;
+    kinematicsRef.current?.setEdgePanVelocity(0);
     setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
     setDrawings([]);
     setSelectedDrawingId(null);
@@ -3160,15 +3253,69 @@ export function AuroraChart({
     });
   }, [announceStatus]);
 
+  const captureContainerPointer = useCallback((pointerId: number) => {
+    activePointerIdRef.current = pointerId;
+    try {
+      containerRef.current?.setPointerCapture?.(pointerId);
+    } catch {
+      /* ignore unsupported pointer capture */
+    }
+  }, []);
+
+  const releaseContainerPointerCapture = useCallback((pointerId?: number | null) => {
+    const id = pointerId ?? activePointerIdRef.current ?? draggingHandleRef.current?.pointerId ?? null;
+    activePointerIdRef.current = null;
+    if (id == null || !containerRef.current) return;
+    try {
+      const el = containerRef.current;
+      if (typeof el.hasPointerCapture !== "function" || el.hasPointerCapture(id)) {
+        el.releasePointerCapture?.(id);
+      }
+    } catch {
+      /* ignore already-released or unsupported pointer capture */
+    }
+  }, []);
+
+  const cancelActiveDrawingInteraction = useCallback(
+    (pointerId?: number) => {
+      const hadActive = Boolean(
+        activeDragDrawingRef.current ||
+          draggingHandleRef.current ||
+          draftRef.current ||
+          isShiftMeasuringRef.current,
+      );
+      kinematicsRef.current?.setEdgePanVelocity(0);
+      releaseContainerPointerCapture(pointerId);
+      activeDragDrawingRef.current = null;
+      draggingHandleRef.current = null;
+      draftRef.current = null;
+      isShiftMeasuringRef.current = false;
+      snapIndicatorRef.current = null;
+      kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
+      setContainerCursor("crosshair");
+      if (hadActive) {
+        drawFrameRef.current();
+      }
+      return hadActive;
+    },
+    [releaseContainerPointerCapture, setContainerCursor],
+  );
+
   const handleContainerKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
         setContextMenu(null);
         setSelectedMarkCluster(null);
-        if (draftRef.current || measurePreviewRef.current) {
-          draftRef.current = null;
+        const wasShiftMeasuring = isShiftMeasuringRef.current;
+        if (cancelActiveDrawingInteraction()) {
+          if (wasShiftMeasuring) {
+            measurePreviewRef.current = null;
+            drawFrameRef.current();
+          }
+          return;
+        }
+        if (measurePreviewRef.current) {
           measurePreviewRef.current = null;
-          isShiftMeasuringRef.current = false;
           drawHudOnlyRef.current();
           return;
         }
@@ -3226,6 +3373,7 @@ export function AuroraChart({
     },
     [
       activeTool,
+      cancelActiveDrawingInteraction,
       enableDrawingTools,
       handleCycleMagnet,
       handleDeleteSelectedDrawing,
@@ -3233,6 +3381,8 @@ export function AuroraChart({
       handleResetScale,
       handleUndoDrawing,
       selectedDrawingId,
+      setActiveTool,
+      setDrawingToolbarOpen,
     ],
   );
 
@@ -3270,10 +3420,94 @@ export function AuroraChart({
     [getMainPlotHeight],
   );
 
+  const applyDrawingPointerUpdate = useCallback(
+    (relX: number, relY: number, ctrlKey: boolean, shiftKey: boolean): boolean => {
+      const resolved = resolveSnappedChartPoint(relX, relY, ctrlKey);
+      if (!resolved) return false;
+
+      if (isShiftMeasuringRef.current && measurePreviewRef.current) {
+        measurePreviewRef.current = {
+          ...measurePreviewRef.current,
+          t2: resolved.time,
+          p2: resolved.price,
+        };
+        return true;
+      }
+
+      if (draftRef.current) {
+        let nextTime = resolved.time;
+        let nextPrice = resolved.price;
+        if (
+          shiftKey &&
+          (draftRef.current.tool === "trendline" || draftRef.current.tool === "ray")
+        ) {
+          const t1Logical = timeToLogical(draftRef.current.t1, resolved.layout.times);
+          const sx1 = logicalToScreenX(
+            t1Logical,
+            resolved.vp.logicalRange,
+            resolved.vp.dimensions.plotWidth,
+          );
+          const sy1 = priceToScreenY(draftRef.current.p1, resolved.vp.priceRange, resolved.plotH);
+          const locked = applyAngleLock(sx1, sy1, relX, relY);
+          const lockedCoords = screenPointToChartCoords(
+            locked.x,
+            locked.y,
+            resolved.vp,
+            resolved.layout.times,
+            resolved.plotH,
+          );
+          nextTime = lockedCoords.time;
+          nextPrice = lockedCoords.price;
+        }
+        draftRef.current.t2 = nextTime;
+        draftRef.current.p2 = nextPrice;
+        return true;
+      }
+
+      if (draggingHandleRef.current && activeDragDrawingRef.current) {
+        const drag = draggingHandleRef.current;
+        drag.moved = true;
+        activeDragDrawingRef.current = applyDrawingHandleDrag(
+          drag.anchorStart ? drag.anchorStart.original : activeDragDrawingRef.current,
+          drag.handle,
+          resolved.time,
+          resolved.price,
+          drag.anchorStart,
+        );
+        return true;
+      }
+
+      return false;
+    },
+    [resolveSnappedChartPoint],
+  );
+
+  const syncActiveDrawingFromPointer = useCallback(() => {
+    if (
+      !draggingHandleRef.current &&
+      !draftRef.current &&
+      !isShiftMeasuringRef.current
+    ) {
+      return;
+    }
+    const lastClient = lastPointerClientRef.current;
+    const container = containerRef.current;
+    if (!lastClient || !container) return;
+    const rect =
+      containerRectRef.current ??
+      (containerRectRef.current = container.getBoundingClientRect());
+    const relX = lastClient.x - rect.left;
+    const relY = lastClient.y - rect.top;
+    applyDrawingPointerUpdate(relX, relY, lastClient.ctrlKey, lastClient.shiftKey);
+  }, [applyDrawingPointerUpdate]);
+  syncActiveDrawingFromPointerRef.current = syncActiveDrawingFromPointer;
+
   const finalizeDraft = useCallback(
     (draft: DrawingDraftState) => {
       const vp = viewportRef.current;
       if (!vp) return;
+      kinematicsRef.current?.setEdgePanVelocity(0);
+      releaseContainerPointerCapture();
       if (draft.tool === "measure") {
         measurePreviewRef.current = {
           t1: draft.t1,
@@ -3329,12 +3563,18 @@ export function AuroraChart({
       setActiveTool("cursor");
       drawHudOnlyRef.current();
     },
-    [pushDrawing],
+    [pushDrawing, releaseContainerPointerCapture, setActiveTool],
   );
 
   const handleContainerPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+      lastPointerClientRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        ctrlKey: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      };
       setContextMenu(null);
       if (e.button !== 0 || !containerRef.current || !viewportRef.current) return;
 
@@ -3363,6 +3603,8 @@ export function AuroraChart({
       // 1. Shift+Drag instant measure while in cursor mode
       if (activeToolRef.current === "cursor" && e.shiftKey) {
         isShiftMeasuringRef.current = true;
+        hoveredDrawingRef.current = null;
+        captureContainerPointer(e.pointerId);
         measurePreviewRef.current = {
           t1: resolved.time,
           p1: resolved.price,
@@ -3393,6 +3635,7 @@ export function AuroraChart({
 
         if (!draftRef.current) {
           measurePreviewRef.current = null;
+          captureContainerPointer(e.pointerId);
           draftRef.current = {
             tool,
             t1: resolved.time,
@@ -3423,6 +3666,7 @@ export function AuroraChart({
         const targetDrawing = drawingsRef.current.find((d) => d.id === hit.drawingId);
         setSelectedDrawingId(hit.drawingId);
         if (targetDrawing) {
+          hoveredDrawingRef.current = null;
           draggingHandleRef.current = {
             drawingId: hit.drawingId,
             handle: hit.handle,
@@ -3432,8 +3676,19 @@ export function AuroraChart({
                 : undefined,
             snapshotBefore: drawingsRef.current,
             moved: false,
+            pointerId: e.pointerId,
           };
+          activeDragDrawingRef.current = { ...targetDrawing };
+          captureContainerPointer(e.pointerId);
           kinematicsRef.current?.setPanPaused(true);
+          setContainerCursor(
+            hit.handle === "stop" ||
+              hit.handle === "target" ||
+              targetDrawing.type === "horizontal"
+              ? "ns-resize"
+              : "grabbing",
+          );
+          drawFrameRef.current();
         }
         return;
       }
@@ -3446,115 +3701,172 @@ export function AuroraChart({
         setSelectedDrawingId(null);
       }
     },
-    [decimals, finalizeDraft, getMainPlotHeight, pushDrawing, resolveSnappedChartPoint],
+    [
+      captureContainerPointer,
+      decimals,
+      finalizeDraft,
+      getMainPlotHeight,
+      pushDrawing,
+      resolveSnappedChartPoint,
+      setActiveTool,
+      setContainerCursor,
+    ],
   );
 
   const handleContainerPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!containerRef.current || !viewportRef.current) return;
 
+      lastPointerClientRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        ctrlKey: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      };
+
       // Fast short-circuit during normal chart pan/axis scale: zero layout reads or drawing hit-tests
       if (
         kinematicsRef.current?.isActivelyDragging() &&
         !draggingHandleRef.current &&
         !isShiftMeasuringRef.current &&
+        !draftRef.current &&
         activeToolRef.current === "cursor"
       ) {
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          scheduleHudDraw();
+        }
         setContainerCursor("grabbing");
         return;
       }
 
-      const rect = containerRectRef.current ?? (containerRectRef.current = containerRef.current.getBoundingClientRect());
+      const rect =
+        containerRectRef.current ??
+        (containerRectRef.current = containerRef.current.getBoundingClientRect());
       const relX = e.clientX - rect.left;
       const relY = e.clientY - rect.top;
+      const vp = viewportRef.current;
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
 
-      // Update adaptive pointer cursor for axes & plot
+      // 1. Imperative 120fps handle/body drag (ZERO React re-renders, ZERO localStorage writes)
+      if (draggingHandleRef.current) {
+        const drag = draggingHandleRef.current;
+        const isVerticalOnly =
+          drag.handle === "stop" ||
+          drag.handle === "target" ||
+          activeDragDrawingRef.current?.type === "horizontal";
+        setContainerCursor(isVerticalOnly ? "ns-resize" : "grabbing");
+        kinematicsRef.current?.setEdgePanVelocity(
+          computeEdgeAutoPanVelocity(relX, vp.dimensions.plotWidth),
+        );
+        applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+        scheduleHudDraw();
+        return;
+      }
+
+      // 2. Active draft preview or Shift+Measure drag
+      if (draftRef.current || isShiftMeasuringRef.current) {
+        setContainerCursor("crosshair");
+        kinematicsRef.current?.setEdgePanVelocity(
+          computeEdgeAutoPanVelocity(relX, vp.dimensions.plotWidth),
+        );
+        applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+        scheduleHudDraw();
+        return;
+      }
+
       const zone = kinematicsRef.current?.getInteractionZone(relX, relY) ?? "plot";
+
+      // 3. Active drawing tool waiting for first click (preview magnet snap inside plot)
+      if (activeToolRef.current !== "cursor") {
+        if (zone === "price-scale") {
+          setContainerCursor("ns-resize");
+          if (snapIndicatorRef.current) {
+            snapIndicatorRef.current = null;
+            scheduleHudDraw();
+          }
+        } else if (zone === "time-scale") {
+          setContainerCursor("ew-resize");
+          if (snapIndicatorRef.current) {
+            snapIndicatorRef.current = null;
+            scheduleHudDraw();
+          }
+        } else {
+          setContainerCursor("crosshair");
+          resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
+          scheduleHudDraw();
+        }
+        return;
+      }
+
+      // 4. Idle cursor mode: clear snap indicator, update adaptive hover pre-highlight & cursor
+      let needsHudDraw = false;
+      if (snapIndicatorRef.current) {
+        snapIndicatorRef.current = null;
+        needsHudDraw = true;
+      }
+
       if (zone === "price-scale") {
         setContainerCursor("ns-resize");
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          needsHudDraw = true;
+        }
       } else if (zone === "time-scale") {
         setContainerCursor("ew-resize");
-      } else if (draggingHandleRef.current) {
-        setContainerCursor("grabbing");
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          needsHudDraw = true;
+        }
+      } else if (
+        drawingsRef.current.length > 0 &&
+        !kinematicsRef.current?.isInteracting() &&
+        relX >= 0 &&
+        relX < vp.dimensions.plotWidth &&
+        relY >= 0 &&
+        relY <= plotH
+      ) {
+        const layout = bufferRef.current.getLayout();
+        const hit = hitTestDrawings(
+          relX,
+          relY,
+          drawingsRef.current,
+          vp,
+          layout.times,
+          plotH,
+        );
+        const prevHover = hoveredDrawingRef.current;
+        if (prevHover?.drawingId !== hit?.drawingId || prevHover?.handle !== hit?.handle) {
+          hoveredDrawingRef.current = hit;
+          needsHudDraw = true;
+        }
+        setContainerCursor(getDrawingHoverCursor(hit, drawingsRef.current));
       } else {
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          needsHudDraw = true;
+        }
         setContainerCursor("crosshair");
       }
 
-      const shouldSnap =
-        activeToolRef.current !== "cursor" || Boolean(draggingHandleRef.current) || isShiftMeasuringRef.current;
-
-      if (!shouldSnap) {
-        if (snapIndicatorRef.current) {
-          snapIndicatorRef.current = null;
-          drawHudOnlyRef.current();
-        }
-        return;
+      if (needsHudDraw) {
+        scheduleHudDraw();
       }
-
-      const resolved = resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
-      if (!resolved) return;
-
-      if (isShiftMeasuringRef.current && measurePreviewRef.current) {
-        measurePreviewRef.current = {
-          ...measurePreviewRef.current,
-          t2: resolved.time,
-          p2: resolved.price,
-        };
-        drawHudOnlyRef.current();
-        return;
-      }
-
-      if (draftRef.current) {
-        let nextTime = resolved.time;
-        let nextPrice = resolved.price;
-        if (
-          e.shiftKey &&
-          (draftRef.current.tool === "trendline" || draftRef.current.tool === "ray")
-        ) {
-          const t1Logical = timeToLogical(draftRef.current.t1, resolved.layout.times);
-          const sx1 = logicalToScreenX(
-            t1Logical,
-            resolved.vp.logicalRange,
-            resolved.vp.dimensions.plotWidth,
-          );
-          const sy1 = priceToScreenY(draftRef.current.p1, resolved.vp.priceRange, resolved.plotH);
-          const locked = applyAngleLock(sx1, sy1, relX, relY);
-          const lockedCoords = screenPointToChartCoords(
-            locked.x,
-            locked.y,
-            resolved.vp,
-            resolved.layout.times,
-            resolved.plotH,
-          );
-          nextTime = lockedCoords.time;
-          nextPrice = lockedCoords.price;
-        }
-        draftRef.current.t2 = nextTime;
-        draftRef.current.p2 = nextPrice;
-        drawHudOnlyRef.current();
-        return;
-      }
-
-      if (draggingHandleRef.current) {
-        const drag = draggingHandleRef.current;
-        drag.moved = true;
-        setDrawings((prev) =>
-          prev.map((d) =>
-            d.id === drag.drawingId
-              ? applyDrawingHandleDrag(d, drag.handle, resolved.time, resolved.price, drag.anchorStart)
-              : d,
-          ),
-        );
-        return;
-      }
-
-      drawHudOnlyRef.current();
     },
-    [resolveSnappedChartPoint, setContainerCursor],
+    [
+      applyDrawingPointerUpdate,
+      getMainPlotHeight,
+      resolveSnappedChartPoint,
+      scheduleHudDraw,
+      setContainerCursor,
+    ],
   );
 
   const handleContainerPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      kinematicsRef.current?.setEdgePanVelocity(0);
+      releaseContainerPointerCapture(e.pointerId);
+
       if (!draggingHandleRef.current && !isShiftMeasuringRef.current && activeToolRef.current === "cursor") {
         setContainerCursor("crosshair");
       }
@@ -3567,13 +3879,51 @@ export function AuroraChart({
 
       if (draggingHandleRef.current) {
         const drag = draggingHandleRef.current;
+        const finalDrawing = activeDragDrawingRef.current;
         draggingHandleRef.current = null;
+        activeDragDrawingRef.current = null;
         snapIndicatorRef.current = null;
         kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
-        if (drag.moved) {
+
+        if (drag.moved && finalDrawing) {
+          const nextDrawings = drag.snapshotBefore.map((d) =>
+            d.id === drag.drawingId ? finalDrawing : d,
+          );
+          drawingsRef.current = nextDrawings;
+          setDrawings(nextDrawings);
           setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
         }
-        drawHudOnlyRef.current();
+
+        if (containerRef.current && viewportRef.current && activeToolRef.current === "cursor") {
+          const rect =
+            containerRectRef.current ??
+            (containerRectRef.current = containerRef.current.getBoundingClientRect());
+          const relX = e.clientX - rect.left;
+          const relY = e.clientY - rect.top;
+          const vp = viewportRef.current;
+          const plotH = getMainPlotHeight(dimensionsRef.current.height);
+          const inPlot =
+            relX >= 0 && relX < vp.dimensions.plotWidth && relY >= 0 && relY <= plotH;
+          if (inPlot) {
+            const layout = bufferRef.current.getLayout();
+            const hit = hitTestDrawings(
+              relX,
+              relY,
+              drawingsRef.current,
+              vp,
+              layout.times,
+              plotH,
+            );
+            hoveredDrawingRef.current = hit;
+            setContainerCursor(getDrawingHoverCursor(hit, drawingsRef.current));
+          } else {
+            hoveredDrawingRef.current = null;
+          }
+        }
+
+        if (!(drag.moved && finalDrawing)) {
+          drawFrameRef.current();
+        }
         return;
       }
 
@@ -3588,8 +3938,20 @@ export function AuroraChart({
         }
       }
     },
-    [finalizeDraft, setContainerCursor],
+    [finalizeDraft, getMainPlotHeight, releaseContainerPointerCapture, setContainerCursor],
   );
+
+  const handleContainerPointerLeave = useCallback(() => {
+    if (
+      !draggingHandleRef.current &&
+      !draftRef.current &&
+      !isShiftMeasuringRef.current &&
+      hoveredDrawingRef.current
+    ) {
+      hoveredDrawingRef.current = null;
+      scheduleHudDraw();
+    }
+  }, [scheduleHudDraw]);
 
   const handleContainerContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current) return;
@@ -3757,6 +4119,10 @@ export function AuroraChart({
         onPointerDown={handleContainerPointerDown}
         onPointerMove={handleContainerPointerMove}
         onPointerUp={handleContainerPointerUp}
+        onPointerCancel={(e) => {
+          cancelActiveDrawingInteraction(e.pointerId);
+        }}
+        onPointerLeave={handleContainerPointerLeave}
         onClick={handleContainerClick}
         onDoubleClick={handleContainerDoubleClick}
         onContextMenu={handleContainerContextMenu}

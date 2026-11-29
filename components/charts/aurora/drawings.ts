@@ -8,6 +8,7 @@ import type {
 import type { CandleDataBuffer } from "./data-buffer";
 import {
   logicalToScreenX,
+  logicalToTime,
   priceToScreenY,
   safeRoundRect,
   screenXToLogical,
@@ -376,6 +377,45 @@ export function drawingsToPrimitives(
   return { boxes, segments, levels };
 }
 
+export function filterActiveDragPrimitives(
+  boxes: TradingBox[],
+  segments: TradingSegment[],
+  levels: TradingLevel[],
+  activeDrag: ChartDrawing | null,
+  drawings: ChartDrawing[],
+  decimals: number,
+): { boxes: TradingBox[]; segments: TradingSegment[]; levels: TradingLevel[] } {
+  if (!activeDrag) return { boxes, segments, levels };
+  const dragPrimId = `udraw-${activeDrag.id}`;
+  const filteredBoxes = boxes.some((b) => b.id === dragPrimId)
+    ? boxes.filter((b) => b.id !== dragPrimId)
+    : boxes;
+  const filteredSegments = segments.some((s) => s.id === dragPrimId)
+    ? segments.filter((s) => s.id !== dragPrimId)
+    : segments;
+
+  let filteredLevels = levels;
+  const orig = drawings.find((d) => d.id === activeDrag.id);
+  if (orig?.type === "horizontal") {
+    const expectedTitle = orig.label || `Line ${orig.p1.toFixed(decimals)}`;
+    const expectedColor = orig.color || "#fbbf24";
+    for (let i = levels.length - 1; i >= 0; i--) {
+      const l = levels[i]!;
+      if (
+        !l.dashed &&
+        l.price === orig.p1 &&
+        l.title === expectedTitle &&
+        l.color === expectedColor
+      ) {
+        filteredLevels = [...levels.slice(0, i), ...levels.slice(i + 1)];
+        break;
+      }
+    }
+  }
+
+  return { boxes: filteredBoxes, segments: filteredSegments, levels: filteredLevels };
+}
+
 function pointToSegmentDistSq(
   px: number,
   py: number,
@@ -635,6 +675,275 @@ export function renderMeasureOverlay(
   ctx.restore();
 }
 
+export function computeEdgeAutoPanVelocity(
+  relX: number,
+  plotWidth: number,
+  marginPx = 36,
+  maxPxPerSec = 520,
+): number {
+  if (plotWidth <= marginPx * 2) return 0;
+  if (relX < marginPx) {
+    const ratio = Math.min(1, Math.max(0, (marginPx - relX) / marginPx));
+    return -maxPxPerSec * ratio * ratio;
+  }
+  if (relX > plotWidth - marginPx) {
+    const ratio = Math.min(1, Math.max(0, (relX - (plotWidth - marginPx)) / marginPx));
+    return maxPxPerSec * ratio * ratio;
+  }
+  return 0;
+}
+
+export function getDrawingHoverCursor(
+  hit: DrawingHit | null,
+  drawings: ChartDrawing[],
+): string {
+  if (!hit) return "crosshair";
+  const target = drawings.find((d) => d.id === hit.drawingId);
+  if (!target) return "crosshair";
+  if (
+    target.type === "horizontal" ||
+    hit.handle === "stop" ||
+    hit.handle === "target"
+  ) {
+    return "ns-resize";
+  }
+  if (hit.handle === "body") return "move";
+  return "grab";
+}
+
+function drawCompactHudPill(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  anchorX: number,
+  anchorY: number,
+  plotWidth: number,
+  plotHeight: number,
+  accent: string,
+  theme: AuroraTheme,
+  alignRightEdge = false,
+): void {
+  const isDark = theme.isDark !== false;
+  ctx.font = `600 11px ${LABEL_FONT_FAMILY}`;
+  const textW = ctx.measureText(text).width;
+  const pillW = Math.ceil(textW + 14);
+  const pillH = 22;
+  const rawX = alignRightEdge ? plotWidth - pillW - 6 : anchorX + 12;
+  const rawY = alignRightEdge ? anchorY - pillH / 2 : anchorY - pillH - 8;
+  const pillX = Math.round(Math.max(8, Math.min(plotWidth - pillW - 8, rawX)));
+  const pillY = Math.round(Math.max(8, Math.min(plotHeight - pillH - 8, rawY)));
+
+  ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.92)" : "rgba(255, 255, 255, 0.96)";
+  ctx.strokeStyle = colorToRgba(accent, 0.7);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, pillX, pillY, pillW, pillH, LABEL_RADIUS + 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = theme.text;
+  ctx.fillText(text, Math.round(pillX + pillW / 2), pillY + pillH / 2);
+}
+
+function renderTrendlineReadout(
+  ctx: CanvasRenderingContext2D,
+  t1: number,
+  p1: number,
+  t2: number,
+  p2: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  plotWidth: number,
+  plotHeight: number,
+  times: Float64Array,
+  decimals: number,
+  theme: AuroraTheme,
+  accent: string,
+): void {
+  const stats = computeMeasureStats(t1, p1, t2, p2, times, decimals);
+  const sign = stats.priceDelta >= 0 ? "+" : "";
+  const rawAngle = Math.round((Math.atan2(-(y2 - y1), x2 - x1) * 180) / Math.PI);
+  const angleDeg = rawAngle === 0 ? 0 : rawAngle;
+  const text = `${sign}${stats.priceDelta.toFixed(decimals)} (${sign}${stats.percentDelta.toFixed(2)}%) · ${stats.barsCount} bars · ${angleDeg}°`;
+  drawCompactHudPill(ctx, text, x2, y2, plotWidth, plotHeight, accent, theme);
+}
+
+function renderFvgReadout(
+  ctx: CanvasRenderingContext2D,
+  p1: number,
+  p2: number,
+  x2: number,
+  y2: number,
+  plotWidth: number,
+  plotHeight: number,
+  decimals: number,
+  theme: AuroraTheme,
+  accent: string,
+): void {
+  const top = Math.max(p1, p2);
+  const bottom = Math.min(p1, p2);
+  const ce = (top + bottom) / 2;
+  const delta = top - bottom;
+  const text = `Δ ${delta.toFixed(decimals)} · CE ${ce.toFixed(decimals)}`;
+  drawCompactHudPill(ctx, text, x2, y2, plotWidth, plotHeight, accent, theme);
+}
+
+function renderLiveDrawingGeometry(
+  ctx: CanvasRenderingContext2D,
+  drawing: ChartDrawing,
+  viewport: ViewportState,
+  times: Float64Array,
+  plotHeight: number,
+  decimals: number,
+  theme: AuroraTheme,
+): void {
+  const { plotWidth } = viewport.dimensions;
+  const y1 = priceToScreenY(drawing.p1, viewport.priceRange, plotHeight);
+  if (!Number.isFinite(y1)) return;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, plotHeight);
+  ctx.clip();
+
+  if (drawing.type === "horizontal") {
+    const accent = drawing.color || "#fbbf24";
+    const snappedY = snap(y1);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(0, snappedY);
+    ctx.lineTo(plotWidth, snappedY);
+    ctx.stroke();
+
+    const labelText = drawing.label
+      ? `${drawing.label} · ${drawing.p1.toFixed(decimals)}`
+      : drawing.p1.toFixed(decimals);
+    drawCompactHudPill(ctx, labelText, plotWidth, snappedY, plotWidth, plotHeight, accent, theme, true);
+    ctx.restore();
+    return;
+  }
+
+  if (drawing.t2 == null || drawing.p2 == null) {
+    ctx.restore();
+    return;
+  }
+
+  const x1 = logicalToScreenX(timeToLogical(drawing.t1, times), viewport.logicalRange, plotWidth);
+  const x2 = logicalToScreenX(timeToLogical(drawing.t2, times), viewport.logicalRange, plotWidth);
+  const y2 = priceToScreenY(drawing.p2, viewport.priceRange, plotHeight);
+  if (![x1, x2, y2].every(Number.isFinite)) {
+    ctx.restore();
+    return;
+  }
+
+  if (drawing.type === "trendline" || drawing.type === "ray") {
+    const accent = drawing.color || "#38bdf8";
+    let ex2 = x2;
+    let ey2 = y2;
+    if ((drawing.type === "ray" || drawing.extendRight) && x2 !== x1) {
+      const slope = (y2 - y1) / (x2 - x1);
+      const targetX = x2 > x1 ? plotWidth : 0;
+      ex2 = targetX;
+      ey2 = y1 + slope * (targetX - x1);
+    }
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.75;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(ex2, ey2);
+    ctx.stroke();
+
+    renderTrendlineReadout(
+      ctx,
+      drawing.t1,
+      drawing.p1,
+      drawing.t2,
+      drawing.p2,
+      x1,
+      y1,
+      x2,
+      y2,
+      plotWidth,
+      plotHeight,
+      times,
+      decimals,
+      theme,
+      accent,
+    );
+  } else if (drawing.type === "fvg_box") {
+    const accent = "#38bdf8";
+    const minX = Math.min(x1, x2);
+    const maxX = drawing.extendRight ? plotWidth : Math.max(x1, x2);
+    const minY = Math.min(y1, y2);
+    const w = Math.max(2, maxX - minX);
+    const h = Math.abs(y2 - y1);
+
+    ctx.fillStyle = drawing.color || "rgba(56, 189, 248, 0.14)";
+    ctx.fillRect(minX, minY, w, h);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(snap(minX), snap(minY), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
+    if (h >= 12) {
+      const midY = snap(minY + h / 2);
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(minX, midY);
+      ctx.lineTo(minX + w, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    renderFvgReadout(ctx, drawing.p1, drawing.p2, x2, y2, plotWidth, plotHeight, decimals, theme, accent);
+  } else if (drawing.type === "position_long" || drawing.type === "position_short") {
+    const entry = drawing.p1;
+    const fallbackStop = drawing.type === "position_long" ? entry * 0.995 : entry * 1.005;
+    const fallbackTarget = drawing.type === "position_long" ? entry * 1.01 : entry * 0.99;
+    const stop = drawing.stopPrice ?? fallbackStop;
+    const target = drawing.targetPrice ?? drawing.p2 ?? fallbackTarget;
+    const yStop = priceToScreenY(stop, viewport.priceRange, plotHeight);
+    const yTarget = priceToScreenY(target, viewport.priceRange, plotHeight);
+    const minX = Math.min(x1, x2);
+    const w = Math.max(20, Math.abs(x2 - x1));
+    const targetMinY = Math.min(y1, yTarget);
+    const targetH = Math.abs(yTarget - y1);
+    const stopMinY = Math.min(y1, yStop);
+    const stopH = Math.abs(yStop - y1);
+
+    ctx.fillStyle = "rgba(16, 185, 129, 0.12)";
+    ctx.fillRect(minX, targetMinY, w, targetH);
+    ctx.fillStyle = "rgba(244, 63, 94, 0.12)";
+    ctx.fillRect(minX, stopMinY, w, stopH);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
+    ctx.strokeRect(snap(minX), snap(targetMinY), Math.floor(w), Math.floor(targetH));
+    ctx.strokeStyle = "rgba(244, 63, 94, 0.55)";
+    ctx.strokeRect(snap(minX), snap(stopMinY), Math.floor(w), Math.floor(stopH));
+
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(minX, snap(y1));
+    ctx.lineTo(minX + w, snap(y1));
+    ctx.stroke();
+
+    const riskDist = Math.abs(entry - stop);
+    const rewardDist = Math.abs(target - entry);
+    const ratio = riskDist > 0 ? rewardDist / riskDist : 0;
+    const ptsFactor = computePointsFactor(decimals);
+    const pipsGain = rewardDist * ptsFactor;
+    const rrText = `R:R 1:${ratio.toFixed(2)} (+${pipsGain.toFixed(0)}p)`;
+    drawCompactHudPill(ctx, rrText, minX + w, y1, plotWidth, plotHeight, "#10b981", theme);
+  }
+
+  ctx.restore();
+}
+
 export function renderDrawingHud(
   ctx: CanvasRenderingContext2D,
   options: {
@@ -645,6 +954,8 @@ export function renderDrawingHud(
     theme: AuroraTheme;
     drawings: ChartDrawing[];
     selectedDrawingId: string | null;
+    liveDragDrawing?: ChartDrawing | null;
+    hoveredDrawing?: DrawingHit | null;
     draft: DrawingDraftState | null;
     measurePreview: { t1: number; p1: number; t2: number; p2: number } | null;
     snapIndicator: { x: number; y: number } | null;
@@ -658,27 +969,62 @@ export function renderDrawingHud(
     theme,
     drawings,
     selectedDrawingId,
+    liveDragDrawing = null,
+    hoveredDrawing = null,
     draft,
     measurePreview,
     snapIndicator,
   } = options;
   const { plotWidth } = viewport.dimensions;
 
-  // 1. Selected Drawing Anchor Handles
-  if (selectedDrawingId) {
-    const sel = drawings.find((d) => d.id === selectedDrawingId);
-    if (sel) {
-      const handles = getDrawingHandlePositions(sel, viewport, times, plotHeight);
+  // 1. Live Dragged Drawing Geometry (120fps HUD-only drag preview)
+  if (liveDragDrawing) {
+    renderLiveDrawingGeometry(ctx, liveDragDrawing, viewport, times, plotHeight, decimals, theme);
+  }
+
+  // 2. Selected / Live Dragged Drawing Anchor Handles (prefer liveDragDrawing over stale drawings entry)
+  const handleTarget =
+    selectedDrawingId != null
+      ? liveDragDrawing && liveDragDrawing.id === selectedDrawingId
+        ? liveDragDrawing
+        : drawings.find((d) => d.id === selectedDrawingId) ?? null
+      : liveDragDrawing;
+
+  if (handleTarget) {
+    const handles = getDrawingHandlePositions(handleTarget, viewport, times, plotHeight);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, plotWidth, plotHeight);
+    ctx.clip();
+    for (const h of handles) {
+      ctx.fillStyle = theme.isDark !== false ? "#05070a" : "#ffffff";
+      ctx.strokeStyle = h.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 3. Hover Pre-Highlight Rings (only when not actively dragging)
+  if (hoveredDrawing && !liveDragDrawing) {
+    const hoveredTarget = drawings.find((d) => d.id === hoveredDrawing.drawingId);
+    if (hoveredTarget) {
+      const handles = getDrawingHandlePositions(hoveredTarget, viewport, times, plotHeight);
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, plotWidth, plotHeight);
       ctx.clip();
       for (const h of handles) {
-        ctx.fillStyle = theme.isDark !== false ? "#05070a" : "#ffffff";
-        ctx.strokeStyle = h.color;
-        ctx.lineWidth = 2;
+        const isHoveredHandle = hoveredDrawing.handle === h.handle;
+        const radius = isHoveredHandle ? 5.5 : 3.5;
+        ctx.fillStyle = colorToRgba(h.color, isHoveredHandle ? 0.24 : 0.1);
+        ctx.strokeStyle = colorToRgba(h.color, isHoveredHandle ? 0.9 : 0.5);
+        ctx.lineWidth = isHoveredHandle ? 1.75 : 1.25;
         ctx.beginPath();
-        ctx.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(h.x, h.y, radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -686,7 +1032,7 @@ export function renderDrawingHud(
     }
   }
 
-  // 2. Live Draft Preview (while placing second anchor)
+  // 4. Live Draft Preview (while placing second anchor)
   if (draft) {
     if (draft.tool === "measure") {
       renderMeasureOverlay(ctx, draft, viewport, times, plotHeight, decimals, theme);
@@ -718,6 +1064,24 @@ export function renderDrawingHud(
           ctx.moveTo(x1, y1);
           ctx.lineTo(ex2, ey2);
           ctx.stroke();
+          ctx.setLineDash([]);
+          renderTrendlineReadout(
+            ctx,
+            draft.t1,
+            draft.p1,
+            draft.t2,
+            draft.p2,
+            x1,
+            y1,
+            x2,
+            y2,
+            plotWidth,
+            plotHeight,
+            times,
+            decimals,
+            theme,
+            "#38bdf8",
+          );
         } else if (draft.tool === "fvg_box") {
           const minX = Math.min(x1, x2);
           const minY = Math.min(y1, y2);
@@ -736,6 +1100,8 @@ export function renderDrawingHud(
             ctx.lineTo(minX + w, midY);
             ctx.stroke();
           }
+          ctx.setLineDash([]);
+          renderFvgReadout(ctx, draft.p1, draft.p2, x2, y2, plotWidth, plotHeight, decimals, theme, "#38bdf8");
         } else if (draft.tool === "position_long" || draft.tool === "position_short") {
           const span = Math.abs(viewport.priceRange.max - viewport.priceRange.min);
           const { stopPrice, targetPrice } = createDefaultRiskRewardLevels(
@@ -770,12 +1136,12 @@ export function renderDrawingHud(
     }
   }
 
-  // 3. Persistent or Shift+Drag Measure Overlay
+  // 5. Persistent or Shift+Drag Measure Overlay
   if (measurePreview) {
     renderMeasureOverlay(ctx, measurePreview, viewport, times, plotHeight, decimals, theme);
   }
 
-  // 4. Magnet OHLC Snap Indicator
+  // 6. Magnet OHLC Snap Indicator
   if (snapIndicator && Number.isFinite(snapIndicator.x) && Number.isFinite(snapIndicator.y)) {
     ctx.save();
     ctx.strokeStyle = "#a855f7";
@@ -847,17 +1213,7 @@ export function screenPointToChartCoords(
   const price = screenYToPrice(clampedY, viewport.priceRange, plotHeight);
   const time =
     times.length > 0
-      ? (() => {
-          const idx = Math.round(logical);
-          if (idx >= 0 && idx < times.length) return times[idx]!;
-          const first = times[0]!;
-          const last = times[times.length - 1]!;
-          const step =
-            times.length >= 2
-              ? Math.max(1, (last - first) / Math.max(1, times.length - 1))
-              : 60;
-          return idx < 0 ? first + idx * step : last + (idx - (times.length - 1)) * step;
-        })()
+      ? logicalToTime(logical, times)
       : Math.floor(Date.now() / 1000);
   return { time, price, logical };
 }

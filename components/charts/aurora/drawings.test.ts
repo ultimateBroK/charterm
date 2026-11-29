@@ -3,11 +3,16 @@ import { CandleDataBuffer } from "./data-buffer";
 import {
   applyAngleLock,
   applyDrawingHandleDrag,
+  computeEdgeAutoPanVelocity,
   computeMeasureStats,
   createDefaultRiskRewardLevels,
   drawingsToPrimitives,
+  filterActiveDragPrimitives,
   formatDuration,
+  getDrawingHoverCursor,
   hitTestDrawings,
+  renderDrawingHud,
+  screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
 } from "./drawings";
@@ -172,5 +177,295 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
     for (let i = 1; i < ticks.length; i++) {
       expect(Math.abs(ticks[i]!.y - ticks[i - 1]!.y)).toBeGreaterThanOrEqual(20);
     }
+  });
+
+  it("maps screenPointToChartCoords continuously between bars (zero integer bar stepping when Magnet is Off)", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const xMid = (1.5 / 10) * testViewport.dimensions.plotWidth;
+    const pt = screenPointToChartCoords(xMid, 200, testViewport, times, 474);
+    expect(pt.time).toBeCloseTo(1090, 2);
+  });
+
+  it("computes progressive edge auto-pan velocity near left/right plot margins and zero in center", () => {
+    expect(computeEdgeAutoPanVelocity(300, 735)).toBe(0);
+    expect(computeEdgeAutoPanVelocity(10, 735)).toBeLessThan(0);
+    expect(computeEdgeAutoPanVelocity(725, 735)).toBeGreaterThan(0);
+    expect(Math.abs(computeEdgeAutoPanVelocity(4, 735))).toBeGreaterThan(
+      Math.abs(computeEdgeAutoPanVelocity(28, 735)),
+    );
+  });
+
+  it("resolves adaptive cursors for drawing handles and bodies", () => {
+    const drawings: ChartDrawing[] = [
+      { id: "h1", type: "horizontal", t1: 1000, p1: 150 },
+      { id: "t1", type: "trendline", t1: 1000, p1: 120, t2: 1240, p2: 180 },
+      {
+        id: "p1",
+        type: "position_long",
+        t1: 1120,
+        p1: 120,
+        t2: 1300,
+        p2: 160,
+        stopPrice: 100,
+        targetPrice: 160,
+      },
+    ];
+    expect(getDrawingHoverCursor(null, drawings)).toBe("crosshair");
+    expect(getDrawingHoverCursor({ drawingId: "h1", handle: "body" }, drawings)).toBe("ns-resize");
+    expect(getDrawingHoverCursor({ drawingId: "p1", handle: "target" }, drawings)).toBe("ns-resize");
+    expect(getDrawingHoverCursor({ drawingId: "t1", handle: "p1" }, drawings)).toBe("grab");
+    expect(getDrawingHoverCursor({ drawingId: "t1", handle: "body" }, drawings)).toBe("move");
+  });
+
+  it("renders liveDragDrawing and hoveredDrawing pre-highlight directly on HUD canvas without touching primitives", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    let strokeCount = 0;
+    let arcCount = 0;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {
+        strokeCount++;
+      },
+      fill: () => {},
+      fillRect: () => {},
+      strokeRect: () => {},
+      roundRect: () => {},
+      fillText: () => {},
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      arc: () => {
+        arcCount++;
+      },
+      setLineDash: () => {},
+      strokeStyle: "",
+      fillStyle: "",
+      lineWidth: 1,
+      font: "",
+      textAlign: "left",
+      textBaseline: "middle",
+    } as unknown as CanvasRenderingContext2D;
+
+    const liveDrawing: ChartDrawing = {
+      id: "t1",
+      type: "trendline",
+      t1: 1000,
+      p1: 120,
+      t2: 1240,
+      p2: 180,
+    };
+    renderDrawingHud(mockCtx, {
+      viewport: testViewport,
+      times,
+      plotHeight: 474,
+      decimals: 2,
+      theme: {
+        isDark: true,
+        background: "#000",
+        surface: "#000",
+        grid: "#111",
+        border: "#222",
+        text: "#fff",
+        textMuted: "#888",
+        bull: "#10b981",
+        bear: "#ef4444",
+        bullWick: "#10b981",
+        bearWick: "#ef4444",
+        crosshair: "#888",
+        scaleBackground: "#000",
+        scaleText: "#888",
+        badgeBg: "#111",
+        badgeText: "#fff",
+      },
+      drawings: [liveDrawing],
+      selectedDrawingId: "t1",
+      liveDragDrawing: liveDrawing,
+      hoveredDrawing: { drawingId: "t1", handle: "p2" },
+      draft: null,
+      measurePreview: null,
+      snapIndicator: null,
+    });
+
+    expect(strokeCount).toBeGreaterThanOrEqual(3);
+    expect(arcCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it("filters active dragged drawing primitive from background/primitives arrays without mutating unrelated items", () => {
+    const drawings: ChartDrawing[] = [
+      { id: "h1", type: "horizontal", t1: 1000, p1: 150 },
+      { id: "h2", type: "horizontal", t1: 1000, p1: 170 },
+      { id: "t1", type: "trendline", t1: 1000, p1: 120, t2: 1240, p2: 180 },
+      { id: "b1", type: "fvg_box", t1: 1060, p1: 140, t2: 1180, p2: 130 },
+    ];
+    const prims = drawingsToPrimitives(drawings, 2);
+
+    const idle = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      null,
+      drawings,
+      2,
+    );
+    expect(idle.boxes).toBe(prims.boxes);
+    expect(idle.segments).toBe(prims.segments);
+    expect(idle.levels).toBe(prims.levels);
+
+    const dragHoriz = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      { id: "h1", type: "horizontal", t1: 1000, p1: 155 },
+      drawings,
+      2,
+    );
+    expect(dragHoriz.levels.length).toBe(1);
+    expect(dragHoriz.levels[0]!.price).toBe(170);
+
+    const dragSeg = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      { id: "t1", type: "trendline", t1: 1000, p1: 125, t2: 1240, p2: 185 },
+      drawings,
+      2,
+    );
+    expect(dragSeg.segments.length).toBe(0);
+
+    const dragBox = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      { id: "b1", type: "fvg_box", t1: 1060, p1: 145, t2: 1180, p2: 135 },
+      drawings,
+      2,
+    );
+    expect(dragBox.boxes.length).toBe(0);
+  });
+
+  it("renders hoveredDrawing pre-highlight rings with radius 5.5 and 3.5 when idle and renders all live drag types", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const arcRadii: number[] = [];
+    const texts: string[] = [];
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      strokeRect: () => {},
+      roundRect: () => {},
+      fillText: (text: string) => {
+        texts.push(text);
+      },
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      arc: (_x: number, _y: number, r: number) => {
+        arcRadii.push(r);
+      },
+      setLineDash: () => {},
+      strokeStyle: "",
+      fillStyle: "",
+      lineWidth: 1,
+      font: "",
+      textAlign: "left",
+      textBaseline: "middle",
+    } as unknown as CanvasRenderingContext2D;
+
+    const theme = {
+      isDark: true,
+      background: "#000",
+      surface: "#000",
+      grid: "#111",
+      border: "#222",
+      text: "#fff",
+      textMuted: "#888",
+      bull: "#10b981",
+      bear: "#ef4444",
+      bullWick: "#10b981",
+      bearWick: "#ef4444",
+      crosshair: "#888",
+      scaleBackground: "#000",
+      scaleText: "#888",
+      badgeBg: "#111",
+      badgeText: "#fff",
+    };
+
+    const drawings: ChartDrawing[] = [
+      { id: "h1", type: "horizontal", t1: 1000, p1: 150 },
+      { id: "t1", type: "trendline", t1: 1000, p1: 120, t2: 1240, p2: 180 },
+      { id: "b1", type: "fvg_box", t1: 1060, p1: 140, t2: 1180, p2: 130 },
+      {
+        id: "p1",
+        type: "position_long",
+        t1: 1060,
+        p1: 130,
+        t2: 1240,
+        p2: 160,
+        stopPrice: 115,
+        targetPrice: 160,
+      },
+    ];
+
+    renderDrawingHud(mockCtx, {
+      viewport: testViewport,
+      times,
+      plotHeight: 474,
+      decimals: 2,
+      theme,
+      drawings,
+      selectedDrawingId: null,
+      liveDragDrawing: null,
+      hoveredDrawing: { drawingId: "t1", handle: "p2" },
+      draft: { tool: "fvg_box", t1: 1000, p1: 145, t2: 1120, p2: 135 },
+      measurePreview: null,
+      snapIndicator: null,
+    });
+
+    expect(arcRadii).toContain(5.5);
+    expect(arcRadii).toContain(3.5);
+    expect(texts.some((t) => t.includes("CE 140.00"))).toBe(true);
+
+    texts.length = 0;
+    renderDrawingHud(mockCtx, {
+      viewport: testViewport,
+      times,
+      plotHeight: 474,
+      decimals: 2,
+      theme,
+      drawings,
+      selectedDrawingId: "h1",
+      liveDragDrawing: drawings[0]!,
+      hoveredDrawing: null,
+      draft: null,
+      measurePreview: null,
+      snapIndicator: null,
+    });
+    expect(texts.some((t) => t.includes("150.00"))).toBe(true);
+
+    texts.length = 0;
+    renderDrawingHud(mockCtx, {
+      viewport: testViewport,
+      times,
+      plotHeight: 474,
+      decimals: 2,
+      theme,
+      drawings,
+      selectedDrawingId: "p1",
+      liveDragDrawing: drawings[3]!,
+      hoveredDrawing: null,
+      draft: null,
+      measurePreview: null,
+      snapIndicator: null,
+    });
+    expect(texts.some((t) => t.includes("R:R 1:2.00"))).toBe(true);
   });
 });
