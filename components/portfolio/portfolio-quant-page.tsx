@@ -5,8 +5,10 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { PortfolioMt5Provider, useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { AccountSpine } from "@/components/portfolio/account-spine";
+import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
 const SPINE_COLLAPSED_STORAGE_KEY = "charterm:portfolio-spine-collapsed";
+const PORTFOLIO_TAB_ORDER = ["mt5", "gate", "journal", "shadow"] as const;
 
 const Mt5Dashboard = lazy(() =>
   import("@/components/mt5/mt5-dashboard").then((m) => ({ default: m.Mt5Dashboard }))
@@ -87,12 +89,18 @@ function PortfolioContent() {
           </div>
         }
       >
-        {mainTab === "mt5" && (
-          <Mt5Dashboard spineCollapsed={spineCollapsed} onToggleSpine={toggleSpine} />
-        )}
-        {mainTab === "gate" && <GateFinanceDashboard />}
-        {mainTab === "journal" && <TradeJournalPage />}
-        {mainTab === "shadow" && <ShadowAuditDashboard />}
+        <SubtabTransitionStage
+          tabKey={mainTab}
+          order={PORTFOLIO_TAB_ORDER}
+          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+        >
+          {mainTab === "mt5" && (
+            <Mt5Dashboard spineCollapsed={spineCollapsed} onToggleSpine={toggleSpine} />
+          )}
+          {mainTab === "gate" && <GateFinanceDashboard />}
+          {mainTab === "journal" && <TradeJournalPage />}
+          {mainTab === "shadow" && <ShadowAuditDashboard />}
+        </SubtabTransitionStage>
       </Suspense>
     </div>
   );

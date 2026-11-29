@@ -13,6 +13,7 @@ import type { DeskCalendarResponse } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
 
 import { MacroPulseBar } from "./macro-pulse-bar";
+import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
 const SessionsPage = lazy(() =>
   import("@/components/desk/sessions-page").then((m) => ({
@@ -30,7 +31,8 @@ const CorrelationPage = lazy(() =>
   })),
 );
 
-type MacroTab = "sessions" | "calendar" | "correlation";
+const MACRO_TAB_ORDER = ["sessions", "calendar", "correlation"] as const;
+type MacroTab = (typeof MACRO_TAB_ORDER)[number];
 
 export function MacroIntelligencePage() {
   const { locale } = useI18n();
@@ -123,24 +125,30 @@ export function MacroIntelligencePage() {
           </div>
         }
       >
-        {activeTab === "sessions" && (
-          <SessionsPage
-            showHeader={false}
-            refreshKey={refreshKey}
-            todayEvents={todayEvents}
-            nowMs={minuteNowMs}
-          />
-        )}
-        {activeTab === "calendar" && (
-          <CalendarPage showHeader={false} refreshKey={refreshKey} />
-        )}
-        {activeTab === "correlation" && (
-          <CorrelationPage
-            showHeader={false}
-            refreshKey={refreshKey}
-            todayEvents={todayEvents}
-          />
-        )}
+        <SubtabTransitionStage
+          tabKey={activeTab}
+          order={MACRO_TAB_ORDER}
+          className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden"
+        >
+          {activeTab === "sessions" && (
+            <SessionsPage
+              showHeader={false}
+              refreshKey={refreshKey}
+              todayEvents={todayEvents}
+              nowMs={minuteNowMs}
+            />
+          )}
+          {activeTab === "calendar" && (
+            <CalendarPage showHeader={false} refreshKey={refreshKey} />
+          )}
+          {activeTab === "correlation" && (
+            <CorrelationPage
+              showHeader={false}
+              refreshKey={refreshKey}
+              todayEvents={todayEvents}
+            />
+          )}
+        </SubtabTransitionStage>
       </Suspense>
     </div>
   );

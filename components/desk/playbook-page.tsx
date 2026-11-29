@@ -53,6 +53,7 @@ import { EmptyState } from "./empty-state";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
+import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
 const FIXED_HTF = "h1";
 const FIXED_TIMEFRAME = "m5";
@@ -65,7 +66,8 @@ const MODELS: Array<{ id: ExecutionModel; vi: string; en: string }> = [
   { id: "retest", vi: "Retest", en: "Retest" },
 ];
 
-type PlaybookTab = "funnel" | "pretrade" | "live" | "backtest";
+const PLAYBOOK_TAB_ORDER = ["funnel", "pretrade", "live", "backtest"] as const;
+type PlaybookTab = (typeof PLAYBOOK_TAB_ORDER)[number];
 
 const SUB_PAGES: Array<{
   id: PlaybookTab;
@@ -802,48 +804,54 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           data-tab={tab}
           className="min-w-0 w-full flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
         >
-          {tab === "pretrade" ? (
-            <PlaybookPreTradeView
-              report={displayReport}
-              isVi={isVi}
-              onOpenFunnel={() => handleTabChange("funnel")}
-            />
-          ) : null}
-          {tab === "live" ? (
-            <PlaybookLiveView
-              report={displayReport}
-              isVi={isVi}
-              symbol={symbol}
-              selectedSymbols={playbookSymbols}
-              onSelectSymbol={handleSelectSymbol}
-              onToggleSymbol={handleTogglePlaybookSymbol}
-              onResetSymbols={handleResetPlaybookSymbols}
-              timeframeLabel={FIXED_TIMEFRAME_LABEL}
-              executionModel={executionModel}
-              models={MODELS}
-              onSelectModel={(model) => pushSearch({ model })}
-              soundEnabled={soundSettings.enabled}
-              onToggleSound={handleToggleSoundQuick}
-              reloading={loading}
-              onReload={() => void load({ bypassCache: true })}
-              onLiveSignalsMutated={handleLiveSignalsMutated}
-            />
-          ) : null}
-          {tab === "backtest" ? (
-            <PlaybookBacktestView
-              report={displayReport}
-              isVi={isVi}
-              onOpenLive={() => handleTabChange("live")}
-            />
-          ) : null}
-          {tab === "funnel" ? (
-            <PlaybookFunnelView
-              report={displayReport}
-              isVi={isVi}
-              isLive={isStreamConnected}
-              onOpenPreTrade={() => handleTabChange("pretrade")}
-            />
-          ) : null}
+          <SubtabTransitionStage
+            tabKey={tab}
+            order={PLAYBOOK_TAB_ORDER}
+            className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+          >
+            {tab === "pretrade" ? (
+              <PlaybookPreTradeView
+                report={displayReport}
+                isVi={isVi}
+                onOpenFunnel={() => handleTabChange("funnel")}
+              />
+            ) : null}
+            {tab === "live" ? (
+              <PlaybookLiveView
+                report={displayReport}
+                isVi={isVi}
+                symbol={symbol}
+                selectedSymbols={playbookSymbols}
+                onSelectSymbol={handleSelectSymbol}
+                onToggleSymbol={handleTogglePlaybookSymbol}
+                onResetSymbols={handleResetPlaybookSymbols}
+                timeframeLabel={FIXED_TIMEFRAME_LABEL}
+                executionModel={executionModel}
+                models={MODELS}
+                onSelectModel={(model) => pushSearch({ model })}
+                soundEnabled={soundSettings.enabled}
+                onToggleSound={handleToggleSoundQuick}
+                reloading={loading}
+                onReload={() => void load({ bypassCache: true })}
+                onLiveSignalsMutated={handleLiveSignalsMutated}
+              />
+            ) : null}
+            {tab === "backtest" ? (
+              <PlaybookBacktestView
+                report={displayReport}
+                isVi={isVi}
+                onOpenLive={() => handleTabChange("live")}
+              />
+            ) : null}
+            {tab === "funnel" ? (
+              <PlaybookFunnelView
+                report={displayReport}
+                isVi={isVi}
+                isLive={isStreamConnected}
+                onOpenPreTrade={() => handleTabChange("pretrade")}
+              />
+            ) : null}
+          </SubtabTransitionStage>
         </div>
       ) : null}
     </div>
