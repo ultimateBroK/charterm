@@ -187,7 +187,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       {isOpen && (
         <div
           className={cn(
-            "pointer-events-auto absolute z-[14] animate-[charterm-panel-enter_160ms_cubic-bezier(0.22,1,0.36,1)_both] will-change-[transform,opacity] motion-reduce:animate-none",
+            "pointer-events-auto absolute z-[14] animate-[charterm-panel-enter_160ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
             "bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)]",
             "sm:bottom-auto sm:left-2.5 sm:top-1/2 sm:-translate-x-0 sm:-translate-y-1/2 sm:max-w-none",
           )}

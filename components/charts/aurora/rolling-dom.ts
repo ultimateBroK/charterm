@@ -112,13 +112,41 @@ interface DigitColumn {
   root: HTMLSpanElement;
   cells: HTMLSpanElement[];
   currentDigit: number;
+  cleanupTimer: ReturnType<typeof setTimeout> | null;
 }
 
-function applyColumnDigit(col: DigitColumn, activeDigit: number): void {
+function applyColumnDigit(col: DigitColumn, activeDigit: number, durationMs: number): void {
+  const prevDigit = col.currentDigit;
   col.currentDigit = activeDigit;
   col.root.setAttribute("data-digit", String(activeDigit));
+
+  if (col.cleanupTimer !== null && typeof clearTimeout !== "undefined") {
+    clearTimeout(col.cleanupTimer);
+    col.cleanupTimer = null;
+  }
+
+  const lo = Math.min(prevDigit, activeDigit);
+  const hi = Math.max(prevDigit, activeDigit);
+  const dur = `${durationMs}ms`;
+
   for (let i = 0; i < col.cells.length; i++) {
-    col.cells[i]!.style.transform = `translateY(${(i - activeDigit) * 100}%)`;
+    const cell = col.cells[i]!;
+    const inTravel = i >= lo && i <= hi;
+    cell.style.visibility = inTravel ? "visible" : "hidden";
+    cell.style.transitionDuration = inTravel ? dur : "0ms";
+    cell.style.transform = `translateY(${(i - activeDigit) * 100}%)`;
+  }
+
+  if (durationMs > 0 && typeof setTimeout !== "undefined") {
+    col.cleanupTimer = setTimeout(() => {
+      col.cleanupTimer = null;
+      for (let i = 0; i < col.cells.length; i++) {
+        const cell = col.cells[i]!;
+        const isCurrent = i === col.currentDigit;
+        cell.style.visibility = isCurrent ? "visible" : "hidden";
+        cell.style.transitionDuration = isCurrent ? dur : "0ms";
+      }
+    }, durationMs + 40);
   }
 }
 
@@ -141,7 +169,8 @@ function createDigitColumn(durationMs: number, initialDigit = 0): DigitColumn {
     cell.className =
       "col-start-1 row-start-1 block h-[1lh] w-full text-center leading-none transition-transform motion-reduce:transition-none";
     cell.style.transitionTimingFunction = STRIP_EASING;
-    cell.style.transitionDuration = `${durationMs}ms`;
+    cell.style.transitionDuration = i === initialDigit ? `${durationMs}ms` : "0ms";
+    cell.style.visibility = i === initialDigit ? "visible" : "hidden";
     cell.style.transform = `translateY(${(i - initialDigit) * 100}%)`;
     cell.textContent = DIGITS[i]!;
     win.appendChild(cell);
@@ -151,7 +180,7 @@ function createDigitColumn(durationMs: number, initialDigit = 0): DigitColumn {
   column.appendChild(spacer);
   column.appendChild(win);
 
-  return { root: column, cells, currentDigit: initialDigit };
+  return { root: column, cells, currentDigit: initialDigit, cleanupTimer: null };
 }
 
 export class RollingTextController {
@@ -181,8 +210,8 @@ export class RollingTextController {
     this.durationMs = durationMs;
     const dur = `${durationMs}ms`;
     for (const col of this.columns.values()) {
-      for (const cell of col.cells) {
-        cell.style.transitionDuration = dur;
+      for (let i = 0; i < col.cells.length; i++) {
+        col.cells[i]!.style.transitionDuration = i === col.currentDigit ? dur : "0ms";
       }
     }
   }
@@ -213,7 +242,7 @@ export class RollingTextController {
         if (piece.digit !== null) {
           const col = this.columns.get(piece.key);
           if (col && col.currentDigit !== piece.digit) {
-            applyColumnDigit(col, piece.digit);
+            applyColumnDigit(col, piece.digit, this.durationMs);
           }
         } else {
           const st = this.staticNodes.get(piece.key);
@@ -240,7 +269,7 @@ export class RollingTextController {
           col = createDigitColumn(this.durationMs, piece.digit);
           this.columns.set(piece.key, col);
         } else if (col.currentDigit !== piece.digit) {
-          applyColumnDigit(col, piece.digit);
+          applyColumnDigit(col, piece.digit, this.durationMs);
         }
         fragment.appendChild(col.root);
       } else {
@@ -259,8 +288,14 @@ export class RollingTextController {
       }
     }
 
-    for (const key of this.columns.keys()) {
-      if (!usedCols.has(key)) this.columns.delete(key);
+    for (const [key, col] of this.columns.entries()) {
+      if (!usedCols.has(key)) {
+        if (col.cleanupTimer !== null && typeof clearTimeout !== "undefined") {
+          clearTimeout(col.cleanupTimer);
+          col.cleanupTimer = null;
+        }
+        this.columns.delete(key);
+      }
     }
     for (const key of this.staticNodes.keys()) {
       if (!usedStatic.has(key)) this.staticNodes.delete(key);
@@ -273,6 +308,12 @@ export class RollingTextController {
   public clear(): void {
     this.lastText = "";
     this.lastKeys = [];
+    for (const col of this.columns.values()) {
+      if (col.cleanupTimer !== null && typeof clearTimeout !== "undefined") {
+        clearTimeout(col.cleanupTimer);
+        col.cleanupTimer = null;
+      }
+    }
     this.columns.clear();
     this.staticNodes.clear();
     this.srNode = null;

@@ -101,7 +101,7 @@ export class AuroraGLPipeline {
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
-      powerPreference: "default",
+      powerPreference: "low-power",
     });
 
     if (!gl) {

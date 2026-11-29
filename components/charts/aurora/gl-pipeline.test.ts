@@ -137,14 +137,14 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
     };
   }
 
-  it("initializes WebGL2 with powerPreference: default", () => {
+  it("initializes WebGL2 with powerPreference: low-power", () => {
     const fixture = createMockCanvas();
     const pipeline = new AuroraGLPipeline();
     const ok = pipeline.init(fixture.canvas);
 
     expect(ok).toBe(true);
     const opts = fixture.getContextOptions();
-    expect(opts.powerPreference).toBe("default");
+    expect(opts.powerPreference).toBe("low-power");
     expect(opts.alpha).toBe(true);
     expect(opts.antialias).toBe(false);
   });

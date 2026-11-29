@@ -358,13 +358,13 @@ function StatusBadgeMini({ status, isVi }: { status: MarketStatusKind; isVi: boo
   switch (status) {
     case "open":
       return (
-        <Badge variant="success" size="sm" dot="pulse" className="font-bold text-[10px]">
+        <Badge variant="success" size="sm" dot className="font-bold text-[10px]">
           {isVi ? "ĐANG MỞ CỬA" : "OPEN"}
         </Badge>
       );
     case "holiday_early_close":
       return (
-        <Badge variant="warning" size="sm" dot="pulse" className="font-bold text-[10px]">
+        <Badge variant="warning" size="sm" dot className="font-bold text-[10px]">
           {isVi ? "LỄ · MỞ CỬA" : "HOLIDAY OPEN"}
         </Badge>
       );
@@ -376,7 +376,7 @@ function StatusBadgeMini({ status, isVi }: { status: MarketStatusKind; isVi: boo
       );
     case "daily_break":
       return (
-        <Badge variant="warning" size="sm" dot="pulse" className="font-bold text-[10px]">
+        <Badge variant="warning" size="sm" dot className="font-bold text-[10px]">
           {isVi ? "NGHỈ BẢO TRÌ" : "DAILY BREAK"}
         </Badge>
       );
