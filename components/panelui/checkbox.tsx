@@ -71,7 +71,7 @@ export interface CheckboxProps extends Omit<BaseCheckbox.Root.Props, 'className'
 function CheckboxRoot({ size = 'md', color, label, className, ...props }: CheckboxProps) {
   const slots = checkboxVariants({ size, color });
   return (
-    <BaseCheckbox.Root data-slot="checkbox" data-size={size} aria-label={label} className={slots.root({ className })} {...props}>
+    <BaseCheckbox.Root data-slot="checkbox" data-size={size} data-base-ui-swipe-ignore="" aria-label={label} className={slots.root({ className })} {...props}>
       <BaseCheckbox.Indicator data-slot="checkbox-indicator" keepMounted className={slots.indicator()}>
         <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className={slots.mark()}>
           <path

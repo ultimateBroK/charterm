@@ -19,6 +19,7 @@ import { PieChart } from "./pie-chart";
 import { RadioGroup } from "./radio-group";
 import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
+import { Slider } from "./slider";
 import { Switch } from "./switch";
 import { Tabs } from "./tabs";
 import { Toast } from "./toast";
@@ -223,5 +224,58 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
     );
     expect(html).toContain("height:176px");
     expect(html).not.toContain("aspect-ratio");
+  });
+
+  it("marks non-button Base UI controls with data-base-ui-swipe-ignore so Drawer sheets never hijack clicks", () => {
+    const html = renderToString(
+      <div>
+        <Switch label="Swipe safe switch" defaultChecked />
+        <Checkbox label="Swipe safe checkbox" defaultChecked />
+        <RadioGroup defaultValue="a" aria-label="Swipe safe radio">
+          <RadioGroup.Card value="a">
+            <RadioGroup.CardBody>
+              <RadioGroup.CardTitle>Option A</RadioGroup.CardTitle>
+            </RadioGroup.CardBody>
+          </RadioGroup.Card>
+        </RadioGroup>
+        <ChoiceCards defaultValue="x" aria-label="Swipe safe choice">
+          <ChoiceCards.Item value="x">
+            <ChoiceCards.Label>Choice X</ChoiceCards.Label>
+          </ChoiceCards.Item>
+        </ChoiceCards>
+        <Slider label="Volume" defaultValue={50} min={0} max={100} />
+      </div>,
+    );
+
+    const matches = html.match(/data-base-ui-swipe-ignore/g) ?? [];
+    expect(matches.length).toBe(5);
+  });
+
+  it("standardizes interactive sliders on PanelUI Slider with AMOLED track contrast and Slider.Step", () => {
+    const timelineSrc = readFileSync(
+      join(process.cwd(), "components/desk/session-timeline.tsx"),
+      "utf8",
+    );
+    expect(timelineSrc).toContain("@/components/panelui/slider");
+    expect(timelineSrc).not.toContain("RangeMeter");
+
+    const fillHtml = renderToString(
+      <Slider label="Volume" defaultValue={0} min={0} max={100} />,
+    );
+    expect(fillHtml).toContain("ring-border/70");
+    expect(fillHtml).toContain("dark:bg-foreground/[0.07]");
+
+    const lineHtml = renderToString(
+      <Slider variant="line" color="info" label="Scrubber" defaultValue={60} min={0} max={120} step={15}>
+        <Slider.Step by={-15} aria-label="Back">
+          <span>-</span>
+        </Slider.Step>
+        <Slider.Step by={15} aria-label="Forward">
+          <span>+</span>
+        </Slider.Step>
+      </Slider>,
+    );
+    expect(lineHtml).toContain('data-variant="line"');
+    expect(lineHtml).toContain('data-slot="slider-step"');
   });
 });

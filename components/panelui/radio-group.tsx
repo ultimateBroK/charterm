@@ -128,6 +128,7 @@ function Radio({ size = 'md', color, label, className, ...props }: RadioProps) {
     <BaseRadio.Root
       data-slot="radio"
       data-size={size}
+      data-base-ui-swipe-ignore=""
       aria-label={label}
       className={slots.root({ className })}
       {...props}
@@ -240,6 +241,7 @@ function RadioCard({ appearance = 'outline', color, className, children, ...prop
     <BaseRadio.Root
       data-slot="radio-card"
       data-appearance={appearance}
+      data-base-ui-swipe-ignore=""
       className={slots.card({ className })}
       {...props}
     >

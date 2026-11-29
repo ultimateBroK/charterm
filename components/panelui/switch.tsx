@@ -83,6 +83,7 @@ function Switch({ size = 'md', color, label, pending = false, className, style, 
     <BaseSwitch.Root
       data-slot="switch"
       data-size={size}
+      data-base-ui-swipe-ignore=""
       aria-label={label}
       aria-busy={pending || undefined}
       readOnly={pending || readOnly}

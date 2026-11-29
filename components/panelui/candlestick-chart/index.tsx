@@ -135,7 +135,7 @@ const candlestickChartVariants = tv({
     plot: 'relative col-start-1 row-start-2 w-full',
     // `pan-y` hands a vertical drag to the page and a sideways one to the chart.
     chart:
-      'absolute! inset-0 touch-pan-y rounded-lg text-xs [&_svg]:rounded-lg [&_svg]:outline-none [&_svg:focus-visible]:ring-2 [&_svg:focus-visible]:ring-ring',
+      'absolute! inset-0 touch-pan-y rounded-lg text-xs [&_svg]:rounded-lg [&_svg]:outline-none [&_svg:focus-visible]:ring-2 [&_svg:focus-visible]:ring-ring [&_.ts-chart-tooltip]:w-max [&_.ts-chart-tooltip]:max-w-[calc(100%-16px)]',
     legend:
       'pointer-events-none absolute right-2 top-1 col-start-1 row-start-2 flex gap-3 text-xs text-muted-foreground',
     legendItem: 'flex items-center gap-1.5',

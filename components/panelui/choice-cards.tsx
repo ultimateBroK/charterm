@@ -144,6 +144,7 @@ function ChoiceCardsItem({ className, children, ...props }: ChoiceCardsItemProps
     <ItemContext.Provider value={ids}>
       <Radio.Root
         data-slot="choice-cards-item"
+        data-base-ui-swipe-ignore=""
         aria-labelledby={ids.labelId}
         aria-describedby={ids.descriptionId}
         className={slots.item({ className })}

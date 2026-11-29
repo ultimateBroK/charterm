@@ -115,7 +115,7 @@ const sliderVariants = tv({
     variant: {
       fill: {
         control: 'h-(--slider-h) rounded-[10px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-        track: 'inset-0 rounded-[inherit] bg-muted',
+        track: 'inset-0 rounded-[inherit] bg-muted dark:bg-foreground/[0.07] ring-1 ring-inset ring-border/70',
         fill: 'bg-(--slider-fill)',
         // A notch on the top and bottom edges at every step, like the marks
         // on a rule: the text runs between them and never crosses one.
@@ -431,6 +431,7 @@ function SliderRoot<Value extends SliderValue = number>({
         <BaseSlider.Control
           ref={controlRef}
           data-slot="slider-control"
+          data-base-ui-swipe-ignore=""
           data-stretching={stretch !== 0 ? '' : undefined}
           onPointerDown={press}
           className={slots.control()}

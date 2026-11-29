@@ -111,6 +111,20 @@ export function labelledPeriods(total: number, width: number, ticks?: number): n
   if (total <= 0) return [];
   const room = Math.max(1, Math.floor(width / MIN_LABEL_SPACING));
   const count = Math.max(1, Math.min(ticks ?? room, total));
+  if (total >= 6 && count >= 2) {
+    const insetStart = Math.max(1, Math.floor(total * 0.08));
+    const insetEnd = Math.min(total - 2, Math.floor(total * 0.92));
+    if (insetEnd > insetStart) {
+      const indices: number[] = [];
+      for (let i = 0; i < count; i++) {
+        const idx = Math.round(insetStart + ((insetEnd - insetStart) * i) / (count - 1));
+        if (indices[indices.length - 1] !== idx) {
+          indices.push(idx);
+        }
+      }
+      return indices;
+    }
+  }
   const stride = Math.ceil(total / count);
   return Array.from({ length: Math.ceil(total / stride) }, (_unused, index) => index * stride);
 }
