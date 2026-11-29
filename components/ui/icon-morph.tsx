@@ -28,7 +28,7 @@ function IconMorph({
       <span
         aria-hidden={!active}
         className={cn(
-          "inline-flex transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-[transform,opacity]",
+          "inline-flex transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           active
             ? "opacity-100 scale-100 rotate-0"
             : "opacity-0 scale-75 -rotate-12 pointer-events-none"
@@ -39,7 +39,7 @@ function IconMorph({
       <span
         aria-hidden={active}
         className={cn(
-          "inline-flex transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-[transform,opacity]",
+          "inline-flex transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           !active
             ? "opacity-100 scale-100 rotate-0"
             : "opacity-0 scale-75 rotate-12 pointer-events-none"

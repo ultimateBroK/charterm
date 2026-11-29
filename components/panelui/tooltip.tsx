@@ -96,8 +96,8 @@ const tooltipVariants = tv({
       },
       shortcut: {
         popup: [
-          'flex max-w-72 items-center gap-1 rounded-lg border bg-popover/85 py-1 ps-2.5 pe-1 text-xs leading-5 text-popover-foreground',
-          'shadow-lg shadow-black/10 backdrop-blur-md backdrop-saturate-150',
+          'flex max-w-72 items-center gap-1 rounded-lg border bg-popover/98 py-1 ps-2.5 pe-1 text-xs leading-5 text-popover-foreground',
+          'shadow-lg shadow-black/10',
         ],
         arrow: 'hidden',
         description: 'text-muted-foreground',

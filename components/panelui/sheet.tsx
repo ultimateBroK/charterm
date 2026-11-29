@@ -105,7 +105,7 @@ const MOVE =
 const sheetVariants = tv({
   slots: {
     backdrop: [
-      'fixed inset-0 z-50 bg-black opacity-[calc(var(--sheet-dim)*(1-var(--drawer-swipe-progress,0)))] will-change-[opacity]',
+      'fixed inset-0 z-50 bg-black opacity-[calc(var(--sheet-dim)*(1-var(--drawer-swipe-progress,0)))] data-swiping:will-change-[opacity]',
       '[--sheet-dim:0.28] dark:[--sheet-dim:0.5]',
       'transition-opacity duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0',
       'data-starting-style:opacity-0 data-ending-style:opacity-0',
@@ -118,7 +118,7 @@ const sheetVariants = tv({
      */
     viewport: 'pointer-events-none fixed inset-0 z-50 flex [--sheet-gap:0.5rem] sm:[--sheet-gap:0.75rem]',
     popup: [
-      'group/sheet pointer-events-auto relative flex min-h-0 flex-col bg-popover text-popover-foreground outline-none will-change-transform [contain:layout_style]',
+      'group/sheet pointer-events-auto relative flex min-h-0 flex-col bg-popover text-popover-foreground outline-none data-swiping:will-change-transform [contain:layout_style]',
       'shadow-[0_24px_64px_-16px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
       MOVE,
       'data-swiping:select-none data-swiping:duration-0 data-nested-drawer-swiping:duration-0',
@@ -223,7 +223,7 @@ const sheetVariants = tv({
     stage: 'relative isolate overflow-hidden [--stage-radius:1rem]',
     stageBackground: 'absolute inset-0 -z-10 bg-muted',
     stagePage: [
-      'relative h-full origin-center bg-background will-change-transform',
+      'relative h-full origin-center bg-background data-active:will-change-transform',
       'transition-[transform,border-radius] duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
       '[--stage-progress:calc(1-var(--drawer-swipe-progress,0))]',
       'data-active:[transform:scale(calc(1-0.03*var(--stage-progress)))]',
@@ -284,7 +284,7 @@ const sheetVariants = tv({
       true: {},
     },
     blur: {
-      true: { backdrop: 'backdrop-blur-sm [--sheet-dim:0.16] dark:[--sheet-dim:0.36]' },
+      true: { backdrop: '[--sheet-dim:0.32] dark:[--sheet-dim:0.55]' },
     },
   },
   compoundVariants: [

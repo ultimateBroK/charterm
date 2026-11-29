@@ -115,7 +115,7 @@ const alertDialogVariants = tv({
       sm: { shell: 'max-w-xs', panel: 'items-center text-center' },
     },
     blur: {
-      true: { backdrop: 'bg-black/20 backdrop-blur-md' },
+      true: { backdrop: 'bg-black/40 dark:bg-black/70' },
     },
     /** How much an answer asks to be pressed: filled, or a tint of its colour. */
     weight: {

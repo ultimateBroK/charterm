@@ -250,7 +250,7 @@ export function AnimatedHeightSwitch({
         key={switchKey}
         className={cn(
           animateEnter &&
-            "animate-[charterm-panel-enter_180ms_cubic-bezier(0.22,1,0.36,1)_both] will-change-[transform,opacity] motion-reduce:animate-none",
+            "animate-[charterm-panel-enter_180ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
           innerClassName,
         )}
       >

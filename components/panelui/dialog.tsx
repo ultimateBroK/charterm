@@ -171,7 +171,7 @@ const dialogVariants = tv({
       lg: { shell: 'max-w-xl' },
     },
     blur: {
-      true: { backdrop: 'bg-black/25 dark:bg-black/70 backdrop-blur-md' },
+      true: { backdrop: 'bg-black/45 dark:bg-black/75' },
     },
   },
   defaultVariants: { variant: 'inset', size: 'md' },

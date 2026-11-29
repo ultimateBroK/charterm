@@ -17,7 +17,7 @@ export function DeskLoadingState({
   return (
     <div
       className={cn(
-        "border border-border/70 bg-card/80 backdrop-blur-md flex min-h-48 flex-col items-center justify-center gap-3.5 rounded-2xl p-8 shadow-xs transition-all",
+        "border border-border/70 bg-card flex min-h-48 flex-col items-center justify-center gap-3.5 rounded-2xl p-8 shadow-xs transition-all",
         className,
       )}
       role="status"

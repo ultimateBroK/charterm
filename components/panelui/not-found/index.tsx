@@ -504,7 +504,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
 
   const draw = (dt = 0) => {
     if (!context || width === 0) return;
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const style = getComputedStyle(canvas);
     const plain = style.color;
     const accent = style.outlineColor || plain;
@@ -762,7 +762,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
   const resize = new ResizeObserver(() => {
     const next = canvas.clientWidth;
     if (next === 0) return;
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     width = next;
     pitch = width / columns;
     height = pitch * (GLYPH_ROWS + PAD_Y * 2);

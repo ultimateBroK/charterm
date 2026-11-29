@@ -131,7 +131,7 @@ const commandVariants = tv({
     popup: [
       '@container flex max-h-[min(34rem,78vh)] w-full flex-col overflow-hidden rounded-2xl border bg-popover shadow-2xl shadow-black/25 outline-none',
       'data-[variant=spotlight]:rounded-[1.375rem]',
-      'transition-[opacity,transform] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity]',
+      'transition-[opacity,transform] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
       'data-starting-style:scale-[0.96] data-starting-style:-translate-y-2 data-starting-style:opacity-0',
       'data-ending-style:scale-[0.97] data-ending-style:-translate-y-1 data-ending-style:opacity-0',
       // Opened from the keyboard: no animation at all.
