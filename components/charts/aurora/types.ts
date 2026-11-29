@@ -118,11 +118,11 @@ export interface KinematicsConfig {
 
 export const DEFAULT_KINEMATICS: KinematicsConfig = {
   panMomentum: true,
-  panFriction: 12.0,
-  panMinFlingVelocity: 140.0,
-  panMaxFlingVelocity: 3000.0,
+  panFriction: 7.2,
+  panMinFlingVelocity: 32.0,
+  panMaxFlingVelocity: 3600.0,
   zoomEasing: true,
-  zoomEaseRate: 21.5,
+  zoomEaseRate: 18.5,
   autoScaleEasing: true,
   autoScaleEaseRate: 20.0,
   autoScaleEaseDeadband: 0.0005, // 0.05% change deadband

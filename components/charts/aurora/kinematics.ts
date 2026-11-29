@@ -15,6 +15,12 @@ export interface KinematicsCallbacks {
   onFrameStep?: (now: number) => boolean;
 }
 
+export function normalizeWheelDeltaPx(delta: number, deltaMode: number): number {
+  if (deltaMode === 1) return delta * 16; // DOM_DELTA_LINE
+  if (deltaMode === 2) return delta * 400; // DOM_DELTA_PAGE
+  return delta;
+}
+
 export class GestureKinematicsController {
   private element: HTMLElement | null = null;
   private config: KinematicsConfig;
@@ -74,6 +80,11 @@ export class GestureKinematicsController {
   private isFlinging: boolean = false;
   private dragDeltaBars: number = 0;
   private hasDirtyPriceOffset: boolean = false;
+  private dirtyTargetPriceRange: boolean = false;
+  private zoomAnchorRatio: number | null = null;
+  private zoomAnchorLogical: number = 0;
+  private edgePanVelocityPx: number = 0;
+  private velocitySamples: Array<{ t: number; x: number }> = [];
   private needsRender: boolean = true;
   private cachedRect: DOMRect | null = null;
 
@@ -124,7 +135,7 @@ export class GestureKinematicsController {
     element.addEventListener("pointerdown", this.onPointerDown);
     element.addEventListener("pointerleave", this.onPointerLeave);
     if (typeof window !== "undefined") {
-      window.addEventListener("pointermove", this.onPointerMove);
+      window.addEventListener("pointermove", this.onPointerMove, { passive: true });
       window.addEventListener("pointerup", this.onPointerUp);
       window.addEventListener("pointercancel", this.onPointerUp);
       window.addEventListener("resize", this.invalidateRect, { passive: true });
@@ -206,6 +217,7 @@ export class GestureKinematicsController {
         from: this.targetLogicalRange.to - nextTargetSpan,
         to: this.targetLogicalRange.to,
       };
+      this.zoomAnchorRatio = null;
       this.updateTargetPriceRange();
     }
 
@@ -246,6 +258,7 @@ export class GestureKinematicsController {
   }
 
   public setRange(range: LogicalRange, immediate = false): void {
+    this.zoomAnchorRatio = null;
     this.targetLogicalRange = { ...range };
     if (immediate) {
       this.logicalRange = { ...range };
@@ -322,7 +335,21 @@ export class GestureKinematicsController {
       this.isDragging = false;
       this.isFlinging = false;
       this.velocityX = 0;
+      this.velocitySamples = [];
       this.dragDeltaBars = 0;
+    }
+  }
+
+  public setEdgePanVelocity(pxPerSec: number): void {
+    const clamped = Number.isFinite(pxPerSec)
+      ? Math.max(-1400, Math.min(1400, pxPerSec))
+      : 0;
+    if (this.edgePanVelocityPx === clamped) return;
+    this.edgePanVelocityPx = clamped;
+    if (clamped !== 0) {
+      this.zoomAnchorRatio = null;
+      this.needsRender = true;
+      this.wakeUp();
     }
   }
 
@@ -339,6 +366,7 @@ export class GestureKinematicsController {
   }
 
   public panByBars(deltaBars: number): void {
+    this.zoomAnchorRatio = null;
     this.targetLogicalRange = {
       from: this.targetLogicalRange.from + deltaBars,
       to: this.targetLogicalRange.to + deltaBars,
@@ -349,6 +377,7 @@ export class GestureKinematicsController {
   }
 
   public zoomByFactor(factor: number, anchorRatio = 0.75): void {
+    this.zoomAnchorRatio = null;
     const currentSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
     const newSpan = Math.max(6, Math.min(3000, currentSpan * factor));
     const clampedAnchor = Math.max(0, Math.min(1, anchorRatio));
@@ -402,6 +431,7 @@ export class GestureKinematicsController {
           this.isFlinging = false;
           this.lastPointerY = e.clientY;
           this.velocityX = 0;
+          this.velocitySamples = [];
           this.clearTouchHoldTimer();
           if (e.pointerType !== "touch") {
             this.callbacks.onCrosshairMove?.(null, null);
@@ -414,8 +444,10 @@ export class GestureKinematicsController {
           this.isScalingPrice = false;
           this.isDragging = false;
           this.isFlinging = false;
+          this.zoomAnchorRatio = null;
           this.lastPointerX = e.clientX;
           this.velocityX = 0;
+          this.velocitySamples = [];
           // Anchor near right edge if latest candle is visible, otherwise center
           this.lastTimeScaleAnchor =
             this.candleCount > 0 && this.logicalRange.to >= this.candleCount - 4 ? 0.88 : 0.5;
@@ -434,10 +466,13 @@ export class GestureKinematicsController {
 
       this.isDragging = true;
       this.isFlinging = false;
+      this.zoomAnchorRatio = null;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
-      this.lastPointerTime = performance.now();
+      const now = performance.now();
+      this.lastPointerTime = now;
       this.velocityX = 0;
+      this.velocitySamples = [{ t: now, x: e.clientX }];
       if (e.pointerType !== "touch") {
         this.callbacks.onCrosshairMove?.(null, null);
       }
@@ -474,6 +509,7 @@ export class GestureKinematicsController {
       this.isTouchScrubbing = false;
       this.isScalingPrice = false;
       this.isDragging = true;
+      this.zoomAnchorRatio = null;
       const pts = Array.from(this.activePointers.values());
       const p1 = pts[0]!;
       const p2 = pts[1]!;
@@ -574,7 +610,6 @@ export class GestureKinematicsController {
     }
 
     const now = performance.now();
-    const dt = Math.max(1, now - this.lastPointerTime) / 1000;
     const dx = e.clientX - this.lastPointerX;
     const dy = e.clientY - this.lastPointerY;
 
@@ -607,13 +642,29 @@ export class GestureKinematicsController {
     }
 
     this.needsRender = true;
-    // EMA Velocity calculation: v = 0.55 * v_old + 0.45 * v_instant (px/s)
-    const instantVelocity = dx / dt;
-    this.velocityX = 0.55 * this.velocityX + 0.45 * instantVelocity;
+
+    const lastSample = this.velocitySamples[this.velocitySamples.length - 1];
+    if (!lastSample || now - lastSample.t >= 1.5) {
+      this.velocitySamples.push({ t: now, x: e.clientX });
+      const cutoff = now - 80;
+      while (this.velocitySamples.length > 2 && this.velocitySamples[0]!.t < cutoff) {
+        this.velocitySamples.shift();
+      }
+      if (this.velocitySamples.length >= 2) {
+        const oldest = this.velocitySamples[0]!;
+        const newest = this.velocitySamples[this.velocitySamples.length - 1]!;
+        const spanSec = (newest.t - oldest.t) / 1000;
+        if (spanSec >= 0.006) {
+          const rawV = (newest.x - oldest.x) / spanSec;
+          const cap = this.config.panMaxFlingVelocity;
+          this.velocityX = Math.max(-cap, Math.min(cap, rawV));
+        }
+      }
+      this.lastPointerTime = now;
+    }
 
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
-    this.lastPointerTime = now;
   };
 
   private onPointerUp = (e: PointerEvent): void => {
@@ -637,8 +688,10 @@ export class GestureKinematicsController {
       const remaining = Array.from(this.activePointers.values())[0]!;
       this.lastPointerX = remaining.x;
       this.lastPointerY = remaining.y;
-      this.lastPointerTime = performance.now();
+      const now = performance.now();
+      this.lastPointerTime = now;
       this.velocityX = 0;
+      this.velocitySamples = [{ t: now, x: remaining.x }];
       this.dragDeltaBars = 0;
       return;
     }
@@ -691,46 +744,59 @@ export class GestureKinematicsController {
 
     const rect = this.getElementRect(false);
     if (!rect) return;
-    const mouseX = Math.max(0, Math.min(this.getPlotWidth(), e.clientX - rect.left));
+    this.isFlinging = false;
+    this.velocityX = 0;
+    const plotWidth = this.getPlotWidth();
+    const mouseX = Math.max(0, Math.min(plotWidth, e.clientX - rect.left));
+    const normDeltaX = normalizeWheelDeltaPx(e.deltaX, e.deltaMode ?? 0);
+    const normDeltaY = normalizeWheelDeltaPx(e.deltaY, e.deltaMode ?? 0);
 
-    // Support trackpad two-finger horizontal panning
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) {
-      const plotWidth = this.getPlotWidth();
-      const span = this.logicalRange.to - this.logicalRange.from;
+    // Trackpad two-finger horizontal panning (eased smoothly via targetLogicalRange)
+    if (Math.abs(normDeltaX) > Math.abs(normDeltaY) && !e.ctrlKey) {
+      this.zoomAnchorRatio = null;
+      const span = this.targetLogicalRange.to - this.targetLogicalRange.from;
       const barsPerPx = span / plotWidth;
-      const deltaBars = e.deltaX * barsPerPx;
+      const deltaBars = normDeltaX * barsPerPx;
 
-      this.logicalRange.from += deltaBars;
-      this.logicalRange.to += deltaBars;
-      this.targetLogicalRange.from = this.logicalRange.from;
-      this.targetLogicalRange.to = this.logicalRange.to;
-      this.updateTargetPriceRange();
+      this.targetLogicalRange.from += deltaBars;
+      this.targetLogicalRange.to += deltaBars;
+      if (!this.config.zoomEasing) {
+        this.logicalRange.from = this.targetLogicalRange.from;
+        this.logicalRange.to = this.targetLogicalRange.to;
+      }
+      this.dirtyTargetPriceRange = true;
       this.needsRender = true;
       this.wakeUp();
       return;
     }
 
-    // Determine zoom factor
-    const zoomIntensity = e.ctrlKey ? 0.03 : 0.0015; // Trackpad pinch or mouse wheel
-    const delta = e.deltaY;
-    const factor = Math.exp(delta * zoomIntensity);
-    const currentSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
-    const newSpan = Math.max(6, Math.min(3000, currentSpan * factor));
+    // Cursor-locked exponential zoom
+    const zoomIntensity = e.ctrlKey ? 0.012 : 0.0018;
+    const clampedDeltaY = Math.max(-450, Math.min(450, normDeltaY));
+    const factor = Math.exp(clampedDeltaY * zoomIntensity);
+    const currentSpan = this.logicalRange.to - this.logicalRange.from;
+    const targetSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
+    const newSpan = Math.max(6, Math.min(3000, targetSpan * factor));
 
-    // Preserve anchor mouse position
-    const plotWidth = this.getPlotWidth();
     const anchorRatio = mouseX / plotWidth;
-    const anchorLogical = this.targetLogicalRange.from + anchorRatio * currentSpan;
+    // Pin exact bar currently under the cursor so rapid zooms never drift sideways
+    const anchorLogical =
+      this.zoomAnchorRatio !== null && Math.abs(this.zoomAnchorRatio - anchorRatio) < 0.002
+        ? this.zoomAnchorLogical
+        : this.logicalRange.from + anchorRatio * currentSpan;
 
+    this.zoomAnchorRatio = anchorRatio;
+    this.zoomAnchorLogical = anchorLogical;
     this.targetLogicalRange.from = anchorLogical - anchorRatio * newSpan;
     this.targetLogicalRange.to = this.targetLogicalRange.from + newSpan;
 
     if (!this.config.zoomEasing) {
       this.logicalRange.from = this.targetLogicalRange.from;
       this.logicalRange.to = this.targetLogicalRange.to;
+      this.zoomAnchorRatio = null;
     }
 
-    this.updateTargetPriceRange();
+    this.dirtyTargetPriceRange = true;
     this.needsRender = true;
     this.wakeUp();
   };
@@ -855,6 +921,24 @@ export class GestureKinematicsController {
       this.updateTargetPriceRange();
       needsRender = true;
     }
+
+    if (this.dirtyTargetPriceRange) {
+      this.dirtyTargetPriceRange = false;
+      this.updateTargetPriceRange();
+      needsRender = true;
+    }
+
+    if (this.edgePanVelocityPx !== 0) {
+      const plotWidth = this.getPlotWidth();
+      const span = this.logicalRange.to - this.logicalRange.from;
+      const deltaBars = (this.edgePanVelocityPx * dt) * (span / plotWidth);
+      this.logicalRange.from += deltaBars;
+      this.logicalRange.to += deltaBars;
+      this.targetLogicalRange.from = this.logicalRange.from;
+      this.targetLogicalRange.to = this.logicalRange.to;
+      this.updateTargetPriceRange();
+      needsRender = true;
+    }
     // 1. Pan momentum friction decay
     if (this.isFlinging && Math.abs(this.velocityX) > 0) {
       const decay = Math.exp(-this.config.panFriction * dt);
@@ -884,22 +968,51 @@ export class GestureKinematicsController {
     // 2. Zoom easing interpolation: alpha = 1 - exp(-zoomEaseRate * dt)
     if (this.config.zoomEasing && !this.isDragging) {
       const alpha = 1.0 - Math.exp(-this.config.zoomEaseRate * dt);
-      const diffFrom = this.targetLogicalRange.from - this.logicalRange.from;
-      const diffTo = this.targetLogicalRange.to - this.logicalRange.to;
+      let zoomChanged = false;
+      if (this.zoomAnchorRatio !== null) {
+        const curSpan = Math.max(1e-4, this.logicalRange.to - this.logicalRange.from);
+        const targetSpan = Math.max(1e-4, this.targetLogicalRange.to - this.targetLogicalRange.from);
+        const logDiff = Math.log(targetSpan) - Math.log(curSpan);
+        if (Math.abs(logDiff) > 0.0004) {
+          const nextSpan = Math.exp(Math.log(curSpan) + logDiff * alpha);
+          this.logicalRange.from = this.zoomAnchorLogical - this.zoomAnchorRatio * nextSpan;
+          this.logicalRange.to = this.logicalRange.from + nextSpan;
+          zoomChanged = true;
+          needsRender = true;
+        } else {
+          if (
+            this.logicalRange.from !== this.targetLogicalRange.from ||
+            this.logicalRange.to !== this.targetLogicalRange.to
+          ) {
+            zoomChanged = true;
+          }
+          this.logicalRange.from = this.targetLogicalRange.from;
+          this.logicalRange.to = this.targetLogicalRange.to;
+          this.zoomAnchorRatio = null;
+          needsRender = true;
+        }
+      } else {
+        const diffFrom = this.targetLogicalRange.from - this.logicalRange.from;
+        const diffTo = this.targetLogicalRange.to - this.logicalRange.to;
 
-      if (Math.abs(diffFrom) > 0.005 || Math.abs(diffTo) > 0.005) {
-        this.logicalRange.from += diffFrom * alpha;
-        this.logicalRange.to += diffTo * alpha;
-        needsRender = true;
-      } else if (
-        this.logicalRange.from !== this.targetLogicalRange.from ||
-        this.logicalRange.to !== this.targetLogicalRange.to
-      ) {
-        this.logicalRange.from = this.targetLogicalRange.from;
-        this.logicalRange.to = this.targetLogicalRange.to;
-        needsRender = true;
+        if (Math.abs(diffFrom) > 0.001 || Math.abs(diffTo) > 0.001) {
+          this.logicalRange.from += diffFrom * alpha;
+          this.logicalRange.to += diffTo * alpha;
+          zoomChanged = true;
+          needsRender = true;
+        } else if (
+          this.logicalRange.from !== this.targetLogicalRange.from ||
+          this.logicalRange.to !== this.targetLogicalRange.to
+        ) {
+          this.logicalRange.from = this.targetLogicalRange.from;
+          this.logicalRange.to = this.targetLogicalRange.to;
+          zoomChanged = true;
+          needsRender = true;
+        }
       }
-
+      if (zoomChanged && !this.config.autoScaleEasing) {
+        this.updateTargetPriceRange();
+      }
     }
 
     // 3. Smooth Y-axis auto-scaling continuous convergence
@@ -953,10 +1066,13 @@ export class GestureKinematicsController {
     const isInteracting = this.isDragging || this.dragDeltaBars !== 0;
     const isFlingActive =
       this.isFlinging && Math.abs(this.velocityX) >= this.config.panMinFlingVelocity;
+    const isEdgePanActive = this.edgePanVelocityPx !== 0;
+    const isDirtyRange = this.dirtyTargetPriceRange;
     const isZoomEasing =
       this.config.zoomEasing &&
-      (Math.abs(this.targetLogicalRange.from - this.logicalRange.from) > 0.005 ||
-        Math.abs(this.targetLogicalRange.to - this.logicalRange.to) > 0.005);
+      (this.zoomAnchorRatio !== null ||
+        Math.abs(this.targetLogicalRange.from - this.logicalRange.from) > 0.001 ||
+        Math.abs(this.targetLogicalRange.to - this.logicalRange.to) > 0.001);
     const spanY = Math.max(1e-6, this.priceRange.max - this.priceRange.min);
     const deadband = this.config.autoScaleEaseDeadband || 0.0005;
     const isPriceEasing =
@@ -970,6 +1086,8 @@ export class GestureKinematicsController {
     const isBusy =
       isInteracting ||
       isFlingActive ||
+      isEdgePanActive ||
+      isDirtyRange ||
       isZoomEasing ||
       isPriceEasing ||
       isFrameActive ||

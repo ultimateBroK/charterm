@@ -163,7 +163,9 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       getBoundingClientRect: () => ({ left: 0, top: 0 }),
     };
 
+    controller.step(1000);
     (controller as any).onWheel(fakeWheelEvent);
+    controller.step(1016);
 
     const afterPanFrom = controller.getLogicalRange().from;
     // Must have panned forward by deltaX

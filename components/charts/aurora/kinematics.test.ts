@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { GestureKinematicsController } from "./kinematics";
+import { GestureKinematicsController, normalizeWheelDeltaPx } from "./kinematics";
 import type { ViewportState } from "./types";
 
 describe("GestureKinematicsController", () => {
@@ -491,5 +491,213 @@ describe("GestureKinematicsController", () => {
         raf.cleanup();
       }
     });
+
+    it("wakes RAF loop for edge auto-pan and cursor-locked wheel zoom, then sleeps when settled", () => {
+      const raf = setupMockRaf();
+      try {
+        const events: Record<string, (e: any) => void> = {};
+        const mockEl = {
+          addEventListener: (type: string, fn: any) => {
+            events[type] = fn;
+          },
+          removeEventListener: () => {},
+          getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 500 }),
+        } as unknown as HTMLElement;
+
+        const controller = new GestureKinematicsController(
+          { onViewportChange: () => {} },
+          { zoomEasing: true, zoomEaseRate: 18.5, autoScaleEasing: false },
+        );
+        controller.setDimensions(800, 500, 1, 60, 26);
+        controller.setRange({ from: 20, to: 120 }, true);
+        controller.attach(mockEl);
+        expect(controller.isLoopActive()).toBe(false);
+
+        // Edge auto-pan wakes loop and keeps it active across steps until cleared
+        controller.setEdgePanVelocity(370);
+        expect(controller.isLoopActive()).toBe(true);
+        controller.step(1016);
+        expect(controller.isLoopActive()).toBe(true);
+        controller.setEdgePanVelocity(0);
+        controller.step(1032);
+        expect(controller.isLoopActive()).toBe(false);
+
+        // Cursor-locked wheel zoom wakes loop and sleeps after convergence
+        events.wheel?.({
+          preventDefault: () => {},
+          clientX: 222,
+          clientY: 200,
+          deltaX: 0,
+          deltaY: -120,
+          deltaMode: 0,
+          ctrlKey: false,
+        });
+        expect(controller.isLoopActive()).toBe(true);
+        let t = 1032;
+        for (let i = 0; i < 60; i++) {
+          t += 16.67;
+          controller.step(t);
+        }
+        expect(controller.isLoopActive()).toBe(false);
+
+        controller.detach();
+      } finally {
+        raf.cleanup();
+      }
+    });
+  });
+
+  it("normalizes wheel deltaMode (pixel, line, page) consistently", () => {
+    expect(normalizeWheelDeltaPx(100, 0)).toBe(100);
+    expect(normalizeWheelDeltaPx(3, 1)).toBe(48);
+    expect(normalizeWheelDeltaPx(1, 2)).toBe(400);
+  });
+
+  it("keeps cursor anchor logical bar pinned (< 0.01 bar drift) on every frame during rapid eased wheel zoom", () => {
+    const events: Record<string, (e: any) => void> = {};
+    const controller = new GestureKinematicsController(
+      { onViewportChange: () => {} },
+      { zoomEasing: true, zoomEaseRate: 18.5, autoScaleEasing: false },
+    );
+    const el = {
+      addEventListener: (type: string, fn: any) => {
+        events[type] = fn;
+      },
+      removeEventListener: () => {},
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 500 }),
+    } as unknown as HTMLElement;
+
+    controller.setDimensions(800, 500, 1, 60, 26); // plotWidth = 740
+    controller.setRange({ from: 0, to: 100 }, true);
+    controller.attach(el);
+    controller.stopLoop();
+
+    // Anchor at 30% of plotWidth -> logical bar 30.0
+    const mouseX = 0.3 * 740;
+    const expectedAnchor = 30.0;
+
+    let now = 1000;
+    for (let notch = 0; notch < 3; notch++) {
+      events.wheel?.({
+        preventDefault: () => {},
+        clientX: mouseX,
+        clientY: 200,
+        deltaX: 0,
+        deltaY: -120,
+        deltaMode: 0,
+        ctrlKey: false,
+      });
+      for (let f = 0; f < 4; f++) {
+        now += 8.33;
+        controller.step(now);
+        const r = controller.getLogicalRange();
+        const currentAtCursor = r.from + 0.3 * (r.to - r.from);
+        expect(Math.abs(currentAtCursor - expectedAnchor)).toBeLessThan(0.01);
+      }
+    }
+    controller.detach();
+  });
+
+  it("produces consistent fling glide across 60Hz, 120Hz, and 240Hz pointer streams and resists sub-1.5ms spikes", () => {
+    const measureFlingDistance = (intervalMs: number, injectMicroSpike = false) => {
+      const events: Record<string, (e: any) => void> = {};
+      const winEvents: Record<string, (e: any) => void> = {};
+      const origWindow = globalThis.window;
+      const origPerfNow = performance.now;
+      let nowMs = 1000;
+      performance.now = () => nowMs;
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {
+        addEventListener: (type: string, fn: any) => {
+          winEvents[type] = fn;
+        },
+        removeEventListener: () => {},
+      };
+
+      const controller = new GestureKinematicsController({
+        onViewportChange: (vp) => {
+          latestFrom = vp.logicalRange.from;
+        },
+      });
+      let latestFrom = 0;
+      try {
+        const el = {
+          addEventListener: (type: string, fn: any) => {
+            events[type] = fn;
+          },
+          removeEventListener: () => {},
+          getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 500 }),
+        } as unknown as HTMLElement;
+
+        const candles = new Float32Array(200 * 8);
+        for (let i = 0; i < 200; i++) {
+          candles[i * 8 + 0] = i;
+          candles[i * 8 + 2] = 100;
+          candles[i * 8 + 3] = 105;
+          candles[i * 8 + 4] = 95;
+          candles[i * 8 + 5] = 101;
+        }
+        controller.setDimensions(800, 500, 1);
+        controller.setCandleData(candles, 200, 8);
+        controller.setRange({ from: 50, to: 150 }, true);
+        controller.attach(el);
+        controller.stopLoop();
+
+        let clientX = 400;
+        events.pointerdown?.({ button: 0, pointerId: 1, pointerType: "mouse", clientX, clientY: 200 });
+        const steps = Math.round(96 / intervalMs);
+        for (let i = 0; i < steps; i++) {
+          nowMs += intervalMs;
+          clientX += 0.6 * intervalMs;
+          winEvents.pointermove?.({ pointerId: 1, pointerType: "mouse", clientX, clientY: 200 });
+          controller.step(nowMs);
+        }
+        if (injectMicroSpike) {
+          nowMs += 0.2;
+          clientX += 4;
+          winEvents.pointermove?.({ pointerId: 1, pointerType: "mouse", clientX, clientY: 200 });
+        }
+        const beforeRelease = latestFrom;
+        winEvents.pointerup?.({ pointerId: 1, pointerType: "mouse", clientX, clientY: 200 });
+
+        for (let i = 0; i < 48; i++) {
+          nowMs += 8.33;
+          controller.step(nowMs);
+        }
+
+        controller.detach();
+        return Math.abs(latestFrom - beforeRelease);
+      } finally {
+        controller.detach();
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        performance.now = origPerfNow;
+      }
+    };
+
+    const dist60 = measureFlingDistance(16.67);
+    const dist120 = measureFlingDistance(8.33);
+    const dist240 = measureFlingDistance(4.17);
+    const distSpiked = measureFlingDistance(8.33, true);
+
+    expect(dist60).toBeGreaterThan(4);
+    expect(Math.abs(dist120 - dist60) / dist60).toBeLessThan(0.15);
+    expect(Math.abs(dist240 - dist120) / dist120).toBeLessThan(0.15);
+    expect(distSpiked).toBeLessThan(dist120 * 1.45);
+  });
+
+  it("smoothly auto-pans viewport when setEdgePanVelocity is active and sleeps once cleared", () => {
+    const controller = new GestureKinematicsController({ onViewportChange: () => {} });
+    controller.setDimensions(800, 500, 1, 60, 26);
+    controller.setRange({ from: 20, to: 120 }, true);
+    controller.step(1000);
+
+    controller.setEdgePanVelocity(370);
+    controller.step(1050);
+    expect(controller.getLogicalRange().from).toBeGreaterThan(22);
+    expect(controller.getLogicalRange().from).toBeLessThan(23.5);
+
+    controller.setEdgePanVelocity(0);
+    const settledFrom = controller.getLogicalRange().from;
+    controller.step(1100);
+    expect(controller.getLogicalRange().from).toBe(settledFrom);
   });
 });
