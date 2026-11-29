@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronUpIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive } from "@/lib/shell/nav";
+import { preloadHubRoute } from "@/lib/shell/preload-hub";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
@@ -411,6 +412,8 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                       icon={<Icon aria-hidden="true" />}
                       data-active={isHubMatch ? "" : undefined}
                       aria-current={isHubMatch ? "page" : undefined}
+                      onPointerEnter={() => preloadHubRoute(hub.href)}
+                      onFocus={() => preloadHubRoute(hub.href)}
                       onClick={(event) => {
                         event.preventBaseUIHandler?.();
                         navigate({ to: hub.href as any });

@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { useLinkProps } from "@tanstack/react-router";
+import { preloadHubRoute } from "@/lib/shell/preload-hub";
 
 /**
  * TanStack Router anchor adapter for PanelUI navigation primitives (`NavRail.Item`,
@@ -24,11 +25,34 @@ export function NavAnchor({
     activeProps: () => ({}),
     inactiveProps: () => ({}),
   });
-  const { "data-status": _status, "aria-current": _autoCurrent, ...rest } =
-    linkProps as Record<string, any>;
+  const {
+    onPointerEnter: extraPointerEnter,
+    onFocus: extraFocus,
+    ...forwardedExtra
+  } = extraProps;
+  const {
+    "data-status": _status,
+    "aria-current": _autoCurrent,
+    onPointerEnter: linkPointerEnter,
+    onFocus: linkFocus,
+    ...rest
+  } = linkProps as Record<string, any>;
 
   return (
-    <a {...extraProps} {...rest}>
+    <a
+      {...forwardedExtra}
+      {...rest}
+      onPointerEnter={(e) => {
+        preloadHubRoute(to);
+        extraPointerEnter?.(e);
+        linkPointerEnter?.(e);
+      }}
+      onFocus={(e) => {
+        preloadHubRoute(to);
+        extraFocus?.(e);
+        linkFocus?.(e);
+      }}
+    >
       {children}
     </a>
   );
