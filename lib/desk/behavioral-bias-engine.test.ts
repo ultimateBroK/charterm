@@ -532,5 +532,87 @@ describe("behavioral-bias-engine", () => {
       // Score should reflect both Revenge and EarlyExit (not stay ~90+)
       expect(report.biasMetrics.overallDisciplineScore).toBeLessThan(80);
     });
+
+    it("preserves Anchoring and Disposition violations on losing trades when replay counterfactual verdict is Disciplined", () => {
+      const trades: Mt5HistoryTrade[] = [
+        {
+          ticket: 9101,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2650,
+          closePrice: 2655,
+          profit: 50,
+          openTime: "2026-10-15T10:00:00.000Z",
+          closeTime: "2026-10-15T10:20:00.000Z", // 20m win
+        },
+        {
+          ticket: 9102,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2650,
+          closePrice: 2635,
+          sl: 2640,
+          tp: 2670,
+          profit: -150,
+          openTime: "2026-10-15T11:00:00.000Z",
+          closeTime: "2026-10-15T13:00:00.000Z", // 120m hold -> Anchoring (> 60m & > 2.5x avgWin)
+        },
+        {
+          ticket: 9103,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2640,
+          closePrice: 2635,
+          sl: 2635,
+          tp: 2660,
+          profit: -5,
+          openTime: "2026-10-15T14:00:00.000Z",
+          closeTime: "2026-10-15T14:45:00.000Z", // 45m hold -> Disposition (> 2x ratio & > 1.8x avgWin)
+        },
+      ];
+
+      const report = analyzeBehavioralBiases(trades, {}, {
+        9102: {
+          outcome: "NEITHER_HIT",
+          shadowExitPrice: 2635,
+          shadowPnl: -150,
+          deltaPnl: 0,
+          verdict: "Disciplined",
+          verdictLabelVi: "Tuân thủ",
+          verdictLabelEn: "Disciplined",
+          explanationVi: "Khớp SL",
+          explanationEn: "Closed at SL",
+          maxFavorablePrice: 2635,
+          maxAdversePrice: 2635,
+          pipsDifference: 0,
+        },
+        9103: {
+          outcome: "NEITHER_HIT",
+          shadowExitPrice: 2635,
+          shadowPnl: -5,
+          deltaPnl: 0,
+          verdict: "Disciplined",
+          verdictLabelVi: "Tuân thủ",
+          verdictLabelEn: "Disciplined",
+          explanationVi: "Khớp SL",
+          explanationEn: "Closed at SL",
+          maxFavorablePrice: 2635,
+          maxAdversePrice: 2635,
+          pipsDifference: 0,
+        },
+      });
+
+      const comp9102 = report.comparisons.find((c) => c.ticket === 9102)!;
+      expect(comp9102.ruleViolated).toBe("Anchoring");
+      expect(comp9102.isReplayVerified).toBe(true);
+      expect(comp9102.deltaPnl).toBeGreaterThan(0);
+
+      const comp9103 = report.comparisons.find((c) => c.ticket === 9103)!;
+      expect(comp9103.ruleViolated).toBe("Disposition");
+      expect(comp9103.isReplayVerified).toBe(true);
+    });
   });
 });

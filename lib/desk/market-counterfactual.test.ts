@@ -119,4 +119,132 @@ describe("market-counterfactual evaluator", () => {
     assert.equal(result.verdict, "ProtectiveExit");
     assert.equal(result.deltaPnl, 700); // 200 - (-500) = +$700 saved
   });
+
+  it("classifies broker SL fill with commission as Disciplined with 0 delta (no fake ProtectiveExit)", () => {
+    const trade: Mt5HistoryTrade = {
+      ticket: 54416030,
+      symbol: "XAUUSD.x",
+      type: "SELL",
+      volume: 0.04,
+      openPrice: 3630.63,
+      closePrice: 3640.63,
+      sl: 3640.63,
+      tp: 3610.63,
+      profit: -40.0,
+      swap: 0,
+      commission: -0.4,
+      openTime: "2026-11-28T00:47:00.000Z",
+      closeTime: "2026-11-28T00:55:00.000Z",
+    };
+
+    const bars: OhlcBar[] = [
+      { timestamp: Date.parse("2026-11-28T00:30:00.000Z"), open: 3631, high: 3642, low: 3629, close: 3641 },
+      { timestamp: Date.parse("2026-11-28T01:00:00.000Z"), open: 3641, high: 3645, low: 3638, close: 3643 },
+    ];
+
+    const result = evaluateMarketCounterfactual(
+      trade,
+      bars,
+      Date.parse("2026-11-28T00:55:00.000Z"),
+      Date.parse("2026-11-28T00:47:00.000Z")
+    );
+    assert.equal(result.outcome, "NEITHER_HIT");
+    assert.equal(result.verdict, "Disciplined");
+    assert.equal(result.shadowPnl, -40.4);
+    assert.equal(result.deltaPnl, 0);
+  });
+
+  it("classifies broker TP fill with commission as Disciplined with 0 delta (no fake EarlyExit)", () => {
+    const trade: Mt5HistoryTrade = {
+      ticket: 54313163,
+      symbol: "XAUUSD.x",
+      type: "SELL",
+      volume: 0.04,
+      openPrice: 3679.03,
+      closePrice: 3649.03,
+      sl: 3689.03,
+      tp: 3649.03,
+      profit: 120.0,
+      swap: 0,
+      commission: -0.2,
+      openTime: "2026-11-27T16:31:00.000Z",
+      closeTime: "2026-11-27T20:20:00.000Z",
+    };
+
+    const bars: OhlcBar[] = [
+      { timestamp: Date.parse("2026-11-27T20:00:00.000Z"), open: 3655, high: 3656, low: 3648, close: 3649 },
+      { timestamp: Date.parse("2026-11-27T20:30:00.000Z"), open: 3649, high: 3652, low: 3644, close: 3646 },
+    ];
+
+    const result = evaluateMarketCounterfactual(
+      trade,
+      bars,
+      Date.parse("2026-11-27T20:20:00.000Z"),
+      Date.parse("2026-11-27T16:31:00.000Z")
+    );
+    assert.equal(result.outcome, "NEITHER_HIT");
+    assert.equal(result.verdict, "Disciplined");
+    assert.equal(result.shadowPnl, 119.8);
+    assert.equal(result.deltaPnl, 0);
+  });
+
+  it("excludes pre-entry bars before openTsUtcMs to avoid false ProtectiveExit or EarlyExit", () => {
+    const openMs = Date.parse("2026-11-27T10:15:00.000Z");
+    const closeMs = Date.parse("2026-11-27T10:25:00.000Z");
+    const trade: Mt5HistoryTrade = {
+      ticket: 555001,
+      symbol: "XAUUSD.x",
+      type: "BUY",
+      volume: 0.1,
+      openPrice: 3650.0,
+      closePrice: 3655.0,
+      sl: 3640.0,
+      tp: 3670.0,
+      profit: 50.0,
+      swap: 0,
+      commission: 0,
+      openTime: new Date(openMs).toISOString(),
+      closeTime: new Date(closeMs).toISOString(),
+    };
+
+    // Bar at 10:00 includes a pre-entry wick to 3635 (below SL 3640) before trade opened at 10:15;
+    // post-exit bar at 10:30 stays inside [3651, 3660].
+    const bars: OhlcBar[] = [
+      { timestamp: Date.parse("2026-11-27T10:00:00.000Z"), open: 3645, high: 3656, low: 3635, close: 3654 },
+      { timestamp: Date.parse("2026-11-27T10:30:00.000Z"), open: 3654, high: 3660, low: 3651, close: 3658 },
+    ];
+
+    const result = evaluateMarketCounterfactual(trade, bars, closeMs, openMs);
+    assert.equal(result.outcome, "NEITHER_HIT");
+    assert.equal(result.verdict, "Disciplined");
+    assert.equal(result.deltaPnl, 0);
+  });
+
+  it("maintains net PnL parity with swap and commission on real EarlyExit and ProtectiveExit", () => {
+    const trade: Mt5HistoryTrade = {
+      ticket: 555002,
+      symbol: "XAUUSD.x",
+      type: "BUY",
+      volume: 0.04,
+      openPrice: 4179.51,
+      closePrice: 4182.42,
+      sl: 4169.51,
+      tp: 4209.51,
+      profit: 11.64,
+      swap: -0.5,
+      commission: -0.4,
+      openTime: "2026-10-16T10:01:03.000Z",
+      closeTime: "2026-10-16T12:31:30.000Z",
+    };
+
+    const bars: OhlcBar[] = [
+      { timestamp: 1792153800000, open: 4176.14, high: 4181.53, low: 4163.14, close: 4166.68 },
+    ];
+
+    const result = evaluateMarketCounterfactual(trade, bars);
+    assert.equal(result.verdict, "ProtectiveExit");
+    // shadowPnl = -40.00 + (-0.90) = -40.90; actualPnl = 11.64 - 0.90 = 10.74; delta = 51.64
+    assert.equal(result.shadowPnl, -40.9);
+    assert.equal(result.deltaPnl, 51.64);
+  });
 });

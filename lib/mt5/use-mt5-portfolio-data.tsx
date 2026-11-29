@@ -102,6 +102,9 @@ export type PortfolioMt5ContextValue = {
   setJournalEntryLocal: (ticket: number, entry: TradeJournalEntry) => void;
   counterfactualMap: Record<number, MarketCounterfactualOutcome>;
   mergeCounterfactuals: (updates: Record<number, MarketCounterfactualOutcome>) => void;
+  verifyingCounterfactuals: boolean;
+  unverifiableTickets: number[];
+  verifyCounterfactuals: (forceRefresh?: boolean) => Promise<void>;
   risk: RiskGuardCalculation;
   biasReport: BehavioralAuditReport;
 };
@@ -127,6 +130,19 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
 
   const [journalEntries, setJournalEntries] = useState<Record<number, TradeJournalEntry>>({});
   const [counterfactualMap, setCounterfactualMap] = useState<Record<number, MarketCounterfactualOutcome>>({});
+  const [verifyingCounterfactuals, setVerifyingCounterfactuals] = useState<boolean>(false);
+  const [unverifiableTickets, setUnverifiableTickets] = useState<number[]>([]);
+
+  const counterfactualMapRef = useRef(counterfactualMap);
+  counterfactualMapRef.current = counterfactualMap;
+  const unverifiableTicketsRef = useRef(unverifiableTickets);
+  unverifiableTicketsRef.current = unverifiableTickets;
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const serverOffsetHoursRef = useRef(serverOffsetHours);
+  serverOffsetHoursRef.current = serverOffsetHours;
+  const verifyingCounterfactualsRef = useRef(false);
+  const lastHydratedSignatureRef = useRef<string>("");
 
   const mergeCounterfactuals = useCallback((updates: Record<number, MarketCounterfactualOutcome>) => {
     setCounterfactualMap((prev) => {
@@ -148,6 +164,65 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       return changed ? { ...prev, ...updates } : prev;
     });
   }, []);
+
+  const verifyCounterfactuals = useCallback(
+    async (forceRefresh = false, signal?: AbortSignal) => {
+      if (verifyingCounterfactualsRef.current) return;
+      const currentHistory = historyRef.current;
+      if (currentHistory.length === 0) return;
+
+      const unverifiableSet = new Set(unverifiableTicketsRef.current);
+      const targets = forceRefresh
+        ? currentHistory
+        : currentHistory.filter(
+            (t) => !counterfactualMapRef.current[t.ticket] && !unverifiableSet.has(t.ticket)
+          );
+
+      if (targets.length === 0) return;
+
+      if (forceRefresh) {
+        setUnverifiableTickets([]);
+      }
+
+      verifyingCounterfactualsRef.current = true;
+      setVerifyingCounterfactuals(true);
+      try {
+        const res = await fetch("/api/mt5/shadow-counterfactuals", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            trades: targets,
+            serverOffsetHours: serverOffsetHoursRef.current,
+            forceRefresh,
+          }),
+          signal,
+        });
+        if (!res.ok || signal?.aborted) return;
+        const data = await res.json();
+        if (signal?.aborted || !data?.success) return;
+
+        if (data.counterfactuals && typeof data.counterfactuals === "object") {
+          mergeCounterfactuals(data.counterfactuals as Record<number, MarketCounterfactualOutcome>);
+        }
+        if (Array.isArray(data.unverifiableTickets)) {
+          setUnverifiableTickets((prev) => {
+            const next = forceRefresh ? new Set<number>() : new Set(prev);
+            for (const ticket of data.unverifiableTickets) {
+              const num = Number(ticket);
+              if (Number.isFinite(num)) next.add(num);
+            }
+            return Array.from(next);
+          });
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        verifyingCounterfactualsRef.current = false;
+        setVerifyingCounterfactuals(false);
+      }
+    },
+    [mergeCounterfactuals]
+  );
 
   const { autoRefreshSec, setAutoRefreshSec: setStoredRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
   const autoRefreshSecRef = useRef(autoRefreshSec);
@@ -290,6 +365,33 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
 
   const isLiveConnected = source === "mt5-mcp" || source === "live";
 
+  useEffect(() => {
+    if (!isLiveConnected || history.length === 0) return;
+    const unverifiableSet = new Set(unverifiableTickets);
+    const pendingTickets = history
+      .filter((t) => !counterfactualMap[t.ticket] && !unverifiableSet.has(t.ticket))
+      .map((t) => t.ticket)
+      .sort((a, b) => a - b);
+
+    if (pendingTickets.length === 0) return;
+
+    const sig = pendingTickets.join(",");
+    if (sig === lastHydratedSignatureRef.current) return;
+    lastHydratedSignatureRef.current = sig;
+
+    const controller = new AbortController();
+    let completed = false;
+    void verifyCounterfactuals(false, controller.signal).finally(() => {
+      completed = true;
+    });
+    return () => {
+      controller.abort();
+      if (!completed && lastHydratedSignatureRef.current === sig) {
+        lastHydratedSignatureRef.current = "";
+      }
+    };
+  }, [isLiveConnected, history, counterfactualMap, unverifiableTickets, verifyCounterfactuals]);
+
   const value = useMemo<PortfolioMt5ContextValue>(
     () => ({
       account,
@@ -308,6 +410,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       setJournalEntryLocal,
       counterfactualMap,
       mergeCounterfactuals,
+      verifyingCounterfactuals,
+      unverifiableTickets,
+      verifyCounterfactuals,
       risk,
       biasReport,
     }),
@@ -328,6 +433,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       setJournalEntryLocal,
       counterfactualMap,
       mergeCounterfactuals,
+      verifyingCounterfactuals,
+      unverifiableTickets,
+      verifyCounterfactuals,
       risk,
       biasReport,
     ]

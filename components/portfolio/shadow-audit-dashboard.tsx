@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import {
   getJournalEntries,
@@ -139,10 +139,10 @@ export function ShadowAuditDashboard({
   const [showAllRows, setShowAllRows] = useState(false);
   const [showCoachDetail, setShowCoachDetail] = useState(false);
   const [verifyingCandles, setVerifyingCandles] = useState(false);
-  const [verifyProgress, setVerifyProgress] = useState<{ done: number; total: number } | null>(null);
   const [unverifiableTickets, setUnverifiableTickets] = useState<Set<number>>(() => new Set());
   const [standaloneCounterfactuals, setStandaloneCounterfactuals] = useState<Record<number, MarketCounterfactualOutcome>>({});
   const [demoCounterfactuals, setDemoCounterfactuals] = useState<Record<number, MarketCounterfactualOutcome>>({});
+  const standaloneHydratedSigRef = useRef<string>("");
 
   // Standalone fallback state if mounted outside PortfolioMt5Provider
   const [standaloneHistory, setStandaloneHistory] = useState<Mt5HistoryTrade[]>([]);
@@ -260,96 +260,128 @@ export function ShadowAuditDashboard({
   }, [isDemo, liveHistory, journalEntries]);
 
   const report: BehavioralAuditReport = useMemo(() => {
-    return analyzeBehavioralBiases(trades, entries, activeCounterfactuals);
-  }, [trades, entries, activeCounterfactuals]);
+    return analyzeBehavioralBiases(
+      trades,
+      entries,
+      activeCounterfactuals,
+      !isDemo ? shared?.serverOffsetHours : undefined
+    );
+  }, [trades, entries, activeCounterfactuals, isDemo, shared?.serverOffsetHours]);
 
-  const unverifiedEarlyExitTrades = useMemo(() => {
+  const effectiveUnverifiableTickets = useMemo(() => {
+    if (!isDemo && shared) {
+      return new Set<number>(shared.unverifiableTickets);
+    }
+    return unverifiableTickets;
+  }, [isDemo, shared, unverifiableTickets]);
+
+  const unverifiedEarlyExitCount = useMemo(() => {
+    return report.comparisons.filter(
+      (c) => c.ruleViolated === "EarlyExit" && !c.isReplayVerified
+    ).length;
+  }, [report.comparisons]);
+
+  const unverifiedTrades = useMemo(() => {
     const candidateTickets = new Set(
       report.comparisons
         .filter(
           (c) =>
-            c.ruleViolated === "EarlyExit" &&
             !c.isReplayVerified &&
-            !unverifiableTickets.has(c.ticket)
+            !effectiveUnverifiableTickets.has(c.ticket)
         )
         .map((c) => c.ticket)
     );
     return trades.filter((t) => candidateTickets.has(t.ticket));
-  }, [report.comparisons, trades, unverifiableTickets]);
+  }, [report.comparisons, trades, effectiveUnverifiableTickets]);
 
-  const handleVerifyEarlyExits = useCallback(async () => {
-    if (verifyingCandles || unverifiedEarlyExitTrades.length === 0) return;
-    const targets = unverifiedEarlyExitTrades.slice(0, 15);
-    setVerifyingCandles(true);
-    setVerifyProgress({ done: 0, total: targets.length });
-    const updates: Record<number, MarketCounterfactualOutcome> = {};
-    const syntheticTickets: number[] = [];
-
-    try {
-      let completed = 0;
-      const concurrency = 3;
-      for (let i = 0; i < targets.length; i += concurrency) {
-        const batch = targets.slice(i, i + concurrency);
-        await Promise.all(
-          batch.map(async (t) => {
-            try {
-              const params = new URLSearchParams({
-                ticket: String(t.ticket),
-                symbol: t.symbol,
-                type: t.type,
-                openPrice: String(t.openPrice),
-                closePrice: String(t.closePrice || t.openPrice),
-                sl: String(t.sl || 0),
-                tp: String(t.tp || 0),
-                volume: String(t.volume),
-                profit: String(t.profit),
-                swap: String(t.swap || 0),
-                commission: String(t.commission || 0),
-                openTime: t.openTime || "",
-                closeTime: t.closeTime || "",
-                format: "json",
-              });
-              const res = await fetch(`/api/mt5/trade-chart?${params.toString()}`);
-              if (res.ok) {
-                const data = await res.json();
-                if (data.success && data.counterfactual && data.barSource !== "synthetic") {
-                  updates[t.ticket] = data.counterfactual;
-                } else if (data.success && data.barSource === "synthetic") {
-                  syntheticTickets.push(t.ticket);
-                }
-              }
-            } catch {
-              // skip failed candle fetch without aborting batch
-            } finally {
-              completed += 1;
-              setVerifyProgress({ done: completed, total: targets.length });
-            }
-          })
-        );
-      }
-
-      if (syntheticTickets.length > 0) {
-        setUnverifiableTickets((prev) => {
-          const next = new Set(prev);
-          for (const ticket of syntheticTickets) next.add(ticket);
-          return next;
+  const runBatchCounterfactuals = useCallback(
+    async (
+      targetTrades: Mt5HistoryTrade[],
+      forceRefresh: boolean,
+      signal?: AbortSignal
+    ) => {
+      if (targetTrades.length === 0) return;
+      setVerifyingCandles(true);
+      try {
+        const res = await fetch("/api/mt5/shadow-counterfactuals", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            trades: targetTrades,
+            serverOffsetHours: !isDemo ? shared?.serverOffsetHours : undefined,
+            forceRefresh,
+          }),
+          signal,
         });
-      }
+        if (!res.ok || signal?.aborted) return;
+        const data = await res.json();
+        if (signal?.aborted || !data?.success) return;
 
-      if (Object.keys(updates).length > 0) {
-        if (isDemo) {
-          setDemoCounterfactuals((prev) => ({ ...prev, ...updates }));
-        } else if (shared) {
-          shared.mergeCounterfactuals(updates);
-        } else {
-          setStandaloneCounterfactuals((prev) => ({ ...prev, ...updates }));
+        if (data.counterfactuals && typeof data.counterfactuals === "object") {
+          const updates = data.counterfactuals as Record<number, MarketCounterfactualOutcome>;
+          if (isDemo) {
+            setDemoCounterfactuals((prev) => ({ ...prev, ...updates }));
+          } else if (shared) {
+            shared.mergeCounterfactuals(updates);
+          } else {
+            setStandaloneCounterfactuals((prev) => ({ ...prev, ...updates }));
+          }
         }
+        if (Array.isArray(data.unverifiableTickets)) {
+          setUnverifiableTickets((prev) => {
+            const next = forceRefresh ? new Set<number>() : new Set(prev);
+            for (const ticket of data.unverifiableTickets) {
+              const num = Number(ticket);
+              if (Number.isFinite(num)) next.add(num);
+            }
+            return next;
+          });
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        setVerifyingCandles(false);
       }
-    } finally {
-      setVerifyingCandles(false);
-      setVerifyProgress(null);
+    },
+    [isDemo, shared]
+  );
+
+  // Automatic batch hydration when mounted standalone (without PortfolioMt5Provider)
+  useEffect(() => {
+    if (shared || isDemo || trades.length === 0 || unverifiedTrades.length === 0) return;
+    const sig = unverifiedTrades
+      .map((t) => t.ticket)
+      .sort((a, b) => a - b)
+      .join(",");
+    if (!sig || sig === standaloneHydratedSigRef.current) return;
+    standaloneHydratedSigRef.current = sig;
+
+    const controller = new AbortController();
+    let completed = false;
+    void runBatchCounterfactuals(unverifiedTrades, false, controller.signal).finally(() => {
+      completed = true;
+    });
+    return () => {
+      controller.abort();
+      if (!completed && standaloneHydratedSigRef.current === sig) {
+        standaloneHydratedSigRef.current = "";
+      }
+    };
+  }, [shared, isDemo, trades.length, unverifiedTrades, runBatchCounterfactuals]);
+
+  const isVerifyingCandles =
+    !isDemo && shared ? shared.verifyingCounterfactuals : verifyingCandles;
+
+  const handleVerifyCandles = useCallback(async () => {
+    if (isVerifyingCandles) return;
+    if (!isDemo && shared) {
+      await shared.verifyCounterfactuals(true);
+      return;
     }
-  }, [verifyingCandles, unverifiedEarlyExitTrades, isDemo, shared]);
+    const targets = unverifiedTrades.length > 0 ? unverifiedTrades : trades;
+    if (targets.length === 0) return;
+    await runBatchCounterfactuals(targets, true);
+  }, [isVerifyingCandles, isDemo, shared, unverifiedTrades, trades, runBatchCounterfactuals]);
 
   const selectedTrade = useMemo(() => {
     if (!selectedTicket) return null;
@@ -621,26 +653,28 @@ export function ShadowAuditDashboard({
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          {unverifiedEarlyExitTrades.length > 0 && (
+          {(isVerifyingCandles || unverifiedTrades.length > 0) && (
             <Button
               variant="outline"
               size="xs"
-              onClick={handleVerifyEarlyExits}
-              disabled={verifyingCandles}
+              onClick={handleVerifyCandles}
+              disabled={isVerifyingCandles}
               className="gap-1 border-bull/35 bg-bull/10 text-bull text-[11px] hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
               title={
                 isVi
-                  ? "Tải dữ liệu nến thực tế để xác thực các lệnh chốt non thay cho ước tính +1.05x"
-                  : "Verify Early Exit trades against real market candles instead of +1.05x heuristic"
+                  ? "Kiểm chứng hàng loạt toàn bộ lệnh với dữ liệu nến thực tế và đồng bộ bộ nhớ đệm"
+                  : "Batch-verify all trades against real market candles"
               }
             >
-              <Sparkles className={cn("h-3 w-3", verifyingCandles && "animate-pulse")} />
+              <Sparkles className={cn("h-3 w-3", isVerifyingCandles && "animate-pulse")} />
               <span>
-                {verifyingCandles && verifyProgress
-                  ? `${verifyProgress.done}/${verifyProgress.total}`
+                {isVerifyingCandles
+                  ? isVi
+                    ? "Đang kiểm chứng nến..."
+                    : "Verifying candles..."
                   : isVi
-                  ? `Kiểm chứng nến (${Math.min(15, unverifiedEarlyExitTrades.length)})`
-                  : `Verify Candles (${Math.min(15, unverifiedEarlyExitTrades.length)})`}
+                  ? `Kiểm chứng nến (${unverifiedTrades.length})`
+                  : `Verify Candles (${unverifiedTrades.length})`}
               </span>
             </Button>
           )}
@@ -1170,12 +1204,12 @@ export function ShadowAuditDashboard({
                           ) : isVi ? (
                             <>
                               <span className="font-mono tabular-nums">{bias.count}</span> lệnh
-                              {bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · gồm ước tính" : ""}
+                              {bias.key === "EarlyExit" && unverifiedEarlyExitCount > 0 ? " · gồm ước tính" : ""}
                             </>
                           ) : (
                             <>
                               <span className="font-mono tabular-nums">{bias.count}</span> trades
-                              {bias.key === "EarlyExit" && unverifiedEarlyExitTrades.length > 0 ? " · incl. heuristic" : ""}
+                              {bias.key === "EarlyExit" && unverifiedEarlyExitCount > 0 ? " · incl. heuristic" : ""}
                             </>
                           )}
                         </div>
@@ -1283,6 +1317,7 @@ export function ShadowAuditDashboard({
         trade={selectedTrade}
         comparison={selectedComparison}
         journalEntry={selectedJournal}
+        initialCounterfactual={selectedTicket ? activeCounterfactuals[selectedTicket] ?? null : null}
         open={inspectionOpen}
         onOpenChange={setInspectionOpen}
         onCounterfactualLoaded={handleCounterfactualLoaded}

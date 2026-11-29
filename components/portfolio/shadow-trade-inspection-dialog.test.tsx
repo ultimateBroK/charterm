@@ -1,7 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { formatDateString, formatExecutionWindow, ShadowTradeInspectionDialog } from "./shadow-trade-inspection-dialog";
+import { I18nProvider } from "@/lib/i18n";
+import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
+import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
+import {
+  computeBenchmarkMetrics,
+  formatDateString,
+  formatExecutionWindow,
+  ShadowTradeInspectionDialog,
+} from "./shadow-trade-inspection-dialog";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import type { ShadowTradeComparison } from "@/lib/desk/behavioral-bias-engine";
 
@@ -64,5 +72,125 @@ describe("ShadowTradeInspectionDialog layout & presentation", () => {
     expect(formatExecutionWindow("2026-11-16T23:30:00.000Z", "2026-11-17T01:15:00.000Z")).toBe(
       "2026-11-16 · 23:30 → 2026-11-17 · 01:15 UTC",
     );
+  });
+
+  it("renders SvgReplayViewer and benchmark metrics strictly in the selected locale and shows consistent net PnL on Disciplined SL trades", () => {
+    const trade: Mt5HistoryTrade = {
+      ticket: 54416030,
+      symbol: "XAUUSD.x",
+      type: "SELL",
+      volume: 0.04,
+      openPrice: 3630.63,
+      closePrice: 3640.68,
+      sl: 3640.63,
+      tp: 3600.63,
+      profit: -40.2,
+      swap: 0,
+      commission: -0.2,
+      openTime: "2026-11-27T17:47:00.000Z",
+      closeTime: "2026-11-27T17:55:00.000Z",
+    };
+
+    const comparison: ShadowTradeComparison = {
+      ticket: 54416030,
+      symbol: "XAUUSD.x",
+      type: "SELL",
+      volume: 0.04,
+      openTime: trade.openTime!,
+      closeTime: trade.closeTime,
+      actualPnl: -40.4,
+      shadowPnl: -40.4,
+      deltaPnl: 0,
+      actualDurationMin: 8,
+      shadowDurationMin: 8,
+      ruleViolated: null,
+      reasonVi: "Lệnh khớp dừng lỗ (SL) đúng kế hoạch ban đầu.",
+      reasonEn: "Trade closed at planned stop loss (SL) according to execution rules.",
+      isReplayVerified: true,
+    };
+
+    const sampleBars = [
+      { timestamp: Date.parse("2026-11-27T17:30:00.000Z"), open: 3631, high: 3642, low: 3629, close: 3641 },
+      { timestamp: Date.parse("2026-11-27T18:00:00.000Z"), open: 3641, high: 3645, low: 3638, close: 3643 },
+    ];
+
+    const enHtml = renderToString(
+      <I18nProvider locale="en">
+        <div>
+          <MetricBadgeStrip
+            metrics={computeBenchmarkMetrics({
+              trade,
+              comparison,
+              decimals: 2,
+              actualPips: -100.5,
+              shadowPips: -100.5,
+              slPips: -100.0,
+              shadowTargetLabel: "3640.68",
+              effectiveShadowPnl: -40.4,
+              isProtective: false,
+              isDisciplined: true,
+              isWinner: false,
+              isVi: false,
+            })}
+          />
+          <SvgReplayViewer
+            svgContent={null}
+            bars={sampleBars}
+            loading={false}
+            onReload={() => {}}
+            onToggleFullscreen={() => {}}
+            ticket={trade.ticket}
+            symbol={trade.symbol}
+          />
+        </div>
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(enHtml).toContain("M30 Candlestick Review");
+    expect(enHtml).toContain("Expand");
+    expect(enHtml).toContain("Actual Exit");
+    expect(enHtml).toContain("Shadow Exit");
+    expect(enHtml).toContain("-$40.40");
+    expect(enHtml).not.toContain("-$40.20");
+    expect(enHtml).not.toContain("+300.0p");
+    expect(enHtml).not.toContain("Phóng to");
+    expect(enHtml).not.toContain("Thu gọn");
+
+    const viHtml = renderToString(
+      <I18nProvider locale="vi">
+        <div>
+          <MetricBadgeStrip
+            metrics={computeBenchmarkMetrics({
+              trade,
+              comparison,
+              decimals: 2,
+              actualPips: -100.5,
+              shadowPips: -100.5,
+              slPips: -100.0,
+              shadowTargetLabel: "3640.68",
+              effectiveShadowPnl: -40.4,
+              isProtective: false,
+              isDisciplined: true,
+              isWinner: false,
+              isVi: true,
+            })}
+          />
+          <SvgReplayViewer
+            svgContent={null}
+            bars={sampleBars}
+            loading={false}
+            onReload={() => {}}
+            onToggleFullscreen={() => {}}
+            ticket={trade.ticket}
+            symbol={trade.symbol}
+          />
+        </div>
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(viHtml).toContain("Biểu đồ nến M30");
+    expect(viHtml).toContain("Phóng to");
+    expect(viHtml).toContain("Giá đóng thực tế");
+    expect(viHtml).toContain("SL kế hoạch");
   });
 });

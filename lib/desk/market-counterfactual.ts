@@ -58,13 +58,21 @@ export function estimatePnlAtPrice(trade: Mt5HistoryTrade, targetPrice: number):
 export function evaluateMarketCounterfactual(
   trade: Mt5HistoryTrade,
   bars: OhlcBar[],
-  closeTsUtcMs?: number
+  closeTsUtcMs?: number,
+  openTsUtcMs?: number
 ): MarketCounterfactualOutcome {
   const openPrice = trade.openPrice;
   const closePrice = trade.closePrice;
   const sl = trade.sl && trade.sl > 0 ? trade.sl : undefined;
   const tp = trade.tp && trade.tp > 0 ? trade.tp : undefined;
-  const actualPnl = (trade.profit || 0) + (trade.swap || 0) + (trade.commission || 0);
+  const costs = (trade.swap || 0) + (trade.commission || 0);
+  const actualPnl = Number(((trade.profit || 0) + costs).toFixed(2));
+
+  const sym = (trade.symbol || "").toUpperCase();
+  let pipSize = 0.0001;
+  if (sym.includes("JPY")) pipSize = 0.01;
+  else if (sym.includes("XAU") || sym.includes("GOLD")) pipSize = 0.1;
+  else if (sym.includes("BTC") || sym.includes("ETH") || sym.includes("US30") || sym.includes("NAS")) pipSize = 1.0;
 
   // If trade has no SL or TP defined, or no price action bars
   if (!bars || bars.length === 0 || (!sl && !tp)) {
@@ -84,12 +92,71 @@ export function evaluateMarketCounterfactual(
     };
   }
 
+  // Already-closed-at-SL / Already-closed-at-TP guard:
+  // If the trade already closed at (or past) its predefined SL or TP with normal slippage/spread tolerance,
+  // post-exit market replay must classify it as Disciplined with 0 delta instead of re-triggering SL/TP on exit bars.
+  if (sl !== undefined) {
+    const slTol = Math.max(pipSize * 3, Math.abs(openPrice - sl) * 0.05);
+    const closedAtSl =
+      trade.type === "BUY"
+        ? (sl < openPrice && closePrice <= sl + slTol) || Math.abs(closePrice - sl) <= pipSize * 3
+        : (sl > openPrice && closePrice >= sl - slTol) || Math.abs(closePrice - sl) <= pipSize * 3;
+    if (closedAtSl) {
+      return {
+        outcome: "NEITHER_HIT",
+        shadowExitPrice: closePrice,
+        shadowPnl: actualPnl,
+        deltaPnl: 0,
+        verdict: "Disciplined",
+        verdictLabelVi: "Tuân thủ kế hoạch",
+        verdictLabelEn: "Disciplined Execution",
+        explanationVi: "Lệnh khớp dừng lỗ (SL) đúng kế hoạch ban đầu.",
+        explanationEn: "Trade closed at planned stop loss (SL) according to execution rules.",
+        maxFavorablePrice: closePrice,
+        maxAdversePrice: closePrice,
+        pipsDifference: 0,
+      };
+    }
+  }
+
+  if (tp !== undefined) {
+    const tpTol = Math.max(pipSize * 3, Math.abs(tp - openPrice) * 0.05);
+    const closedAtTp =
+      trade.type === "BUY"
+        ? (tp > openPrice && closePrice >= tp - tpTol) || Math.abs(closePrice - tp) <= pipSize * 3
+        : (tp < openPrice && closePrice <= tp + tpTol) || Math.abs(closePrice - tp) <= pipSize * 3;
+    if (closedAtTp) {
+      return {
+        outcome: "NEITHER_HIT",
+        shadowExitPrice: closePrice,
+        shadowPnl: actualPnl,
+        deltaPnl: 0,
+        verdict: "Disciplined",
+        verdictLabelVi: "Tuân thủ kế hoạch",
+        verdictLabelEn: "Disciplined Execution",
+        explanationVi: "Lệnh chốt lời (TP) đầy đủ đúng mục tiêu ban đầu.",
+        explanationEn: "Trade closed at planned take profit (TP) target according to plan.",
+        maxFavorablePrice: closePrice,
+        maxAdversePrice: closePrice,
+        pipsDifference: 0,
+      };
+    }
+  }
+
   // Filter bars occurring AT or AFTER trade close
   const cutoffMs = closeTsUtcMs ?? (trade.closeTime ? new Date(trade.closeTime).getTime() : 0);
+  const openMs = openTsUtcMs ?? (trade.openTime ? new Date(trade.openTime).getTime() : 0);
   // Give a 15-minute tolerance buffer so the candle enclosing the exit is inspected
-  const postExitBars = cutoffMs > 0
+  let postExitBars = cutoffMs > 0
     ? bars.filter((b) => b.timestamp >= cutoffMs - 15 * 60 * 1000)
     : bars;
+
+  if (openMs > 0 && cutoffMs > openMs && postExitBars.length > 1 && postExitBars[0]!.timestamp < openMs) {
+    const fromOpenBars = postExitBars.filter((b) => b.timestamp >= openMs);
+    if (fromOpenBars.length > 0) {
+      postExitBars = fromOpenBars;
+    }
+  }
 
   const candidateBars = postExitBars.length > 0 ? postExitBars : bars;
 
@@ -165,7 +232,7 @@ export function evaluateMarketCounterfactual(
     }
   }
 
-  // Calculate Shadow PnL according to market reality
+  // Calculate Shadow PnL according to market reality (matching net actualPnl with swap + commission)
   let shadowPnl = actualPnl;
   let verdict: MarketCounterfactualOutcome["verdict"] = "Disciplined";
   let verdictLabelVi = "Tuân thủ kỷ luật";
@@ -174,21 +241,37 @@ export function evaluateMarketCounterfactual(
   let explanationEn = "Trade executed according to plan or exited near target.";
 
   if (outcome === "HIT_SL_FIRST") {
-    shadowPnl = estimatePnlAtPrice(trade, shadowExitPrice);
-    verdict = "ProtectiveExit";
-    verdictLabelVi = "Chốt Bảo Toàn Vốn (Tránh Dính SL)";
-    verdictLabelEn = "Protective Exit (Saved From SL)";
-    const savedAmount = Number((actualPnl - shadowPnl).toFixed(2));
-    explanationVi = `Thực tế sau khi bạn đóng lệnh, thị trường đã đảo chiều và chạm SL ${shadowExitPrice}. Quyết định thoát lệnh của bạn đã bảo toàn vốn và cứu tài khoản khỏi khoản lỗ $${Math.abs(shadowPnl).toFixed(2)} (vượt trội hơn Shadow +$${savedAmount.toFixed(2)}).`;
-    explanationEn = `After you exited, price reversed and triggered SL at ${shadowExitPrice}. Your manual exit preserved capital and saved the account from a -$${Math.abs(shadowPnl).toFixed(2)} loss (Outperformed Shadow by +$${savedAmount.toFixed(2)}).`;
+    const candidateShadowPnl = Number((estimatePnlAtPrice(trade, shadowExitPrice) + costs).toFixed(2));
+    if (actualPnl > candidateShadowPnl + 0.05) {
+      shadowPnl = candidateShadowPnl;
+      verdict = "ProtectiveExit";
+      verdictLabelVi = "Chốt Bảo Toàn Vốn (Tránh Dính SL)";
+      verdictLabelEn = "Protective Exit (Saved From SL)";
+      const savedAmount = Number((actualPnl - shadowPnl).toFixed(2));
+      explanationVi = `Thực tế sau khi bạn đóng lệnh, thị trường đã đảo chiều và chạm SL ${shadowExitPrice}. Quyết định thoát lệnh của bạn đã bảo toàn vốn và cứu tài khoản khỏi khoản lỗ $${Math.abs(shadowPnl).toFixed(2)} (vượt trội hơn Shadow +$${savedAmount.toFixed(2)}).`;
+      explanationEn = `After you exited, price reversed and triggered SL at ${shadowExitPrice}. Your manual exit preserved capital and saved the account from a -$${Math.abs(shadowPnl).toFixed(2)} loss (Outperformed Shadow by +$${savedAmount.toFixed(2)}).`;
+    } else {
+      outcome = "NEITHER_HIT";
+      shadowExitPrice = closePrice;
+      shadowPnl = actualPnl;
+      hitBarTimestamp = undefined;
+    }
   } else if (outcome === "HIT_TP_FIRST") {
-    shadowPnl = estimatePnlAtPrice(trade, shadowExitPrice);
-    verdict = "EarlyExit";
-    verdictLabelVi = "Chốt Non (Bỏ Lỡ TP)";
-    verdictLabelEn = "Early Exit (Missed TP)";
-    const missedAmount = Number((shadowPnl - actualPnl).toFixed(2));
-    explanationVi = `Thực tế sau khi bạn đóng lệnh, thị trường đã tiếp tục đi đúng hướng và chạm TP ${shadowExitPrice}. Giữ vị thế theo kỷ luật ban đầu sẽ mang lại thêm +$${missedAmount.toFixed(2)}.`;
-    explanationEn = `After you exited, price continued in trade direction and triggered full TP at ${shadowExitPrice}. Holding position would have captured an additional +$${missedAmount.toFixed(2)}.`;
+    const candidateShadowPnl = Number((estimatePnlAtPrice(trade, shadowExitPrice) + costs).toFixed(2));
+    if (candidateShadowPnl > actualPnl + 0.05) {
+      shadowPnl = candidateShadowPnl;
+      verdict = "EarlyExit";
+      verdictLabelVi = "Chốt Non (Bỏ Lỡ TP)";
+      verdictLabelEn = "Early Exit (Missed TP)";
+      const missedAmount = Number((shadowPnl - actualPnl).toFixed(2));
+      explanationVi = `Thực tế sau khi bạn đóng lệnh, thị trường đã tiếp tục đi đúng hướng và chạm TP ${shadowExitPrice}. Giữ vị thế theo kỷ luật ban đầu sẽ mang lại thêm +$${missedAmount.toFixed(2)}.`;
+      explanationEn = `After you exited, price continued in trade direction and triggered full TP at ${shadowExitPrice}. Holding position would have captured an additional +$${missedAmount.toFixed(2)}.`;
+    } else {
+      outcome = "NEITHER_HIT";
+      shadowExitPrice = closePrice;
+      shadowPnl = actualPnl;
+      hitBarTimestamp = undefined;
+    }
   } else {
     // Neither hit: check if trade closed near TP or near SL
     shadowExitPrice = closePrice;
@@ -196,12 +279,6 @@ export function evaluateMarketCounterfactual(
   }
 
   // Pip delta calculation
-  const sym = (trade.symbol || "").toUpperCase();
-  let pipSize = 0.0001;
-  if (sym.includes("JPY")) pipSize = 0.01;
-  else if (sym.includes("XAU") || sym.includes("GOLD")) pipSize = 0.1;
-  else if (sym.includes("BTC") || sym.includes("ETH") || sym.includes("US30") || sym.includes("NAS")) pipSize = 1.0;
-
   const actualDiff = trade.type === "BUY" ? closePrice - openPrice : openPrice - closePrice;
   const shadowDiff = trade.type === "BUY" ? shadowExitPrice - openPrice : openPrice - shadowExitPrice;
   const pipsDifference = Number(((actualDiff - shadowDiff) / pipSize).toFixed(1));

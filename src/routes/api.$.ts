@@ -32,6 +32,8 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),
   "/api/mt5/config": () => import("@/app/api/mt5/config/route"),
   "/api/mt5/risk-guard": () => import("@/app/api/mt5/risk-guard/route"),
+  "/api/mt5/shadow-counterfactuals": () =>
+    import("@/app/api/mt5/shadow-counterfactuals/route"),
   "/api/mt5/trade-chart": () => import("@/app/api/mt5/trade-chart/route"),
   "/api/mt5/strategy-fingerprint": () =>
     import("@/app/api/mt5/strategy-fingerprint/route"),

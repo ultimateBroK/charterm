@@ -354,9 +354,32 @@ export function analyzeBehavioralBiases(
         reasonVi = cf.explanationVi;
         reasonEn = cf.explanationEn;
       } else if (cf.verdict === "Disciplined") {
-        ruleViolated = null;
-        reasonVi = cf.explanationVi;
-        reasonEn = cf.explanationEn;
+        if (isAnchored && actualPnl < 0) {
+          ruleViolated = "Anchoring";
+          totalViolations++;
+          isHypothetical = true;
+          isReplayVerified = true;
+          const cappedLoss = calculatePredefinedSlLoss(t, actualPnl);
+          shadowPnl = Number(cappedLoss.toFixed(2));
+          shadowDurationMin = avgWinDurationMin;
+          const diff = shadowPnl - actualPnl;
+          reasonVi = `Gồng lỗ quá đà vượt quá ngưỡng chịu đựng. Cắt dứt khoát tại SL giúp tiết kiệm +${formatMoney(diff)}.`;
+          reasonEn = `Excessive hold on invalidation. Hard stop at SL would preserve +${formatMoney(diff)}.`;
+        } else if (dispositionRatio > 2.0 && actualPnl < 0 && dur > avgWinDurationMin * 1.8) {
+          ruleViolated = "Disposition";
+          totalViolations++;
+          isHypothetical = true;
+          isReplayVerified = true;
+          const cappedLoss = calculatePredefinedSlLoss(t, actualPnl);
+          shadowPnl = Number(cappedLoss.toFixed(2));
+          const saved = shadowPnl - actualPnl;
+          reasonVi = `Gồng lỗ dài hạn (${dur} phút vs trung bình thắng ${avgWinDurationMin} phút). Cắt sớm tiết kiệm ${formatMoney(saved)}.`;
+          reasonEn = `Holding loser for ${dur}m vs avg win of ${avgWinDurationMin}m. Timely cut saves ${formatMoney(saved)}.`;
+        } else {
+          ruleViolated = null;
+          reasonVi = cf.explanationVi;
+          reasonEn = cf.explanationEn;
+        }
       }
     } else if (isEarlyExit && actualPnl > 0) {
       ruleViolated = "EarlyExit";

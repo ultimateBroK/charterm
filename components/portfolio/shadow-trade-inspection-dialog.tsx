@@ -34,6 +34,7 @@ export interface ShadowTradeInspectionDialogProps {
   trade: Mt5HistoryTrade | null;
   comparison: ShadowTradeComparison | null;
   journalEntry?: TradeJournalEntry | null;
+  initialCounterfactual?: MarketCounterfactualOutcome | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCounterfactualLoaded?: (ticket: number, counterfactual: MarketCounterfactualOutcome) => void;
@@ -43,6 +44,7 @@ export function ShadowTradeInspectionDialog({
   trade,
   comparison,
   journalEntry,
+  initialCounterfactual = null,
   open,
   onOpenChange,
   onCounterfactualLoaded,
@@ -60,7 +62,9 @@ export function ShadowTradeInspectionDialog({
     resolvedOpenTimeUtc?: string;
     resolvedCloseTimeUtc?: string;
   } | null>(null);
-  const [counterfactual, setCounterfactual] = useState<MarketCounterfactualOutcome | null>(null);
+  const [counterfactual, setCounterfactual] = useState<MarketCounterfactualOutcome | null>(
+    initialCounterfactual ?? null
+  );
   const [copied, setCopied] = useState(false);
   const [isFullscreenChart, setIsFullscreenChart] = useState(false);
 
@@ -68,6 +72,10 @@ export function ShadowTradeInspectionDialog({
   onCounterfactualLoadedRef.current = onCounterfactualLoaded;
   const tradeRef = useRef(trade);
   tradeRef.current = trade;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const initialCounterfactualRef = useRef(initialCounterfactual);
+  initialCounterfactualRef.current = initialCounterfactual;
 
   useEffect(() => {
     if (!open) {
@@ -109,6 +117,7 @@ export function ShadowTradeInspectionDialog({
         openTime: activeTrade.openTime || "",
         closeTime: activeTrade.closeTime || "",
         format: "json",
+        language: localeRef.current,
       });
 
       const res = await fetch(`/api/mt5/trade-chart?${params.toString()}`, { signal });
@@ -139,7 +148,12 @@ export function ShadowTradeInspectionDialog({
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       const msg = err instanceof Error ? err.message : String(err);
-      setChartError(msg || "Lỗi tải biểu đồ nến M30");
+      setChartError(
+        msg ||
+          (localeRef.current === "vi"
+            ? "Lỗi tải biểu đồ nến M30"
+            : "Failed to load M30 candlestick chart")
+      );
     } finally {
       if (!signal?.aborted) {
         setLoadingChart(false);
@@ -153,7 +167,7 @@ export function ShadowTradeInspectionDialog({
       setBars(null);
       setLevels(null);
       setChartMeta(null);
-      setCounterfactual(null);
+      setCounterfactual(initialCounterfactualRef.current ?? null);
       setChartError(null);
       return;
     }
@@ -162,7 +176,7 @@ export function ShadowTradeInspectionDialog({
     setBars(null);
     setLevels(null);
     setChartMeta(null);
-    setCounterfactual(null);
+    setCounterfactual(initialCounterfactualRef.current ?? null);
     setChartError(null);
     void fetchChart(controller.signal);
     return () => controller.abort();
@@ -188,6 +202,8 @@ export function ShadowTradeInspectionDialog({
             ? "EarlyExit"
             : (comparison?.ruleViolated ?? null)));
 
+  const isDisciplined = effectiveRule === null;
+
   const effectiveShadowPnl = isEntryViolation
     ? (comparison?.shadowPnl ?? 0)
     : (counterfactual?.shadowPnl !== undefined
@@ -204,16 +220,44 @@ export function ShadowTradeInspectionDialog({
     if (isProtective && counterfactual) {
       return counterfactual.shadowExitPrice;
     }
+    if (isDisciplined) {
+      return counterfactual?.shadowExitPrice ?? trade.closePrice;
+    }
     return getShadowTargetNumeric(trade, comparison);
-  }, [trade, comparison, isProtective, counterfactual]);
+  }, [trade, comparison, isProtective, isDisciplined, counterfactual]);
 
   const shadowTargetLabel = useMemo(() => {
     if (!trade || !comparison) return "";
     if (isProtective && counterfactual) {
       return counterfactual.shadowExitPrice.toFixed(decimals);
     }
+    if (isDisciplined) {
+      return shadowTargetNum.toFixed(decimals);
+    }
     return getShadowTargetLabel(trade, comparison, decimals, isVi);
-  }, [trade, comparison, decimals, isProtective, counterfactual, isVi]);
+  }, [trade, comparison, decimals, isProtective, isDisciplined, counterfactual, shadowTargetNum, isVi]);
+
+  const trackTargetNum = useMemo(() => {
+    if (!trade || !comparison) return 0;
+    if (isProtective && counterfactual) {
+      return counterfactual.shadowExitPrice;
+    }
+    if (trade.tp && trade.tp > 0) {
+      return trade.tp;
+    }
+    return getShadowTargetNumeric(trade, comparison);
+  }, [trade, comparison, isProtective, counterfactual]);
+
+  const trackTargetLabel = useMemo(() => {
+    if (!trade || !comparison) return "";
+    if (isProtective && counterfactual) {
+      return counterfactual.shadowExitPrice.toFixed(decimals);
+    }
+    if (isRevenge) {
+      return getShadowTargetLabel(trade, comparison, decimals, isVi);
+    }
+    return trackTargetNum.toFixed(decimals);
+  }, [trade, comparison, isProtective, counterfactual, decimals, isRevenge, isVi, trackTargetNum]);
 
   const actualPips = useMemo(() => {
     if (!trade) return 0;
@@ -231,11 +275,14 @@ export function ShadowTradeInspectionDialog({
     if (isEntryViolation) {
       return -actualPips;
     }
+    if (isDisciplined) {
+      return 0;
+    }
     if (counterfactual?.pipsDifference !== undefined) {
       return counterfactual.pipsDifference;
     }
     return Number((shadowPips - actualPips).toFixed(1));
-  }, [trade, comparison, isEntryViolation, counterfactual, shadowPips, actualPips]);
+  }, [trade, comparison, isEntryViolation, isDisciplined, counterfactual, shadowPips, actualPips]);
 
   const slPips = useMemo(() => {
     if (!trade || !trade.sl || trade.sl <= 0) return 0;
@@ -246,19 +293,19 @@ export function ShadowTradeInspectionDialog({
     if (!trade || !comparison) return 0;
     if (isProtective) return 100;
     if (comparison.ruleViolated === "Revenge") return 0;
-    const potentialMove = Math.abs(shadowTargetNum - trade.openPrice);
+    const potentialMove = Math.abs(trackTargetNum - trade.openPrice);
     if (potentialMove <= 0) return 0;
     const actualCaptured = trade.type === "BUY"
       ? (trade.closePrice - trade.openPrice)
       : (trade.openPrice - trade.closePrice);
     return Math.max(0, Math.min(100, (actualCaptured / potentialMove) * 100));
-  }, [trade, comparison, isProtective, shadowTargetNum]);
+  }, [trade, comparison, isProtective, trackTargetNum]);
   // Derived display timestamps (prefer resolved UTC times from backend chart alignment)
   const displayOpenTime = chartMeta?.resolvedOpenTimeUtc || trade?.openTime;
   const displayCloseTime = chartMeta?.resolvedCloseTimeUtc || trade?.closeTime;
 
   // Harmonize Delta tone, sign, labels, and text across heuristic and counterfactual modes
-  const { deltaTone, deltaBadgeLabel, displayDeltaPnlStr, row3StatusLabel } = useMemo(() => {
+  const { deltaTone, deltaBadgeLabel, displayDeltaPnlStr, row3Title, row3StatusLabel } = useMemo(() => {
     return computeDialogDeltaPresentation({
       isProtective,
       isRevenge,
@@ -278,21 +325,37 @@ export function ShadowTradeInspectionDialog({
   // Copy inspection analysis to clipboard
   const handleCopyAnalysis = () => {
     if (!trade || !comparison) return;
-    const lines = [
-      `# Phân Tích Chi Tiết Lệnh & Đối Soát Shadow Account`,
-      `Lệnh: #${trade.ticket} ${trade.symbol} (${trade.type} ${trade.volume} Lot)`,
-      `Thời gian: ${formatExecutionWindow(displayOpenTime, displayCloseTime)}`,
-      `- PnL Thực tế: ${formatCurrency(comparison.actualPnl)} (Giá đóng: ${trade.closePrice.toFixed(decimals)}, Giữ: ${comparison.actualDurationMin}m, ${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)} pips)`,
-      `- PnL Kỷ luật Shadow: ${formatCurrency(effectiveShadowPnl)} (Mục tiêu: ${shadowTargetLabel}, Chuẩn: ${comparison.shadowDurationMin}m, ${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)} pips)`,
-      `- Delta-PnL Chênh lệch: ${displayDeltaPnlStr} (${deltaPips >= 0 ? `+` : ""}${deltaPips.toFixed(1)} pips)`,
-      `- Quy tắc áp dụng: ${ruleText}`,
-      ``,
-      `## 2. Đánh Giá Thiên Vị Tâm Lý`,
-      `- Vi phạm: ${comparison.ruleViolated || "Không có (Tuân thủ kỷ luật)"}`,
-      `- Tỷ lệ đạt mục tiêu TP: ${progressPercent.toFixed(1)}%`,
-      `- Giải trình tâm lý: ${isVi ? comparison.reasonVi : comparison.reasonEn}`,
-      ...(journalEntry?.notes ? [`- Ghi chú nhật ký: "${journalEntry.notes}"`] : []),
-    ];
+    const lines = isVi
+      ? [
+          `# Phân Tích Chi Tiết Lệnh & Đối Soát Shadow Account`,
+          `Lệnh: #${trade.ticket} ${trade.symbol} (${trade.type} ${trade.volume} Lot)`,
+          `Thời gian: ${formatExecutionWindow(displayOpenTime, displayCloseTime)}`,
+          `- PnL Thực tế: ${formatCurrency(comparison.actualPnl)} (Giá đóng: ${trade.closePrice.toFixed(decimals)}, Giữ: ${comparison.actualDurationMin}m, ${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)} pips)`,
+          `- PnL Kỷ luật Shadow: ${formatCurrency(effectiveShadowPnl)} (Mục tiêu: ${shadowTargetLabel}, Chuẩn: ${comparison.shadowDurationMin}m, ${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)} pips)`,
+          `- Delta-PnL Chênh lệch: ${displayDeltaPnlStr} (${deltaPips >= 0 ? "+" : ""}${deltaPips.toFixed(1)} pips)`,
+          `- Quy tắc áp dụng: ${ruleText}`,
+          ``,
+          `## 2. Đánh Giá Thiên Vị Tâm Lý`,
+          `- Vi phạm: ${effectiveRule || "Không có (Tuân thủ kỷ luật)"}`,
+          `- Tỷ lệ đạt mục tiêu TP: ${progressPercent.toFixed(1)}%`,
+          `- Giải trình tâm lý: ${comparison.reasonVi}`,
+          ...(journalEntry?.notes ? [`- Ghi chú nhật ký: "${journalEntry.notes}"`] : []),
+        ]
+      : [
+          `# Shadow Trade Inspection & Behavioral Audit`,
+          `Trade: #${trade.ticket} ${trade.symbol} (${trade.type} ${trade.volume} Lot)`,
+          `Window: ${formatExecutionWindow(displayOpenTime, displayCloseTime)}`,
+          `- Actual PnL: ${formatCurrency(comparison.actualPnl)} (Close: ${trade.closePrice.toFixed(decimals)}, Hold: ${comparison.actualDurationMin}m, ${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)} pips)`,
+          `- Shadow PnL: ${formatCurrency(effectiveShadowPnl)} (Exit/Target: ${shadowTargetLabel}, Rule: ${comparison.shadowDurationMin === 0 ? "Skip" : `${comparison.shadowDurationMin}m`}, ${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)} pips)`,
+          `- Delta-PnL: ${displayDeltaPnlStr} (${deltaPips >= 0 ? "+" : ""}${deltaPips.toFixed(1)} pips)`,
+          `- Discipline Rule: ${ruleText}`,
+          ``,
+          `## 2. Behavioral Forensic Audit`,
+          `- Violation: ${effectiveRule || "None (Disciplined)"}`,
+          `- TP Capture Progress: ${progressPercent.toFixed(1)}%`,
+          `- Behavioral Root Cause: ${comparison.reasonEn}`,
+          ...(journalEntry?.notes ? [`- Journal Notes: "${journalEntry.notes}"`] : []),
+        ];
 
     navigator.clipboard.writeText(lines.join("\n"));
     setCopied(true);
@@ -402,7 +465,7 @@ export function ShadowTradeInspectionDialog({
                 <Button
                   variant="outline"
                   size="icon-xs"
-                  aria-label="Close"
+                  aria-label={isVi ? "Đóng" : "Close"}
                   className="text-muted-foreground"
                 />
               }
@@ -428,35 +491,20 @@ export function ShadowTradeInspectionDialog({
             <MetricBadgeStrip
               columns={4}
               className="p-2 gap-1.5"
-              metrics={[
-                {
-                  id: "entry",
-                  label: "Entry",
-                  value: trade.openPrice.toFixed(decimals),
-                  tone: "cyan",
-                },
-                {
-                  id: "actual-exit",
-                  label: "Actual Exit",
-                  value: trade.closePrice.toFixed(decimals),
-                  subValue: `${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)}p | ${formatCurrency(trade.profit)}`,
-                  tone: isWinner ? "bull" : "bear",
-                },
-                {
-                  id: "shadow-target",
-                  label: isProtective ? "Shadow SL Hit" : "Shadow Target",
-                  value: shadowTargetLabel,
-                  subValue: `${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)}p | ${formatCurrency(effectiveShadowPnl)}`,
-                  tone: isProtective ? "bear" : "bull",
-                },
-                {
-                  id: "planned-sl",
-                  label: "Planned SL",
-                  value: trade.sl && trade.sl > 0 ? trade.sl.toFixed(decimals) : "None",
-                  subValue: trade.sl && trade.sl > 0 ? `${slPips.toFixed(1)}p` : undefined,
-                  tone: "muted",
-                },
-              ]}
+              metrics={computeBenchmarkMetrics({
+                trade,
+                comparison,
+                decimals,
+                actualPips,
+                shadowPips,
+                slPips,
+                shadowTargetLabel,
+                effectiveShadowPnl,
+                isProtective,
+                isDisciplined,
+                isWinner,
+                isVi,
+              })}
             />
 
             {/* Candlestick Canvas (SvgReplayViewer) */}
@@ -473,7 +521,7 @@ export function ShadowTradeInspectionDialog({
                 svgContent={svgContent}
                 bars={bars}
                 levels={levels}
-                shadowTargetPrice={!isEntryViolation && shadowTargetNum > 0 ? shadowTargetNum : null}
+                shadowTargetPrice={!isEntryViolation && !isDisciplined && shadowTargetNum > 0 ? shadowTargetNum : null}
                 shadowTargetLabel={isProtective ? "SHADOW SL" : "SHADOW TP"}
                 decimals={decimals}
                 loading={loadingChart}
@@ -501,6 +549,12 @@ export function ShadowTradeInspectionDialog({
                   {isProtective ? (
                     <span className="text-bull font-bold">
                       {isVi ? "Cứu tài khoản khỏi dính SL" : "Saved from SL"}
+                    </span>
+                  ) : isDisciplined && !isWinner ? (
+                    <span>{isVi ? "Khớp SL theo kế hoạch" : "Closed at Planned SL"}</span>
+                  ) : isDisciplined && isWinner && progressPercent >= 95 ? (
+                    <span className="text-bull font-bold">
+                      {isVi ? "Đạt TP kế hoạch" : "Reached Planned TP"}
                     </span>
                   ) : (
                     <>
@@ -532,7 +586,7 @@ export function ShadowTradeInspectionDialog({
                   }
                 >
                   <span className="font-bold text-warn">
-                    ▲ <span className="font-mono tabular-nums">{progressPercent.toFixed(1)}%</span> Exit
+                    ▲ <span className="font-mono tabular-nums">{progressPercent.toFixed(1)}%</span> {isVi ? "Đóng" : "Exit"}
                   </span>
                   <span className="font-mono tabular-nums text-muted-foreground">
                     · {trade.closePrice.toFixed(decimals)}
@@ -549,15 +603,15 @@ export function ShadowTradeInspectionDialog({
 
                 {/* Markers (BELOW track) */}
                 <div className="absolute bottom-0 left-0 flex items-center gap-1 text-[11px] text-info leading-none">
-                  <span className="font-bold">Entry:</span>
+                  <span className="font-bold">{isVi ? "Vào lệnh:" : "Entry:"}</span>
                   <span className="font-mono tabular-nums text-muted-foreground">{trade.openPrice.toFixed(decimals)}</span>
                 </div>
 
                 <div className="absolute bottom-0 right-0 flex items-center gap-1 text-[11px] text-bull leading-none">
                   <span className="font-bold">
-                    {isProtective ? "Shadow SL:" : isRevenge ? "Shadow:" : "Target TP:"}
+                    {isProtective ? "Shadow SL:" : isRevenge ? "Shadow:" : (isVi ? "Mục tiêu TP:" : "Target TP:")}
                   </span>
-                  <span className={cn("text-muted-foreground", !isRevenge && "font-mono tabular-nums")}>{shadowTargetLabel}</span>
+                  <span className={cn("text-muted-foreground", !isRevenge && "font-mono tabular-nums")}>{trackTargetLabel}</span>
                 </div>
               </div>
               {/* Quantitative commentary note */}
@@ -620,7 +674,7 @@ export function ShadowTradeInspectionDialog({
                     {isVi ? "Bảng Đối Soát Chi Tiết" : "Comparative Execution Audit"}
                   </span>
                   <span className="text-[11px] text-muted-foreground whitespace-nowrap shrink-0">
-                    Actual vs Shadow
+                    {isVi ? "Thực tế vs Shadow" : "Actual vs Shadow"}
                   </span>
                 </div>
                 <div className="divide-y divide-border/25 text-xs">
@@ -644,18 +698,18 @@ export function ShadowTradeInspectionDialog({
                   {/* Row 2: Shadow */}
                   <div className={cn(
                     "px-3.5 py-2 grid grid-cols-[1.15fr_1.45fr] items-center gap-2 hover:bg-muted/30 transition-colors",
-                    isProtective ? "bg-bear/[0.04]" : "bg-bull/[0.02]"
+                    isProtective ? "bg-bear/[0.04]" : isDisciplined && !isWinner ? "bg-muted/20" : "bg-bull/[0.02]"
                   )}>
-                    <div className={cn("font-sans font-medium text-[11px] truncate", isProtective ? "text-bear" : "text-bull")}>
+                    <div className={cn("font-sans font-medium text-[11px] truncate", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-foreground/90" : "text-bull")}>
                       {isVi
                         ? (isProtective ? "2. Shadow (Dính SL)" : "2. Kỷ luật (Shadow)")
-                        : (isProtective ? "2. Shadow (SL Hit)" : "2. Shadow Target")}
+                        : (isProtective ? "2. Shadow (SL Hit)" : isDisciplined ? "2. Shadow Execution" : "2. Shadow Target")}
                     </div>
                     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-right">
-                      <span className={cn("font-mono font-bold tabular-nums", isProtective ? "text-bear" : "text-bull")}>
+                      <span className={cn("font-mono font-bold tabular-nums", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-bear" : "text-bull")}>
                         {formatCurrency(effectiveShadowPnl)}
                       </span>
-                      <span className={cn("font-mono tabular-nums font-semibold truncate", isProtective ? "text-bear" : "text-bull")}>
+                      <span className={cn("font-mono tabular-nums font-semibold truncate", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-foreground/90" : "text-bull")}>
                         {isProtective ? `SL ${shadowTargetLabel}` : shadowTargetLabel}
                       </span>
                       <span className="font-mono text-muted-foreground tabular-nums text-[11px]">
@@ -667,7 +721,7 @@ export function ShadowTradeInspectionDialog({
                   {/* Row 3: Delta-PnL */}
                   <div className="px-3.5 py-2 grid grid-cols-[1.15fr_1.45fr] items-center gap-2 hover:bg-muted/30 transition-colors bg-info/[0.03]">
                     <div className="text-info font-sans font-semibold text-[11px] truncate">
-                      {isVi ? (isProtective ? "3. Lợi thế (Alpha)" : "3. Delta-PnL") : "3. Delta-PnL"}
+                      {row3Title}
                     </div>
                     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-right">
                       <span
@@ -715,7 +769,7 @@ export function ShadowTradeInspectionDialog({
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
                     <div className="text-[10px] text-muted-foreground uppercase font-sans">{isVi ? "Tiến độ TP" : "TP Progress"}</div>
                     <div className={cn("text-xs font-bold mt-0.5", isProtective ? "text-bull" : "font-mono tabular-nums text-foreground")}>
-                      {isProtective ? "SAVED" : `${progressPercent.toFixed(1)}%`}
+                      {isProtective ? (isVi ? "BẢO TOÀN" : "SAVED") : `${progressPercent.toFixed(1)}%`}
                     </div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
@@ -1099,6 +1153,76 @@ export function formatExecutionWindow(
   if (openDate) return formatDateString(openStr);
   return "N/A";
 }
+export function computeBenchmarkMetrics(params: {
+  trade: Mt5HistoryTrade;
+  comparison: ShadowTradeComparison;
+  decimals: number;
+  actualPips: number;
+  shadowPips: number;
+  slPips: number;
+  shadowTargetLabel: string;
+  effectiveShadowPnl: number;
+  isProtective: boolean;
+  isDisciplined: boolean;
+  isWinner: boolean;
+  isVi: boolean;
+}) {
+  const {
+    trade,
+    comparison,
+    decimals,
+    actualPips,
+    shadowPips,
+    slPips,
+    shadowTargetLabel,
+    effectiveShadowPnl,
+    isProtective,
+    isDisciplined,
+    isWinner,
+    isVi,
+  } = params;
+
+  return [
+    {
+      id: "entry",
+      label: isVi ? "Giá vào (Entry)" : "Entry",
+      value: trade.openPrice.toFixed(decimals),
+      tone: "cyan" as const,
+    },
+    {
+      id: "actual-exit",
+      label: isVi ? "Giá đóng thực tế" : "Actual Exit",
+      value: trade.closePrice.toFixed(decimals),
+      subValue: `${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)}p | ${formatCurrency(comparison.actualPnl)}`,
+      tone: isWinner ? ("bull" as const) : ("bear" as const),
+    },
+    {
+      id: "shadow-target",
+      label: isProtective
+        ? (isVi ? "Shadow dính SL" : "Shadow SL Hit")
+        : isDisciplined
+        ? (isVi ? "Shadow (Đúng chuẩn)" : "Shadow Exit")
+        : (isVi ? "Mục tiêu Shadow" : "Shadow Target"),
+      value: shadowTargetLabel,
+      subValue: `${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)}p | ${formatCurrency(effectiveShadowPnl)}`,
+      tone: isProtective
+        ? ("bear" as const)
+        : isDisciplined
+        ? isWinner
+          ? ("bull" as const)
+          : ("muted" as const)
+        : ("bull" as const),
+    },
+    {
+      id: "planned-sl",
+      label: isVi ? "SL kế hoạch" : "Planned SL",
+      value: trade.sl && trade.sl > 0 ? trade.sl.toFixed(decimals) : (isVi ? "Không đặt" : "None"),
+      subValue: trade.sl && trade.sl > 0 ? `${slPips.toFixed(1)}p` : undefined,
+      tone: "muted" as const,
+    },
+  ];
+}
+
 export function computeDialogDeltaPresentation(params: {
   isProtective: boolean;
   isRevenge: boolean;
