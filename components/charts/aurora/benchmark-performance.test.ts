@@ -582,10 +582,13 @@ describe("Performance Benchmark Suite", () => {
         getEstimatedBarStep(times);
       }
       const tStep = performance.now();
+      let stepSum = 0;
       for (let i = 0; i < 50000; i++) {
-        getEstimatedBarStep(times);
+        stepSum += getEstimatedBarStep(times);
       }
-      expect(performance.now() - tStep).toBeLessThan(5);
+      const stepElapsed = performance.now() - tStep;
+      expect(stepSum).toBe(50000 * 60);
+      expect(stepElapsed).toBeLessThan(5);
 
       const viewport: ViewportState = {
         logicalRange: { from: 4800, to: 4999 },
@@ -614,13 +617,19 @@ describe("Performance Benchmark Suite", () => {
       const hud = new HUDController("bench-120", false, 2, () => {
         legendWrites++;
       });
-      const tHud = performance.now();
-      for (let i = 0; i < 240; i++) {
-        hud.setPointerPosition(500, 100 + (i % 300), viewport, candleData, count, times);
+      try {
+        const tHud = performance.now();
+        for (let i = 0; i < 240; i++) {
+          hud.setPointerPosition(500, 100 + (i % 300), viewport, candleData, count, times);
+        }
+        const hudElapsed = performance.now() - tHud;
+        const lastHoverPrice = hud.getHoverPrice();
+        expect(legendWrites).toBe(1);
+        expect(lastHoverPrice).not.toBeNull();
+        expect(hudElapsed / 240).toBeLessThan(0.05);
+      } finally {
+        hud.destroy();
       }
-      expect(legendWrites).toBe(1);
-      expect((performance.now() - tHud) / 240).toBeLessThan(0.05);
-      hud.destroy();
 
       // 240-frame imperative drawing handle drag benchmark (zero React/localStorage overhead)
       let drawing: ChartDrawing = {
@@ -636,10 +645,15 @@ describe("Performance Benchmark Suite", () => {
         drawing = applyDrawingHandleDrag(drawing, "p2", times[4900 + (i % 80)]!, 2000 + (i % 8));
       }
       const tDrag = performance.now();
+      let priceSum = 0;
       for (let i = 0; i < 240; i++) {
         drawing = applyDrawingHandleDrag(drawing, "p2", times[4900 + (i % 80)]!, 2000 + (i % 8));
+        priceSum += drawing.p2!;
       }
-      expect((performance.now() - tDrag) / 240).toBeLessThan(0.05);
+      const dragElapsed = performance.now() - tDrag;
+      expect(drawing.t2).toBe(times[4900 + (239 % 80)]!);
+      expect(priceSum).toBeGreaterThan(0);
+      expect(dragElapsed / 240).toBeLessThan(0.05);
     });
   });
 });
