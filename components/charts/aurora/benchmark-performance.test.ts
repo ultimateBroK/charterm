@@ -18,7 +18,9 @@ import { buildDeskSeries } from "@/lib/desk/series";
 import { cacheClearAll } from "@/lib/forex/cache";
 import { normalizeCandles } from "@/components/charts/aurora-chart";
 import { CandleDataBuffer } from "@/components/charts/aurora/data-buffer";
-import { timeToLogical } from "@/components/charts/aurora/spatial-math";
+import { getEstimatedBarStep, timeToLogical } from "@/components/charts/aurora/spatial-math";
+import { HUDController } from "@/components/charts/aurora/hud-controller";
+import { applyDrawingHandleDrag, type ChartDrawing } from "@/components/charts/aurora/drawings";
 import { renderLines, renderSubPanes } from "@/components/charts/aurora/primitives-renderer";
 import { generateTimeTicks } from "@/components/charts/aurora/scale-renderer";
 import { getAuroraTheme } from "@/components/charts/aurora/theme";
@@ -557,6 +559,87 @@ describe("Performance Benchmark Suite", () => {
 
       expect(drawCallCount).toBeLessThan(300);
       expect(drawCallCount).toBeGreaterThan(100);
+    });
+
+    it("keeps 120Hz same-bar HUD hover, cached bar-step, and 240-frame imperative drawing drag under 0.05ms/frame", () => {
+      const count = 5000;
+      const baseSec = 1700000000;
+      const times = new Float64Array(count);
+      const candleData = new Float32Array(count * 8);
+      for (let i = 0; i < count; i++) {
+        times[i] = baseSec + i * 60;
+        const off = i * 8;
+        candleData[off + 0] = i;
+        candleData[off + 1] = times[i]!;
+        candleData[off + 2] = 2000;
+        candleData[off + 3] = 2005;
+        candleData[off + 4] = 1995;
+        candleData[off + 5] = 2002;
+      }
+
+      // Warmup JIT for getEstimatedBarStep before measurement
+      for (let i = 0; i < 100; i++) {
+        getEstimatedBarStep(times);
+      }
+      const tStep = performance.now();
+      for (let i = 0; i < 50000; i++) {
+        getEstimatedBarStep(times);
+      }
+      expect(performance.now() - tStep).toBeLessThan(5);
+
+      const viewport: ViewportState = {
+        logicalRange: { from: 4800, to: 4999 },
+        priceRange: { min: 1990, max: 2010 },
+        targetPriceRange: { min: 1990, max: 2010 },
+        dimensions: {
+          width: 1200,
+          height: 600,
+          dpr: 2,
+          priceScaleWidth: 66,
+          timeScaleHeight: 26,
+          plotWidth: 1134,
+          plotHeight: 574,
+        },
+        subPanes: [],
+      };
+
+      // Warmup JIT for HUDController hover path before measurement
+      const warmupHud = new HUDController("bench-120-warmup", false, 2, () => {});
+      for (let i = 0; i < 32; i++) {
+        warmupHud.setPointerPosition(500, 100 + (i % 300), viewport, candleData, count, times);
+      }
+      warmupHud.destroy();
+
+      let legendWrites = 0;
+      const hud = new HUDController("bench-120", false, 2, () => {
+        legendWrites++;
+      });
+      const tHud = performance.now();
+      for (let i = 0; i < 240; i++) {
+        hud.setPointerPosition(500, 100 + (i % 300), viewport, candleData, count, times);
+      }
+      expect(legendWrites).toBe(1);
+      expect((performance.now() - tHud) / 240).toBeLessThan(0.05);
+      hud.destroy();
+
+      // 240-frame imperative drawing handle drag benchmark (zero React/localStorage overhead)
+      let drawing: ChartDrawing = {
+        id: "bench-line",
+        type: "trendline",
+        t1: times[4850]!,
+        p1: 1998,
+        t2: times[4950]!,
+        p2: 2004,
+      };
+      // Warmup JIT for applyDrawingHandleDrag before measurement
+      for (let i = 0; i < 32; i++) {
+        drawing = applyDrawingHandleDrag(drawing, "p2", times[4900 + (i % 80)]!, 2000 + (i % 8));
+      }
+      const tDrag = performance.now();
+      for (let i = 0; i < 240; i++) {
+        drawing = applyDrawingHandleDrag(drawing, "p2", times[4900 + (i % 80)]!, 2000 + (i % 8));
+      }
+      expect((performance.now() - tDrag) / 240).toBeLessThan(0.05);
     });
   });
 });
