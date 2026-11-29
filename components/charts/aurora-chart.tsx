@@ -53,6 +53,8 @@ import {
   getDrawingHoverCursor,
   getDrawingStorageKey,
   hitTestDrawings,
+  isIgnoredMouseRelease,
+  isMatchingCapturedPointer,
   loadChartDrawings,
   renderDrawingHud,
   saveChartDrawings,
@@ -335,6 +337,9 @@ export function AuroraChart({
   }, []);
 
   useEffect(() => {
+    hoveredDrawingRef.current = null;
+    measurePreviewRef.current = null;
+    cancelActiveDrawingInteractionRef.current();
     const loaded = loadChartDrawings(resolvedDrawingKey);
     drawingsHydratedRef.current = { key: resolvedDrawingKey, ready: false };
     setDrawings(loaded);
@@ -373,9 +378,14 @@ export function AuroraChart({
   const isShiftMeasuringRef = useRef(false);
   const snapIndicatorRef = useRef<{ x: number; y: number } | null>(null);
   const activeDragDrawingRef = useRef<ChartDrawing | null>(null);
+  const pendingDragCommitRef = useRef<{
+    expectedDrawings: ChartDrawing[];
+    originalDrawing: ChartDrawing | null;
+  } | null>(null);
   const hoveredDrawingRef = useRef<DrawingHit | null>(null);
   const drawingHudRafRef = useRef<number | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
+  const cancelActiveDrawingInteractionRef = useRef<(pointerId?: number) => boolean>(() => false);
   const lastPointerClientRef = useRef<{
     x: number;
     y: number;
@@ -953,6 +963,9 @@ export function AuroraChart({
     } = renderStateRef.current;
 
     const activeDrag = activeDragDrawingRef.current;
+    const filterDrawings = pendingDragCommitRef.current?.originalDrawing
+      ? [pendingDragCommitRef.current.originalDrawing]
+      : drawingsRef.current;
     const {
       boxes: frameBoxes,
       segments: frameSegments,
@@ -962,7 +975,7 @@ export function AuroraChart({
       segments,
       levels,
       activeDrag,
-      drawingsRef.current,
+      filterDrawings,
       decimals,
     );
 
@@ -1277,6 +1290,13 @@ export function AuroraChart({
   // Redraw primitives whenever visual/overlay props update without re-attaching kinematics
   // (`candles` updates are handled separately with O(1) same-bar fast path below)
   useEffect(() => {
+    if (
+      pendingDragCommitRef.current &&
+      drawingsRef.current === pendingDragCommitRef.current.expectedDrawings
+    ) {
+      pendingDragCommitRef.current = null;
+      activeDragDrawingRef.current = null;
+    }
     drawFrame();
   }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, polylines, bands, panes, marks, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
 
@@ -1319,6 +1339,9 @@ export function AuroraChart({
     } = renderStateRef.current;
 
     const activeDrag = activeDragDrawingRef.current;
+    const filterDrawings = pendingDragCommitRef.current?.originalDrawing
+      ? [pendingDragCommitRef.current.originalDrawing]
+      : drawingsRef.current;
     const {
       boxes: frameBoxes,
       segments: frameSegments,
@@ -1328,7 +1351,7 @@ export function AuroraChart({
       currentSegments,
       currentLevels,
       activeDrag,
-      drawingsRef.current,
+      filterDrawings,
       currentDecimals,
     );
 
@@ -2082,15 +2105,12 @@ export function AuroraChart({
   }, [effectivePriceScale]);
 
   useEffect(() => {
-    draftRef.current = null;
     measurePreviewRef.current = null;
-    snapIndicatorRef.current = null;
     hoveredDrawingRef.current = null;
-    activeDragDrawingRef.current = null;
-    draggingHandleRef.current = null;
-    kinematicsRef.current?.setEdgePanVelocity(0);
-    kinematicsRef.current?.setPanPaused(activeTool !== "cursor");
-    drawHudOnlyRef.current();
+    const hadActive = cancelActiveDrawingInteractionRef.current();
+    if (!hadActive) {
+      drawHudOnlyRef.current();
+    }
   }, [activeTool]);
 
   useEffect(() => {
@@ -3235,6 +3255,7 @@ export function AuroraChart({
     if (drawingsRef.current.length === 0) return;
     hoveredDrawingRef.current = null;
     activeDragDrawingRef.current = null;
+    pendingDragCommitRef.current = null;
     draggingHandleRef.current = null;
     kinematicsRef.current?.setEdgePanVelocity(0);
     setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
@@ -3278,8 +3299,15 @@ export function AuroraChart({
 
   const cancelActiveDrawingInteraction = useCallback(
     (pointerId?: number) => {
+      if (
+        pointerId != null &&
+        !isMatchingCapturedPointer(activePointerIdRef.current, pointerId)
+      ) {
+        return false;
+      }
       const hadActive = Boolean(
         activeDragDrawingRef.current ||
+          pendingDragCommitRef.current ||
           draggingHandleRef.current ||
           draftRef.current ||
           isShiftMeasuringRef.current,
@@ -3287,6 +3315,7 @@ export function AuroraChart({
       kinematicsRef.current?.setEdgePanVelocity(0);
       releaseContainerPointerCapture(pointerId);
       activeDragDrawingRef.current = null;
+      pendingDragCommitRef.current = null;
       draggingHandleRef.current = null;
       draftRef.current = null;
       isShiftMeasuringRef.current = false;
@@ -3300,6 +3329,7 @@ export function AuroraChart({
     },
     [releaseContainerPointerCapture, setContainerCursor],
   );
+  cancelActiveDrawingInteractionRef.current = cancelActiveDrawingInteraction;
 
   const handleContainerKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -3568,6 +3598,9 @@ export function AuroraChart({
 
   const handleContainerPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      setContextMenu(null);
+      if (e.button !== 0 || !containerRef.current || !viewportRef.current) return;
+      if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
       pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
       lastPointerClientRef.current = {
         x: e.clientX,
@@ -3575,8 +3608,6 @@ export function AuroraChart({
         ctrlKey: e.ctrlKey || e.metaKey,
         shiftKey: e.shiftKey,
       };
-      setContextMenu(null);
-      if (e.button !== 0 || !containerRef.current || !viewportRef.current) return;
 
       const rect = containerRef.current.getBoundingClientRect();
       containerRectRef.current = rect;
@@ -3667,6 +3698,7 @@ export function AuroraChart({
         setSelectedDrawingId(hit.drawingId);
         if (targetDrawing) {
           hoveredDrawingRef.current = null;
+          pendingDragCommitRef.current = null;
           draggingHandleRef.current = {
             drawingId: hit.drawingId,
             handle: hit.handle,
@@ -3716,6 +3748,7 @@ export function AuroraChart({
   const handleContainerPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!containerRef.current || !viewportRef.current) return;
+      if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
 
       lastPointerClientRef.current = {
         x: e.clientX,
@@ -3864,6 +3897,8 @@ export function AuroraChart({
 
   const handleContainerPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isIgnoredMouseRelease(e.button, e.pointerType)) return;
+      if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
       kinematicsRef.current?.setEdgePanVelocity(0);
       releaseContainerPointerCapture(e.pointerId);
 
@@ -3881,17 +3916,40 @@ export function AuroraChart({
         const drag = draggingHandleRef.current;
         const finalDrawing = activeDragDrawingRef.current;
         draggingHandleRef.current = null;
-        activeDragDrawingRef.current = null;
         snapIndicatorRef.current = null;
         kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
 
-        if (drag.moved && finalDrawing) {
+        const didCommitDrag = Boolean(drag.moved && finalDrawing);
+        if (didCommitDrag && finalDrawing) {
+          if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+            cancelAnimationFrame(drawingHudRafRef.current);
+            drawingHudRafRef.current = null;
+          }
+          if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+            cancelAnimationFrame(hudRafRef.current);
+            hudRafRef.current = null;
+          }
+          if (pendingCrosshairRef.current) {
+            const pending = pendingCrosshairRef.current;
+            pendingCrosshairRef.current = null;
+            applyCrosshairPosition(pending.x, pending.y);
+          }
           const nextDrawings = drag.snapshotBefore.map((d) =>
             d.id === drag.drawingId ? finalDrawing : d,
           );
+          const originalDrawing =
+            drag.snapshotBefore.find((d) => d.id === drag.drawingId) ?? null;
+          pendingDragCommitRef.current = {
+            expectedDrawings: nextDrawings,
+            originalDrawing,
+          };
+          activeDragDrawingRef.current = finalDrawing;
           drawingsRef.current = nextDrawings;
           setDrawings(nextDrawings);
           setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
+        } else {
+          pendingDragCommitRef.current = null;
+          activeDragDrawingRef.current = null;
         }
 
         if (containerRef.current && viewportRef.current && activeToolRef.current === "cursor") {
@@ -3921,7 +3979,9 @@ export function AuroraChart({
           }
         }
 
-        if (!(drag.moved && finalDrawing)) {
+        if (didCommitDrag) {
+          drawHudOnlyRef.current();
+        } else {
           drawFrameRef.current();
         }
         return;
@@ -3938,7 +3998,13 @@ export function AuroraChart({
         }
       }
     },
-    [finalizeDraft, getMainPlotHeight, releaseContainerPointerCapture, setContainerCursor],
+    [
+      applyCrosshairPosition,
+      finalizeDraft,
+      getMainPlotHeight,
+      releaseContainerPointerCapture,
+      setContainerCursor,
+    ],
   );
 
   const handleContainerPointerLeave = useCallback(() => {
@@ -4120,6 +4186,7 @@ export function AuroraChart({
         onPointerMove={handleContainerPointerMove}
         onPointerUp={handleContainerPointerUp}
         onPointerCancel={(e) => {
+          if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
           cancelActiveDrawingInteraction(e.pointerId);
         }}
         onPointerLeave={handleContainerPointerLeave}

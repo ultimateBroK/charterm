@@ -11,6 +11,8 @@ import {
   formatDuration,
   getDrawingHoverCursor,
   hitTestDrawings,
+  isIgnoredMouseRelease,
+  isMatchingCapturedPointer,
   renderDrawingHud,
   screenPointToChartCoords,
   snapToCandleBuffer,
@@ -467,5 +469,34 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
       snapIndicator: null,
     });
     expect(texts.some((t) => t.includes("R:R 1:2.00"))).toBe(true);
+  });
+
+  it("enforces captured pointerId and primary mouse-button release guards", () => {
+    expect(isMatchingCapturedPointer(null, 1)).toBe(true);
+    expect(isMatchingCapturedPointer(null, 99)).toBe(true);
+    expect(isMatchingCapturedPointer(1, 1)).toBe(true);
+    expect(isMatchingCapturedPointer(1, 2)).toBe(false);
+
+    expect(isIgnoredMouseRelease(0, "mouse")).toBe(false);
+    expect(isIgnoredMouseRelease(2, "mouse")).toBe(true);
+    expect(isIgnoredMouseRelease(1, "mouse")).toBe(true);
+    expect(isIgnoredMouseRelease(-1, "touch")).toBe(false);
+    expect(isIgnoredMouseRelease(2, "pen")).toBe(false);
+  });
+
+  it("filters stale horizontal level using originalDrawing during pending commit transition", () => {
+    const origHorizontal: ChartDrawing = { id: "h1", type: "horizontal", t1: 1000, p1: 150 };
+    const movedHorizontal: ChartDrawing = { id: "h1", type: "horizontal", t1: 1000, p1: 162 };
+    const stalePrims = drawingsToPrimitives([origHorizontal], 2);
+
+    const filtered = filterActiveDragPrimitives(
+      stalePrims.boxes,
+      stalePrims.segments,
+      stalePrims.levels,
+      movedHorizontal,
+      [origHorizontal],
+      2,
+    );
+    expect(filtered.levels.length).toBe(0);
   });
 });

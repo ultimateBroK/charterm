@@ -1217,3 +1217,19 @@ export function screenPointToChartCoords(
       : Math.floor(Date.now() / 1000);
   return { time, price, logical };
 }
+
+/** Verify pointerId matches an active captured interaction (or allow when no pointer is captured). */
+export function isMatchingCapturedPointer(
+  activePointerId: number | null,
+  pointerId: number,
+): boolean {
+  return activePointerId == null || pointerId === activePointerId;
+}
+
+/** Ignore non-primary mouse button releases while allowing touch/pen releases. */
+export function isIgnoredMouseRelease(
+  button: number,
+  pointerType: string,
+): boolean {
+  return button !== 0 && pointerType === "mouse";
+}
