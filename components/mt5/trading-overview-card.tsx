@@ -99,7 +99,7 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   const isPos = (point.cumulativePnl ?? 0) >= 0;
 
   return (
-    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-lg backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover border border-border rounded-xl p-3 shadow-lg min-w-[190px] text-xs font-sans space-y-1.5 z-50">
       <div className="font-bold text-foreground pb-1 border-b border-border/75 text-xs">
         {label || point.date}
       </div>
@@ -183,7 +183,7 @@ function CustomDailyPnlTooltip({
   const isPos = pnl > 0;
 
   return (
-    <div className="bg-popover/95 border border-border rounded-xl p-3 shadow-lg backdrop-blur-xl min-w-[180px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover border border-border rounded-xl p-3 shadow-lg min-w-[180px] text-xs font-sans space-y-1.5 z-50">
       <div className="flex items-center justify-between gap-3 pb-1 border-b border-border/75">
         <span className="font-bold text-foreground">{point.date}</span>
         {point.fullDate && (
@@ -690,7 +690,7 @@ export function TradingOverviewCard({
                 align="end"
                 sideOffset={8}
                 collisionPadding={12}
-                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-lg text-xs select-none"
+                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover border-border p-3 rounded-2xl shadow-lg text-xs select-none"
               >
                 <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -1448,7 +1448,7 @@ export function TradingOverviewCard({
       <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex items-center justify-between mb-1.5 relative z-10 shrink-0 gap-2">
           <div className="flex items-center gap-2 text-base font-bold text-foreground min-w-0">
-            <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs shrink-0" />
+            <span className="size-2 rounded-full bg-bull shadow-xs shrink-0" />
             <span className="truncate">Net Daily P&L</span>
             <InfoIcon className="size-4 opacity-50 hover:opacity-100 transition-opacity shrink-0" />
           </div>
@@ -1487,7 +1487,7 @@ export function TradingOverviewCard({
               align="end"
               sideOffset={8}
               collisionPadding={12}
-              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover/98 border-border backdrop-blur-2xl p-3 rounded-2xl shadow-lg text-xs select-none"
+              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover border-border p-3 rounded-2xl shadow-lg text-xs select-none"
             >
               <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -1717,7 +1717,7 @@ export function TradingOverviewCard({
       <div className={cn(CARD, "shrink-0 p-2 sm:p-2.5 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 relative z-10">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs shrink-0" />
+            <span className="size-2 rounded-full bg-primary shadow-xs shrink-0" />
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-foreground tracking-tight">
                 Institutional Performance & Expectancy Matrix
@@ -1968,7 +1968,7 @@ export function TradingOverviewCard({
           {/* Header */}
           <div className="relative z-10 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground min-w-0">
-              <span className="size-2 rounded-full bg-warn animate-pulse shadow-xs shrink-0" />
+              <span className="size-2 rounded-full bg-warn shadow-xs shrink-0" />
               <span className="truncate">{isVi ? "Khớp Lệnh & Vị Thế" : "Execution & Positions Hub"}</span>
             </div>
             <span

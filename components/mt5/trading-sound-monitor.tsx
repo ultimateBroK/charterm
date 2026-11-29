@@ -330,7 +330,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
         return (
           <div
             key={id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/95 backdrop-blur-sm px-3 py-2 shadow-lg text-xs"
+            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 shadow-lg text-xs"
           >
             <div className="flex items-center gap-2 min-w-0">
               <span className={`size-2 rounded-full shrink-0 ${dotClass}`} />

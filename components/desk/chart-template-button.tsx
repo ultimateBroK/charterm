@@ -225,7 +225,7 @@ export function ChartTemplateButton({
   );
 
   const contentClassName =
-    "w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover/95 backdrop-blur-xl shadow-2xl z-[110] flex flex-col gap-2.5 pointer-events-auto";
+    "w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover shadow-2xl z-[110] flex flex-col gap-2.5 pointer-events-auto";
 
   if (!openOnHover) {
     return (

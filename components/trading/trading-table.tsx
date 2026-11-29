@@ -145,10 +145,10 @@ export function TradingTable<T>({
       >
         <TableHeader
           className={cn(
-            isPinned && "sticky top-0 z-10 backdrop-blur-md",
+            isPinned && "sticky top-0 z-10",
             isTerminal
-              ? cn("border-b border-border/40 [&_tr]:border-b-0", isPinned ? "bg-background/95" : "bg-muted/30")
-              : cn("border-b border-border/60", isPinned ? "bg-card/95" : "bg-muted/50"),
+              ? cn("border-b border-border/40 [&_tr]:border-b-0", isPinned ? "bg-background" : "bg-muted/30")
+              : cn("border-b border-border/60", isPinned ? "bg-card" : "bg-muted/50"),
           )}
         >
           <TableRow className="hover:bg-transparent border-0">

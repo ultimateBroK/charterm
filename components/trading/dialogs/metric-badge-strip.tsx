@@ -34,7 +34,7 @@ export function MetricBadgeStrip({
     <div
       data-slot="metric-badge-strip"
       className={cn(
-        "grid gap-2 p-2.5 rounded-xl border border-border/40 bg-card/40 backdrop-blur-md",
+        "grid gap-2 p-2.5 rounded-xl border border-border/40 bg-card",
         colClass,
         className,
       )}

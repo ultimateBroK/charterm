@@ -949,7 +949,7 @@ export function TradeJournalPage() {
         <div className="space-y-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           {dayGroups.map((group) => (
             <div key={group.dateKey} className="space-y-1.5">
-              <div className="sticky top-0 z-10 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/90 backdrop-blur-sm border border-border/50 text-[11px] font-mono">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/95 border border-border/50 text-[11px] font-mono">
                 <span className="font-semibold text-foreground">
                   {formatJournalDayGroupLabel(group.dateKey, isVi)} · {group.trades.length} {isVi ? "lệnh" : "tr"}
                 </span>

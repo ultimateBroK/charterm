@@ -325,7 +325,7 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
     return (
       <div
         className={cn(
-          "aui-md-alert my-3 rounded-xl border p-3.5 backdrop-blur-xs transition-all shadow-xs",
+          "aui-md-alert my-3 rounded-xl border p-3.5 transition-all shadow-xs",
           config.borderCls,
           config.bgCls,
           className,
@@ -478,7 +478,7 @@ export const defaultComponents: Components = {
       density="compact"
       framed
       striped
-      containerClassName="aui-md-table-container my-4 rounded-xl border border-border/60 bg-card/40 backdrop-blur-xs shadow-2xs"
+      containerClassName="aui-md-table-container my-4 rounded-xl border border-border/60 bg-card/90 shadow-2xs"
       className={cn("aui-md-table text-xs sm:text-sm", className)}
       {...props}
     />

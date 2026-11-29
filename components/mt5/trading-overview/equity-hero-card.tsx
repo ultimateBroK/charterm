@@ -40,7 +40,7 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   const isPos = (point.cumulativePnl ?? 0) >= 0;
 
   return (
-    <div className="bg-popover/95 border border-border/80 rounded-xl p-3 shadow-lg backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover border border-border/80 rounded-xl p-3 shadow-lg min-w-[190px] text-xs font-sans space-y-1.5 z-50">
       <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
         {label || point.date}
       </div>
@@ -253,7 +253,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-72 bg-popover/95 border-border/60 backdrop-blur-xl p-4 rounded-xl shadow-lg space-y-3 text-xs select-none"
+              className="w-72 bg-popover border-border/60 p-4 rounded-xl shadow-lg space-y-3 text-xs select-none"
             >
               <div>
                 <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-2">

@@ -887,7 +887,7 @@ export function AuditTradeChart({
                 className="h-6 px-2 gap-1 rounded-md font-mono text-[10.5px]"
               >
                 {tab.isLive ? (
-                  <RadioIcon className="size-2.5 text-bull motion-safe:animate-pulse" aria-hidden="true" />
+                  <RadioIcon className="size-2.5 text-bull" aria-hidden="true" />
                 ) : (
                   <CheckCircle2Icon className="size-2.5 text-bull" aria-hidden="true" />
                 )}

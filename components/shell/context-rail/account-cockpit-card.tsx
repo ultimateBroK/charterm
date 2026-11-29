@@ -242,7 +242,7 @@ export function AccountCockpitCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {account?.isLive ? (
-            <Badge variant="success" size="sm" dot="pulse" title="MT5 WebSocket/Polling Active" className="font-semibold">
+            <Badge variant="success" size="sm" dot title="MT5 WebSocket/Polling Active" className="font-semibold">
               LIVE
             </Badge>
           ) : (

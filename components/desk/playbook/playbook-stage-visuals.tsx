@@ -380,7 +380,7 @@ function Stage1StructureVisual({
           {/* Live price rail + NOW % pill (clears EQ label completely) */}
           <line x1="10" y1={priceY} x2="144" y2={priceY} className="stroke-foreground/85" strokeWidth="1.2" />
           {isLive ? (
-            <circle cx="140" cy={priceY} r="6.5" className="fill-foreground/20 motion-safe:animate-ping" />
+            <circle cx="140" cy={priceY} r="6.5" className="fill-foreground/20" />
           ) : null}
           <circle cx="140" cy={priceY} r="3.4" className="fill-foreground stroke-background" strokeWidth="1.2" />
           <rect x="147" y={priceY - 8} width="38" height="16" rx="4" className="fill-foreground stroke-background" strokeWidth="0.8" />
@@ -723,7 +723,7 @@ function Stage2PoiVisual({
 
           {/* Current price NOW marker & pill in its own clear column (x: 166..199) */}
           {isLive ? (
-            <circle cx="166" cy={curY} r="5.5" className="fill-foreground/25 motion-safe:animate-ping" />
+            <circle cx="166" cy={curY} r="5.5" className="fill-foreground/25" />
           ) : null}
           <circle cx="166" cy={curY} r="2.6" className="fill-foreground stroke-background" strokeWidth="1" />
           <line x1="166" y1={curY} x2="171" y2={curY} className="stroke-foreground" strokeWidth="1.2" />
@@ -793,7 +793,7 @@ function Stage2PoiVisual({
                   cx="225"
                   cy={effectiveSweepType === "sweep_high" ? 12 : 164}
                   r="5"
-                  className="fill-warn/30 motion-safe:animate-ping"
+                  className="fill-warn/30"
                 />
               ) : null}
               <circle
@@ -975,7 +975,7 @@ function Stage3CandleVisual({
 
           <line x1="85" y1={closeY} x2="118" y2={closeY} className="stroke-foreground/80" strokeWidth="1.1" />
           {isLive ? (
-            <circle cx="98" cy={closeY} r="5.5" className="fill-foreground/25 motion-safe:animate-ping" />
+            <circle cx="98" cy={closeY} r="5.5" className="fill-foreground/25" />
           ) : null}
           <circle cx="98" cy={closeY} r="2.8" className="fill-foreground stroke-background" strokeWidth="1" />
           <text x="115" y={closeY - 4} textAnchor="end" className="fill-foreground font-mono text-[7px] font-bold">C</text>
@@ -1180,7 +1180,7 @@ function Stage4KillzoneVisual({
           {/* Live time hand */}
           <line x1={cx} y1={cy} x2={handX} y2={handY} strokeWidth="2" strokeLinecap="round" className="stroke-foreground" />
           {isLive ? (
-            <circle cx={handX} cy={handY} r="5" className={cn("motion-safe:animate-ping", t.isInKillzone ? "fill-bull/35" : "fill-foreground/25")} />
+            <circle cx={handX} cy={handY} r="5" className={t.isInKillzone ? "fill-bull/35" : "fill-foreground/25"} />
           ) : null}
           <circle cx={handX} cy={handY} r="2.4" className={t.isInKillzone ? "fill-bull" : "fill-foreground"} />
           <circle cx={cx} cy={cy} r="3.5" className={t.isInKillzone ? "fill-bull" : "fill-foreground"} />
@@ -1370,7 +1370,7 @@ function Stage5SetupsVisual({
                       cx={cfg.entryX}
                       cy={cfg.entryY}
                       r="3.4"
-                      className="fill-bull/30 motion-safe:animate-ping"
+                      className="fill-bull/30"
                       style={{ transformBox: "fill-box", transformOrigin: "center" }}
                     />
                   ) : null}
@@ -1729,7 +1729,7 @@ function Stage7SizingVisual({
           {nowY != null ? (
             <g>
               <line x1="14" y1={nowY} x2="126" y2={nowY} className="stroke-foreground/85" strokeWidth="1" strokeDasharray="2 1.5" />
-              {isLive ? <circle cx="124" cy={nowY} r="4.5" className="fill-foreground/25 motion-safe:animate-ping" /> : null}
+              {isLive ? <circle cx="124" cy={nowY} r="4.5" className="fill-foreground/25" /> : null}
               <circle cx="124" cy={nowY} r="2.2" className="fill-foreground stroke-background" strokeWidth="0.9" />
             </g>
           ) : null}
@@ -2004,7 +2004,7 @@ export function PlaybookStageQuickStrip({
               <span
                 className={cn(
                   "size-1.5 rounded-full shrink-0",
-                  kz.active ? "bg-bull motion-safe:animate-pulse" : "bg-border",
+                  kz.active ? "bg-bull" : "bg-border",
                 )}
                 aria-hidden="true"
               />

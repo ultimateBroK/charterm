@@ -354,7 +354,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
               : { type: "spring", visualDuration: 0.24, bounce: 0 }
         }
         className={cn(
-          "absolute flex justify-center origin-bottom will-change-transform",
+          "absolute flex justify-center origin-bottom",
           embedded
             ? pinned
               ? "bottom-[calc(100%+6px)] left-1/2 -translate-x-1/2"

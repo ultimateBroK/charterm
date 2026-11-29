@@ -280,7 +280,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                 }
               >
                 {isLiveConnected ? (
-                  <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                  <span className="size-1.5 rounded-full bg-bull" />
                 ) : source === "disconnected" ? (
                   <WifiOffIcon className="size-3 text-bear" />
                 ) : (

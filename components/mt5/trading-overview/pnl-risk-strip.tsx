@@ -38,7 +38,7 @@ function DrawdownTooltip({ active, payload }: { active?: boolean; payload?: Arra
   if (!pt) return null;
   const dd = Number(pt.drawdown ?? 0);
   return (
-    <div className="bg-popover/95 border border-border rounded-xl p-2.5 shadow-lg backdrop-blur-xl text-xs font-mono space-y-1 z-50">
+    <div className="bg-popover border border-border rounded-xl p-2.5 shadow-lg text-xs font-mono space-y-1 z-50">
       <div className="font-bold text-foreground border-b border-border/60 pb-1">{pt.date}</div>
       <div className="flex items-center justify-between gap-4">
         <span className="text-muted-foreground font-sans">Drawdown:</span>

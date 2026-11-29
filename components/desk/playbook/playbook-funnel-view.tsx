@@ -449,7 +449,7 @@ export function PlaybookFunnelView({
                               <span
                                 className={cn(
                                   "size-1.5 rounded-full",
-                                  isLive ? "bg-bull motion-safe:animate-pulse" : "bg-primary/70",
+                                  isLive ? "bg-bull" : "bg-primary/70",
                                 )}
                                 aria-hidden="true"
                               />

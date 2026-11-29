@@ -247,7 +247,7 @@ export function GateFinanceDashboard() {
               ) : stale ? (
                 <RadioIcon className="size-3" />
               ) : (
-                <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                <span className="size-1.5 rounded-full bg-bull" />
               )}
               <span className="font-semibold">
                 {!configured ? "OFFLINE" : stale ? "STALE" : "LIVE"}

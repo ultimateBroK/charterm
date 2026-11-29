@@ -551,7 +551,7 @@ export function RiskGuardCard({
                 <span className="hidden sm:inline">{isVi ? "Tùy biến" : "Config"}</span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-lg">
+            <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs bg-popover text-popover-foreground border-border/70 shadow-lg">
               <div className="flex items-center justify-between pb-2 border-b border-border/40">
                 <span className="font-bold text-sm text-foreground">
                   {isVi ? "Cài đặt thông số rủi ro" : "Risk Parameters"}
@@ -1020,7 +1020,7 @@ export function RiskGuardCard({
                   </PopoverTrigger>
                   <PopoverContent
                     align="end"
-                    className="w-80 p-4 text-xs font-sans bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-lg rounded-xl space-y-3 z-50"
+                    className="w-80 p-4 text-xs font-sans bg-popover text-popover-foreground border-border/70 shadow-lg rounded-xl space-y-3 z-50"
                   >
                     <div className="flex items-center justify-between pb-2 border-b border-border/40">
                       <div className="flex items-center gap-1.5">
