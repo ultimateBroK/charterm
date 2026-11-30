@@ -92,6 +92,7 @@ function ToolGroupRoot({
 
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 import { Badge } from "@/components/panelui/badge";
+import { useI18n } from "@/lib/i18n";
 
 function ToolGroupTrigger({
   count,
@@ -102,7 +103,8 @@ function ToolGroupTrigger({
   count: number;
   active?: boolean;
 }) {
-  const label = `${count} tool ${count === 1 ? "call" : "calls"}`;
+  const { t } = useI18n();
+  const label = `${count} ${count === 1 ? t.chat.toolCallsSingular : t.chat.toolCallsPlural}`;
 
   return (
     <CollapsibleTrigger
@@ -130,11 +132,11 @@ function ToolGroupTrigger({
         </span>
         {active ? (
           <Badge variant="info" size="sm" dot="pulse">
-            Running
+            {t.chat.toolRunning}
           </Badge>
         ) : (
           <Badge variant="secondary" size="sm">
-            Completed
+            {t.chat.toolCompleted}
           </Badge>
         )}
       </div>

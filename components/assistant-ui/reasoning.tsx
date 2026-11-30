@@ -164,6 +164,7 @@ function ReasoningFade({
 
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 import { Badge } from "@/components/panelui/badge";
+import { useI18n } from "@/lib/i18n";
 
 function ReasoningTrigger({
   active,
@@ -174,6 +175,7 @@ function ReasoningTrigger({
   active?: boolean;
   duration?: number;
 }) {
+  const { t } = useI18n();
   const durationText = duration ? `${duration}s` : "";
 
   return (
@@ -198,11 +200,11 @@ function ReasoningTrigger({
           data-slot="reasoning-trigger-label"
           className="aui-reasoning-trigger-label-wrapper font-medium text-xs truncate"
         >
-          {active ? "Thinking..." : "Thought Process"}
+          {active ? t.chat.thinkingProgress : t.chat.thoughtProcess}
         </span>
         {active ? (
           <Badge variant="info" size="sm" dot="pulse">
-            Reasoning
+            {t.chat.reasoningBadge}
           </Badge>
         ) : (
           durationText && (

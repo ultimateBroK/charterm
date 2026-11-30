@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  ComposerAddAttachment,
-  ComposerAttachments,
-  UserMessageAttachments,
-} from "@/components/assistant-ui/attachment";
+import { UserMessageAttachments } from "@/components/assistant-ui/attachment";
 import { ThreadFollowupSuggestions } from "@/components/assistant-ui/follow-up-suggestions";
 import { MarkdownText } from "@/components/assistant-ui/markdown-text";
 import { MessageTiming } from "@/components/assistant-ui/message-timing";
@@ -24,10 +20,28 @@ import {
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/panelui/button";
+import { Menu } from "@/components/panelui/menu";
 import { Message } from "@/components/panelui/message";
+import {
+  Prompt,
+  type PromptCommandItem,
+  type PromptMessage,
+  type PromptModelItem,
+  type PromptState,
+} from "@/components/panelui/prompt";
 import { Usage } from "@/components/panelui/usage";
+import { useDeskContext } from "@/components/layout/desk-providers";
 import { cn } from "@/lib/utils";
 import { formatDateTimeSeparated } from "@/lib/time/display";
+import {
+  PROVIDERS,
+  fetchProviderModels,
+  getModelContextWindow,
+  isModelVisionCapable,
+  type ModelInfo,
+  type ProviderId,
+} from "@/lib/ai/providers";
+import { DEFAULT_LAB_SETTINGS } from "@/lib/lab-settings";
 import {
   ActionBarMorePrimitive,
   ActionBarPrimitive,
@@ -43,31 +57,44 @@ import {
   useAuiState,
   useAui,
 } from "@assistant-ui/react";
-import { SlashCommandMenu } from "@/components/chat/slash-command-menu";
 import { ComposerQueue } from "@/components/assistant-ui/composer-queue";
 import { useComposerMessageQueue } from "@/hooks/use-composer-message-queue";
-import type { DeskSlashCommand } from "@/lib/desk/slash-commands";
+import { deriveAgentTasks } from "@/lib/chat/agent-tasks";
+import { DESK_SLASH_COMMANDS, type DeskSlashCommand } from "@/lib/desk/slash-commands";
 import { useI18n } from "@/lib/i18n";
 import {
+  AlertCircleIcon,
   ArrowDownIcon,
-  ArrowUpIcon,
+  BookOpenIcon,
+  BrainIcon,
+  CalendarIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ClockIcon,
   CopyIcon,
+  CpuIcon,
+  DollarSignIcon,
   DownloadIcon,
+  EyeIcon,
+  GlobeIcon,
+  HelpCircleIcon,
+  LayersIcon,
+  LineChartIcon,
   ListPlusIcon,
-  MicIcon,
   MoreHorizontalIcon,
   PencilIcon,
   RefreshCwIcon,
-  SquareIcon,
+  SparklesIcon,
+  XIcon,
 } from "lucide-react";
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useState,
   type ComponentType,
   type FC,
 } from "react";
@@ -87,6 +114,8 @@ export type ThreadComponents = {
 
 export type ThreadProps = {
   components?: ThreadComponents | undefined;
+  prefilledPrompt?: string;
+  onDismissPrefill?: () => void;
 };
 
 const EMPTY_COMPONENTS: ThreadComponents = {};
@@ -94,36 +123,48 @@ const EMPTY_COMPONENTS: ThreadComponents = {};
 const ThreadComponentsContext =
   createContext<ThreadComponents>(EMPTY_COMPONENTS);
 
+type ThreadWorkspaceMeta = {
+  prefilledPrompt?: string;
+  onDismissPrefill?: () => void;
+};
+
+const ThreadWorkspaceContext = createContext<ThreadWorkspaceMeta>({});
+
 // Startup exposes a loading placeholder thread; treat it as a new chat so
 // the composer mounts centered. Loads after startup keep the docked layout.
 const isNewChatView = (s: AssistantState) =>
   s.thread.messages.length === 0 &&
   (!s.thread.isLoading || s.threads.isLoading);
 
-export const Thread: FC<ThreadProps> = ({ components = EMPTY_COMPONENTS }) => {
+export const Thread: FC<ThreadProps> = ({
+  components = EMPTY_COMPONENTS,
+  prefilledPrompt,
+  onDismissPrefill,
+}) => {
   const isEmpty = useAuiState(isNewChatView);
+  const workspaceMeta = useMemo<ThreadWorkspaceMeta>(
+    () => ({ prefilledPrompt, onDismissPrefill }),
+    [prefilledPrompt, onDismissPrefill],
+  );
 
   return (
     <ThreadComponentsContext.Provider value={components}>
-      <ThreadRoot isEmpty={isEmpty} />
+      <ThreadWorkspaceContext.Provider value={workspaceMeta}>
+        <ThreadRoot isEmpty={isEmpty} />
+      </ThreadWorkspaceContext.Provider>
     </ThreadComponentsContext.Provider>
   );
 };
 
 const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
 
   return (
     <ThreadPrimitive.Root
       className="aui-root aui-thread-root @container flex h-full min-h-0 flex-1 flex-col bg-transparent"
       style={{
-        ["--thread-max-width" as string]: "52rem",
-        ["--composer-bg" as string]:
-          "color-mix(in oklab, var(--color-muted) 30%, var(--color-background))",
-        ["--composer-radius" as string]: "1rem",
-        ["--composer-padding" as string]: "8px",
+        ["--thread-max-width" as string]: "72rem",
+        ["--composer-radius" as string]: "1.375rem",
       }}
     >
       <ThreadPrimitive.Viewport
@@ -131,7 +172,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
           // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
-          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-3 sm:px-4 pt-3 pb-2",
+          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-3 sm:px-6 pt-3 pb-2",
           isEmpty && "justify-center",
         )}
       >
@@ -157,18 +198,13 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-2 sm:px-3 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-0.5 bg-transparent border-t border-border/10 rounded-b-xl",
-          isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-3 sm:px-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0.5 bg-transparent",
+          isEmpty && "bg-transparent",
         )}
       >
         <ThreadScrollToBottom />
         <ThreadFollowupSuggestions />
         <Composer />
-        <p className="text-muted-foreground select-none text-center text-[11px] leading-none pt-0.5">
-          {isVi
-            ? "Trợ lý AI có thể mắc lỗi. Hãy kiểm chứng thông tin quan trọng."
-            : "AI Assistant can make mistakes. Verify important information."}
-        </p>
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Root>
   );
@@ -186,12 +222,11 @@ const ThreadMessage: FC = () => {
 };
 
 const ThreadScrollToBottom: FC = () => {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
+  const { t } = useI18n();
   return (
     <ThreadPrimitive.ScrollToBottom asChild>
       <TooltipIconButton
-        tooltip={isVi ? "Cuộn xuống cuối" : "Scroll to bottom"}
+        tooltip={t.chat.scrollToBottom}
         variant="outline"
         size="icon"
         className="aui-thread-scroll-to-bottom bg-popover border border-border shadow-md absolute -top-12 z-10 self-center transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40"
@@ -203,24 +238,180 @@ const ThreadScrollToBottom: FC = () => {
 };
 
 const ThreadWelcome: FC = () => {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
+  const { t } = useI18n();
   return (
     <div className="aui-thread-welcome-root mx-auto mb-2 sm:mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-2 sm:px-4 text-center">
       <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-xl sm:text-2xl font-semibold duration-200">
-        {isVi ? "Tôi có thể giúp gì cho bạn hôm nay?" : "How can I help you today?"}
+        {t.chat.welcome}
       </h1>
     </div>
   );
 };
 
+function getCommandIcon(cmd: DeskSlashCommand) {
+  switch (cmd.id) {
+    case "plan-news":
+      return <SparklesIcon className="text-warning" />;
+    case "plan":
+      return <BookOpenIcon className="text-bull" />;
+    case "smc":
+      return <LayersIcon className="text-info" />;
+    case "news":
+      return <CalendarIcon className="text-info" />;
+    case "session":
+      return <ClockIcon className="text-warning" />;
+    case "web":
+      return <GlobeIcon className="text-info" />;
+    case "corr":
+    case "compare":
+      return <LineChartIcon className="text-info" />;
+    case "price":
+    case "lot":
+      return <DollarSignIcon className="text-bull" />;
+    default:
+      return <HelpCircleIcon className="text-muted-foreground" />;
+  }
+}
+
+const SLASH_COMMAND_ITEMS: readonly PromptCommandItem[] = DESK_SLASH_COMMANDS.map((cmd) => ({
+  value: cmd.command.slice(1),
+  label: cmd.command,
+  description: cmd.label,
+  keywords: cmd.aliases,
+  icon: getCommandIcon(cmd),
+}));
+
+const SUPPORTED_IMAGE_ACCEPT = "image/jpeg,image/png,image/gif,image/webp";
+
 const Composer: FC = () => {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
+  const { t, locale } = useI18n();
   const aui = useAui();
+  const desk = useDeskContext();
+  const { prefilledPrompt, onDismissPrefill } =
+    useContext(ThreadWorkspaceContext);
+
+  const settings = desk?.settings ?? DEFAULT_LAB_SETTINGS;
+
   const input = useAuiState((s) => s.composer.text);
   const isRunning = useAuiState((s) => s.thread.isRunning);
-  const canParkMessage = useAuiState((s) => s.composer.attachments.length === 0);
+  const messages = useAuiState((s) => s.thread.messages);
+
+  const promptStatus: PromptState = useMemo(() => {
+    const last = messages.at(-1);
+    if (isRunning) {
+      if (!last || last.role !== "assistant" || last.content.length === 0) {
+        return "submitted";
+      }
+      return "streaming";
+    }
+    if (
+      last?.role === "assistant" &&
+      last.status?.type === "incomplete" &&
+      last.status.reason === "error"
+    ) {
+      return "error";
+    }
+    return "idle";
+  }, [isRunning, messages]);
+
+  const agentTasks = useMemo(
+    () => deriveAgentTasks(messages, isRunning, locale),
+    [messages, isRunning, locale],
+  );
+
+  const supportsVision = isModelVisionCapable(settings.provider, settings.modelId);
+  const [rejectNotice, setRejectNotice] = useState<string | null>(null);
+  const [lmStudioModels, setLmStudioModels] = useState<ModelInfo[]>([]);
+
+  useEffect(() => {
+    if (settings.provider !== "lmstudio") return;
+    let cancelled = false;
+    const apiKey = settings.apiKeys.lmstudio ?? "";
+    void fetchProviderModels("lmstudio", apiKey).then((fetched) => {
+      if (!cancelled && fetched.length > 0) {
+        setLmStudioModels(fetched);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.provider, settings.apiKeys.lmstudio]);
+
+  useEffect(() => {
+    if (!rejectNotice) return;
+    const timer = window.setTimeout(() => setRejectNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [rejectNotice]);
+
+  const modelItems = useMemo<PromptModelItem[]>(() => {
+    const items: PromptModelItem[] = PROVIDERS.deepseek.models.map((m) => ({
+      value: `deepseek::${m.id}`,
+      label: m.name,
+      icon: <SparklesIcon />,
+      description: `${t.chat.visionSupported} · ${t.chat.thinking} · 1M`,
+    }));
+
+    if (settings.provider === "lmstudio") {
+      const seen = new Set<string>();
+      for (const m of lmStudioModels) {
+        seen.add(m.id);
+        items.push({
+          value: `lmstudio::${m.id}`,
+          label: m.name,
+          icon: <CpuIcon />,
+          description: m.vision ? `LM Studio · ${t.chat.visionSupported}` : "LM Studio · Local",
+        });
+      }
+      if (settings.modelId && !seen.has(settings.modelId)) {
+        items.push({
+          value: `lmstudio::${settings.modelId}`,
+          label: settings.modelId === "local-model" ? t.chat.localServerOption : settings.modelId,
+          icon: <CpuIcon />,
+          description: "LM Studio · localhost:1234",
+        });
+      }
+    } else {
+      items.push({
+        value: "lmstudio::local-model",
+        label: t.chat.localServerOption,
+        icon: <CpuIcon />,
+        description: "localhost:1234/v1",
+      });
+    }
+
+    return items;
+  }, [lmStudioModels, settings.provider, settings.modelId, t.chat.localServerOption, t.chat.thinking, t.chat.visionSupported]);
+
+  const currentModelValue = `${settings.provider}::${settings.modelId}`;
+
+  const handleModelChange = useCallback(
+    async (composite: string) => {
+      const sep = composite.indexOf("::");
+      if (sep === -1) return;
+      const nextProvider = composite.slice(0, sep) as ProviderId;
+      let nextModelId = composite.slice(sep + 2);
+      if (!PROVIDERS[nextProvider]) return;
+
+      if (nextProvider === "lmstudio" && nextModelId === "local-model") {
+        const fetched = await fetchProviderModels(
+          "lmstudio",
+          settings.apiKeys.lmstudio ?? "",
+        );
+        if (fetched.length > 0) {
+          setLmStudioModels(fetched);
+          nextModelId = fetched[0]!.id;
+        }
+      }
+
+      desk?.onSettingsChange({
+        ...settings,
+        provider: nextProvider,
+        modelId: nextModelId,
+      });
+      setRejectNotice(null);
+    },
+    [desk, settings],
+  );
 
   const dispatchQueued = useCallback(
     (text: string) => {
@@ -241,65 +432,259 @@ const Composer: FC = () => {
     aui.composer.setText("");
   }, [aui, enqueue, input]);
 
-  const handleSelectSlashCommand = (cmd: DeskSlashCommand) => {
-    const textToInsert = cmd.example ? `${cmd.example} ` : `${cmd.command} `;
-    aui.composer.setText(textToInsert);
-  };
+  const handlePromptSubmit = useCallback(
+    ({ text, files }: PromptMessage) => {
+      setRejectNotice(null);
+      const trimmed = text.trim();
+      const filesToAttach = supportsVision ? [...files] : [];
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape" && isRunning) {
-      // Let the runtime cancel, but stop the queue from firing right after.
-      pause();
-      return;
+      if (filesToAttach.length === 0) {
+        if (!trimmed) return;
+        aui.composer.setText(trimmed);
+        aui.composer.send();
+        return;
+      }
+
+      void (async () => {
+        for (const file of filesToAttach) {
+          await aui.composer.addAttachment(file);
+        }
+        // Prompt resets its controlled value synchronously after onSubmit; restore text before send().
+        aui.composer.setText(trimmed);
+        aui.composer.send();
+      })();
+    },
+    [aui, supportsVision],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === "Escape" && isRunning) {
+        pause();
+        return;
+      }
+      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+      if (!isRunning || !input.trim()) return;
+      e.preventDefault();
+      parkInput();
+    },
+    [input, isRunning, parkInput, pause],
+  );
+
+  const handleInsertPrefill = useCallback(() => {
+    if (!prefilledPrompt) return;
+    aui.composer.setText(prefilledPrompt);
+    onDismissPrefill?.();
+    const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
+    textarea?.focus();
+  }, [aui, onDismissPrefill, prefilledPrompt]);
+
+  const handleSendPrefill = useCallback(() => {
+    if (!prefilledPrompt) return;
+    const text = prefilledPrompt.trim();
+    onDismissPrefill?.();
+    if (!text) return;
+    if (isRunning) {
+      enqueue(text);
+    } else {
+      aui.composer.setText(text);
+      aui.composer.send();
     }
-    if (e.key !== "Enter" || e.shiftKey) return;
-    // The runtime rejects sends without a queue capability; park it instead.
-    if (!isRunning || !canParkMessage) return;
-    if (!input.trim()) return;
-    e.preventDefault();
-    parkInput();
-  };
+  }, [aui, enqueue, isRunning, onDismissPrefill, prefilledPrompt]);
+
+  const hasBanner = Boolean(rejectNotice || prefilledPrompt);
+  const isSlashOpen = input.startsWith("/") && !/\s/.test(input);
+  const showTasks = Boolean(
+    agentTasks && agentTasks.items.length > 0 && !hasBanner && !isSlashOpen,
+  );
 
   return (
-    <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col">
-      <SlashCommandMenu
-        input={input}
-        onSelect={handleSelectSlashCommand}
-      />
+    <div className="aui-composer-root relative flex w-full flex-col">
       <ComposerQueue
         queue={queue}
         paused={paused}
         onRemove={remove}
         onResume={resume}
       />
-      <ComposerPrimitive.AttachmentDropzone asChild>
-        <div
-          data-slot="aui_composer-shell"
-          className="bg-popover border border-border shadow-sm data-[dragging=true]:border-ring focus-within:border-primary/50 flex w-full flex-col gap-1.5 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:ring-1 focus-within:ring-primary/35 data-[dragging=true]:border-dashed"
+
+      <Prompt
+        value={input}
+        onValueChange={(next) => aui.composer.setText(next)}
+        onSubmit={handlePromptSubmit}
+        status={promptStatus}
+        onStop={() => {
+          pause();
+          aui.thread.cancelRun();
+        }}
+        accept={supportsVision ? SUPPORTED_IMAGE_ACCEPT : undefined}
+        maxFiles={supportsVision ? 4 : 0}
+        onReject={(_, reason) => {
+          setRejectNotice(
+            !supportsVision
+              ? t.chat.visionUnsupported
+              : reason === "max-files"
+                ? t.chat.fileRejectedMax
+                : t.chat.fileRejectedType,
+          );
+        }}
+      >
+        <Prompt.Banner open={hasBanner}>
+          {rejectNotice ? (
+            <>
+              <AlertCircleIcon className="text-warning shrink-0" />
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                {rejectNotice}
+              </span>
+              <Prompt.BannerAction
+                type="button"
+                variant="ghost"
+                onClick={() => setRejectNotice(null)}
+              >
+                {t.chat.dismiss}
+              </Prompt.BannerAction>
+            </>
+          ) : prefilledPrompt ? (
+            <>
+              <SparklesIcon className="text-primary shrink-0" />
+              <div className="min-w-0 flex-1 text-xs">
+                <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
+                <span className="truncate text-muted-foreground">{prefilledPrompt}</span>
+              </div>
+              <div className="ms-auto flex shrink-0 items-center gap-1">
+                <Prompt.BannerAction
+                  type="button"
+                  variant="ghost"
+                  onClick={handleInsertPrefill}
+                >
+                  {t.chat.insertPrompt}
+                </Prompt.BannerAction>
+                <Prompt.BannerAction
+                  type="button"
+                  onClick={handleSendPrefill}
+                >
+                  {t.chat.sendNow}
+                </Prompt.BannerAction>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t.chat.dismiss}
+                  className="size-6 text-muted-foreground"
+                  onClick={onDismissPrefill}
+                >
+                  <XIcon className="size-3" />
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </Prompt.Banner>
+
+        <Prompt.Tasks
+          open={showTasks}
+          title={agentTasks?.title ?? ""}
+          maxHeight="11rem"
         >
-          <ComposerAttachments />
-          <ComposerPrimitive.Input
-            placeholder={isVi ? "Gửi tin nhắn... (gõ / để mở lệnh)" : "Send a message... (type / for commands)"}
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground max-h-36 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-sm outline-none leading-relaxed"
-            rows={1}
+          {(agentTasks?.items ?? []).map((task) => (
+            <Prompt.Task key={task.id} status={task.status}>
+              {task.label}
+            </Prompt.Task>
+          ))}
+        </Prompt.Tasks>
+
+        <Prompt.Commands
+          items={SLASH_COMMAND_ITEMS}
+          label={t.chat.commandsHeading}
+        />
+
+        <Prompt.Field>
+          <Prompt.Attachments />
+          <Prompt.Textarea
+            minRows={1}
+            maxRows={8}
             autoFocus
             enterKeyHint="send"
-            aria-label={isVi ? "Nhập tin nhắn" : "Message input"}
+            aria-label={t.chat.composerPlaceholder}
+            placeholder={
+              supportsVision
+                ? t.chat.composerPlaceholder
+                : t.chat.composerPlaceholderTextOnly
+            }
             onKeyDown={handleKeyDown}
+            className="aui-composer-input"
           />
-          <ComposerAction
-            onPark={canParkMessage ? parkInput : undefined}
-            onCancel={pause}
-          />
-        </div>
-      </ComposerPrimitive.AttachmentDropzone>
-    </ComposerPrimitive.Root>
+          <Prompt.Footer>
+            <Prompt.Tools>
+              <Prompt.Menu label={t.chat.addMenuLabel}>
+                {supportsVision ? (
+                  <Prompt.AttachItem>{t.chat.attachImage}</Prompt.AttachItem>
+                ) : (
+                  <Menu.Item disabled>
+                    <EyeIcon className="size-4" />
+                    {t.chat.visionUnsupported}
+                  </Menu.Item>
+                )}
+                <Menu.Separator />
+                <Menu.CheckboxItem
+                  checked={settings.thinking}
+                  onCheckedChange={(checked) =>
+                    desk?.onSettingsChange({ ...settings, thinking: Boolean(checked) })
+                  }
+                >
+                  <BrainIcon className="size-4" />
+                  {t.chat.thinking}
+                </Menu.CheckboxItem>
+              </Prompt.Menu>
+
+              <Prompt.Tool
+                label={t.chat.thinking}
+                showLabel
+                pressed={settings.thinking}
+                onPressedChange={(checked) =>
+                  desk?.onSettingsChange({ ...settings, thinking: checked })
+                }
+              >
+                <BrainIcon />
+              </Prompt.Tool>
+
+              <Prompt.Model
+                items={modelItems}
+                value={currentModelValue}
+                onValueChange={(next) => {
+                  void handleModelChange(next);
+                }}
+                variant="ghost"
+                label={t.chat.modelLabel}
+              />
+
+              <ThreadContextUsage />
+            </Prompt.Tools>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {isRunning && input.trim().length > 0 && (
+                <Prompt.Tool
+                  label={t.chat.queueSend}
+                  onClick={parkInput}
+                >
+                  <ListPlusIcon />
+                </Prompt.Tool>
+              )}
+              <Prompt.Submit
+                sendLabel={t.chat.sendLabel}
+                stopLabel={t.chat.stopLabel}
+              />
+            </div>
+          </Prompt.Footer>
+        </Prompt.Field>
+      </Prompt>
+    </div>
   );
 };
 
 const ThreadContextUsage: FC = () => {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const desk = useDeskContext();
+  const settings = desk?.settings ?? DEFAULT_LAB_SETTINGS;
   const isRunning = useAuiState((s) => s.thread.isRunning);
   const messages = useAuiState((s) => s.thread.messages);
 
@@ -315,7 +700,14 @@ const ThreadContextUsage: FC = () => {
           chars += part.text.length;
         } else if (part.type === "tool-call") {
           const argsLen = "argsText" in part && typeof part.argsText === "string" ? part.argsText.length : 0;
-          const resLen = "result" in part && part.result != null ? JSON.stringify(part.result).length : 0;
+          let resLen = 0;
+          if ("result" in part && part.result != null) {
+            try {
+              resLen = JSON.stringify(part.result).length;
+            } catch {
+              resLen = 0;
+            }
+          }
           chars += argsLen + resLen;
         }
       }
@@ -329,7 +721,7 @@ const ThreadContextUsage: FC = () => {
   }, [messages]);
 
   const systemTokens = 2_400;
-  const limit = 128_000;
+  const limit = getModelContextWindow(settings.provider, settings.modelId);
   const hasMessages = userTokens + assistantTokens > 0;
 
   const segments = useMemo(
@@ -360,98 +752,6 @@ const ThreadContextUsage: FC = () => {
   );
 };
 
-const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
-  onPark,
-  onCancel,
-}) => {
-  const { t } = useI18n();
-
-  return (
-    <div className="aui-composer-action-wrapper relative flex items-center justify-between px-1 pb-0.5">
-      <div className="flex items-center gap-1">
-        <ComposerAddAttachment />
-        <ThreadContextUsage />
-      </div>
-      <div className="flex items-center gap-2">
-        <AuiIf condition={(s) => s.thread.capabilities.dictation}>
-          <AuiIf condition={(s) => s.composer.dictation == null}>
-            <ComposerPrimitive.Dictate asChild>
-              <TooltipIconButton
-                tooltip="Voice input"
-                side="bottom"
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="aui-composer-dictate"
-                aria-label="Start voice input"
-              >
-                <MicIcon className="aui-composer-dictate-icon size-4.5" />
-              </TooltipIconButton>
-            </ComposerPrimitive.Dictate>
-          </AuiIf>
-          <AuiIf condition={(s) => s.composer.dictation != null}>
-            <ComposerPrimitive.StopDictation asChild>
-              <TooltipIconButton
-                tooltip="Stop dictation"
-                side="bottom"
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="aui-composer-stop-dictation text-destructive"
-                aria-label="Stop voice input"
-              >
-                <SquareIcon className="aui-composer-stop-dictation-icon size-4 animate-pulse fill-current" />
-              </TooltipIconButton>
-            </ComposerPrimitive.StopDictation>
-          </AuiIf>
-        </AuiIf>
-        <AuiIf condition={(s) => !s.thread.isRunning}>
-          <ComposerPrimitive.Send asChild>
-            <TooltipIconButton
-              tooltip="Send message"
-              side="bottom"
-              type="button"
-              variant="default"
-              size="icon"
-              className="aui-composer-send"
-              aria-label="Send message"
-            >
-              <ArrowUpIcon className="aui-composer-send-icon size-5" />
-            </TooltipIconButton>
-          </ComposerPrimitive.Send>
-        </AuiIf>
-        <AuiIf condition={(s) => s.thread.isRunning}>
-          {onPark && (
-            <TooltipIconButton
-              tooltip={t.chat.queueSend}
-              side="bottom"
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onPark}
-              className="aui-composer-park"
-              aria-label={t.chat.queueSend}
-            >
-              <ListPlusIcon className="size-4.5" />
-            </TooltipIconButton>
-          )}
-          <ComposerPrimitive.Cancel asChild>
-            <Button
-              variant="default"
-              size="icon"
-              onClick={() => onCancel?.()}
-              className="aui-composer-cancel"
-              aria-label="Stop generating"
-            >
-              <SquareIcon className="aui-composer-cancel-icon size-4 fill-current" />
-            </Button>
-          </ComposerPrimitive.Cancel>
-        </AuiIf>
-      </div>
-    </div>
-  );
-};
-
 const MessageError: FC = () => {
   return (
     <MessagePrimitive.Error>
@@ -463,6 +763,7 @@ const MessageError: FC = () => {
 };
 
 const AssistantWorkingIndicator: FC = () => {
+  const { t } = useI18n();
   const isEmpty = useAuiState((s) => s.message.content.length === 0);
   if (isEmpty) {
     return (
@@ -474,9 +775,11 @@ const AssistantWorkingIndicator: FC = () => {
           pattern="loading"
           size={18}
           className="text-primary shrink-0"
-          label="Connecting"
+          label={t.chat.statusConnecting}
         />
-        <span className="text-xs font-medium text-foreground/80">Connecting...</span>
+        <span className="text-xs font-medium text-foreground/80">
+          {t.chat.statusConnecting}
+        </span>
       </span>
     );
   }
@@ -484,7 +787,7 @@ const AssistantWorkingIndicator: FC = () => {
     <span
       data-slot="aui_assistant-message-indicator"
       className="inline-flex items-center gap-1.5 ml-1.5 align-middle"
-      aria-label="Assistant is working"
+      aria-label={t.chat.statusWriting}
     >
       <DotMatrixLoader pattern="stream" size={16} className="text-primary" />
     </span>
@@ -575,6 +878,7 @@ const AssistantMessage: FC = () => {
 };
 
 const MessageMetadataHeader: FC = () => {
+  const { t } = useI18n();
   const createdAt = useAuiState((s) => s.message.createdAt);
   if (!createdAt) return null;
 
@@ -582,13 +886,14 @@ const MessageMetadataHeader: FC = () => {
 
   return (
     <div className="px-2.5 py-1 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between gap-2">
-      <span className="shrink-0 font-sans">Sent</span>
+      <span className="shrink-0 font-sans">{t.chat.sent}</span>
       <span className="font-mono text-foreground/80 truncate">{formatted}</span>
     </div>
   );
 };
 
 const AssistantActionBar: FC = () => {
+  const { t } = useI18n();
   return (
     <ActionBarPrimitive.Root
       hideWhenRunning
@@ -596,7 +901,7 @@ const AssistantActionBar: FC = () => {
       className="aui-assistant-action-bar-root text-muted-foreground animate-in fade-in col-start-3 row-start-2 -ml-1 flex gap-1 duration-200"
     >
       <ActionBarPrimitive.Copy asChild>
-        <TooltipIconButton tooltip="Copy">
+        <TooltipIconButton tooltip={t.chat.copy}>
           <AuiIf condition={(s) => s.message.isCopied}>
             <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
           </AuiIf>
@@ -606,14 +911,14 @@ const AssistantActionBar: FC = () => {
         </TooltipIconButton>
       </ActionBarPrimitive.Copy>
       <ActionBarPrimitive.Reload asChild>
-        <TooltipIconButton tooltip="Refresh">
+        <TooltipIconButton tooltip={t.chat.refresh}>
           <RefreshCwIcon />
         </TooltipIconButton>
       </ActionBarPrimitive.Reload>
       <ActionBarMorePrimitive.Root>
         <ActionBarMorePrimitive.Trigger asChild>
           <TooltipIconButton
-            tooltip="More"
+            tooltip={t.chat.more}
             className="data-[state=open]:bg-accent"
           >
             <MoreHorizontalIcon />
@@ -629,13 +934,13 @@ const AssistantActionBar: FC = () => {
           <ActionBarPrimitive.Copy asChild>
             <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
               <CopyIcon className="size-4" />
-              Copy message
+              {t.chat.copyMessage}
             </ActionBarMorePrimitive.Item>
           </ActionBarPrimitive.Copy>
           <ActionBarPrimitive.ExportMarkdown asChild>
             <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
               <DownloadIcon className="size-4" />
-              Export as Markdown
+              {t.chat.exportMarkdown}
             </ActionBarMorePrimitive.Item>
           </ActionBarPrimitive.ExportMarkdown>
         </ActionBarMorePrimitive.Content>
@@ -675,6 +980,7 @@ const UserMessage: FC = () => {
 };
 
 const UserActionBar: FC = () => {
+  const { t } = useI18n();
   return (
     <ActionBarPrimitive.Root
       hideWhenRunning
@@ -682,7 +988,7 @@ const UserActionBar: FC = () => {
       className="aui-user-action-bar-root flex items-center gap-1"
     >
       <ActionBarPrimitive.Copy asChild>
-        <TooltipIconButton tooltip="Copy" className="aui-user-action-copy">
+        <TooltipIconButton tooltip={t.chat.copy} className="aui-user-action-copy">
           <AuiIf condition={(s) => s.message.isCopied}>
             <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
           </AuiIf>
@@ -692,7 +998,7 @@ const UserActionBar: FC = () => {
         </TooltipIconButton>
       </ActionBarPrimitive.Copy>
       <ActionBarPrimitive.Edit asChild>
-        <TooltipIconButton tooltip="Edit" className="aui-user-action-edit">
+        <TooltipIconButton tooltip={t.chat.edit} className="aui-user-action-edit">
           <PencilIcon />
         </TooltipIconButton>
       </ActionBarPrimitive.Edit>
@@ -701,6 +1007,7 @@ const UserActionBar: FC = () => {
 };
 
 const EditComposer: FC = () => {
+  const { t } = useI18n();
   return (
     <MessagePrimitive.Root
       data-slot="aui_edit-composer-wrapper"
@@ -718,12 +1025,12 @@ const EditComposer: FC = () => {
               size="sm"
               className="px-3.5"
             >
-              Cancel
+              {t.chat.cancel}
             </Button>
           </ComposerPrimitive.Cancel>
           <ComposerPrimitive.Send asChild>
             <Button size="sm" className="px-3.5">
-              Update
+              {t.chat.update}
             </Button>
           </ComposerPrimitive.Send>
         </div>
@@ -736,6 +1043,7 @@ const BranchPicker: FC<BranchPickerPrimitive.Root.Props> = ({
   className,
   ...rest
 }) => {
+  const { t } = useI18n();
   return (
     <BranchPickerPrimitive.Root
       hideWhenSingleBranch
@@ -746,7 +1054,7 @@ const BranchPicker: FC<BranchPickerPrimitive.Root.Props> = ({
       {...rest}
     >
       <BranchPickerPrimitive.Previous asChild>
-        <TooltipIconButton tooltip="Previous">
+        <TooltipIconButton tooltip={t.chat.previous}>
           <ChevronLeftIcon />
         </TooltipIconButton>
       </BranchPickerPrimitive.Previous>
@@ -754,7 +1062,7 @@ const BranchPicker: FC<BranchPickerPrimitive.Root.Props> = ({
         <BranchPickerPrimitive.Number /> / <BranchPickerPrimitive.Count />
       </span>
       <BranchPickerPrimitive.Next asChild>
-        <TooltipIconButton tooltip="Next">
+        <TooltipIconButton tooltip={t.chat.next}>
           <ChevronRightIcon />
         </TooltipIconButton>
       </BranchPickerPrimitive.Next>

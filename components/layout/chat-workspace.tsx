@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FC } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
 import {
   AssistantRuntimeProvider,
   AuiProvider,
@@ -10,21 +10,17 @@ import {
   useAuiState,
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
-import { BrainCircuitIcon, HistoryIcon, PanelLeftIcon, PlusIcon, SparklesIcon, XIcon, Users } from "lucide-react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { HistoryIcon, PanelLeftIcon, PlusIcon } from "lucide-react";
+import { useLocation } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 
 import { Thread } from "@/components/assistant-ui/thread";
 import {
   ThreadList,
-  ThreadListItems,
   ThreadListNew,
-  ThreadListRoot,
 } from "@/components/assistant-ui/thread-list";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
-import { ScrollArea } from "@/components/panelui/scroll-area";
 import {
   Popover,
   PopoverContent,
@@ -49,8 +45,6 @@ import { ChatWelcome } from "./chat-welcome";
 import { useDeskContext } from "./desk-providers";
 const THREAD_RAIL_KEY = "charterm:thread-rail-collapsed";
 const LEGACY_THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
-const DESK_MODE_KEY = "charterm:desk-mode";
-const LEGACY_DESK_MODE_KEY = "chat-lab:desk-mode";
 
 const ThreadTitle: FC = () => {
   const { t } = useI18n();
@@ -187,9 +181,7 @@ const ThreadRail: FC<ThreadRailProps> = ({
           isResizing && "shadow-md",
         )}
       >
-        <ScrollArea className="flex-1 min-h-0 w-full min-w-[200px]">
-          <ThreadList />
-        </ScrollArea>
+        <ThreadList className="flex-1 min-h-0 w-full min-w-[200px]" />
 
         {/* Resizable Drag Handle */}
         {!collapsed && !door.isOverlay && (
@@ -252,9 +244,9 @@ const DrawerThreadPopover: FC = () => {
         <div className="flex h-9 items-center justify-between border-b border-border/30 px-3 text-xs font-semibold text-foreground">
           <span>{t.chat.threads}</span>
         </div>
-        <ScrollArea className="max-h-[320px]" viewportClassName="p-2" onClick={handleListClick}>
-          <ThreadList />
-        </ScrollArea>
+        <div className="flex h-[320px] min-h-0 flex-col" onClick={handleListClick}>
+          <ThreadList className="p-2" />
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -312,9 +304,9 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
         <div className="flex h-12 items-center border-b border-border px-4 text-sm font-medium">
           <Sheet.Title className="text-sm font-medium">{t.chat.threads}</Sheet.Title>
         </div>
-        <ScrollArea className="relative flex-1 min-h-0" viewportClassName="p-3" onClick={handleListClick}>
-          <ThreadList />
-        </ScrollArea>
+        <div className="relative flex flex-1 min-h-0 flex-col" onClick={handleListClick}>
+          <ThreadList className="p-3" />
+        </div>
       </Sheet.Content>
     </Sheet>
   );
@@ -390,42 +382,26 @@ function ThreadUrlSync({
 }
 
 function ChatInner({
-  settings,
-  onSettingsChange,
   embedInDesk,
   initialThreadId,
   prefilledPrompt,
 }: {
-  settings: LabSettings;
-  onSettingsChange: (next: LabSettings) => void;
   embedInDesk?: boolean;
   initialThreadId?: string;
   prefilledPrompt?: string;
 }) {
   const { t, locale } = useI18n();
   const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
-  const [deskMode, setDeskMode] = useState<"solo" | "swarm">("solo");
 
   useEffect(() => {
     try {
       if (getMigratedLocalStorageItem(THREAD_RAIL_KEY, LEGACY_THREAD_RAIL_KEY) === "1") {
         setRailCollapsed(true);
       }
-      const savedMode = getMigratedLocalStorageItem(DESK_MODE_KEY, LEGACY_DESK_MODE_KEY);
-      if (savedMode === "solo" || savedMode === "swarm") {
-        setDeskMode(savedMode);
-      }
     } catch {
       /* ignore */
     }
   }, []);
-
-  const handleDeskModeChange = (mode: "solo" | "swarm") => {
-    setDeskMode(mode);
-    try {
-      localStorage.setItem(DESK_MODE_KEY, mode);
-    } catch {}
-  };
   const location = useLocation();
   const searchParams = useMemo(
     () => new URLSearchParams(location.searchStr),
@@ -433,6 +409,7 @@ function ChatInner({
   );
   const q = searchParams.get("q");
   const [dynamicPrompt, setDynamicPrompt] = useState<string | undefined>(prefilledPrompt);
+  const [dismissedUrlQuery, setDismissedUrlQuery] = useState<string | null>(null);
 
   useEffect(() => {
     if (prefilledPrompt) setDynamicPrompt(prefilledPrompt);
@@ -449,7 +426,30 @@ function ChatInner({
     return () => window.removeEventListener("charterm:open-copilot", handleCopilotOpen);
   }, []);
 
-  const effectivePrompt = dynamicPrompt || q;
+  const effectivePrompt = dynamicPrompt || (q && q !== dismissedUrlQuery ? q : undefined);
+
+  const handleDismissPrefill = useCallback(() => {
+    setDynamicPrompt(undefined);
+    if (q) {
+      setDismissedUrlQuery(q);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("q")) {
+          url.searchParams.delete("q");
+          const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+          try {
+            if (History.prototype.replaceState) {
+              History.prototype.replaceState.call(window.history, window.history.state, "", nextUrl);
+            } else {
+              globalThis.history.replaceState(null, "", nextUrl);
+            }
+          } catch {
+            globalThis.history.replaceState(null, "", nextUrl);
+          }
+        }
+      }
+    }
+  }, [q]);
   const isCollapsed = railCollapsed;
   const [hasToggledRail, setHasToggledRail] = useState(false);
 
@@ -552,28 +552,13 @@ function ChatInner({
       )}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {embeddedHeader}
-        {effectivePrompt ? (
-          <div className="m-2 mb-0 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs text-primary flex items-start justify-between gap-2">
-            <div>
-              <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
-              <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">{effectivePrompt}</span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                {t.chat.fromDeskHint}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="size-6 text-muted-foreground"
-              onClick={() => setDynamicPrompt(undefined)}
-            >
-              <XIcon className="size-3" />
-            </Button>
-          </div>
-        ) : null}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
           <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
-            <Thread components={{ Welcome: ChatWelcome }} />
+            <Thread
+              components={{ Welcome: ChatWelcome }}
+              prefilledPrompt={effectivePrompt}
+              onDismissPrefill={handleDismissPrefill}
+            />
           </main>
         </div>
       </div>
@@ -616,32 +601,6 @@ function ChatInner({
           <span className="sr-only">{t.chat.newChat}</span>
         </ThreadListNew>
         <ThreadTitle />
-        <ButtonGroup
-          aria-label={locale === "vi" ? "Chế độ AI Copilot" : "AI Copilot mode"}
-          className="ml-1 shrink-0"
-        >
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={deskMode === "solo"}
-            onClick={() => handleDeskModeChange("solo")}
-            className="h-6 px-2 text-[11px] font-medium"
-            title={locale === "vi" ? "Chế độ Solo 1-1" : "Solo Mode"}
-          >
-            Solo
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={deskMode === "swarm"}
-            onClick={() => handleDeskModeChange("swarm")}
-            className="h-6 px-2 text-[11px] font-medium gap-1"
-            title={locale === "vi" ? "Hội đồng giao dịch đa tác nhân (HKUDS Swarm)" : "Trading Desk Swarm"}
-          >
-            <Users className={cn("h-3 w-3", deskMode === "swarm" && "text-primary")} aria-hidden="true" />
-            <span>Swarm</span>
-          </Button>
-        </ButtonGroup>
       </div>
     </>
   );
@@ -672,7 +631,7 @@ function ChatTopbarPortal({ children }: { children: React.ReactNode }) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const checkTarget = () => {
+    const findTarget = () => {
       const el = document.getElementById("chat-topbar-target");
       if (el) {
         setTarget(el);
@@ -680,21 +639,83 @@ function ChatTopbarPortal({ children }: { children: React.ReactNode }) {
       }
       return false;
     };
-    if (checkTarget()) return;
-    const interval = setInterval(() => {
-      if (checkTarget()) clearInterval(interval);
-    }, 100);
-    return () => clearInterval(interval);
+    if (findTarget()) return;
+    if (typeof MutationObserver === "undefined" || !document.body) return;
+    const observer = new MutationObserver(() => {
+      if (findTarget()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, []);
 
   if (!target) return null;
   return createPortal(children, target);
 }
 
-/**
- * Full chat tab: AI runtime + thread list + thread UI inside DeskShell.
- */
-export function ChatWorkspace({
+function ChatWorkspaceCore({
+  activeSymbol,
+  activeTimeframe,
+  embedInDesk,
+  initialThreadId,
+  prefilledPrompt,
+}: {
+  activeSymbol?: string;
+  activeTimeframe?: string;
+  embedInDesk?: boolean;
+  initialThreadId?: string;
+  prefilledPrompt?: string;
+}) {
+  const transport = useMemo(
+    () =>
+      new AssistantChatTransport({
+        api: "/api/chat",
+        headers: () => {
+          const current = loadLabSettings();
+          const apiKey = current.apiKeys[current.provider] ?? "";
+          const activeSym =
+            activeSymbol ||
+            (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
+          return {
+            "x-ai-provider": current.provider,
+            "x-ai-model": current.modelId,
+            "x-active-symbol": activeSym,
+            "x-locale": current.locale,
+            ...(apiKey ? { "x-api-key": apiKey } : {}),
+          };
+        },
+        body: () => {
+          const current = loadLabSettings();
+          const activeSym =
+            activeSymbol ||
+            (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
+          return {
+            thinking: current.thinking,
+            provider: current.provider,
+            modelId: current.modelId,
+            locale: current.locale,
+            apiKey: current.apiKeys[current.provider] ?? "",
+            activeSymbol: activeSym,
+            activeTimeframe: activeTimeframe || "m15",
+          };
+        },
+      }),
+    [activeSymbol, activeTimeframe],
+  );
+
+  const runtime = useLabChatRuntime({ transport });
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <ChatInner
+        embedInDesk={embedInDesk}
+        initialThreadId={initialThreadId}
+        prefilledPrompt={prefilledPrompt}
+      />
+    </AssistantRuntimeProvider>
+  );
+}
+
+function ChatWorkspaceStandalone({
   embedInDesk,
   initialThreadId,
   prefilledPrompt,
@@ -718,15 +739,6 @@ export function ChatWorkspace({
     try {
       const local = loadLabSettings();
       setSettings((prev) => {
-        if (
-          prev.locale === local.locale &&
-          prev.dataSource === local.dataSource &&
-          prev.thinking === local.thinking &&
-          prev.provider === local.provider &&
-          prev.modelId === local.modelId
-        ) {
-          return prev;
-        }
         const merged = { ...prev, ...local };
         settingsRef.current = merged;
         return merged;
@@ -736,8 +748,6 @@ export function ChatWorkspace({
     }
   }, []);
 
-  // fetchServerDataSource is async; persist outside the state updater so event
-  // dispatches never trigger sibling setState calls during React's render phase.
   useEffect(() => {
     let cancelled = false;
     void fetchServerDataSource().then((dataSource) => {
@@ -753,99 +763,59 @@ export function ChatWorkspace({
       cancelled = true;
     };
   }, []);
-  useEffect(() => {
-    if (parentI18n?.locale && parentI18n.locale !== settings.locale) {
-      setSettings((prev) => (prev.locale === parentI18n.locale ? prev : { ...prev, locale: parentI18n.locale }));
-    }
-  }, [parentI18n?.locale, settings.locale]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const handleSettingsChanged = (e: Event) => {
-      const customEvent = e as CustomEvent<LabSettings>;
-      if (customEvent.detail) {
-        setSettings(customEvent.detail);
-      }
-    };
-    const handleLocaleChanged = (e: Event) => {
-      const customEvent = e as CustomEvent<Locale>;
-      if (customEvent.detail && isLocale(customEvent.detail)) {
-        setSettings((prev) =>
-          prev.locale === customEvent.detail
-            ? prev
-            : { ...prev, locale: customEvent.detail },
-        );
-      }
-    };
-    window.addEventListener("charterm:settings-changed", handleSettingsChanged);
-    window.addEventListener("charterm:locale-changed", handleLocaleChanged);
-    return () => {
-      window.removeEventListener("charterm:settings-changed", handleSettingsChanged);
-      window.removeEventListener("charterm:locale-changed", handleLocaleChanged);
-    };
-  }, []);
-
 
   const onSettingsChange = (next: LabSettings) => {
     setSettings(next);
     saveLabSettings(next);
   };
 
-  const desk = useDeskContext();
-
-  const transport = useMemo(
-    () =>
-      new AssistantChatTransport({
-        api: "/api/chat",
-        headers: () => {
-          const current = loadLabSettings();
-          const apiKey = current.apiKeys[current.provider] ?? "";
-          const activeSym = desk?.activeSymbol || (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
-          return {
-            "x-ai-provider": current.provider,
-            "x-ai-model": current.modelId,
-            "x-active-symbol": activeSym,
-            "x-desk-mode": getMigratedLocalStorageItem(DESK_MODE_KEY, LEGACY_DESK_MODE_KEY) || "solo",
-            ...(apiKey ? { "x-api-key": apiKey } : {}),
-          };
-        },
-        body: () => {
-          const current = loadLabSettings();
-          const deskMode = getMigratedLocalStorageItem(DESK_MODE_KEY, LEGACY_DESK_MODE_KEY) || "solo";
-          const activeSym = desk?.activeSymbol || (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
-          return {
-            thinking: current.thinking,
-            provider: current.provider,
-            modelId: current.modelId,
-            apiKey: current.apiKeys[current.provider] ?? "",
-            deskMode,
-            activeSymbol: activeSym,
-            activeTimeframe: desk?.activeTimeframe || "m15",
-          };
-        },
-      }),
-    [desk?.activeSymbol, desk?.activeTimeframe],
-  );
-
-  const runtime = useLabChatRuntime({ transport });
-  const locale = settings.locale;
-
   return (
     <I18nProvider
-      locale={locale}
+      locale={settings.locale}
       onLocaleChange={(nextLocale) =>
         onSettingsChange({ ...settings, locale: nextLocale })
       }
     >
-      <AssistantRuntimeProvider runtime={runtime}>
-        <ChatInner
-          settings={settings}
-          onSettingsChange={onSettingsChange}
-          embedInDesk={embedInDesk}
-          initialThreadId={initialThreadId}
-          prefilledPrompt={prefilledPrompt}
-        />
-      </AssistantRuntimeProvider>
+      <ChatWorkspaceCore
+        embedInDesk={embedInDesk}
+        initialThreadId={initialThreadId}
+        prefilledPrompt={prefilledPrompt}
+      />
     </I18nProvider>
+  );
+}
+
+/**
+ * Full chat tab: AI runtime + thread list + thread UI inside DeskShell.
+ */
+export function ChatWorkspace({
+  embedInDesk,
+  initialThreadId,
+  prefilledPrompt,
+}: {
+  embedInDesk?: boolean;
+  initialThreadId?: string;
+  prefilledPrompt?: string;
+}) {
+  const desk = useDeskContext();
+
+  if (desk) {
+    return (
+      <ChatWorkspaceCore
+        activeSymbol={desk.activeSymbol}
+        activeTimeframe={desk.activeTimeframe}
+        embedInDesk={embedInDesk}
+        initialThreadId={initialThreadId}
+        prefilledPrompt={prefilledPrompt}
+      />
+    );
+  }
+
+  return (
+    <ChatWorkspaceStandalone
+      embedInDesk={embedInDesk}
+      initialThreadId={initialThreadId}
+      prefilledPrompt={prefilledPrompt}
+    />
   );
 }

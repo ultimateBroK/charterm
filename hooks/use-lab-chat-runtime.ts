@@ -41,6 +41,7 @@ function createDefaultLabTransport(): ChatTransport<UIMessage> {
       return {
         "x-ai-provider": current.provider,
         "x-ai-model": current.modelId,
+        "x-locale": current.locale,
         ...(apiKey ? { "x-api-key": apiKey } : {}),
       };
     },
@@ -50,6 +51,7 @@ function createDefaultLabTransport(): ChatTransport<UIMessage> {
         thinking: current.thinking,
         provider: current.provider,
         modelId: current.modelId,
+        locale: current.locale,
         apiKey: current.apiKeys[current.provider] ?? "",
       };
     },

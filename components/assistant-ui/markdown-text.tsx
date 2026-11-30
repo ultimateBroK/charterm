@@ -24,7 +24,6 @@ import {
 const LazyMermaidDiagram = lazy(() =>
   import("@/components/assistant-ui/mermaid-diagram").then((m) => ({ default: m.MermaidDiagram }))
 );
-import { parseTradingDeskDossier } from "@/lib/ai/prompts/swarm-committee";
 import {
   Table,
   TableBody,
@@ -34,28 +33,6 @@ import {
   TableRow,
   type TableAlign,
 } from "@/components/panelui/table";
-
-const LazyTradingDeskCommittee = lazy(() =>
-  import("@/components/chat/trading-desk-committee").then((m) => ({ default: m.TradingDeskCommittee }))
-);
-
-const TradingDeskCommitteeWrapper: FC<SyntaxHighlighterProps> = ({ code, components }) => {
-  const dossier = parseTradingDeskDossier(code);
-  if (!dossier) {
-    return <CustomSyntaxHighlighter language="json" code={code} components={components} />;
-  }
-  return (
-    <Suspense
-      fallback={
-        <div className="bg-card h-28 rounded-xl border border-border/40 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-          Đang tải Hội đồng Giao dịch Swarm...
-        </div>
-      }
-    >
-      <LazyTradingDeskCommittee dossier={dossier} />
-    </Suspense>
-  );
-};
 
 const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
@@ -151,15 +128,11 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
   const label = resolveLanguageLabel(language);
 
-  // Hide the header bar entirely for mermaid, markdown & trading desk committee
+  // Hide the header bar entirely for mermaid & markdown blocks
   if (
     language === "mermaid" ||
     language === "markdown" ||
-    language === "md" ||
-    language === "trading-desk" ||
-    language === "tradingdesk" ||
-    language === "desk-swarm" ||
-    language === "committee"
+    language === "md"
   ) return null;
   const onCopy = () => {
     if (!code || isCopied) return;
@@ -363,10 +336,6 @@ const STREAMDOWN_COMPONENTS_BY_LANGUAGE = {
   mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
   markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
   md: { SyntaxHighlighter: MarkdownBlockRenderer },
-  "trading-desk": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-  tradingdesk: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-  "desk-swarm": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
-  committee: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
 };
 
 let cachedStreamdownComponents: StreamdownTextComponents | null = null;

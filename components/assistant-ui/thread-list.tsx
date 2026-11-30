@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
+import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -43,9 +44,9 @@ export const ThreadList: FC<{ className?: string }> = ({ className }) => {
       {hasThreads && (
         <ThreadListSearch value={search} onValueChange={setSearch} className="shrink-0" />
       )}
-      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 pb-6 scrollbar-thin">
+      <ScrollArea className="flex-1 min-h-0 w-full" viewportClassName="pr-0.5 pb-6">
         <ThreadListItems searchQuery={hasThreads ? search : ""} />
-      </div>
+      </ScrollArea>
     </ThreadListRoot>
   );
 };
@@ -96,7 +97,7 @@ export const ThreadListSearch = forwardRef<
           className="absolute end-1.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
         >
           <XIcon className="size-3" />
-          <span className="sr-only">Clear</span>
+          <span className="sr-only">{t.chat.clearSearch}</span>
         </Button>
       ) : null}
     </div>
@@ -331,17 +332,18 @@ export const ThreadListNew = forwardRef<
 ThreadListNew.displayName = "ThreadListNew";
 
 const ThreadListSkeleton: FC = () => {
+  const { t } = useI18n();
   return (
     <div className="flex flex-col gap-1.5 p-1 animate-in fade-in-0 duration-200">
       <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground/70">
         <DotMatrixLoader pattern="stream" size={14} className="text-primary shrink-0" />
-        <span className="font-mono text-[11px]">Loading chats...</span>
+        <span className="font-mono text-[11px]">{t.chat.loadingChats}</span>
       </div>
       {Array.from({ length: 4 }, (_, i) => (
         <div
           key={i}
           role="status"
-          aria-label="Loading chats"
+          aria-label={t.chat.loadingChats}
           data-slot="aui_thread-list-skeleton-wrapper"
           className="flex h-8 items-center rounded-lg bg-muted/20 px-2.5 gap-2"
           style={{ opacity: 1 - i * 0.18 }}
@@ -423,7 +425,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
           className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100 transition-opacity text-muted-foreground"
         >
           <MoreHorizontalIcon className="size-3.5" />
-          <span className="sr-only">More options</span>
+          <span className="sr-only">{t.chat.moreOptions}</span>
         </Button>
       </ThreadListItemMorePrimitive.Trigger>
       <ThreadListItemMorePrimitive.Content

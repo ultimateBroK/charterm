@@ -12,6 +12,7 @@ import { Sheet } from "@/components/panelui/sheet";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Tooltip } from "@/components/panelui/tooltip";
+import { getProvider } from "@/lib/ai/providers";
 import { loadLabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
@@ -152,15 +153,9 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
     const updateModelLabel = () => {
       try {
         const settings = loadLabSettings();
-        if (settings.modelId === "deepseek-flash") {
-          setModelLabel("DeepSeek Flash");
-        } else if (settings.modelId === "deepseek-chat") {
-          setModelLabel("DeepSeek V3");
-        } else if (settings.modelId === "deepseek-reasoner") {
-          setModelLabel("DeepSeek R1");
-        } else {
-          setModelLabel(settings.modelId || "AI Model");
-        }
+        const providerDef = getProvider(settings.provider);
+        const matched = providerDef?.models.find((m) => m.id === settings.modelId);
+        setModelLabel(matched?.name || settings.modelId || "DeepSeek Flash");
       } catch {
         setModelLabel("DeepSeek Flash");
       }
