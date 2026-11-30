@@ -16,6 +16,7 @@ import { Menu } from "./menu";
 import { Message } from "./message";
 import { Pagination } from "./pagination";
 import { PieChart } from "./pie-chart";
+import { Prompt } from "./prompt";
 import { RadioGroup } from "./radio-group";
 import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
@@ -277,5 +278,58 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
     );
     expect(lineHtml).toContain('data-variant="line"');
     expect(lineHtml).toContain('data-slot="slider-step"');
+  });
+
+  it("renders PanelUI Prompt SSR cleanly without backdrop-blur", () => {
+    const promptSrc = readFileSync(
+      join(process.cwd(), "components/panelui/prompt.tsx"),
+      "utf8",
+    );
+    expect(promptSrc).not.toContain("backdrop-blur");
+
+    const html = renderToString(
+      <Prompt defaultValue="/" status="streaming" onStop={() => {}}>
+        <Prompt.Banner open>
+          <span>From desk</span>
+          <Prompt.BannerAction>Insert</Prompt.BannerAction>
+        </Prompt.Banner>
+        <Prompt.Tasks open title="Analyzing XAUUSD">
+          <Prompt.Task status="done">SMC Structure</Prompt.Task>
+          <Prompt.Task status="active">Economic Calendar</Prompt.Task>
+        </Prompt.Tasks>
+        <Prompt.Commands
+          items={[{ value: "plan-news", label: "/plan-news", keywords: ["/pn"] }]}
+        />
+        <Prompt.Field>
+          <Prompt.Attachments />
+          <Prompt.Textarea placeholder="Ask anything" />
+          <Prompt.Footer>
+            <Prompt.Tools>
+              <Prompt.Menu>
+                <Prompt.AttachItem />
+              </Prompt.Menu>
+              <Prompt.Tool label="Thinking" showLabel pressed onPressedChange={() => {}} />
+              <Prompt.Model
+                items={[{ value: "deepseek-flash", label: "DeepSeek Flash" }]}
+                value="deepseek-flash"
+              />
+            </Prompt.Tools>
+            <Prompt.Submit />
+          </Prompt.Footer>
+        </Prompt.Field>
+        <Prompt.Status>Writing</Prompt.Status>
+        <Prompt.Context>
+          <Prompt.ContextItem>XAUUSD · M15</Prompt.ContextItem>
+        </Prompt.Context>
+        <Prompt.Hint />
+      </Prompt>,
+    );
+
+    expect(html).toContain('data-slot="prompt"');
+    expect(html).toContain('data-slot="prompt-tasks"');
+    expect(html.replace(/<!--[\s\S]*?-->/g, "")).toContain("1/2");
+    expect(html).toContain('data-slot="prompt-commands"');
+    expect(html).toContain("DeepSeek Flash");
+    expect(html).toContain("XAUUSD · M15");
   });
 });
