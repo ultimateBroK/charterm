@@ -109,6 +109,10 @@ export type TradingBox = {
   }>;
   /** Optical glass rendering with top specular highlight and gradient */
   glassStyle?: boolean;
+  /** Killzone display mode: 'ribbon' draws a 3px top timeline ribbon without covering candles */
+  displayMode?: "box" | "ribbon";
+  /** Controls whether the 50% midline renders statically or only on hover */
+  midlineVisibility?: "always" | "hover";
   /** Semantic kind for price action */
   kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "pivot_zone" | "custom";
   /** Proximity to current price (0 = far/dimmed, 1 = near/highlighted) */
@@ -182,6 +186,8 @@ export type TradingSegment = {
   /** Number of distinct analysis sources merged into this confluent price level */
   confluenceCount?: number;
   label?: string;
+  /** Short right-rail tag without redundant trailing price (hover/full keeps full label) */
+  compactLabel?: string;
   labelPosition?: "left" | "center" | "right";
   labelColor?: string;
   labelBgColor?: string;
@@ -192,6 +198,8 @@ export type TradingSegment = {
   labelLane?: "position" | "analysis" | "inline";
   /** Controls whether the segment label renders statically or only on hover */
   labelVisibility?: "always" | "hover";
+  /** Draws a 6px tick mark at the right edge next to the price scale when demoted to hover-only */
+  priceScaleTick?: boolean;
   kind?: "bos" | "choch" | "mss" | "trendline" | "liquidity" | "ray" | "vertical" | "custom";
 };
 

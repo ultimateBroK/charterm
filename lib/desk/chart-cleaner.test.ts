@@ -279,14 +279,14 @@ describe("Chart Cleaner Suite", () => {
       const inZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2174);
       const outOfZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2138);
       assert.ok(inZoneOb && outOfZoneOb);
-      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.09)");
-      assert.equal(inZoneOb.borderColor, "rgba(52, 211, 153, 0.88)");
+      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.065)");
+      assert.equal(inZoneOb.borderColor, "rgba(52, 211, 153, 0.68)");
       assert.equal(inZoneOb.borderStyle, undefined);
       assert.equal(inZoneOb.borderWidth, 1.25);
       assert.equal(inZoneOb.proximity, 1);
 
-      assert.equal(outOfZoneOb.color, "rgba(16, 185, 129, 0.04)");
-      assert.equal(outOfZoneOb.borderColor, "rgba(52, 211, 153, 0.45)");
+      assert.equal(outOfZoneOb.color, "rgba(16, 185, 129, 0.03)");
+      assert.equal(outOfZoneOb.borderColor, "rgba(52, 211, 153, 0.32)");
       assert.equal(outOfZoneOb.borderStyle, "dotted");
     });
 
@@ -712,7 +712,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(pdh!.extend, "right");
       assert.equal(pdh!.kind, "ray");
       assert.equal(pdh!.lineStyle, "dashed");
-      assert.equal(pdh!.color, "#D97706");
+      assert.equal(pdh!.color, "#D99B38");
       assert.ok(pdh!.label?.startsWith("PDH 2175"));
       assert.equal(pdh!.labelPosition, "right");
       assert.equal(pdh!.t1, sampleCandles[sampleCandles.length - 1]!.time);
@@ -721,7 +721,7 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(pwh);
       assert.equal(pwh!.y1, 2200);
       assert.equal(pwh!.extend, "right");
-      assert.equal(pwh!.color, "#2563EB");
+      assert.equal(pwh!.color, "#60A5FA");
     });
     it("builds Fibonacci pivot segments when indicators.pp is true", () => {
       const mockPivotData = {
@@ -780,7 +780,7 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(activeP);
       assert.equal(activeP!.y1, 2735.5);
       assert.equal(activeP!.y2, 2735.5);
-      assert.equal(activeP!.color, "#FB8C00");
+      assert.equal(activeP!.color, "#E5A44D");
       assert.equal(activeP!.label, "P 2735.50");
       assert.equal(activeP!.labelPosition, "right");
       assert.equal(activeP!.labelBgColor, "rgba(19, 23, 34, 0.88)");
@@ -788,23 +788,23 @@ describe("Chart Cleaner Suite", () => {
       // Verify R1-R5 colors
       const activeR1 = segments.find((s) => s.id === "pp-2026-07-21-R1");
       assert.ok(activeR1);
-      assert.equal(activeR1!.color, "#0077FF");
+      assert.equal(activeR1!.color, "#60A5FA");
       assert.equal(activeR1!.label, "R1 2748.20");
 
       const activeR5 = segments.find((s) => s.id === "pp-2026-07-21-R5");
       assert.ok(activeR5);
-      assert.equal(activeR5!.color, "#0077FF");
+      assert.equal(activeR5!.color, "#60A5FA");
       assert.equal(activeR5!.label, "R5 2800.00");
 
       // Verify S1-S5 colors
       const activeS1 = segments.find((s) => s.id === "pp-2026-07-21-S1");
       assert.ok(activeS1);
-      assert.equal(activeS1!.color, "#FF1100");
+      assert.equal(activeS1!.color, "#F87171");
       assert.equal(activeS1!.label, "S1 2722.80");
 
       const activeS5 = segments.find((s) => s.id === "pp-2026-07-21-S5");
       assert.ok(activeS5);
-      assert.equal(activeS5!.color, "#FF1100");
+      assert.equal(activeS5!.color, "#F87171");
       assert.equal(activeS5!.label, "S5 2670.00");
       assert.equal(activeS5!.fadeStart, true);
 
@@ -845,7 +845,7 @@ describe("Chart Cleaner Suite", () => {
       });
       assert.equal(lines.length, 1);
       assert.equal(lines[0]!.key, "ema-89");
-      assert.equal(lines[0]!.color, "#FF0000");
+      assert.equal(lines[0]!.color, "rgba(203, 213, 225, 0.58)");
       assert.equal(lines[0]!.lineWidth, 1);
     });
 
@@ -1365,6 +1365,106 @@ describe("Chart Cleaner Suite", () => {
       const fullTrails = fullSegs.filter((s) => s.id.endsWith("-swept"));
       assert.equal(fullTrails.length, 5);
       assert.equal(fullTrails[0]?.opacity, 0.32);
+    });
+
+    it("uses Killzone ribbon + OB hover-only 50% MT + compactLabel in focus mode, while full restores box/always", () => {
+      const focusBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 5,
+        clarityMode: "focus",
+      });
+      const focusKz = focusBoxes.find((b) => b.subKind === "killzone");
+      assert.equal(focusKz?.displayMode, "ribbon");
+      const focusBullOb = focusBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
+      assert.equal(focusBullOb?.midlineVisibility, "hover");
+
+      const inZoneBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 2151,
+        atrValue: 5,
+        clarityMode: "focus",
+      });
+      const inZoneBullOb = inZoneBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
+      assert.equal(inZoneBullOb?.midlineVisibility, "always");
+
+      const fullBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 5,
+        clarityMode: "full",
+      });
+      const fullKz = fullBoxes.find((b) => b.subKind === "killzone");
+      assert.equal(fullKz?.displayMode, "box");
+      const fullBullOb = fullBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
+      assert.equal(fullBullOb?.midlineVisibility, "always");
+
+      const focusSegs = buildCleanSegments({
+        suite: mockSuiteData,
+        indicators: PRESETS.key_levels,
+        candles: sampleCandles,
+        currentPrice: 2165,
+        atrValue: 8,
+        decimals: 2,
+        clarityMode: "focus",
+      });
+      const focusPdh = focusSegs.find((s) => s.id === "htf-pdh");
+      assert.equal(focusPdh?.compactLabel, "PDH");
+      assert.ok(focusPdh?.label?.includes("2175"));
+
+      const fullSegs = buildCleanSegments({
+        suite: mockSuiteData,
+        indicators: PRESETS.key_levels,
+        candles: sampleCandles,
+        currentPrice: 2165,
+        atrValue: 8,
+        decimals: 2,
+        clarityMode: "full",
+      });
+      const fullPdh = fullSegs.find((s) => s.id === "htf-pdh");
+      assert.equal(fullPdh?.compactLabel, undefined);
+    });
+
+    it("tightens rail budget to 2/side and dims non-SL/TP-adjacent rays when activePositionPrices are present", () => {
+      const denseSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        htf: {
+          pdh: 3695,
+          pdl: 3580,
+          d2High: 3740,
+          d2Low: 3530,
+          pwh: 3820,
+          pwl: 3480,
+        },
+      };
+      const segs = buildCleanSegments({
+        suite: denseSuite,
+        indicators: PRESETS.key_levels,
+        candles: sampleCandles,
+        currentPrice: 3650,
+        atrValue: 10,
+        decimals: 2,
+        clarityMode: "focus",
+        activePositionPrices: [3655, 3696], // Entry 3655, SL near PDH 3695
+      });
+
+      const staticRays = segs.filter((s) => s.labelLane === "analysis" && s.labelVisibility !== "hover");
+      const demotedRays = segs.filter((s) => s.labelLane === "analysis" && s.labelVisibility === "hover");
+      assert.equal(staticRays.length, 4); // 2 above + 2 below
+      assert.equal(demotedRays.length, 2);
+      assert.ok(demotedRays.every((s) => s.priceScaleTick === true));
+
+      const pdh = staticRays.find((s) => s.id === "htf-pdh");
+      const pdl = staticRays.find((s) => s.id === "htf-pdl");
+      assert.ok(pdh && pdl);
+      // PDH is near SL 3696 -> stays bright; PDL is far from activePositionPrices -> dimmed
+      assert.ok((pdh!.opacity ?? 0) > (pdl!.opacity ?? 1));
     });
   });
 });

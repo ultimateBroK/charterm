@@ -51,7 +51,19 @@ describe("mergeConfluentAnalysisRays", () => {
     expect(merged[0]!.id).toBe("liq-swing_low-1");
     expect(merged[0]!.confluenceCount).toBe(2);
     expect(merged[0]!.label).toBe("SSL · 2D Low 3426.57");
+    expect(merged[0]!.compactLabel).toBe("SSL · 2D Low");
     expect((merged[0]!.opacity ?? 0)).toBeGreaterThan(0.78);
+  });
+
+  it("attaches compactLabel to singleton analysis rays in focus mode", () => {
+    const segments: TradingSegment[] = [
+      makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00" }),
+      makeRay({ id: "htf-pdl", y1: 3580, label: "PDL 3580.00" }),
+    ];
+    const merged = mergeConfluentAnalysisRays(segments, { atrValue: 18, decimals: 2 });
+    expect(merged.length).toBe(2);
+    expect(merged[0]!.compactLabel).toBe("PDH");
+    expect(merged[1]!.compactLabel).toBe("PDL");
   });
 
   it("caps label to 2 tags + '+N' when 3+ sources converge and leaves live/position rays untouched", () => {
@@ -164,9 +176,37 @@ describe("applyAnalysisRailBudget", () => {
     expect(staticLabels.length).toBe(6);
     expect(hoverLabels.length).toBe(4);
     expect(hoverLabels.every((s) => (s.opacity ?? 1) <= 0.18)).toBe(true);
+    expect(hoverLabels.every((s) => s.priceScaleTick === true)).toBe(true);
     expect(staticLabels.some((s) => s.id === "liq-bsl-1")).toBe(true);
     expect(staticLabels.some((s) => s.id === "pp-cur-P")).toBe(true);
     expect(hoverLabels.some((s) => s.id === "htf-pwh")).toBe(true);
+  });
+
+  it("dims non-SL/TP-adjacent rays and tightens budget to 2/side when activePositionPrices are given", () => {
+    const segments: TradingSegment[] = [
+      makeRay({ id: "liq-bsl-1", y1: 3685, label: "BSL 3685.00", kind: "liquidity", proximity: 0.9, opacity: 0.8 }),
+      makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.7, opacity: 0.78 }),
+      makeRay({ id: "pp-cur-R1", y1: 3760, label: "R1 3760.00", kind: "custom", proximity: 0.5, opacity: 0.7 }),
+      makeRay({ id: "htf-pdl", y1: 3600, label: "PDL 3600.00", proximity: 0.8, opacity: 0.78 }),
+      makeRay({ id: "liq-ssl-1", y1: 3560, label: "SSL 3560.00", kind: "liquidity", proximity: 0.6, opacity: 0.7 }),
+      makeRay({ id: "htf-pwl", y1: 3500, label: "PWL 3500.00", proximity: 0.3, opacity: 0.5 }),
+    ];
+
+    const budgeted = applyAnalysisRailBudget(segments, {
+      currentPrice: 3650,
+      atrValue: 10,
+      activePositionPrices: [3686], // SL near BSL 3685
+    });
+
+    const staticLabels = budgeted.filter((s) => s.label && s.labelVisibility !== "hover");
+    const hoverLabels = budgeted.filter((s) => s.label && s.labelVisibility === "hover");
+    expect(staticLabels.length).toBe(4); // 2/side default when active position exists
+    expect(hoverLabels.length).toBe(2);
+
+    const bsl = budgeted.find((s) => s.id === "liq-bsl-1");
+    const pdh = budgeted.find((s) => s.id === "htf-pdh");
+    expect(bsl?.opacity).toBe(0.8); // Exempt from auto-dim (near SL 3686)
+    expect(pdh?.opacity).toBeCloseTo(0.45, 2); // 0.78 * 0.58 = 0.45
   });
 
   it("is a no-op when currentPrice is missing/invalid or clarityMode is full", () => {

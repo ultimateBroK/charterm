@@ -122,6 +122,7 @@ export type CleanBoxesOptions = {
   decimals?: number;
   nowMs?: number;
   clarityMode?: IndicatorClarityMode;
+  activePositionPrices?: number[];
 };
 
 export type ProximityScale = {
@@ -433,17 +434,17 @@ const PIVOT_LEVELS_SPEC: Array<{
     s5?: number;
   }) => number | undefined;
 }> = [
-  { key: "P", name: "P", color: "#FB8C00", getter: (l) => l.pivot },
-  { key: "R1", name: "R1", color: "#0077FF", getter: (l) => l.r1 },
-  { key: "S1", name: "S1", color: "#FF1100", getter: (l) => l.s1 },
-  { key: "R2", name: "R2", color: "#0077FF", getter: (l) => l.r2 },
-  { key: "S2", name: "S2", color: "#FF1100", getter: (l) => l.s2 },
-  { key: "R3", name: "R3", color: "#0077FF", getter: (l) => l.r3 },
-  { key: "S3", name: "S3", color: "#FF1100", getter: (l) => l.s3 },
-  { key: "R4", name: "R4", color: "#0077FF", getter: (l) => l.r4 },
-  { key: "S4", name: "S4", color: "#FF1100", getter: (l) => l.s4 },
-  { key: "R5", name: "R5", color: "#0077FF", getter: (l) => l.r5 },
-  { key: "S5", name: "S5", color: "#FF1100", getter: (l) => l.s5 },
+  { key: "P", name: "P", color: "#E5A44D", getter: (l) => l.pivot },
+  { key: "R1", name: "R1", color: "#60A5FA", getter: (l) => l.r1 },
+  { key: "S1", name: "S1", color: "#F87171", getter: (l) => l.s1 },
+  { key: "R2", name: "R2", color: "#60A5FA", getter: (l) => l.r2 },
+  { key: "S2", name: "S2", color: "#F87171", getter: (l) => l.s2 },
+  { key: "R3", name: "R3", color: "#60A5FA", getter: (l) => l.r3 },
+  { key: "S3", name: "S3", color: "#F87171", getter: (l) => l.s3 },
+  { key: "R4", name: "R4", color: "#60A5FA", getter: (l) => l.r4 },
+  { key: "S4", name: "S4", color: "#F87171", getter: (l) => l.s4 },
+  { key: "R5", name: "R5", color: "#60A5FA", getter: (l) => l.r5 },
+  { key: "S5", name: "S5", color: "#F87171", getter: (l) => l.s5 },
 ];
 
 function formatPivotPrice(val: number, forcedDecimals?: number): string {
@@ -670,18 +671,53 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       !isBlockInPriceZone(block.bottom, block.top, options.currentPrice, lastCandle);
 
     const isEn = options.locale === "en";
+    const validPosPrices = (options.activePositionPrices ?? []).filter(
+      (p) => typeof p === "number" && Number.isFinite(p) && p > 0,
+    );
+    const posTol =
+      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
+        ? options.atrValue * 0.5
+        : 0;
+    const resolveSmcZoneMeta = (block: SmcTaggedBlock) => {
+      const priceInZone = isBlockInPriceZone(
+        block.bottom,
+        block.top,
+        options.currentPrice,
+        lastCandle,
+      );
+      const midlineVisibility: "always" | "hover" =
+        options.clarityMode === "full" || priceInZone ? "always" : "hover";
+      let proximity = proxScale
+        ? computePriceProximity(block.bottom, block.top, proxScale)
+        : undefined;
+      if (
+        proximity !== undefined &&
+        options.clarityMode !== "full" &&
+        validPosPrices.length > 0 &&
+        !priceInZone
+      ) {
+        const lo = Math.min(block.bottom, block.top) - posTol;
+        const hi = Math.max(block.bottom, block.top) + posTol;
+        const nearActivePos = validPosPrices.some((p) => p >= lo && p <= hi);
+        if (!nearActivePos) {
+          proximity = Number((proximity * 0.62).toFixed(3));
+        }
+      }
+      return { midlineVisibility, proximity };
+    };
 
     // Bullish OB (+OB Demand / Cầu)
     bullObs.forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
+      const { midlineVisibility, proximity } = resolveSmcZoneMeta(ob);
       boxes.push({
         id: `smc-bull-ob-${idx}`,
         top: ob.top,
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: resolveSmcEndTime(ob),
-        color: isMit ? "rgba(16, 185, 129, 0.04)" : "rgba(16, 185, 129, 0.09)",
-        borderColor: isMit ? "rgba(52, 211, 153, 0.45)" : "rgba(52, 211, 153, 0.88)",
+        color: isMit ? "rgba(16, 185, 129, 0.03)" : "rgba(16, 185, 129, 0.065)",
+        borderColor: isMit ? "rgba(52, 211, 153, 0.32)" : "rgba(52, 211, 153, 0.68)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "+OB (Demand)" : "+OB (Cầu)",
@@ -689,27 +725,29 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: "#6EE7B7",
         labelAlign: "bottom-left",
         midline: true,
+        midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isMit ? "rgba(110, 231, 183, 0.35)" : "rgba(110, 231, 183, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "ob",
         direction: "bull",
-        ...(proxScale ? { proximity: computePriceProximity(ob.bottom, ob.top, proxScale) } : {}),
+        ...(proximity !== undefined ? { proximity } : {}),
       });
     });
 
     // Bearish OB (-OB Supply / Cung)
     bearObs.forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
+      const { midlineVisibility, proximity } = resolveSmcZoneMeta(ob);
       boxes.push({
         id: `smc-bear-ob-${idx}`,
         top: ob.top,
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: resolveSmcEndTime(ob),
-        color: isMit ? "rgba(244, 63, 94, 0.04)" : "rgba(244, 63, 94, 0.09)",
-        borderColor: isMit ? "rgba(251, 113, 133, 0.45)" : "rgba(251, 113, 133, 0.88)",
+        color: isMit ? "rgba(244, 63, 94, 0.03)" : "rgba(244, 63, 94, 0.065)",
+        borderColor: isMit ? "rgba(251, 113, 133, 0.32)" : "rgba(251, 113, 133, 0.68)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "-OB (Supply)" : "-OB (Cung)",
@@ -717,27 +755,29 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: "#FDA4AF",
         labelAlign: "top-left",
         midline: true,
+        midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isMit ? "rgba(253, 164, 175, 0.35)" : "rgba(253, 164, 175, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "ob",
         direction: "bear",
-        ...(proxScale ? { proximity: computePriceProximity(ob.bottom, ob.top, proxScale) } : {}),
+        ...(proximity !== undefined ? { proximity } : {}),
       });
     });
 
     // Bullish Breakers (+BB Support / Đỡ)
     bullBbs.forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
+      const { midlineVisibility, proximity } = resolveSmcZoneMeta(bb);
       boxes.push({
         id: `smc-bull-bb-${idx}`,
         top: bb.top,
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: resolveSmcEndTime(bb),
-        color: isMit ? "rgba(56, 189, 248, 0.035)" : "rgba(56, 189, 248, 0.08)",
-        borderColor: isMit ? "rgba(56, 189, 248, 0.45)" : "rgba(56, 189, 248, 0.88)",
+        color: isMit ? "rgba(56, 189, 248, 0.03)" : "rgba(56, 189, 248, 0.06)",
+        borderColor: isMit ? "rgba(56, 189, 248, 0.32)" : "rgba(56, 189, 248, 0.68)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "+BB (Support)" : "+BB (Đỡ)",
@@ -745,27 +785,29 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: "#7DD3FC",
         labelAlign: "top-left",
         midline: true,
+        midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isMit ? "rgba(125, 211, 252, 0.35)" : "rgba(125, 211, 252, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "breaker",
         direction: "bull",
-        ...(proxScale ? { proximity: computePriceProximity(bb.bottom, bb.top, proxScale) } : {}),
+        ...(proximity !== undefined ? { proximity } : {}),
       });
     });
 
     // Bearish Breakers (-BB Resist / Cản)
     bearBbs.forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
+      const { midlineVisibility, proximity } = resolveSmcZoneMeta(bb);
       boxes.push({
         id: `smc-bear-bb-${idx}`,
         top: bb.top,
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: resolveSmcEndTime(bb),
-        color: isMit ? "rgba(245, 158, 11, 0.035)" : "rgba(245, 158, 11, 0.08)",
-        borderColor: isMit ? "rgba(251, 191, 36, 0.45)" : "rgba(251, 191, 36, 0.88)",
+        color: isMit ? "rgba(245, 158, 11, 0.03)" : "rgba(245, 158, 11, 0.06)",
+        borderColor: isMit ? "rgba(251, 191, 36, 0.32)" : "rgba(251, 191, 36, 0.68)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "-BB (Resist)" : "-BB (Cản)",
@@ -773,13 +815,14 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: "#FCD34D",
         labelAlign: "bottom-left",
         midline: true,
+        midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isMit ? "rgba(252, 211, 77, 0.35)" : "rgba(252, 211, 77, 0.65)",
         extendRight: false,
         glassStyle: true,
         kind: "breaker",
         direction: "bear",
-        ...(proxScale ? { proximity: computePriceProximity(bb.bottom, bb.top, proxScale) } : {}),
+        ...(proximity !== undefined ? { proximity } : {}),
       });
     });
   }
@@ -834,6 +877,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         midlineLabel: "50%",
         midlineColor: txtCol,
         glassStyle: true,
+        displayMode: options.clarityMode === "full" ? "box" : "ribbon",
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,
@@ -909,8 +953,8 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               endTime: cNext.time,
               top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
               bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
-              color: isHoliday ? "rgba(168, 85, 247, 0.04)" : "rgba(244, 63, 94, 0.04)",
-              borderColor: isHoliday ? "rgba(168, 85, 247, 0.35)" : "rgba(244, 63, 94, 0.35)",
+              color: isHoliday ? "rgba(168, 85, 247, 0.04)" : "rgba(148, 163, 184, 0.03)",
+              borderColor: isHoliday ? "rgba(168, 85, 247, 0.35)" : "rgba(148, 163, 184, 0.28)",
               borderWidth: 1,
               dashed: true,
               kind: "session",
@@ -921,7 +965,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               gapDirection: gap.gapDirection,
               gapText: isDaily ? undefined : gap.gapText,
               label,
-              labelColor: isHoliday ? "#A855F7" : "#F43F5E",
+              labelColor: isHoliday ? "#A855F7" : "#94A3B8",
               labelAlign: "top-center",
               locale: options.locale ?? "vi",
             });
@@ -1049,6 +1093,7 @@ export type CleanMarkersOptions = {
   liquiditySweeps?: LiquiditySweepResult | null;
   locale?: "vi" | "en";
   clarityMode?: IndicatorClarityMode;
+  activePositionPrices?: number[];
 };
 
 /**
@@ -1169,7 +1214,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
     if (suite.ema.ema89 && suite.ema.ema89.length > 0) {
       lines.push({
         key: "ema-89",
-        color: "#FF0000",
+        color: "rgba(203, 213, 225, 0.58)",
         data: suite.ema.ema89,
         lineWidth: 1,
         lineStyle: 0,
@@ -1196,6 +1241,7 @@ export type CleanSegmentsOptions = {
   liquiditySweeps?: LiquiditySweepResult | null;
   locale?: "vi" | "en";
   clarityMode?: IndicatorClarityMode;
+  activePositionPrices?: number[];
 };
 
 function formatSweepSourceTag(source: LiquidityPoolSource): string {
@@ -1229,6 +1275,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
   }
 
   const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
+  const clarityMode = options.clarityMode ?? "focus";
 
   // Pivot Points MTF Fibonacci Segments (Pine Script Pro Section 7)
   if (indicators.pp && pivot) {
@@ -1334,6 +1381,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               ...(curProx !== undefined ? { proximity: curProx } : {}),
               ...(isCurrent ? { extend: "right" as const, labelLane: "analysis" as const } : {}),
               label: keepActiveLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
+              ...(keepActiveLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
               labelColor: spec.color,
               labelBgColor: "rgba(19, 23, 34, 0.88)",
@@ -1406,6 +1454,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             extend: "right",
             labelLane: "analysis",
             label: keepLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
+            ...(keepLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
             labelPosition: "right",
             labelColor: spec.color,
             labelBgColor: "rgba(19, 23, 34, 0.88)",
@@ -1429,12 +1478,12 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     const endTs = startTs + candleStep * 6;
 
     const htfItems: Array<{ key: string; name: string; val: number | undefined; color: string }> = [
-      { key: "pdh", name: "PDH", val: pdh, color: "#D97706" },
-      { key: "pdl", name: "PDL", val: pdl, color: "#D97706" },
-      { key: "d2High", name: "2D High", val: d2High, color: "#7E22CE" },
-      { key: "d2Low", name: "2D Low", val: d2Low, color: "#7E22CE" },
-      { key: "pwh", name: "PWH", val: pwh, color: "#2563EB" },
-      { key: "pwl", name: "PWL", val: pwl, color: "#2563EB" },
+      { key: "pdh", name: "PDH", val: pdh, color: "#D99B38" },
+      { key: "pdl", name: "PDL", val: pdl, color: "#D99B38" },
+      { key: "d2High", name: "2D High", val: d2High, color: "#A78BFA" },
+      { key: "d2Low", name: "2D Low", val: d2Low, color: "#A78BFA" },
+      { key: "pwh", name: "PWH", val: pwh, color: "#60A5FA" },
+      { key: "pwl", name: "PWL", val: pwl, color: "#60A5FA" },
     ];
 
     for (const item of htfItems) {
@@ -1462,6 +1511,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           extend: "right",
           labelLane: "analysis",
           label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
+          ...(clarityMode !== "full" ? { compactLabel: item.name } : {}),
           labelPosition: "right",
           labelColor: item.color,
           labelBgColor: "rgba(19, 23, 34, 0.88)",
@@ -1512,6 +1562,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         extend: "right",
         labelLane: "analysis",
         label: `${compactTag} ${formatPivotPrice(pool.level, options.decimals)}`,
+        ...(clarityMode !== "full" ? { compactLabel: compactTag } : {}),
         labelPosition: "right",
         labelColor: color,
         labelBgColor: "rgba(19, 23, 34, 0.86)",
@@ -1570,16 +1621,20 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     }
   }
 
-  const clarityMode = options.clarityMode ?? "focus";
   const merged = mergeConfluentAnalysisRays(segments, {
     atrValue: options.atrValue,
     decimals: options.decimals,
     clarityMode,
   });
+  const hasActivePos = Boolean(
+    options.activePositionPrices && options.activePositionPrices.some((p) => Number.isFinite(p) && p > 0),
+  );
   return applyAnalysisRailBudget(merged, {
     currentPrice: options.currentPrice,
-    maxPerSide: 3,
+    maxPerSide: hasActivePos ? 2 : 3,
     clarityMode,
+    activePositionPrices: options.activePositionPrices,
+    atrValue: options.atrValue,
   });
 }
 

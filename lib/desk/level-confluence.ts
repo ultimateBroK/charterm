@@ -11,6 +11,8 @@ export interface RailBudgetOptions {
   currentPrice?: number;
   maxPerSide?: number;
   clarityMode?: IndicatorClarityMode;
+  activePositionPrices?: number[];
+  atrValue?: number;
 }
 
 function isMergeableAnalysisRay(seg: TradingSegment): boolean {
@@ -22,7 +24,7 @@ function isMergeableAnalysisRay(seg: TradingSegment): boolean {
   return Math.abs(seg.y1 - seg.y2) < 1e-9;
 }
 
-function getSourcePriority(seg: TradingSegment): number {
+export function getSourcePriority(seg: TradingSegment): number {
   if (seg.kind === "liquidity" || seg.id.startsWith("liq-")) return 4;
   if (
     seg.id === "htf-pdh" ||
@@ -42,7 +44,7 @@ function getSourcePriority(seg: TradingSegment): number {
   return 1.5;
 }
 
-function stripTrailingPrice(label: string): string {
+export function stripTrailingPrice(label: string): string {
   const trimmed = label.trim();
   const stripped = trimmed.replace(/\s+\d+(?:\.\d+)?$/, "").trim();
   return stripped || trimmed;
@@ -112,7 +114,18 @@ export function mergeConfluentAnalysisRays(
   const mergedEntries: Array<{ seg: TradingSegment; index: number }> = [];
   for (const cluster of clusters) {
     if (cluster.length === 1) {
-      mergedEntries.push(cluster[0]!);
+      const entry = cluster[0]!;
+      if (!entry.seg.compactLabel && entry.seg.label) {
+        mergedEntries.push({
+          index: entry.index,
+          seg: {
+            ...entry.seg,
+            compactLabel: stripTrailingPrice(entry.seg.label),
+          },
+        });
+      } else {
+        mergedEntries.push(entry);
+      }
       continue;
     }
 
@@ -156,6 +169,7 @@ export function mergeConfluentAnalysisRays(
       seg: {
         ...primary.seg,
         label: `${tagStr} ${priceStr}`,
+        compactLabel: tagStr,
         confluenceCount: cluster.length,
         proximity: primary.seg.proximity !== undefined ? bestProximity : undefined,
         opacity: Number(Math.min(1, baseOpacity + 0.12).toFixed(2)),
@@ -171,14 +185,22 @@ export function mergeConfluentAnalysisRays(
 
 /**
  * Caps static right-rail analysis pills to `maxPerSide` above and `maxPerSide` below currentPrice.
- * Overflow distant rays remain present with `labelVisibility: "hover"` and quiet opacity (<= 0.18)
- * so hovering still reveals them on demand.
+ * Overflow distant rays remain present with `labelVisibility: "hover"`, `priceScaleTick: true`,
+ * and quiet opacity (<= 0.14) so hovering still reveals them on demand.
+ * When active position prices exist in focus mode, tightens default budget to 2/side and dims
+ * non-SL/TP-adjacent rays so active trade management stays clear.
  */
 export function applyAnalysisRailBudget(
   segments: TradingSegment[],
   options: RailBudgetOptions = {},
 ): TradingSegment[] {
-  const { currentPrice, maxPerSide = 3, clarityMode = "focus" } = options;
+  const { currentPrice, clarityMode = "focus" } = options;
+  const validPosPrices = (options.activePositionPrices ?? []).filter(
+    (p) => typeof p === "number" && Number.isFinite(p) && p > 0,
+  );
+  const hasActivePos = validPosPrices.length > 0;
+  const maxPerSide = options.maxPerSide ?? (hasActivePos ? 2 : 3);
+
   if (
     clarityMode === "full" ||
     !(typeof currentPrice === "number" && Number.isFinite(currentPrice) && currentPrice > 0)
@@ -197,49 +219,66 @@ export function applyAnalysisRailBudget(
     else below.push({ idx: i, seg, dist });
   }
 
-  if (above.length <= maxPerSide && below.length <= maxPerSide) {
-    return segments;
-  }
-
-  const pickKept = (group: Array<{ idx: number; seg: TradingSegment; dist: number }>) => {
-    const byDist = [...group].sort((a, b) => a.dist - b.dist);
-    const rankMap = new Map<number, number>();
-    byDist.forEach((item, rank) => rankMap.set(item.idx, rank));
-
-    const scored = [...group].sort((a, b) => {
-      const scoreOf = (item: { idx: number; seg: TradingSegment }) => {
-        const confBonus = (item.seg.confluenceCount ?? 1) > 1 ? 1.5 : 0;
-        const priScore = getSourcePriority(item.seg) * 0.4;
-        const proxScore = (item.seg.proximity ?? 0.5) * 2.0;
-        const distPenalty = (rankMap.get(item.idx) ?? 0) * 0.45;
-        return confBonus + priScore + proxScore - distPenalty;
-      };
-      return scoreOf(b) - scoreOf(a);
-    });
-
-    return new Set(scored.slice(0, maxPerSide).map((item) => item.idx));
-  };
-
-  const keptAbove = pickKept(above);
-  const keptBelow = pickKept(below);
   const demoted = new Set<number>();
+  if (above.length > maxPerSide || below.length > maxPerSide) {
+    const pickKept = (group: Array<{ idx: number; seg: TradingSegment; dist: number }>) => {
+      const byDist = [...group].sort((a, b) => a.dist - b.dist);
+      const rankMap = new Map<number, number>();
+      byDist.forEach((item, rank) => rankMap.set(item.idx, rank));
 
-  for (const item of above) {
-    if (!keptAbove.has(item.idx)) demoted.add(item.idx);
-  }
-  for (const item of below) {
-    if (!keptBelow.has(item.idx)) demoted.add(item.idx);
+      const scored = [...group].sort((a, b) => {
+        const scoreOf = (item: { idx: number; seg: TradingSegment }) => {
+          const confBonus = (item.seg.confluenceCount ?? 1) > 1 ? 1.5 : 0;
+          const priScore = getSourcePriority(item.seg) * 0.4;
+          const proxScore = (item.seg.proximity ?? 0.5) * 2.0;
+          const distPenalty = (rankMap.get(item.idx) ?? 0) * 0.45;
+          return confBonus + priScore + proxScore - distPenalty;
+        };
+        return scoreOf(b) - scoreOf(a);
+      });
+
+      return new Set(scored.slice(0, maxPerSide).map((item) => item.idx));
+    };
+
+    const keptAbove = pickKept(above);
+    const keptBelow = pickKept(below);
+
+    for (const item of above) {
+      if (!keptAbove.has(item.idx)) demoted.add(item.idx);
+    }
+    for (const item of below) {
+      if (!keptBelow.has(item.idx)) demoted.add(item.idx);
+    }
   }
 
-  if (demoted.size === 0) return segments;
+  if (demoted.size === 0 && !hasActivePos) return segments;
+
+  const safeAtr =
+    typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
+      ? options.atrValue
+      : 0;
+  const posTol = Math.max(safeAtr * 0.8, currentPrice * 0.002);
 
   return segments.map((seg, idx) => {
-    if (!demoted.has(idx)) return seg;
-    return {
-      ...seg,
-      opacity: Math.min(seg.opacity ?? 0.18, 0.16),
-      glow: false,
-      labelVisibility: "hover" as const,
-    };
+    if (demoted.has(idx)) {
+      return {
+        ...seg,
+        opacity: Math.min(seg.opacity ?? 0.14, 0.14),
+        glow: false,
+        labelVisibility: "hover" as const,
+        priceScaleTick: true,
+      };
+    }
+    if (hasActivePos && isMergeableAnalysisRay(seg) && seg.labelVisibility !== "hover") {
+      const nearPos = validPosPrices.some((p) => Math.abs(seg.y1 - p) <= posTol);
+      if (!nearPos) {
+        return {
+          ...seg,
+          opacity: Number(Math.max(0.18, (seg.opacity ?? 0.78) * 0.58).toFixed(2)),
+          glow: false,
+        };
+      }
+    }
+    return seg;
   });
 }
