@@ -57,7 +57,11 @@ function getHoverSegments(segments: TradingSegment[]): TradingSegment[] {
   cached = [];
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i]!;
-    if (seg.label && seg.labelVisibility === "hover") {
+    if (
+      seg.label &&
+      (seg.labelVisibility === "hover" ||
+        (seg.labelLane === "analysis" && Boolean(seg.compactLabel)))
+    ) {
       cached.push(seg);
     }
   }
@@ -67,12 +71,13 @@ function getHoverSegments(segments: TradingSegment[]): TradingSegment[] {
 
 /**
  * Finds the most specific interactive zone box (OB / Breaker / Killzone)
- * enclosing the hovered `(timeSec, price)` point.
+ * enclosing the hovered `(timeSec, price)` point (or top Killzone ribbon when `pointerY <= 24`).
  */
 export function findHoveredBox(
   boxes: TradingBox[] | undefined,
   hoverTimeSec: number | null,
   hoverPrice: number | null,
+  pointerY?: number | null,
 ): TradingBox | null {
   if (!boxes || boxes.length === 0 || hoverTimeSec == null || hoverPrice == null) {
     return null;
@@ -88,7 +93,6 @@ export function findHoveredBox(
     if (!Number.isFinite(b.top) || !Number.isFinite(b.bottom) || b.top <= b.bottom) {
       continue;
     }
-    if (hoverPrice < b.bottom || hoverPrice > b.top) continue;
 
     const startT = b.startTime != null ? toUnixSeconds(b.startTime) : -Infinity;
     const endT = b.extendRight
@@ -98,8 +102,13 @@ export function findHoveredBox(
         : Infinity;
     if (hoverTimeSec < startT || hoverTimeSec > endT) continue;
 
-    // Prefer OB/BB over broader Killzone; tie-break by smaller price span
-    const priority = b.kind === "ob" || b.kind === "breaker" ? 2 : 1;
+    const isRibbonKz = b.subKind === "killzone" && b.displayMode === "ribbon";
+    const onTopRibbon = isRibbonKz && pointerY != null && pointerY >= 0 && pointerY <= 24;
+    const inPriceBounds = hoverPrice >= b.bottom && hoverPrice <= b.top;
+    if (!onTopRibbon && !inPriceBounds) continue;
+
+    // Prefer top Killzone ribbon on ribbon hover (3), OB/BB over broader Killzone (2 vs 1)
+    const priority = onTopRibbon ? 3 : b.kind === "ob" || b.kind === "breaker" ? 2 : 1;
     const span = b.top - b.bottom;
     if (priority > bestPriority || (priority === bestPriority && span < bestSpan)) {
       best = b;
@@ -461,7 +470,7 @@ export class HUDController {
       this.crosshairY <= activeMainH
     ) {
       const hoverTime = logicalToTime(this.hoverLogical, times);
-      const hoveredBox = findHoveredBox(boxes, hoverTime, this.hoverPrice);
+      const hoveredBox = findHoveredBox(boxes, hoverTime, this.hoverPrice, this.crosshairY);
       if (hoveredBox) {
         const startLog = hoveredBox.startBarIndex ?? (hoveredBox.startTime != null ? timeToLogical(hoveredBox.startTime, times) : 0);
         const endLog = hoveredBox.extendRight
@@ -478,10 +487,46 @@ export class HUDController {
         if (boxW >= 6 && boxH >= 4) {
           const accent = hoveredBox.borderColor || hoveredBox.labelColor || "#38bdf8";
           ctx.save();
-          ctx.strokeStyle = colorToRgba(accent, 0.85);
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([]);
-          ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxW), Math.floor(boxH));
+          if (hoveredBox.subKind === "killzone" && hoveredBox.displayMode === "ribbon") {
+            ctx.fillStyle = colorToRgba(accent, 0.07);
+            ctx.fillRect(xLeft, minY, boxW, boxH);
+            ctx.strokeStyle = colorToRgba(accent, 0.72);
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(xLeft, snap(minY));
+            ctx.lineTo(xRight, snap(minY));
+            ctx.moveTo(xLeft, snap(maxY));
+            ctx.lineTo(xRight, snap(maxY));
+            ctx.stroke();
+            if (hoveredBox.midline && boxH >= 12) {
+              const midY = snap((minY + maxY) / 2);
+              ctx.strokeStyle = colorToRgba(hoveredBox.midlineColor || accent, 0.65);
+              ctx.lineWidth = 1;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(xLeft, midY);
+              ctx.lineTo(xRight, midY);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          } else {
+            ctx.strokeStyle = colorToRgba(accent, 0.85);
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([]);
+            ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxW), Math.floor(boxH));
+            if (hoveredBox.midline && hoveredBox.midlineVisibility === "hover" && boxH >= 10) {
+              const midY = snap((minY + maxY) / 2);
+              ctx.strokeStyle = colorToRgba(hoveredBox.midlineColor || accent, 0.72);
+              ctx.lineWidth = 1;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(xLeft, midY);
+              ctx.lineTo(xRight, midY);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          }
 
           // Micro readout pill in top-left/right inside hovered zone
           const midVal = (hoveredBox.top + hoveredBox.bottom) / 2;

@@ -196,17 +196,28 @@ export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   return filtered;
 }
 
+const EMPTY_CANDLES: TradingCandle[] = [];
+const EMPTY_LINES: NonNullable<AuroraChartProps["lines"]> = [];
+const EMPTY_LEVELS: NonNullable<AuroraChartProps["levels"]> = [];
+const EMPTY_MARKERS: NonNullable<AuroraChartProps["markers"]> = [];
+const EMPTY_BOXES: NonNullable<AuroraChartProps["boxes"]> = [];
+const EMPTY_SEGMENTS: NonNullable<AuroraChartProps["segments"]> = [];
+const EMPTY_POLYLINES: NonNullable<AuroraChartProps["polylines"]> = [];
+const EMPTY_BANDS: NonNullable<AuroraChartProps["bands"]> = [];
+const EMPTY_PANES: NonNullable<AuroraChartProps["panes"]> = [];
+const EMPTY_MARKS: TimelineMark[] = [];
+
 export const AuroraChart = memo(function AuroraChart({
-  candles = [],
-  lines = [],
-  levels = [],
-  markers = [],
-  boxes = [],
-  segments = [],
-  polylines = [],
-  bands = [],
-  panes = [],
-  marks = [],
+  candles = EMPTY_CANDLES,
+  lines = EMPTY_LINES,
+  levels = EMPTY_LEVELS,
+  markers = EMPTY_MARKERS,
+  boxes = EMPTY_BOXES,
+  segments = EMPTY_SEGMENTS,
+  polylines = EMPTY_POLYLINES,
+  bands = EMPTY_BANDS,
+  panes = EMPTY_PANES,
+  marks = EMPTY_MARKS,
   onMarkClick,
   height = 460,
   decimals = 2,
@@ -532,23 +543,28 @@ export const AuroraChart = memo(function AuroraChart({
   const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 60 : 66), []);
   const timeScaleHeight = 26;
   const paneCount = panes.length;
+  const panesRef = useRef(panes);
+  panesRef.current = panes;
+  const panesKey = panes.length === 0 ? "" : panes.map((p) => `${p.id}:${p.stretch ?? 1}`).join("|");
   const calculatedHeight = fitContainerHeight ? (dimensionsRef.current?.height || height) : height + paneCount * 96;
 
   const getMainPlotHeight = useCallback(
     (h: number) => {
       const totalPlotH = Math.max(10, h - timeScaleHeight);
-      if (paneCount === 0) return totalPlotH;
-      const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+      const currentPanes = panesRef.current;
+      if (currentPanes.length === 0) return totalPlotH;
+      const totalStretch = 3.2 + currentPanes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
       return Math.round((totalPlotH * 3.2) / totalStretch);
     },
-    [paneCount, panes, timeScaleHeight],
+    [panesKey, timeScaleHeight],
   );
 
   const getPaneLayouts = useCallback(
     (h: number) => {
-      if (paneCount === 0) return [];
+      const currentPanes = panesRef.current;
+      if (currentPanes.length === 0) return [];
       const totalPlotH = Math.max(10, h - timeScaleHeight);
-      const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+      const totalStretch = 3.2 + currentPanes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
       const mainPlotH = Math.round((totalPlotH * 3.2) / totalStretch);
       const remPlotH = totalPlotH - mainPlotH;
       const subStretch = totalStretch - 3.2;
@@ -556,8 +572,8 @@ export const AuroraChart = memo(function AuroraChart({
       const layouts: PaneLayout[] = [];
       let currentY = mainPlotH;
 
-      for (let i = 0; i < paneCount; i++) {
-        const p = panes[i]!;
+      for (let i = 0; i < currentPanes.length; i++) {
+        const p = currentPanes[i]!;
         const stretch = p.stretch ?? 1;
         const pH = Math.round((remPlotH * stretch) / subStretch);
         layouts.push({
@@ -571,7 +587,7 @@ export const AuroraChart = memo(function AuroraChart({
       }
       return layouts;
     },
-    [paneCount, panes, timeScaleHeight],
+    [panesKey, timeScaleHeight],
   );
 
   const countdownRef = useRef<string | undefined>(countdown);
@@ -2585,6 +2601,8 @@ export const AuroraChart = memo(function AuroraChart({
       if (chartStageRef.current) {
         chartStageRef.current.style.transition = "";
         chartStageRef.current.style.transform = "";
+        chartStageRef.current.style.left = "";
+        chartStageRef.current.style.right = "";
         chartStageRef.current.style.width = "";
         chartStageRef.current.style.willChange = "";
       }
@@ -2596,7 +2614,7 @@ export const AuroraChart = memo(function AuroraChart({
       if (!glide) return;
 
       const backing = backingSizeRef.current;
-      const shouldShrink = backing.w - lastW > 64 || backing.h - lastH > 64;
+      const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
 
       // Expanding x-glide already rendered 1 crisp full-detail frame at target frozenW
       if (
@@ -2646,6 +2664,10 @@ export const AuroraChart = memo(function AuroraChart({
               );
             }
           } else {
+            if (!kinematicsRef.current.isManualScaled()) {
+              const settledVp = kinematicsRef.current.getViewportState(lastDpr);
+              kinematicsRef.current.syncPriceRangeForHeight(settledVp.targetPriceRange, false);
+            }
             kinematicsRef.current.wakeUp();
           }
           viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
@@ -2667,7 +2689,7 @@ export const AuroraChart = memo(function AuroraChart({
         applyCanvasBackingSizes(lastW, lastH, plotW, currentMainPlotH, lastDpr, {
           allowShrink: shouldShrink,
         });
-        drawFrame();
+        drawFrameRef.current();
       }
     };
 
@@ -2746,7 +2768,7 @@ export const AuroraChart = memo(function AuroraChart({
 
             clearHudForGlide();
             applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
-            drawFrame();
+            drawFrameRef.current();
 
             if (chartStageRef.current) {
               chartStageRef.current.style.transition = "none";
@@ -2794,12 +2816,14 @@ export const AuroraChart = memo(function AuroraChart({
         ) {
           if (chartStageRef.current) {
             chartStageRef.current.style.willChange = "transform";
+            chartStageRef.current.style.left = "auto";
+            chartStageRef.current.style.right = "0px";
             chartStageRef.current.style.width = `${existing.frozenW}px`;
-            chartStageRef.current.style.transform = `translate3d(${exactW - existing.frozenW}px, 0, 0)`;
+            chartStageRef.current.style.transform = "translateZ(0)";
           }
         } else if (detail.deltaPx > 0) {
           // Chart expanding (e.g., collapsing Cockpit): render 1 full-detail frame at target width upfront,
-          // then GPU-slide left edge inward at native monitor refresh rate (0 redraws mid-flight).
+          // anchor right edge at right: 0px on a GPU layer so price scale & latest candles track moving container with 0px lag.
           const frozenW = targetW;
           const frozenH = lastH;
           const frozenPriceScaleW = getPriceScaleWidth(frozenW);
@@ -2820,7 +2844,12 @@ export const AuroraChart = memo(function AuroraChart({
               panesTotalH,
               { silent: true, preserveBarSpacing: true },
             );
-            viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
+            let nextVp = kinematicsRef.current.getViewportState(lastDpr);
+            if (!kinematicsRef.current.isManualScaled()) {
+              kinematicsRef.current.syncPriceRangeForHeight(nextVp.targetPriceRange, false);
+              nextVp = kinematicsRef.current.getViewportState(lastDpr);
+            }
+            viewportRef.current = nextVp;
           } else if (viewportRef.current) {
             viewportRef.current = {
               ...viewportRef.current,
@@ -2838,12 +2867,14 @@ export const AuroraChart = memo(function AuroraChart({
 
           clearHudForGlide();
           applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
-          drawFrame();
+          drawFrameRef.current();
 
           if (chartStageRef.current) {
             chartStageRef.current.style.willChange = "transform";
+            chartStageRef.current.style.left = "auto";
+            chartStageRef.current.style.right = "0px";
             chartStageRef.current.style.width = `${frozenW}px`;
-            chartStageRef.current.style.transform = `translate3d(${exactW - frozenW}px, 0, 0)`;
+            chartStageRef.current.style.transform = "translateZ(0)";
           }
           activeGlideRef.current = {
             axis: "x",
@@ -2854,12 +2885,14 @@ export const AuroraChart = memo(function AuroraChart({
             preRenderedExact: true,
           };
         } else {
-          // Chart shrinking (e.g., expanding Cockpit): keep current frame frozen and GPU-slide right edge with panel.
+          // Chart shrinking (e.g., expanding Cockpit): keep current frame frozen and right-anchored at right: 0px on a GPU layer.
           clearHudForGlide();
           if (chartStageRef.current) {
             chartStageRef.current.style.willChange = "transform";
+            chartStageRef.current.style.left = "auto";
+            chartStageRef.current.style.right = "0px";
             chartStageRef.current.style.width = `${exactW}px`;
-            chartStageRef.current.style.transform = "translate3d(0px, 0, 0)";
+            chartStageRef.current.style.transform = "translateZ(0)";
           }
           activeGlideRef.current = {
             axis: "x",
@@ -2914,7 +2947,7 @@ export const AuroraChart = memo(function AuroraChart({
 
             clearHudForGlide();
             applyCanvasBackingSizes(lastW, targetH, lastPlotW, targetMainPlotH, lastDpr);
-            drawFrame();
+            drawFrameRef.current();
 
             const startVp: ViewportState = {
               ...viewportRef.current,
@@ -2975,7 +3008,7 @@ export const AuroraChart = memo(function AuroraChart({
       if (typeof window !== "undefined") {
         glideSettleTimerRef.current = window.setTimeout(
           settleActiveGlide,
-          Math.max(120, (detail.durationMs || 300) + 90),
+          Math.max(120, (detail.durationMs || 300) + 140),
         );
       }
     };
@@ -3057,9 +3090,6 @@ export const AuroraChart = memo(function AuroraChart({
           Math.abs(h - glide.frozenH) <= 2 &&
           dpr === backingSizeRef.current.dpr
         ) {
-          if (chartStageRef.current) {
-            chartStageRef.current.style.transform = `translate3d(${exactW - glide.frozenW}px, 0, 0)`;
-          }
           return;
         }
         if (
@@ -3131,7 +3161,7 @@ export const AuroraChart = memo(function AuroraChart({
       if (!hasSized) {
         hasSized = true;
         applyCanvasBackingSizes(w, h, plotW, currentMainPlotH, dpr);
-        drawFrame();
+        drawFrameRef.current();
         return;
       }
 
@@ -3148,17 +3178,17 @@ export const AuroraChart = memo(function AuroraChart({
           resizeSettleTimerRef.current = null;
           isResizingRef.current = false;
           const backing = backingSizeRef.current;
-          const shouldShrink = backing.w - lastW > 64 || backing.h - lastH > 64;
+          const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
           applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
             allowShrink: shouldShrink,
           });
-          drawFrame();
+          drawFrameRef.current();
         }, 180);
       } else {
         isResizingRef.current = false;
       }
 
-      drawFrame();
+      drawFrameRef.current();
     });
 
     if (typeof window !== "undefined") {
@@ -3185,7 +3215,7 @@ export const AuroraChart = memo(function AuroraChart({
       isResizingRef.current = false;
       resizeObserver.disconnect();
     };
-  }, [drawFrame, fitContainerHeight, getMainPlotHeight, getPriceScaleWidth, height, panes.length, timeScaleHeight]);
+  }, [fitContainerHeight, getMainPlotHeight, getPriceScaleWidth, height, paneCount, timeScaleHeight]);
   // Inactivity & visibility throttling: sleep RAF loop when tab is backgrounded or chart is off-screen
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -4299,7 +4329,7 @@ export const AuroraChart = memo(function AuroraChart({
         onDoubleClick={handleContainerDoubleClick}
         onContextMenu={handleContainerContextMenu}
         onKeyDown={handleContainerKeyDown}
-        className="relative min-h-0 w-full flex-1 overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
+        className="relative min-h-0 w-full flex-1 overflow-hidden [contain:layout_style_paint] outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
         style={{
           backgroundColor: theme.background,
           touchAction: "none",
@@ -4307,7 +4337,7 @@ export const AuroraChart = memo(function AuroraChart({
       >
       <div
         ref={chartStageRef}
-        className="pointer-events-none absolute inset-0 origin-top-left"
+        className="pointer-events-none absolute inset-0 origin-top-left transform-gpu"
       >
         <div
           ref={plotLayersRef}

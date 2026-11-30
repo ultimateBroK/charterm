@@ -1073,4 +1073,131 @@ describe("ScaleRenderer & HUDController", () => {
     renderSegments(mockCtx, segs, viewport, times, 474);
     expect(strokeCalls).toBe(1);
   });
+
+  it("HUDController reveals Killzone ribbon range + 50% on top-ribbon hover and full price on compact analysis ray hover", () => {
+    const texts: string[] = [];
+    const strokes: Array<{ x1?: number; y1?: number }> = [];
+    const ctx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: (x: number, y: number) => {
+        strokes.push({ x1: x, y1: y });
+      },
+      lineTo: () => {},
+      stroke: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      strokeRect: () => {},
+      roundRect: () => {},
+      arc: () => {},
+      setLineDash: () => {},
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      fillText: (t: string) => {
+        texts.push(t);
+      },
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      font: "",
+      textBaseline: "middle",
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    const theme: AuroraTheme = {
+      isDark: true,
+      background: "#000000",
+      surface: "#0a0c10",
+      grid: "#111",
+      border: "#222",
+      text: "#fff",
+      textMuted: "#64748b",
+      bull: "#10b981",
+      bear: "#ef4444",
+      bullWick: "#10b981",
+      bearWick: "#ef4444",
+      crosshair: "#64748b",
+      scaleBackground: "#000",
+      scaleText: "#94a3b8",
+      badgeBg: "#111",
+      badgeText: "#fff",
+    };
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 3500, max: 3600 },
+      targetPriceRange: { min: 3500, max: 3600 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+
+    const times = new Float64Array(10);
+    const buf = new Float32Array(10 * 8);
+    for (let i = 0; i < 10; i++) {
+      times[i] = 1710000000 + i * 900;
+      const off = i * 8;
+      buf[off] = i;
+      buf[off + 1] = times[i]!;
+      buf[off + 2] = 3540;
+      buf[off + 3] = 3560;
+      buf[off + 4] = 3520;
+      buf[off + 5] = 3550;
+      buf[off + 6] = 100;
+      buf[off + 7] = 1;
+    }
+
+    const ribbonKz: TradingBox = {
+      id: "kz-ny-am",
+      top: 3580,
+      bottom: 3520,
+      startTime: times[2]!,
+      endTime: times[6]!,
+      color: "rgba(16, 185, 129, 0.035)",
+      borderColor: "rgba(52, 211, 153, 0.42)",
+      label: "NY AM",
+      sessionTag: "NY AM",
+      rangeText: "Δ 60.00",
+      midline: true,
+      midlineLabel: "50%",
+      kind: "session",
+      subKind: "killzone",
+      displayMode: "ribbon",
+    };
+
+    const compactRay: TradingSegment = {
+      id: "htf-pdh",
+      t1: times[2]!,
+      t2: times[8]!,
+      y1: 3550,
+      y2: 3550,
+      color: "#D99B38",
+      extend: "right",
+      label: "PDH 3550.00",
+      compactLabel: "PDH",
+      labelLane: "analysis",
+      kind: "ray",
+    };
+
+    const hud = new HUDController("ribbon-test", false, 2);
+    // Hover over top ribbon (pointerY = 10 -> price ~ 3597.8, above ribbonKz.top=3580)
+    const logical4X = (4 / 10) * 735;
+    hud.setPointerPosition(logical4X, 10, viewport, buf, 10, times);
+    hud.render(ctx, viewport, theme, times, buf, 10, [ribbonKz], 474, [compactRay]);
+    expect(texts).toContain("NY AM · Δ 60.00 · 50% 3550.00");
+
+    // Hover near compact analysis ray at price 3550 (y = 237) -> reveals full price label "PDH 3550.00"
+    texts.length = 0;
+    hud.setPointerPosition(logical4X, 237, viewport, buf, 10, times);
+    hud.render(ctx, viewport, theme, times, buf, 10, [ribbonKz], 474, [compactRay]);
+    expect(texts).toContain("PDH 3550.00");
+  });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { beginLabelFrame, flushLabels } from "./label-layer";
 import {
+  clusterRightRailAnalysisSegments,
   LINE_CHART_LOD_SPACING_PX,
   renderBands,
   renderBoxes,
@@ -1276,5 +1277,141 @@ describe("TradingView Indicator Drawings Renderer", () => {
     // One collapsed history circle (r = 3.2 * 0.82) + outer cluster halo (r = 5.5)
     expect(arcs.some((a) => Math.abs(a.r - 5.5) < 0.01)).toBe(true);
     expect(texts.some((t) => t.text === "⚡ BSL")).toBe(true);
+  });
+
+  it("renderBoxes renders Killzone displayMode='ribbon' as top timeline ribbon without full-box fill or 50% text", () => {
+    const fillCtx = createMockCtx();
+    const overlayCtx = createMockCtx();
+    const ribbonKz: TradingBox = {
+      id: "kz-london-ribbon",
+      top: 175,
+      bottom: 130,
+      startBarIndex: 2,
+      endBarIndex: 6,
+      color: "rgba(239, 68, 68, 0.035)",
+      borderColor: "rgba(248, 113, 113, 0.42)",
+      label: "London · Δ 45.00",
+      labelColor: "#FCA5A5",
+      midline: true,
+      midlineLabel: "50%",
+      kind: "session",
+      subKind: "killzone",
+      displayMode: "ribbon",
+      sessionTag: "London",
+    };
+
+    renderBoxes(fillCtx.ctx, [ribbonKz], baseViewport, times, 474, "fill");
+    expect(fillCtx.fills.length).toBe(0);
+
+    beginLabelFrame();
+    renderBoxes(overlayCtx.ctx, [ribbonKz], baseViewport, times, 474, "overlay");
+    flushLabels(overlayCtx.ctx, baseViewport.dimensions.plotWidth, 474);
+
+    // 3px top bar at y=2 + label plate, and NO 50% midline text
+    expect(overlayCtx.fills.some((f) => f.rect && f.rect.y === 2 && f.rect.h === 3)).toBe(true);
+    expect(overlayCtx.texts.some((t) => t.text === "London")).toBe(true);
+    expect(overlayCtx.texts.some((t) => t.text === "50%")).toBe(false);
+  });
+
+  it("renderBoxes skips 50% MT midline stroke when OB midlineVisibility === 'hover'", () => {
+    const { ctx, paths } = createMockCtx();
+    const obHoverMid: TradingBox = {
+      id: "smc-ob-hover-mid",
+      top: 170,
+      bottom: 140,
+      startBarIndex: 1,
+      endBarIndex: 6,
+      color: "rgba(16, 185, 129, 0.065)",
+      borderColor: "rgba(52, 211, 153, 0.68)",
+      label: "+OB (Demand)",
+      midline: true,
+      midlineVisibility: "hover",
+      midlineLabel: "50% MT",
+      glassStyle: true,
+      kind: "ob",
+      direction: "bull",
+    };
+
+    renderBoxes(ctx, [obHoverMid], baseViewport, times, 474);
+    // Only distal (bottom=140 -> y=284.4) and proximal (top=170 -> y=142.2) lines drawn; 50% (155 -> y=213.3) omitted
+    const midY = 474 - ((155 - 100) / 100) * 474;
+    expect(paths.some((p) => Math.abs(p.fromY - midY) < 2)).toBe(false);
+  });
+
+  it("clusterRightRailAnalysisSegments merges rays < 24px apart vertically and renderSegments renders compact pill + overflow ticks", () => {
+    const { ctx, texts, paths } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "pp-cur-R1",
+        x1: 1,
+        y1: 170, // ~142px from top
+        x2: 9,
+        y2: 170,
+        color: "#60A5FA",
+        lineStyle: "solid",
+        extend: "right",
+        label: "R1 170.00",
+        compactLabel: "R1",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "custom",
+      },
+      {
+        id: "liq-bsl-eqh",
+        x1: 2,
+        y1: 168, // ~152px from top (< 24px gap from R1)
+        x2: 9,
+        y2: 168,
+        color: "#F59E0B",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "BSL EQH 168.00",
+        compactLabel: "BSL EQH",
+        labelPosition: "right",
+        labelLane: "analysis",
+        kind: "liquidity",
+      },
+      {
+        id: "htf-pwl-overflow",
+        x1: 2,
+        y1: 120,
+        x2: 9,
+        y2: 120,
+        color: "#60A5FA",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "PWL 120.00",
+        compactLabel: "PWL",
+        labelPosition: "right",
+        labelLane: "analysis",
+        labelVisibility: "hover",
+        priceScaleTick: true,
+        kind: "ray",
+      },
+    ];
+
+    const clusterRes = clusterRightRailAnalysisSegments(
+      [
+        { index: 0, y: 142.2, seg: segments[0]! },
+        { index: 1, y: 151.7, seg: segments[1]! },
+      ],
+      24,
+    );
+    expect(clusterRes.labelOverrides.get(1)).toBe("BSL EQH · R1");
+    expect(clusterRes.suppressedIndices.has(0)).toBe(true);
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    // Combined compact pill shown once; suppressed secondary pill & hover-only PWL pill omitted
+    expect(texts.some((t) => t.text === "BSL EQH · R1")).toBe(true);
+    expect(texts.some((t) => t.text === "R1")).toBe(false);
+    expect(texts.some((t) => t.text === "PWL")).toBe(false);
+
+    // Overflow PWL drew a 6px right-edge price-scale tick
+    const plotW = baseViewport.dimensions.plotWidth;
+    expect(paths.some((p) => p.fromX === plotW - 6 && p.toX === plotW)).toBe(true);
   });
 });

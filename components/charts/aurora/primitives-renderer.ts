@@ -9,6 +9,7 @@ import {
   timeToLogical,
 } from "./spatial-math";
 import { toUnixSeconds } from "@/lib/forex/candle";
+import { getSourcePriority, stripTrailingPrice } from "@/lib/desk/level-confluence";
 import type { CandleDataBuffer } from "./data-buffer";
 import type {
   AuroraTheme,
@@ -468,7 +469,53 @@ export function renderBoxes(
       const boxHeight = maxY - minY;
 
       const sessionProx = b.proximity ?? 1;
+      const isRibbonKz = isKillzone && b.displayMode === "ribbon";
       ctx.save();
+      if (isRibbonKz) {
+        if (pass !== "fill") {
+          const visLeft = Math.max(0, xLeft);
+          const visRight = Math.min(plotWidth, xRight);
+          const visW = visRight - visLeft;
+          if (visW >= 2) {
+            const strokeColor = b.borderColor || "rgba(148, 163, 184, 0.42)";
+            const borderScale = 0.25 + 0.75 * sessionProx;
+            ctx.fillStyle = colorToRgba(strokeColor, 0.35 + 0.50 * sessionProx);
+            ctx.fillRect(visLeft, 2, visW, 3);
+
+            if (xLeft >= 0 && xLeft <= plotWidth) {
+              ctx.strokeStyle = colorToRgba(strokeColor, 0.30 * borderScale);
+              ctx.lineWidth = 1;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(snap(xLeft), 2);
+              ctx.lineTo(snap(xLeft), 11);
+              ctx.stroke();
+            }
+
+            const baseLabel = b.sessionTag || b.label;
+            if (baseLabel && visW >= 34 && !(fastPass && boxWidth < 64)) {
+              const ribbonFont = `500 10px ${LABEL_FONT_FAMILY}`;
+              const isSessionDimmed = sessionProx < 0.35;
+              const ribbonStyle = {
+                color: isSessionDimmed
+                  ? colorToRgba(b.labelColor || "#94a3b8", 0.55)
+                  : b.labelColor || "rgba(226, 232, 240, 0.9)",
+                dot: isSessionDimmed
+                  ? undefined
+                  : b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.72)",
+                background: isSessionDimmed ? null : "rgba(8, 10, 14, 0.56)",
+                font: ribbonFont,
+              };
+              const { w: labelW } = measureFlatLabel(ctx, baseLabel, ribbonStyle);
+              const labelX = Math.max(4, Math.min(plotWidth - labelW - 4, visLeft + 4));
+              submitFlatLabel(ctx, baseLabel, labelX, 7, LABEL_PRIORITY.session, ribbonStyle);
+            }
+          }
+        }
+        ctx.restore();
+        continue;
+      }
+
       if (pass !== "overlay") {
         ctx.globalAlpha = 0.28 + 0.72 * sessionProx;
         // Backdrop: atmospheric top/bottom curtain gradient when glassStyle is enabled
@@ -899,6 +946,43 @@ export function renderBoxes(
             ctx.lineTo(snap(xLeft + bracketLen), snap(maxY));
             ctx.stroke();
           }
+        } else if (b.glassStyle) {
+          // Glass Order Block: open-right framing (solid 3px left anchor + crisp proximal edge + quiet distal hairline)
+          if (!isMitigated && boxWidth >= 4) {
+            ctx.fillStyle = b.labelColor || borderColor;
+            ctx.globalAlpha = 0.22 + 0.7 * prox;
+            ctx.fillRect(xLeft, minY, Math.min(3, boxWidth), boxHeight);
+          }
+
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = isMitigated ? 0.16 : 0.10 + 0.18 * prox;
+          ctx.setLineDash(zoneDash);
+          ctx.beginPath();
+          ctx.moveTo(xLeft, snap(distalY));
+          ctx.lineTo(xRight, snap(distalY));
+          ctx.stroke();
+
+          const baseLineW = isHotZone ? (b.borderWidth ?? 1.5) + 0.4 : (b.borderWidth ?? 1.5);
+          const primaryAlpha = isMitigated ? 0.45 : 0.22 + 0.75 * prox;
+          ctx.strokeStyle = borderColor;
+          ctx.setLineDash(zoneDash);
+          if (isHotZone) {
+            // Layered translucent underlay avoids CPU Canvas2D shadowBlur during pan/fling
+            ctx.lineWidth = baseLineW + 3;
+            ctx.globalAlpha = primaryAlpha * 0.22;
+            ctx.beginPath();
+            ctx.moveTo(xLeft, snap(proximalY));
+            ctx.lineTo(xRight, snap(proximalY));
+            ctx.stroke();
+          }
+          ctx.lineWidth = baseLineW;
+          ctx.globalAlpha = primaryAlpha;
+          ctx.beginPath();
+          ctx.moveTo(xLeft, snap(proximalY));
+          ctx.lineTo(xRight, snap(proximalY));
+          ctx.stroke();
+          ctx.setLineDash([]);
         } else {
           // Order Block: closed 4-sided frame + solid 3px left origin anchor bar + solid proximal edge
           ctx.strokeStyle = borderColor;
@@ -936,8 +1020,8 @@ export function renderBoxes(
           ctx.setLineDash([]);
         }
 
-        // Faint 50% MT hairline inside the box
-        if (b.midline && boxHeight >= (isBreaker ? 10 : 14)) {
+        // Faint 50% MT hairline inside the box (gated by midlineVisibility)
+        if (b.midline && b.midlineVisibility !== "hover" && boxHeight >= (isBreaker ? 10 : 14)) {
           const midY = snap((minY + maxY) / 2);
           ctx.strokeStyle = b.midlineColor || borderColor;
           ctx.lineWidth = 1;
@@ -1371,6 +1455,105 @@ export function renderPolylines(
   ctx.restore();
 }
 
+export interface RailClusterCandidate {
+  index: number;
+  y: number;
+  seg: TradingSegment;
+}
+
+export interface RailClusterResolution {
+  labelOverrides: Map<number, string>;
+  suppressedIndices: Set<number>;
+}
+
+/**
+ * Clusters right-extended analysis rail segments that sit within `minGapPx`
+ * vertically on screen so overlapping pills collapse into one combined badge.
+ */
+export function clusterRightRailAnalysisSegments(
+  candidates: RailClusterCandidate[],
+  minGapPx = 24,
+): RailClusterResolution {
+  const labelOverrides = new Map<number, string>();
+  const suppressedIndices = new Set<number>();
+  if (candidates.length <= 1) return { labelOverrides, suppressedIndices };
+
+  const sorted = [...candidates].sort((a, b) => a.y - b.y);
+  const maxSpan = Math.round(minGapPx * 1.45);
+  const clusters: RailClusterCandidate[][] = [];
+  let current: RailClusterCandidate[] = [sorted[0]!];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const item = sorted[i]!;
+    const prev = current[current.length - 1]!;
+    if (item.y - prev.y < minGapPx && item.y - current[0]!.y <= maxSpan) {
+      current.push(item);
+    } else {
+      clusters.push(current);
+      current = [item];
+    }
+  }
+  clusters.push(current);
+
+  for (const cluster of clusters) {
+    if (cluster.length < 2) continue;
+
+    const ranked = [...cluster].sort((a, b) => {
+      const priDiff = getSourcePriority(b.seg) - getSourcePriority(a.seg);
+      if (priDiff !== 0) return priDiff;
+      const proxDiff = (b.seg.proximity ?? 0) - (a.seg.proximity ?? 0);
+      if (Math.abs(proxDiff) > 1e-6) return proxDiff;
+      const confDiff = (b.seg.confluenceCount ?? 1) - (a.seg.confluenceCount ?? 1);
+      if (confDiff !== 0) return confDiff;
+      return a.index - b.index;
+    });
+
+    const primary = ranked[0]!;
+    const tags: string[] = [];
+    const tagTokenSets: Array<Set<string>> = [];
+    for (const entry of ranked) {
+      const rawTag = entry.seg.compactLabel || stripTrailingPrice(entry.seg.label ?? "");
+      const tag = rawTag.trim();
+      if (!tag) continue;
+      const candidateTokens = new Set(tag.toUpperCase().split(/\s+/).filter(Boolean));
+      const alreadyCovered = tagTokenSets.some((exTokens) => {
+        const candidateInExisting = [...candidateTokens].every((tok) => exTokens.has(tok));
+        const existingInCandidate = [...exTokens].every((tok) => candidateTokens.has(tok));
+        return candidateInExisting || existingInCandidate;
+      });
+      if (!alreadyCovered) {
+        tags.push(tag);
+        tagTokenSets.push(candidateTokens);
+      }
+    }
+
+    const visibleTags = tags.slice(0, 2);
+    const hasExtraOverflow = tags.length > 2 || (visibleTags.length === 2 && cluster.length > 2);
+    const suffixCount = hasExtraOverflow ? ` +${cluster.length - 2}` : "";
+    const combinedTag = visibleTags.join(" · ") + suffixCount;
+    if (combinedTag) {
+      labelOverrides.set(primary.index, combinedTag);
+    }
+
+    for (let i = 1; i < ranked.length; i++) {
+      suppressedIndices.add(ranked[i]!.index);
+    }
+  }
+
+  return { labelOverrides, suppressedIndices };
+}
+
+function isAnalysisRailSegment(seg: TradingSegment): boolean {
+  const isPosSeg = seg.labelLane === "position" || Boolean(seg.id?.startsWith("pos-"));
+  if (isPosSeg) return false;
+  return (
+    seg.labelLane === "analysis" ||
+    seg.kind === "liquidity" ||
+    Boolean(seg.id?.startsWith("htf-")) ||
+    Boolean(seg.id?.startsWith("pp-"))
+  );
+}
+
 /**
  * Renders Segments, Rays, and Arrows (BOS, CHoCH, MSS, Liquidity Pools).
  */
@@ -1395,6 +1578,26 @@ export function renderSegments(
     (s) => s.labelLane === "position" || Boolean(s.id?.startsWith("pos-")),
   );
 
+  // Pixel-space confluence clustering for right-extended analysis rays
+  const railCandidates: RailClusterCandidate[] = [];
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]!;
+    if (
+      isAnalysisRailSegment(seg) &&
+      seg.extend === "right" &&
+      Math.abs(seg.y2 - seg.y1) < 1e-9 &&
+      seg.label &&
+      seg.labelVisibility !== "hover" &&
+      !seg.id?.endsWith("-live")
+    ) {
+      const y = priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
+      if (Number.isFinite(y) && y >= 0 && y <= mainPlotHeight) {
+        railCandidates.push({ index: i, y, seg });
+      }
+    }
+  }
+  const { labelOverrides, suppressedIndices } = clusterRightRailAnalysisSegments(railCandidates, 24);
+
   type SegmentBatch = {
     strokeStyle: string;
     lineWidth: number;
@@ -1409,7 +1612,8 @@ export function renderSegments(
   ctx.rect(0, 0, plotWidth, mainPlotHeight);
   ctx.clip();
 
-  for (const seg of segments) {
+  for (let segIdx = 0; segIdx < segments.length; segIdx++) {
+    const seg = segments[segIdx]!;
     let l1: number | null = null;
     if (seg.x1 != null) l1 = seg.x1;
     else if (seg.t1 != null) l1 = timeToLogical(seg.t1, times);
@@ -1429,12 +1633,8 @@ export function renderSegments(
     if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
 
     const isPosSeg = seg.labelLane === "position" || Boolean(seg.id?.startsWith("pos-"));
-    const isAnalysisRail =
-      !isPosSeg &&
-      (seg.labelLane === "analysis" ||
-        seg.kind === "liquidity" ||
-        Boolean(seg.id?.startsWith("htf-")) ||
-        Boolean(seg.id?.startsWith("pp-")));
+    const isAnalysisRail = isAnalysisRailSegment(seg);
+    const isClusterSuppressed = suppressedIndices.has(segIdx);
 
     // Handle extensions
     if (seg.extend === "right" || seg.extend === "both") {
@@ -1494,7 +1694,9 @@ export function renderSegments(
       x1 = Math.max(x1, lastCandleX + 6);
     }
 
-    const baseOpacity = seg.opacity != null ? Math.max(0.05, Math.min(1, seg.opacity)) : 1;
+    const rawBaseOpacity = seg.opacity != null ? Math.max(0.05, Math.min(1, seg.opacity)) : 1;
+    const baseOpacity = isClusterSuppressed ? Math.min(rawBaseOpacity, 0.14) : rawBaseOpacity;
+    const allowGlow = Boolean(seg.glow) && !isClusterSuppressed;
     const mainLineW = seg.lineWidth || 1.5;
     const dash = seg.lineStyle === "dashed" ? [4, 3] : seg.lineStyle === "dotted" ? [2, 2] : [];
     const usesGradient = Boolean(
@@ -1510,7 +1712,7 @@ export function renderSegments(
       seg.endpoint === "arrow_both" ||
       seg.endpoint === "circle";
 
-    if (!usesGradient && !seg.glow) {
+    if (!usesGradient && !allowGlow) {
       const strokeStyle = seg.fadeStart ? colorToRgba(seg.color, 0.72) : seg.color;
       const dashKey = seg.lineStyle === "dashed" ? "d" : seg.lineStyle === "dotted" ? "t" : "s";
       const batchKey = `${strokeStyle}\0${mainLineW}\0${dashKey}\0${baseOpacity}`;
@@ -1589,7 +1791,7 @@ export function renderSegments(
         ctx.strokeStyle = seg.fadeStart ? colorToRgba(seg.color, 0.72) : seg.color;
       }
       ctx.setLineDash(dash);
-      if (seg.glow) {
+      if (allowGlow) {
         // Soft wide underlay avoids CPU shadowBlur per segment on every frame
         ctx.lineWidth = mainLineW + 2.5;
         ctx.globalAlpha = baseOpacity * 0.22;
@@ -1651,22 +1853,47 @@ export function renderSegments(
       ctx.restore();
     }
 
-    // Label badge (skip non-extended historical labels mid-zoom; restored on settle frame)
+    // Overflow right-edge price-scale tick for demoted hover-only rays
     if (
-      seg.label &&
+      seg.priceScaleTick &&
+      seg.labelVisibility === "hover" &&
+      isHorizontalSeg &&
+      seg.extend === "right" &&
+      y2 >= 4 &&
+      y2 <= mainPlotHeight - 4
+    ) {
+      ctx.save();
+      ctx.strokeStyle = seg.labelColor || seg.color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(plotWidth - 6, snap(y2));
+      ctx.lineTo(plotWidth, snap(y2));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Label badge (skip cluster-suppressed & non-extended historical labels mid-zoom; restored on hover/settle)
+    const displayLabel =
+      labelOverrides.get(segIdx) ??
+      (isAnalysisRail && seg.compactLabel ? seg.compactLabel : seg.label);
+    if (
+      displayLabel &&
+      !isClusterSuppressed &&
       seg.labelVisibility !== "hover" &&
       !(fastPass && !isPosSeg && seg.extend !== "right" && seg.extend !== "both")
     ) {
       let prefix = "";
       let sep = "";
       let suffix = "";
-      const bulletIdx = seg.label.indexOf(" • ");
-      const parenMatch = bulletIdx === -1 ? seg.label.match(/^(.*)\s(\([+-]?\$\d+(?:\.\d+)?\))$/) : null;
+      const bulletIdx = displayLabel.indexOf(" • ");
+      const parenMatch = bulletIdx === -1 ? displayLabel.match(/^(.*)\s(\([+-]?\$\d+(?:\.\d+)?\))$/) : null;
 
       if (bulletIdx !== -1) {
-        prefix = seg.label.slice(0, bulletIdx);
+        prefix = displayLabel.slice(0, bulletIdx);
         sep = " • ";
-        suffix = seg.label.slice(bulletIdx + 3);
+        suffix = displayLabel.slice(bulletIdx + 3);
       } else if (parenMatch && parenMatch[1] && parenMatch[2]) {
         prefix = parenMatch[1];
         sep = " ";
@@ -1684,7 +1911,7 @@ export function renderSegments(
         wSuffix = measureTextWidthCached(ctx, suffix, LABEL_FONT);
         tw = wPrefix + wSep + wSuffix;
       } else {
-        tw = measureTextWidthCached(ctx, seg.label, LABEL_FONT);
+        tw = measureTextWidthCached(ctx, displayLabel, LABEL_FONT);
       }
 
       const bw = tw + 10;
@@ -1742,7 +1969,7 @@ export function renderSegments(
         const segPrefix = prefix;
         const segSep = sep;
         const segSuffix = suffix;
-        const segText = seg.label;
+        const segText = displayLabel;
         const mutedColor = theme?.textMuted ?? "#64748b";
         const borderColor = seg.glassBorderColor;
         const bg =

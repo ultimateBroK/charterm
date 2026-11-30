@@ -342,6 +342,27 @@ export function useTerminalAnnotations({
     });
   }, [indicators.liq, liquiditySweeps, positions, symbol, decimals]);
 
+  // Key active position anchors by structural levels (open/sl/tp) so live PnL ticks do not recompute overlays
+  const activePositionPricesKey = useMemo(() => {
+    if (!positions || positions.length === 0) return "";
+    const vals: number[] = [];
+    for (const p of positions) {
+      if (!isMatchingSymbol(p.symbol, symbol)) continue;
+      for (const v of [p.openPrice, p.sl, p.tp]) {
+        if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+          vals.push(Number(v.toFixed(decimals)));
+        }
+      }
+    }
+    if (vals.length === 0) return "";
+    return [...new Set(vals)].sort((a, b) => a - b).join(",");
+  }, [positions, symbol, decimals]);
+
+  const activePositionPrices = useMemo(() => {
+    if (!activePositionPricesKey) return undefined;
+    return activePositionPricesKey.split(",").map(Number);
+  }, [activePositionPricesKey]);
+
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
       suite: effectiveSuite,
@@ -355,6 +376,7 @@ export function useTerminalAnnotations({
       timeframe,
       decimals,
       clarityMode,
+      activePositionPrices,
     });
   }, [
     effectiveSuite,
@@ -368,6 +390,7 @@ export function useTerminalAnnotations({
     timeframe,
     decimals,
     clarityMode,
+    activePositionPrices,
   ]);
 
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -401,6 +424,7 @@ export function useTerminalAnnotations({
       liquiditySweeps,
       locale: locale as "vi" | "en",
       clarityMode,
+      activePositionPrices,
     });
   }, [
     effectiveSuite,
@@ -413,6 +437,7 @@ export function useTerminalAnnotations({
     liquiditySweeps,
     locale,
     clarityMode,
+    activePositionPrices,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {
