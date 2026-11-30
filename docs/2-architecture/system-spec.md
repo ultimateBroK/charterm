@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm runs on **TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun**, pairing a 5-layer WebGL2 chart (`AuroraChart`), **53 PanelUI Web primitives**, sub-millisecond **Rust FFI SMC math**, a local **Neural TTS Audio Desk**, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm runs on **TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun**, pairing a 5-layer WebGL2 chart (`AuroraChart`), **54 PanelUI Web primitives**, sub-millisecond **Rust FFI SMC math**, a local **Neural TTS Audio Desk**, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -11,7 +11,7 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 53 Primitives)"]
+    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 54 Primitives)"]
         HUBS["5 Hubs: / · /macro · /portfolio · /playbook · /chat"]
         CHART["AuroraChart (5-Layer WebGL2 + 2D)<br/>Replay · Docked Drawings · Strategy Dock · MtfHud"]
         AUDIO["Client Audio Queue<br/>7 Trading / 9 Playbook Packs · Sequential Playback"]
@@ -50,7 +50,7 @@ flowchart TB
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API multiplexer (`api.$.ts`), 308 redirects (`$.tsx`). |
 | **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, 24px OHLC telemetry bar, Vela Bar Replay, docked header drawing toolbar, `TerminalBottomDock` (Positions/History/News), `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, avionics `ContextRail`, 230° `ChallengeMeters`. |
 | **Aurora WebGL2 Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | 5-layer GPU instanced SDF candle renderer, `Float64Array` buffer, single-pass `label-layer.ts`, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
-| **PanelUI Design System** | `components/panelui/*` (**53 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
+| **PanelUI Design System** | `components/panelui/*` (**54 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
 | **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | Consolidated 4-tab `Inspector` workspace (`runPlaybookPipeline`, `PlaybookPreTradeView`, `AntiDcaSheet`, `usePlaybookSignal` chart overlay) + tracked signal lifecycle (`/api/desk/playbook/signals`). |
 | **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Compiled Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
 | **Audio & Neural TTS** | `lib/audio/*`, `app/api/audio/tts/route.ts`, `scripts/tts_worker.py` | Web Audio mastering bus (`lib/audio/audio-master.ts`, 56 mastered MP3 cues), 7 Trading / 9 Playbook sound packs, sequential cue playback, local Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis with PCM loudness mastering. |
@@ -65,9 +65,9 @@ flowchart TB
 
 ---
 
-## 3. PanelUI Web Design Language (`components/panelui/` — 53 Primitives)
+## 3. PanelUI Web Design Language (`components/panelui/` — 54 Primitives)
 
-Charterm's interface is standardized on **53 PanelUI Web primitives** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
+Charterm's interface is standardized on **54 PanelUI Web primitives** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
 1. **Color Is a Role, Never a Value**: UI chrome uses semantic roles (`primary`, `info`, `success`, `warning`, `destructive`) rather than raw Tailwind palette overrides or hardcoded hex fills.
 2. **Concentric Tray & Panel Geometry**: `Frame` nests rounded inner panels concentrically inside outer trays (`default`, `band`, `inset`, `plain`), preventing double borders.
@@ -79,9 +79,9 @@ Charterm's interface is standardized on **53 PanelUI Web primitives** built over
 8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
 <details>
-<summary><b>All 53 PanelUI primitives in <code>components/panelui/</code></b></summary>
+<summary><b>All 54 PanelUI primitives in <code>components/panelui/</code></b></summary>
 
-`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `card` · `checkbox` · `chip` · `choice-cards` · `combobox` · `command` · `day-grid` · `dialog` · `field` · `frame` · `funnel-chart` · `heatmap-chart` · `input` · `inspector` · `kpi` · `label` · `menu` · `message` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `progress` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `select` · `sheet` · `slider` · `spinner` · `stat` · `switch` · `table` · `tabs` · `textarea` · `toast` · `toolbar` · `tooltip` · `usage`
+`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `card` · `checkbox` · `chip` · `choice-cards` · `combobox` · `command` · `day-grid` · `dialog` · `field` · `frame` · `funnel-chart` · `heatmap-chart` · `input` · `inspector` · `kpi` · `label` · `menu` · `message` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `select` · `sheet` · `slider` · `spinner` · `stat` · `switch` · `table` · `tabs` · `textarea` · `toast` · `toolbar` · `tooltip` · `usage`
 
 </details>
 

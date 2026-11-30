@@ -19,7 +19,7 @@
   <code>React 19</code> ·
   <code>WebGL2 AuroraChart</code> ·
   <code>Rust FFI (&lt;0.2ms)</code> ·
-  <code>53 PanelUI Primitives</code> ·
+  <code>54 PanelUI Primitives</code> ·
   <code>Dual SQLite WAL</code> ·
   <code>1,806 Tests</code>
 </p>
@@ -41,7 +41,7 @@
 - **Zero-Lag WebGL2 Chart (`AuroraChart`)** — GPU-instanced SDF candlesticks, `Float64Array` timestamps (no 32-bit float jitter), a 24px OHLC telemetry bar, right-margin label rail, docked header drawing toolbar with OHLC magnet snap, and no-lookahead **Vela Bar Replay** (`0.5x`–`5x`).
 - **Sub-Millisecond Rust FFI Math** — `crates/charterm_core` loaded via Bun `dlopen` runs SMC scans & backtests in **`<0.2 ms`**, seamlessly failing over to TypeScript (`~1 ms`) and Python (`~600 ms`).
 - **Pure Price Action Discipline (Gate 6)** — Lagging-indicator clutter is banned on price charts by automated gates. Execute across **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
-- **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **53 PanelUI primitives** (`@base-ui/react` + `tailwind-variants`) with concentric Tray/Panel geometry, 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**56 mastered MP3 cues** across **9 Playbook / 7 Trading sound packs**), and offline **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts`).
+- **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **54 PanelUI primitives** (`@base-ui/react` + `tailwind-variants`) with concentric Tray/Panel geometry, 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**56 mastered MP3 cues** across **9 Playbook / 7 Trading sound packs**), and offline **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts`).
 - **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON) or local LM Studio orchestrated by `PtcRunner`, `TaskDag`, `GroundingGate`, and `SwarmCommittee`, backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
 
 ---
@@ -104,7 +104,7 @@ Switch instantaneously between **AMOLED Obsidian** (`#000000` true-black canvas 
 
 ```mermaid
 flowchart LR
-    subgraph Client["Browser · 5 Hubs · PanelUI (53 Primitives)"]
+    subgraph Client["Browser · 5 Hubs · PanelUI (54 Primitives)"]
         T["/ Terminal<br/>WebGL2 AuroraChart · Replay · Drawings"]
         M["/macro · /portfolio · /playbook"]
         C["/chat AI Copilot<br/>Solo & Swarm"]
@@ -169,7 +169,7 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | :--- | :--- |
 | **App Framework** | TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 |
 | **Runtimes** | **Bun** (JS/TS, `prod-server.ts` gzip LRU) + **Pixi** (Python 3.13 scripts & TTS) |
-| **Design System** | **PanelUI Web** (53 primitives in `components/panelui/`, `@base-ui/react`, `tailwind-variants`, Tailwind CSS v4) · `Inter Variable` + `JetBrains Mono` |
+| **Design System** | **PanelUI Web** (54 primitives in `components/panelui/`, `@base-ui/react`, `tailwind-variants`, Tailwind CSS v4) · `Inter Variable` + `JetBrains Mono` |
 | **Charts** | WebGL2 `AuroraChart` (GPU instanced SDF, `label-layer.ts`, Canvas 2D fallback) + SVG `CandlestickChart` + Recharts + `@xyflow/react` |
 | **SMC Acceleration** | Rust FFI (`crates/charterm_core` via Bun `dlopen`): `<0.2 ms` -> TS `~1 ms` -> Python `~600 ms` |
 | **AI & Chat** | `@assistant-ui/react`, AI SDK v7, DeepSeek (`deepseek-flash`, thinking ON) / LM Studio, 17 server tools |
@@ -246,7 +246,7 @@ Start with the track that matches what you need right now — or browse the full
 | **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | 5 hubs, 8 presets, Vela Replay, drawings, 9 Playbook sound packs & neural TTS |
 | **MT5, Gate & Prop Trader** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, 6 Telegram APIs |
 | **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 17 tools, ICT/SMC glossary |
-| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) | WebGL2 `AuroraChart`, 53 PanelUI primitives, Rust FFI, 38 REST APIs, Dual SQLite schema |
+| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) | WebGL2 `AuroraChart`, 54 PanelUI primitives, Rust FFI, 38 REST APIs, Dual SQLite schema |
 | **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, 6 brand presets, `pixi.toml`, Docker/PWA, docs screenshot refresh |
 
 > [!CAUTION]

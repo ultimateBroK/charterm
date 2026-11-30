@@ -27,7 +27,7 @@
 | Track | Best For | Sequence |
 | :--- | :--- | :--- |
 | **1. Trader Onboarding** | Learning the 5 hubs, audio cues, MT5 Risk Guard, Gate Finance, Shadow Audit, and AI prompts | [Overview](./1-user-guide/overview.md) → [MT5, Gate & Telegram](./1-user-guide/mt5-telegram.md) → [Discipline & Shadow Audit](./1-user-guide/zen-wellness.md) → [Prompt Library](./1-user-guide/prompts.md) → [Concepts](./1-user-guide/concepts.md) |
-| **2. Engineering Deep Dive** | Extending `AuroraChart`, PanelUI (53 primitives), Rust FFI, 38 APIs, or Dual SQLite | [System Spec](./2-architecture/system-spec.md) → [17 Tools & 38 APIs](./2-architecture/tools-api.md) → [Dual SQLite Database](./2-architecture/database.md) |
+| **2. Engineering Deep Dive** | Extending `AuroraChart`, PanelUI (54 primitives), Rust FFI, 38 APIs, or Dual SQLite | [System Spec](./2-architecture/system-spec.md) → [17 Tools & 38 APIs](./2-architecture/tools-api.md) → [Dual SQLite Database](./2-architecture/database.md) |
 | **3. Operations & Packaging** | Running tool pipelines, brand presets, Pixi Python, Docker, and refreshing doc screenshots | [Workflows & Checks](./3-operations/workflows.md) → [Brand, Packaging & Pixi](./3-operations/branding-packaging.md) |
 
 ---
@@ -49,7 +49,7 @@ docs/
 │   ├── prompts.md                     # 4-part formula & scenario prompts for all 17 AI tools
 │   └── concepts.md                    # ICT/SMC, Market Schedule, Gate 6, 6 setups, 3 execution models
 ├── 2-architecture/                    # Engineering specifications
-│   ├── system-spec.md                 # WebGL2 AuroraChart, 53 PanelUI primitives, Audio TTS, Rust FFI
+│   ├── system-spec.md                 # WebGL2 AuroraChart, 54 PanelUI primitives, Audio TTS, Rust FFI
 │   ├── tools-api.md                   # 17 AI tools, PtcRunner/TaskDag/GroundingGate, 38 REST APIs
 │   └── database.md                    # Dual SQLite, 47-col trading_signals (5-col unique), 13-col gate_equity_snapshots
 ├── 3-operations/                      # Ops & release runbooks
@@ -75,7 +75,7 @@ docs/
 - **[Forex, ICT & Pure Price Action Concepts](./1-user-guide/concepts.md)** — Fibonacci Pivots, ICT/SMC arrays, Market Schedule & 3-mode weekend breaks, Gate 6 invariant, 6 setups, 3 execution models, and 5-column no-repaint anchoring.
 
 ### 2. Architecture
-- **[System Spec](./2-architecture/system-spec.md)** — TanStack Start + React 19 topology, **PanelUI Web design language (53 primitives)**, 5-layer `AuroraChart`, Audio/Neural TTS engine, Rust FFI 3-tier fallback, `MarketFeedHub`, `prod-server.ts` gzip LRU, and SSR hydration rules.
+- **[System Spec](./2-architecture/system-spec.md)** — TanStack Start + React 19 topology, **PanelUI Web design language (54 primitives)**, 5-layer `AuroraChart`, Audio/Neural TTS engine, Rust FFI 3-tier fallback, `MarketFeedHub`, `prod-server.ts` gzip LRU, and SSR hydration rules.
 - **[17 AI Tools & 38 REST APIs](./2-architecture/tools-api.md)** — Verified Zod input schemas, `PtcRunner`/`TaskDag`/`GroundingGate`/`SwarmCommittee` flow, all **38 REST & SSE endpoints** (including 4 Gate.io Finance routes), `MAX_TOOL_STEPS = 10`, KV-cache prefix stabilization, and LAN guard.
 - **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL), **47-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, **13-column `gate_equity_snapshots`**, `historical_candles`, and 200-statement LRU cache.
 
