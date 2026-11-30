@@ -1,5 +1,5 @@
 import type { UIMessage } from "ai";
-import type { ProviderId } from "@/lib/ai/providers";
+import { isModelVisionCapable, type ProviderId } from "@/lib/ai/providers";
 
 /**
  * Sanitize messages for providers based on their capabilities:
@@ -7,11 +7,22 @@ import type { ProviderId } from "@/lib/ai/providers";
  *   to pure text user/assistant messages.
  * - DeepSeek / other text-only (non-vision) models: Supports OpenAI-compatible tool calling natively.
  *   MUST preserve tool calls, tool results, and role: "tool" messages for multi-turn conversations.
- *   Only strips non-text media (images/files) if the model does not support vision.
+ *   For vision-capable models (e.g. deepseek-flash), preserves supported image parts (JPEG/PNG/GIF/WebP)
+ *   while stripping unsupported non-image files. For non-vision models, strips all media parts.
  */
+const SUPPORTED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+]);
+
 type MessagePartLike = {
   type: string;
   text?: string;
+  mediaType?: string;
+  mimeType?: string;
   [key: string]: unknown;
 };
 
@@ -39,16 +50,23 @@ function isMediaPart(p: unknown): boolean {
   return p.type === "image" || p.type === "file";
 }
 
+function isSupportedImagePart(p: unknown): boolean {
+  if (typeof p !== "object" || p === null || !("type" in p)) return false;
+  const part = p as MessagePartLike;
+  if (part.type === "image") return true;
+  if (part.type === "file") {
+    const mime = (part.mediaType ?? part.mimeType ?? "").toLowerCase();
+    return SUPPORTED_IMAGE_MIME_TYPES.has(mime);
+  }
+  return false;
+}
+
 export async function sanitizeMessagesForTextProviders(
   normalizedMessages: UIMessage[],
   provider: ProviderId,
   modelId: string,
 ): Promise<UIMessage[]> {
-  const isVisionModel = Boolean(
-    modelId?.toLowerCase().includes("vision") ||
-      modelId?.toLowerCase().includes("vl") ||
-      modelId?.toLowerCase().includes("multimodal"),
-  );
+  const isVisionModel = isModelVisionCapable(provider, modelId);
 
   // 1. LM Studio: strictly text-only without tool support
   if (provider === "lmstudio") {
@@ -90,7 +108,7 @@ export async function sanitizeMessagesForTextProviders(
     return cleanedMessages;
   }
 
-  // 2. Non-vision models (e.g. DeepSeek V3/R1): preserve all tool calls and tool results,
+  // 2. Non-vision models: preserve all tool calls and tool results,
   // but strip image/file parts from user messages to prevent API errors.
   if (!isVisionModel) {
     const hasMediaParts = normalizedMessages.some((raw) => {
@@ -119,5 +137,32 @@ export async function sanitizeMessagesForTextProviders(
     });
   }
 
-  return normalizedMessages;
+  // 3. Vision-capable models (e.g. deepseek-flash): keep supported image parts,
+  // but strip unsupported non-image files (e.g. PDF, DOCX) so the provider doesn't throw.
+  const hasUnsupportedMedia = normalizedMessages.some((raw) => {
+    const m = raw as unknown as MessageLike;
+    return (
+      m.role === "user" &&
+      Array.isArray(m.parts) &&
+      m.parts.some((p) => isMediaPart(p) && !isSupportedImagePart(p))
+    );
+  });
+
+  if (!hasUnsupportedMedia) {
+    return normalizedMessages;
+  }
+
+  return normalizedMessages.map((raw) => {
+    const m = raw as unknown as MessageLike;
+    if (m.role === "user" && Array.isArray(m.parts)) {
+      const validParts = m.parts.filter(
+        (p) => !isMediaPart(p) || isSupportedImagePart(p),
+      );
+      return {
+        ...raw,
+        parts: validParts.length > 0 ? validParts : [{ type: "text", text: "" }],
+      } as UIMessage;
+    }
+    return raw;
+  });
 }

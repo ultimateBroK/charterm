@@ -91,6 +91,47 @@ describe("sanitizeMessagesForTextProviders", () => {
     assert.equal(userMsg.parts[0]?.text, "Xem hình này giúp tôi");
   });
 
+  it("preserves supported image file parts (PNG/JPEG/WebP/GIF) for deepseek-flash while stripping unsupported PDF files", async () => {
+    const messagesWithImagesAndPdf = [
+      {
+        id: "msg-1",
+        role: "user",
+        parts: [
+          { type: "text", text: "Phân tích chart XAUUSD này" },
+          { type: "image", image: "data:image/png;base64,abc" },
+          {
+            type: "file",
+            mediaType: "image/webp",
+            filename: "chart.webp",
+            url: "data:image/webp;base64,xyz",
+          },
+          {
+            type: "file",
+            mediaType: "application/pdf",
+            filename: "report.pdf",
+            url: "data:application/pdf;base64,pdf",
+          },
+        ],
+      },
+    ] as unknown as UIMessage[];
+
+    const result = await sanitizeMessagesForTextProviders(
+      messagesWithImagesAndPdf,
+      "deepseek",
+      "deepseek-flash",
+    );
+
+    assert.equal(result.length, 1);
+    const userMsg = result[0] as unknown as {
+      parts: Array<{ type: string; text?: string; mediaType?: string }>;
+    };
+    assert.equal(userMsg.parts.length, 3);
+    assert.equal(userMsg.parts[0]?.type, "text");
+    assert.equal(userMsg.parts[1]?.type, "image");
+    assert.equal(userMsg.parts[2]?.type, "file");
+    assert.equal(userMsg.parts[2]?.mediaType, "image/webp");
+  });
+
   it("flattens to text-only user/assistant for lmstudio provider (local models without tool support)", async () => {
     const messages = [
       {

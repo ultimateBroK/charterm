@@ -7,7 +7,6 @@ import {
   injectTrailingRequestContext,
 } from "./chat-context-builder";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompts";
-import { SWARM_COMMITTEE_SYSTEM_PROMPT } from "@/lib/ai/prompts/swarm-committee";
 import type { UIMessage } from "ai";
 
 describe("DeepSeek KV-Cache Prefix Stabilization", () => {
@@ -17,7 +16,6 @@ describe("DeepSeek KV-Cache Prefix Stabilization", () => {
 
     assert.equal(prompt1, prompt2, "System prompt must be 100% byte-for-byte identical across calls");
     assert.ok(prompt1.startsWith(SYSTEM_PROMPT), "System prompt must start with SYSTEM_PROMPT at byte 0");
-    assert.ok(prompt1.includes(SWARM_COMMITTEE_SYSTEM_PROMPT), "Must include SWARM_COMMITTEE_SYSTEM_PROMPT statically");
     assert.equal(STATIC_SYSTEM_PROMPT, prompt1);
   });
 
@@ -25,33 +23,11 @@ describe("DeepSeek KV-Cache Prefix Stabilization", () => {
     const trailingContext = await assembleDynamicRequestContext({
       lastUserText: "Phân tích EURUSD khung M15",
       supportsTools: true,
-      deskMode: "solo",
     });
 
     assert.ok(trailingContext.includes("[CONTEXT: REQUEST_METADATA]"), "Must wrap metadata in context tag");
     assert.ok(trailingContext.includes("[/CONTEXT]"), "Must close context tag");
     assert.ok(trailingContext.includes("MT5"), "Must include MT5 server or market time context");
-  });
-
-  it("includes swarm committee directive in trailing context when requested without mutating system prompt", async () => {
-    const soloContext = await assembleDynamicRequestContext({
-      lastUserText: "Phân tích EURUSD",
-      supportsTools: true,
-      deskMode: "solo",
-    });
-    const swarmContext = await assembleDynamicRequestContext({
-      lastUserText: "Phân tích EURUSD",
-      supportsTools: true,
-      deskMode: "swarm",
-    });
-
-    assert.ok(!soloContext.includes("TRADING DESK SWARM COMMITTEE ACTIVE"));
-    assert.ok(swarmContext.includes("TRADING DESK SWARM COMMITTEE ACTIVE"));
-    assert.equal(
-      getImmutableSystemPrompt(),
-      STATIC_SYSTEM_PROMPT,
-      "System prompt remains completely untouched when swarm mode is toggled",
-    );
   });
 
   it("injects trailing context only into the active (last) user message, freezing prior history", () => {

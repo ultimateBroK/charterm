@@ -1,4 +1,3 @@
-import { SECTION_DIVIDER } from "@/lib/ai/prompts/constants";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { buildDynamicContext, formatSessionNowLine } from "@/lib/ai/prompts/dynamic-context";
 import { buildLivePriceSnapshot } from "@/lib/ai/prompts/live-price-snapshot";
@@ -9,20 +8,13 @@ import { getSymbolMemoryBrief, detectSymbolFromText } from "@/lib/memory/trade-m
 import { getPatternStatsBrief } from "@/lib/memory/pattern-engine";
 import { getAssetProfileBrief } from "@/lib/memory/asset-profiles";
 import { resolveForexSymbol } from "@/lib/forex/instruments";
-import { SWARM_COMMITTEE_SYSTEM_PROMPT } from "@/lib/ai/prompts/swarm-committee";
 import type { UIMessage } from "ai";
 
 /**
  * 100% immutable system prompt prefix anchored strictly at byte 0.
- * In DeepSeek V3/R1, prompt caching requires exact byte-for-byte prefix matching.
- * By unifying institutional system prompt + swarm committee specifications into
- * an immutable byte-0 block, every turn across every session achieves high cache hit rates.
+ * In DeepSeek, prompt caching requires exact byte-for-byte prefix matching.
  */
-export const STATIC_SYSTEM_PROMPT = [
-  SYSTEM_PROMPT,
-  SECTION_DIVIDER,
-  SWARM_COMMITTEE_SYSTEM_PROMPT,
-].join("\n\n");
+export const STATIC_SYSTEM_PROMPT = SYSTEM_PROMPT;
 
 export function getImmutableSystemPrompt(): string {
   return STATIC_SYSTEM_PROMPT;
@@ -32,7 +24,6 @@ export interface AssembleRequestContextOptions {
   lastUserText: string;
   supportsTools: boolean;
   clientSystem?: string;
-  deskMode?: "solo" | "swarm";
   defaultSymbol?: string;
 }
 
@@ -45,7 +36,6 @@ export async function assembleDynamicRequestContext({
   lastUserText,
   supportsTools,
   clientSystem,
-  deskMode,
   defaultSymbol,
 }: AssembleRequestContextOptions): Promise<string> {
   const now = new Date();
@@ -79,15 +69,6 @@ export async function assembleDynamicRequestContext({
   }
   if (chatAnalysisText?.trim()) {
     sections.push(chatAnalysisText.trim());
-  }
-
-  const isSwarmRequested =
-    deskMode === "swarm" ||
-    /\b(swarm|hội đồng|committee|desk\s*swarm|4\s*chuyên viên|4\s*agent)\b/i.test(lastUserText) ||
-    Boolean(clientSystem && /swarm/i.test(clientSystem));
-
-  if (isSwarmRequested) {
-    sections.push("[DIRECTIVE: TRADING DESK SWARM COMMITTEE ACTIVE - Execute 4-specialist consensus]");
   }
 
   if (sections.length === 0) {
