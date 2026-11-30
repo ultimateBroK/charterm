@@ -61,6 +61,10 @@ export async function GET(req: Request) {
       })
       .map((m) => {
         const lower = m.id.toLowerCase();
+        const isVision =
+          lower.includes("vision") ||
+          lower.includes("vl") ||
+          lower.includes("multimodal");
         return {
           id: m.id,
           name: m.id,
@@ -70,6 +74,7 @@ export async function GET(req: Request) {
             lower.includes("thinking") ||
             lower.includes("bonsai"),
           tools: true,
+          ...(isVision ? { vision: true } : {}),
         };
       })
       .slice(0, 50);

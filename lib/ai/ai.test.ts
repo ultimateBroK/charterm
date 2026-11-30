@@ -17,7 +17,9 @@ import {
   clearApiKeys,
   deleteApiKey,
   fetchProviderModels,
+  getModelContextWindow,
   getProvider,
+  isModelVisionCapable,
   loadApiKeys,
   saveApiKeys,
   type ProviderId,
@@ -145,6 +147,15 @@ describe("provider registry", () => {
 
   it("returns undefined for an unknown provider id", () => {
     assert.equal(getProvider("mystery"), undefined);
+  });
+
+  it("reports vision capability and context window accurately", () => {
+    assert.equal(isModelVisionCapable("deepseek", "deepseek-flash"), true);
+    assert.equal(isModelVisionCapable("deepseek", "deepseek-chat"), false);
+    assert.equal(isModelVisionCapable("lmstudio", "qwen2.5-vl-7b"), true);
+    assert.equal(isModelVisionCapable("lmstudio", "llama-3-8b"), false);
+    assert.equal(getModelContextWindow("deepseek", "deepseek-flash"), 1_000_000);
+    assert.equal(getModelContextWindow("lmstudio", "local-model"), 32_768);
   });
 });
 
@@ -313,6 +324,20 @@ describe("api key storage helpers", () => {
     assert.doesNotThrow(() => saveApiKeys({ openai: "x" }));
     assert.doesNotThrow(() => clearApiKeys());
     assert.doesNotThrow(() => deleteApiKey("openai"));
+  });
+
+  it("deleteApiKey and clearApiKeys also purge embedded apiKeys in settings entries", () => {
+    const store = installLocalStorage();
+    store.set("charterm:settings", JSON.stringify({ provider: "deepseek", apiKeys: { deepseek: "sk-old" } }));
+    store.set("chat-lab:settings", JSON.stringify({ provider: "deepseek", apiKeys: { deepseek: "sk-legacy" } }));
+    assert.equal(loadApiKeys().deepseek, "sk-old");
+
+    deleteApiKey("deepseek");
+    assert.equal(loadApiKeys().deepseek, undefined);
+
+    store.set("charterm:settings", JSON.stringify({ provider: "deepseek", apiKeys: { deepseek: "sk-old2" } }));
+    clearApiKeys();
+    assert.equal(loadApiKeys().deepseek, undefined);
   });
 });
 

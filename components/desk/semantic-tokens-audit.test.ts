@@ -47,7 +47,6 @@ describe("PanelUI migration static regression guards", () => {
   it("has zero hardcoded Tailwind palette classes or legacy hex backgrounds in migrated hubs", () => {
     const targets = [
       "components/desk/chart-settings-dialog.tsx",
-      "components/chat/trading-desk-committee.tsx",
       "components/charts/chart-market-status-badge.tsx",
       "components/shell/command-bar.tsx",
       "components/shell/status-bar.tsx",
@@ -122,14 +121,6 @@ describe("PanelUI migration static regression guards", () => {
     );
     expect(src).not.toContain("-my-(--sheet-gap)");
     expect(src).toContain("viewport: 'p-0'");
-  });
-
-  it("ensures TradingDeskCommittee wraps specialist panel in Tabs.Content", () => {
-    const src = readFileSync(
-      join(process.cwd(), "components/chat/trading-desk-committee.tsx"),
-      "utf8",
-    );
-    expect(src).toContain("<Tabs.Content");
   });
 
   it("has zero clobbering duplicate bg-muted/60 or bg-muted/50 tokens on semantic badges and banners", () => {

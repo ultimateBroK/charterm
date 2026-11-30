@@ -1,4 +1,3 @@
-
 import {
   type JSONSchema7,
   streamText,
@@ -63,6 +62,52 @@ const SERVER_CHAT_TOOLS = {
   [TOOLS.batchScanWorkflow]: batchScanWorkflowTool,
 };
 
+const CLIENT_KEY_AUTH_TTL_MS = 5 * 60_000;
+const CLIENT_KEY_AUTH_CACHE = new Map<string, { ok: boolean; expiresAt: number }>();
+
+export function resolveRequestLocale(
+  bodyLocale: string | undefined,
+  req: Request,
+): "en" | "vi" {
+  const normalizedBody = bodyLocale?.trim().toLowerCase();
+  if (normalizedBody === "vi" || normalizedBody === "en") return normalizedBody;
+
+  const headerLocale = req.headers.get("x-locale")?.trim().toLowerCase();
+  if (headerLocale === "vi" || headerLocale === "en") return headerLocale;
+
+  const cookie = req.headers.get("cookie") || "";
+  const cookieMatch = cookie.match(/(?:^|;\s*)charterm:locale=(en|vi)\b/i);
+  if (cookieMatch?.[1]) {
+    return cookieMatch[1].toLowerCase() as "en" | "vi";
+  }
+
+  const acceptLang = req.headers.get("accept-language")?.toLowerCase() || "";
+  if (acceptLang.startsWith("vi") || acceptLang.includes(",vi")) return "vi";
+  return "en";
+}
+
+async function isDeepSeekKeyValid(baseURL: string, apiKey: string): Promise<boolean> {
+  const cacheKey = `deepseek:${apiKey}`;
+  const now = Date.now();
+  const cached = CLIENT_KEY_AUTH_CACHE.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    return cached.ok;
+  }
+
+  try {
+    const cleanBase = baseURL.replace(/\/+$/, "");
+    const res = await fetch(`${cleanBase}/models`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(3000),
+    });
+    const ok = res.status !== 401 && res.status !== 403;
+    CLIENT_KEY_AUTH_CACHE.set(cacheKey, { ok, expiresAt: now + CLIENT_KEY_AUTH_TTL_MS });
+    return ok;
+  } catch {
+    return true;
+  }
+}
+
 export async function POST(req: Request) {
   let body: {
     messages: UIMessage[];
@@ -72,7 +117,7 @@ export async function POST(req: Request) {
     provider?: ProviderId;
     modelId?: string;
     apiKey?: string;
-    deskMode?: "solo" | "swarm";
+    locale?: string;
   };
 
   try {
@@ -85,6 +130,9 @@ export async function POST(req: Request) {
   }
 
   const { messages, system, tools, thinking } = body;
+  const locale = resolveRequestLocale(body.locale, req);
+  const isVi = locale === "vi";
+
   const clientProvider =
     body.provider ||
     (req.headers.get("x-ai-provider") as ProviderId | null) ||
@@ -118,8 +166,9 @@ export async function POST(req: Request) {
   if (!allowServerKeys && !apiKey) {
     return Response.json(
       {
-        error:
-          "Truy cập từ thiết bị ngoài LAN yêu cầu nhập API key riêng trong Cài đặt (Settings) để sử dụng.",
+        error: isVi
+          ? "Truy cập từ thiết bị ngoài LAN yêu cầu nhập API key riêng trong Cài đặt (Settings) để sử dụng."
+          : "Remote access outside localhost requires your own API key in Settings.",
         code: "API_KEY_REQUIRED",
       },
       { status: 401 },
@@ -207,10 +256,6 @@ export async function POST(req: Request) {
   // LM Studio local models generally do not support OpenAI tool calling schemas
   const supportsTools = provider !== "lmstudio";
 
-  const isSwarmMode =
-    body.deskMode === "swarm" ||
-    req.headers.get("x-desk-mode") === "swarm";
-
   const activeSymbol =
     ((body as Record<string, unknown>).activeSymbol as string | undefined) ||
     ((body as Record<string, unknown>).symbol as string | undefined) ||
@@ -228,8 +273,7 @@ export async function POST(req: Request) {
   const trailingContext = await assembleDynamicRequestContext({
     lastUserText,
     supportsTools,
-    clientSystem: isSwarmMode ? `${system || ""}\n[Mode: desk-swarm]` : system,
-    deskMode: isSwarmMode ? "swarm" : "solo",
+    clientSystem: system,
     defaultSymbol: activeSymbol,
   });
   const baseMessages = cleanedMessages.length > 0 ? cleanedMessages : normalizedMessages;
@@ -239,26 +283,53 @@ export async function POST(req: Request) {
     const envVarName = providerDef?.envKey;
     let serverKey = "";
     if (allowServerKeys && envVarName) {
-      serverKey = process.env[envVarName] || "";
+      serverKey = (process.env[envVarName] || "").trim();
     }
     // LM Studio runs locally and typically does not require an API key
     if (provider === "lmstudio" && !apiKey && !serverKey) {
       serverKey = "lm-studio";
     }
-    const effectiveKey = apiKey || serverKey;
+
+    let effectiveKey = apiKey || serverKey;
+    let keySource: "client" | "server-env" | "server-env-fallback" | "none" = apiKey
+      ? "client"
+      : serverKey
+        ? "server-env"
+        : "none";
+
+    if (
+      allowServerKeys &&
+      serverKey &&
+      apiKey &&
+      apiKey !== serverKey &&
+      provider === "deepseek"
+    ) {
+      const dsBase = process.env.DEEPSEEK_BASE_URL || providerDef?.baseURL || "https://api.deepseek.com";
+      const clientKeyOk = await isDeepSeekKeyValid(dsBase, apiKey);
+      if (!clientKeyOk) {
+        console.warn("[chat] client API key rejected (401/403); falling back to server .env.local key");
+        effectiveKey = serverKey;
+        keySource = "server-env-fallback";
+      }
+    }
 
     console.log(
-      `[chat] executing chat -> provider="${provider}" (${providerDef?.name ?? provider}), modelId="${modelId}", thinking=${thinkingEnabled}, key=${effectiveKey ? `[present len=${effectiveKey.length}]` : "[EMPTY]"} (source: ${apiKey ? "client" : serverKey ? "server-env" : "none"})`,
+      `[chat] executing chat -> provider="${provider}" (${providerDef?.name ?? provider}), modelId="${modelId}", thinking=${thinkingEnabled}, key=${effectiveKey ? `[present len=${effectiveKey.length}]` : "[EMPTY]"} (source: ${keySource})`,
     );
 
     if (!effectiveKey) {
       const providerLabel = providerDef?.label || providerDef?.name || provider;
-      const envHint = envVarName ? ` hoặc cấu hình ${envVarName} trong file .env.local` : "";
+      const envHintVi = envVarName ? ` hoặc cấu hình ${envVarName} trong file .env.local` : "";
+      const envHintEn = envVarName ? ` or set ${envVarName} in .env.local` : "";
       return Response.json(
         {
-          error: `Thiếu API Key cho provider "${providerLabel}". Vui lòng mở Cài đặt (Settings ⚙️) để nhập API Key${envHint}.`,
+          error: isVi
+            ? `Thiếu API Key cho provider "${providerLabel}". Vui lòng mở Cài đặt (Settings) để nhập API Key${envHintVi}.`
+            : `Missing API Key for provider "${providerLabel}". Open Settings to enter an API Key${envHintEn}.`,
           code: "API_KEY_REQUIRED",
-          hint: `Mở Cài đặt ⚙️ -> chọn provider "${providerLabel}" -> nhập API Key.`,
+          hint: isVi
+            ? `Mở Cài đặt -> chọn provider "${providerLabel}" -> nhập API Key.`
+            : `Open Settings -> select "${providerLabel}" -> enter API Key.`,
         },
         { status: 400 },
       );
@@ -348,7 +419,17 @@ export async function POST(req: Request) {
             rawMsg.includes("Authentication")
           ) {
             const providerLabel = providerDef?.label || providerDef?.name || provider;
-            return `[Lỗi Xác Thực 401] API Key không hợp lệ hoặc đã hết hạn cho provider "${providerLabel}". Vui lòng kiểm tra lại API Key trong Cài đặt (Settings ⚙️) hoặc file .env.local.`;
+            const sourceHintVi =
+              keySource === "client"
+                ? "Key đang dùng được lưu trong Cài đặt trình duyệt (Settings). Hãy kiểm tra hoặc xóa để dùng key từ .env.local."
+                : "Hãy kiểm tra lại key trong Cài đặt (Settings) hoặc file .env.local.";
+            const sourceHintEn =
+              keySource === "client"
+                ? "Using the key saved in browser Settings — clear or update it to use .env.local."
+                : "Check your API Key in Settings or .env.local.";
+            return isVi
+              ? `[Lỗi Xác Thực 401] API Key không hợp lệ hoặc đã hết hạn cho provider "${providerLabel}". ${sourceHintVi}`
+              : `[Auth Error 401] Invalid or expired API Key for "${providerLabel}". ${sourceHintEn}`;
           }
 
           if (
@@ -357,17 +438,21 @@ export async function POST(req: Request) {
             rawMsg.toLowerCase().includes("exceeds the available context") ||
             rawMsg.toLowerCase().includes("too many tokens")
           ) {
-            return `[Lỗi Context Size trong LM Studio] Request vượt quá Context Size hiện tại của mô hình (${rawMsg}).\n👉 Cách khắc phục: Trong LM Studio -> Model Settings -> Tăng Context Length (n_ctx) lên 16384 hoặc 32768 tokens rồi Reload lại model.`;
+            return isVi
+              ? `[Lỗi Context Size trong LM Studio] Request vượt quá Context Size hiện tại của mô hình (${rawMsg}).\n👉 Cách khắc phục: Trong LM Studio -> Model Settings -> Tăng Context Length (n_ctx) lên 16384 hoặc 32768 tokens rồi Reload lại model.`
+              : `[LM Studio Context Size Error] Request exceeds the model's context length (${rawMsg}). Open LM Studio -> Model Settings -> increase Context Length (n_ctx) to 16384 or 32768 and reload.`;
           }
 
           if (
             rawMsg.includes("Invalid type for 'input'") ||
             rawMsg.includes("invalid_union")
           ) {
-            return `[Lỗi Định Dạng LM Studio] LM Studio từ chối định dạng input (${rawMsg}).\n👉 Nguyên nhân & Cách khắc phục:\n1. Model đang nạp trong LM Studio có thể là model Embedding hoặc không hỗ trợ định dạng Chat.\n2. Vui lòng đảm bảo bạn đang nạp một mô hình Chat LLM (ví dụ: Qwen2.5-Instruct, Llama-3.1-Instruct, DeepSeek-R1-Distill) trong LM Studio.\n3. Hãy thử tạo một đoạn chat mới (New Chat ➕) để làm mới ngữ cảnh gửi sang LM Studio.`;
+            return isVi
+              ? `[Lỗi Định Dạng LM Studio] LM Studio từ chối định dạng input (${rawMsg}).\n👉 Cách khắc phục: Đảm bảo bạn đang nạp một Chat LLM (vd: Qwen2.5-Instruct, Llama-3.1-Instruct) và thử tạo đoạn chat mới.`
+              : `[LM Studio Format Error] LM Studio rejected the input payload (${rawMsg}). Make sure a Chat LLM is loaded and try starting a new chat.`;
           }
 
-          return rawMsg || "An error occurred.";
+          return rawMsg || (isVi ? "Đã xảy ra lỗi." : "An error occurred.");
         },
       }),
     });
@@ -379,7 +464,9 @@ export async function POST(req: Request) {
       {
         error: message,
         code: "UPSTREAM",
-        hint: `Kiểm tra lại API key, Endpoint URL và Model ID "${modelId}" cho provider "${provider}".`,
+        hint: isVi
+          ? `Kiểm tra lại API key, Endpoint URL và Model ID "${modelId}" cho provider "${provider}".`
+          : `Verify API key, Endpoint URL, and Model ID "${modelId}" for provider "${provider}".`,
       },
       { status: 502 },
     );

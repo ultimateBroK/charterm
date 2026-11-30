@@ -21,6 +21,10 @@ export type ModelInfo = {
   tools?: boolean;
   /** Whether this model supports image / vision input */
   vision?: boolean;
+  /** Maximum context window in tokens */
+  contextWindow?: number;
+  /** Optional short description for model pickers */
+  description?: string;
 };
 
 export type ProviderDef = {
@@ -54,7 +58,14 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     // Source: https://api-docs.deepseek.com/quick_start/pricing
     defaultModel: "deepseek-flash",
     models: [
-      { id: "deepseek-flash", name: "DeepSeek Flash", reasoning: true, tools: true },
+      {
+        id: "deepseek-flash",
+        name: "DeepSeek Flash",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_000_000,
+      },
     ],
     accent: "#4F46E5",
     supportsReasoning: true,
@@ -84,6 +95,34 @@ export const PROVIDER_IDS = Object.keys(PROVIDERS) as ProviderId[];
 
 export function getProvider(id: ProviderId | string): ProviderDef | undefined {
   return PROVIDERS[id as ProviderId];
+}
+
+export function isModelVisionCapable(
+  providerId: ProviderId,
+  modelId: string,
+): boolean {
+  const curated = PROVIDERS[providerId]?.models.find((m) => m.id === modelId);
+  if (curated && typeof curated.vision === "boolean") {
+    return curated.vision;
+  }
+  const lower = modelId?.toLowerCase() ?? "";
+  return Boolean(
+    lower &&
+      (lower.includes("vision") ||
+        lower.includes("vl") ||
+        lower.includes("multimodal")),
+  );
+}
+
+export function getModelContextWindow(
+  providerId: ProviderId,
+  modelId: string,
+): number {
+  const curated = PROVIDERS[providerId]?.models.find((m) => m.id === modelId);
+  if (curated?.contextWindow) {
+    return curated.contextWindow;
+  }
+  return providerId === "deepseek" ? 1_000_000 : 32_768;
 }
 
 // ── Model fetching ──────────────────────────────────────────────
@@ -152,12 +191,20 @@ export async function fetchProviderModels(
           !id.includes("davinci")
         );
       })
-      .map((m) => ({
-        id: m.id,
-        name: m.id,
-        reasoning: false,
-        tools: true,
-      }))
+      .map((m) => {
+        const lower = m.id.toLowerCase();
+        const isVision =
+          lower.includes("vision") ||
+          lower.includes("vl") ||
+          lower.includes("multimodal");
+        return {
+          id: m.id,
+          name: m.id,
+          reasoning: false,
+          tools: true,
+          ...(isVision ? { vision: true } : {}),
+        };
+      })
       .slice(0, 30);
 
     return chatModels.length > 0 ? chatModels : provider.models;
@@ -224,6 +271,28 @@ export function saveApiKeys(keys: ApiKeys) {
   }
 }
 
+function stripEmbeddedApiKey(settingsKey: string, providerId?: ProviderId) {
+  try {
+    const raw = localStorage.getItem(settingsKey);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || !parsed.apiKeys || typeof parsed.apiKeys !== "object") {
+      return;
+    }
+    if (providerId) {
+      const nextKeys = { ...(parsed.apiKeys as Record<string, unknown>) };
+      if (!(providerId in nextKeys)) return;
+      delete nextKeys[providerId];
+      localStorage.setItem(settingsKey, JSON.stringify({ ...parsed, apiKeys: nextKeys }));
+    } else {
+      const { apiKeys: _, ...rest } = parsed;
+      localStorage.setItem(settingsKey, JSON.stringify(rest));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export function deleteApiKey(providerId: ProviderId) {
   if (typeof window === "undefined") return;
   try {
@@ -236,6 +305,8 @@ export function deleteApiKey(providerId: ProviderId) {
       delete legacy[providerId];
       localStorage.setItem(LEGACY_API_KEYS_KEY, JSON.stringify(legacy));
     }
+    stripEmbeddedApiKey("charterm:settings", providerId);
+    stripEmbeddedApiKey("chat-lab:settings", providerId);
   } catch {
     /* ignore */
   }
@@ -246,6 +317,8 @@ export function clearApiKeys() {
   try {
     localStorage.removeItem(API_KEYS_KEY);
     localStorage.removeItem(LEGACY_API_KEYS_KEY);
+    stripEmbeddedApiKey("charterm:settings");
+    stripEmbeddedApiKey("chat-lab:settings");
   } catch {
     /* ignore */
   }
