@@ -271,7 +271,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             >
               <Tabs.List
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
-                className="h-full gap-0.5 shadow-none overflow-x-auto desk-scroll-x"
+                className="h-full w-fit max-w-full gap-0.5 shadow-none overflow-x-auto desk-scroll-x"
               >
                 {tabs.map((tab) => {
                   const isActive = activeTab === tab.id;

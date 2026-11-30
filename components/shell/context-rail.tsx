@@ -49,15 +49,26 @@ function ContextRailImpl({
     setFilterState(loadCalendarFilterState());
   }, []);
 
+  const lastNowTickRef = useRef<number>(Date.now());
+
   useEffect(() => {
     if (!active) return;
-    setNow(new Date());
+    let initialSyncTimer: number | null = null;
+    if (Date.now() - lastNowTickRef.current >= 10_000) {
+      initialSyncTimer = window.setTimeout(() => {
+        initialSyncTimer = null;
+        lastNowTickRef.current = Date.now();
+        setNow(new Date());
+      }, 380);
+    }
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
+      lastNowTickRef.current = Date.now();
       setNow(new Date());
     }, 10000);
     const onVisibility = () => {
       if (typeof document !== "undefined" && !document.hidden) {
+        lastNowTickRef.current = Date.now();
         setNow(new Date());
       }
     };
@@ -65,6 +76,7 @@ function ContextRailImpl({
       document.addEventListener("visibilitychange", onVisibility);
     }
     return () => {
+      if (initialSyncTimer !== null) window.clearTimeout(initialSyncTimer);
       clearInterval(timer);
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", onVisibility);

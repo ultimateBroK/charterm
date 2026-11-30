@@ -5,6 +5,8 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { StatusBar } from "./status-bar";
 import { I18nProvider } from "@/lib/i18n";
+import { calculateRiskGuard, RISK_GUARD_PRESETS } from "@/lib/mt5/risk-calc";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
 
 describe("App Shell PanelUI compliance", () => {
   it("renders StatusBar telemetry tape without Terminal v2.4 or duplicate ⌘K", () => {
@@ -19,6 +21,54 @@ describe("App Shell PanelUI compliance", () => {
     expect(html).not.toContain("Terminal v2.4");
     expect(html).not.toContain("Open Command Palette");
     expect(html).not.toContain("⌘K");
+  });
+
+  it("renders StatusBar live Risk Shield meter, active killzone tag, and closed market state", () => {
+    const account: Mt5AccountSummary = {
+      login: 123456,
+      name: "Demo Account",
+      broker: "Goat Funded Trader",
+      server: "GoatFundedTrader-Server",
+      balance: 10000,
+      equity: 10200,
+      margin: 0,
+      freeMargin: 10200,
+      marginLevel: 0,
+      floatingProfit: 200,
+      currency: "USD",
+      leverage: 100,
+      isLive: false,
+      lastUpdated: new Date().toISOString(),
+    };
+    const risk = calculateRiskGuard(account, [], [], RISK_GUARD_PRESETS.goat_p1, "en");
+
+    const openHtml = renderToString(
+      <I18nProvider locale="en">
+        <StatusBar
+          risk={risk}
+          sessionName="London · NY"
+          activeKillzone="London Open"
+        />
+      </I18nProvider>,
+    ).replace(/<!--.*?-->/g, "");
+    expect(openHtml).toContain('data-slot="risk-buffer-meter"');
+    expect(openHtml).toContain(`${risk.daily.remainingInR.toFixed(1)}R`);
+    expect(openHtml).toContain('data-slot="status-killzone-tag"');
+    expect(openHtml).toContain("KZ");
+
+    const closedHtml = renderToString(
+      <I18nProvider locale="vi">
+        <StatusBar
+          sessionName="Đã Đóng Cửa"
+          isMarketClosed
+          reopenCountdown="12h 30p"
+          activeKillzone="London Open"
+        />
+      </I18nProvider>,
+    ).replace(/<!--.*?-->/g, "");
+    expect(closedHtml).toContain("Đã Đóng Cửa");
+    expect(closedHtml).toContain("12h 30p");
+    expect(closedHtml).not.toContain('data-slot="status-killzone-tag"');
   });
 
   it("CommandBar uses PanelUI semantic tokens and interactive Search dialog trigger", () => {
@@ -57,19 +107,18 @@ describe("App Shell PanelUI compliance", () => {
     expect(statusBarBlock).not.toContain("onOpenCommandPalette");
   });
 
-  it("uses GPU sliding-door primitives for Trading Cockpit, ChartSettingsDialog, and inspection sheets", () => {
+  it("uses synchronized flex-width resize and GPU chart layout-glide for Trading Cockpit, ChartSettingsDialog, and inspection sheets", () => {
     const deskShellSrc = readFileSync(
       join(process.cwd(), "components/shell/desk-shell.tsx"),
       "utf8",
     );
     expect(deskShellSrc).toContain('data-cockpit-door="right"');
     expect(deskShellSrc).toContain('data-cockpit-panel="right"');
-    expect(deskShellSrc).toContain("cubic-bezier(0.32, 0.72, 0, 1)");
+    expect(deskShellSrc).toContain("cubic-bezier(0.32,0.72,0,1)");
+    expect(deskShellSrc).toContain("transition-[width]");
     expect(deskShellSrc).toContain("notifyChartLayoutGlide");
-    expect(deskShellSrc).toContain("notifyChartLayoutGlidePlay");
     expect(deskShellSrc).toContain("notifyChartLayoutGlideEnd");
-    expect(deskShellSrc).toContain('mode: "compositor"');
-    expect(deskShellSrc).not.toContain("transition-[width]");
+    expect(deskShellSrc).toContain('mode: "resize-track"');
 
     const chartSettingsSrc = readFileSync(
       join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),

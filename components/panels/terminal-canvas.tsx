@@ -899,19 +899,29 @@ export function TerminalCanvas({
     playbookOverlayReport?.topVerdict?.executable ||
       (playbookOverlayReport?.trackedSignal && !playbookOverlayReport.trackedSignal.isTerminal),
   );
-  const playbookStanceLabel = useMemo(() => {
+  const playbookStance = useMemo<"buy" | "sell" | "wait" | null>(() => {
     const tracked = playbookOverlayReport?.trackedSignal;
     if (tracked && tracked.isValid) {
-      return tracked.stance === "buy" ? (isVi ? "MUA" : "BUY") : (isVi ? "BÁN" : "SELL");
+      return tracked.stance === "buy" ? "buy" : "sell";
     }
     const stance = playbookOverlayReport?.topVerdict?.stance;
     if (!stance) return null;
-    return stance === "buy"
-      ? (isVi ? "MUA" : "BUY")
-      : stance === "sell"
-        ? (isVi ? "BÁN" : "SELL")
-        : (isVi ? "CHỜ" : "WAIT");
-  }, [isVi, playbookOverlayReport]);
+    return stance === "buy" ? "buy" : stance === "sell" ? "sell" : "wait";
+  }, [playbookOverlayReport]);
+  const playbookStanceLabel =
+    playbookStance === "buy"
+      ? isVi
+        ? "MUA"
+        : "BUY"
+      : playbookStance === "sell"
+        ? isVi
+          ? "BÁN"
+          : "SELL"
+        : playbookStance === "wait"
+          ? isVi
+            ? "CHỜ"
+            : "WAIT"
+          : null;
   const hasChartAlertBanner =
     activeLiveSweeps.length > 0 || showSlWarning || playbookOverlayEnabled;
 
@@ -1333,10 +1343,12 @@ export function TerminalCanvas({
                   <div
                     role="status"
                     className={cn(
-                      "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1 border-t text-[11px] font-mono min-w-0",
+                      "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-[11px] font-mono min-w-0",
                       showSlWarning
                         ? "border-bear/25 bg-bear/[0.08]"
-                        : "border-warn/25 bg-warn/[0.08]"
+                        : activeLiveSweeps.length > 0
+                          ? "border-warn/25 bg-warn/[0.08]"
+                          : "border-info/20 bg-info/[0.04]"
                     )}
                   >
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
@@ -1348,7 +1360,7 @@ export function TerminalCanvas({
                             variant="warning"
                             size="sm"
                             dot="pulse"
-                            className="rounded-full px-2 h-5 font-mono text-[10.5px] font-bold"
+                            className="rounded-full px-2 h-6 font-mono text-[10.5px] font-bold"
                           >
                             <ZapIcon className="size-3 shrink-0" />
                             <span className="sm:hidden">
@@ -1385,28 +1397,69 @@ export function TerminalCanvas({
                       )}
 
                       {playbookOverlayEnabled && (
-                        <div className="inline-flex items-center gap-1 rounded-full border border-info/30 bg-info/10 pl-1.5 pr-1 h-5 font-mono text-[10.5px]">
-                          <Badge
-                            variant="info"
-                            size="sm"
-                            dot={playbookHasLiveSignal ? "pulse" : false}
-                            className="h-4 border-0 bg-transparent px-0.5 font-mono text-[10.5px] font-semibold"
-                          >
-                            Playbook H1→M5
-                            {playbookSignal.loading && !playbookOverlayReport
-                              ? isVi
-                                ? " · Đang tải..."
-                                : " · Loading..."
-                              : playbookOverlayReport?.topVerdict
-                                ? ` · ${playbookStanceLabel ?? ""} ${playbookOverlayReport.topVerdict.totalScore}/9`
-                                : ""}
-                          </Badge>
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-info/30 bg-info/[0.10] pl-2.5 pr-1 h-6 font-mono text-[11px] leading-none tabular-nums text-[color-mix(in_oklab,var(--info),var(--foreground)_25%)]">
+                          <span className="inline-flex items-center gap-1.5">
+                            {playbookHasLiveSignal ? (
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "relative inline-flex size-1.5 shrink-0 rounded-full bg-current",
+                                  playbookStance === "buy"
+                                    ? "text-bull"
+                                    : playbookStance === "sell"
+                                      ? "text-bear"
+                                      : "text-info",
+                                )}
+                              >
+                                <span className="absolute inset-0 rounded-full bg-current opacity-60 animate-ping motion-reduce:hidden" />
+                              </span>
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="inline-flex size-1.5 shrink-0 rounded-full bg-info/70"
+                              />
+                            )}
+                            <span className="font-semibold tracking-tight">Playbook</span>
+                            <span className="text-info/75 text-[10px]">H1→M5</span>
+                            {playbookSignal.loading && !playbookOverlayReport ? (
+                              <>
+                                <span aria-hidden="true" className="text-info/40">·</span>
+                                <span className="text-info/75 animate-pulse">
+                                  {isVi ? "Đang tải..." : "Loading..."}
+                                </span>
+                              </>
+                            ) : playbookOverlayReport?.topVerdict ? (
+                              <>
+                                <span aria-hidden="true" className="text-info/40">·</span>
+                                <span
+                                  className={cn(
+                                    "font-semibold",
+                                    playbookStance === "buy"
+                                      ? "text-bull"
+                                      : playbookStance === "sell"
+                                        ? "text-bear"
+                                        : "text-info",
+                                  )}
+                                >
+                                  {playbookStanceLabel}
+                                </span>
+                                <span className="text-info/80">
+                                  {playbookOverlayReport.topVerdict.totalScore}/9
+                                </span>
+                              </>
+                            ) : null}
+                          </span>
+                          <span aria-hidden="true" className="h-3 w-px bg-info/25 shrink-0" />
                           <button
                             type="button"
                             onClick={cyclePlaybookOverlayLayer}
                             aria-label={isVi ? "Đổi lớp hiển thị Playbook" : "Cycle Playbook overlay layer"}
-                            title={isVi ? "Bấm để đổi lớp hiển thị (Lệnh / POI / Cấu trúc / Tất cả)" : "Click to cycle overlay layer (Exec / POI / Struct / All)"}
-                            className="inline-flex items-center rounded px-1 py-0.2 bg-info/15 hover:bg-info/25 text-info font-semibold cursor-pointer"
+                            title={
+                              isVi
+                                ? "Bấm để đổi lớp hiển thị (Lệnh / POI / Cấu trúc / Tất cả)"
+                                : "Click to cycle overlay layer (Exec / POI / Struct / All)"
+                            }
+                            className="inline-flex items-center justify-center rounded-full h-4 px-1.5 bg-info/15 hover:bg-info/25 active:bg-info/30 text-[10px] text-info font-semibold leading-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
                           >
                             {playbookOverlayLayer === "execution"
                               ? isVi
@@ -1427,9 +1480,9 @@ export function TerminalCanvas({
                             onClick={togglePlaybookOverlay}
                             aria-label={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
                             title={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
-                            className="inline-flex items-center justify-center rounded-full text-info hover:bg-info/20 p-0.5 cursor-pointer"
+                            className="inline-flex size-4 items-center justify-center rounded-full text-info/75 hover:text-info hover:bg-info/20 active:bg-info/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
                           >
-                            <XIcon className="size-2.5" />
+                            <XIcon className="size-3" />
                           </button>
                         </div>
                       )}

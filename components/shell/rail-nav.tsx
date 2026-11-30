@@ -255,7 +255,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
       onBlurCapture={handleBlurCapture}
       className={cn(
         embedded
-          ? "relative hidden md:inline-flex items-center justify-center pointer-events-auto z-40"
+          ? "relative hidden md:inline-flex h-full items-center justify-center pointer-events-auto z-40"
           : "pointer-events-none fixed bottom-[30px] inset-x-0 z-40 hidden md:flex flex-col items-center justify-end",
         className,
       )}
