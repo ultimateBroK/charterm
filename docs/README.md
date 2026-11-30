@@ -58,6 +58,8 @@ docs/
 └── trading-guide/                     # Deep Vietnamese playbooks & standalone HTML editions
     ├── price-action-playbook-2026.md  (+ .html · live-synced at /playbook)
     ├── prop-firm-playbook-2026.md     (+ .html · Goat, FTMO, The5ers, E8 rules)
+    ├── prop-firms-4way-2026.md        (+ .html · Vest, Propr, Hypernova, HyroTrader side by side)
+    ├── quy-cfd-10k-25k-2026.md        (+ .html · 5 quỹ CFD ở cỡ 10K và 25K cho trader Việt)
     ├── vest-markets-guide-2026.md     (+ .html · Perp, cross margin, funding, Vest Capital)
     ├── macro-redesign-2026.md         (+ .html · /macro layout audit & spec)
     └── portfolio-redesign-2026.md     (+ .html · /portfolio Account Spine & Shadow spec)
@@ -86,6 +88,8 @@ docs/
 ### 4. Trading Playbooks & Design Specs (Vietnamese · Offline HTML Available)
 - **[Price Action Playbook 2026](./trading-guide/price-action-playbook-2026.md)** ([HTML](./trading-guide/price-action-playbook-2026.html)) — 14 chapters on pure price action, structure, zones, and patience SOP (live-synced at `/playbook`).
 - **[Prop Firm Playbook 2026](./trading-guide/prop-firm-playbook-2026.md)** ([HTML](./trading-guide/prop-firm-playbook-2026.html)) — Drawdown math, daily resets, and position sizing across Goat, FTMO, The5ers, and E8.
+- **[Four Perp Prop Firms 2026](./trading-guide/prop-firms-4way-2026.md)** ([HTML](./trading-guide/prop-firms-4way-2026.html)) — Vest Markets, Propr, Hypernova and HyroTrader side by side: fees, drawdown geometry, payout rails, cost per 1% of target, and where their own documents contradict each other (built via `scripts/build_prop_firms_page.py`).
+- **[Five CFD Firms at 10K and 25K](./trading-guide/quy-cfd-10k-25k-2026.md)** ([HTML](./trading-guide/quy-cfd-10k-25k-2026.html)) — FTMO, FundedNext, The5ers, Goat and E8 on the two account sizes a Vietnamese trader actually buys: signed fees, dollar daily floors, static vs trailing max loss, consistency traps, payout rails (USDT/Rise/wire), the 06:00 VN reset clock, and the arithmetic of how many attempts a first payout really costs (built via `scripts/build_cfd_firms_page.py`).
 - **[Vest Markets Guide 2026](./trading-guide/vest-markets-guide-2026.md)** ([HTML](./trading-guide/vest-markets-guide-2026.html)) — Perpetual futures, cross margin, funding rates, and Vest Capital mechanics.
 - **[Macro Redesign Spec](./trading-guide/macro-redesign-2026.md)** ([HTML](./trading-guide/macro-redesign-2026.html)) — Measured UX audit & 3-tab layout contract for `/macro` (built via `scripts/build_macro_redesign_page.py`).
 - **[Portfolio Redesign Spec](./trading-guide/portfolio-redesign-2026.md)** ([HTML](./trading-guide/portfolio-redesign-2026.html)) — Shared Account Spine, table Journal, and inverted Shadow Audit spec for `/portfolio` (built via `scripts/build_portfolio_redesign_page.py`).
