@@ -3,6 +3,7 @@
 import { useCallback, useId, useState, useEffect, useMemo } from "react";
 import {
   AlertOctagonIcon,
+  AlertTriangleIcon,
   CalendarDaysIcon,
   ClockIcon,
   LockIcon,
@@ -43,7 +44,7 @@ type ChallengeMetersProps = {
 };
 
 const RISK_SHIELD_ZONES = [
-  { to: 30, color: "var(--bear)" },
+  { to: 25, color: "var(--bear)" },
   { to: 60, color: "var(--warn)" },
   { to: 100, color: "var(--bull)" },
 ];
@@ -120,19 +121,14 @@ export function ChallengeMeters({
     Math.max(0, risk.maxDrawdown.bufferPercent)
   );
 
-  const dailyColor =
-    dailyBufferPct >= 60
-      ? "var(--bull)"
-      : dailyBufferPct >= 30
-        ? "var(--warn)"
-        : "var(--bear)";
+  const statusToColor = (status: RiskGuardCalculation["daily"]["status"]) => {
+    if (status === "safe") return "var(--bull)";
+    if (status === "warning") return "var(--warn)";
+    return "var(--bear)";
+  };
 
-  const maxDdColor =
-    maxDdBufferPct >= 60
-      ? "var(--bull)"
-      : maxDdBufferPct >= 30
-        ? "var(--warn)"
-        : "var(--bear)";
+  const dailyColor = statusToColor(risk.daily.status);
+  const maxDdColor = statusToColor(risk.maxDrawdown.status);
 
   const moneyFormat = (n: number): Intl.NumberFormatOptions => {
     const val = Math.abs(n);
@@ -147,8 +143,24 @@ export function ChallengeMeters({
     return `$${val.toLocaleString(undefined, moneyFormat(val))}`;
   };
 
-  const isNearDailyStop =
-    risk.daily.bufferPercent <= 25 || risk.daily.remainingInR <= 0.5;
+  const fmtSignedPnl = (n: number) => {
+    if (Math.abs(n) < 0.005) return "$0";
+    return n < 0 ? `-${fmtMoney(n)}` : `+${fmtMoney(n)}`;
+  };
+
+  const hasDailyLimit = risk.daily.limitAmount > 0 && risk.daily.limitPercent > 0;
+  const isMaxDdBreached =
+    risk.maxDrawdown.status === "breached" ||
+    (risk.maxDrawdown.limitAmount > 0 && risk.maxDrawdown.bufferRemaining <= 0);
+  const isDailyBreached =
+    hasDailyLimit &&
+    (risk.daily.status === "breached" || risk.daily.bufferRemaining <= 0);
+  const isDailyDanger =
+    hasDailyLimit &&
+    !isDailyBreached &&
+    (risk.daily.status === "danger" || risk.daily.remainingInR < 1);
+  const isDailyWarning =
+    hasDailyLimit && !isDailyBreached && !isDailyDanger && risk.daily.status === "warning";
 
   const phase = risk.config?.phase || "phase1";
   const isFunded = phase === "funded" || risk.profitTarget.targetPercent === 0;
@@ -239,7 +251,9 @@ export function ChallengeMeters({
               ? (isVi ? "AN TOÀN" : "SAFE")
               : risk.overallStatus === "warning"
                 ? (isVi ? "CẢNH BÁO" : "WARNING")
-                : (isVi ? "NGUY HIỂM" : "DANGER")}
+                : risk.overallStatus === "danger"
+                  ? (isVi ? "NGUY HIỂM" : "DANGER")
+                  : (isVi ? "VI PHẠM" : "BREACHED")}
           </Badge>
           <Button
             variant="ghost"
@@ -524,7 +538,7 @@ export function ChallengeMeters({
                     endCap="round"
                   />
                   <GaugeMarks
-                    values={[30, 60]}
+                    values={[25, 60]}
                     length={10}
                     width={2.5}
                     offset={21}
@@ -578,6 +592,10 @@ export function ChallengeMeters({
                           {isVi ? "Sàn vi phạm: " : "Floor: "}
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.daily.breachThresholdLevel)}
+                          </span>
+                          {" · 1R = "}
+                          <span className="font-mono tabular-nums">
+                            {fmtMoney(risk.config.oneRAmount)}
                           </span>
                         </span>
                       </div>
@@ -650,22 +668,20 @@ export function ChallengeMeters({
                       risk.todayPnl < 0 ? "text-bear" : risk.todayPnl > 0 ? "text-bull" : "text-foreground"
                     )}
                   >
-                    {risk.todayPnl < 0
-                      ? `-${fmtMoney(risk.todayPnl)}`
-                      : `+${fmtMoney(risk.todayPnl)}`}
+                    {fmtSignedPnl(risk.todayPnl)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-x-1 text-[11px] text-muted-foreground">
                   <span className="whitespace-nowrap" title={isVi ? "Đã chốt kể từ giờ reset" : "Realized since reset"}>
                     {isVi ? "Chốt:" : "Clsd:"}{" "}
-                    <span className={cn("font-mono tabular-nums font-medium", risk.daily.closedPnlToday < 0 ? "text-bear" : "text-bull")}>
-                      {risk.daily.closedPnlToday < 0 ? `-${fmtMoney(risk.daily.closedPnlToday)}` : `+${fmtMoney(risk.daily.closedPnlToday)}`}
+                    <span className={cn("font-mono tabular-nums font-medium", risk.daily.closedPnlToday < 0 ? "text-bear" : risk.daily.closedPnlToday > 0 ? "text-bull" : "text-muted-foreground")}>
+                      {fmtSignedPnl(risk.daily.closedPnlToday)}
                     </span>
                   </span>
                   <span className="whitespace-nowrap" title={isVi ? "Lãi/lỗ các lệnh đang mở" : "Floating PnL of open positions"}>
                     {isVi ? "Nổi:" : "Flt:"}{" "}
                     <span className={cn("font-mono tabular-nums font-medium", risk.daily.floatingPnlToday < 0 ? "text-bear" : risk.daily.floatingPnlToday > 0 ? "text-bull" : "text-muted-foreground")}>
-                      {risk.daily.floatingPnlToday < 0 ? `-${fmtMoney(risk.daily.floatingPnlToday)}` : `+${fmtMoney(risk.daily.floatingPnlToday)}`}
+                      {fmtSignedPnl(risk.daily.floatingPnlToday)}
                     </span>
                   </span>
                 </div>
@@ -696,7 +712,7 @@ export function ChallengeMeters({
                     endCap="round"
                   />
                   <GaugeMarks
-                    values={[30, 60]}
+                    values={[25, 60]}
                     length={10}
                     width={2.5}
                     offset={21}
@@ -750,6 +766,10 @@ export function ChallengeMeters({
                           {isVi ? "Sàn vi phạm: " : "Floor: "}
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}
+                          </span>
+                          {" · 1R = "}
+                          <span className="font-mono tabular-nums">
+                            {fmtMoney(risk.config.oneRAmount)}
                           </span>
                         </span>
                       </div>
@@ -818,7 +838,18 @@ export function ChallengeMeters({
               </div>
             </div>
 
-            {isNearDailyStop ? (
+            {isMaxDdBreached ? (
+              <div className="p-1">
+                <Alert tone="destructive" variant="plain" className="px-2 py-1">
+                  <Alert.Icon>
+                    <LockIcon className="size-3 shrink-0" />
+                  </Alert.Icon>
+                  <Alert.Title className="text-xs font-semibold">
+                    {isVi ? "KHÓA: Chạm giới hạn lỗ tối đa" : "LOCKED: Max drawdown limit hit"}
+                  </Alert.Title>
+                </Alert>
+              </div>
+            ) : isDailyBreached ? (
               <div className="p-1">
                 {risk.daily.isSoftPause ? (
                   <Alert tone="warning" variant="plain" className="px-2 py-1">
@@ -840,16 +871,62 @@ export function ChallengeMeters({
                   </Alert>
                 )}
               </div>
+            ) : isDailyDanger ? (
+              <div className="p-1">
+                {risk.daily.isSoftPause ? (
+                  <Alert tone="warning" variant="plain" className="px-2 py-1">
+                    <Alert.Icon>
+                      <ClockIcon className="size-3 shrink-0" />
+                    </Alert.Icon>
+                    <Alert.Title className="text-xs font-semibold">
+                      {isVi
+                        ? `SÁT TẠM DỪNG: Còn ${risk.daily.remainingInR.toFixed(1)}R (${Math.round(dailyBufferPct)}%)`
+                        : `NEAR PAUSE: ${risk.daily.remainingInR.toFixed(1)}R left (${Math.round(dailyBufferPct)}%)`}
+                    </Alert.Title>
+                  </Alert>
+                ) : (
+                  <Alert tone="destructive" variant="plain" className="px-2 py-1">
+                    <Alert.Icon>
+                      <AlertOctagonIcon className="size-3 shrink-0" />
+                    </Alert.Icon>
+                    <Alert.Title className="text-xs font-semibold">
+                      {isVi
+                        ? `NGUY HIỂM: Sát giới hạn ngày (còn ${risk.daily.remainingInR.toFixed(1)}R)`
+                        : `DANGER: Near daily limit (${risk.daily.remainingInR.toFixed(1)}R left)`}
+                    </Alert.Title>
+                  </Alert>
+                )}
+              </div>
+            ) : isDailyWarning ? (
+              <div
+                className="px-2 py-1.5 flex items-center justify-between gap-2"
+                title={`1R = ${fmtMoney(risk.config.oneRAmount)}`}
+              >
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <AlertTriangleIcon className="size-3.5 text-warn shrink-0" />
+                  <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>
+                </div>
+                <span className="text-warn font-semibold tabular-nums whitespace-nowrap shrink-0">
+                  {isVi
+                    ? `Còn ${risk.daily.remainingInR.toFixed(1)}R (${Math.round(dailyBufferPct)}%)`
+                    : `${risk.daily.remainingInR.toFixed(1)}R left (${Math.round(dailyBufferPct)}%)`}
+                </span>
+              </div>
             ) : (
-              <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+              <div
+                className="px-2 py-1.5 flex items-center justify-between gap-2"
+                title={hasDailyLimit ? `1R = ${fmtMoney(risk.config.oneRAmount)}` : undefined}
+              >
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <ShieldCheckIcon className="size-3.5 text-bull shrink-0" />
                   <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>
                 </div>
                 <span className="text-bull font-semibold tabular-nums whitespace-nowrap shrink-0">
-                  {isVi
-                    ? `Còn ${risk.daily.remainingInR.toFixed(1)}/2R`
-                    : `${risk.daily.remainingInR.toFixed(1)}/2R remaining`}
+                  {!hasDailyLimit
+                    ? (isVi ? "Không giới hạn ngày" : "No daily limit")
+                    : isVi
+                      ? `Còn ${risk.daily.remainingInR.toFixed(1)}R`
+                      : `${risk.daily.remainingInR.toFixed(1)}R remaining`}
                 </span>
               </div>
             )}

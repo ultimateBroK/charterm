@@ -531,7 +531,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 10.0,
     minTradingDays: 4,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
   ftmo_p2: {
@@ -545,7 +545,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 5.0,
     minTradingDays: 4,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
   ftmo_funded: {
@@ -559,7 +559,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 0,
     minTradingDays: 0,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
 
@@ -575,7 +575,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 8.0,
     minTradingDays: 3,
-    oneRAmount: 400,
+    oneRAmount: 0,
     activeAssetClass: "metals",
   },
   goat_p2: {
@@ -589,7 +589,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 6.0,
     minTradingDays: 3,
-    oneRAmount: 400,
+    oneRAmount: 0,
     activeAssetClass: "metals",
   },
   goat_funded: {
@@ -603,7 +603,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 0,
     minTradingDays: 0,
-    oneRAmount: 400,
+    oneRAmount: 0,
     activeAssetClass: "metals",
   },
 
@@ -619,7 +619,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 8.0,
     minTradingDays: 3,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
   the5ers_p2: {
@@ -633,7 +633,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 5.0,
     minTradingDays: 3,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
   the5ers_funded: {
@@ -647,7 +647,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 0,
     minTradingDays: 0,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
 
@@ -663,7 +663,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 8.0,
     profitTargetPercent: 8.0,
     minTradingDays: 0,
-    oneRAmount: 400,
+    oneRAmount: 0,
     activeAssetClass: "indices",
   },
   e8_p2: {
@@ -677,7 +677,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 8.0,
     profitTargetPercent: 4.0,
     minTradingDays: 0,
-    oneRAmount: 400,
+    oneRAmount: 0,
     activeAssetClass: "indices",
   },
   e8_funded: {
@@ -691,7 +691,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 8.0,
     profitTargetPercent: 0,
     minTradingDays: 0,
-    oneRAmount: 400,
+    oneRAmount: 0,
     activeAssetClass: "indices",
   },
 
@@ -706,7 +706,7 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     maxTotalLossPercent: 10.0,
     profitTargetPercent: 10.0,
     minTradingDays: 3,
-    oneRAmount: 500,
+    oneRAmount: 0,
     activeAssetClass: "forex",
   },
 };

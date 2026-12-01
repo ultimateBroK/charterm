@@ -73,7 +73,7 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
 
     // Dial 3A (Khiên Ngày)
     expect(html).toContain("Khiên Ngày");
-    expect(html).toContain("1.5R");
+    expect(html).toContain("12.2R");
     expect(html).toContain("Đệm:");
     expect(html).toContain("$610.31");
     expect(html).toContain("Hạn mức:");
@@ -81,7 +81,7 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
 
     // Dial 3B (Khiên Tổng)
     expect(html).toContain("Khiên Tổng");
-    expect(html).toContain("3.0R");
+    expect(html).toContain("24.2R");
     expect(html).toContain("Đệm:");
     expect(html).toContain("$1,210.31");
     expect(html).toContain("Max DD:");
@@ -91,7 +91,8 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
 
     // Disciplined remainder badge
     expect(html).toContain("Kỷ luật ngày:");
-    expect(html).toContain("Còn 1.5/2R");
+    expect(html).toContain("Còn 12.2R");
+    expect(html).not.toContain("/2R");
 
     // Accordion rule
     expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
@@ -113,15 +114,88 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("<polygon");
   });
 
-  it("renders danger state with hard stop lock banner", () => {
+  it("renders danger warning without false daily-lock when daily buffer is low but positive", () => {
     const rawHtml = renderToString(<ChallengeMeters risk={mockRiskDanger} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
     expect(html).toContain("NGUY HIỂM");
-    expect(html).toContain("KHÓA: Chạm giới hạn lỗ ngày");
-    expect(html).toContain("0.1R");
+    expect(html).toContain("NGUY HIỂM: Sát giới hạn ngày (còn 1.0R)");
+    expect(html).not.toContain("KHÓA: Chạm giới hạn lỗ ngày");
+    expect(html).toContain("1.0R");
     expect(html).toContain("Lỗ:");
     expect(html).toContain("-$350");
+  });
+
+  it("never shows LOCKED banner during 43% daily warning buffer on 10K Goat Phase 1", () => {
+    const warningAcc: Mt5AccountSummary = {
+      ...mockSafeAccount,
+      initialBalance: 10000,
+      balance: 10476.1,
+      equity: 10476.1,
+      floatingProfit: 0,
+    };
+    const now = new Date("2026-12-01T21:10:00.000Z");
+    const history: Mt5HistoryTrade[] = [
+      {
+        ticket: 201,
+        symbol: "XAUUSD",
+        type: "SELL",
+        volume: 0.1,
+        openPrice: 2650,
+        closePrice: 2675,
+        profit: -245.76,
+        swap: 0,
+        commission: 0,
+        openTime: "2026-12-01T14:00:00.000Z",
+        closeTime: "2026-12-01T15:00:00.000Z",
+      },
+    ];
+    const riskWarning = calculateRiskGuard(
+      warningAcc,
+      history,
+      [],
+      RISK_GUARD_PRESETS.goat_p1,
+      "en",
+      now
+    );
+    const html = renderToString(<ChallengeMeters risk={riskWarning} />).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("CẢNH BÁO");
+    expect(html).toContain("3.7R");
+    expect(html).toContain("29.5R");
+    expect(html).toContain("43%");
+    expect(html).toContain("Còn 3.7R (43%)");
+    expect(html).not.toContain("KHÓA: Chạm giới hạn lỗ ngày");
+    expect(html).not.toContain("LOCKED: Daily loss limit hit");
+  });
+
+  it("renders hard lock banner only when daily loss limit is actually breached", () => {
+    const breachedAcc: Mt5AccountSummary = {
+      ...mockSafeAccount,
+      balance: 10000,
+      equity: 9590,
+      floatingProfit: -410,
+    };
+    const riskBreached = calculateRiskGuard(breachedAcc, [], [], RISK_GUARD_PRESETS.goat_p1);
+    const html = renderToString(<ChallengeMeters risk={riskBreached} />).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("VI PHẠM");
+    expect(html).toContain("KHÓA: Chạm giới hạn lỗ ngày");
+  });
+
+  it("renders max drawdown lock banner when max drawdown floor is breached", () => {
+    const maxBreachedAcc: Mt5AccountSummary = {
+      ...mockSafeAccount,
+      initialBalance: 10000,
+      balance: 8950,
+      equity: 8950,
+      floatingProfit: 0,
+    };
+    const riskMaxBreached = calculateRiskGuard(maxBreachedAcc, [], [], RISK_GUARD_PRESETS.goat_p1);
+    const html = renderToString(<ChallengeMeters risk={riskMaxBreached} />).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("VI PHẠM");
+    expect(html).toContain("KHÓA: Chạm giới hạn lỗ tối đa");
   });
 
   it("supports defaultCollapsed mode", () => {

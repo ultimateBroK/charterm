@@ -111,10 +111,6 @@ export function RiskGuardCard({
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [tempConfig, setTempConfig] = useState<RiskGuardConfig>(config);
 
-  useEffect(() => {
-    setTempConfig(config);
-  }, [config, isConfigOpen]);
-
   // Sync inputs when target popover opens
   useEffect(() => {
     if (isTargetPopoverOpen) {
@@ -252,6 +248,10 @@ export function RiskGuardCard({
     () => calculateRiskGuard(account, history, positions, config, isVi ? "vi" : "en"),
     [account, history, positions, config, isVi]
   );
+
+  useEffect(() => {
+    setTempConfig({ ...config, oneRAmount: risk.config.oneRAmount });
+  }, [config, risk.config.oneRAmount, isConfigOpen]);
   const [resetTicker, setResetTicker] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setResetTicker((t) => t + 1), 30000);
@@ -774,8 +774,8 @@ export function RiskGuardCard({
                 )}
                 title={
                   isVi
-                    ? `Đệm lỗ ngày còn ${formatCurrency(risk.daily.bufferRemaining)} (~${risk.daily.remainingInR.toFixed(1)}R với 1R = $${config.oneRAmount})`
-                    : `Daily buffer: ${formatCurrency(risk.daily.bufferRemaining)} (~${risk.daily.remainingInR.toFixed(1)}R @ 1R = $${config.oneRAmount})`
+                    ? `Đệm lỗ ngày còn ${formatCurrency(risk.daily.bufferRemaining)} (~${risk.daily.remainingInR.toFixed(1)}R với 1R = $${risk.config.oneRAmount})`
+                    : `Daily buffer: ${formatCurrency(risk.daily.bufferRemaining)} (~${risk.daily.remainingInR.toFixed(1)}R @ 1R = $${risk.config.oneRAmount})`
                 }
               >
                 {isVi ? "Đệm" : "Buffer"} {formatCurrency(risk.daily.bufferRemaining)}
@@ -924,8 +924,8 @@ export function RiskGuardCard({
                 )}
                 title={
                   isVi
-                    ? `Đệm lỗ tối đa còn ${formatCurrency(risk.maxDrawdown.bufferRemaining)} (~${risk.maxDrawdown.remainingInR.toFixed(1)}R với 1R = $${config.oneRAmount})`
-                    : `Max loss buffer: ${formatCurrency(risk.maxDrawdown.bufferRemaining)} (~${risk.maxDrawdown.remainingInR.toFixed(1)}R @ 1R = $${config.oneRAmount})`
+                    ? `Đệm lỗ tối đa còn ${formatCurrency(risk.maxDrawdown.bufferRemaining)} (~${risk.maxDrawdown.remainingInR.toFixed(1)}R với 1R = $${risk.config.oneRAmount})`
+                    : `Max loss buffer: ${formatCurrency(risk.maxDrawdown.bufferRemaining)} (~${risk.maxDrawdown.remainingInR.toFixed(1)}R @ 1R = $${risk.config.oneRAmount})`
                 }
               >
                 {isVi ? "Đệm" : "Buffer"} {formatCurrency(risk.maxDrawdown.bufferRemaining)}
@@ -1269,7 +1269,7 @@ export function RiskGuardCard({
                   </span>
                 ) : (
                   <span>
-                    1R = <strong className="text-foreground font-bold">${config.oneRAmount}</strong>
+                    1R = <strong className="text-foreground font-bold">${risk.config.oneRAmount}</strong>
                   </span>
                 )}
               </span>
@@ -1459,8 +1459,8 @@ export function RiskGuardCard({
             </div>
             <p className="text-muted-foreground text-[11px] leading-relaxed">
               {isVi
-                ? `Với ${risk.activeProductRule.nameVi}, mức rủi ro tối ưu là ${risk.activeProductRule.recommendedRiskPerTrade}. Đệm ngày hiện còn ${formatCurrency(risk.daily.bufferRemaining)}, khuyến nghị chỉ đi tối đa ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (config.oneRAmount || 500))))} vị thế với khối lượng chuẩn để đảm bảo an toàn.`
-                : `For ${risk.activeProductRule.name}, recommended risk is ${risk.activeProductRule.recommendedRiskPerTrade}. Daily buffer is ${formatCurrency(risk.daily.bufferRemaining)}; recommend at most ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (config.oneRAmount || 500))))} standard position(s).`}
+                ? `Với ${risk.activeProductRule.nameVi}, mức rủi ro tối ưu là ${risk.activeProductRule.recommendedRiskPerTrade}. Đệm ngày hiện còn ${formatCurrency(risk.daily.bufferRemaining)}, khuyến nghị chỉ đi tối đa ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (risk.config.oneRAmount || 500))))} vị thế với khối lượng chuẩn để đảm bảo an toàn.`
+                : `For ${risk.activeProductRule.name}, recommended risk is ${risk.activeProductRule.recommendedRiskPerTrade}. Daily buffer is ${formatCurrency(risk.daily.bufferRemaining)}; recommend at most ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (risk.config.oneRAmount || 500))))} standard position(s).`}
             </p>
           </div>
         </div>

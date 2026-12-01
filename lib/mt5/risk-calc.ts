@@ -223,9 +223,32 @@ export function autoDetectPropFirm(account: Mt5AccountSummary): AutoDetectionRes
   };
 }
 
+const DEFAULT_ONE_R_PERCENT = 0.005;
+
+/**
+ * Resolves the dollar value of 1R for the account.
+ * Uses 0.5% of initial capital when auto-scaled or when a legacy $100k preset default (400/500)
+ * was persisted for a non-$100k account. Preserves explicit custom 1R values.
+ */
+export function resolveOneRAmount(
+  initialCap: number,
+  config?: Partial<RiskGuardConfig>
+): number {
+  const autoOneR = Math.max(1, Math.round(initialCap * DEFAULT_ONE_R_PERCENT * 100) / 100);
+  const raw = Number(config?.oneRAmount);
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return autoOneR;
+  }
+  if (config?.preset !== "custom" && initialCap !== 100000 && (raw === 400 || raw === 500)) {
+    return autoOneR;
+  }
+  return raw;
+}
+
 function getStatusLevel(bufferRemaining: number, maxAllowedLimit: number): RiskStatusLevel {
+  if (maxAllowedLimit <= 0) return "safe";
   if (bufferRemaining <= 0) return "breached";
-  const ratio = maxAllowedLimit > 0 ? bufferRemaining / maxAllowedLimit : 1;
+  const ratio = bufferRemaining / maxAllowedLimit;
   if (ratio <= 0.25) return "danger";
   if (ratio <= 0.6) return "warning";
   return "safe";
@@ -489,7 +512,8 @@ export function calculateRiskGuard(
     maxDailyLossAmount > 0
       ? Math.max(0, Math.min(100, (dailyBufferRemaining / maxDailyLossAmount) * 100))
       : 100;
-  const oneR = baseConfig.oneRAmount > 0 ? baseConfig.oneRAmount : 500;
+  const oneR = resolveOneRAmount(initialCap, baseConfig);
+  baseConfig.oneRAmount = oneR;
   const remainingDailyR = dailyBufferRemaining / oneR;
   const dailyStatus = getStatusLevel(currentEquity - dailyBreachLevel, maxDailyLossAmount);
 
@@ -652,7 +676,8 @@ export function calculateRiskGuard(
   const daysRemaining = Math.max(0, minRequiredDays - currentDays);
   const { accountAgeDays, firstTradeDate, firstTradeTime } = calculateAccountAgeFromTrades(
     history,
-    positions
+    positions,
+    now
   );
 
 

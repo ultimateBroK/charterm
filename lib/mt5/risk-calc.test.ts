@@ -2,6 +2,7 @@ import { describe, it, expect } from "../test-compat";
 import {
   calculateRiskGuard,
   autoDetectPropFirm,
+  resolveOneRAmount,
   RISK_GUARD_PRESETS,
   FIRM_BRAND_THEMES,
   snapToPropFirmTier,
@@ -759,6 +760,123 @@ describe("calculateRiskGuard with Prop Firm Presets & Product Rules", () => {
         modelId: "ftmo_normal",
       });
       expect(ftmoNormal.daily.isSoftPause).toBe(false);
+    });
+  });
+
+  describe("1R scaling & non-daily-limit status guards", () => {
+    const tenKAcc: Mt5AccountSummary = {
+      login: 555666,
+      broker: "Goat Funded Trader",
+      server: "GoatFunded-Server",
+      name: "Goat 10K Phase 1",
+      currency: "USD",
+      balance: 10476.1,
+      equity: 10476.1,
+      margin: 0,
+      freeMargin: 10476.1,
+      marginLevel: 0,
+      floatingProfit: 0,
+      leverage: 100,
+      isLive: false,
+      initialBalance: 10000,
+      lastUpdated: "2026-12-01T21:10:00.000Z",
+    };
+
+    it("scales 1R to 0.5% of account capital and overrides legacy $100k defaults (400/500) on non-$100k accounts", () => {
+      expect(resolveOneRAmount(10000, { preset: "goat_p1", oneRAmount: 0 })).toBe(50);
+      expect(resolveOneRAmount(10000, { preset: "goat_p1", oneRAmount: 400 })).toBe(50);
+      expect(resolveOneRAmount(100000, { preset: "goat_p1", oneRAmount: 0 })).toBe(500);
+      expect(resolveOneRAmount(1000, { preset: "goat_p1", oneRAmount: 0 })).toBe(5);
+
+      // Explicit custom 1R is preserved verbatim
+      expect(resolveOneRAmount(10000, { preset: "custom", oneRAmount: 100 })).toBe(100);
+      expect(resolveOneRAmount(10000, { preset: "custom", oneRAmount: 400 })).toBe(400);
+    });
+
+    it("computes accurate R-multiples and warning status for 10K Goat Phase 1 mid-day drawdown", () => {
+      const now = new Date("2026-12-01T21:10:00.000Z"); // 16:10 EST (50m before 17:00 EST reset)
+      const history: Mt5HistoryTrade[] = [
+        {
+          ticket: 101,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2600,
+          closePrice: 2650,
+          profit: 721.86,
+          openTime: "2026-10-15T10:00:00.000Z",
+          closeTime: "2026-10-15T12:00:00.000Z",
+        },
+        {
+          ticket: 102,
+          symbol: "XAUUSD",
+          type: "SELL",
+          volume: 0.1,
+          openPrice: 2650,
+          closePrice: 2675,
+          profit: -245.76,
+          swap: 0,
+          commission: 0,
+          openTime: "2026-12-01T14:00:00.000Z",
+          closeTime: "2026-12-01T15:00:00.000Z",
+        },
+      ];
+
+      // Simulate persisted legacy preset config still having oneRAmount: 400
+      const res = calculateRiskGuard(
+        tenKAcc,
+        history,
+        [],
+        { ...RISK_GUARD_PRESETS.goat_p1, oneRAmount: 400 },
+        "en",
+        now
+      );
+
+      expect(res.config.oneRAmount).toBe(50);
+      expect(res.daily.closedPnlToday).toBe(-245.76);
+      expect(res.daily.limitAmount).toBeCloseTo(428.87, 2);
+      expect(res.daily.bufferRemaining).toBeCloseTo(183.11, 2);
+      expect(res.daily.bufferPercent).toBeCloseTo(42.7, 1);
+      expect(res.daily.status).toBe("warning");
+      expect(res.overallStatus).toBe("warning");
+      expect(res.daily.remainingInR).toBeCloseTo(3.66, 2);
+      expect(res.maxDrawdown.remainingInR).toBeCloseTo(29.52, 2);
+      expect(res.accountAgeDays).toBe(47);
+    });
+
+    it("scales Goat 1$ model ($1,000) 1R to $5", () => {
+      const goat1DollarAcc: Mt5AccountSummary = {
+        ...tenKAcc,
+        initialBalance: 1000,
+        balance: 1000,
+        equity: 1000,
+      };
+      const res = calculateRiskGuard(goat1DollarAcc, [], [], {
+        firm: "goat",
+        modelId: "goat_1dollar",
+        maxDailyLossPercent: 3.0,
+      });
+
+      expect(res.config.oneRAmount).toBe(5);
+      expect(res.daily.limitAmount).toBe(30);
+      expect(res.daily.remainingInR).toBe(6);
+    });
+
+    it("never marks daily status as breached when maxDailyLossPercent is 0 (The5ers Bootcamp evaluation)", () => {
+      const res = calculateRiskGuard(
+        { ...tenKAcc, balance: 10000, equity: 10000, floatingProfit: 0 },
+        [],
+        [],
+        {
+          firm: "the5ers",
+          modelId: "the5ers_bootcamp",
+          phase: "phase1",
+        }
+      );
+
+      expect(res.daily.limitAmount).toBe(0);
+      expect(res.daily.status).toBe("safe");
+      expect(res.overallStatus).toBe("safe");
     });
   });
 });
