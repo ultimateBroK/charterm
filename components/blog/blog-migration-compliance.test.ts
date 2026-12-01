@@ -40,6 +40,9 @@ describe("Blog codebase migration compliance", () => {
       if (/\bButton\b[\s\S]{0,160}\basChild\b/.test(src)) {
         violations.push(`${path.relative(process.cwd(), file)} uses Button asChild (use PanelUI render prop)`);
       }
+      if (/\b(?:dark:)?border-white\/(?:\[\d*\.?\d+\]|\d+)\b/.test(src)) {
+        violations.push(`${path.relative(process.cwd(), file)} contains hardcoded border-white/*`);
+      }
     }
     expect(violations).toEqual([]);
   });

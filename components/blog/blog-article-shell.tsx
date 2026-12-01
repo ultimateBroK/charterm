@@ -290,7 +290,7 @@ export function ArticleCard({
   variant?: "default" | "blue" | "emerald" | "amber" | "indigo" | "purple" | "red";
 }) {
   const variantStyles = {
-    default: "border-border/80 dark:border-white/12 dark:bg-black/90 shadow-2xs dark:shadow-[0_10px_36px_rgba(0,0,0,0.9)]",
+    default: "border-border/80 dark:border-border-subtle dark:bg-black/90 shadow-2xs dark:shadow-[0_10px_36px_rgba(0,0,0,0.9)]",
     blue: "border-blue-200/90 dark:border-blue-500/35 bg-blue-50/60 dark:bg-gradient-to-br dark:from-black dark:via-blue-950/25 dark:to-black shadow-[0_0_30px_rgba(59,130,246,0.04)] dark:shadow-[0_0_40px_rgba(59,130,246,0.1)]",
     emerald: "border-emerald-200/90 dark:border-emerald-500/35 bg-emerald-50/60 dark:bg-gradient-to-br dark:from-black dark:via-emerald-950/25 dark:to-black shadow-[0_0_30px_rgba(16,185,129,0.04)] dark:shadow-[0_0_40px_rgba(16,185,129,0.1)]",
     amber: "border-amber-200/90 dark:border-amber-500/35 bg-amber-50/60 dark:bg-gradient-to-br dark:from-black dark:via-amber-950/25 dark:to-black shadow-[0_0_30px_rgba(245,158,11,0.04)] dark:shadow-[0_0_40px_rgba(245,158,11,0.1)]",
@@ -347,7 +347,7 @@ export function ArticleCallout({
     success: "border-emerald-200/90 bg-emerald-50/60 text-foreground dark:border-emerald-500/35 dark:bg-gradient-to-br dark:from-black dark:via-emerald-950/20 dark:to-black",
     danger: "border-rose-200/90 bg-rose-50/60 text-foreground dark:border-red-500/35 dark:bg-gradient-to-br dark:from-black dark:via-rose-950/20 dark:to-black",
     purple: "border-purple-200/90 bg-purple-50/60 text-foreground dark:border-indigo-500/35 dark:bg-gradient-to-br dark:from-black dark:via-indigo-950/20 dark:to-black",
-    neutral: "border-border/80 dark:border-white/12 dark:bg-black/90 text-foreground",
+    neutral: "border-border/80 dark:border-border-subtle dark:bg-black/90 text-foreground",
   };
 
   const titleColors = {
@@ -507,7 +507,7 @@ export function ArticleImage({
           setIsOpen(true);
         }}
         className={cn(
-          "relative w-fit max-w-full overflow-hidden rounded-2xl border border-border/80 dark:border-white/15 shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in bg-white",
+          "relative w-fit max-w-full overflow-hidden rounded-2xl border border-border/80 dark:border-border-strong shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in bg-white",
           className
         )}
       >
@@ -528,7 +528,7 @@ export function ArticleImage({
 
         {/* Zoom hover indicator badge */}
         <div className="absolute top-2.5 right-2.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/85 text-white/95 backdrop-blur-md border border-white/20 shadow-lg">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/85 text-white/95 backdrop-blur-md border border-border-strong shadow-lg">
             <Maximize2Icon className="size-3.5" />
             <span>Phóng to</span>
           </span>
@@ -639,7 +639,7 @@ export function ArticleImage({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 14 }}
                   transition={{ duration: 0.2, delay: 0.04 }}
-                  className="w-full max-w-4xl text-center text-xs sm:text-sm text-white/80 italic px-5 py-2.5 bg-black/70 rounded-2xl border border-white/15 backdrop-blur-xl z-20 shadow-2xl"
+                  className="w-full max-w-4xl text-center text-xs sm:text-sm text-white/80 italic px-5 py-2.5 bg-black/70 rounded-2xl border border-border-strong backdrop-blur-xl z-20 shadow-2xl"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {caption}

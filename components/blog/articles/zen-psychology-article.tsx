@@ -350,10 +350,10 @@ export function ZenPsychologyArticle() {
               </p>
             </Card>
 
-            <Card className="border border-border bg-card p-5 sm:p-6 border-border/60 dark:border-white/10 bg-card/60 gap-2.5 shadow-2xs">
+            <Card className="border border-border bg-card p-5 sm:p-6 border-border/60 dark:border-border-subtle bg-card/60 gap-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
                 <span className="text-xs sm:text-sm font-mono font-bold uppercase text-muted-foreground">Công Cụ Hỗ Trợ</span>
-                <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5 border-white/10">20%</Badge>
+                <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5 border-border-subtle">20%</Badge>
               </div>
               <div className="text-base sm:text-lg font-bold text-foreground">Phân Tích Kỹ Thuật & Vĩ Mô</div>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -1126,7 +1126,7 @@ export function ZenPsychologyArticle() {
               <p className="text-sm sm:text-lg font-serif font-medium leading-relaxed">
                 “Khi tâm bạn bất biến, thị trường tự khắc trở nên rõ ràng. Chúc bạn luôn giữ vững sự tĩnh lặng và kỷ luật thép trên con đường chinh phục thị trường tài chính!”
               </p>
-              <div className="text-xs text-emerald-200 font-mono pt-2 border-t border-white/20">
+              <div className="text-xs text-emerald-200 font-mono pt-2 border-t border-border-strong">
                 — Zen Trading Desk • 2026
               </div>
             </div>

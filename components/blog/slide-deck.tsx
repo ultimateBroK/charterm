@@ -212,7 +212,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
         "relative overflow-hidden bg-slate-950 text-white flex flex-col",
         isFs
           ? "w-full h-full justify-between"
-          : "rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 shadow-xl backdrop-blur-xl min-h-[560px]"
+          : "rounded-2xl sm:rounded-3xl border border-border/70 dark:border-border-subtle shadow-xl backdrop-blur-xl min-h-[560px]"
       )}
     >
       {/* Top Ambient Glow */}
@@ -221,7 +221,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
       {/* Top Bar Header Navigation - Responsive for Portrait & Landscape */}
       <div
         className={cn(
-          "relative z-10 flex items-center justify-between border-b border-white/10 bg-slate-900/95 backdrop-blur-xl shrink-0 gap-2",
+          "relative z-10 flex items-center justify-between border-b border-border-subtle bg-slate-900/95 backdrop-blur-xl shrink-0 gap-2",
           isFs ? "px-4 sm:px-8 lg:px-12 py-2.5 sm:py-3.5" : "px-3 sm:px-6 py-2.5"
         )}
       >
@@ -257,7 +257,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
         {/* Slide Counter (Center) */}
         <div
           className={cn(
-            "flex items-center gap-1 rounded-full bg-white/5 border border-white/10 font-mono shrink-0",
+            "flex items-center gap-1 rounded-full bg-white/5 border border-border-subtle font-mono shrink-0",
             isFs ? "px-3 py-1 text-xs sm:text-sm font-semibold" : "px-2.5 py-0.5 text-xs"
           )}
         >
@@ -447,7 +447,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                           : "p-3 sm:p-3.5 text-xs sm:text-sm",
                         point.highlight
                           ? "bg-gradient-to-r from-blue-900/50 via-indigo-900/40 to-slate-900/50 border-blue-500/50 text-blue-100 shadow-xl shadow-blue-500/10"
-                          : "bg-white/[0.04] border-white/10 text-zinc-200 hover:bg-white/[0.07]"
+                          : "bg-white/[0.04] border-border-subtle text-zinc-200 hover:bg-white/[0.07]"
                       )}
                     >
                       <div className="flex items-start gap-2.5 sm:gap-3.5">
@@ -489,7 +489,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                 <div className="lg:col-span-5 flex flex-col justify-between min-h-0 gap-2">
                   <div
                     className={cn(
-                      "relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/80 shadow-xl group flex-1",
+                      "relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border-subtle bg-slate-900/80 shadow-xl group flex-1",
                       isFs
                         ? "min-h-[180px] sm:min-h-[220px] lg:min-h-[260px] shadow-blue-900/25 ring-1 ring-white/10"
                         : "min-h-[180px] sm:min-h-[220px]"
@@ -573,7 +573,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
             exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
             className="absolute inset-0 z-40 bg-slate-950/95 p-4 sm:p-8 overflow-y-auto flex flex-col"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5 shrink-0 max-w-7xl mx-auto w-full">
+            <div className="flex items-center justify-between pb-4 border-b border-border-subtle mb-5 shrink-0 max-w-7xl mx-auto w-full">
               <div className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-white">
                 <GridIcon className="size-4.5 text-blue-400" />
                 <span>Danh sách {totalSlides} Slide Thuyết trình</span>
@@ -598,14 +598,14 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                     "text-left p-3.5 rounded-2xl border transition-all relative group flex flex-col justify-between overflow-hidden cursor-pointer",
                     idx === currentSlideIndex
                       ? "bg-blue-600/25 border-blue-500 ring-2 ring-blue-500/40 shadow-lg shadow-blue-500/20"
-                      : "bg-white/[0.04] border-white/10 hover:bg-white/[0.09] hover:border-white/25"
+                      : "bg-white/[0.04] border-border-subtle hover:bg-white/[0.09] hover:border-border-strong"
                   )}
                 >
                   <div className="flex gap-3.5">
                     <img
                       src={slide.imageSrc}
                       alt={slide.imageAlt || slide.title}
-                      className="w-20 h-16 rounded-xl object-cover border border-white/15 shrink-0"
+                      className="w-20 h-16 rounded-xl object-cover border border-border-strong shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-1">
@@ -617,7 +617,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                       </h4>
                     </div>
                   </div>
-                  <div className="text-xs text-zinc-400 font-mono flex items-center justify-between pt-2 mt-2 border-t border-white/10">
+                  <div className="text-xs text-zinc-400 font-mono flex items-center justify-between pt-2 mt-2 border-t border-border-subtle">
                     <span>{slide.points.length} ý cốt lõi</span>
                     <span className="group-hover:text-blue-300 font-semibold">Xem slide →</span>
                   </div>
@@ -631,7 +631,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
       {/* Slide Progress Step Indicators (Clickable) */}
       <div
         className={cn(
-          "relative border-t border-white/5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto scroll-smooth shrink-0 bg-slate-900/70",
+          "relative border-t border-border-subtle flex items-center gap-1.5 sm:gap-2 overflow-x-auto scroll-smooth shrink-0 bg-slate-900/70",
           isFs ? "px-4 sm:px-8 lg:px-12 py-2 sm:py-2.5" : "px-3 sm:px-6 py-2"
         )}
       >
@@ -660,7 +660,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
       {/* Slide Deck Bottom Navigation Footer */}
       <div
         className={cn(
-          "relative z-10 flex items-center justify-between border-t border-white/10 bg-slate-900/95 backdrop-blur-xl shrink-0 gap-2",
+          "relative z-10 flex items-center justify-between border-t border-border-subtle bg-slate-900/95 backdrop-blur-xl shrink-0 gap-2",
           isFs ? "px-4 sm:px-8 lg:px-12 py-2.5 sm:py-3.5" : "px-3 sm:px-6 py-2.5"
         )}
       >
@@ -708,7 +708,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
             size="sm"
             onClick={goToPrev}
             className={cn(
-              "border-white/20 bg-white/5 hover:bg-white/15 text-white font-semibold cursor-pointer h-8 px-2.5 sm:px-3 text-xs sm:text-sm rounded-lg"
+              "border-border-strong bg-white/5 hover:bg-white/15 text-white font-semibold cursor-pointer h-8 px-2.5 sm:px-3 text-xs sm:text-sm rounded-lg"
             )}
           >
             <ChevronLeftIcon className="size-3.5 mr-1" />

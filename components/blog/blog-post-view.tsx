@@ -296,11 +296,11 @@ export function BlogPostView({ slug }: { slug: string }) {
                   className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
-                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-white text-micro font-mono">
+                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/75 border border-border-strong text-white text-micro font-mono">
                   <ImageIcon className="size-3 text-primary" />
                   <span>Ảnh bìa</span>
                 </div>
-                <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-white/90 text-micro opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 border border-border-strong text-white/90 text-micro opacity-0 group-hover:opacity-100 transition-opacity">
                   <Maximize2Icon className="size-3" />
                   <span>Phóng to</span>
                 </div>
@@ -334,7 +334,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                   <button
                     type="button"
                     onClick={() => setIsImageOpen(false)}
-                    className="absolute top-3 right-3 z-10 p-2 rounded-lg bg-black/80 hover:bg-black text-white border border-white/15 cursor-pointer"
+                    className="absolute top-3 right-3 z-10 p-2 rounded-lg bg-black/80 hover:bg-black text-white border border-border-strong cursor-pointer"
                     aria-label="Đóng ảnh"
                   >
                     <XIcon className="size-4" />

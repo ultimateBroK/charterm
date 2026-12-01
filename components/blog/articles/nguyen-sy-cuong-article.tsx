@@ -194,7 +194,7 @@ export function NguyenSyCuongArticle() {
       >
         <ArticleCard className="space-y-5">
           {/* Editorial Hero Visual Banner */}
-          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-white/10 bg-black/60 group shadow-md">
+          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-border-subtle bg-black/60 group shadow-md">
             <img
               src="/images/blog/nguyen-sy-cuong-cover.jpg"
               alt="Biểu tượng Cán cân Tư pháp và Thể chế tại Hà Nội"
@@ -399,7 +399,7 @@ export function NguyenSyCuongArticle() {
                   "rounded-xl p-3 text-left transition-all duration-200 cursor-pointer border",
                   activeCompareIdx === idx
                     ? "border border-border bg-card border-blue-500/50 bg-blue-500/10 text-foreground font-bold shadow-sm"
-                    : "border border-border-subtle bg-muted/35 border-white/10 text-muted-foreground hover:text-foreground hover:border-white/20 font-medium"
+                    : "border border-border-subtle bg-muted/35 border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong font-medium"
                 )}
               >
                 <div className="text-[11px] font-mono text-muted-foreground truncate">{c.badge}</div>
@@ -543,7 +543,7 @@ export function NguyenSyCuongArticle() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-card/40 p-4 space-y-2">
+            <div className="rounded-xl border border-border-subtle bg-card/40 p-4 space-y-2">
               <h4 className="font-bold text-foreground flex items-center gap-2 text-sm">
                 <FlameIcon className="size-4 text-amber-400" />
                 Nghịch lý kiểm duyệt: Hiệu ứng Streisand ngược
@@ -568,7 +568,7 @@ export function NguyenSyCuongArticle() {
       >
         <ArticleCard variant="blue" className="space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
           {/* Justice Tree Memorial Visual */}
-          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-white/10 bg-black/60 group my-2 shadow-md">
+          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-border-subtle bg-black/60 group my-2 shadow-md">
             <img
               src="/images/blog/justice-tree-memorial.jpg"
               alt="Hiện trường tưởng niệm tại Cây Công Lý số 55 Nguyễn Huy Tự, Hà Nội"
@@ -639,15 +639,15 @@ export function NguyenSyCuongArticle() {
           <div className="space-y-3 pt-2">
             <h4 className="text-sm font-bold text-foreground">3 Trụ Cột Bị Xói Mòn Trực Tiếp:</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
-              <div className="border border-border-subtle bg-muted/35 rounded-xl p-3.5 border border-white/10 space-y-1">
+              <div className="border border-border-subtle bg-muted/35 rounded-xl p-3.5 border border-border-subtle space-y-1">
                 <strong className="text-blue-400">1. Uy tín tư pháp:</strong>
                 <p className="text-muted-foreground">Khoảng cách giữa luật viết trên giấy và thực tế áp dụng cho thấy luật pháp có thể bị uốn cong bởi tiền và quan hệ.</p>
               </div>
-              <div className="border border-border-subtle bg-muted/35 rounded-xl p-3.5 border border-white/10 space-y-1">
+              <div className="border border-border-subtle bg-muted/35 rounded-xl p-3.5 border border-border-subtle space-y-1">
                 <strong className="text-indigo-400">2. Tính chính danh "Đốt lò":</strong>
                 <p className="text-muted-foreground">Thông điệp "không có vùng cấm" bị thách thức khi một vụ tai nạn giao thông rõ mười mươi lại có "vùng cấm vô hình".</p>
               </div>
-              <div className="border border-border-subtle bg-muted/35 rounded-xl p-3.5 border border-white/10 space-y-1">
+              <div className="border border-border-subtle bg-muted/35 rounded-xl p-3.5 border border-border-subtle space-y-1">
                 <strong className="text-amber-400">3. Uy tín truyền thông công:</strong>
                 <p className="text-muted-foreground">Việc im lặng 14 tháng rồi đưa tin "miễn truy cứu" khiến công chúng mất niềm tin vào các bản tin chính thống.</p>
               </div>
@@ -673,7 +673,7 @@ export function NguyenSyCuongArticle() {
 
           <div className="space-y-3 pt-1">
             {LI_GANG_COMPARISON.map((item, idx) => (
-              <div key={idx} className="border border-border-subtle bg-muted/35 rounded-xl p-4 space-y-2 border border-white/10 bg-card/40">
+              <div key={idx} className="border border-border-subtle bg-muted/35 rounded-xl p-4 space-y-2 border border-border-subtle bg-card/40">
                 <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-2">
                   <GlobeIcon className="size-4 text-blue-400" />
                   {item.category}
@@ -690,7 +690,7 @@ export function NguyenSyCuongArticle() {
             ))}
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-card/80 p-3.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <div className="rounded-xl border border-border-subtle bg-card/80 p-3.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
             <strong className="text-foreground">Bài học rút ra:</strong> Trung Quốc lựa chọn "hy sinh cá nhân" để bảo vệ tính chính danh của toàn bộ hệ thống (kết án 6 năm tù, công khai xin lỗi trên CCTV). Ngược lại, chiến lược tại Việt Nam đến thời điểm hiện tại chọn bảo vệ mạng lưới cá nhân bằng sự im lặng kéo dài và kết thúc bằng việc "miễn truy cứu", dẫn đến rủi ro xói mòn uy tín thể chế lâu dài hơn.
           </div>
         </ArticleCard>
@@ -737,7 +737,7 @@ export function NguyenSyCuongArticle() {
                 }
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className="rounded-full text-xs h-8 gap-1.5 shadow-2xs cursor-pointer border-white/10 hover:bg-muted/40"
+              className="rounded-full text-xs h-8 gap-1.5 shadow-2xs cursor-pointer border-border-subtle hover:bg-muted/40"
             >
               <span>Lên đầu trang</span>
               <ChevronRightIcon className="size-3.5 -rotate-90" />
