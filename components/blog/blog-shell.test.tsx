@@ -22,6 +22,7 @@ import {
   BlogArticleShell,
 } from "./blog-article-shell";
 import { getBlogTheme } from "./blog-theme-config";
+import { DEFAULT_BLOG_READER_PREFS, sanitizeBlogReaderPrefs } from "./blog-reader-context";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -150,9 +151,13 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain("font-serif");
     expect(html).toContain("font-[family-name:var(--md-font)]");
     expect(html).toContain("blog-typography");
+    expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_260px]");
+    expect(html).toContain("xl:grid-cols-[minmax(0,1fr)_288px]");
+    expect(html).not.toContain("minmax(0,680px)");
+    expect(html).not.toContain("max-w-[680px]");
     expect(html).toContain('data-reader-size="md"');
     expect(html).toContain('data-reader-font="serif"');
-    expect(html).toContain('data-reader-surface="charcoal"');
+    expect(html).toContain('data-reader-surface="obsidian"');
     expect(html).toContain('data-reader-focus-paragraphs="false"');
     expect(html).toContain("blog-calm-rail");
     expect(html).toContain("Tùy chỉnh hiển thị đọc");
@@ -245,5 +250,12 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain("Lưu ý tím");
     expect(html).toContain("oklch(0.65_0.15_295)");
     expect(html).not.toContain("--chart-5");
+  });
+
+  it("defaults reader surface to AMOLED obsidian and migrates legacy v1 charcoal prefs", () => {
+    expect(DEFAULT_BLOG_READER_PREFS.surface).toBe("obsidian");
+    expect(sanitizeBlogReaderPrefs({ surface: "charcoal" }).surface).toBe("obsidian");
+    expect(sanitizeBlogReaderPrefs({ surface: "warm" }).surface).toBe("warm");
+    expect(sanitizeBlogReaderPrefs({ v: 2, surface: "charcoal" }).surface).toBe("charcoal");
   });
 });

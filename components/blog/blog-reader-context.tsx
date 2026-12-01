@@ -29,13 +29,14 @@ export interface BlogReaderPrefs {
 export const DEFAULT_BLOG_READER_PREFS: BlogReaderPrefs = {
   fontSize: "md",
   fontFamily: "serif",
-  surface: "charcoal",
+  surface: "obsidian",
   paragraphFocus: false,
   tocVariant: "contour",
   focusMode: false,
 };
 
 const READER_PREFS_STORAGE_KEY = "charterm:blog-reader-prefs";
+const READER_PREFS_VERSION = 2;
 
 interface BlogReaderPrefsContextValue {
   prefs: BlogReaderPrefs;
@@ -61,16 +62,21 @@ const BlogReaderPrefsContext = createContext<BlogReaderPrefsContextValue>({
   toggleFocusMode: () => {},
 });
 
-function sanitizePrefs(raw: unknown): BlogReaderPrefs {
+export function sanitizeBlogReaderPrefs(raw: unknown): BlogReaderPrefs {
   if (!raw || typeof raw !== "object") return DEFAULT_BLOG_READER_PREFS;
   const obj = raw as Record<string, unknown>;
+  const version = typeof obj.v === "number" ? obj.v : 1;
+  let surface: BlogReaderSurface =
+    obj.surface === "obsidian" || obj.surface === "charcoal" || obj.surface === "warm"
+      ? obj.surface
+      : "obsidian";
+  if (version < READER_PREFS_VERSION && obj.surface === "charcoal") {
+    surface = "obsidian";
+  }
   return {
     fontSize: obj.fontSize === "sm" || obj.fontSize === "lg" ? obj.fontSize : "md",
     fontFamily: obj.fontFamily === "sans" || obj.fontFamily === "serif" ? obj.fontFamily : "serif",
-    surface:
-      obj.surface === "obsidian" || obj.surface === "charcoal" || obj.surface === "warm"
-        ? obj.surface
-        : "charcoal",
+    surface,
     paragraphFocus: Boolean(obj.paragraphFocus),
     tocVariant: "contour",
     focusMode: Boolean(obj.focusMode),
@@ -85,7 +91,7 @@ export function BlogReaderPrefsProvider({ children }: { children: ReactNode }) {
     try {
       const saved = window.localStorage.getItem(READER_PREFS_STORAGE_KEY);
       if (saved) {
-        setPrefs(sanitizePrefs(JSON.parse(saved)));
+        setPrefs(sanitizeBlogReaderPrefs(JSON.parse(saved)));
       }
     } catch {
       /* ignore */
@@ -96,7 +102,10 @@ export function BlogReaderPrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(READER_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+      window.localStorage.setItem(
+        READER_PREFS_STORAGE_KEY,
+        JSON.stringify({ ...prefs, v: READER_PREFS_VERSION }),
+      );
     } catch {
       /* ignore */
     }

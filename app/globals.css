@@ -673,6 +673,32 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
         var(--md-surface, var(--background)) 100%
       );
   }
+  .blog-spotlight-atmosphere {
+    background-image:
+      radial-gradient(
+        ellipse 66% 74% at 24% 34%,
+        color-mix(in oklab, var(--cover-dominant) 12%, transparent) 0%,
+        transparent 68%
+      ),
+      radial-gradient(
+        ellipse 52% 62% at 62% 76%,
+        color-mix(in oklab, var(--cover-secondary) 8%, transparent) 0%,
+        transparent 72%
+      );
+  }
+  .dark .blog-spotlight-atmosphere {
+    background-image:
+      radial-gradient(
+        ellipse 68% 76% at 24% 34%,
+        color-mix(in oklab, var(--cover-dominant) 24%, transparent) 0%,
+        transparent 68%
+      ),
+      radial-gradient(
+        ellipse 54% 64% at 62% 76%,
+        color-mix(in oklab, var(--cover-secondary) 14%, transparent) 0%,
+        transparent 72%
+      );
+  }
   .blog-cover-plate-shadow {
     box-shadow:
       0 20px 50px -16px color-mix(in oklab, var(--cover-dominant) 34%, transparent),

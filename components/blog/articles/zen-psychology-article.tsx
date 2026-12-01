@@ -354,7 +354,7 @@ export function ZenPsychologyArticle() {
               <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
                 Giải Mã Các Bẫy Tâm Lý Thị Trường Dưới Góc Nhìn Zen
               </h2>
-              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
                 Khám phá 3 cạm bẫy cảm xúc phổ biến nhất khiến 90% trader cá nhân thua lỗ và cách hóa giải bằng trí tuệ tỉnh thức.
               </p>
             </header>
@@ -590,7 +590,7 @@ export function ZenPsychologyArticle() {
               <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
                 Phương Pháp Rèn Luyện Kỷ Luật Thép & Tâm Bất Biến
               </h2>
-              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
                 Toàn bộ lý thuyết sẽ vô nghĩa nếu thiếu công cụ rèn luyện thực chiến. Dưới đây là lộ trình 4 bước được chuẩn hóa cho mỗi phiên giao dịch.
               </p>
             </header>

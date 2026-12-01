@@ -359,7 +359,7 @@ export function BlogHubPage() {
   };
 
   return (
-    <div className="blog-typography relative min-h-full w-full pb-16">
+    <div className="blog-typography relative min-h-full w-full bg-background pb-16">
       <BlogMasthead
         totalPosts={BLOG_POSTS.length}
         filteredCount={filteredPosts.length}
@@ -371,7 +371,7 @@ export function BlogHubPage() {
       />
 
       {showSpotlight && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-4 sm:pb-5">
           <BlogSpotlight posts={bannerPosts} />
         </div>
       )}

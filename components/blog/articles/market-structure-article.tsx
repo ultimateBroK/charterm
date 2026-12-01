@@ -283,7 +283,7 @@ export function MarketStructureArticle() {
             <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Cấu Trúc Thị Trường Chuyên Sâu (Market Structure)
             </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
               Cấu trúc thị trường là bản đồ dẫn đường của giá. Xác định sai cấu trúc là nguyên nhân hàng đầu dẫn đến các cú "dừng lỗ ảo" (Stop Hunt).
             </p>
           </header>
@@ -546,7 +546,7 @@ export function MarketStructureArticle() {
             <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Ma Trận Thanh Khoản (Liquidity Matrix) & Bẫy Dừng Lỗ
             </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
               Thanh khoản chính là "nhiên liệu" để Smart Money dịch chuyển giá. Giá luôn di chuyển từ vùng thanh khoản này đến vùng thanh khoản khác.
             </p>
           </header>
@@ -693,7 +693,7 @@ export function MarketStructureArticle() {
             <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Ma Trận Order Flow — Dấu Chân Của Smart Money
             </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
               Để đi theo Smart Money, trader cần nhận diện chính xác các dấu chân tổ chức để lại trên biểu đồ giá thông qua các khối lệnh và khoảng trống thanh khoản.
             </p>
           </header>
@@ -864,7 +864,7 @@ export function MarketStructureArticle() {
             <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Cơ Chế "Dừng Lỗ Ảo" (Stop Hunt) & Kịch Bản Sweep & Reclaim
             </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
               "Dừng lỗ ảo" xảy ra khi giá vượt qua điểm Stop Loss của bạn đúng vài pips, khớp lệnh cắt lỗ, sau đó ngay lập tức quay đầu chạy như bay về đích Take Profit dự kiến.
             </p>
           </header>
@@ -1028,7 +1028,7 @@ export function MarketStructureArticle() {
             <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Quy Trình Giao Dịch Thực Chiến & Bộ Quy Tắc
             </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
               Chuẩn hóa các bước lập kế hoạch và bộ lọc kiểm duyệt lệnh trước khi nhấn nút giao dịch trên thị trường.
             </p>
           </header>

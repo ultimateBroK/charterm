@@ -172,7 +172,7 @@ export function ArticleSection({
         </h2>
 
         {subtitle && (
-          <p className="font-sans text-[0.94em] leading-[1.64] tracking-[-0.004em] text-muted-foreground max-w-[60ch] font-normal text-pretty">
+          <p className="font-sans text-[0.94em] leading-[1.64] tracking-[-0.004em] text-muted-foreground font-normal text-pretty">
             {subtitle}
           </p>
         )}
@@ -210,7 +210,7 @@ export function ArticleSubheading({
         {title}
       </h3>
       {subtitle && (
-        <p className="font-sans text-[0.88em] leading-[1.64] text-muted-foreground max-w-[60ch] text-pretty">
+        <p className="font-sans text-[0.88em] leading-[1.64] text-muted-foreground text-pretty">
           {subtitle}
         </p>
       )}
@@ -576,26 +576,30 @@ export function ArticleImage({
   const reduce = useReducedMotion();
 
   const trigger = (
-    <ImageViewer.Trigger
-      src={src}
-      alt={alt}
-      caption={caption}
-      radius={12}
+    <div
       className={cn(
-        "group relative w-full overflow-hidden rounded-xl border border-border-subtle hover:border-border-strong transition-colors cursor-zoom-in bg-muted/20 p-2 sm:p-3 flex items-center justify-center",
+        "rounded-xl border border-border-subtle hover:border-border-strong transition-colors bg-muted/20 p-2 sm:p-3 flex items-center justify-center",
         className,
       )}
     >
-      <img
+      <ImageViewer.Trigger
         src={src}
         alt={alt}
-        loading={priority ? "eager" : "lazy"}
-        className={cn(
-          "w-auto max-w-full h-auto object-contain block mx-auto rounded-lg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.015] dark:brightness-[0.94] dark:contrast-[1.03]",
-          maxHeight,
-        )}
-      />
-    </ImageViewer.Trigger>
+        caption={caption}
+        radius={8}
+        className="group relative overflow-hidden rounded-lg cursor-zoom-in block max-w-full"
+      >
+        <img
+          src={src}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          className={cn(
+            "w-auto max-w-full h-auto object-contain block mx-auto rounded-lg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.015] dark:brightness-[0.94] dark:contrast-[1.03]",
+            maxHeight,
+          )}
+        />
+      </ImageViewer.Trigger>
+    </div>
   );
 
   return (
@@ -617,7 +621,7 @@ export function ArticleImage({
       )}
 
       {caption && (
-        <figcaption className="flex items-baseline gap-2.5 text-xs sm:text-[13px] leading-relaxed text-muted-foreground pt-1 max-w-3xl">
+        <figcaption className="flex items-baseline gap-2.5 text-xs sm:text-[13px] leading-relaxed text-muted-foreground pt-1">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground/75 shrink-0">
             FIG.
           </span>
@@ -1188,9 +1192,9 @@ export function BlogArticleShell({
               value={prefs.surface}
               onValueChange={(v) => setSurface(v as BlogReaderSurface)}
             >
+              <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
               <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
               <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
-              <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
             </Menu.RadioGroup>
           </Menu.Group>
           <Menu.Separator />
@@ -1234,18 +1238,13 @@ export function BlogArticleShell({
         >
           <div
             className={cn(
-              "grid grid-cols-1 items-start gap-10 xl:gap-14",
+              "grid grid-cols-1 items-start gap-10 xl:gap-12",
               !prefs.focusMode &&
-                "lg:grid-cols-[minmax(0,680px)_248px] xl:grid-cols-[minmax(0,680px)_260px] lg:justify-between",
+                "lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_288px]",
             )}
           >
             {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
-            <div
-              className={cn(
-                "min-w-0 space-y-8",
-                prefs.focusMode && "max-w-[680px] mx-auto w-full",
-              )}
-            >
+            <div className="min-w-0 w-full space-y-8">
               <div
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle",
