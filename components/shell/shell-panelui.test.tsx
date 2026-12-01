@@ -16,6 +16,9 @@ describe("App Shell PanelUI compliance", () => {
       </I18nProvider>,
     );
     expect(html).toContain('data-slot="badge"');
+    expect(html).toContain("h-7");
+    expect(html).toContain("VN");
+    expect(html).not.toContain("bg-card/55");
     expect(html).toContain("London");
     expect(html).toContain("1.2 pip");
     expect(html).not.toContain("Terminal v2.4");

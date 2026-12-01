@@ -292,10 +292,12 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             : { type: "spring", stiffness: 500, damping: 36, mass: 0.7 }
         }
         className={cn(
-          "group relative inline-flex items-center gap-2 rounded-full border border-border/75 bg-card/85 text-[11px] font-medium text-muted-foreground shadow-xs cursor-pointer select-none",
-          "hover:border-primary/60 hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "group relative inline-flex items-center gap-2 rounded-full text-[11px] font-medium text-muted-foreground cursor-pointer select-none",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "transition-[border-color,background-color,color] duration-150",
-          embedded ? "h-5.5 px-2.5" : "mb-1 h-5.5 px-2.5 bg-card/95 shadow-sm",
+          embedded
+            ? "h-5 px-2 border border-transparent bg-transparent shadow-none hover:border-border-subtle/75 hover:bg-foreground/[0.05] hover:text-foreground"
+            : "mb-1 h-5.5 px-2.5 border border-border/75 bg-card/95 shadow-sm hover:border-primary/60 hover:bg-muted/70 hover:text-foreground",
           isRevealed ? "pointer-events-none" : "pointer-events-auto",
         )}
       >
@@ -310,16 +312,23 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
                 data-active={isCurrent ? "true" : "false"}
                 className={cn(
                   "rounded-full transition-[width,background-color] duration-200",
-                  isCurrent
-                    ? "w-3.5 h-1.5 bg-primary"
-                    : "size-1.5 bg-muted-foreground/35 group-hover:bg-muted-foreground/60",
+                  embedded
+                    ? isCurrent
+                      ? "w-3 h-1 bg-primary"
+                      : "size-1 bg-muted-foreground/35 group-hover:bg-muted-foreground/65"
+                    : isCurrent
+                      ? "w-3.5 h-1.5 bg-primary"
+                      : "size-1.5 bg-muted-foreground/35 group-hover:bg-muted-foreground/60",
                 )}
               />
             );
           })}
         </span>
         <ChevronUpIcon
-          className="size-3 text-muted-foreground/70 transition-transform duration-200 group-hover:text-primary group-hover:-translate-y-0.5"
+          className={cn(
+            "transition-transform duration-200 group-hover:text-primary group-hover:-translate-y-0.5",
+            embedded ? "size-2.5 text-muted-foreground/55" : "size-3 text-muted-foreground/70",
+          )}
           aria-hidden="true"
         />
         <span className="sr-only">

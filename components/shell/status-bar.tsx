@@ -63,40 +63,7 @@ function formatSignedUsd(amount: number): string {
   return amount >= 0 ? `+$${formatted}` : `-$${formatted}`;
 }
 
-function SignalStrengthBars({ pingMs }: { pingMs: number }) {
-  const activeBars = pingMs < 50 ? 3 : pingMs < 150 ? 2 : 1;
-  const toneClass =
-    activeBars === 3 ? "bg-bull" : activeBars === 2 ? "bg-warn" : "bg-bear";
-
-  return (
-    <span
-      data-slot="signal-bars"
-      aria-hidden="true"
-      className="inline-flex items-end gap-[2px] h-2.5"
-    >
-      <span
-        className={cn(
-          "w-[2px] h-1 rounded-full transition-colors",
-          activeBars >= 1 ? toneClass : "bg-muted-foreground/25",
-        )}
-      />
-      <span
-        className={cn(
-          "w-[2px] h-1.5 rounded-full transition-colors",
-          activeBars >= 2 ? toneClass : "bg-muted-foreground/25",
-        )}
-      />
-      <span
-        className={cn(
-          "w-[2px] h-2.5 rounded-full transition-colors",
-          activeBars >= 3 ? toneClass : "bg-muted-foreground/25",
-        )}
-      />
-    </span>
-  );
-}
-
-type TelemetryWellProps = {
+type StatusSegmentProps = {
   children: ReactNode;
   onClick?: () => void;
   title?: string;
@@ -105,18 +72,18 @@ type TelemetryWellProps = {
   "aria-live"?: "off" | "polite" | "assertive";
 };
 
-function TelemetryWell({
+function StatusSegment({
   children,
   onClick,
   title,
   className,
   "data-slot": dataSlot,
   "aria-live": ariaLive,
-}: TelemetryWellProps) {
+}: StatusSegmentProps) {
   const baseClass = cn(
-    "inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-border-subtle/80 bg-card/55 transition-[border-color,background-color,color,transform] duration-150 shrink-0",
+    "inline-flex items-center gap-1.5 h-full px-1.5 transition-colors duration-150 shrink-0",
     onClick &&
-      "cursor-pointer hover:border-border-strong hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+      "cursor-pointer hover:bg-foreground/[0.045] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
     className,
   );
 
@@ -147,6 +114,17 @@ function TelemetryWell({
   );
 }
 
+function StatusDivider({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn("w-px h-3 bg-border-subtle/70 shrink-0", className)}
+      aria-hidden="true"
+    />
+  );
+}
+
+type PrimaryTimezone = "h7" | "ny" | "utc";
+
 export function StatusBar({
   riskPerTrade,
   maxDailyRisk,
@@ -168,6 +146,7 @@ export function StatusBar({
   const displayMaxDailyRisk = maxDailyRisk ?? (isVi ? "Max 2,0R" : "Max 2.0R");
   const { isConnected, pingMs, account } = useMt5Connection();
   const [clocks, setClocks] = useState<ClockSnapshot | null>(null);
+  const [primaryTz, setPrimaryTz] = useState<PrimaryTimezone>("h7");
 
   useEffect(() => {
     function updateClock() {
@@ -251,69 +230,75 @@ export function StatusBar({
           ? "Mở Phiên ICT & Lịch Kinh Tế"
           : "Open ICT Sessions & Macro Calendar";
 
+  const primaryClockLabel =
+    primaryTz === "h7" ? "VN" : primaryTz === "ny" ? "NY" : "UTC";
+  const primaryClockValue = clocks ? clocks[primaryTz] : null;
+  const primaryClockToneClass =
+    primaryTz === "h7"
+      ? "text-primary"
+      : primaryTz === "ny"
+        ? "text-info"
+        : "text-muted-foreground";
+  const secondaryClockLabel = primaryTz === "h7" ? "NY" : "VN";
+  const secondaryClockValue = clocks
+    ? (primaryTz === "h7" ? clocks.ny : clocks.h7).slice(0, 5)
+    : "--:--";
+  const clockTitle = `${`NY ${clocks?.ny ?? "--:--:--"} · UTC ${clocks?.utc ?? "--:--:--"} · VN ${clocks?.h7 ?? "--:--:--"}`} — ${
+    isVi ? "Nhấp để đổi múi giờ chính" : "Click to cycle primary timezone"
+  }`;
+
   return (
     <footer
       data-shell-chrome="status"
       className={cn(
-        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-9 px-2 sm:px-3 border-t border-border-subtle/90 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible",
+        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible",
         className,
       )}
     >
-      {/* Left Telemetry Wells: MT5 Feed · Risk Shield · Session & Killzone · Spread */}
-      <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
-        {/* 1. MT5 Feed Well */}
-        <TelemetryWell
+      {/* Left Zone: Pure Account & Execution Telemetry (MT5 · Risk · Spread) */}
+      <div className="flex items-center min-w-0 overflow-hidden h-full justify-self-start">
+        {/* 1. MT5 Feed Segment */}
+        <StatusSegment
           onClick={onOpenPortfolio}
           title={mt5Title}
           data-slot="status-mt5-well"
-          className="px-1.5"
+          className="pl-1"
         >
           <Badge
             variant={isConnected ? "success" : "destructive"}
             size="sm"
-            dot={isConnected ? "pulse" : true}
-            className="h-4.5 px-1.5 rounded-[5px] border-transparent text-[11px] font-medium gap-1.5 shrink-0"
+            dot
+            className="bg-transparent border-transparent px-0 h-auto rounded-none text-[11px] font-medium gap-1.5 shrink-0"
           >
-            {isVi
-              ? isConnected
-                ? "MT5 Đã Kết Nối"
-                : "MT5 Chưa Kết Nối"
-              : isConnected
-                ? "MT5 Connected"
+            {isConnected
+              ? "MT5"
+              : isVi
+                ? "MT5 Chưa Kết Nối"
                 : "MT5 Disconnected"}
           </Badge>
 
           {isConnected && pingMs !== undefined ? (
-            <>
-              <span className="w-px h-3 bg-border-subtle/80 shrink-0" aria-hidden="true" />
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 font-mono tabular-nums text-[11px]",
-                  pingMs < 50
-                    ? "text-foreground/90"
-                    : pingMs < 150
-                      ? "text-warn"
-                      : "text-bear",
-                )}
-              >
-                <SignalStrengthBars pingMs={pingMs} />
-                <span className="inline-flex items-baseline">
-                  <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
-                  <span>ms</span>
-                </span>
-              </span>
-            </>
+            <span
+              className={cn(
+                "inline-flex items-baseline font-mono tabular-nums text-[11px]",
+                pingMs < 50
+                  ? "text-muted-foreground/85"
+                  : pingMs < 150
+                    ? "text-warn"
+                    : "text-bear",
+              )}
+            >
+              <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
+              <span>ms</span>
+            </span>
           ) : null}
 
           {showFloatingPnl && account ? (
-            <span className="hidden 2xl:inline-flex items-center gap-1.5">
-              <span className="w-px h-3 bg-border-subtle/80 shrink-0" aria-hidden="true" />
-              <span className="font-sans text-micro uppercase tracking-wider text-muted-foreground/80">
-                P&amp;L
-              </span>
+            <span className="hidden xl:inline-flex items-center gap-1.5">
+              <span className="text-muted-foreground/40" aria-hidden="true">·</span>
               <span
                 className={cn(
-                  "font-mono tabular-nums font-semibold",
+                  "font-mono tabular-nums font-medium",
                   account.floatingProfit >= 0 ? "text-bull" : "text-bear",
                 )}
               >
@@ -321,17 +306,18 @@ export function StatusBar({
               </span>
             </span>
           ) : null}
-        </TelemetryWell>
+        </StatusSegment>
 
-        {/* 2. Risk Shield Well */}
-        <TelemetryWell
+        <StatusDivider className="hidden sm:block" />
+
+        {/* 2. Risk Guard Segment */}
+        <StatusSegment
           onClick={onOpenPortfolio}
           title={riskTitle}
           data-slot="status-risk-well"
           className={cn(
             "hidden sm:inline-flex",
-            isRiskDanger && "border-bear/40 bg-bear/[0.08]",
-            isRiskWarn && "border-warn/35 bg-warn/[0.06]",
+            isRiskDanger && "bg-bear/[0.08]",
           )}
         >
           {isRiskDanger || isRiskWarn ? (
@@ -342,7 +328,7 @@ export function StatusBar({
           ) : (
             <ShieldCheckIcon className="size-3 text-bull shrink-0" aria-hidden="true" />
           )}
-          <span className="font-sans text-muted-foreground">{isVi ? "Rủi ro:" : "Risk:"}</span>
+          <span className="font-sans text-muted-foreground/80">{isVi ? "Rủi ro:" : "Risk:"}</span>
           <span
             className={cn(
               "font-mono tabular-nums font-medium",
@@ -353,11 +339,10 @@ export function StatusBar({
           </span>
           {risk?.daily ? (
             <span className="hidden lg:inline-flex items-center gap-1.5">
-              <span className="w-px h-3 bg-border-subtle/80 shrink-0" aria-hidden="true" />
               <span
                 data-slot="risk-buffer-meter"
                 aria-hidden="true"
-                className="w-8 h-1.5 rounded-full bg-muted overflow-hidden shrink-0"
+                className="w-6 h-1 rounded-full bg-muted/80 overflow-hidden shrink-0"
               >
                 <span
                   className={cn("block h-full rounded-full transition-[width] duration-300", dailyBufferFillClass)}
@@ -366,7 +351,7 @@ export function StatusBar({
               </span>
               <span
                 className={cn(
-                  "font-mono tabular-nums font-semibold",
+                  "font-mono tabular-nums font-medium",
                   dailyBufferPct !== null && dailyBufferPct >= 60
                     ? "text-bull"
                     : dailyBufferPct !== null && dailyBufferPct >= 30
@@ -378,73 +363,26 @@ export function StatusBar({
               </span>
             </span>
           ) : (
-            <span className="font-mono tabular-nums text-muted-foreground/80 hidden lg:inline">
+            <span className="font-mono tabular-nums text-muted-foreground/75 hidden lg:inline">
               ({displayMaxDailyRisk})
             </span>
           )}
-        </TelemetryWell>
+        </StatusSegment>
 
-        {/* 3. Market Session & ICT Killzone Well */}
-        {sessionName ? (
-          <TelemetryWell
-            onClick={onOpenMacro}
-            title={sessionTitle}
-            data-slot="status-session-well"
-            className={cn(
-              "hidden lg:inline-flex",
-              showKillzone && "border-warn/30 bg-warn/[0.06]",
-              isMarketClosed && "border-border-subtle/70 bg-card/40",
-            )}
-          >
-            <span
-              className={cn(
-                "size-1.5 rounded-full shrink-0",
-                isMarketClosed
-                  ? "bg-muted-foreground/55"
-                  : showKillzone
-                    ? "bg-warn"
-                    : "bg-primary",
-              )}
-              aria-hidden="true"
-            />
-            <span
-              className={cn(
-                "font-mono text-micro font-semibold tracking-wider uppercase",
-                isMarketClosed ? "text-muted-foreground" : "text-foreground/90",
-              )}
-            >
-              {sessionName}
-            </span>
-            {showKillzone ? (
-              <span
-                data-slot="status-killzone-tag"
-                className="hidden 2xl:inline-flex items-center px-1 py-0.5 rounded bg-warn/15 text-warn font-mono text-[10px] font-semibold leading-none"
-              >
-                KZ
-              </span>
-            ) : showSilverBullet ? (
-              <span className="hidden 2xl:inline-flex items-center px-1 py-0.5 rounded bg-info/15 text-info font-mono text-[10px] font-semibold leading-none">
-                SB
-              </span>
-            ) : isMarketClosed && reopenCountdown ? (
-              <span className="hidden 2xl:inline font-mono text-micro text-muted-foreground/80">
-                {`· ${reopenCountdown}`}
-              </span>
-            ) : null}
-          </TelemetryWell>
-        ) : null}
-
-        {/* 4. Spread Well */}
+        {/* 3. Spread Segment */}
         {spreadPip !== undefined ? (
-          <TelemetryWell
-            data-slot="status-spread-well"
-            className="hidden xl:inline-flex"
-          >
-            <span className="font-sans text-muted-foreground">Spread</span>
-            <span className="font-mono tabular-nums font-medium text-foreground">
-              {`${spreadPip} pip`}
-            </span>
-          </TelemetryWell>
+          <>
+            <StatusDivider className="hidden xl:block" />
+            <StatusSegment
+              data-slot="status-spread-well"
+              className="hidden xl:inline-flex"
+            >
+              <span className="font-sans text-muted-foreground/80">Spread</span>
+              <span className="font-mono tabular-nums font-medium text-foreground/90">
+                {`${spreadPip} pip`}
+              </span>
+            </StatusSegment>
+          </>
         ) : null}
       </div>
 
@@ -453,52 +391,92 @@ export function StatusBar({
         {centerSlot}
       </div>
 
-      {/* Right Zone: Tri-Zone Trading Clock Console (NY · UTC · VN) */}
-      <div className="ml-auto md:ml-0 flex items-center gap-1.5 justify-self-end shrink-0">
-        <TelemetryWell
-          onClick={onOpenMacro}
+      {/* Right Zone: Unified Market Time Context (Session & Killzone + Compact Smart Clock) */}
+      <div className="ml-auto md:ml-0 flex items-center min-w-0 overflow-hidden h-full justify-self-end">
+        {sessionName ? (
+          <>
+            <StatusSegment
+              onClick={onOpenMacro}
+              title={sessionTitle}
+              data-slot="status-session-well"
+              className="hidden lg:inline-flex"
+            >
+              <span
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  isMarketClosed
+                    ? "bg-muted-foreground/50"
+                    : showKillzone
+                      ? "bg-warn"
+                      : showSilverBullet
+                        ? "bg-info"
+                        : "bg-primary",
+                )}
+                aria-hidden="true"
+              />
+              <span
+                className={cn(
+                  "font-mono text-micro font-medium tracking-wide uppercase",
+                  isMarketClosed ? "text-muted-foreground" : "text-foreground/85",
+                )}
+              >
+                {sessionName}
+              </span>
+              {showKillzone ? (
+                <span
+                  data-slot="status-killzone-tag"
+                  className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-warn/14 text-warn font-mono text-[10px] font-semibold leading-none"
+                >
+                  KZ
+                </span>
+              ) : showSilverBullet ? (
+                <span className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-info/14 text-info font-mono text-[10px] font-semibold leading-none">
+                  SB
+                </span>
+              ) : isMarketClosed && reopenCountdown ? (
+                <span className="hidden xl:inline font-mono text-micro text-muted-foreground/80">
+                  {`· ${reopenCountdown}`}
+                </span>
+              ) : null}
+            </StatusSegment>
+            <StatusDivider className="hidden lg:block" />
+          </>
+        ) : null}
+
+        <StatusSegment
+          onClick={() =>
+            setPrimaryTz((tz) => (tz === "h7" ? "ny" : tz === "ny" ? "utc" : "h7"))
+          }
           aria-live="off"
           data-slot="status-clock-well"
-          title={isVi ? "Mở Phiên ICT & Đồng hồ thị trường" : "Open ICT Sessions & Market Clocks"}
-          className="hidden sm:inline-flex px-1.5 gap-1"
+          title={clockTitle}
+          className="hidden sm:inline-flex pr-1"
         >
-          <ClockIcon className="size-3 text-muted-foreground/65 shrink-0 mr-0.5" aria-hidden="true" />
-          <span className="hidden lg:inline-flex items-baseline gap-1 px-1">
-            <span className="font-sans text-micro font-semibold tracking-wider text-info uppercase">
-              NY
+          <span className="hidden xl:inline-flex items-baseline gap-1 text-muted-foreground/70">
+            <span className="font-sans text-micro font-medium tracking-wider uppercase">
+              {secondaryClockLabel}
+            </span>
+            <span className="font-mono tabular-nums text-[11px]">{secondaryClockValue}</span>
+            <span className="text-muted-foreground/40 ml-0.5" aria-hidden="true">·</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ClockIcon className="size-3 text-muted-foreground/55 shrink-0" aria-hidden="true" />
+            <span
+              className={cn(
+                "font-sans text-micro font-semibold tracking-wider uppercase",
+                primaryClockToneClass,
+              )}
+            >
+              {primaryClockLabel}
             </span>
             <TimeFlow
-              time={clocks?.ny ?? null}
+              time={primaryClockValue}
               fallback="--:--:--"
               duration={260}
               className="font-mono text-[11px] font-medium text-foreground/90"
             />
           </span>
-          <span className="hidden lg:block w-px h-3 bg-border-subtle/75 shrink-0" aria-hidden="true" />
-          <span className="inline-flex items-baseline gap-1 px-1">
-            <span className="font-sans text-micro font-medium tracking-wider text-muted-foreground uppercase">
-              UTC
-            </span>
-            <TimeFlow
-              time={clocks?.utc ?? null}
-              fallback="--:--:--"
-              duration={260}
-              className="font-mono text-[11px] font-medium text-foreground/80"
-            />
-          </span>
-          <span className="w-px h-3 bg-border-subtle/75 shrink-0" aria-hidden="true" />
-          <span className="inline-flex items-baseline gap-1 px-1.5 py-0.5 rounded-[4px] bg-primary/10">
-            <span className="font-sans text-micro font-semibold tracking-wider text-primary uppercase">
-              VN
-            </span>
-            <TimeFlow
-              time={clocks?.h7 ?? null}
-              fallback="--:--:--"
-              duration={260}
-              className="font-mono text-[11px] font-semibold text-foreground"
-            />
-          </span>
-        </TelemetryWell>
+        </StatusSegment>
       </div>
     </footer>
   );

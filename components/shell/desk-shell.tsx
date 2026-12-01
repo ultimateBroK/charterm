@@ -60,6 +60,27 @@ function isPointerFocusChrome(node: Element | null): node is HTMLElement {
   return node.matches("button, a, [role='button'], [role='tab'], [role='link']");
 }
 
+const OVERLAP_SESSION_ABBR: Record<string, string> = {
+  london: "LDN",
+  "new york": "NY",
+  tokyo: "TYO",
+  sydney: "SYD",
+};
+
+function formatStatusSessionLabel(
+  sessions: Array<{ label: string }> | undefined,
+  isClosed: boolean,
+  isVi: boolean,
+): string {
+  if (isClosed) return isVi ? "Đã Đóng Cửa" : "Market Closed";
+  if (!sessions?.length) return "London";
+  if (sessions.length === 1) return sessions[0].label;
+  return sessions
+    .slice(0, 2)
+    .map((s) => OVERLAP_SESSION_ABBR[s.label.trim().toLowerCase()] ?? s.label)
+    .join(" · ");
+}
+
 type CockpitPhase = "open" | "opening" | "closing" | "closed";
 
 type TerminalCockpitAsideProps = {
@@ -442,14 +463,11 @@ export function DeskShell({
   const { risk } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery();
   const isClosed = sessionData?.isClosed ?? false;
-  const activeSessionName = isClosed
-    ? (isVi ? "Đã Đóng Cửa" : "Market Closed")
-    : sessionData?.sessions?.length
-      ? sessionData.sessions
-          .slice(0, 2)
-          .map((s) => s.label)
-          .join(" · ")
-      : "London";
+  const activeSessionName = formatStatusSessionLabel(
+    sessionData?.sessions,
+    isClosed,
+    isVi,
+  );
   const activeKillzone = isClosed ? null : (sessionData?.killzones?.[0]?.label ?? null);
   const activeSilverBullet = isClosed
     ? null
