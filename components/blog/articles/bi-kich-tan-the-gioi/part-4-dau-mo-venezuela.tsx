@@ -1,5 +1,6 @@
 "use client";
 
+import { Link } from "@tanstack/react-router";
 import {
   FlameIcon,
   DropletsIcon,
@@ -644,13 +645,14 @@ export function Part4DauMoVenezuela() {
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 Khảo cứu triết học chính trị sâu sắc về tự do, gánh nặng của trách nhiệm và tâm lý bầy đàn luôn tự nguyện trao quyền lực cho những kẻ độc tài.
               </p>
-              <a
-                to="/blog/$slug" params={{ slug: "con-nguoi-khong-thuc-su-them-khat" }}
+              <Link
+                to="/blog/$slug"
+                params={{ slug: "con-nguoi-khong-thuc-su-them-khat" }}
                 className="inline-flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors"
               >
                 <span>Đọc bài phân tích này</span>
                 <ExternalLinkIcon className="size-3.5" />
-              </a>
+              </Link>
             </div>
           </div>
         </div>

@@ -13,8 +13,7 @@ const REDIRECTS: Record<string, string> = {
   "/mt5": "/portfolio",
   "/backtest": "/portfolio?tab=backtest",
   "/journal": "/portfolio?tab=backtest",
-  "/knowledge": "/",
-  "/blog": "/",
+  "/knowledge": "/blog",
   "/academy": "/",
 };
 

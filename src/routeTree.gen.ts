@@ -17,6 +17,8 @@ import { Route as DeskMacroRouteImport } from './routes/_desk.macro'
 import { Route as DeskPlaybookRouteImport } from './routes/_desk.playbook'
 import { Route as DeskPortfolioRouteImport } from './routes/_desk.portfolio'
 import { Route as ApiSplatRouteImport } from './routes/api.$'
+import { Route as DeskBlogIndexRouteImport } from './routes/_desk.blog.index'
+import { Route as DeskBlogSlugRouteImport } from './routes/_desk.blog.$slug'
 import { Route as DeskChatIndexRouteImport } from './routes/_desk.chat.index'
 import { Route as DeskChatThreadIdRouteImport } from './routes/_desk.chat.$threadId'
 
@@ -59,6 +61,16 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeskBlogIndexRoute = DeskBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskBlogSlugRoute = DeskBlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskChatIndexRoute = DeskChatIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -78,7 +90,9 @@ export interface FileRoutesByFullPath {
   '/playbook': typeof DeskPlaybookRoute
   '/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
+  '/blog/$slug': typeof DeskBlogSlugRoute
   '/chat/$threadId': typeof DeskChatThreadIdRoute
+  '/blog/': typeof DeskBlogIndexRoute
   '/chat/': typeof DeskChatIndexRoute
 }
 export interface FileRoutesByTo {
@@ -88,7 +102,9 @@ export interface FileRoutesByTo {
   '/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
   '/': typeof DeskIndexRoute
+  '/blog/$slug': typeof DeskBlogSlugRoute
   '/chat/$threadId': typeof DeskChatThreadIdRoute
+  '/blog': typeof DeskBlogIndexRoute
   '/chat': typeof DeskChatIndexRoute
 }
 export interface FileRoutesById {
@@ -101,7 +117,9 @@ export interface FileRoutesById {
   '/_desk/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
   '/_desk/': typeof DeskIndexRoute
+  '/_desk/blog/$slug': typeof DeskBlogSlugRoute
   '/_desk/chat/$threadId': typeof DeskChatThreadIdRoute
+  '/_desk/blog/': typeof DeskBlogIndexRoute
   '/_desk/chat/': typeof DeskChatIndexRoute
 }
 export interface FileRouteTypes {
@@ -114,7 +132,9 @@ export interface FileRouteTypes {
     | '/playbook'
     | '/portfolio'
     | '/api/$'
+    | '/blog/$slug'
     | '/chat/$threadId'
+    | '/blog/'
     | '/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -124,7 +144,9 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/api/$'
     | '/'
+    | '/blog/$slug'
     | '/chat/$threadId'
+    | '/blog'
     | '/chat'
   id:
     | '__root__'
@@ -136,7 +158,9 @@ export interface FileRouteTypes {
     | '/_desk/portfolio'
     | '/api/$'
     | '/_desk/'
+    | '/_desk/blog/$slug'
     | '/_desk/chat/$threadId'
+    | '/_desk/blog/'
     | '/_desk/chat/'
   fileRoutesById: FileRoutesById
 }
@@ -204,6 +228,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_desk/blog/': {
+      id: '/_desk/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof DeskBlogIndexRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/blog/$slug': {
+      id: '/_desk/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof DeskBlogSlugRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/chat/': {
       id: '/_desk/chat/'
       path: '/'
@@ -241,6 +279,8 @@ interface DeskRouteChildren {
   DeskPlaybookRoute: typeof DeskPlaybookRoute
   DeskPortfolioRoute: typeof DeskPortfolioRoute
   DeskIndexRoute: typeof DeskIndexRoute
+  DeskBlogSlugRoute: typeof DeskBlogSlugRoute
+  DeskBlogIndexRoute: typeof DeskBlogIndexRoute
 }
 
 const DeskRouteChildren: DeskRouteChildren = {
@@ -249,6 +289,8 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskPlaybookRoute: DeskPlaybookRoute,
   DeskPortfolioRoute: DeskPortfolioRoute,
   DeskIndexRoute: DeskIndexRoute,
+  DeskBlogSlugRoute: DeskBlogSlugRoute,
+  DeskBlogIndexRoute: DeskBlogIndexRoute,
 }
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
