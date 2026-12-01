@@ -32,20 +32,22 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(Object.keys(ARTICLE_LOADERS).length).toBe(BLOG_POSTS.length);
   });
 
-  it("renders BlogHubPage under Router SSR with PanelUI Chip, Frame, and links to /blog", async () => {
+  it("renders BlogHubPage under Router SSR with Editorial Monograph layout and Serif typography", async () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
+    expect(html).toContain("Charterm Monographs");
     expect(html).toContain("20 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
-    expect(html).toContain('data-slot="chip"');
-    expect(html).toContain('data-slot="frame"');
-    expect(html).toContain('data-slot="canvas"');
+    expect(html).toContain("blog-typography");
+    expect(html).toContain("font-serif");
+    expect(html).toContain("Tiêu điểm biên tập");
     expect(html).toContain('data-slot="tabs"');
     expect(html).toContain('data-slot="select-trigger"');
     expect(html).toContain('data-slot="pagination"');
-    expect(html).toContain('data-slot="tilt-card-title"');
+    expect(html).toContain('data-slot="gradient-ascii"');
+    expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
   });
@@ -59,7 +61,17 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("IPDA");
     expect(html).toContain('href="/blog"');
     expect(html).toContain('data-slot="breadcrumb"');
+    expect(html).not.toContain('data-slot="breadcrumb-page"');
     expect(html).toContain('data-slot="scroll-header"');
+    expect(html).toContain('data-slot="scroll-header-cover"');
+    expect(html).toContain("blog-cover-atmosphere");
+    expect(html).toContain("--cover-dominant");
+    expect(html).toContain("lg:justify-between");
+    expect(html).toContain("lg:ml-auto");
+    expect(html).toContain("FIG. 00");
+    expect(html).toContain("font-serif");
+    expect(html).toContain("blog-reader-surface");
+    expect(html).toContain("shrink-0");
   });
 
   it("renders PanelUI NotFound fallback linking to /blog for unknown slug", async () => {
@@ -88,6 +100,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(deskShellSrc).toContain("mainRef");
     expect(deskShellSrc).toContain("scrollTo");
+    expect(deskShellSrc).toContain('isBlog ? "flex-none min-h-full" : undefined');
   });
 
   it("renders CodingAgentsSilentFailuresArticle with accurate 14/30 Gemini P3 benchmark", async () => {

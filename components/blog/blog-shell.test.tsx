@@ -13,9 +13,11 @@ import { BookOpenIcon } from "lucide-react";
 import {
   ArticleCard,
   ArticleCallout,
+  ArticleEpigraph,
   ArticleImage,
   ArticleParagraph,
   ArticlePillarCard,
+  ArticleQuote,
   ArticleSection,
   BlogArticleShell,
 } from "./blog-article-shell";
@@ -91,6 +93,7 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(shellSrc).toContain("@/components/panelui/alert");
     expect(shellSrc).toContain("@/components/panelui/sheet");
     expect(shellSrc).toContain("@/components/panelui/image-viewer");
+    expect(shellSrc).toContain("@/components/panelui/menu");
     expect(shellSrc).toContain("@/components/panelui/progress");
     expect(shellSrc).not.toContain("@/components/panelui/range-meter");
     expect(shellSrc).toContain("@/components/panelui/rolling-number");
@@ -124,7 +127,7 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(purple.text).toContain("_295");
   });
 
-  it("renders Serif/Sans toolbar labels, contour TOC standard without variant toggle, and nested depths", () => {
+  it("renders Editorial Calm reader attributes, Aa preferences trigger, calm rail, contour TOC with numbered badges, and nested depths", () => {
     const html = renderToString(
       <BlogArticleShell
         themeColor="purple"
@@ -144,14 +147,19 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
         </ArticleSection>
       </BlogArticleShell>,
     );
-    expect(html).toContain("Serif");
-    expect(html).toContain("Sans");
-    expect(html).not.toContain("Mục lục đường viền");
-    expect(html).not.toContain("Mục lục thanh ray");
-    expect(html).not.toContain(">Viền<");
-    expect(html).not.toContain(">Thanh<");
-    expect(html).not.toContain("CTR");
-    expect(html).not.toContain("RAIL");
+    expect(html).toContain("font-serif");
+    expect(html).toContain("font-[family-name:var(--md-font)]");
+    expect(html).toContain("blog-typography");
+    expect(html).toContain('data-reader-size="md"');
+    expect(html).toContain('data-reader-font="serif"');
+    expect(html).toContain('data-reader-surface="charcoal"');
+    expect(html).toContain('data-reader-focus-paragraphs="false"');
+    expect(html).toContain("blog-calm-rail");
+    expect(html).toContain("Tùy chỉnh hiển thị đọc");
+    expect(html).toContain(">Aa<");
+    expect(html).toContain("Cỡ chữ nhỏ");
+    expect(html).toContain("Cỡ chữ tiêu chuẩn");
+    expect(html).toContain("Cỡ chữ lớn");
     expect(html).toContain('data-variant="contour"');
     expect(html).toContain('data-slot="table-of-contents-contour"');
     expect(html).toContain('data-depth="0"');
@@ -160,6 +168,39 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain('data-toc-sub="Phân tích luồng"');
     expect(html).toContain("line-clamp-2");
     expect(html).toContain("01.");
+    expect(html).not.toContain("border-l-2");
+  });
+
+  it("renders ArticleEpigraph as an unboxed editorial opening without animate-pulse", () => {
+    const html = renderToString(
+      <ArticleEpigraph
+        kicker="Khảo luận Hiện sinh"
+        icon={BookOpenIcon}
+        quote="Con người không thực sự thèm khát tự do."
+        author="Tác giả: Bocchi981"
+        date="2 Tháng 7, 2025"
+        sourceUrl="https://viettalk.substack.com/p/test"
+        sourceLabel="Substack Gốc"
+      />,
+    );
+    expect(html).toContain('data-slot="article-epigraph"');
+    expect(html).toContain("editorial-epigraph");
+    expect(html).toContain("font-serif italic");
+    expect(html).toContain("Khảo luận Hiện sinh");
+    expect(html).toContain("Con người không thực sự thèm khát tự do.");
+    expect(html).toContain("Tác giả: Bocchi981");
+    expect(html).toContain("2 Tháng 7, 2025");
+    expect(html).toContain("Substack Gốc");
+    expect(html).not.toContain("animate-pulse");
+  });
+
+  it("renders ArticleQuote as an editorial serif pull-quote without border-l-2", () => {
+    const html = renderToString(
+      <ArticleQuote quote="Nhận định trọng tâm." context="Nguồn trích dẫn" />,
+    );
+    expect(html).toContain("font-serif italic");
+    expect(html).toContain("Nhận định trọng tâm.");
+    expect(html).toContain("Nguồn trích dẫn");
     expect(html).not.toContain("border-l-2");
   });
 
@@ -193,12 +234,14 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain('data-depth="1"');
   });
 
-  it("renders purple ArticleCallout cleanly without dark-mode chart-5 red leak", () => {
+  it("renders purple ArticleCallout as an editorial left-rail note cleanly without dark-mode chart-5 red leak", () => {
     const html = renderToString(
       <ArticleCallout variant="purple" title="Lưu ý tím">
         Nội dung kiểm chứng.
       </ArticleCallout>,
     );
+    expect(html).toContain("editorial-callout");
+    expect(html).toContain('data-slot="alert"');
     expect(html).toContain("Lưu ý tím");
     expect(html).toContain("oklch(0.65_0.15_295)");
     expect(html).not.toContain("--chart-5");

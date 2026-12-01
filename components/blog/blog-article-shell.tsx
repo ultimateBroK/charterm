@@ -8,6 +8,7 @@ import {
   ArrowUpIcon,
   CheckIcon,
   CopyIcon,
+  ExternalLinkIcon,
   Maximize2Icon,
   Minimize2Icon,
   QuoteIcon,
@@ -21,11 +22,11 @@ import { deskToast } from "@/lib/ui/toaster";
 import { Alert, type AlertTone } from "@/components/panelui/alert";
 import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { ImageViewer, useImageViewerContext } from "@/components/panelui/image-viewer";
 import { Input } from "@/components/panelui/input";
+import { Menu } from "@/components/panelui/menu";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
@@ -39,6 +40,7 @@ import {
   useBlogReaderPrefs,
   type BlogReaderFont,
   type BlogReaderSize,
+  type BlogReaderSurface,
 } from "./blog-reader-context";
 import {
   BlogSectionNumberContext,
@@ -93,6 +95,7 @@ interface BlogArticleShellProps {
 }
 
 const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
+const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ============================================================ */
 /* PANELUI EDITORIAL PRIMITIVES                                 */
@@ -123,6 +126,7 @@ export function ArticleSection({
   const effectiveThemeColor = themeColor || shellTheme || "blue";
   const theme = getBlogTheme(effectiveThemeColor);
   const sectionNumber = useSectionNumber(id);
+  const reduce = useReducedMotion();
 
   const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
   const displaySectionBadge = sectionBadge || sectionNumber?.badge || extractedBadge;
@@ -134,37 +138,33 @@ export function ArticleSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-20 space-y-5 border-t border-border-subtle pt-7 first:border-t-0 first:pt-0",
+        "scroll-mt-24 space-y-5 border-t border-border-subtle/80 pt-11 sm:pt-14 first:border-t-0 first:pt-0",
         className,
       )}
     >
-      <header className="space-y-2">
+      <motion.header
+        initial={reduce ? false : { opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: "some", margin: "0px 0px -32px 0px" }}
+        transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
+        className="space-y-2.5"
+      >
         {(displayCategoryBadge || (displaySectionBadge && !isNumericBadge)) && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+            {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
             {displaySectionBadge && !isNumericBadge && (
-              <Badge
-                variant={theme.badgeVariant}
-                size="sm"
-                className="font-mono font-semibold uppercase tracking-wider"
-              >
-                {Icon && <Icon className="size-3 shrink-0" />}
-                <span>{displaySectionBadge}</span>
-              </Badge>
+              <span className={cn("font-semibold", theme.text)}>{displaySectionBadge}</span>
             )}
-            {displayCategoryBadge && (
-              <span className={cn("inline-flex items-center gap-1.5 text-micro font-mono font-semibold uppercase tracking-wider", theme.text)}>
-                {Icon && (isNumericBadge || !displaySectionBadge) && (
-                  <Icon className="size-3 shrink-0" />
-                )}
-                <span>{displayCategoryBadge}</span>
-              </span>
+            {displaySectionBadge && !isNumericBadge && displayCategoryBadge && (
+              <span aria-hidden="true" className="text-border-strong">/</span>
             )}
+            {displayCategoryBadge && <span>{displayCategoryBadge}</span>}
           </div>
         )}
 
-        <h2 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-foreground tracking-tight leading-snug text-balance">
+        <h2 className="font-serif text-[1.52em] sm:text-[1.78em] font-semibold text-foreground tracking-[-0.02em] leading-[1.2] text-balance">
           {isNumericBadge && (
-            <span className={cn("mr-2 font-mono tabular-nums", theme.text)}>
+            <span className={cn("mr-2.5 font-mono text-[0.58em] font-medium align-[0.14em] tabular-nums tracking-normal", theme.text)}>
               {displaySectionBadge}.
             </span>
           )}
@@ -172,14 +172,49 @@ export function ArticleSection({
         </h2>
 
         {subtitle && (
-          <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl font-normal text-pretty">
+          <p className="font-sans text-[0.94em] leading-[1.64] tracking-[-0.004em] text-muted-foreground max-w-[60ch] font-normal text-pretty">
             {subtitle}
           </p>
         )}
-      </header>
+      </motion.header>
 
-      <div className="space-y-4">{children}</div>
+      <div className="space-y-5">{children}</div>
     </section>
+  );
+}
+
+export function ArticleSubheading({
+  id,
+  badge,
+  title,
+  subtitle,
+  className,
+}: {
+  id?: string;
+  badge?: string;
+  title: string;
+  subtitle?: string;
+  className?: string;
+}) {
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const theme = getBlogTheme(shellTheme || "blue");
+
+  return (
+    <div id={id} className={cn("scroll-mt-24 pt-5 space-y-1.5", className)}>
+      <h3 className="font-serif text-[1.18em] sm:text-[1.28em] font-semibold text-foreground tracking-[-0.014em] leading-[1.3] text-balance">
+        {badge && (
+          <span className={cn("mr-2 font-mono text-[0.72em] font-medium tabular-nums tracking-normal", theme.text)}>
+            {badge}
+          </span>
+        )}
+        {title}
+      </h3>
+      {subtitle && (
+        <p className="font-sans text-[0.88em] leading-[1.64] text-muted-foreground max-w-[60ch] text-pretty">
+          {subtitle}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -226,10 +261,10 @@ export function ArticleCard({
   const styles = ARTICLE_CARD_VARIANTS[variant];
   return (
     <Card
+      data-reading-block=""
       className={cn(
-        "relative overflow-hidden p-4 sm:p-6 space-y-3.5 transition-colors",
+        "relative overflow-hidden rounded-xl p-5 sm:p-7 space-y-4 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
         styles.surface,
-        variant !== "default" && "pl-5 sm:pl-7",
         className,
       )}
     >
@@ -237,7 +272,7 @@ export function ArticleCard({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r-full",
+            "pointer-events-none absolute inset-x-0 top-0 h-[2px]",
             styles.bar,
           )}
         />
@@ -247,26 +282,21 @@ export function ArticleCard({
   );
 }
 
-const PARAGRAPH_SIZE_CLASS: Record<BlogReaderSize, string> = {
-  sm: "text-[14.5px] sm:text-[15px] leading-[1.76]",
-  md: "text-[15.5px] sm:text-[16.5px] leading-[1.82] sm:leading-[1.86]",
-  lg: "text-[17px] sm:text-[18px] leading-[1.88]",
-};
-
 export function ArticleParagraph({
   children,
+  lead = false,
   className,
 }: {
   children: React.ReactNode;
+  lead?: boolean;
   className?: string;
 }) {
-  const { prefs } = useBlogReaderPrefs();
   return (
     <p
+      data-reading-block=""
       className={cn(
-        prefs.fontFamily === "sans" ? "font-sans" : "font-serif",
-        PARAGRAPH_SIZE_CLASS[prefs.fontSize],
-        "text-foreground/90 font-normal tracking-[0.005em]",
+        "editorial-paragraph font-[family-name:var(--md-font)] text-[length:var(--md-size)] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] font-normal text-pretty [&_strong]:font-semibold [&_strong]:text-foreground",
+        lead && "text-[1.06em] text-foreground/95 leading-[1.74]",
         className,
       )}
     >
@@ -304,14 +334,19 @@ export function ArticleCallout({
   const purpleOverride = variant === "purple" ? "[--pu-tone:oklch(0.65_0.15_295)]" : undefined;
 
   return (
-    <Alert tone={tone} variant="plain" className={cn(purpleOverride, className)}>
+    <Alert
+      tone={tone}
+      variant="plain"
+      data-reading-block=""
+      className={cn("editorial-callout", purpleOverride, className)}
+    >
       <Alert.Icon>{Icon ? <Icon /> : undefined}</Alert.Icon>
       {title && (
-        <Alert.Title className="text-sm sm:text-base font-semibold tracking-tight">
+        <Alert.Title className="text-[0.78em] font-mono font-semibold uppercase tracking-[0.11em] text-foreground/90">
           {title}
         </Alert.Title>
       )}
-      <Alert.Description className="text-[15px] sm:text-[16px] leading-[1.75] text-foreground/90 space-y-2">
+      <Alert.Description className="font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
         {children}
       </Alert.Description>
     </Alert>
@@ -350,22 +385,97 @@ export function ArticlePillarCard({
       id={pillarId}
       data-toc-sub={title}
       data-toc-badge={`T${pillarNumber}`}
+      data-reading-block=""
       className={cn("scroll-mt-24 overflow-hidden", className)}
     >
-      <Card.Header className="pb-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <Card.Header className="pb-3 border-b border-border-subtle">
+        <div className="space-y-1.5">
           <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase">
             Trụ cột {pillarNumber}
           </Badge>
-          <Card.Title as="h3" className="text-sm sm:text-base font-semibold">
+          <Card.Title as="h3" className="font-serif text-[1.12em] sm:text-[1.18em] font-semibold tracking-[-0.014em] leading-snug">
             {title}
           </Card.Title>
         </div>
       </Card.Header>
-      <Card.Content className="text-[14px] sm:text-[15px] leading-relaxed text-foreground/85 space-y-2">
+      <Card.Content className="pt-3.5 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2.5">
         {children}
       </Card.Content>
     </Card>
+  );
+}
+
+export function ArticleEpigraph({
+  id,
+  kicker,
+  quote,
+  author,
+  date,
+  sourceUrl,
+  sourceLabel = "Bài viết gốc",
+  icon: Icon,
+  themeColor,
+  className,
+}: {
+  id?: string;
+  kicker: string;
+  quote: React.ReactNode;
+  author?: string;
+  date?: string;
+  sourceUrl?: string;
+  sourceLabel?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  themeColor?: BlogArticleShellTheme;
+  className?: string;
+}) {
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const theme = getBlogTheme(themeColor || shellTheme || "blue");
+  const reduce = useReducedMotion();
+
+  return (
+    <motion.figure
+      id={id}
+      data-slot="article-epigraph"
+      data-reading-block=""
+      initial={reduce ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
+      className={cn("editorial-epigraph my-2 py-1 ps-5 sm:ps-6 space-y-3.5", className)}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+        <span className="inline-flex items-center gap-2 min-w-0">
+          {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
+          <span>{kicker}</span>
+        </span>
+        {sourceUrl && (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] font-mono normal-case tracking-normal text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline shrink-0"
+          >
+            <ExternalLinkIcon className="size-3" />
+            <span>{sourceLabel}</span>
+          </a>
+        )}
+      </div>
+
+      <blockquote className="font-serif italic text-[1.16em] sm:text-[1.26em] leading-[1.58] tracking-[-0.008em] text-foreground text-pretty">
+        {quote}
+      </blockquote>
+
+      {(author || date) && (
+        <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-muted-foreground pt-0.5">
+          {author && <span>{author}</span>}
+          {author && date && (
+            <span aria-hidden="true" className="text-border-strong">
+              ·
+            </span>
+          )}
+          {date && <span className="tabular-nums">{date}</span>}
+        </figcaption>
+      )}
+    </motion.figure>
   );
 }
 
@@ -382,6 +492,10 @@ export function ArticleQuote({
   copied?: boolean;
   className?: string;
 }) {
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const theme = getBlogTheme(shellTheme || "blue");
+  const reduce = useReducedMotion();
+
   const handleCopyClick = () => {
     if (!onCopy) return;
     onCopy();
@@ -389,14 +503,38 @@ export function ArticleQuote({
   };
 
   return (
-    <Frame variant="band" className={className}>
-      <Frame.Header>
-        <Frame.Title className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-warn">
-          <QuoteIcon className="size-4 text-warn shrink-0" />
-          <span>{context || "Trích dẫn"}</span>
-        </Frame.Title>
-        {onCopy && (
-          <Frame.Action>
+    <Frame
+      variant="plain"
+      data-reading-block=""
+      className={cn("my-7 border-y border-border-subtle py-6 sm:py-7", className)}
+    >
+      <motion.figure
+        initial={reduce ? false : { opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: "some" }}
+        transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+        className="space-y-4"
+      >
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className={cn("font-serif text-4xl leading-none select-none opacity-45 shrink-0 -mt-1", theme.text)}
+          >
+            “
+          </span>
+          <blockquote className="font-serif italic text-[1.16em] sm:text-[1.28em] text-foreground leading-[1.55] tracking-[-0.01em] text-pretty pb-1">
+            {quote}
+          </blockquote>
+        </div>
+
+        <figcaption className="flex flex-wrap items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-muted-foreground">
+            <span aria-hidden="true" className="w-4 h-px bg-border-strong" />
+            <QuoteIcon className="size-3.5 text-muted-foreground/75 shrink-0" />
+            <span>{context || "Trích dẫn"}</span>
+          </span>
+
+          {onCopy && (
             <Button variant="ghost" size="xs" onClick={handleCopyClick}>
               {copied ? (
                 <>
@@ -410,14 +548,9 @@ export function ArticleQuote({
                 </>
               )}
             </Button>
-          </Frame.Action>
-        )}
-      </Frame.Header>
-      <Frame.Panel className="p-4 sm:p-5">
-        <blockquote className="text-[14.5px] sm:text-[16px] italic text-foreground/95 border-l-2 border-warning pl-3.5 py-1 leading-[1.7] font-serif">
-          {quote}
-        </blockquote>
-      </Frame.Panel>
+          )}
+        </figcaption>
+      </motion.figure>
     </Frame>
   );
 }
@@ -440,6 +573,7 @@ export function ArticleImage({
   maxHeight?: string;
 }) {
   const viewerCtx = useImageViewerContext();
+  const reduce = useReducedMotion();
 
   const trigger = (
     <ImageViewer.Trigger
@@ -448,7 +582,7 @@ export function ArticleImage({
       caption={caption}
       radius={12}
       className={cn(
-        "group relative w-full overflow-hidden rounded-xl border border-border-subtle hover:border-border-strong transition-colors cursor-zoom-in bg-card/85 p-2 sm:p-3 flex items-center justify-center",
+        "group relative w-full overflow-hidden rounded-xl border border-border-subtle hover:border-border-strong transition-colors cursor-zoom-in bg-muted/20 p-2 sm:p-3 flex items-center justify-center",
         className,
       )}
     >
@@ -457,7 +591,7 @@ export function ArticleImage({
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         className={cn(
-          "w-auto max-w-full h-auto object-contain block mx-auto rounded-lg transition-transform duration-300 group-hover:scale-[1.01] dark:brightness-[0.94] dark:contrast-[1.03]",
+          "w-auto max-w-full h-auto object-contain block mx-auto rounded-lg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.015] dark:brightness-[0.94] dark:contrast-[1.03]",
           maxHeight,
         )}
       />
@@ -465,9 +599,14 @@ export function ArticleImage({
   );
 
   return (
-    <figure
+    <motion.figure
+      data-reading-block=""
+      initial={reduce ? false : { opacity: 0, y: 16, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.52, ease: EDITORIAL_EASE }}
       className={cn(
-        "my-6 sm:my-7 space-y-2.5 flex flex-col items-center w-full",
+        "my-8 sm:my-10 space-y-2.5 w-full",
         containerClassName,
       )}
     >
@@ -478,11 +617,14 @@ export function ArticleImage({
       )}
 
       {caption && (
-        <figcaption className="text-center text-xs sm:text-[13px] leading-relaxed text-muted-foreground text-balance px-2 max-w-2xl">
-          {caption}
+        <figcaption className="flex items-baseline gap-2.5 text-xs sm:text-[13px] leading-relaxed text-muted-foreground pt-1 max-w-3xl">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground/75 shrink-0">
+            FIG.
+          </span>
+          <span className="text-pretty">{caption}</span>
         </figcaption>
       )}
-    </figure>
+    </motion.figure>
   );
 }
 
@@ -523,17 +665,20 @@ export function BlogArticleShell({
     return generateNumberedSections(rawSections, numberingMode);
   }, [rawSections, autoNumber, numberingMode]);
 
-  const { post, scrollerEl: contextScrollerEl } = useBlogPostMeta();
+  const { post, scrollerEl: contextScrollerEl, progressBarRef } = useBlogPostMeta();
   const {
     prefs,
-    setFontFamily,
     setFontSize,
+    setFontFamily,
+    setSurface,
+    setParagraphFocus,
     toggleFocusMode,
   } = useBlogReaderPrefs();
 
   const [activeSection, setActiveSection] = useState<string>(sections[0]?.id || "");
   const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -544,6 +689,7 @@ export function BlogArticleShell({
   const articleBodyRef = useRef<HTMLDivElement>(null);
   const tocViewportRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement | null>(contextScrollerEl);
+  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduce = useReducedMotion();
   const theme = getBlogTheme(themeColor);
 
@@ -601,20 +747,30 @@ export function BlogArticleShell({
       const isScrolled = (scroller.scrollTop || 0) > 200 || (window.scrollY || 0) > 200;
       setShowBackToTop(isScrolled);
 
+      let pct = 0;
       const maxScroll = scroller.scrollHeight - scroller.clientHeight;
       if (maxScroll > 20) {
-        const pct = Math.min(100, Math.max(0, Math.round((scroller.scrollTop / maxScroll) * 100)));
+        pct = Math.min(100, Math.max(0, Math.round((scroller.scrollTop / maxScroll) * 100)));
         setReadingProgress(pct);
       } else {
         const docMax = document.documentElement.scrollHeight - window.innerHeight;
         const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
-        setReadingProgress(
-          docMax > 20 ? Math.min(100, Math.max(0, Math.round((winScroll / docMax) * 100))) : 0,
-        );
+        pct = docMax > 20 ? Math.min(100, Math.max(0, Math.round((winScroll / docMax) * 100))) : 0;
+        setReadingProgress(pct);
+      }
+      if (progressBarRef?.current) {
+        progressBarRef.current.style.transform = `scaleX(${pct / 100})`;
       }
     };
 
     const onScroll = () => {
+      setIsScrolling(true);
+      if (scrollIdleTimerRef.current) {
+        clearTimeout(scrollIdleTimerRef.current);
+      }
+      scrollIdleTimerRef.current = setTimeout(() => {
+        setIsScrolling(false);
+      }, 1400);
       if (!raf) raf = requestAnimationFrame(update);
     };
 
@@ -624,11 +780,92 @@ export function BlogArticleShell({
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(raf);
+      if (scrollIdleTimerRef.current) {
+        clearTimeout(scrollIdleTimerRef.current);
+      }
       scroller?.removeEventListener("scroll", onScroll);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [contextScrollerEl, sections]);
+  }, [contextScrollerEl, sections, progressBarRef]);
+
+  // Keyboard (j/k) & click navigation for Paragraph Focus Mode
+  useEffect(() => {
+    const bodyEl = articleBodyRef.current;
+    if (!bodyEl) return;
+
+    const clearActive = () => {
+      bodyEl
+        .querySelectorAll<HTMLElement>('[data-reading-block][data-reading-active="true"]')
+        .forEach((node) => node.removeAttribute("data-reading-active"));
+    };
+
+    if (!prefs.paragraphFocus) {
+      clearActive();
+      return;
+    }
+
+    const getBlocks = () =>
+      Array.from(bodyEl.querySelectorAll<HTMLElement>("[data-reading-block]"));
+
+    const setActiveBlock = (target: HTMLElement | undefined, scrollIntoView: boolean) => {
+      if (!target) return;
+      clearActive();
+      target.setAttribute("data-reading-active", "true");
+      if (scrollIntoView) {
+        target.scrollIntoView({
+          behavior: reduce ? "auto" : "smooth",
+          block: "center",
+        });
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key !== "j" && e.key !== "k") return;
+      const blocks = getBlocks();
+      if (blocks.length === 0) return;
+
+      e.preventDefault();
+      const currentIdx = blocks.findIndex(
+        (b) => b.getAttribute("data-reading-active") === "true",
+      );
+      let nextIdx = 0;
+      if (e.key === "j") {
+        nextIdx = currentIdx < 0 ? 0 : Math.min(blocks.length - 1, currentIdx + 1);
+      } else {
+        nextIdx = currentIdx <= 0 ? 0 : currentIdx - 1;
+      }
+      setActiveBlock(blocks[nextIdx], true);
+    };
+
+    const onClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+        "[data-reading-block]",
+      );
+      if (!target || !bodyEl.contains(target)) return;
+      setActiveBlock(target, false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    bodyEl.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      bodyEl.removeEventListener("click", onClick);
+      clearActive();
+    };
+  }, [prefs.paragraphFocus, reduce]);
 
   const scrollToSectionDirect = (id: string) => {
     const target = document.getElementById(id);
@@ -816,12 +1053,24 @@ export function BlogArticleShell({
     return idx >= 0 ? idx + 1 : 1;
   }, [currentSection?.id, sections]);
 
-  const renderTocItemContent = (item: PreparedTocItem) =>
-    item.code ? (
-      <TableOfContents.Code className="text-xs">{item.title}</TableOfContents.Code>
-    ) : (
-      <span className="line-clamp-2 leading-snug">{item.title}</span>
-    );
+  const renderTocItemContent = (item: PreparedTocItem) => {
+    if (item.code) {
+      return <TableOfContents.Code className="text-xs">{item.title}</TableOfContents.Code>;
+    }
+    const isNumericBadge = item.badge ? /^\d+(?:\.\d+)*$/.test(item.badge) : false;
+    if (isNumericBadge && item.badge) {
+      const displayNum = item.badge.includes(".") ? item.badge : item.badge.padStart(2, "0");
+      return (
+        <span className="inline-flex items-baseline gap-1.5 min-w-0">
+          <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground/60 shrink-0">
+            {displayNum}
+          </span>
+          <span className="line-clamp-2 leading-snug">{item.title}</span>
+        </span>
+      );
+    }
+    return <span className="line-clamp-2 leading-snug">{item.title}</span>;
+  };
 
   const renderDesktopToc = () => (
     <TableOfContents
@@ -900,21 +1149,6 @@ export function BlogArticleShell({
       )}
     >
       <Toolbar.Group
-        value={prefs.fontFamily}
-        onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
-        aria-label="Kiểu chữ đọc"
-      >
-        <Toolbar.Tool value="serif" label="Phông chữ Serif (Báo chí)" className="px-2">
-          <span className="font-serif text-[11px] font-semibold">Serif</span>
-        </Toolbar.Tool>
-        <Toolbar.Tool value="sans" label="Phông chữ Sans (Hiện đại)" className="px-2">
-          <span className="font-sans text-[11px] font-semibold">Sans</span>
-        </Toolbar.Tool>
-      </Toolbar.Group>
-
-      <Toolbar.Separator />
-
-      <Toolbar.Group
         value={prefs.fontSize}
         onValueChange={(v) => setFontSize(v as BlogReaderSize)}
         aria-label="Cỡ chữ đọc"
@@ -931,6 +1165,44 @@ export function BlogArticleShell({
       </Toolbar.Group>
 
       <Toolbar.Separator />
+
+      <Menu>
+        <Toolbar.Button render={<Menu.Trigger />} label="Tùy chỉnh hiển thị đọc">
+          <span className="font-serif text-xs font-semibold">Aa</span>
+        </Toolbar.Button>
+        <Menu.Content side="bottom" align="end" sideOffset={8}>
+          <Menu.Group>
+            <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
+            <Menu.RadioGroup
+              value={prefs.fontFamily}
+              onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
+            >
+              <Menu.RadioItem value="serif">Serif · Source Serif 4</Menu.RadioItem>
+              <Menu.RadioItem value="sans">Sans · Inter</Menu.RadioItem>
+            </Menu.RadioGroup>
+          </Menu.Group>
+          <Menu.Separator />
+          <Menu.Group>
+            <Menu.GroupLabel>Bề mặt đọc</Menu.GroupLabel>
+            <Menu.RadioGroup
+              value={prefs.surface}
+              onValueChange={(v) => setSurface(v as BlogReaderSurface)}
+            >
+              <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
+              <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
+              <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
+            </Menu.RadioGroup>
+          </Menu.Group>
+          <Menu.Separator />
+          <Menu.CheckboxItem
+            checked={prefs.paragraphFocus}
+            onCheckedChange={setParagraphFocus}
+          >
+            <span>Tập trung đoạn</span>
+            <Menu.Shortcut>j/k</Menu.Shortcut>
+          </Menu.CheckboxItem>
+        </Menu.Content>
+      </Menu>
 
       <Toolbar.Button
         label={prefs.focusMode ? "Hiện mục lục bên phải" : "Chế độ đọc tập trung"}
@@ -952,21 +1224,34 @@ export function BlogArticleShell({
   return (
     <BlogArticleThemeContext.Provider value={themeColor}>
       <BlogSectionNumberContext.Provider value={sectionMap}>
-        <div ref={pageRef} className="relative space-y-6 pb-8">
+        <div
+          ref={pageRef}
+          data-reader-size={prefs.fontSize}
+          data-reader-font={prefs.fontFamily}
+          data-reader-surface={prefs.surface}
+          data-reader-focus-paragraphs={prefs.paragraphFocus ? "true" : "false"}
+          className="blog-typography relative space-y-6 pb-8"
+        >
           <div
             className={cn(
-              "grid grid-cols-1 items-start gap-10 xl:gap-12",
-              !prefs.focusMode && "lg:grid-cols-[minmax(0,1fr)_240px] xl:grid-cols-[minmax(0,1fr)_260px]",
+              "grid grid-cols-1 items-start gap-10 xl:gap-14",
+              !prefs.focusMode &&
+                "lg:grid-cols-[minmax(0,680px)_248px] xl:grid-cols-[minmax(0,680px)_260px] lg:justify-between",
             )}
           >
             {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
             <div
               className={cn(
-                "min-w-0 space-y-7",
-                prefs.focusMode && "max-w-3xl mx-auto w-full",
+                "min-w-0 space-y-8",
+                prefs.focusMode && "max-w-[680px] mx-auto w-full",
               )}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle",
+                  !prefs.focusMode && "lg:hidden",
+                )}
+              >
                 {renderReaderToolbar(prefs.focusMode)}
                 <span className="inline-flex items-center gap-1.5 text-micro font-mono tabular-nums text-muted-foreground">
                   <span className="inline-flex items-baseline">
@@ -978,23 +1263,53 @@ export function BlogArticleShell({
                 </span>
               </div>
 
-              <div ref={articleBodyRef} className="space-y-8">{children}</div>
+              <div ref={articleBodyRef} className="blog-prose space-y-11 sm:space-y-14">
+                {children}
+              </div>
 
               {showFooter && <BlogArticleFooter themeColor={themeColor} />}
             </div>
 
-            {/* Desktop Borderless Sticky Right Reading Rail (PanelUI TableOfContents contour) */}
-            {!prefs.focusMode && (
-              <aside className="hidden lg:block sticky top-[72px] self-start">
-                <ScrollArea
-                  fade
-                  viewportRef={tocViewportRef}
-                  className="max-h-[calc(100vh-128px)]"
+            {/* Desktop Sticky Right Reading Rail (Calm Controls + PanelUI TableOfContents contour) */}
+            <AnimatePresence initial={false}>
+              {!prefs.focusMode && (
+                <motion.aside
+                  key="desktop-toc-rail"
+                  data-reading-scrolling={isScrolling ? "true" : undefined}
+                  initial={reduce ? false : { opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reduce ? undefined : { opacity: 0, x: 16 }}
+                  transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+                  className="blog-calm-rail hidden lg:flex lg:flex-col gap-5 sticky top-[76px] self-start transition-opacity duration-300"
                 >
-                  {renderDesktopToc()}
-                </ScrollArea>
-              </aside>
-            )}
+                  <div className="space-y-3 pb-4 border-b border-border-subtle">
+                    <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
+                      <span className="inline-flex items-baseline font-medium text-foreground">
+                        <RollingNumber value={readingProgress} locales="en-US" />
+                        <span>%</span>
+                      </span>
+                      <span>{remainingLabel}</span>
+                    </div>
+                    <Progress
+                      size="xs"
+                      color="muted"
+                      indicatorClassName="bg-[var(--cover-accent,var(--foreground))] opacity-75"
+                      value={readingProgress}
+                      aria-label="Tiến độ đọc bài"
+                    />
+                    <div>{renderReaderToolbar(false)}</div>
+                  </div>
+
+                  <ScrollArea
+                    fade
+                    viewportRef={tocViewportRef}
+                    className="max-h-[calc(100vh-240px)]"
+                  >
+                    {renderDesktopToc()}
+                  </ScrollArea>
+                </motion.aside>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Floating Bottom-Right TOC Trigger + PanelUI Sheet (Mobile & Tablet) */}
@@ -1056,27 +1371,6 @@ export function BlogArticleShell({
                         value={readingProgress}
                         aria-label="Tiến độ đọc bài"
                       />
-
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <ButtonGroup aria-label="Phông chữ">
-                          <Button
-                            variant={prefs.fontFamily === "serif" ? "secondary" : "outline"}
-                            size="xs"
-                            onClick={() => setFontFamily("serif")}
-                            className="font-serif"
-                          >
-                            Serif
-                          </Button>
-                          <Button
-                            variant={prefs.fontFamily === "sans" ? "secondary" : "outline"}
-                            size="xs"
-                            onClick={() => setFontFamily("sans")}
-                            className="font-sans"
-                          >
-                            Sans
-                          </Button>
-                        </ButtonGroup>
-                      </div>
 
                       <Input.Group size="sm">
                         <Input.Addon>

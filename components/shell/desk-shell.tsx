@@ -604,7 +604,12 @@ export function DeskShell({
                       : "overflow-y-auto p-1.5 scrollbar-thin"
           )}
         >
-          <PageTransitionStage pathname={pathname}>{children}</PageTransitionStage>
+          <PageTransitionStage
+            pathname={pathname}
+            className={isBlog ? "flex-none min-h-full" : undefined}
+          >
+            {children}
+          </PageTransitionStage>
         </main>
 
         {/* Right Terminal Sidebar — Synchronized Flex-Width Resize + Smooth Cockpit Door */}

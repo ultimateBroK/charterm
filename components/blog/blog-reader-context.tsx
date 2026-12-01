@@ -8,23 +8,29 @@ import {
   useMemo,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { BlogPost } from "@/lib/blog/posts-data";
 
-export type BlogReaderFont = "serif" | "sans";
 export type BlogReaderSize = "sm" | "md" | "lg";
+export type BlogReaderFont = "sans" | "serif";
+export type BlogReaderSurface = "obsidian" | "charcoal" | "warm";
 export type BlogTocVariant = "contour" | "rail";
 
 export interface BlogReaderPrefs {
-  fontFamily: BlogReaderFont;
   fontSize: BlogReaderSize;
+  fontFamily: BlogReaderFont;
+  surface: BlogReaderSurface;
+  paragraphFocus: boolean;
   tocVariant: BlogTocVariant;
   focusMode: boolean;
 }
 
 export const DEFAULT_BLOG_READER_PREFS: BlogReaderPrefs = {
-  fontFamily: "serif",
   fontSize: "md",
+  fontFamily: "serif",
+  surface: "charcoal",
+  paragraphFocus: false,
   tocVariant: "contour",
   focusMode: false,
 };
@@ -33,8 +39,11 @@ const READER_PREFS_STORAGE_KEY = "charterm:blog-reader-prefs";
 
 interface BlogReaderPrefsContextValue {
   prefs: BlogReaderPrefs;
-  setFontFamily: (font: BlogReaderFont) => void;
   setFontSize: (size: BlogReaderSize) => void;
+  setFontFamily: (font: BlogReaderFont) => void;
+  setSurface: (surface: BlogReaderSurface) => void;
+  setParagraphFocus: (enabled: boolean) => void;
+  toggleParagraphFocus: () => void;
   setTocVariant: (variant: BlogTocVariant) => void;
   setFocusMode: (focus: boolean) => void;
   toggleFocusMode: () => void;
@@ -42,8 +51,11 @@ interface BlogReaderPrefsContextValue {
 
 const BlogReaderPrefsContext = createContext<BlogReaderPrefsContextValue>({
   prefs: DEFAULT_BLOG_READER_PREFS,
-  setFontFamily: () => {},
   setFontSize: () => {},
+  setFontFamily: () => {},
+  setSurface: () => {},
+  setParagraphFocus: () => {},
+  toggleParagraphFocus: () => {},
   setTocVariant: () => {},
   setFocusMode: () => {},
   toggleFocusMode: () => {},
@@ -53,8 +65,13 @@ function sanitizePrefs(raw: unknown): BlogReaderPrefs {
   if (!raw || typeof raw !== "object") return DEFAULT_BLOG_READER_PREFS;
   const obj = raw as Record<string, unknown>;
   return {
-    fontFamily: obj.fontFamily === "sans" ? "sans" : "serif",
     fontSize: obj.fontSize === "sm" || obj.fontSize === "lg" ? obj.fontSize : "md",
+    fontFamily: obj.fontFamily === "sans" || obj.fontFamily === "serif" ? obj.fontFamily : "serif",
+    surface:
+      obj.surface === "obsidian" || obj.surface === "charcoal" || obj.surface === "warm"
+        ? obj.surface
+        : "charcoal",
+    paragraphFocus: Boolean(obj.paragraphFocus),
     tocVariant: "contour",
     focusMode: Boolean(obj.focusMode),
   };
@@ -85,12 +102,24 @@ export function BlogReaderPrefsProvider({ children }: { children: ReactNode }) {
     }
   }, [prefs, hydrated]);
 
+  const setFontSize = useCallback((fontSize: BlogReaderSize) => {
+    setPrefs((prev) => ({ ...prev, fontSize }));
+  }, []);
+
   const setFontFamily = useCallback((fontFamily: BlogReaderFont) => {
     setPrefs((prev) => ({ ...prev, fontFamily }));
   }, []);
 
-  const setFontSize = useCallback((fontSize: BlogReaderSize) => {
-    setPrefs((prev) => ({ ...prev, fontSize }));
+  const setSurface = useCallback((surface: BlogReaderSurface) => {
+    setPrefs((prev) => ({ ...prev, surface }));
+  }, []);
+
+  const setParagraphFocus = useCallback((paragraphFocus: boolean) => {
+    setPrefs((prev) => ({ ...prev, paragraphFocus }));
+  }, []);
+
+  const toggleParagraphFocus = useCallback(() => {
+    setPrefs((prev) => ({ ...prev, paragraphFocus: !prev.paragraphFocus }));
   }, []);
 
   const setTocVariant = useCallback((tocVariant: BlogTocVariant) => {
@@ -108,13 +137,26 @@ export function BlogReaderPrefsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       prefs,
-      setFontFamily,
       setFontSize,
+      setFontFamily,
+      setSurface,
+      setParagraphFocus,
+      toggleParagraphFocus,
       setTocVariant,
       setFocusMode,
       toggleFocusMode,
     }),
-    [prefs, setFontFamily, setFontSize, setTocVariant, setFocusMode, toggleFocusMode],
+    [
+      prefs,
+      setFontSize,
+      setFontFamily,
+      setSurface,
+      setParagraphFocus,
+      toggleParagraphFocus,
+      setTocVariant,
+      setFocusMode,
+      toggleFocusMode,
+    ],
   );
 
   return (
@@ -131,11 +173,13 @@ export function useBlogReaderPrefs() {
 export interface BlogPostMetaContextValue {
   post: BlogPost | null;
   scrollerEl: HTMLElement | null;
+  progressBarRef?: RefObject<HTMLDivElement | null>;
 }
 
 export const BlogPostMetaContext = createContext<BlogPostMetaContextValue>({
   post: null,
   scrollerEl: null,
+  progressBarRef: undefined,
 });
 
 export function useBlogPostMeta() {

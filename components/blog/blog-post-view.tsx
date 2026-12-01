@@ -1,7 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -10,11 +11,16 @@ import {
   Share2Icon,
 } from "lucide-react";
 import { getBlogPostBySlug } from "@/lib/blog/posts-data";
+import {
+  extractCoverPaletteFromUrl,
+  getCachedCoverPalette,
+  getFallbackCoverPalette,
+  type CoverPalette,
+} from "@/lib/blog/cover-palette";
+import { cn } from "@/lib/utils";
 import { deskToast } from "@/lib/ui/toaster";
-import { getBlogCategoryBadgeVariant } from "./hub/blog-categories";
-import { BlogPostMetaContext, BlogReaderPrefsProvider } from "./blog-reader-context";
+import { BlogPostMetaContext, BlogReaderPrefsProvider, useBlogReaderPrefs } from "./blog-reader-context";
 import { Avatar } from "@/components/panelui/avatar";
-import { Badge } from "@/components/panelui/badge";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -128,13 +134,46 @@ function ArticleSkeleton() {
   );
 }
 
+const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
+
+function BlogPostSurface({
+  rootRef,
+  coverVars,
+  children,
+}: {
+  rootRef: RefObject<HTMLDivElement | null>;
+  coverVars: CSSProperties;
+  children: ReactNode;
+}) {
+  const { prefs } = useBlogReaderPrefs();
+  return (
+    <div
+      ref={rootRef}
+      style={coverVars}
+      data-reader-size={prefs.fontSize}
+      data-reader-font={prefs.fontFamily}
+      data-reader-surface={prefs.surface}
+      data-reader-focus-paragraphs={prefs.paragraphFocus ? "true" : "false"}
+      className="blog-typography blog-cover-theme blog-reader-surface relative flex-1 shrink-0 min-h-full w-full transition-colors duration-300"
+    >
+      {children}
+    </div>
+  );
+}
+
 export function BlogPostView({ slug }: { slug: string }) {
   const post = getBlogPostBySlug(slug);
+  const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(null);
+  const [palette, setPalette] = useState<CoverPalette>(() =>
+    getFallbackCoverPalette(post?.themeColor),
+  );
   const rootRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -148,7 +187,29 @@ export function BlogPostView({ slug }: { slug: string }) {
 
   useEffect(() => {
     setIsImageOpen(false);
+    setHeaderCollapsed(false);
   }, [slug]);
+
+  useEffect(() => {
+    const cached = getCachedCoverPalette(post?.coverImage);
+    if (cached) {
+      setPalette(cached);
+      return;
+    }
+
+    setPalette(getFallbackCoverPalette(post?.themeColor));
+
+    if (!post?.coverImage) return;
+    let cancelled = false;
+    extractCoverPaletteFromUrl(post.coverImage).then((extracted) => {
+      if (!cancelled && extracted) {
+        setPalette(extracted);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [post?.coverImage, post?.themeColor]);
 
   const ArticleComponent = useMemo(() => LAZY_ARTICLES[slug], [slug]);
 
@@ -184,195 +245,372 @@ export function BlogPostView({ slug }: { slug: string }) {
     );
   }
 
+  const coverVars = {
+    "--cover-dominant": palette.dominant,
+    "--cover-secondary": palette.secondary,
+    "--cover-accent": palette.accent,
+  } as CSSProperties;
+
   return (
     <BlogReaderPrefsProvider>
-      <BlogPostMetaContext.Provider value={{ post, scrollerEl }}>
-        <div ref={rootRef} className="relative min-h-full w-full">
+      <BlogPostMetaContext.Provider value={{ post, scrollerEl, progressBarRef }}>
+        <BlogPostSurface rootRef={rootRef} coverVars={coverVars}>
           <ImageViewer
             open={isImageOpen}
             onOpenChange={setIsImageOpen}
             closeLabel="Đóng trình xem ảnh"
           >
-            <ScrollHeader scrollRef={scrollerEl ?? undefined} barHeight={48} threshold={0.85}>
-            <ScrollHeader.Cover src={post.coverImage} alt="" scrim={false}>
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-b from-background/82 via-background/92 to-background backdrop-blur-xl"
-              />
-            </ScrollHeader.Cover>
+            <ScrollHeader
+              scrollRef={scrollerEl ?? undefined}
+              barHeight={52}
+              threshold={0.82}
+              onCollapsedChange={setHeaderCollapsed}
+            >
+              <ScrollHeader.Cover scrim={false} className="border-b border-border-subtle/80">
+                <div aria-hidden="true" className="absolute inset-0 bg-[var(--md-surface,var(--background))]" />
+                <div
+                  aria-hidden="true"
+                  data-cover-palette-source={palette.source}
+                  className="blog-cover-atmosphere absolute inset-0"
+                />
+                <div aria-hidden="true" className="blog-cover-grain absolute inset-0" />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--md-surface,var(--background))]"
+                />
+              </ScrollHeader.Cover>
 
-            <ScrollHeader.Bar surface="blur" divider>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                render={<Link to="/blog" />}
-                aria-label="Quay lại Khảo Cứu & Blog"
-              >
-                <ArrowLeftIcon className="size-4" />
-              </Button>
-              <ScrollHeader.Title>{post.title}</ScrollHeader.Title>
-              <ScrollHeader.Actions>
-                <ButtonGroup aria-label="Tác vụ bài viết">
-                  {post.sourceUrl && (
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      render={
-                        <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
-                      }
-                    >
-                      <ExternalLinkIcon className="size-3 text-primary" />
-                      <span className="hidden sm:inline">Bài gốc</span>
-                    </Button>
-                  )}
-                  <Button variant="outline" size="xs" onClick={handleCopy}>
-                    {copied ? (
-                      <>
-                        <CheckIcon className="size-3 text-bull" />
-                        <span className="text-bull">Đã chép</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2Icon className="size-3" />
-                        <span className="hidden sm:inline">Chia sẻ</span>
-                      </>
-                    )}
+              <ScrollHeader.Bar surface="blur" divider className="px-5 sm:px-8 lg:px-12 xl:px-16">
+                <div className="relative z-10 w-full max-w-[1600px] mx-auto flex items-center gap-3 min-w-0">
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    render={<Link to="/blog" />}
+                    aria-label="Quay lại Khảo Cứu & Blog"
+                    className="shrink-0 text-muted-foreground hover:text-foreground"
+                  >
+                    <ArrowLeftIcon className="size-4" />
                   </Button>
-                </ButtonGroup>
-              </ScrollHeader.Actions>
-            </ScrollHeader.Bar>
 
-            <ScrollHeader.Large className="px-0 pb-7 pt-2">
-              <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-5">
-                <Breadcrumb size="sm" maxItems={3}>
-                  <Breadcrumb.List>
-                    <Breadcrumb.Item>
-                      <Breadcrumb.Link render={<Link to="/blog" />}>
-                        Khảo Cứu &amp; Blog
-                      </Breadcrumb.Link>
-                    </Breadcrumb.Item>
-                    <Breadcrumb.Item>
-                      <Breadcrumb.Link
-                        render={
-                          <Link
-                            to="/blog"
-                            search={{ category: post.category } as never}
-                          />
-                        }
-                      >
-                        {post.categoryName}
-                      </Breadcrumb.Link>
-                    </Breadcrumb.Item>
-                    <Breadcrumb.Item>
-                      <Breadcrumb.Page>{post.title}</Breadcrumb.Page>
-                    </Breadcrumb.Item>
-                  </Breadcrumb.List>
-                </Breadcrumb>
+                  <span aria-hidden="true" className="h-4 w-px bg-border/60 shrink-0" />
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-                  <div className={post.coverImage ? "lg:col-span-8 space-y-4" : "lg:col-span-12 space-y-4"}>
-                    <ScrollHeader.Description className="flex flex-wrap items-center gap-2">
-                      <Badge variant={getBlogCategoryBadgeVariant(post.category)} size="sm" className="font-mono">
-                        {post.categoryName}
-                      </Badge>
-                      <span className="inline-flex items-center gap-1 font-mono text-caption tabular-nums text-muted-foreground">
-                        <ClockIcon className="size-3 text-primary" />
-                        {post.readTime}
-                      </span>
-                      <span className="font-mono text-caption tabular-nums text-muted-foreground">
-                        · {post.date}
-                      </span>
-                    </ScrollHeader.Description>
-
-                    <ScrollHeader.Title
-                      render={<h1 />}
-                      className="text-2xl sm:text-3xl lg:text-[36px] font-bold tracking-tight leading-[1.16] text-balance"
-                    >
+                  <div className="relative flex-1 min-w-0 flex items-center h-8">
+                    <ScrollHeader.Title className="font-serif font-semibold tracking-[-0.015em] pointer-events-none">
                       {post.title}
                     </ScrollHeader.Title>
 
-                    {post.subtitle && (
-                      <p className="pl-3.5 border-l-2 border-primary/60 text-sm sm:text-base text-muted-foreground leading-relaxed font-serif italic max-w-3xl text-pretty">
-                        {post.subtitle}
-                      </p>
-                    )}
+                    <div
+                      aria-hidden={headerCollapsed || undefined}
+                      className={cn(
+                        "absolute inset-0 flex items-center min-w-0",
+                        headerCollapsed ? "pointer-events-none" : "pointer-events-auto",
+                      )}
+                      style={{
+                        opacity:
+                          "clamp(0, calc((0.45 - var(--scroll-header-fade, 0)) / 0.45), 1)",
+                      }}
+                    >
+                      <Breadcrumb size="sm" maxItems={2} className="min-w-0">
+                        <Breadcrumb.List className="flex-nowrap">
+                          <Breadcrumb.Item className="shrink-0">
+                            <Breadcrumb.Link render={<Link to="/blog" />}>
+                              Khảo Cứu &amp; Blog
+                            </Breadcrumb.Link>
+                          </Breadcrumb.Item>
+                          <Breadcrumb.Item className="min-w-0">
+                            <Breadcrumb.Link
+                              className="truncate"
+                              render={
+                                <Link
+                                  to="/blog"
+                                  search={{ category: post.category } as never}
+                                />
+                              }
+                            >
+                              {post.categoryName}
+                            </Breadcrumb.Link>
+                          </Breadcrumb.Item>
+                        </Breadcrumb.List>
+                      </Breadcrumb>
+                    </div>
+                  </div>
 
-                    {post.stats && post.stats.length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {post.stats.slice(0, 3).map((s, idx) => (
-                          <Badge
-                            key={idx}
-                            variant="outline"
-                            size="sm"
-                            className="font-mono tabular-nums bg-card/85 gap-1.5 backdrop-blur-sm"
-                          >
-                            <span className="text-muted-foreground font-normal">{s.label}:</span>
-                            <span className="font-semibold text-foreground">{s.value}</span>
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
+                  <ScrollHeader.Actions className="gap-2.5">
+                    <div className="hidden md:inline-flex items-center gap-2 font-mono text-micro tabular-nums text-muted-foreground mr-1 shrink-0">
+                      <span>{post.date}</span>
+                      <span aria-hidden="true" className="text-border-strong">
+                        ·
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <ClockIcon className="size-3" />
+                        <span>{post.readTime}</span>
+                      </span>
+                    </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="hidden md:block h-4 w-px bg-border/60 mr-0.5 shrink-0"
+                    />
+
+                    <ButtonGroup aria-label="Tác vụ bài viết">
+                      {post.sourceUrl && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="bg-background/35 hover:bg-background/65 border-border/60 backdrop-blur-md"
+                          render={
+                            <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
+                          }
+                        >
+                          <ExternalLinkIcon className="size-3 text-primary" />
+                          <span className="hidden sm:inline">Bài gốc</span>
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={handleCopy}
+                        className="bg-background/35 hover:bg-background/65 border-border/60 backdrop-blur-md"
+                      >
+                        {copied ? (
+                          <>
+                            <CheckIcon className="size-3 text-bull" />
+                            <span className="text-bull">Đã chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Share2Icon className="size-3" />
+                            <span className="hidden sm:inline">Chia sẻ</span>
+                          </>
+                        )}
+                      </Button>
+                    </ButtonGroup>
+                  </ScrollHeader.Actions>
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-transparent overflow-hidden"
+                >
+                  <div
+                    ref={progressBarRef}
+                    className="h-full w-full origin-left will-change-transform transition-transform duration-100 ease-out"
+                    style={{ transform: "scaleX(0)", backgroundColor: "var(--cover-accent)" }}
+                  />
+                </div>
+              </ScrollHeader.Bar>
+
+              <ScrollHeader.Large className="px-0 pt-5 sm:pt-7 pb-8 sm:pb-10">
+                <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
+                  {/* Edge-Pushed Editorial Split: Title Left Edge <-> Cover Plate Right Edge */}
+                  <div
+                    className={cn(
+                      "flex flex-col gap-8 lg:gap-12 xl:gap-16",
+                      post.coverImage
+                        ? "lg:flex-row lg:items-center lg:justify-between"
+                        : "items-center text-center max-w-3xl mx-auto",
+                    )}
+                  >
+                    <motion.div
+                      key={`hero-text-${slug}`}
+                      initial={reduce ? false : "hidden"}
+                      animate="visible"
+                      variants={{
+                        hidden: {},
+                        visible: {
+                          transition: { staggerChildren: 0.065, delayChildren: 0.04 },
+                        },
+                      }}
+                      className={cn(
+                        "w-full space-y-4 sm:space-y-5",
+                        post.coverImage
+                          ? "lg:max-w-[52%] xl:max-w-[660px] text-left"
+                          : "text-center",
+                      )}
+                    >
+                      <motion.div
+                        variants={{
+                          hidden: { opacity: 0, y: 12 },
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.42, ease: EDITORIAL_EASE },
+                          },
+                        }}
+                      >
+                        <ScrollHeader.Description
+                          className={cn(
+                            "inline-flex flex-wrap items-center gap-2 text-micro font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground",
+                            !post.coverImage && "justify-center",
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: "var(--cover-accent)" }}
+                          />
+                          <span>{post.categoryName}</span>
+                          <span className="md:hidden inline-flex items-center gap-1.5 text-muted-foreground/80">
+                            <span aria-hidden="true">·</span>
+                            <span>{post.readTime}</span>
+                          </span>
+                        </ScrollHeader.Description>
+                      </motion.div>
+
+                      <motion.div
+                        variants={{
+                          hidden: { opacity: 0, y: 18 },
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.54, ease: EDITORIAL_EASE },
+                          },
+                        }}
+                      >
+                        <ScrollHeader.Title
+                          render={<h1 />}
+                          className="font-serif font-semibold text-[30px] sm:text-[38px] lg:text-[44px] xl:text-[48px] tracking-[-0.025em] leading-[1.12] text-foreground text-balance pb-0.5"
+                        >
+                          {post.title}
+                        </ScrollHeader.Title>
+                      </motion.div>
+
+                      {post.subtitle && (
+                        <motion.p
+                          variants={{
+                            hidden: { opacity: 0, y: 14 },
+                            visible: {
+                              opacity: 1,
+                              y: 0,
+                              transition: { duration: 0.48, ease: EDITORIAL_EASE },
+                            },
+                          }}
+                          className={cn(
+                            "font-sans text-[15.5px] sm:text-[17px] text-foreground/78 leading-[1.62] tracking-[-0.01em] max-w-2xl font-normal text-pretty",
+                            !post.coverImage && "mx-auto",
+                          )}
+                        >
+                          {post.subtitle}
+                        </motion.p>
+                      )}
+
+                      <motion.div
+                        variants={{
+                          hidden: { opacity: 0, y: 10 },
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.44, ease: EDITORIAL_EASE },
+                          },
+                        }}
+                        className={cn(
+                          "pt-2 flex flex-wrap items-center gap-3",
+                          !post.coverImage && "justify-center",
+                        )}
+                      >
                         <Avatar
                           size="md"
                           name={post.author.name}
                           fallback={<span aria-hidden="true">{post.author.avatar}</span>}
                         />
-                        <div className="min-w-0">
-                          <div className="text-caption font-semibold text-foreground truncate">
+                        <div className={cn("min-w-0", !post.coverImage && "text-left")}>
+                          <div className="text-sm font-semibold text-foreground truncate">
                             {post.author.name}
                           </div>
-                          <div className="text-micro text-muted-foreground truncate">
+                          <div className="text-xs text-muted-foreground truncate">
                             {post.author.role}
                           </div>
                         </div>
-                      </div>
+                      </motion.div>
+                    </motion.div>
 
-                      {post.tags.length > 0 && (
-                        <div className="hidden sm:flex flex-wrap items-center gap-1.5">
-                          {post.tags.slice(0, 3).map((tag) => (
-                            <Badge key={tag} variant="outline" size="sm" className="font-mono bg-card/75">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    {post.coverImage && (
+                      <motion.figure
+                        key={`hero-cover-${slug}`}
+                        initial={reduce ? false : { opacity: 0, x: 26, scale: 0.965 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        transition={{ duration: 0.64, delay: 0.1, ease: EDITORIAL_EASE }}
+                        className="group/plate relative w-full lg:w-[44%] xl:w-[540px] xl:max-w-[44%] lg:ml-auto shrink-0 space-y-2.5"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="blog-cover-halo pointer-events-none absolute -inset-6 -z-10 blur-2xl transition-opacity duration-500 opacity-70 dark:opacity-85 group-hover/plate:opacity-100"
+                        />
+                        <motion.div
+                          whileHover={reduce ? undefined : { y: -3 }}
+                          transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                        >
+                          <ImageViewer.Trigger
+                            src={post.coverImage}
+                            alt={post.title}
+                            caption={`${post.title} — ${post.author.name} · ${post.date}`}
+                            radius={16}
+                            className="blog-cover-plate-shadow group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border/70 bg-card/50 aspect-[16/10] lg:aspect-[4/3] text-left"
+                          >
+                            <img
+                              src={post.coverImage}
+                              alt={post.title}
+                              decoding="async"
+                              className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-foreground/10"
+                            />
+                          </ImageViewer.Trigger>
+                        </motion.div>
+                        <figcaption className="flex items-center justify-between gap-2 text-[10.5px] font-mono uppercase tracking-[0.14em] text-muted-foreground/85 px-0.5">
+                          <span>FIG. 00 · COVER PLATE</span>
+                          <span className="hidden sm:inline">Nhấn để phóng to</span>
+                        </figcaption>
+                      </motion.figure>
+                    )}
                   </div>
 
-                  {post.coverImage && (
-                    <div className="lg:col-span-4">
-                      <ImageViewer.Trigger
-                        src={post.coverImage}
-                        alt={post.title}
-                        caption={`${post.title} — ${post.author.name} · ${post.date}`}
-                        radius={12}
-                        className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-border bg-card/90 aspect-[16/10] text-left"
-                      >
-                        <img
-                          src={post.coverImage}
-                          alt={post.title}
-                          decoding="async"
-                          className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-                        />
-                      </ImageViewer.Trigger>
-                    </div>
+                  {/* Integrated Dossier Strip */}
+                  {post.stats && post.stats.length > 0 && (
+                    <motion.div
+                      key={`hero-dossier-${slug}`}
+                      initial={reduce ? false : { opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.48, delay: 0.22, ease: EDITORIAL_EASE }}
+                      className="mt-7 sm:mt-9 pt-5 border-t border-border/50 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-border/50"
+                    >
+                      {post.stats.slice(0, 3).map((s, idx) => (
+                        <div key={idx} className="sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left">
+                          <div className="text-[10.5px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                            {s.label}
+                          </div>
+                          <div className="mt-1 text-[13.5px] font-medium text-foreground tabular-nums">
+                            {s.value}
+                          </div>
+                        </div>
+                      ))}
+                    </motion.div>
                   )}
                 </div>
-              </div>
-            </ScrollHeader.Large>
+              </ScrollHeader.Large>
 
-            {/* Body Content */}
-            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-16">
-              <Suspense fallback={<ArticleSkeleton />}>
-                {mounted ? <ArticleComponent /> : <ArticleSkeleton />}
-              </Suspense>
-            </div>
-          </ScrollHeader>
+              {/* Body Content */}
+              <div className="max-w-[1080px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-20">
+                <Suspense fallback={<ArticleSkeleton />}>
+                  {mounted ? (
+                    <motion.div
+                      key={`body-${slug}`}
+                      initial={reduce ? false : { opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.46, delay: 0.14, ease: EDITORIAL_EASE }}
+                    >
+                      <ArticleComponent />
+                    </motion.div>
+                  ) : (
+                    <ArticleSkeleton />
+                  )}
+                </Suspense>
+              </div>
+            </ScrollHeader>
           </ImageViewer>
-        </div>
+        </BlogPostSurface>
       </BlogPostMetaContext.Provider>
     </BlogReaderPrefsProvider>
   );
