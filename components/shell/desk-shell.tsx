@@ -582,7 +582,7 @@ export function DeskShell({
                   : isPortfolio || isPlaybook
                     ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
                     : isBlog
-                      ? "overflow-y-auto px-3 sm:px-6 py-4 scrollbar-thin"
+                      ? "overflow-y-auto p-0 scrollbar-thin"
                       : "overflow-y-auto p-1.5 scrollbar-thin"
           )}
         >

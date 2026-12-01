@@ -194,8 +194,10 @@ export function CommandBar({
                 </Breadcrumb.Item>
                 {activeBlogTitle ? (
                   <Breadcrumb.Item className="hidden sm:flex min-w-0">
-                    <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-medium tracking-tight truncate max-w-[240px] md:max-w-[360px]">
-                      {activeBlogTitle}
+                    <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-medium tracking-tight min-w-0 max-w-[240px] md:max-w-[360px]">
+                      <span className="truncate" title={activeBlogTitle}>
+                        {activeBlogTitle}
+                      </span>
                     </Breadcrumb.Page>
                   </Breadcrumb.Item>
                 ) : null}
