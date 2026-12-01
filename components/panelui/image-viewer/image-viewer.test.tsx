@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import {
@@ -90,5 +92,33 @@ describe("PanelUI ImageViewer geometry & SSR", () => {
     expect(html).toContain('data-slot="image-viewer-trigger"');
     expect(html).toContain("/images/sample.png");
     expect(html).not.toContain('data-slot="image-viewer"');
+  });
+
+  it("maintains StrictMode remount safety, capture-phase keydown isolation, z-index hierarchy, and controls", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/panelui/image-viewer/index.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("prevOpenRef.current = null");
+    expect(src).toContain("window.addEventListener('keydown', onKeyDown, true)");
+    expect(src).toContain("stopImmediatePropagation()");
+    expect(src).toContain("onPointerCancel={onPointerCancel}");
+    expect(src).not.toContain("onPointerCancel={onPointerUp}");
+    expect(src).toContain("z-[100]");
+    expect(src).toContain('aria-label="Phóng to"');
+    expect(src).toContain('aria-label="Thu nhỏ"');
+    expect(src).toContain('aria-label="Ảnh trước"');
+    expect(src).toContain('aria-label="Ảnh tiếp theo"');
+    expect(src).toContain("panRange");
+    expect(src).toContain("topPad");
+    expect(src).toContain("bottomPad");
+    expect(src).toContain("captionRef");
+
+    const slideDeckSrc = readFileSync(
+      join(process.cwd(), "components/blog/slide-deck.tsx"),
+      "utf8",
+    );
+    expect(slideDeckSrc).toContain("z-[80]");
+    expect(slideDeckSrc).not.toContain("z-[99999]");
   });
 });

@@ -27,7 +27,14 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { animate, useReducedMotion } from 'motion/react';
-import { XIcon } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  RotateCcwIcon,
+  XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   clamp,
@@ -41,7 +48,7 @@ import {
   lerp,
   lerpRect,
   normalizeWheelDelta,
-  panBound,
+  panRange,
   rubberBandClamp,
   shouldDismiss,
   snapPage,
@@ -510,26 +517,57 @@ function ViewerOverlay({
     height: typeof window !== 'undefined' ? window.innerHeight : 720,
   }));
   const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState(100);
   const [isPanning, setIsPanning] = useState(false);
   const [chromeInteractive, setChromeInteractive] = useState(true);
   const [naturalSizes, setNaturalSizes] = useState<Record<string, Size>>({});
   const [fullLoadedIds, setFullLoadedIds] = useState<Record<string, boolean>>({});
+  const [captionHeight, setCaptionHeight] = useState(0);
 
-  // Equal margins on all sides so fitted image stays dead-centered at (W/2, H/2),
-  // matching PanelUI's symmetric zoom & pan arithmetic.
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const chromeRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
+
+  const hasCaption = currentItem?.caption !== undefined && currentItem?.caption !== null;
+
+  useIsomorphicLayoutEffect(() => {
+    if (!hasCaption || !captionRef.current) {
+      setCaptionHeight(0);
+      return;
+    }
+    const node = captionRef.current;
+    const syncHeight = () => {
+      const next = node.offsetHeight;
+      setCaptionHeight((prev) => (prev === next ? prev : next));
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasCaption, currentItem?.caption, viewport.width]);
+
+  // Frame the fitted image cleanly between the top control bar and bottom caption
+  // (plus side navigation arrows on wide screens) using asymmetric panRange math.
   const box = useMemo<Rect>(() => {
     const safeInset = clamp(
       inset,
       0,
       Math.max(0, Math.min(viewport.width, viewport.height) / 4),
     );
+    const topPad = Math.max(safeInset, 68);
+    const measuredCaption = captionHeight > 0 ? captionHeight : 68;
+    const bottomPad = hasCaption
+      ? Math.min(Math.max(safeInset, measuredCaption + 28), Math.floor(viewport.height * 0.35))
+      : Math.max(safeInset, 24);
+    const sidePad = count > 1 && viewport.width >= 640 ? Math.max(safeInset, 68) : safeInset;
     return {
-      x: safeInset,
-      y: safeInset,
-      width: Math.max(viewport.width - safeInset * 2, 1),
-      height: Math.max(viewport.height - safeInset * 2, 1),
+      x: sidePad,
+      y: topPad,
+      width: Math.max(viewport.width - sidePad * 2, 1),
+      height: Math.max(viewport.height - topPad - bottomPad, 1),
     };
-  }, [viewport.width, viewport.height, inset]);
+  }, [viewport.width, viewport.height, inset, hasCaption, captionHeight, count]);
 
   const pageWidth = viewport.width + PAGE_GAP;
 
@@ -538,8 +576,8 @@ function ViewerOverlay({
   const stripRef = useRef<HTMLDivElement>(null);
   const activeFrameRef = useRef<HTMLDivElement>(null);
   const activePictureRef = useRef<HTMLDivElement>(null);
-  const chromeRef = useRef<HTMLDivElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef<boolean | null>(null);
 
   const stateRef = useRef({
     t: 0,
@@ -606,6 +644,8 @@ function ViewerOverlay({
   const syncZoomFlag = useCallback((scaleValue: number) => {
     const nextZoomed = scaleValue > 1.01;
     setIsZoomed((prev) => (prev === nextZoomed ? prev : nextZoomed));
+    const nextPct = Math.round(scaleValue * 100);
+    setZoomPercent((prev) => (prev === nextPct ? prev : nextPct));
   }, []);
 
   const openRef = useRef(open);
@@ -620,6 +660,10 @@ function ViewerOverlay({
 
     if (backdropRef.current) {
       backdropRef.current.style.opacity = String(clamp(settled * s.fade, 0, 1));
+    }
+
+    if (controlsRef.current) {
+      controlsRef.current.style.opacity = String(clamp(settled * s.fade, 0, 1));
     }
 
     if (chromeRef.current) {
@@ -692,6 +736,8 @@ function ViewerOverlay({
         },
         onComplete: () => {
           if (chromeAnimRef.current === ctrl) chromeAnimRef.current = null;
+          s.chrome = to;
+          applyFrameStylesRef.current();
         },
       });
       chromeAnimRef.current = ctrl;
@@ -722,6 +768,12 @@ function ViewerOverlay({
     const { pageWidth: pw, sign: sg, reduced: red } = layoutRef.current;
     const target = -page * pw * sg;
     const s = stateRef.current;
+    if (s.phase === 'opening') {
+      stopFlightAnim();
+      s.t = 1;
+      s.phase = 'open';
+      s.origin = null;
+    }
     stopZoomAnim();
     stopPagerAnim();
     s.scale = 1;
@@ -729,6 +781,7 @@ function ViewerOverlay({
     s.tx = 0;
     s.ty = 0;
     setIsZoomed(false);
+    setZoomPercent(100);
     setIsPanning(false);
     if (s.chromeOn) {
       animateChrome(1, 0.18);
@@ -748,10 +801,12 @@ function ViewerOverlay({
       },
       onComplete: () => {
         if (pagerAnimRef.current === ctrl) pagerAnimRef.current = null;
+        s.pagerX = target;
+        applyFrameStylesRef.current();
       },
     });
     pagerAnimRef.current = ctrl;
-  }, [page, stopZoomAnim, stopPagerAnim, animateChrome]);
+  }, [page, stopFlightAnim, stopZoomAnim, stopPagerAnim, animateChrome]);
 
   // Snap pager offset and re-clamp pan bounds on viewport resize without wiping zoom
   useEffect(() => {
@@ -760,10 +815,10 @@ function ViewerOverlay({
     s.pagerX = -layoutRef.current.page * pageWidth * sign;
     const { currentItem: item, box: bx, viewport: vp } = layoutRef.current;
     const fit = fitWithin(getItemSizeRef.current(item).size, bx);
-    const boundX = panBound(fit.width, s.scale, vp.width);
-    const boundY = panBound(fit.height, s.scale, vp.height);
-    s.tx = clamp(s.tx, -boundX, boundX);
-    s.ty = clamp(s.ty, -boundY, boundY);
+    const rangeX = panRange(fit.x, fit.width, s.scale, vp.width);
+    const rangeY = panRange(fit.y, fit.height, s.scale, vp.height);
+    s.tx = clamp(s.tx, rangeX.min, rangeX.max);
+    s.ty = clamp(s.ty, rangeY.min, rangeY.max);
     applyFrameStylesRef.current();
   }, [pageWidth, sign, stopPagerAnim]);
 
@@ -773,20 +828,27 @@ function ViewerOverlay({
     onShow(currentItem?.id ?? null);
   }, [open, currentItem?.id, onShow]);
 
-  // Cleanup pending timers and animations on unmount (and StrictMode dev remount)
+  // Close safely if the gallery becomes empty while open
   useEffect(() => {
+    if (open && count === 0) {
+      onRequestClose();
+    }
+  }, [open, count, onRequestClose]);
+
+  // Cleanup pending timers and animations on unmount (and StrictMode dev remount)
+  useIsomorphicLayoutEffect(() => {
     const pointerState = pointerStateRef.current;
     return () => {
       if (pointerState.tapTimer !== null) {
         window.clearTimeout(pointerState.tapTimer);
         pointerState.tapTimer = null;
       }
+      prevOpenRef.current = null;
       stopAllAnims();
     };
   }, [stopAllAnims]);
 
   // Open & Close flight lifecycle
-  const prevOpenRef = useRef<boolean | null>(null);
   useIsomorphicLayoutEffect(() => {
     const wasOpen = prevOpenRef.current;
     prevOpenRef.current = open;
@@ -805,6 +867,7 @@ function ViewerOverlay({
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
       stopAllAnims();
       setIsZoomed(false);
+      setZoomPercent(100);
       setIsPanning(false);
       s.phase = 'opening';
       s.scale = 1;
@@ -850,6 +913,7 @@ function ViewerOverlay({
         },
         onComplete: () => {
           if (flightAnimRef.current === ctrl) flightAnimRef.current = null;
+          s.t = 1;
           s.phase = 'open';
           applyFrameStylesRef.current();
         },
@@ -929,10 +993,10 @@ function ViewerOverlay({
         nextScale <= 1.001
           ? 0
           : focalTranslation(focalY, focalY - s.ty, s.scale, nextScale);
-      const boundX = panBound(fit.width, nextScale, viewport.width);
-      const boundY = panBound(fit.height, nextScale, viewport.height);
-      const targetTx = clamp(rawTx, -boundX, boundX);
-      const targetTy = clamp(rawTy, -boundY, boundY);
+      const rangeX = panRange(fit.x, fit.width, nextScale, viewport.width);
+      const rangeY = panRange(fit.y, fit.height, nextScale, viewport.height);
+      const targetTx = clamp(rawTx, rangeX.min, rangeX.max);
+      const targetTy = clamp(rawTy, rangeY.min, rangeY.max);
 
       if (nextScale > 1.01) {
         animateChrome(0, 0.12);
@@ -961,6 +1025,10 @@ function ViewerOverlay({
         },
         onComplete: () => {
           if (zoomAnimRef.current === ctrl) zoomAnimRef.current = null;
+          s.scale = nextScale;
+          s.tx = targetTx;
+          s.ty = targetTy;
+          applyFrameStyles();
         },
       });
       zoomAnimRef.current = ctrl;
@@ -1004,16 +1072,16 @@ function ViewerOverlay({
       }
 
       const fit = fitWithin(getItemSize(currentItem).size, box);
-      const fx = e.clientX - viewport.width / 2;
-      const fy = e.clientY - viewport.height / 2;
+      const fx = e.clientX - (fit.x + fit.width / 2);
+      const fy = e.clientY - (fit.y + fit.height / 2);
 
       const nextTx =
         nextScale <= 1.001 ? 0 : focalTranslation(fx, fx - s.tx, s.scale, nextScale);
       const nextTy =
         nextScale <= 1.001 ? 0 : focalTranslation(fy, fy - s.ty, s.scale, nextScale);
 
-      const boundX = panBound(fit.width, nextScale, viewport.width);
-      const boundY = panBound(fit.height, nextScale, viewport.height);
+      const rangeX = panRange(fit.x, fit.width, nextScale, viewport.width);
+      const rangeY = panRange(fit.y, fit.height, nextScale, viewport.height);
 
       const wasZoomed = s.scale > 1.01;
       const nowZoomed = nextScale > 1.01;
@@ -1024,8 +1092,8 @@ function ViewerOverlay({
       }
 
       s.scale = nextScale;
-      s.tx = clamp(nextTx, -boundX, boundX);
-      s.ty = clamp(nextTy, -boundY, boundY);
+      s.tx = clamp(nextTx, rangeX.min, rangeX.max);
+      s.ty = clamp(nextTy, rangeY.min, rangeY.max);
       syncZoomFlag(nextScale);
       applyFrameStyles();
     };
@@ -1046,34 +1114,54 @@ function ViewerOverlay({
     animateChrome,
   ]);
 
-  // Keyboard navigation & Escape close
+  // Keyboard navigation & Escape close (capture phase to isolate from underlying decks/shell)
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         onRequestClose();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         const delta = sign === 1 ? -1 : 1;
         onIndexChange(clamp(page + delta, 0, Math.max(0, count - 1)));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         const delta = sign === 1 ? 1 : -1;
         onIndexChange(clamp(page + delta, 0, Math.max(0, count - 1)));
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         animateZoomTo(stateRef.current.targetScale + 0.5);
       } else if (e.key === '-') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         animateZoomTo(stateRef.current.targetScale - 0.5);
       } else if (e.key === '0') {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         animateZoomTo(1);
+      } else if (
+        e.key === ' ' ||
+        e.key === 'PageUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown'
+      ) {
+        e.preventDefault();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [open, onRequestClose, onIndexChange, page, count, sign, animateZoomTo]);
 
   // Pointer gestures: pan, swipe page, drag-to-dismiss, pinch, single/double tap
@@ -1116,12 +1204,17 @@ function ViewerOverlay({
   });
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!open || stateRef.current.phase === 'closing') return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if ((e.target as HTMLElement).closest('[data-viewer-chrome]')) return;
 
     const p = pointerStateRef.current;
     const s = stateRef.current;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore synthetic or detached-node capture errors
+    }
     p.active.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (p.active.size === 1) {
@@ -1166,8 +1259,8 @@ function ViewerOverlay({
         maxScale,
         maxScale,
       );
-      const midX = (pts[0]!.x + pts[1]!.x) / 2 - viewport.width / 2;
-      const midY = (pts[0]!.y + pts[1]!.y) / 2 - viewport.height / 2;
+      const midX = (pts[0]!.x + pts[1]!.x) / 2 - (fit.x + fit.width / 2);
+      const midY = (pts[0]!.y + pts[1]!.y) / 2 - (fit.y + fit.height / 2);
       const prevScale = s.scale;
       s.scale = nextScale;
       s.targetScale = nextScale;
@@ -1220,10 +1313,10 @@ function ViewerOverlay({
     }
 
     if (p.intent === 'pan') {
-      const boundX = panBound(fit.width, s.scale, viewport.width);
-      const boundY = panBound(fit.height, s.scale, viewport.height);
-      s.tx = rubberBandClamp(p.startTx + dx, -boundX, boundX, viewport.width);
-      s.ty = rubberBandClamp(p.startTy + dy, -boundY, boundY, viewport.height);
+      const rangeX = panRange(fit.x, fit.width, s.scale, viewport.width);
+      const rangeY = panRange(fit.y, fit.height, s.scale, viewport.height);
+      s.tx = rubberBandClamp(p.startTx + dx, rangeX.min, rangeX.max, viewport.width);
+      s.ty = rubberBandClamp(p.startTy + dy, rangeY.min, rangeY.max, viewport.height);
       applyFrameStyles();
     } else if (p.intent === 'page') {
       const minX = Math.min(0, -(count - 1) * pageWidth * sign);
@@ -1249,10 +1342,10 @@ function ViewerOverlay({
       const s = stateRef.current;
       const target = clamp(s.scale, 1, maxScale);
       const fit = fitWithin(getItemSize(currentItem).size, box);
-      const boundX = panBound(fit.width, target, viewport.width);
-      const boundY = panBound(fit.height, target, viewport.height);
-      const nextTx = target <= 1.01 ? 0 : clamp(s.tx, -boundX, boundX);
-      const nextTy = target <= 1.01 ? 0 : clamp(s.ty, -boundY, boundY);
+      const rangeX = panRange(fit.x, fit.width, target, viewport.width);
+      const rangeY = panRange(fit.y, fit.height, target, viewport.height);
+      const nextTx = target <= 1.01 ? 0 : clamp(s.tx, rangeX.min, rangeX.max);
+      const nextTy = target <= 1.01 ? 0 : clamp(s.ty, rangeY.min, rangeY.max);
       const finalScale = target <= 1.01 ? 1 : target;
       s.targetScale = finalScale;
       syncZoomFlag(finalScale);
@@ -1273,6 +1366,10 @@ function ViewerOverlay({
         },
         onComplete: () => {
           if (zoomAnimRef.current === ctrl) zoomAnimRef.current = null;
+          s.scale = finalScale;
+          s.tx = nextTx;
+          s.ty = nextTy;
+          applyFrameStyles();
         },
       });
       zoomAnimRef.current = ctrl;
@@ -1281,6 +1378,12 @@ function ViewerOverlay({
 
     if (p.active.size > 0 || e.pointerId !== p.primaryId) return;
     p.primaryId = null;
+
+    if (!currentItem) {
+      p.intent = null;
+      onRequestClose();
+      return;
+    }
 
     const s = stateRef.current;
     const dx = e.clientX - p.startX;
@@ -1291,10 +1394,10 @@ function ViewerOverlay({
       setIsPanning(false);
       stopZoomAnim();
       const fit = fitWithin(getItemSize(currentItem).size, box);
-      const boundX = panBound(fit.width, s.scale, viewport.width);
-      const boundY = panBound(fit.height, s.scale, viewport.height);
-      const targetTx = clamp(s.tx, -boundX, boundX);
-      const targetTy = clamp(s.ty, -boundY, boundY);
+      const rangeX = panRange(fit.x, fit.width, s.scale, viewport.width);
+      const rangeY = panRange(fit.y, fit.height, s.scale, viewport.height);
+      const targetTx = clamp(s.tx, rangeX.min, rangeX.max);
+      const targetTy = clamp(s.ty, rangeY.min, rangeY.max);
       const startTx = s.tx;
       const startTy = s.ty;
       const ctrl = animate(0, 1, {
@@ -1306,6 +1409,9 @@ function ViewerOverlay({
         },
         onComplete: () => {
           if (zoomAnimRef.current === ctrl) zoomAnimRef.current = null;
+          s.tx = targetTx;
+          s.ty = targetTy;
+          applyFrameStyles();
         },
       });
       zoomAnimRef.current = ctrl;
@@ -1329,6 +1435,8 @@ function ViewerOverlay({
           },
           onComplete: () => {
             if (pagerAnimRef.current === ctrl) pagerAnimRef.current = null;
+            s.pagerX = target;
+            applyFrameStyles();
           },
         });
         pagerAnimRef.current = ctrl;
@@ -1359,6 +1467,11 @@ function ViewerOverlay({
           },
           onComplete: () => {
             if (zoomAnimRef.current === ctrl) zoomAnimRef.current = null;
+            s.dragX = 0;
+            s.dragY = 0;
+            s.shrink = 1;
+            s.fade = 1;
+            applyFrameStyles();
           },
         });
         zoomAnimRef.current = ctrl;
@@ -1386,17 +1499,97 @@ function ViewerOverlay({
         }
         p.lastTapAt = 0;
         const target = s.targetScale > 1.01 ? 1 : Math.min(doubleTapScale, maxScale);
-        animateZoomTo(target, e.clientX - viewport.width / 2, e.clientY - viewport.height / 2);
+        animateZoomTo(
+          target,
+          e.clientX - (fit.x + fit.width / 2),
+          e.clientY - (fit.y + fit.height / 2),
+        );
       } else {
         p.lastTapAt = now;
         p.tapTimer = window.setTimeout(() => {
           p.tapTimer = null;
-          s.chromeOn = !s.chromeOn;
-          animateChrome(s.chromeOn ? 1 : 0, 0.18);
+          const nextVisible = s.chrome < 0.5;
+          s.chromeOn = nextVisible;
+          animateChrome(nextVisible ? 1 : 0, 0.18);
         }, 250);
       }
     }
   };
+
+  const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const p = pointerStateRef.current;
+    if (p.active.size >= 2) {
+      p.pinchStartDist = 0;
+    }
+    p.active.delete(e.pointerId);
+    if (e.pointerId !== p.primaryId && p.active.size > 0) return;
+
+    p.primaryId = null;
+    const intent = p.intent;
+    p.intent = null;
+    setIsPanning(false);
+
+    const s = stateRef.current;
+    if (intent === 'dismiss') {
+      stopZoomAnim();
+      animateChrome(s.chromeOn ? 1 : 0, 0.18);
+      const startX = s.dragX;
+      const startY = s.dragY;
+      const startShrink = s.shrink;
+      const startFade = s.fade;
+      const ctrl = animate(0, 1, {
+        ...SETTLE_SPRING,
+        onUpdate: (v) => {
+          s.dragX = lerp(startX, 0, v);
+          s.dragY = lerp(startY, 0, v);
+          s.shrink = lerp(startShrink, 1, v);
+          s.fade = lerp(startFade, 1, v);
+          applyFrameStyles();
+        },
+        onComplete: () => {
+          if (zoomAnimRef.current === ctrl) zoomAnimRef.current = null;
+          s.dragX = 0;
+          s.dragY = 0;
+          s.shrink = 1;
+          s.fade = 1;
+          applyFrameStyles();
+        },
+      });
+      zoomAnimRef.current = ctrl;
+    } else if (intent === 'page') {
+      stopPagerAnim();
+      const target = -page * pageWidth * sign;
+      const startX = s.pagerX;
+      const ctrl = animate(startX, target, {
+        ...SETTLE_SPRING,
+        onUpdate: (v) => {
+          s.pagerX = v;
+          applyFrameStyles();
+        },
+        onComplete: () => {
+          if (pagerAnimRef.current === ctrl) pagerAnimRef.current = null;
+          s.pagerX = target;
+          applyFrameStyles();
+        },
+      });
+      pagerAnimRef.current = ctrl;
+    }
+  };
+
+  const recordNaturalSize = useCallback((id: string, img: HTMLImageElement) => {
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      setNaturalSizes((prev) => {
+        const cur = prev[id];
+        if (cur && cur.width === img.naturalWidth && cur.height === img.naturalHeight) {
+          return prev;
+        }
+        return {
+          ...prev,
+          [id]: { width: img.naturalWidth, height: img.naturalHeight },
+        };
+      });
+    }
+  }, []);
 
   const visiblePages = items
     .map((entry, at) => ({ entry, at }))
@@ -1413,9 +1606,9 @@ function ViewerOverlay({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerCancel={onPointerCancel}
       className={cn(
-        'fixed inset-0 z-50 overflow-hidden select-none touch-none outline-none',
+        'fixed inset-0 z-[100] overflow-hidden select-none touch-none outline-none',
         open ? 'pointer-events-auto' : 'pointer-events-none',
         isZoomed ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default',
       )}
@@ -1489,24 +1682,15 @@ function ViewerOverlay({
                   className="absolute"
                 >
                   <img
+                    ref={(img) => {
+                      if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+                        recordNaturalSize(item.id, img);
+                      }
+                    }}
                     src={item.src}
                     alt={item.alt ?? ''}
                     draggable={false}
-                    onLoad={(ev) => {
-                      const img = ev.currentTarget;
-                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                        setNaturalSizes((prev) => {
-                          const cur = prev[item.id];
-                          if (cur && cur.width === img.naturalWidth && cur.height === img.naturalHeight) {
-                            return prev;
-                          }
-                          return {
-                            ...prev,
-                            [item.id]: { width: img.naturalWidth, height: img.naturalHeight },
-                          };
-                        });
-                      }
-                    }}
+                    onLoad={(ev) => recordNaturalSize(item.id, ev.currentTarget)}
                     className={cn(
                       'size-full block pointer-events-none',
                       hasKnownSize ? 'object-cover' : 'object-contain',
@@ -1519,20 +1703,8 @@ function ViewerOverlay({
                       aria-hidden="true"
                       draggable={false}
                       onLoad={(ev) => {
-                        const img = ev.currentTarget;
                         setFullLoadedIds((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: true }));
-                        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                          setNaturalSizes((prev) => {
-                            const cur = prev[item.id];
-                            if (cur && cur.width === img.naturalWidth && cur.height === img.naturalHeight) {
-                              return prev;
-                            }
-                            return {
-                              ...prev,
-                              [item.id]: { width: img.naturalWidth, height: img.naturalHeight },
-                            };
-                          });
-                        }
+                        recordNaturalSize(item.id, ev.currentTarget);
                       }}
                       style={{ opacity: fullLoaded ? 1 : 0 }}
                       className={cn(
@@ -1548,12 +1720,12 @@ function ViewerOverlay({
         })}
       </div>
 
-      {/* Minimal PanelUI Chrome: Close (leading), Counter (centre), Caption (bottom) */}
+      {/* Persistent Top Controls & Side Gallery Navigation */}
       <div
-        ref={chromeRef}
+        ref={controlsRef}
         className="pointer-events-none absolute inset-0"
       >
-        <div className="absolute inset-x-4 top-4 flex items-center justify-between">
+        <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3">
           {showClose ? (
             <button
               type="button"
@@ -1561,40 +1733,122 @@ function ViewerOverlay({
               onClick={onRequestClose}
               aria-label={closeLabel}
               className={cn(
-                'inline-flex size-10 items-center justify-center rounded-full bg-background/80 text-foreground backdrop-blur-md hover:bg-background/95 transition-colors cursor-pointer',
-                chromeInteractive ? 'pointer-events-auto' : 'pointer-events-none',
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-background/85 text-foreground backdrop-blur-md hover:bg-background transition-colors cursor-pointer',
+                open ? 'pointer-events-auto' : 'pointer-events-none',
               )}
             >
               <XIcon className="size-[18px]" />
             </button>
           ) : (
-            <div className="size-10" />
+            <div className="size-10 shrink-0" />
           )}
 
           {count > 1 ? (
             <div
               data-viewer-chrome=""
               className={cn(
-                'rounded-full bg-background/80 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground backdrop-blur-md',
-                chromeInteractive ? 'pointer-events-auto' : 'pointer-events-none',
+                'rounded-full border border-border-subtle bg-background/85 px-3 py-1.5 text-xs sm:text-sm font-mono font-medium tabular-nums text-foreground backdrop-blur-md',
+                open ? 'pointer-events-auto' : 'pointer-events-none',
               )}
             >
               {`${page + 1} / ${count}`}
             </div>
-          ) : null}
+          ) : (
+            <div />
+          )}
 
-          <div className="size-10" />
-        </div>
-
-        {currentItem?.caption !== undefined && currentItem?.caption !== null ? (
           <div
             data-viewer-chrome=""
             className={cn(
-              'absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl bg-background/80 px-4 py-3 text-center text-sm leading-relaxed text-foreground backdrop-blur-md text-balance',
+              'inline-flex items-center gap-0.5 rounded-full border border-border-subtle bg-background/85 p-1 text-foreground backdrop-blur-md',
+              open ? 'pointer-events-auto' : 'pointer-events-none',
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => animateZoomTo(stateRef.current.targetScale - 0.5)}
+              disabled={zoomPercent <= 100}
+              aria-label="Thu nhỏ"
+              className="inline-flex size-8 items-center justify-center rounded-full text-foreground hover:bg-muted/80 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+            >
+              <ZoomOutIcon className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => animateZoomTo(1)}
+              disabled={zoomPercent <= 100}
+              aria-label="Đặt lại tỷ lệ 100%"
+              className="inline-flex h-8 items-center gap-1 rounded-full px-2 font-mono text-xs tabular-nums text-foreground hover:bg-muted/80 disabled:opacity-70 disabled:pointer-events-none transition-colors cursor-pointer"
+            >
+              {zoomPercent > 100 && <RotateCcwIcon className="size-3" />}
+              <span>{`${zoomPercent}%`}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => animateZoomTo(stateRef.current.targetScale + 0.5)}
+              disabled={zoomPercent >= Math.round(maxScale * 100)}
+              aria-label="Phóng to"
+              className="inline-flex size-8 items-center justify-center rounded-full text-foreground hover:bg-muted/80 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+            >
+              <ZoomInIcon className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              data-viewer-chrome=""
+              onClick={() => {
+                const delta = sign === 1 ? -1 : 1;
+                onIndexChange(clamp(page + delta, 0, count - 1));
+              }}
+              disabled={sign === 1 ? page <= 0 : page >= count - 1}
+              aria-label="Ảnh trước"
+              className={cn(
+                'absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-full border border-border-subtle bg-background/85 text-foreground backdrop-blur-md hover:bg-background disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer',
+                open ? 'pointer-events-auto' : 'pointer-events-none',
+              )}
+            >
+              <ChevronLeftIcon className="size-5" />
+            </button>
+
+            <button
+              type="button"
+              data-viewer-chrome=""
+              onClick={() => {
+                const delta = sign === 1 ? 1 : -1;
+                onIndexChange(clamp(page + delta, 0, count - 1));
+              }}
+              disabled={sign === 1 ? page >= count - 1 : page <= 0}
+              aria-label="Ảnh tiếp theo"
+              className={cn(
+                'absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-full border border-border-subtle bg-background/85 text-foreground backdrop-blur-md hover:bg-background disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer',
+                open ? 'pointer-events-auto' : 'pointer-events-none',
+              )}
+            >
+              <ChevronRightIcon className="size-5" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Auto-hiding Caption Chrome */}
+      <div
+        ref={chromeRef}
+        className="pointer-events-none absolute inset-0"
+      >
+        {hasCaption ? (
+          <div
+            ref={captionRef}
+            data-viewer-chrome=""
+            className={cn(
+              'absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-background/85 px-4 py-3 text-center text-sm leading-relaxed text-foreground backdrop-blur-md text-balance',
               chromeInteractive ? 'pointer-events-auto' : 'pointer-events-none',
             )}
           >
-            {currentItem.caption}
+            {currentItem?.caption}
           </div>
         ) : null}
       </div>
