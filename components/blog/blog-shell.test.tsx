@@ -77,7 +77,9 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(shellSrc).not.toContain("liquid-glass");
     expect(shellSrc).not.toContain("@/components/ui/button");
     expect(shellSrc).toContain("@/components/panelui/button");
-    expect(shellSrc).toContain("bottom-14 md:bottom-10");
+    expect(shellSrc).toContain("bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12");
+    expect(shellSrc).toContain('el.closest("main")');
+    expect(shellSrc).not.toContain("scroller.clientHeight + 50");
 
     const footerSrc = readFileSync(
       join(process.cwd(), "components/blog/blog-article-footer.tsx"),

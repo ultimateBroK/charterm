@@ -130,6 +130,10 @@ export function BlogPostView({ slug }: { slug: string }) {
   }, []);
 
   useEffect(() => {
+    setIsImageOpen(false);
+  }, [slug]);
+
+  useEffect(() => {
     if (!isImageOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsImageOpen(false);

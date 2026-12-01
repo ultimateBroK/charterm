@@ -1,10 +1,13 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   BLOG_POSTS,
   filterBlogPosts,
   getBlogPostBySlug,
   getRelatedBlogPosts,
 } from "./posts-data";
+import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
 describe("lib/blog/posts-data", () => {
   it("contains all 20 unique archived posts with valid cover paths", () => {
@@ -40,5 +43,18 @@ describe("lib/blog/posts-data", () => {
     expect(related.length).toBe(2);
     expect(related.every((p) => p.slug !== "market-structure")).toBe(true);
     expect(related[0]?.category).toBe("market-structure");
+  });
+
+  it("keeps lightweight BLOG_POST_TITLES synchronized with BLOG_POSTS and decouples CommandBar from full posts-data", () => {
+    expect(Object.keys(BLOG_POST_TITLES).length).toBe(BLOG_POSTS.length);
+    for (const post of BLOG_POSTS) {
+      expect(getBlogPostTitleBySlug(post.slug)).toBe(post.title);
+    }
+    const commandBarSrc = readFileSync(
+      join(process.cwd(), "components/shell/command-bar.tsx"),
+      "utf8",
+    );
+    expect(commandBarSrc).toContain("@/lib/blog/post-titles");
+    expect(commandBarSrc).not.toContain("@/lib/blog/posts-data");
   });
 });

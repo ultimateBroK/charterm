@@ -405,6 +405,11 @@ export function DeskShell({
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const isBlog = pathname === "/blog" || pathname.startsWith("/blog/");
   const [isNavDockPinned, setIsNavDockPinned] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   useEffect(() => {
     try {
@@ -565,6 +570,7 @@ export function DeskShell({
       <div className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden">
         {/* Center Canvas Viewport */}
         <main
+          ref={mainRef}
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col bg-background",
             isTerminal

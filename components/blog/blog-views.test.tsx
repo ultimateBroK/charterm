@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import {
@@ -56,5 +58,21 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("Không tìm thấy bài viết");
     expect(html).toContain('href="/blog"');
     expect(html).not.toContain("/knowledge");
+  });
+
+  it("resets lightbox on slug change and resets DeskShell main scrollTop on pathname change", () => {
+    const postViewSrc = readFileSync(
+      join(process.cwd(), "components/blog/blog-post-view.tsx"),
+      "utf8",
+    );
+    expect(postViewSrc).toContain("setIsImageOpen(false)");
+    expect(postViewSrc).toMatch(/useEffect\([\s\S]*?setIsImageOpen\(false\)[\s\S]*?\[\s*slug\s*\]/);
+
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain("mainRef");
+    expect(deskShellSrc).toContain("scrollTo");
   });
 });

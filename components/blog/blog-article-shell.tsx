@@ -715,16 +715,17 @@ export function BlogArticleShell({
     const el = pageRef.current;
     if (!el) return;
 
-    let scroller: HTMLElement | null = el.parentElement;
-    while (scroller && scroller !== document.body) {
-      const st = getComputedStyle(scroller);
-      if (
-        /(auto|scroll)/.test(st.overflowY) &&
-        scroller.scrollHeight > scroller.clientHeight + 50
-      ) {
-        break;
+    let scroller: HTMLElement | null = el.closest("main");
+    if (!scroller) {
+      let cur: HTMLElement | null = el.parentElement;
+      while (cur && cur !== document.body) {
+        const st = getComputedStyle(cur);
+        if (/(auto|scroll)/.test(st.overflowY)) {
+          scroller = cur;
+          break;
+        }
+        cur = cur.parentElement;
       }
-      scroller = scroller.parentElement;
     }
     if (!scroller || scroller === document.body) {
       scroller = document.scrollingElement as HTMLElement;
@@ -1003,7 +1004,7 @@ export function BlogArticleShell({
           {/* Floating Bottom-Right Floating TOC Bar (Mobile & Tablet) */}
           {mounted &&
             createPortal(
-              <div className="lg:hidden fixed bottom-14 md:bottom-10 right-3 sm:right-6 z-40 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
+              <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12 right-3 sm:right-6 z-40 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
                 {/* Back to Top floating circular button */}
                 <AnimatePresence>
                   {showBackToTop && (

@@ -3,8 +3,9 @@
 import { useEffect, useId, useState, memo } from "react";
 import { CheckIcon, CopyIcon, LayersIcon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { useTheme } from "@/components/theme-provider";
 
-let mermaidInitialized = false;
+let mermaidThemeApplied: "light" | "dark" | null = null;
 
 type MermaidDiagramProps = {
   chart: string;
@@ -17,6 +18,8 @@ export const MermaidDiagram = memo(function MermaidDiagram({
   title,
   description,
 }: MermaidDiagramProps) {
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [svgContent, setSvgContent] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
@@ -29,22 +32,36 @@ export const MermaidDiagram = memo(function MermaidDiagram({
       try {
         setError(null);
         const { default: mermaid } = await import("mermaid");
-        if (!mermaidInitialized) {
+        const targetTheme = isLight ? "light" : "dark";
+        if (mermaidThemeApplied !== targetTheme) {
           mermaid.initialize({
             startOnLoad: false,
-            theme: "dark",
-            themeVariables: {
-              darkMode: true,
-              background: "#000000",
-              primaryColor: "#10b981",
-              primaryTextColor: "#f4f4f5",
-              primaryBorderColor: "#10b981",
-              lineColor: "#34d399",
-              secondaryColor: "#18181b",
-              tertiaryColor: "#27272a",
-              fontFamily: "var(--font-mono), monospace",
-              fontSize: "12px",
-            },
+            theme: isLight ? "default" : "dark",
+            themeVariables: isLight
+              ? {
+                  darkMode: false,
+                  background: "#ffffff",
+                  primaryColor: "#d1fae5",
+                  primaryTextColor: "#0f172a",
+                  primaryBorderColor: "#059669",
+                  lineColor: "#059669",
+                  secondaryColor: "#f1f5f9",
+                  tertiaryColor: "#e2e8f0",
+                  fontFamily: "var(--font-mono), monospace",
+                  fontSize: "12px",
+                }
+              : {
+                  darkMode: true,
+                  background: "#000000",
+                  primaryColor: "#10b981",
+                  primaryTextColor: "#f4f4f5",
+                  primaryBorderColor: "#10b981",
+                  lineColor: "#34d399",
+                  secondaryColor: "#18181b",
+                  tertiaryColor: "#27272a",
+                  fontFamily: "var(--font-mono), monospace",
+                  fontSize: "12px",
+                },
             securityLevel: "loose",
             suppressErrorRendering: true,
             flowchart: {
@@ -53,9 +70,10 @@ export const MermaidDiagram = memo(function MermaidDiagram({
               useMaxWidth: true,
             },
           });
-          mermaidInitialized = true;
+          mermaidThemeApplied = targetTheme;
         }
-        const { svg } = await mermaid.render(`mermaid-${reactId}`, chart.trim());
+        const renderId = `mermaid-${reactId}-${targetTheme}`;
+        const { svg } = await mermaid.render(renderId, chart.trim());
         if (!isCancelled) {
           setSvgContent(svg);
         }
@@ -73,7 +91,7 @@ export const MermaidDiagram = memo(function MermaidDiagram({
     return () => {
       isCancelled = true;
     };
-  }, [chart, reactId]);
+  }, [chart, isLight, reactId]);
 
   const copySource = () => {
     navigator.clipboard.writeText(chart.trim());

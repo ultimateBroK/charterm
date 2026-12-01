@@ -125,12 +125,12 @@ export const InteractiveSmcCandlestickChart = memo(
           <CandlestickChart.Grid />
           <CandlestickChart.Candles />
           <CandlestickChart.XAxis />
-          <CandlestickChart.YAxis />
-          <CandlestickChart.Tooltip />
+          <CandlestickChart.YAxis format={(v) => Number(v).toFixed(4)} />
+          <CandlestickChart.Tooltip formatValue={(v) => Number(v).toFixed(4)} />
           {showLiquidity && (
             <CandlestickChart.ReferenceLine
               y={1.0848}
-              color="bear"
+              color="destructive"
               dashArray="4 3"
               label="BSL Sweep (1.0848)"
             />
@@ -138,7 +138,7 @@ export const InteractiveSmcCandlestickChart = memo(
           {showFvgCe && (
             <CandlestickChart.ReferenceLine
               y={1.0810}
-              color="warn"
+              color="warning"
               dashArray="4 3"
               label="FVG 50% CE (1.0810)"
             />

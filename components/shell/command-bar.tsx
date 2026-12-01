@@ -44,7 +44,7 @@ import {
   unlockTradingAudio,
 } from "@/lib/audio/trading-sound";
 import { cn } from "@/lib/utils";
-import { getBlogPostBySlug } from "@/lib/blog/posts-data";
+import { getBlogPostTitleBySlug } from "@/lib/blog/post-titles";
 import { NavAnchor } from "./nav-anchor";
 
 export { HUB_SUBTABS, type SubtabItem };
@@ -122,7 +122,7 @@ export function CommandBar({
   const isChatHub = currentHubInfo.key === "ai";
   const isBlogPost = pathname.startsWith("/blog/");
   const activeBlogSlug = isBlogPost ? pathname.replace(/^\/blog\//, "").split("/")[0] : "";
-  const activeBlogPost = activeBlogSlug ? getBlogPostBySlug(activeBlogSlug) : undefined;
+  const activeBlogTitle = activeBlogSlug ? getBlogPostTitleBySlug(activeBlogSlug) : undefined;
 
   return (
     <header
@@ -192,10 +192,10 @@ export function CommandBar({
                     {currentHubInfo.label}
                   </Breadcrumb.Link>
                 </Breadcrumb.Item>
-                {activeBlogPost ? (
+                {activeBlogTitle ? (
                   <Breadcrumb.Item className="hidden sm:flex min-w-0">
                     <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-medium tracking-tight truncate max-w-[240px] md:max-w-[360px]">
-                      {activeBlogPost.title}
+                      {activeBlogTitle}
                     </Breadcrumb.Page>
                   </Breadcrumb.Item>
                 ) : null}

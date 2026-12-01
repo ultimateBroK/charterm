@@ -1,0 +1,26 @@
+export const BLOG_POST_TITLES: Record<string, string> = {
+  "a-beginners-guide-to-world-models": "A Beginner’s Guide to World Models",
+  "understanding-anti-ai-public-opinion": "Understanding Anti-AI Public Opinion",
+  "the-big-con-of-agentic-ai": "The Big Con of Agentic AI",
+  "coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them": "Coding Agents Keep Shipping Silent Failures — Here Is How to Catch Them",
+  "a-new-kind-of-model-for-ai-decision-making": "A New Kind of Model for AI Decision-Making?",
+  "ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job": "AI Made Me 5x Faster. It Also Made Me 5x Worse at My Job",
+  "viet-nam-trung-quoc-mini-kiem-duyet": "Việt Nam: Trung Quốc phiên bản mini hay lối đi riêng? Kiểm duyệt, Tự do ngôn luận và Ngụ ngôn Trại súc vật",
+  "tham-hoa-cong-ly-vu-an-nguyen-sy": "Thảm họa công lý: Vụ án “Nguyễn Sỹ Cương-BMW” ngày 30/5/2025",
+  "trai-suc-vat-ky-thuat-so-digital": "Trại súc vật kỹ thuật số (Digital Panopticon)",
+  "wall-street-co-may-san-xuat-khung": "Wall Street: Cỗ máy sản xuất khủng hoảng",
+  "man-kich-bat-coc-thu-o-e-cuu-mot": "Màn kịch bắt cóc Thủ đô để cứu một Chaebol nửa mùa khỏi phá sản: Vinfast, Chỉ thị 20, Vành Đai 1 có gì liên quan với nhau?",
+  "bi-kich-tan-the-gioi": "Bi kịch tân thế giới",
+  "con-nguoi-khong-thuc-su-them-khat": "Con người không thực sự thèm khát tự do, mà muốn được cai trị",
+  "cuoc-ai-phau-co-may-quoc-gia-172025": "Cuộc đại phẫu cỗ máy quốc gia 1.7.2025: Ngày 'Phép Vua' Kết Liễu 'Lệ Làng'",
+  "khi-bao-chua-sinh-ra-tu-nen-dan-chu": "Bạo chúa sinh ra từ nền dân chủ: Nước Mỹ đang giãy chết",
+  "nen-giao-duc-chuyen-tuyen-quang-ctq": "Nền giáo dục 'Chuyên Tuyên Quang' (CTQ)",
+  "chu-heo-chan-cuu": "Chú heo chăn cừu",
+  "nguyen-sy-cuong-case-study": "Nghiên cứu vụ việc Nguyễn Sỹ Cương và tác động chính trị - xã hội",
+  "zen-psychology": "Triết lý Zen & Tâm lý Giao dịch — Nghệ thuật Giữ tâm bất biến",
+  "market-structure": "Cấu trúc Thị trường & Ma trận Thuật toán — Đọc vị Bẫy Thanh khoản"
+};
+
+export function getBlogPostTitleBySlug(slug: string): string | undefined {
+  return BLOG_POST_TITLES[slug];
+}
