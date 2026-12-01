@@ -55,16 +55,14 @@ docs/
 ├── 3-operations/                      # Ops & release runbooks
 │   ├── workflows.md                   # Pipelines A–O, MT5/Gate/Telegram/TTS checks, test suite, anti-patterns
 │   └── branding-packaging.md          # 6 brand presets, packaging CLI, Pixi, Docker/PWA, doc refresh
-├── trading-guide/                     # Deep Vietnamese playbooks & standalone HTML editions
-│   ├── price-action-playbook-2026.md  (+ .html · live-synced at /playbook)
-│   ├── prop-firm-playbook-2026.md     (+ .html · Goat, FTMO, The5ers, E8 rules)
-│   ├── prop-firms-4way-2026.md        (+ .html · Vest, Propr, Hypernova, HyroTrader side by side)
-│   ├── quy-cfd-10k-25k-2026.md        (+ .html · 5 quỹ CFD ở cỡ 10K và 25K cho trader Việt)
-│   ├── vest-markets-guide-2026.md     (+ .html · Perp, cross margin, funding, Vest Capital)
-│   ├── macro-redesign-2026.md         (+ .html · /macro layout audit & spec)
-│   └── portfolio-redesign-2026.md     (+ .html · /portfolio Account Spine & Shadow spec)
-└── legal/                             # Vietnamese legal & policy briefings (md + standalone HTML)
-    └── luat-hinh-su-2026.md           (+ .html · AMOLED aurora reader · penal-code 2026 package)
+└── trading-guide/                     # Deep Vietnamese playbooks & standalone HTML editions
+    ├── price-action-playbook-2026.md  (+ .html · live-synced at /playbook)
+    ├── prop-firm-playbook-2026.md     (+ .html · Goat, FTMO, The5ers, E8 rules)
+    ├── prop-firms-4way-2026.md        (+ .html · Vest, Propr, Hypernova, HyroTrader side by side)
+    ├── quy-cfd-10k-25k-2026.md        (+ .html · 5 quỹ CFD ở cỡ 10K và 25K cho trader Việt)
+    ├── vest-markets-guide-2026.md     (+ .html · Perp, cross margin, funding, Vest Capital)
+    ├── macro-redesign-2026.md         (+ .html · /macro layout audit & spec)
+    └── portfolio-redesign-2026.md     (+ .html · /portfolio Account Spine & Shadow spec)
 ```
 
 ---
@@ -95,9 +93,6 @@ docs/
 - **[Vest Markets Guide 2026](./trading-guide/vest-markets-guide-2026.md)** ([HTML](./trading-guide/vest-markets-guide-2026.html)) — Perpetual futures, cross margin, funding rates, and Vest Capital mechanics.
 - **[Macro Redesign Spec](./trading-guide/macro-redesign-2026.md)** ([HTML](./trading-guide/macro-redesign-2026.html)) — Measured UX audit & 3-tab layout contract for `/macro` (built via `scripts/build_macro_redesign_page.py`).
 - **[Portfolio Redesign Spec](./trading-guide/portfolio-redesign-2026.md)** ([HTML](./trading-guide/portfolio-redesign-2026.html)) — Shared Account Spine, table Journal, and inverted Shadow Audit spec for `/portfolio` (built via `scripts/build_portfolio_redesign_page.py`).
-
-### 5. Legal & Policy Briefings (Vietnamese · Offline HTML)
-- **[Ba tầng miễn trừ — Bộ luật Hình sự 2026](./legal/luat-hinh-su-2026.md)** ([HTML](./legal/luat-hinh-su-2026.html)) — Bản đọc thẳng gói hình sự 2026: loại trừ, tạm hoãn và miễn trách nhiệm hình sự, tấm khiên Điều 26a cho lực lượng vũ trang, Nghị quyết 37/2026/QH16, đãi ngộ công an – quân đội, và phần "cái không đổi". Dựng từ markdown bằng `scripts/build_legal_page.py` (AMOLED aurora reader, font nhúng, mở offline).
 
 ---
 
