@@ -12,6 +12,7 @@ import {
 import { BLOG_POSTS } from "@/lib/blog/posts-data";
 import { ARTICLE_LOADERS, BlogPostView } from "./blog-post-view";
 import { BlogHubPage } from "./blog-hub-page";
+import { CodingAgentsSilentFailuresArticle } from "./articles/coding-agents-silent-failures-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -31,16 +32,25 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(Object.keys(ARTICLE_LOADERS).length).toBe(BLOG_POSTS.length);
   });
 
-  it("renders BlogHubPage under Router SSR with all categories and AMOLED card links to /blog", async () => {
+  it("renders BlogHubPage under Router SSR with PanelUI Chip, Frame, and links to /blog", async () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("20 bài");
+    expect(html).toContain("4 chuyên mục");
+    expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
+    expect(html).toContain('data-slot="chip"');
+    expect(html).toContain('data-slot="frame"');
+    expect(html).toContain('data-slot="canvas"');
+    expect(html).toContain('data-slot="tabs"');
+    expect(html).toContain('data-slot="select-trigger"');
+    expect(html).toContain('data-slot="pagination"');
+    expect(html).toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
   });
 
-  it("renders BlogPostView hero metadata for a valid slug", async () => {
+  it("renders BlogPostView hero metadata and PanelUI Breadcrumb for a valid slug", async () => {
     const html = await renderWithRouter(
       "/blog/market-structure",
       <BlogPostView slug="market-structure" />,
@@ -48,14 +58,17 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("Cấu trúc Thị trường");
     expect(html).toContain("IPDA");
     expect(html).toContain('href="/blog"');
+    expect(html).toContain('data-slot="breadcrumb"');
+    expect(html).toContain('data-slot="scroll-header"');
   });
 
-  it("renders localized 404 fallback linking to /blog for unknown slug", async () => {
+  it("renders PanelUI NotFound fallback linking to /blog for unknown slug", async () => {
     const html = await renderWithRouter(
       "/blog/does-not-exist",
       <BlogPostView slug="does-not-exist" />,
     );
     expect(html).toContain("Không tìm thấy bài viết");
+    expect(html).toContain('data-slot="not-found"');
     expect(html).toContain('href="/blog"');
     expect(html).not.toContain("/knowledge");
   });
@@ -67,6 +80,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(postViewSrc).toContain("setIsImageOpen(false)");
     expect(postViewSrc).toMatch(/useEffect\([\s\S]*?setIsImageOpen\(false\)[\s\S]*?\[\s*slug\s*\]/);
+    expect(postViewSrc).toContain("scrollRef={scrollerEl ?? undefined}");
 
     const deskShellSrc = readFileSync(
       join(process.cwd(), "components/shell/desk-shell.tsx"),
@@ -74,5 +88,15 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(deskShellSrc).toContain("mainRef");
     expect(deskShellSrc).toContain("scrollTo");
+  });
+
+  it("renders CodingAgentsSilentFailuresArticle with accurate 14/30 Gemini P3 benchmark", async () => {
+    const html = await renderWithRouter(
+      "/blog/coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them",
+      <CodingAgentsSilentFailuresArticle />,
+    );
+    expect(html).toContain("14 / 30");
+    expect(html).toContain("47% Tỷ lệ phát hiện");
+    expect(html).not.toContain("18 / 30");
   });
 });

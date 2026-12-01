@@ -4,8 +4,12 @@ import { join } from "node:path";
 import {
   BLOG_POSTS,
   filterBlogPosts,
+  getAdjacentBlogPosts,
   getBlogPostBySlug,
+  getPopularBlogTags,
   getRelatedBlogPosts,
+  parseReadMinutes,
+  sortBlogPosts,
 } from "./posts-data";
 import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
@@ -56,5 +60,43 @@ describe("lib/blog/posts-data", () => {
     );
     expect(commandBarSrc).toContain("@/lib/blog/post-titles");
     expect(commandBarSrc).not.toContain("@/lib/blog/posts-data");
+  });
+
+  it("parses read minutes, sorts posts, computes adjacent neighbors, and aggregates popular tags", () => {
+    expect(parseReadMinutes("15 phút đọc")).toBe(15);
+    expect(parseReadMinutes("unknown")).toBe(0);
+
+    const shortest = sortBlogPosts(BLOG_POSTS, "shortest");
+    const deepest = sortBlogPosts(BLOG_POSTS, "deepest");
+    expect(parseReadMinutes(shortest[0]!.readTime)).toBeLessThanOrEqual(
+      parseReadMinutes(shortest[shortest.length - 1]!.readTime),
+    );
+    expect(parseReadMinutes(deepest[0]!.readTime)).toBeGreaterThanOrEqual(
+      parseReadMinutes(deepest[deepest.length - 1]!.readTime),
+    );
+
+    const featured = sortBlogPosts(BLOG_POSTS, "featured");
+    expect(featured[0]?.featured).toBe(true);
+
+    const newest = sortBlogPosts(BLOG_POSTS, "newest");
+    expect(newest.length).toBe(BLOG_POSTS.length);
+
+    const firstAdj = getAdjacentBlogPosts(BLOG_POSTS[0]!.slug);
+    expect(firstAdj.prev).toBeNull();
+    expect(firstAdj.next?.slug).toBe(BLOG_POSTS[1]!.slug);
+
+    const midAdj = getAdjacentBlogPosts(BLOG_POSTS[1]!.slug);
+    expect(midAdj.prev?.slug).toBe(BLOG_POSTS[0]!.slug);
+    expect(midAdj.next?.slug).toBe(BLOG_POSTS[2]!.slug);
+
+    const lastAdj = getAdjacentBlogPosts(BLOG_POSTS[BLOG_POSTS.length - 1]!.slug);
+    expect(lastAdj.next).toBeNull();
+    expect(lastAdj.prev?.slug).toBe(BLOG_POSTS[BLOG_POSTS.length - 2]!.slug);
+
+    expect(getAdjacentBlogPosts("non-existent")).toEqual({ prev: null, next: null });
+
+    const tags = getPopularBlogTags(BLOG_POSTS, 5);
+    expect(tags.length).toBe(5);
+    expect(tags[0]!.count).toBeGreaterThanOrEqual(tags[4]!.count);
   });
 });

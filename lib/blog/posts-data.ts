@@ -703,3 +703,85 @@ export function getRelatedBlogPosts(currentSlug: string, limit = 2): BlogPost[] 
   const fallback = others.filter((post) => post.category !== current.category);
   return [...sameCategory, ...fallback].slice(0, limit);
 }
+
+export type BlogSortOption = "featured" | "newest" | "shortest" | "deepest";
+
+export function parseReadMinutes(readTime: string): number {
+  const match = readTime.match(/\d+/);
+  if (!match) return 0;
+  const parsed = Number.parseInt(match[0], 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function parseVietnameseDateMs(dateStr: string): number {
+  const m = dateStr.trim().match(/^(\d{1,2})\s+Tháng\s+(\d{1,2}),\s+(\d{4})$/i);
+  if (!m) return 0;
+  const day = Number.parseInt(m[1], 10);
+  const month = Number.parseInt(m[2], 10) - 1;
+  const year = Number.parseInt(m[3], 10);
+  const ms = Date.UTC(year, month, day);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function sortBlogPosts(
+  posts: readonly BlogPost[],
+  sortBy: BlogSortOption,
+): BlogPost[] {
+  const indexed = posts.map((post, idx) => ({ post, idx }));
+
+  if (sortBy === "featured") {
+    indexed.sort((a, b) => {
+      const aFeat = a.post.featured ? 1 : 0;
+      const bFeat = b.post.featured ? 1 : 0;
+      if (aFeat !== bFeat) return bFeat - aFeat;
+      return a.idx - b.idx;
+    });
+  } else if (sortBy === "newest") {
+    indexed.sort((a, b) => {
+      const aMs = parseVietnameseDateMs(a.post.date);
+      const bMs = parseVietnameseDateMs(b.post.date);
+      if (aMs !== bMs) return bMs - aMs;
+      return a.idx - b.idx;
+    });
+  } else if (sortBy === "shortest") {
+    indexed.sort((a, b) => {
+      const diff = parseReadMinutes(a.post.readTime) - parseReadMinutes(b.post.readTime);
+      return diff !== 0 ? diff : a.idx - b.idx;
+    });
+  } else if (sortBy === "deepest") {
+    indexed.sort((a, b) => {
+      const diff = parseReadMinutes(b.post.readTime) - parseReadMinutes(a.post.readTime);
+      return diff !== 0 ? diff : a.idx - b.idx;
+    });
+  }
+
+  return indexed.map((entry) => entry.post);
+}
+
+export function getAdjacentBlogPosts(currentSlug: string): {
+  prev: BlogPost | null;
+  next: BlogPost | null;
+} {
+  const idx = BLOG_POSTS.findIndex((post) => post.slug === currentSlug);
+  if (idx === -1) return { prev: null, next: null };
+  return {
+    prev: idx > 0 ? BLOG_POSTS[idx - 1] ?? null : null,
+    next: idx < BLOG_POSTS.length - 1 ? BLOG_POSTS[idx + 1] ?? null : null,
+  };
+}
+
+export function getPopularBlogTags(
+  posts: readonly BlogPost[],
+  limit = 10,
+): { tag: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => (b.count !== a.count ? b.count - a.count : a.tag.localeCompare(b.tag)))
+    .slice(0, limit);
+}
