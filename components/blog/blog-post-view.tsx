@@ -31,6 +31,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "ba-tang-mien-tru-bo-luat-hinh-su-2026": () =>
+    import("./articles/ba-tang-mien-tru-blhs-2026-article").then((m) => ({
+      default: m.BaTangMienTruBlhs2026Article,
+    })),
   "coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them": () =>
     import("./articles/coding-agents-silent-failures-article").then((m) => ({
       default: m.CodingAgentsSilentFailuresArticle,
@@ -592,7 +596,7 @@ export function BlogPostView({ slug }: { slug: string }) {
               </ScrollHeader.Large>
 
               {/* Body Content */}
-              <div className="max-w-[1080px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-20">
+              <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pt-8 sm:pt-10 pb-20">
                 <Suspense fallback={<ArticleSkeleton />}>
                   {mounted ? (
                     <motion.div

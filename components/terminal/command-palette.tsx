@@ -83,8 +83,8 @@ export function CommandPalette({
               icon={<BookOpenIcon className="size-4" />}
               subtitle={
                 isVi
-                  ? "20 bài chuyên khảo cấu trúc thị trường, AI và thể chế"
-                  : "20 research essays on market structure, AI, and macro"
+                  ? "21 bài chuyên khảo cấu trúc thị trường, AI và thể chế"
+                  : "21 research essays on market structure, AI, and macro"
               }
               kind="Hub"
               keywords={["blog", "articles", "research", "khao cuu", "bai viet"]}

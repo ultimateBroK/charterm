@@ -13,6 +13,7 @@ import { BLOG_POSTS } from "@/lib/blog/posts-data";
 import { ARTICLE_LOADERS, BlogPostView } from "./blog-post-view";
 import { BlogHubPage } from "./blog-hub-page";
 import { CodingAgentsSilentFailuresArticle } from "./articles/coding-agents-silent-failures-article";
+import { BaTangMienTruBlhs2026Article } from "./articles/ba-tang-mien-tru-blhs-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -36,13 +37,18 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("20 bài");
+    expect(html).toContain("21 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
     expect(html).toContain("blog-typography");
     expect(html).toContain("font-serif");
     expect(html).toContain("Tiêu điểm biên tập");
+    expect(html).toContain('data-slot="blog-spotlight"');
+    expect(html).toContain("--cover-dominant");
+    expect(html).toContain("PLATE 01");
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain("01–05");
     expect(html).toContain('data-slot="tabs"');
     expect(html).toContain('data-slot="select-trigger"');
     expect(html).toContain('data-slot="pagination"');
@@ -68,6 +74,8 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("--cover-dominant");
     expect(html).toContain("lg:justify-between");
     expect(html).toContain("lg:ml-auto");
+    expect(html).toContain("max-w-[1600px]");
+    expect(html).not.toContain("max-w-[1080px]");
     expect(html).toContain("FIG. 00");
     expect(html).toContain("font-serif");
     expect(html).toContain("blog-reader-surface");
@@ -111,5 +119,20 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("14 / 30");
     expect(html).toContain("47% Tỷ lệ phát hiện");
     expect(html).not.toContain("18 / 30");
+  });
+
+  it("renders BaTangMienTruBlhs2026Article cleanly under SSR with legal facts and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/ba-tang-mien-tru-bo-luat-hinh-su-2026",
+      <BaTangMienTruBlhs2026Article />,
+    );
+    expect(html).toContain("Điều 26a");
+    expect(html).toContain("37/2026/QH16");
+    expect(html).toContain("370/2026/NĐ-CP");
+    expect(html).toContain("426/2026/NĐ-CP");
+    expect(html).toContain("463");
+    expect(html).toContain("/images/blog/ba-tang-mien-tru-blhs-2026/ba-tang-khien.jpg");
+    expect(html).toContain("/images/blog/ba-tang-mien-tru-blhs-2026/hanh-lang-tam-hoan.jpg");
+    expect(html).toContain("/images/blog/ba-tang-mien-tru-blhs-2026/hai-mat-dong-xu.jpg");
   });
 });

@@ -26,6 +26,43 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "ba-tang-mien-tru-bo-luat-hinh-su-2026",
+    title: "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
+    subtitle:
+      "Tám tháng, bốn văn bản, một cấu trúc: người trong guồng máy được luật che trước, người ngoài guồng máy bị siết sau — giải phẫu gói hình sự 2026, Điều 26a, Nghị quyết 37/2026/QH16 và gói đãi ngộ lực lượng vũ trang",
+    excerpt:
+      "Bản đọc thẳng Bộ luật Hình sự (sửa đổi) 2026 và gói văn bản đi kèm: cơ chế loại trừ trách nhiệm hình sự (Điều 26a dự thảo), hành lang tạm hoãn 2+1 năm và hồi tố Nghị quyết 37/2026/QH16, miễn kỷ luật Đảng – Nhà nước theo Điều 9, gói phụ cấp 15–45% và hưu sớm theo NĐ 370 & 426/2026, cùng phân tích cách guồng máy đơn đảng chuyển kiểm soát pháp lý thành kiểm soát chính trị nội bộ.",
+    category: "social-political-analysis",
+    categoryName: "Tư pháp & Thể chế Chính trị",
+    themeColor: "red",
+    readTime: "24 phút đọc",
+    date: "2 Tháng 12, 2026",
+    author: {
+      name: "Charterm Legal Desk",
+      avatar: "⚖️",
+      role: "Phân tích Thể chế & Pháp lý",
+    },
+    coverImage: "/images/blog/ba-tang-mien-tru-blhs-2026/cover.jpg",
+    featured: true,
+    tags: [
+      "Bộ luật Hình sự 2026",
+      "Điều 26a",
+      "Nghị quyết 37/2026/QH16",
+      "Nghị định 370/2026",
+      "Nghị định 426/2026",
+      "Miễn trừ trách nhiệm",
+      "Tạm hoãn truy cứu",
+      "Lực lượng vũ trang",
+      "Đốt lò",
+      "Thể chế",
+    ],
+    stats: [
+      { label: "Phiếu thuận Quốc hội", value: "463 / 472 (92,79%)" },
+      { label: "Quy mô bộ luật", value: "417 Điều · Hiệu lực 01/03/2027" },
+      { label: "Phụ cấp đặc thù CAND", value: "15–45% (23 nhóm · NĐ 370)" },
+    ],
+  },
+  {
     slug: "a-beginners-guide-to-world-models",
     title: "A Beginner’s Guide to World Models",
     subtitle: "Mô phỏng thực tại bằng Python: Giải mã kiến trúc nền tảng cho xe tự hành, robotics và trí tuệ không gian",
