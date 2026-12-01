@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import {
   GraduationCapIcon,
   AlertTriangleIcon,
@@ -30,6 +29,7 @@ import {
 import {
   BlogArticleShell,
   ArticleSection,
+  ArticleEpigraph,
   ArticleCard,
   ArticleCallout,
   ArticleParagraph,
@@ -147,38 +147,16 @@ export function CtqEducationArticle() {
         {/* ============================================================ */}
         {/* HERO BANNER & QUOTE                                          */}
         {/* ============================================================ */}
-        <motion.div
-          id="khoa-cu-ban-on"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-rose-200/90 bg-gradient-to-br from-rose-50/90 via-card to-rose-50/40 dark:border-rose-500/30 dark:from-rose-950/30 dark:via-card/70 dark:to-card/90 p-4 sm:p-6 shadow-xs dark:shadow-sm"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-rose-700 dark:text-rose-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-rose-600 dark:text-rose-400" />
-              Đại án Gian lận Thi cử & Phân tích Thể chế
-            </div>
-            <a
-              href="https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-950 dark:text-rose-400 dark:hover:text-rose-300 transition-colors underline-offset-4 hover:underline"
-            >
-              <ExternalLinkIcon className="size-3" />
-              Nguồn bài viết: VietTalk Substack
-            </a>
-          </div>
-
-          <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
-            “Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức. Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.”
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-rose-200 dark:border-rose-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-rose-700 dark:text-rose-400">Tác giả: Bocchi981 • r/VietTalk</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 15 Tháng 8, 2026</span>
-          </div>
-        </motion.div>
+        <ArticleEpigraph
+          kicker="Đại án Gian lận Thi cử & Phân tích Thể chế"
+          icon={SparklesIcon}
+          themeColor="red"
+          sourceUrl="https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq"
+          sourceLabel="Nguồn bài viết: VietTalk Substack"
+          quote="“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức. Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.”"
+          author="Tác giả: Bocchi981 • r/VietTalk"
+          date="Xuất bản: 15 Tháng 8, 2026"
+        />
 
         {/* ============================================================ */}
         {/* SECTION 1: BẢN CHẤT KHOA CỬ & BAN ƠN                         */}
@@ -684,7 +662,7 @@ export function CtqEducationArticle() {
                 <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-400">
                   Trích dẫn ghi nhớ
                 </div>
-                <p className="text-xs sm:text-sm italic text-foreground font-serif">
+                <p className="text-xs sm:text-sm italic text-foreground font-sans">
                   “Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.”
                 </p>
               </div>

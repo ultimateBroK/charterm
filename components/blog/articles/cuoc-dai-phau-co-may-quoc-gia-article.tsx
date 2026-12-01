@@ -9,7 +9,6 @@ import {
   ScaleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  QuoteIcon,
   CheckIcon,
   CopyIcon,
   VoteIcon,
@@ -37,6 +36,7 @@ import {
 import {
   BlogArticleShell,
   ArticleSection,
+  ArticleEpigraph,
   ArticleCard,
   ArticleCallout,
   ArticleParagraph,
@@ -210,39 +210,16 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
         {/* ============================================================ */}
         {/* HERO BANNER & 3 CORE QUESTIONS                               */}
         {/* ============================================================ */}
-        <motion.div
-          id="tong-quan-1-7-2025"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-card to-amber-50/40 dark:border-amber-500/30 dark:from-amber-950/40 dark:via-card/80 dark:to-card/90 p-5 sm:p-7 shadow-xs dark:shadow-md backdrop-blur-xl"
-        >
-          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-amber-500/10 dark:text-amber-400/10 pointer-events-none" />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-800 dark:text-amber-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-amber-600 dark:text-amber-400" />
-              Khảo Luận Đại Phẫu Thể Chế 1.7.2025
-            </div>
-            <a
-              href="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 hover:text-amber-950 dark:text-amber-400 dark:hover:text-amber-300 transition-colors underline-offset-4 hover:underline"
-            >
-              <ExternalLinkIcon className="size-3" />
-              Bài viết gốc trên VietTalk Substack
-            </a>
-          </div>
-
-          <p className="mt-4 text-base sm:text-lg md:text-xl font-serif italic text-foreground font-medium leading-relaxed">
-            “Muốn biết chuyện gì đã, đang và sẽ xảy ra trong ít nhất là 5–10 năm tới với chính đất nước không? Vậy thì đừng bỏ qua bài viết này, mày sẽ hối hận nếu lướt qua đấy. Ngày 1.7.2025 là ngày 'Phép Vua' chính thức kết liễu 'Lệ Làng' sau một ngàn năm vật lộn.”
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-amber-200 dark:border-amber-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-amber-800 dark:text-amber-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
-          </div>
-        </motion.div>
+        <ArticleEpigraph
+          kicker="Khảo Luận Đại Phẫu Thể Chế 1.7.2025"
+          icon={SparklesIcon}
+          themeColor="amber"
+          sourceUrl="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
+          sourceLabel="Bài viết gốc trên VietTalk Substack"
+          quote="“Muốn biết chuyện gì đã, đang và sẽ xảy ra trong ít nhất là 5–10 năm tới với chính đất nước không? Vậy thì đừng bỏ qua bài viết này, mày sẽ hối hận nếu lướt qua đấy. Ngày 1.7.2025 là ngày 'Phép Vua' chính thức kết liễu 'Lệ Làng' sau một ngàn năm vật lộn.”"
+          author="Tác giả: Bocchi981 • Diễn đàn r/VietTalk"
+          date="Xuất bản: 2 Tháng 7, 2025"
+        />
 
         {/* ============================================================ */}
         {/* SECTION 1: BƯỚC NGOẶT 1.7.2025                               */}

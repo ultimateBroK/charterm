@@ -110,7 +110,14 @@ const SMC_CHECKLIST = [
   },
 ];
 
-import { BlogArticleShell, type BlogSectionItem } from "@/components/blog/blog-article-shell";
+import {
+  ArticleParagraph,
+  ArticleQuote,
+  ArticleSection,
+  ArticleSubheading,
+  BlogArticleShell,
+  type BlogSectionItem,
+} from "@/components/blog/blog-article-shell";
 
 export function MarketStructureArticle() {
   // Interactive Component States
@@ -169,44 +176,26 @@ export function MarketStructureArticle() {
       topicLabel="Cấu trúc SMC"
       readTime="18 phút"
     >
-      <div className="space-y-6 sm:space-y-8 text-foreground leading-relaxed">
-        {/* Hero Banner */}
-        <motion.div
-          id="tong-quan"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-200 dark:border-amber-500/30 bg-gradient-to-br from-amber-50/90 via-card to-amber-50/50 dark:from-amber-950/30 dark:via-card/70 dark:to-card/90 p-5 sm:p-7 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none"
-        >
-          <CpuIcon className="absolute right-3 bottom-3 size-28 text-amber-500/10 pointer-events-none" />
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold tracking-widest text-amber-600 dark:text-amber-400 uppercase">
-            <ZapIcon className="size-4 animate-pulse text-amber-500" />
-            SMC & Quantitative Order Flow
-          </div>
-          <p className="mt-3 text-base sm:text-xl md:text-2xl font-serif italic text-foreground font-medium leading-snug">
-            “Giá không di chuyển ngẫu nhiên. Nó được thuật toán IPDA dẫn dắt chính xác từ vùng thanh khoản này sang vùng thanh khoản khác.”
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-amber-200 dark:border-amber-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-amber-600 dark:text-amber-400">Smart Money Concepts (SMC)</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">IPDA Delivery & Liquidity Matrix</span>
-          </div>
-        </motion.div>
+      <div className="space-y-10 sm:space-y-12 text-foreground leading-relaxed">
+        {/* Monograph Epigraph */}
+        <section id="tong-quan" className="scroll-mt-24">
+          <ArticleQuote
+            quote="Giá không di chuyển ngẫu nhiên. Nó được thuật toán IPDA dẫn dắt chính xác từ vùng thanh khoản này sang vùng thanh khoản khác."
+            context="Smart Money Concepts (SMC) · IPDA Delivery & Liquidity Matrix"
+          />
+        </section>
 
         {/* Section: Bản chất thật của thị trường */}
-        <section id="mo-dau" className="space-y-4 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <CpuIcon className="size-4" /> Mở đầu
-            </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
-              Bản Chất Thật của Thị Trường Tài Chính & Thuật Toán IPDA
-            </h2>
-          </div>
-
-          <div className="space-y-3.5 text-sm sm:text-base leading-relaxed sm:leading-7 text-foreground/90 font-normal">
-            <p className="first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-extrabold first-letter:text-amber-500 first-letter:mr-3 first-letter:float-left first-letter:leading-none">
+        <ArticleSection
+          id="mo-dau"
+          badge="Mở đầu"
+          title="Bản Chất Thật của Thị Trường Tài Chính & Thuật Toán IPDA"
+          icon={CpuIcon}
+        >
+          <div className="space-y-4">
+            <ArticleParagraph className="first-letter:font-serif first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-semibold first-letter:text-warn first-letter:mr-3 first-letter:float-left first-letter:leading-[0.9]">
               Thị trường tài chính (Forex, Crypto, Stock, Indices) không hoạt động hoàn toàn theo quy luật cung cầu ngẫu nhiên của số đông trader cá nhân (Retail Traders). Thực tế, giá được điều phối bởi <strong>IPDA (Interbank Price Delivery Algorithm)</strong> — Thuật toán Phân phối Giá Liên ngân hàng — được các tổ chức tài chính lớn (Smart Money / Institutional Players) vận hành với hai mục tiêu tối thượng:
-            </p>
+            </ArticleParagraph>
           </div>
 
           {/* Interactive IPDA Dual-Engine Visualizer */}
@@ -271,52 +260,41 @@ export function MarketStructureArticle() {
     ENTRY --> TP["Phân Phối Về Vùng Thanh Khoản Đối Diện"]`}
             description="Thuật toán IPDA liên tục luân chuyển giá qua 2 chu trình: Gom thanh khoản và Tái cân bằng các vùng thiếu hụt thanh khoản."
           />
-        </section>
+        </ArticleSection>
 
         {/* Interactive TradingView Candlestick Chart */}
-        <section id="bieu-do-smc" className="space-y-4 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <BarChart3Icon className="size-4" /> Trực quan hóa tương tác
-            </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
-              Biểu Đồ Nến Thực Chiến SMC (Live Trading Chart)
-            </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Khám phá trực tiếp toàn bộ chu trình Order Flow trên biểu đồ nến thời gian thực với các vùng BSL Sweep, CHoCH, FVG và Target SSL:
-            </p>
-          </div>
-
+        <ArticleSection
+          id="bieu-do-smc"
+          badge="Trực quan hóa tương tác"
+          title="Biểu Đồ Nến Thực Chiến SMC (Live Trading Chart)"
+          subtitle="Khám phá trực tiếp toàn bộ chu trình Order Flow trên biểu đồ nến thời gian thực với các vùng BSL Sweep, CHoCH, FVG và Target SSL."
+          icon={BarChart3Icon}
+        >
           <InteractiveSmcCandlestickChart />
-        </section>
+        </ArticleSection>
 
         {/* CHƯƠNG 1: Cấu trúc Thị trường Chuyên sâu */}
-        <div className="space-y-6 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <GitBranchIcon className="size-4" /> Chương 1
+        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
+          <header className="space-y-3">
+            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+              <GitBranchIcon className="size-3.5 text-warn" />
+              <span>Chương 1</span>
             </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Cấu Trúc Thị Trường Chuyên Sâu (Market Structure)
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
               Cấu trúc thị trường là bản đồ dẫn đường của giá. Xác định sai cấu trúc là nguyên nhân hàng đầu dẫn đến các cú "dừng lỗ ảo" (Stop Hunt).
             </p>
-          </div>
+          </header>
 
           {/* 1.1. Cấu trúc Đa khung thời gian */}
-          <section id="chuong-1-da-khung" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                1.1
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Cấu Trúc Đa Khung Thời Gian (Multi-Timeframe Structure)
-              </h3>
-            </div>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Thị trường hoạt động theo cấu trúc phân hình (Fractal) lồng ghép qua 3 cấp độ khung thời gian:
-            </p>
+          <section id="chuong-1-da-khung" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="1.1"
+              title="Cấu Trúc Đa Khung Thời Gian (Multi-Timeframe Structure)"
+              subtitle="Thị trường hoạt động theo cấu trúc phân hình (Fractal) lồng ghép qua 3 cấp độ khung thời gian:"
+            />
 
             {/* Interactive Structure Navigator */}
             <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-border/40 text-xs sm:text-sm font-bold font-mono">
@@ -414,15 +392,11 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 1.2. Phân biệt BOS và CHoCH */}
-          <section id="chuong-1-bos-choch" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                1.2
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Phân Biệt BOS, CHoCH & Wick Sweep (Trực Quan Hóa Nến)
-              </h3>
-            </div>
+          <section id="chuong-1-bos-choch" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="1.2"
+              title="Phân Biệt BOS, CHoCH & Wick Sweep (Trực Quan Hóa Nến)"
+            />
 
             {/* Break Type Switcher */}
             <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-border/40 text-xs sm:text-sm font-bold font-mono">
@@ -563,29 +537,26 @@ export function MarketStructureArticle() {
         </div>
 
         {/* CHƯƠNG 2: Ma trận Thanh khoản & Bẫy Dừng lỗ */}
-        <div className="space-y-6 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <TargetIcon className="size-4" /> Chương 2
+        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
+          <header className="space-y-3">
+            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+              <TargetIcon className="size-3.5 text-warn" />
+              <span>Chương 2</span>
             </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Ma Trận Thanh Khoản (Liquidity Matrix) & Bẫy Dừng Lỗ
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
               Thanh khoản chính là "nhiên liệu" để Smart Money dịch chuyển giá. Giá luôn di chuyển từ vùng thanh khoản này đến vùng thanh khoản khác.
             </p>
-          </div>
+          </header>
 
           {/* 2.1. Phân loại các Vùng Thanh khoản Chính */}
-          <section id="chuong-2-thanh-khoan" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                2.1
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Phân Loại Các Vùng Thanh Khoản Chính (BSL & SSL)
-              </h3>
-            </div>
+          <section id="chuong-2-thanh-khoan" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="2.1"
+              title="Phân Loại Các Vùng Thanh Khoản Chính (BSL & SSL)"
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card className="p-5 sm:p-6 border-rose-500/30 bg-gradient-to-br from-rose-500/5 via-card to-card gap-3 shadow-2xs">
@@ -631,16 +602,13 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 2.2. Inducement - Interactive Dynamic Simulator */}
-          <section id="chuong-2-inducement" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center justify-between flex-wrap gap-2.5">
-              <div className="flex items-center gap-2.5">
-                <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                  2.2
-                </Badge>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                  Inducement (IDM - Bẫy Dụ Dỗ Thanh Khoản)
-                </h3>
-              </div>
+          <section id="chuong-2-inducement" className="space-y-4 scroll-mt-24">
+            <div className="flex items-end justify-between flex-wrap gap-2.5">
+              <ArticleSubheading
+                badge="2.2"
+                title="Inducement (IDM - Bẫy Dụ Dỗ Thanh Khoản)"
+                className="pt-0"
+              />
 
               <Button
                 variant="outline"
@@ -716,29 +684,26 @@ export function MarketStructureArticle() {
         </div>
 
         {/* CHƯƠNG 3: Ma trận Order Flow — Dấu chân của Smart Money */}
-        <div className="space-y-6 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <ShieldCheckIcon className="size-4" /> Chương 3
+        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
+          <header className="space-y-3">
+            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+              <ShieldCheckIcon className="size-3.5 text-warn" />
+              <span>Chương 3</span>
             </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Ma Trận Order Flow — Dấu Chân Của Smart Money
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
               Để đi theo Smart Money, trader cần nhận diện chính xác các dấu chân tổ chức để lại trên biểu đồ giá thông qua các khối lệnh và khoảng trống thanh khoản.
             </p>
-          </div>
+          </header>
 
           {/* 3.1. Order Block */}
-          <section id="chuong-3-order-block" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                3.1
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Order Block (OB) — Vùng Khối Lệnh Tổ Chức Chất Lượng Cao
-              </h3>
-            </div>
+          <section id="chuong-3-order-block" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="3.1"
+              title="Order Block (OB) — Vùng Khối Lệnh Tổ Chức Chất Lượng Cao"
+            />
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
               <strong>Order Block</strong> là cây nến tăng cuối cùng trước một đợt giảm mạnh, hoặc cây nến giảm cuối cùng trước một đợt tăng mạnh mà tại đó các tổ chức lớn đã khớp một lượng hợp đồng cực lớn.
             </p>
@@ -784,15 +749,11 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 3.2. FVG Interactive CE (50%) Slider & KaTeX Formula */}
-          <section id="chuong-3-fvg" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                3.2
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                FVG (Fair Value Gap) & Công Cụ Trực Quan Hóa Mức CE (50%)
-              </h3>
-            </div>
+          <section id="chuong-3-fvg" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="3.2"
+              title="FVG (Fair Value Gap) & Công Cụ Trực Quan Hóa Mức CE (50%)"
+            />
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
               <strong>FVG</strong> xuất hiện khi thị trường dịch chuyển quá nhanh tạo ra khoảng trống giữa Râu Nến 1 và Râu Nến 3. Kéo thanh trượt để xem quy luật lấp 50% Consequent Encroachment (CE):
             </p>
@@ -863,15 +824,11 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 3.3. Breaker Block & Mitigation Block */}
-          <section id="chuong-3-breaker" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                3.3
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Breaker Block (BB) & Mitigation Block (MB)
-              </h3>
-            </div>
+          <section id="chuong-3-breaker" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="3.3"
+              title="Breaker Block (BB) & Mitigation Block (MB)"
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:text-base">
               <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-2.5 shadow-2xs">
@@ -898,29 +855,26 @@ export function MarketStructureArticle() {
         </div>
 
         {/* CHƯƠNG 4: Cơ chế "Dừng Lỗ Ảo" & Kịch bản Sweep & Reclaim */}
-        <div className="space-y-6 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <ShieldAlertIcon className="size-4" /> Chương 4
+        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
+          <header className="space-y-3">
+            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+              <ShieldAlertIcon className="size-3.5 text-warn" />
+              <span>Chương 4</span>
             </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Cơ Chế "Dừng Lỗ Ảo" (Stop Hunt) & Kịch Bản Sweep & Reclaim
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
               "Dừng lỗ ảo" xảy ra khi giá vượt qua điểm Stop Loss của bạn đúng vài pips, khớp lệnh cắt lỗ, sau đó ngay lập tức quay đầu chạy như bay về đích Take Profit dự kiến.
             </p>
-          </div>
+          </header>
 
           {/* 4.1. Chu trình AMD */}
-          <section id="chuong-4-ipda-amd" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                4.1
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Giải Mã Chu Trình Thao Túng IPDA: Mô Hình AMD
-              </h3>
-            </div>
+          <section id="chuong-4-ipda-amd" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="4.1"
+              title="Giải Mã Chu Trình Thao Túng IPDA: Mô Hình AMD"
+            />
 
             {/* Interactive AMD Phase Switcher */}
             <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-border/40 text-xs sm:text-sm font-bold font-mono">
@@ -994,15 +948,11 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 4.2. Kịch bản Sweep & Reclaim 5 bước */}
-          <section id="chuong-4-sweep-reclaim" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                4.2
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Mô Hình Kịch Bản Quét Thanh Khoản 5 Bước (Sweep & Reclaim)
-              </h3>
-            </div>
+          <section id="chuong-4-sweep-reclaim" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="4.2"
+              title="Mô Hình Kịch Bản Quét Thanh Khoản 5 Bước (Sweep & Reclaim)"
+            />
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
               Để tránh bị dính bẫy dừng lỗ, trader cần kiên nhẫn chờ kịch bản xác nhận Sweep & Reclaim hoàn tất:
             </p>
@@ -1069,29 +1019,26 @@ export function MarketStructureArticle() {
         </div>
 
         {/* CHƯƠNG 5: Quy trình Giao dịch Thực chiến & Bộ Quy tắc */}
-        <div className="space-y-6 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              <CompassIcon className="size-4" /> Chương 5
+        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
+          <header className="space-y-3">
+            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+              <CompassIcon className="size-3.5 text-warn" />
+              <span>Chương 5</span>
             </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
               Quy Trình Giao Dịch Thực Chiến & Bộ Quy Tắc
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
               Chuẩn hóa các bước lập kế hoạch và bộ lọc kiểm duyệt lệnh trước khi nhấn nút giao dịch trên thị trường.
             </p>
-          </div>
+          </header>
 
           {/* 5.1. Interactive Premium vs Discount Range & Position Sizing Calculator */}
-          <section id="chuong-5-quy-trinh" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                5.1
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Công Cụ Tính Định Giá Cân Bằng (Equilibrium & Premium / Discount)
-              </h3>
-            </div>
+          <section id="chuong-5-quy-trinh" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="5.1"
+              title="Công Cụ Tính Định Giá Cân Bằng (Equilibrium & Premium / Discount)"
+            />
 
             {/* Fibonacci Premium / Discount Formula Box with LaTeX */}
             <LatexMath
@@ -1173,15 +1120,11 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 5.2. Các tắc nghẽn & Killzones */}
-          <section id="chuong-5-tac-nghen" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center gap-2.5">
-              <Badge variant="outline" className="font-mono text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-2.5 py-0.5 font-bold">
-                5.2
-              </Badge>
-              <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                Các Tắc Nghẽn Cần Tránh & Khung Giờ Killzones
-              </h3>
-            </div>
+          <section id="chuong-5-tac-nghen" className="space-y-4 scroll-mt-24">
+            <ArticleSubheading
+              badge="5.2"
+              title="Các Tắc Nghẽn Cần Tránh & Khung Giờ Killzones"
+            />
 
             {/* 3 Common Traps */}
             <div className="space-y-3">
@@ -1225,16 +1168,13 @@ export function MarketStructureArticle() {
           </section>
 
           {/* 5.3. Checklist Kiểm duyệt Lệnh Thực chiến */}
-          <section id="chuong-5-checklist" className="space-y-3.5 scroll-mt-24">
-            <div className="flex items-center justify-between flex-wrap gap-2.5">
-              <div className="flex items-center gap-2.5">
-                <Badge variant="outline" className="font-mono text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 px-2.5 py-0.5 font-bold">
-                  5.3
-                </Badge>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                  Bảng Tổng Kết Quy Trình Kiểm Duyệt Lệnh (Checklist Before Entry)
-                </h3>
-              </div>
+          <section id="chuong-5-checklist" className="space-y-4 scroll-mt-24">
+            <div className="flex items-end justify-between flex-wrap gap-2.5">
+              <ArticleSubheading
+                badge="5.3"
+                title="Bảng Tổng Kết Quy Trình Kiểm Duyệt Lệnh (Checklist Before Entry)"
+                className="pt-0"
+              />
 
               <Button
                 variant="outline"

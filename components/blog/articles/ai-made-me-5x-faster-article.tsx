@@ -435,7 +435,7 @@ export function AiMadeMe5xFasterArticle() {
           <div className="text-xl sm:text-3xl font-extrabold text-foreground tracking-tight">
             &quot;All tests pass&quot; is not the same as &quot;this does what I meant.&quot;
           </div>
-          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto italic font-serif">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto italic font-sans">
             (&quot;Toàn bộ kiểm thử đều vượt qua&quot; hoàn toàn không đồng nghĩa với &quot;đoạn mã này đang làm đúng ý tôi định làm&quot;.)
           </p>
         </div>
@@ -727,7 +727,7 @@ export function AiMadeMe5xFasterArticle() {
                   {currentRule.desc}
                 </p>
 
-                <div className="p-3.5 rounded-xl bg-background/80 border-l-4 border-indigo-500 font-serif italic text-sm sm:text-base text-foreground/90">
+                <div className="p-3.5 rounded-xl bg-background/80 border-l-4 border-indigo-500 font-sans italic text-sm sm:text-base text-foreground/90">
                   &quot;{currentRule.quote}&quot;
                 </div>
               </ArticleCard>

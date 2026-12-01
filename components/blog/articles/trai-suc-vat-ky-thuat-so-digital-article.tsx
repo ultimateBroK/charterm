@@ -172,9 +172,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         <ArticleCard variant="indigo">
           <div className="space-y-1 mb-2">
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">George Orwell • Animal Farm</div>
-            <h2 className="text-base sm:text-lg font-bold text-foreground">Là cơn ác mộng hay địa đàng trần gian?</h2>
+            <h3 className="font-serif text-lg sm:text-xl font-semibold text-foreground">Là cơn ác mộng hay địa đàng trần gian?</h3>
           </div>
-          <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 font-serif italic text-sm text-foreground/90 space-y-1 my-2">
+          <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 font-sans italic text-sm text-foreground/90 space-y-1 my-2">
             <div>“All animals are equal but some animals are more equal than others.”</div>
             <div className="text-xs text-muted-foreground font-sans not-italic">*(Tất cả súc vật đều bình đẳng nhưng có vài con khác lại bình đẳng hơn phần còn lại)*</div>
           </div>

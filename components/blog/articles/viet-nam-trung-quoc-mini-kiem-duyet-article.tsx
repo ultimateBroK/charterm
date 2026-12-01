@@ -169,9 +169,9 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
               Địa chính trị & Tư tưởng cầm quyền
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-foreground">
+            <h3 className="font-serif text-lg sm:text-xl font-semibold text-foreground">
               Sự tương đồng về hình thức hay cùng một ADN thể chế?
-            </h2>
+            </h3>
           </div>
 
           <ArticleParagraph>
@@ -354,7 +354,7 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
                     {item.role}
                   </Badge>
                 </div>
-                <div className="p-2.5 rounded-lg bg-muted/40 font-serif italic text-xs text-foreground/90 border-l-2 border-primary">
+                <div className="p-2.5 rounded-lg bg-muted/40 font-sans italic text-xs text-foreground/90 border-l-2 border-primary">
                   “{item.bookQuote}”
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">

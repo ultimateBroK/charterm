@@ -9,7 +9,6 @@ import {
   ScaleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  QuoteIcon,
   CheckIcon,
   CopyIcon,
   VoteIcon,
@@ -31,6 +30,7 @@ import {
 import {
   BlogArticleShell,
   ArticleSection,
+  ArticleEpigraph,
   ArticleCard,
   ArticleCallout,
   ArticleParagraph,
@@ -220,39 +220,16 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
         {/* ============================================================ */}
         {/* HERO BANNER & PRIMARY QUOTE                                  */}
         {/* ============================================================ */}
-        <motion.div
-          id="khoi-nguon-quyen-luc"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-purple-200/90 bg-gradient-to-br from-purple-50/90 via-card to-purple-50/40 dark:border-purple-500/30 dark:from-purple-950/40 dark:via-card/80 dark:to-card/90 p-5 sm:p-7 shadow-xs dark:shadow-md backdrop-blur-xl"
-        >
-          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-purple-500/10 dark:text-purple-400/10 pointer-events-none" />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-purple-700 dark:text-purple-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-purple-600 dark:text-purple-400" />
-              Tâm Lý Học Quyền Lực & Khảo Luận Hiện Sinh
-            </div>
-            <a
-              href="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300 transition-colors underline-offset-4 hover:underline"
-            >
-              <ExternalLinkIcon className="size-3" />
-              Bài viết gốc trên VietTalk Substack
-            </a>
-          </div>
-
-          <p className="mt-4 text-base sm:text-lg md:text-xl font-serif italic text-foreground font-medium leading-relaxed">
-            “Con người không thực sự thèm khát tự do, mà muốn được cai trị. Vì tự do đi kèm với gánh nặng của trách nhiệm khủng khiếp và bắt buộc phải tự quyết giữa vô vàn lựa chọn mà chỉ cần sai một cái là rớt xuống vực sâu.”
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-purple-200 dark:border-purple-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-purple-700 dark:text-purple-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
-          </div>
-        </motion.div>
+        <ArticleEpigraph
+          kicker="Tâm Lý Học Quyền Lực & Khảo Luận Hiện Sinh"
+          icon={SparklesIcon}
+          themeColor="purple"
+          sourceUrl="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
+          sourceLabel="Bài viết gốc trên VietTalk Substack"
+          quote="“Con người không thực sự thèm khát tự do, mà muốn được cai trị. Vì tự do đi kèm với gánh nặng của trách nhiệm khủng khiếp và bắt buộc phải tự quyết giữa vô vàn lựa chọn mà chỉ cần sai một cái là rớt xuống vực sâu.”"
+          author="Tác giả: Bocchi981 • Diễn đàn r/VietTalk"
+          date="Xuất bản: 2 Tháng 7, 2025"
+        />
 
         {/* ============================================================ */}
         {/* SECTION 1: QUYỀN LỰC KÉO LÊN TỪ ĐÁY                          */}
@@ -343,7 +320,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                     <div className="text-sm font-bold text-foreground">
                       #{current.num}. {current.name} — <span className="text-xs font-normal text-muted-foreground">{current.sub}</span>
                     </div>
-                    <p className="text-xs sm:text-sm font-serif italic text-foreground font-medium leading-relaxed">
+                    <p className="text-xs sm:text-sm font-sans italic text-foreground font-medium leading-relaxed">
                       {current.quote}
                     </p>
                     <div className="text-xs text-muted-foreground leading-relaxed pt-2 border-t border-border/40">
@@ -474,7 +451,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               {THREE_PILLARS_COLLAPSE.map((pil) => (
                 <div key={pil.num} className={cn("rounded-2xl border p-4 sm:p-5 space-y-2 shadow-xs", pil.color)}>
                   <div className="text-sm font-bold text-foreground">{pil.title}</div>
-                  <div className="text-xs font-serif italic text-muted-foreground">{pil.subtitle}</div>
+                  <div className="text-xs font-sans italic text-muted-foreground">{pil.subtitle}</div>
                   <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed pt-1 border-t border-border/40">
                     {pil.detail}
                   </p>

@@ -361,7 +361,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
           <div className="text-lg sm:text-2xl font-bold text-foreground max-w-2xl mx-auto">
             &quot;Lợi ích thực sự của AI dành cho tôi ở đâu để tôi phải chấp nhận hóa đơn tiền điện tăng gấp rưỡi và một nhà máy ồn ào đầu ngõ?&quot;
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground italic font-serif">
+          <p className="text-xs sm:text-sm text-muted-foreground italic font-sans">
             Đối với AI, người dân hoàn toàn không nhìn thấy một sự đánh đổi tích cực nào đủ sức bù đắp cho những chi phí hữu hình mà họ phải è cổ gánh chịu.
           </p>
         </div>
@@ -440,7 +440,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-primary/5 border border-primary/20 text-xs sm:text-sm text-foreground/90 font-serif italic">
+            <div className="p-3.5 rounded-lg bg-primary/5 border border-primary/20 text-xs sm:text-sm text-foreground/90 font-sans italic">
               <strong>Kết luận xã hội học:</strong> {currentItem.explanation}
             </div>
           </div>
@@ -499,7 +499,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
           <div className="text-xs font-mono font-bold uppercase tracking-widest text-primary">
             LỜI KẾT
           </div>
-          <p className="text-sm sm:text-base text-foreground font-serif italic leading-relaxed">
+          <p className="text-sm sm:text-base text-foreground font-sans italic leading-relaxed">
             &quot;Người dân có thể chấp nhận sự đánh đổi một khi họ nhìn thấy giá trị. Nhưng chừng nào các tập đoàn công nghệ vẫn tiếp tục tư nhân hóa mọi khoản lợi nhuận khổng lồ trong khi xã hội hóa toàn bộ rủi ro và chi phí tài nguyên xuống cộng đồng, thì làn sóng phản đối AI sẽ không chỉ dừng lại ở các cuộc biểu tình cục bộ — nó sẽ định hình lại toàn bộ tương lai của nền chính trị và kinh tế công nghệ trong thập kỷ tới.&quot;
           </p>
           <div className="pt-2 text-xs text-muted-foreground flex items-center justify-between border-t border-border/60">

@@ -201,7 +201,7 @@ export function TheBigConOfAgenticAiArticle() {
             <p>
               Các nhà tư vấn thường xuyên đóng gói những phân tích chung chung vô thưởng vô phạt vào các bài thuyết trình bóng bẩy, đồng thời thể hiện một mức độ tự tin thái quá trong các khuyến nghị vượt xa bằng chứng xác thực bên dưới. Những tổ chức ủy thác toàn bộ cho tư vấn bên ngoài sẽ dần dần <strong>mất khả năng tự tư duy</strong>.
             </p>
-            <p className="italic font-serif text-sm">
+            <p className="italic font-sans text-sm">
               &quot;Cả tư vấn lẫn AI đều có được quyền uy không phải nhờ tính đúng đắn được kiểm chứng, mà nhờ vào sự bất đối xứng giữa sự tự tin mà chúng đưa ra khuyến nghị và khả năng ngày càng teo tóp của khách hàng trong việc chất vấn chúng.&quot;
             </p>
           </div>
@@ -357,7 +357,7 @@ export function TheBigConOfAgenticAiArticle() {
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
             Một nữ sinh viên tham gia workshop viết sáng tạo. Cô bắt đầu bằng việc đưa câu chuyện của mình cho AI để sửa lỗi ngữ pháp. AI đề xuất sửa câu, cô đồng ý. Rồi AI đề xuất chỉnh sửa cấu trúc cốt truyện. Rồi AI viết lại toàn bộ tác phẩm.
           </p>
-          <blockquote className="pl-4 border-l-2 border-rose-500 italic text-foreground text-sm sm:text-base font-serif">
+          <blockquote className="pl-4 border-l-2 border-rose-500 italic text-foreground text-sm sm:text-base font-sans">
             &quot;Đó là một tiến trình giống hệt sự sa đọa của một người nghiện — mỗi bước thoái lui đều cảm thấy rất nhỏ nhặt, nhưng mỗi bước lại khiến bước tiếp theo trở nên không thể cưỡng lại... Viết không đơn thuần là tạo ra câu chữ. Viết là sự rèn luyện sức bền thông qua sự chú ý duy trì liên tục. Đó là con đường duy nhất để ta nhận ra mình thực sự nghĩ gì thông qua nỗ lực diễn đạt nó.&quot;
           </blockquote>
           <p className="text-xs text-muted-foreground">
@@ -453,7 +453,7 @@ export function TheBigConOfAgenticAiArticle() {
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
             Trong các lĩnh vực rủi ro cao (pháp lý, tài chính, y tế), các tổ chức luôn giữ con người trong quy trình để thỏa mãn yêu cầu pháp lý. Tổ chức vừa phải trả tiền cho hạ tầng AI, vừa phải trả lương cho người giám sát. Nhưng năng lực phán đoán độc lập của người giám sát lại liên tục bị bào mòn bởi <strong>&quot;hiệu ứng võng an toàn&quot; (safety-net effect)</strong> — con người bỏ ra ít nỗ lực suy nghĩ hơn vì đinh ninh rằng AI đã bắt hết lỗi.
           </p>
-          <p className="text-sm text-foreground/90 font-serif italic">
+          <p className="text-sm text-foreground/90 font-sans italic">
             Như Fred Brooks từng đúc kết trong The Mythical Man-Month: Chất lượng phụ thuộc vào tính toàn vẹn ý niệm (conceptual integrity) — bản thiết kế phải được nắm giữ trọn vẹn trong tâm trí của một người hiểu rõ toàn thể. Một người chỉ ngồi duyệt những dòng kết quả do AI sinh ra mà không hiểu cấu trúc cội nguồn đã hoàn toàn vứt bỏ tính toàn vẹn ấy.
           </p>
         </div>
@@ -498,7 +498,7 @@ export function TheBigConOfAgenticAiArticle() {
         </ArticleParagraph>
 
         <div className="my-4 p-5 rounded-xl bg-muted/20 border border-border space-y-2 text-center">
-          <p className="text-base sm:text-lg font-serif italic text-foreground">
+          <p className="text-base sm:text-lg font-sans italic text-foreground">
             &quot;Công nghệ mới này có thực sự làm gia tăng quyền tự chủ của địa phương hay nó đang cô đặc quyền lực và lợi ích sang nơi khác? Liệu nó có thể vận hành mà không tạo ra sự phụ thuộc vĩnh viễn vào bên ngoài?&quot;
           </p>
         </div>
@@ -686,7 +686,7 @@ export function TheBigConOfAgenticAiArticle() {
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
             Sự sụt giảm nghiêm trọng giá cổ phiếu của các tập đoàn tư vấn khổng lồ (Accenture, Capgemini) trong những tháng qua là một sự trớ trêu thú vị: Chính những kẻ từng rao bán sự thuê ngoài nay đang bị AI biến thành nạn nhân của sự đào thải. Nhưng việc đổi một sự phụ thuộc dựa trên quan hệ người-với-người lấy một sự phụ thuộc dựa trên nền tảng máy móc khép kín thậm chí còn mang lại sự khóa chặt nguy hiểm hơn nhiều.
           </p>
-          <p className="text-sm sm:text-base text-foreground font-serif italic leading-relaxed">
+          <p className="text-sm sm:text-base text-foreground font-sans italic leading-relaxed">
             Lời khuyên còn đọng lại từ giảng viên năm nhất tại Imperial College London không phải là né tránh máy tính — mà là hãy hoàn thành phần tư duy trước. Nguyên tắc đó đúng cho từng dòng code của một cá nhân, và cũng đúng cho thiết kế của những tập đoàn và định chế quốc gia. Câu hỏi đặt ra là liệu chúng ta có áp dụng nó một cách có chủ đích, hay lại để dòng chảy của sự tiện lợi ngắn hạn cuốn ta tới một nơi mà không ai trong chúng ta từng mong muốn đặt chân tới?
           </p>
         </div>

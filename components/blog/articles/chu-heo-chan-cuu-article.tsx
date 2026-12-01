@@ -40,6 +40,7 @@ import { Badge } from "@/components/panelui/badge";
 import {
   BlogArticleShell,
   ArticleSection,
+  ArticleEpigraph,
   ArticleCard,
   ArticleCallout,
   ArticleParagraph,
@@ -231,37 +232,16 @@ export function ChuHeoChanCuuArticle() {
         {/* ============================================================ */}
         {/* HERO BANNER & QUOTE                                          */}
         {/* ============================================================ */}
-        <motion.div
-          id="ngu-ngon-mo-dau"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-card to-emerald-50/40 dark:border-emerald-500/30 dark:from-emerald-950/40 dark:via-card dark:to-card/90 p-4 sm:p-6 shadow-xs dark:shadow-xl dark:shadow-emerald-950/10"
-        >
-          <QuoteIcon className="absolute right-3 bottom-3 size-28 text-emerald-500/10 dark:text-emerald-400/10 pointer-events-none" />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold tracking-widest text-emerald-700 dark:text-emerald-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-emerald-600 dark:text-emerald-400" />
-              Ngụ ngôn & Bản năng Sinh tồn
-            </div>
-            <a
-              href="https://viettalk.substack.com/p/chu-heo-chan-cuu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-950 dark:text-emerald-500 dark:hover:text-emerald-400 transition-colors underline-offset-4 hover:underline"
-            >
-              <ExternalLinkIcon className="size-3" />
-              Nguồn bài viết: VietTalk Substack
-            </a>
-          </div>
-          <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
-            “Anh hùng trong mắt cừu, quái thai trong mắt đời. Sự ngu dốt nhiệt tình của kẻ có học còn phá hoại khủng khiếp hơn sự tàn độc của kẻ lưu manh.”
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-emerald-200 dark:border-emerald-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-emerald-700 dark:text-emerald-500">Tác giả: Bocchi981 • r/VietTalk</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 16 Tháng 8, 2026</span>
-          </div>
-        </motion.div>
+        <ArticleEpigraph
+          kicker="Ngụ ngôn & Bản năng Sinh tồn"
+          icon={SparklesIcon}
+          themeColor="emerald"
+          sourceUrl="https://viettalk.substack.com/p/chu-heo-chan-cuu"
+          sourceLabel="Nguồn bài viết: VietTalk Substack"
+          quote="“Anh hùng trong mắt cừu, quái thai trong mắt đời. Sự ngu dốt nhiệt tình của kẻ có học còn phá hoại khủng khiếp hơn sự tàn độc của kẻ lưu manh.”"
+          author="Tác giả: Bocchi981 • r/VietTalk"
+          date="Xuất bản: 16 Tháng 8, 2026"
+        />
 
         {/* ============================================================ */}
         {/* SECTION 1: NGỤ NGÔN MỞ ĐẦU                                    */}

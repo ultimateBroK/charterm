@@ -225,7 +225,14 @@ const BOX_BREATHING_PHASES = [
   },
 ] as const;
 
-import { BlogArticleShell, type BlogSectionItem } from "@/components/blog/blog-article-shell";
+import {
+  ArticleParagraph,
+  ArticleQuote,
+  ArticleSection,
+  ArticleSubheading,
+  BlogArticleShell,
+  type BlogSectionItem,
+} from "@/components/blog/blog-article-shell";
 
 export function ZenPsychologyArticle() {
   const [activeRainTab, setActiveRainTab] = useState(0);
@@ -276,63 +283,42 @@ export function ZenPsychologyArticle() {
       topicLabel="Tâm lý Zen"
       readTime="12 phút"
     >
-      <div className="space-y-6 sm:space-y-8 text-foreground leading-relaxed">
-        {/* Hero Quote Banner */}
-        <motion.div
-          id="tong-quan"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-emerald-200 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-50/90 via-card to-emerald-50/50 dark:from-emerald-950/30 dark:via-card/70 dark:to-card/90 p-5 sm:p-7 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none"
-        >
-          <QuoteIcon className="absolute right-3 bottom-3 size-28 text-emerald-500/10 pointer-events-none" />
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold tracking-widest text-emerald-600 dark:text-emerald-400 uppercase">
-            <SparklesIcon className="size-4 animate-pulse" />
-            Châm ngôn Tĩnh tâm
-          </div>
-          <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
-            “Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm.”
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-emerald-200 dark:border-emerald-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-emerald-600 dark:text-emerald-500">Triết lý Zen & Market Psychology</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">Tâm Bất Biến Giữa Dòng Đời Biến Động</span>
-          </div>
-        </motion.div>
-
-        {/* Section: Đấu Trường Tâm Trí */}
-        <section id="mo-dau" className="scroll-mt-24 space-y-3.5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <BrainIcon className="size-3.5" /> Mở đầu
-            </div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
-              Thị Trường Tài Chính — Đấu Trường của Tâm Trí
-            </h2>
-          </div>
-
-          <div className="space-y-3.5 text-sm sm:text-base leading-relaxed sm:leading-7 text-foreground/90 font-normal">
-            <p className="first-letter:text-3xl sm:first-letter:text-4xl first-letter:font-extrabold first-letter:text-emerald-500 first-letter:mr-2.5 first-letter:float-left first-letter:leading-none">
-              Trong thế giới giao dịch tài chính (Stock, Crypto, Forex, Commodities), hầu hết nhà đầu tư dành 80% thời gian để tìm kiếm "chén thánh" phân tích kỹ thuật hoặc mô hình dự báo vĩ mô. Tuy nhiên, thực tế khốc liệt đã chứng minh rằng: Phân tích kỹ thuật và kiến thức thị trường chỉ chiếm 20% thành công, 80% còn lại được quyết định bởi Quản trị Rủi ro và Tâm lý Giao dịch.
-            </p>
-            <p>
-              Thị trường tài chính là một tấm gương phản chiếu trần trụi nhất bản ngã con người: <strong>Lòng tham</strong>, <strong>sự sợ hãi</strong>, <strong>hy vọng ảo tưởng</strong> và <strong>sự tiếc nuối</strong>. Khi biểu đồ nến nhảy vọt hoặc cắm đầu rơi tự do, nhịp tim và cảm xúc của trader bị kéo theo trong một chuỗi phản ứng sinh hóa mất kiểm soát.
-            </p>
-            <p>
-              Đó là lý do tại sao <strong>Triết lý Zen (Thiền tông)</strong> — vốn tập trung vào Chánh niệm (Mindfulness), sự Hiện diện (Presence), Buông bỏ cái tôi (Egolessness) và Chấp nhận vô thường (Anicca) — trở thành kim chỉ nam tối thượng cho những trader muốn thoát khỏi vòng xoáy cảm xúc để đạt tới trạng thái <span className="text-foreground font-semibold">"Giữ tâm bất biến giữa dòng đời biến động"</span>.
-            </p>
-          </div>
+      <div className="space-y-10 sm:space-y-12 text-foreground leading-relaxed">
+        {/* Monograph Epigraph */}
+        <section id="tong-quan" className="scroll-mt-24">
+          <ArticleQuote
+            quote="Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm."
+            context="Triết lý Zen & Market Psychology · Tâm Bất Biến Giữa Dòng Đời Biến Động"
+          />
         </section>
 
-        {/* Section: Tỷ lệ 80/20 */}
-        <section id="ty-le-80-20" className="space-y-4 pt-4 border-t border-border/40 scroll-mt-24">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <ScaleIcon className="size-4" /> Tỷ lệ vàng thành công
-            </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-foreground">
-              Quy Luật 80/20: Tâm Lý & Quản Trị Rủi Ro vs Phân Tích
-            </h3>
+        {/* Section: Đấu Trường Tâm Trí */}
+        <ArticleSection
+          id="mo-dau"
+          badge="Mở đầu"
+          title="Thị Trường Tài Chính — Đấu Trường của Tâm Trí"
+          icon={BrainIcon}
+        >
+          <div className="space-y-4">
+            <ArticleParagraph className="first-letter:font-serif first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-semibold first-letter:text-primary first-letter:mr-3 first-letter:float-left first-letter:leading-[0.9]">
+              Trong thế giới giao dịch tài chính (Stock, Crypto, Forex, Commodities), hầu hết nhà đầu tư dành 80% thời gian để tìm kiếm "chén thánh" phân tích kỹ thuật hoặc mô hình dự báo vĩ mô. Tuy nhiên, thực tế khốc liệt đã chứng minh rằng: Phân tích kỹ thuật và kiến thức thị trường chỉ chiếm 20% thành công, 80% còn lại được quyết định bởi Quản trị Rủi ro và Tâm lý Giao dịch.
+            </ArticleParagraph>
+            <ArticleParagraph>
+              Thị trường tài chính là một tấm gương phản chiếu trần trụi nhất bản ngã con người: <strong>Lòng tham</strong>, <strong>sự sợ hãi</strong>, <strong>hy vọng ảo tưởng</strong> và <strong>sự tiếc nuối</strong>. Khi biểu đồ nến nhảy vọt hoặc cắm đầu rơi tự do, nhịp tim và cảm xúc của trader bị kéo theo trong một chuỗi phản ứng sinh hóa mất kiểm soát.
+            </ArticleParagraph>
+            <ArticleParagraph>
+              Đó là lý do tại sao <strong>Triết lý Zen (Thiền tông)</strong> — vốn tập trung vào Chánh niệm (Mindfulness), sự Hiện diện (Presence), Buông bỏ cái tôi (Egolessness) và Chấp nhận vô thường (Anicca) — trở thành kim chỉ nam tối thượng cho những trader muốn thoát khỏi vòng xoáy cảm xúc để đạt tới trạng thái <span className="text-foreground font-semibold">"Giữ tâm bất biến giữa dòng đời biến động"</span>.
+            </ArticleParagraph>
           </div>
+        </ArticleSection>
+
+        {/* Section: Tỷ lệ 80/20 */}
+        <ArticleSection
+          id="ty-le-80-20"
+          badge="Tỷ lệ vàng thành công"
+          title="Quy Luật 80/20: Tâm Lý & Quản Trị Rủi Ro vs Phân Tích"
+          icon={ScaleIcon}
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <Card className="border border-border bg-card p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 gap-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
@@ -356,21 +342,22 @@ export function ZenPsychologyArticle() {
               </p>
             </Card>
           </div>
-        </section>
+        </ArticleSection>
 
           {/* Section: 3 Bẫy Tâm Lý */}
-          <div className="space-y-4 pt-4 border-t border-border/40">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-rose-500">
-                <AlertTriangleIcon className="size-4" /> Phần 1
+          <div className="space-y-6 pt-10 sm:pt-12 border-t border-border-subtle">
+            <header className="space-y-3">
+              <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+                <AlertTriangleIcon className="size-3.5 text-bear" />
+                <span>Phần 1</span>
               </div>
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+              <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
                 Giải Mã Các Bẫy Tâm Lý Thị Trường Dưới Góc Nhìn Zen
               </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
                 Khám phá 3 cạm bẫy cảm xúc phổ biến nhất khiến 90% trader cá nhân thua lỗ và cách hóa giải bằng trí tuệ tỉnh thức.
               </p>
-            </div>
+            </header>
 
             {/* Trap 1: FOMO */}
             <section id="bay-fomo">
@@ -527,18 +514,13 @@ export function ZenPsychologyArticle() {
           </div>
 
           {/* Section: 4 Zen Principles */}
-          <section id="4-nguyen-ly-zen" className="space-y-4 pt-4 border-t border-border/40 scroll-mt-24">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                <CompassIcon className="size-4" /> Phần 2
-              </div>
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
-                4 Nguyên Lý Zen Ứng Dụng Trong Trading
-              </h2>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Bộ khung tứ trụ giúp định hình tâm trí vững như bàn thạch trước mọi cơn sóng biến động của thị trường.
-              </p>
-            </div>
+          <ArticleSection
+            id="4-nguyen-ly-zen"
+            badge="Phần 2"
+            title="4 Nguyên Lý Zen Ứng Dụng Trong Trading"
+            subtitle="Bộ khung tứ trụ giúp định hình tâm trí vững như bàn thạch trước mọi cơn sóng biến động của thị trường."
+            icon={CompassIcon}
+          >
 
             {/* Interactive Zen Matrix Architecture */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -568,7 +550,7 @@ export function ZenPsychologyArticle() {
                               </div>
                             </div>
                           </div>
-                          <span className="text-2xl font-serif text-muted-foreground/30 font-bold">
+                          <span className="text-2xl font-sans text-muted-foreground/30 font-bold">
                             {prin.kanji}
                           </span>
                         </div>
@@ -596,35 +578,30 @@ export function ZenPsychologyArticle() {
                 );
               })}
             </div>
-          </section>
+          </ArticleSection>
 
           {/* Section: Practical Training Roadmap */}
-          <div className="space-y-6 pt-4 border-t border-border/40 scroll-mt-24">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                <TargetIcon className="size-4" /> Phần 3
+          <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
+            <header className="space-y-3">
+              <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+                <TargetIcon className="size-3.5 text-primary" />
+                <span>Phần 3</span>
               </div>
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+              <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
                 Phương Pháp Rèn Luyện Kỷ Luật Thép & Tâm Bất Biến
               </h2>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground max-w-[64ch] text-pretty">
                 Toàn bộ lý thuyết sẽ vô nghĩa nếu thiếu công cụ rèn luyện thực chiến. Dưới đây là lộ trình 4 bước được chuẩn hóa cho mỗi phiên giao dịch.
               </p>
-            </div>
+            </header>
 
             {/* Step 1: RAIN Matrix */}
-            <section id="ma-tran-rain" className="space-y-3.5 scroll-mt-24">
-              <div className="flex items-center gap-2.5">
-                <Badge variant="outline" className="font-mono text-xs bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 px-2.5 py-0.5 font-bold">
-                  Bước 1
-                </Badge>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                  Ma Trận R.A.I.N — Xử Lý Cảm Xúc Cực Đoan Khi Giao Dịch
-                </h3>
-              </div>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Khi cảm thấy FOMO mãnh liệt hoặc hoảng loạn muốn bán tháo ngoài kế hoạch, hãy kích hoạt ngay lập tức quy trình 4 bước R.A.I.N:
-              </p>
+            <section id="ma-tran-rain" className="space-y-4 scroll-mt-24">
+              <ArticleSubheading
+                badge="Bước 1"
+                title="Ma Trận R.A.I.N — Xử Lý Cảm Xúc Cực Đoan Khi Giao Dịch"
+                subtitle="Khi cảm thấy FOMO mãnh liệt hoặc hoảng loạn muốn bán tháo ngoài kế hoạch, hãy kích hoạt ngay lập tức quy trình 4 bước R.A.I.N:"
+              />
 
               {/* RAIN Step Selector */}
               <div className="grid grid-cols-4 gap-2.5">
@@ -686,25 +663,19 @@ export function ZenPsychologyArticle() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-border/30 text-sm sm:text-base italic text-muted-foreground text-center font-serif">
+                <div className="pt-2 border-t border-border/30 text-sm sm:text-base italic text-muted-foreground text-center font-sans">
                   "{RAIN_STEPS[activeRainTab].quote}"
                 </div>
               </Card>
             </section>
 
             {/* Step 2: Ritualized Risk Management */}
-            <section id="quan-tri-rui-ro" className="space-y-3.5 scroll-mt-24">
-              <div className="flex items-center gap-2.5">
-                <Badge variant="outline" className="font-mono text-xs bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 px-2.5 py-0.5 font-bold">
-                  Bước 2
-                </Badge>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                  Nghi Thức Quản Lý Rủi Ro Tự Động (Ritualized Risk Management)
-                </h3>
-              </div>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Để giữ tâm bất biến, cách tốt nhất là loại bỏ quyết định cảm xúc ra khỏi những thời điểm nhạy cảm và áp lực cao.
-              </p>
+            <section id="quan-tri-rui-ro" className="space-y-4 scroll-mt-24">
+              <ArticleSubheading
+                badge="Bước 2"
+                title="Nghi Thức Quản Lý Rủi Ro Tự Động (Ritualized Risk Management)"
+                subtitle="Để giữ tâm bất biến, cách tốt nhất là loại bỏ quyết định cảm xúc ra khỏi những thời điểm nhạy cảm và áp lực cao."
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Card className="p-5 border-border/80 dark:border-border/60 bg-card gap-2 hover:border-emerald-500/40 transition-colors shadow-2xs">
@@ -741,17 +712,11 @@ export function ZenPsychologyArticle() {
 
             {/* Step 3: Pre-Market Zen Ritual & Interactive Breathing Tool */}
             <section id="pre-market-zen" className="space-y-4 scroll-mt-24">
-              <div className="flex items-center gap-2.5">
-                <Badge variant="outline" className="font-mono text-xs bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 px-2.5 py-0.5 font-bold">
-                  Bước 3
-                </Badge>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                  Nghi Thức Định Tâm Trước Phiên (Pre-Market Zen Ritual)
-                </h3>
-              </div>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Dành 5 phút trước khi mở biểu đồ nến để thanh lọc tâm trí với công cụ Hít Thở Box Breathing và xác nhận 3 Lời Thệ Kỷ Luật:
-              </p>
+              <ArticleSubheading
+                badge="Bước 3"
+                title="Nghi Thức Định Tâm Trước Phiên (Pre-Market Zen Ritual)"
+                subtitle="Dành 5 phút trước khi mở biểu đồ nến để thanh lọc tâm trí với công cụ Hít Thở Box Breathing và xác nhận 3 Lời Thệ Kỷ Luật:"
+              />
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Interactive Breathing Box Tool */}
@@ -979,15 +944,12 @@ export function ZenPsychologyArticle() {
 
             {/* Step 4: Mindful Journaling System */}
             <section id="nhat-ky-chanh-niem" className="space-y-4 scroll-mt-24">
-              <div className="flex items-center justify-between flex-wrap gap-2.5">
-                <div className="flex items-center gap-2.5">
-                  <Badge variant="outline" className="font-mono text-xs bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 px-2.5 py-0.5 font-bold">
-                    Bước 4
-                  </Badge>
-                  <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                    Nhật Ký Giao Dịch Chánh Niệm (Mindful Trading Journal)
-                  </h3>
-                </div>
+              <div className="flex items-end justify-between flex-wrap gap-2.5">
+                <ArticleSubheading
+                  badge="Bước 4"
+                  title="Nhật Ký Giao Dịch Chánh Niệm (Mindful Trading Journal)"
+                  className="pt-0"
+                />
 
                 <Button
                   variant="outline"
@@ -1083,23 +1045,19 @@ export function ZenPsychologyArticle() {
           </div>
 
           {/* Section: Conclusion & Zen Affirmations */}
-          <section id="loi-ket" className="space-y-4 pt-4 border-t border-border/40">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-emerald-500">
-                <SparklesIcon className="size-4" /> Lời Kết
-              </div>
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
-                Con Đường Của Một Zen Trader
-              </h2>
-            </div>
-
-            <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              <p>
+          <ArticleSection
+            id="loi-ket"
+            badge="Lời Kết"
+            title="Con Đường Của Một Zen Trader"
+            icon={SparklesIcon}
+          >
+            <div className="space-y-3">
+              <ArticleParagraph>
                 Giao dịch tài chính không phải là cuộc chiến giữa bạn với thị trường, với các Quỹ đầu tư định chế hay các con Cá mập bí ẩn. <strong>Giao dịch tài chính là cuộc chiến duy nhất giữa bạn và chính bản thân bạn.</strong>
-              </p>
-              <p>
+              </ArticleParagraph>
+              <ArticleParagraph>
                 Thị trường sẽ luôn biến động khôn lường, những con sóng rủi ro sẽ không bao giờ ngừng vỗ vào bờ. Nhưng một khi bạn đã tôi luyện được tâm thế Zen:
-              </p>
+              </ArticleParagraph>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1122,18 +1080,11 @@ export function ZenPsychologyArticle() {
               </div>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white space-y-2.5 shadow-lg">
-              <div className="text-xs font-mono font-bold tracking-widest uppercase text-emerald-100 flex items-center gap-1.5">
-                <SparklesIcon className="size-3.5" /> Tâm Bất Biến Giữa Dòng Đời Biến Động
-              </div>
-              <p className="text-sm sm:text-lg font-serif font-medium leading-relaxed">
-                “Khi tâm bạn bất biến, thị trường tự khắc trở nên rõ ràng. Chúc bạn luôn giữ vững sự tĩnh lặng và kỷ luật thép trên con đường chinh phục thị trường tài chính!”
-              </p>
-              <div className="text-xs text-emerald-200 font-mono pt-2 border-t border-border-strong">
-                — Zen Trading Desk • 2026
-              </div>
-            </div>
-          </section>
+            <ArticleQuote
+              quote="Khi tâm bạn bất biến, thị trường tự khắc trở nên rõ ràng. Chúc bạn luôn giữ vững sự tĩnh lặng và kỷ luật thép trên con đường chinh phục thị trường tài chính!"
+              context="Tâm Bất Biến Giữa Dòng Đời Biến Động · Zen Trading Desk"
+            />
+          </ArticleSection>
 
       </div>
     </BlogArticleShell>

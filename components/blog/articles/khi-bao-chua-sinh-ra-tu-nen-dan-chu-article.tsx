@@ -9,7 +9,6 @@ import {
   ScaleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  QuoteIcon,
   CheckIcon,
   CopyIcon,
   VoteIcon,
@@ -33,6 +32,7 @@ import {
 import {
   BlogArticleShell,
   ArticleSection,
+  ArticleEpigraph,
   ArticleCard,
   ArticleCallout,
   ArticleParagraph,
@@ -322,39 +322,16 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
         {/* ============================================================ */}
         {/* HERO BANNER & PRIMARY QUOTE                                  */}
         {/* ============================================================ */}
-        <motion.div
-          id="plato-book-viii"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-blue-200/90 bg-gradient-to-br from-blue-50/90 via-card to-blue-50/40 dark:border-blue-500/30 dark:from-blue-950/40 dark:via-card/80 dark:to-card/90 p-5 sm:p-7 shadow-xs dark:shadow-md backdrop-blur-xl"
-        >
-          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-blue-500/10 dark:text-blue-400/10 pointer-events-none" />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-blue-700 dark:text-blue-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-blue-600 dark:text-blue-400" />
-              Khảo Luận Triết Học Chính Trị • The Republic
-            </div>
-            <a
-              href="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 transition-colors underline-offset-4 hover:underline"
-            >
-              <ExternalLinkIcon className="size-3" />
-              Bài viết gốc trên VietTalk Substack
-            </a>
-          </div>
-
-          <p className="mt-4 text-base sm:text-lg md:text-xl font-serif italic text-foreground font-medium leading-relaxed">
-            “Bạo chúa sinh ra từ nền dân chủ: Nước Mỹ đang giãy chết. Đó không phải câu nói của tao mà là lời cảnh báo của Plato cách đây 2400 năm trước trong Book VIII - The Republic. Không ai là nô lệ giỏi hơn kẻ từng mê tự do nhất.”
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-blue-200 dark:border-blue-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-blue-700 dark:text-blue-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
-            <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
-          </div>
-        </motion.div>
+        <ArticleEpigraph
+          kicker="Khảo Luận Triết Học Chính Trị • The Republic"
+          icon={SparklesIcon}
+          themeColor="blue"
+          sourceUrl="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
+          sourceLabel="Bài viết gốc trên VietTalk Substack"
+          quote="“Bạo chúa sinh ra từ nền dân chủ: Nước Mỹ đang giãy chết. Đó không phải câu nói của tao mà là lời cảnh báo của Plato cách đây 2400 năm trước trong Book VIII - The Republic. Không ai là nô lệ giỏi hơn kẻ từng mê tự do nhất.”"
+          author="Tác giả: Bocchi981 • Diễn đàn r/VietTalk"
+          date="Xuất bản: 2 Tháng 7, 2025"
+        />
 
         {/* ============================================================ */}
         {/* SECTION 1: LỜI CẢNH BÁO 2400 NĂM CỦA PLATO                   */}
@@ -464,7 +441,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                     <div className="text-[11px] font-mono font-bold text-blue-400 flex items-center gap-1.5">
                       <FileTextIcon className="size-3.5" /> Giới Tinh Hoa (Ivy League / Think Tank) Nói:
                     </div>
-                    <p className="text-xs sm:text-sm text-foreground/90 font-serif italic leading-relaxed">
+                    <p className="text-xs sm:text-sm text-foreground/90 font-sans italic leading-relaxed">
                       &ldquo;{JARGON_VS_REALITY[activeJargon].eliteJargon}&rdquo;
                     </p>
                     <div className="text-[10px] font-mono text-muted-foreground pt-1 border-t border-border/40">
@@ -564,7 +541,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                         Người lãnh đạo: {current.ruler}
                       </Badge>
                     </div>
-                    <div className="text-xs font-medium text-foreground/90 font-serif italic">
+                    <div className="text-xs font-medium text-foreground/90 font-sans italic">
                       Phương châm cốt lõi: “{current.motto}”
                     </div>
                     <div className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-border/40">

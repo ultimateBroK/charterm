@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import {
   GlobeIcon,
   CompassIcon,
@@ -16,7 +15,6 @@ import {
   BookOpenIcon,
   CopyIcon,
   CheckIcon,
-  ExternalLinkIcon,
   VoteIcon,
   DollarSignIcon,
   DropletsIcon,
@@ -37,6 +35,7 @@ import { cn } from "@/lib/utils";
 import {
   BlogArticleShell,
   ArticleSection,
+  ArticleEpigraph,
   ArticleCard,
   ArticleCallout,
   ArticleParagraph,
@@ -181,32 +180,14 @@ export function BiKichTanTheGioiArticle() {
         {/* ============================================================ */}
         {/* HERO BANNER & INTRO META                                     */}
         {/* ============================================================ */}
-        <motion.div
-          id="tan-the-gioi-columbus"
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-card to-amber-50/40 dark:border-amber-500/30 dark:from-amber-950/30 dark:via-card/70 dark:to-card/90 p-4 sm:p-6 shadow-xs dark:shadow-sm"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-800 dark:text-amber-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-amber-600 dark:text-amber-400" />
-              Khảo Cứu Địa Chính Trị Toàn Cầu & Thảm Kịch Venezuela
-            </div>
-            <a
-              href="https://viettalk.substack.com/p/bi-kich-tan-the-gioi"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 dark:text-muted-foreground dark:hover:text-foreground transition-colors"
-            >
-              <span>Substack Gốc</span>
-              <ExternalLinkIcon className="size-3" />
-            </a>
-          </div>
-          <p className="mt-3 text-sm sm:text-base italic text-foreground font-serif leading-relaxed">
-            &quot;Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề — Từ sai số 25% của Columbus đến ảo ảnh dầu mỏ XHCN của Hugo Chávez.&quot;
-          </p>
-        </motion.div>
+        <ArticleEpigraph
+          kicker="Khảo Cứu Địa Chính Trị Toàn Cầu & Thảm Kịch Venezuela"
+          icon={SparklesIcon}
+          themeColor="amber"
+          sourceUrl="https://viettalk.substack.com/p/bi-kich-tan-the-gioi"
+          sourceLabel="Substack Gốc"
+          quote="“Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề — Từ sai số 25% của Columbus đến ảo ảnh dầu mỏ XHCN của Hugo Chávez.”"
+        />
 
         {/* ------------------------------------------------------------------ */}
         {/* PART 1: TÂN THẾ GIỚI (P1.1 & P1.2)                                 */}
