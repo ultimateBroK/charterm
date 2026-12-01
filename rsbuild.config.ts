@@ -88,6 +88,12 @@ export default defineConfig({
             priority: 20,
             chunks: "all",
           },
+          libBlogDiagrams: {
+            name: "lib-blog-diagrams",
+            test: /[\\/]node_modules[\\/](mermaid|katex|cytoscape|khroma)[\\/]/,
+            priority: 20,
+            chunks: "async",
+          },
         },
       },
     },
