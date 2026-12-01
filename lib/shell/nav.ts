@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpenCheckIcon, BotIcon, CandlestickChartIcon, ClockIcon, WalletIcon } from "lucide-react";
+import { BookOpenCheckIcon, BookOpenIcon, BotIcon, CandlestickChartIcon, ClockIcon, WalletIcon } from "lucide-react";
 
-export type ShellHubKey = "terminal" | "macro" | "portfolio" | "playbook" | "ai";
+export type ShellHubKey = "terminal" | "macro" | "portfolio" | "playbook" | "ai" | "blog";
 export type ShellHubItem = {
   key: ShellHubKey;
   href: string;
@@ -48,6 +48,13 @@ export const SHELL_HUBS: ShellHubItem[] = [
     labelEn: "AI",
     icon: BotIcon,
   },
+  {
+    key: "blog",
+    href: "/blog",
+    labelVi: "Blog",
+    labelEn: "Blog",
+    icon: BookOpenIcon,
+  },
 ];
 
 export type SubtabItem = {
@@ -82,6 +89,9 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   ],
   "/chat": [
     { id: "chat", href: "/chat", labelVi: "AI Copilot", labelEn: "AI Copilot" },
+  ],
+  "/blog": [
+    { id: "blog", href: "/blog", labelVi: "Khảo Cứu & Blog", labelEn: "Research Blog" },
   ],
 };
 

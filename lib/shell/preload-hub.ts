@@ -51,6 +51,11 @@ export function preloadHubRoute(href: string): void {
 
   if (pathPart === "/chat" || pathPart.startsWith("/chat/")) {
     preloadOnce("hub:/chat", () => import("@/components/layout/chat-workspace"));
+    return;
+  }
+
+  if (pathPart === "/blog" || pathPart.startsWith("/blog/")) {
+    preloadOnce("hub:/blog", () => import("@/components/blog/blog-hub-page"));
   }
 }
 

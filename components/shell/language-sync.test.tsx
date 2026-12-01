@@ -437,7 +437,7 @@ describe("UI Language & Settings Synchronization", () => {
     const rootHtml = await renderShellAt("/", <RailNav />, "en");
     expect(rootHtml).toContain('data-shell-chrome="floating-nav-dock"');
     expect(rootHtml).toContain('data-slot="floating-nav-handle"');
-    expect(rootHtml.match(/data-slot="workspace-compass-dot"/g) ?? []).toHaveLength(5);
+    expect(rootHtml.match(/data-slot="workspace-compass-dot"/g) ?? []).toHaveLength(SHELL_HUBS.length);
     expect(rootHtml.match(/data-slot="workspace-compass-dot"[^>]*data-active="true"/g) ?? []).toHaveLength(1);
     expect(rootHtml).toContain('data-slot="navigation-menu"');
     expect(rootHtml).toContain('data-variant="dock"');

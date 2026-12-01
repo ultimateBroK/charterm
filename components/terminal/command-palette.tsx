@@ -4,6 +4,7 @@ import {
   ClockIcon,
   ActivityIcon,
   BookOpenCheckIcon,
+  BookOpenIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Command } from "@/components/panelui/command";
@@ -76,6 +77,23 @@ export function CommandPalette({
               }}
             >
               {isVi ? "Mở Price Action Playbook 2026" : "Open Price Action Playbook 2026"}
+            </Command.Item>
+            <Command.Item
+              value="nav-blog"
+              icon={<BookOpenIcon className="size-4" />}
+              subtitle={
+                isVi
+                  ? "20 bài chuyên khảo cấu trúc thị trường, AI và thể chế"
+                  : "20 research essays on market structure, AI, and macro"
+              }
+              kind="Hub"
+              keywords={["blog", "articles", "research", "khao cuu", "bai viet"]}
+              onSelect={() => {
+                navigate({ to: "/blog" });
+                onClose();
+              }}
+            >
+              {isVi ? "Mở Khảo Cứu & Blog" : "Open Research Blog"}
             </Command.Item>
           </Command.Group>
 

@@ -42,4 +42,19 @@ describe("PageTransitionStage & SubtabTransitionStage", () => {
     expect(html).toContain('data-transition-state="idle"');
     expect(html).not.toContain("charterm-subtab-enter-");
   });
+
+  it("maps /blog and /blog/$slug to stable blog hub key without remounting stage", () => {
+    const indexHtml = renderToString(
+      <PageTransitionStage pathname="/blog">
+        <div>Blog Hub</div>
+      </PageTransitionStage>,
+    );
+    const postHtml = renderToString(
+      <PageTransitionStage pathname="/blog/market-structure">
+        <div>Blog Post</div>
+      </PageTransitionStage>,
+    );
+    expect(indexHtml).toContain('data-page-transition="blog"');
+    expect(postHtml).toContain('data-page-transition="blog"');
+  });
 });

@@ -44,6 +44,7 @@ import {
   unlockTradingAudio,
 } from "@/lib/audio/trading-sound";
 import { cn } from "@/lib/utils";
+import { getBlogPostBySlug } from "@/lib/blog/posts-data";
 import { NavAnchor } from "./nav-anchor";
 
 export { HUB_SUBTABS, type SubtabItem };
@@ -119,6 +120,9 @@ export function CommandBar({
   const activeSubtabs = HUB_SUBTABS[currentHubInfo.rootHref] || [];
   const hasSubtabs = activeSubtabs.length > 1;
   const isChatHub = currentHubInfo.key === "ai";
+  const isBlogPost = pathname.startsWith("/blog/");
+  const activeBlogSlug = isBlogPost ? pathname.replace(/^\/blog\//, "").split("/")[0] : "";
+  const activeBlogPost = activeBlogSlug ? getBlogPostBySlug(activeBlogSlug) : undefined;
 
   return (
     <header
@@ -178,6 +182,24 @@ export function CommandBar({
                   {currentHubInfo.label}
                 </Breadcrumb.Link>
               </Breadcrumb.Item>
+            ) : isBlogPost ? (
+              <>
+                <Breadcrumb.Item>
+                  <Breadcrumb.Link
+                    render={<NavAnchor to="/blog" />}
+                    className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-semibold tracking-tight text-foreground"
+                  >
+                    {currentHubInfo.label}
+                  </Breadcrumb.Link>
+                </Breadcrumb.Item>
+                {activeBlogPost ? (
+                  <Breadcrumb.Item className="hidden sm:flex min-w-0">
+                    <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-medium tracking-tight truncate max-w-[240px] md:max-w-[360px]">
+                      {activeBlogPost.title}
+                    </Breadcrumb.Page>
+                  </Breadcrumb.Item>
+                ) : null}
+              </>
             ) : (
               <Breadcrumb.Item>
                 <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-semibold tracking-tight">
