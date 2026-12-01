@@ -195,6 +195,8 @@ uniform vec4 uBearColor;
 uniform vec4 uBullWickColor;
 uniform vec4 uBearWickColor;
 uniform vec4 uBorderColor;
+uniform vec4 uBullBorderColor;
+uniform vec4 uBearBorderColor;
 uniform float uBorderWidth;
 uniform float uDpr;
 uniform float uIsDark;
@@ -231,27 +233,35 @@ void main() {
     vec4 wickColor = vIsUp > 0.5 ? uBullWickColor : uBearWickColor;
     wickColor.a *= clamp(uWickAlpha > 0.0 ? uWickAlpha : 0.78, 0.25, 1.0);
 
-    // Obsidian Glass SDF bevel & inner specular rim (subtle, zero distortion on small bars)
-    if (uIsDark > 0.5 && vBodyHalfSize.y >= 2.0) {
-        float normY = clamp(0.5 - (vPosRelBody.y / max(1.0, vBodyHalfSize.y)) * 0.5, 0.0, 1.0);
-        float sheen = mix(0.91, 1.09, normY);
-        bodyColor.rgb = clamp(bodyColor.rgb * sheen, 0.0, 1.0);
-    }
-    if (vBodyHalfSize.x >= 2.5 && vBodyHalfSize.y >= 3.0) {
-        float rimDist = abs(dBody + 0.65);
-        float innerRim = (1.0 - smoothstep(0.0, 1.15, rimDist)) * alphaBody;
-        float rimStrength = uIsDark > 0.5
-            ? (vIsLast > 0.5 ? 0.26 : (vIsUp > 0.5 ? 0.16 : 0.12))
-            : 0.08;
-        bodyColor.rgb = mix(bodyColor.rgb, vec3(1.0), innerRim * rimStrength);
+    float borderPx = uBorderWidth * max(1.0, uDpr);
+    vec4 activeBorderColor = vIsUp > 0.5 ? uBullBorderColor : uBearBorderColor;
+
+    // Obsidian Glass SDF bevel & inner specular rim (disabled when explicit candle outline border is active)
+    if (borderPx <= 0.1) {
+        if (uIsDark > 0.5 && vBodyHalfSize.y >= 2.0) {
+            float normY = clamp(0.5 - (vPosRelBody.y / max(1.0, vBodyHalfSize.y)) * 0.5, 0.0, 1.0);
+            float sheen = mix(0.91, 1.09, normY);
+            bodyColor.rgb = clamp(bodyColor.rgb * sheen, 0.0, 1.0);
+        }
+        if (vBodyHalfSize.x >= 2.5 && vBodyHalfSize.y >= 3.0) {
+            float rimDist = abs(dBody + 0.65);
+            float innerRim = (1.0 - smoothstep(0.0, 1.15, rimDist)) * alphaBody;
+            float rimStrength = uIsDark > 0.5
+                ? (vIsLast > 0.5 ? 0.26 : (vIsUp > 0.5 ? 0.16 : 0.12))
+                : 0.08;
+            bodyColor.rgb = mix(bodyColor.rgb, vec3(1.0), innerRim * rimStrength);
+        }
     }
 
-    // Optional border shading inside body
-    float borderPx = uBorderWidth * max(1.0, uDpr);
+    // Crisp per-side candle border inside body (supports hollow/monochrome candles)
     if (borderPx > 0.1) {
-        float dBorder = abs(dBody + borderPx * 0.5) - borderPx * 0.5;
-        float borderAlpha = 1.0 - smoothstep(-aa, aa, dBorder);
-        bodyColor = mix(bodyColor, uBorderColor, borderAlpha * 0.6);
+        vec4 resolvedBorder = activeBorderColor.a > 0.01 ? activeBorderColor : uBorderColor;
+        if (resolvedBorder.a > 0.01) {
+            float dBorder = abs(dBody + borderPx * 0.5) - borderPx * 0.5;
+            float borderAlpha = (1.0 - smoothstep(-aa, aa, dBorder)) * alphaBody;
+            bodyColor.rgb = mix(bodyColor.rgb, resolvedBorder.rgb, borderAlpha * resolvedBorder.a);
+            bodyColor.a = max(bodyColor.a, borderAlpha * resolvedBorder.a);
+        }
     }
 
     // Exact Porter-Duff Over composite for un-premultiplied colors

@@ -91,6 +91,12 @@ export interface AuroraTheme {
   bear: string;
   bullWick: string;
   bearWick: string;
+  bullBorder?: string;
+  bearBorder?: string;
+  borderWidth?: number;
+  showGrid?: boolean;
+  livePriceBull?: string;
+  livePriceBear?: string;
   crosshair: string;
   scaleBackground: string;
   scaleText: string;
@@ -199,6 +205,8 @@ export type AuroraChartProps = {
   isDark?: boolean;
   /** Optional custom AuroraTheme override */
   theme?: AuroraTheme;
+  /** Toggle background horizontal/vertical gridlines (default: true) */
+  showGrid?: boolean;
   /** Instrument symbol (used for OHLC legend, snapshot name, and per-symbol drawing persistence) */
   symbol?: string;
   /** Active timeframe (used for snapshot name & legend context) */

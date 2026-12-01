@@ -510,7 +510,7 @@ export class HUDController {
               ctx.stroke();
               ctx.setLineDash([]);
             }
-          } else {
+          } else if (hoveredBox.subKind !== "killzone") {
             ctx.strokeStyle = colorToRgba(accent, 0.85);
             ctx.lineWidth = 1.5;
             ctx.setLineDash([]);

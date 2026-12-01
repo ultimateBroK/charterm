@@ -70,6 +70,7 @@ import {
 import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
 import type { TradingPriceScaleConfig } from "@/lib/charts/types";
 import {
+  colorToRgba,
   renderBands,
   renderBoxes,
   renderFallbackCandles,
@@ -94,7 +95,7 @@ import {
   ScaleRenderer,
   type TimeTick,
 } from "./aurora/scale-renderer";
-import { getAuroraTheme } from "./aurora/theme";
+import { getAuroraTheme, getContrastTextColor } from "./aurora/theme";
 import type { PaneLayout, PriceRange, ViewportState } from "./aurora/types";
 import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
 import {
@@ -235,6 +236,7 @@ export const AuroraChart = memo(function AuroraChart({
   isLoadingOlder = false,
   isDark: propIsDark,
   theme: propTheme,
+  showGrid: propShowGrid,
   symbol,
   timeframe,
   enableDrawingTools = true,
@@ -254,6 +256,7 @@ export const AuroraChart = memo(function AuroraChart({
   const isVi = locale === "vi";
   const isDark = propIsDark !== undefined ? propIsDark : (resolvedTheme !== "light");
   const theme = useMemo(() => propTheme ?? getAuroraTheme(isDark), [propTheme, isDark]);
+  const effectiveShowGrid = propShowGrid ?? theme.showGrid ?? true;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const backgroundCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -541,7 +544,7 @@ export const AuroraChart = memo(function AuroraChart({
 
   // Layout calculations (narrow viewports reclaim 7px for candles while staying legible)
   const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 60 : 66), []);
-  const timeScaleHeight = 26;
+  const timeScaleHeight = 22;
   const paneCount = panes.length;
   const panesRef = useRef(panes);
   panesRef.current = panes;
@@ -605,6 +608,7 @@ export const AuroraChart = memo(function AuroraChart({
     marks,
     panes,
     theme,
+    showGrid: effectiveShowGrid,
     decimals,
     isWebGLSupported,
     countdown,
@@ -620,6 +624,7 @@ export const AuroraChart = memo(function AuroraChart({
     panes,
     marks,
     theme,
+    showGrid: effectiveShowGrid,
     decimals,
     isWebGLSupported,
     countdown: countdown ?? countdownRef.current,
@@ -651,6 +656,7 @@ export const AuroraChart = memo(function AuroraChart({
     liveDisplay: "",
     liveY: Number.NaN,
     liveBg: "",
+    liveColor: "",
     liveShadow: "",
     cdDisplay: "",
     cdY: Number.NaN,
@@ -759,7 +765,10 @@ export const AuroraChart = memo(function AuroraChart({
         if (lastPrice != null && Number.isFinite(lastPrice)) {
           const y = priceToScreenY(lastPrice, vp.priceRange, totalPlotH);
           if (y >= 0 && y <= totalPlotH) {
-            const badgeColor = isLastBull ? currentTheme.bull : currentTheme.bear;
+            const badgeColor = isLastBull
+              ? (currentTheme.livePriceBull ?? currentTheme.bull)
+              : (currentTheme.livePriceBear ?? currentTheme.bear);
+            const badgeTextColor = getContrastTextColor(badgeColor);
             const liveY = Math.round(y - 9);
             const liveShadow = "none";
 
@@ -774,6 +783,10 @@ export const AuroraChart = memo(function AuroraChart({
             if (cache.liveBg !== badgeColor) {
               cache.liveBg = badgeColor;
               liveBadge.style.backgroundColor = badgeColor;
+            }
+            if (cache.liveColor !== badgeTextColor) {
+              cache.liveColor = badgeTextColor;
+              liveBadge.style.color = badgeTextColor;
             }
             if (cache.liveShadow !== liveShadow) {
               cache.liveShadow = liveShadow;
@@ -979,6 +992,7 @@ export const AuroraChart = memo(function AuroraChart({
       panes,
       marks,
       theme,
+      showGrid: currentShowGrid,
       decimals,
       isWebGLSupported,
       countdown,
@@ -1035,7 +1049,8 @@ export const AuroraChart = memo(function AuroraChart({
           dpr,
           candleWidth,
           wickWidth: 1.0,
-          cornerRadius: 1.5,
+          cornerRadius: (theme.borderWidth ?? 0) > 0 ? 0.0 : 1.5,
+          borderWidth: theme.borderWidth ?? 0,
           theme,
         });
       }
@@ -1056,7 +1071,7 @@ export const AuroraChart = memo(function AuroraChart({
     // Skip expensive full-canvas clear + grid/band/box redraw on live ticks when viewport/bg inputs are unchanged
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${activeDrag?.id ?? ""}`;
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${currentShowGrid ? 1 : 0}|${activeDrag?.id ?? ""}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -1074,14 +1089,16 @@ export const AuroraChart = memo(function AuroraChart({
           sharedTimeTicks = getCachedTimeTicks(vp, layout.times);
 
           // Grid
-          renderGrid(
-            bgCtx,
-            vp,
-            theme,
-            sharedPriceTicks.map((t) => t.price),
-            sharedTimeTicks,
-            totalPlotH,
-          );
+          if (currentShowGrid) {
+            renderGrid(
+              bgCtx,
+              vp,
+              theme,
+              sharedPriceTicks.map((t) => t.price),
+              sharedTimeTicks,
+              totalPlotH,
+            );
+          }
 
           // Bands / Clouds (Linefill)
           renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
@@ -1089,6 +1106,7 @@ export const AuroraChart = memo(function AuroraChart({
           // SMC Boxes (Fill pass behind candles)
           renderBoxes(bgCtx, frameBoxes, vp, layout.times, totalPlotH, "fill", {
             fastPass: isFastPass,
+            isDark: theme.isDark !== false,
           });
 
           bgCtx.restore();
@@ -1157,6 +1175,7 @@ export const AuroraChart = memo(function AuroraChart({
         renderBoxes(ctx, frameBoxes, vp, layout.times, totalPlotH, "overlay", {
           reservePositionLane,
           fastPass: isFastPass,
+          isDark: theme.isDark !== false,
         });
 
         // Indicator Lines
@@ -1395,10 +1414,10 @@ export const AuroraChart = memo(function AuroraChart({
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
 
-  // Redraw chart synchronously on theme change so View Transitions capture the new canvas frame immediately
+  // Redraw chart synchronously on theme or grid change so View Transitions capture the new canvas frame immediately
   useIsomorphicLayoutEffect(() => {
     drawFrameRef.current();
-  }, [theme]);
+  }, [theme, effectiveShowGrid]);
 
   // Redraw primitives whenever visual/overlay props update without re-attaching kinematics
   // (`candles` updates are handled separately with O(1) same-bar fast path below)
@@ -4234,7 +4253,7 @@ export const AuroraChart = memo(function AuroraChart({
   return (
     <div
       className={cn(
-        "flex w-full select-none flex-col overflow-hidden rounded-lg font-sans [contain:layout_style]",
+        "relative flex w-full select-none flex-col overflow-hidden rounded-none font-sans [contain:layout_style]",
         fitContainerHeight && "h-full min-h-0",
         className,
       )}
@@ -4243,15 +4262,33 @@ export const AuroraChart = memo(function AuroraChart({
         backgroundColor: theme.background,
       }}
     >
-      {/* Dedicated Non-Obstructing 24px OHLC Telemetry Strip */}
-      <div className="flex h-6 shrink-0 items-center justify-between gap-2 border-b border-border-subtle/50 bg-background/95 px-2.5 font-mono text-[11px] leading-none">
-        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+      {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
+      <div
+        className="pointer-events-none absolute left-2 top-1 right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none"
+        style={propTheme ? { color: theme.text } : undefined}
+      >
+        <div
+          className={cn(
+            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded px-1.5 py-0.5 backdrop-blur-[2px]",
+            !propTheme && "bg-background/75",
+          )}
+          style={
+            propTheme
+              ? { backgroundColor: colorToRgba(theme.background, 0.78) }
+              : undefined
+          }
+        >
           <span
             ref={legendTitleRef}
-            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground"
+            className={cn(
+              "inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider",
+              !propTheme && "text-muted-foreground",
+            )}
+            style={propTheme ? { color: theme.textMuted } : undefined}
           >
             <span
-              className="size-1.5 shrink-0 rounded-full bg-bull"
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: theme.livePriceBull ?? theme.bull }}
               aria-hidden="true"
             />
             <span>OHLC</span>
@@ -4262,36 +4299,38 @@ export const AuroraChart = memo(function AuroraChart({
           >
             <span
               ref={legendModeDotRef}
-              className="size-1.5 shrink-0 rounded-full bg-bull"
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: theme.livePriceBull ?? theme.bull }}
               aria-hidden="true"
             />
             <span
               ref={legendTimeRef}
-              className="shrink-0 leading-none text-muted-foreground tabular-nums"
+              className={cn("shrink-0 leading-none tabular-nums", !propTheme && "text-muted-foreground")}
+              style={propTheme ? { color: theme.textMuted } : undefined}
             />
             <span className="inline-flex shrink-0 items-center leading-none">
-              <span className="mr-1 text-muted-foreground/70">O</span>
+              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>O</span>
               <span
                 ref={legendOpenRef}
-                className="inline-flex items-center font-medium leading-none text-foreground tabular-nums"
+                className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
               />
             </span>
             <span className="inline-flex shrink-0 items-center leading-none">
-              <span className="mr-1 text-muted-foreground/70">H</span>
+              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>H</span>
               <span
                 ref={legendHighRef}
-                className="inline-flex items-center font-medium leading-none text-foreground tabular-nums"
+                className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
               />
             </span>
             <span className="inline-flex shrink-0 items-center leading-none">
-              <span className="mr-1 text-muted-foreground/70">L</span>
+              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>L</span>
               <span
                 ref={legendLowRef}
-                className="inline-flex items-center font-medium leading-none text-foreground tabular-nums"
+                className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
               />
             </span>
             <span className="inline-flex shrink-0 items-center leading-none">
-              <span className="mr-1 text-muted-foreground/70">C</span>
+              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>C</span>
               <span
                 ref={legendCloseRef}
                 className="inline-flex items-center font-medium leading-none tabular-nums"

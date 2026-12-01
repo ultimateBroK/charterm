@@ -147,6 +147,7 @@ export function renderGrid(
   timeTicks: Array<{ logical: number; text: string; isDayBoundary?: boolean }>,
   mainPlotHeight: number,
 ): void {
+  if (theme.showGrid === false) return;
   const { plotWidth } = viewport.dimensions;
   ctx.save();
   ctx.strokeStyle = theme.grid;
@@ -245,11 +246,12 @@ export function renderBoxes(
   times: Float64Array,
   mainPlotHeight: number,
   pass: "all" | "fill" | "overlay" = "all",
-  options?: { reservePositionLane?: boolean; fastPass?: boolean },
+  options?: { reservePositionLane?: boolean; fastPass?: boolean; isDark?: boolean },
 ): void {
   if (!boxes || boxes.length === 0) return;
   const { plotWidth } = viewport.dimensions;
   const fastPass = Boolean(options?.fastPass);
+  const isDark = options?.isDark !== false;
   const barSpacing =
     plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
   const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
@@ -499,11 +501,14 @@ export function renderBoxes(
               const ribbonStyle = {
                 color: isSessionDimmed
                   ? colorToRgba(b.labelColor || "#94a3b8", 0.55)
-                  : b.labelColor || "rgba(226, 232, 240, 0.9)",
+                  : b.labelColor || (isDark ? "rgba(226, 232, 240, 0.9)" : "#1e293b"),
                 dot: isSessionDimmed
                   ? undefined
                   : b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.72)",
-                background: isSessionDimmed ? null : "rgba(8, 10, 14, 0.56)",
+                background: isSessionDimmed
+                  ? null
+                  : (b.labelBgColor ??
+                    (isDark ? "rgba(8, 10, 14, 0.56)" : "rgba(255, 255, 255, 0.84)")),
                 font: ribbonFont,
               };
               const { w: labelW } = measureFlatLabel(ctx, baseLabel, ribbonStyle);
@@ -518,8 +523,10 @@ export function renderBoxes(
 
       if (pass !== "overlay") {
         ctx.globalAlpha = 0.28 + 0.72 * sessionProx;
-        // Backdrop: atmospheric top/bottom curtain gradient when glassStyle is enabled
-        if (
+        // Backdrop: atmospheric top/bottom curtain gradient on dark, uniform crisp tint on light
+        if (!isDark && hasPriceBounds) {
+          ctx.fillStyle = b.color || "rgba(59, 130, 246, 0.12)";
+        } else if (
           !fastPass &&
           !isZoomedOut &&
           b.glassStyle &&
@@ -548,60 +555,11 @@ export function renderBoxes(
 
         if (hasPriceBounds) {
           if (isKillzone) {
-            // Killzone ribbon: crisp 3px top bar + 2px bottom anchor + clear solid High/Low rails + 50% session midline
-            const ribbonH = Math.min(3, boxHeight);
-            ctx.fillStyle = colorToRgba(strokeColor, 0.55 * borderScale);
-            ctx.fillRect(xLeft, snap(minY), boxWidth, ribbonH);
-
-            if (boxHeight >= 10) {
-              ctx.fillStyle = colorToRgba(strokeColor, 0.42 * borderScale);
-              ctx.fillRect(xLeft, snap(maxY) - 2, boxWidth, 2);
-            }
-
-            ctx.strokeStyle = colorToRgba(strokeColor, 0.78 * borderScale);
-            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = colorToRgba(strokeColor, (isDark ? 0.38 : 0.48) * borderScale);
+            ctx.lineWidth = 1;
             ctx.globalAlpha = 1;
             ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.moveTo(xLeft, snap(minY));
-            ctx.lineTo(xRight, snap(minY));
-            ctx.moveTo(xLeft, snap(maxY));
-            ctx.lineTo(xRight, snap(maxY));
-            ctx.stroke();
-
-            if (!fastPass && boxWidth >= 24 && b.midline && b.top > b.bottom && boxHeight >= 12) {
-              const midPrice = (b.top + b.bottom) / 2;
-              const midY = snap(priceToScreenY(midPrice, viewport.priceRange, mainPlotHeight));
-              if (Number.isFinite(midY) && midY > minY + 2 && midY < maxY - 2) {
-                ctx.strokeStyle = colorToRgba(b.midlineColor || strokeColor, 0.65 * borderScale);
-                ctx.lineWidth = 1;
-                ctx.setLineDash(DASH_DASHED);
-                ctx.beginPath();
-                ctx.moveTo(xLeft, midY);
-                ctx.lineTo(xRight, midY);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                if (!isZoomedOut && b.midlineLabel && boxWidth >= 52 && boxHeight >= 26 && sessionProx >= 0.35) {
-                  const visibleLeft = Math.max(0, xLeft);
-                  const visibleRight = Math.min(plotWidth, xRight);
-                  const midFont = `500 10px ${LABEL_FONT_FAMILY}`;
-                  const { w: midW } = measureFlatLabel(ctx, b.midlineLabel, { font: midFont });
-                  const midX = Math.max(
-                    visibleLeft + 4,
-                    Math.min(visibleRight - midW - 4, plotWidth - midW - 4),
-                  );
-                  const midLabelY = Math.max(minY + 2, midY - LABEL_HEIGHT + 1);
-                  if (visibleRight - visibleLeft >= midW + 8) {
-                    submitFlatLabel(ctx, b.midlineLabel, midX, midLabelY, LABEL_PRIORITY.fib, {
-                      color: colorToRgba(b.labelColor || strokeColor, 0.85),
-                      background: null,
-                      font: midFont,
-                    });
-                  }
-                }
-              }
-            }
+            ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
           } else {
             // Top & bottom High/Low rails
             const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
@@ -674,30 +632,27 @@ export function renderBoxes(
           const isSessionDimmed = sessionProx < 0.35;
           if (visibleRight - visibleLeft > 36) {
             if (isKillzone && hasPriceBounds) {
-              const rawY = minY >= LABEL_HEIGHT + 4 ? minY - LABEL_HEIGHT - 2 : minY + 5;
-              const labelY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, rawY));
+              const kzFont = `600 10px ${LABEL_FONT_FAMILY}`;
               const labelStyle = {
                 color: isSessionDimmed
                   ? colorToRgba(b.labelColor || "#94a3b8", 0.48)
-                  : b.labelColor || "rgba(226, 232, 240, 0.88)",
-                dot: isSessionDimmed ? undefined : (b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.72)"),
-                background: isSessionDimmed ? null : (b.labelBgColor ?? "rgba(8, 10, 14, 0.48)"),
+                  : b.labelColor || (isDark ? "rgba(226, 232, 240, 0.88)" : "#1e293b"),
+                background: null,
+                font: kzFont,
               };
-              let displayLabel = baseLabel;
-              if (b.rangeText) {
-                const availW = visibleRight - visibleLeft - 8;
-                const candidates = [`${baseLabel} · ${b.rangeText}`];
-                if (b.compactRangeText && b.compactRangeText !== b.rangeText) {
-                  candidates.push(`${baseLabel} · ${b.compactRangeText}`);
-                }
-                candidates.push(baseLabel);
-                displayLabel =
-                  candidates.find((c) => measureFlatLabel(ctx, c, labelStyle).w <= availW) ??
-                  baseLabel;
+              const { w: labelW } = measureFlatLabel(ctx, baseLabel, labelStyle);
+              const visibleMidX = (visibleLeft + visibleRight) / 2;
+              const labelX = Math.max(
+                visibleLeft + 2,
+                Math.min(visibleRight - labelW - 2, visibleMidX - labelW / 2),
+              );
+              const labelY = Math.max(
+                minY + 2,
+                Math.min(maxY - LABEL_HEIGHT - 2, (minY + maxY) / 2 - LABEL_HEIGHT / 2),
+              );
+              if (boxHeight >= LABEL_HEIGHT + 4 && visibleRight - visibleLeft >= labelW + 4) {
+                submitFlatLabel(ctx, baseLabel, labelX, labelY, LABEL_PRIORITY.session, labelStyle);
               }
-              const { w: labelW } = measureFlatLabel(ctx, displayLabel, labelStyle);
-              const labelX = Math.max(4, Math.min(plotWidth - labelW - 4, visibleLeft + 6));
-              submitFlatLabel(ctx, displayLabel, labelX, labelY, LABEL_PRIORITY.session, labelStyle);
             } else {
               submitFlatLabel(ctx, baseLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
                 color: "rgba(226, 232, 240, 0.72)",
@@ -859,7 +814,12 @@ export function renderBoxes(
       ctx.save();
 
       if (pass !== "overlay") {
-        if (isBreaker) {
+        if (!isDark) {
+          // Light-canvas TradingView style: clear bounded tint matching b.color
+          ctx.globalAlpha = isMitigated ? 0.55 : 0.72 + 0.28 * prox;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+        } else if (isBreaker) {
           // Breaker Block: airy translucent flip channel (no solid OB gradient or diagonal hatch)
           ctx.globalAlpha = isMitigated ? 0.35 : 0.25 + 0.75 * prox;
           ctx.fillStyle = colorToRgba(b.color, isMitigated ? 0.025 : 0.055);
@@ -908,7 +868,15 @@ export function renderBoxes(
       }
 
       if (pass !== "fill") {
-        if (isBreaker) {
+        if (!isDark) {
+          // Light canvas: crisp 4-sided frame around both OB and Breaker boxes
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = isHotZone ? 1.25 : 1;
+          ctx.globalAlpha = isMitigated ? 0.45 : 0.75 + 0.25 * prox;
+          ctx.setLineDash(zoneDash);
+          ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
+          ctx.setLineDash([]);
+        } else if (isBreaker) {
           // Breaker Block: open-ended dashed top & bottom flip rails + split corner brackets (no OB wall bar)
           const bracketLen = Math.min(7, Math.max(3, boxWidth * 0.25));
           const bracketTick = Math.min(5, Math.max(2, boxHeight * 0.3));
@@ -1051,12 +1019,22 @@ export function renderBoxes(
           });
           const labelStyle = {
             color: isMitigated
-              ? "rgba(248, 250, 252, 0.4)"
+              ? isDark
+                ? "rgba(248, 250, 252, 0.4)"
+                : "rgba(15, 23, 42, 0.42)"
               : isDimZone
                 ? colorToRgba(b.labelColor || borderColor, 0.48)
-                : b.labelColor || "rgba(248, 250, 252, 0.94)",
+                : b.labelColor || (isDark ? "rgba(248, 250, 252, 0.94)" : "#0f172a"),
             dot: labelDot,
-            background: isMitigated || isDimZone ? null : (b.labelBgColor ?? (b.glassStyle ? "rgba(8, 10, 14, 0.8)" : undefined)),
+            background:
+              isMitigated || isDimZone
+                ? null
+                : (b.labelBgColor ??
+                  (b.glassStyle
+                    ? isDark
+                      ? "rgba(8, 10, 14, 0.8)"
+                      : "rgba(255, 255, 255, 0.82)"
+                    : undefined)),
             border:
               !isMitigated && !isDimZone && b.glassStyle
                 ? colorToRgba(borderColor, isBreaker ? 0.52 : 0.35)
@@ -2234,14 +2212,16 @@ export function renderLivePriceLine(
   const snappedXStart = snap(xStart);
   ctx.save();
   const hasPulse = pulse !== undefined && pulse.intensity > 0;
+  const bullRay = theme.livePriceBull ?? theme.bull;
+  const bearRay = theme.livePriceBear ?? theme.bear;
   const lineColor =
     hasPulse && pulse.direction !== "neutral"
       ? pulse.direction === "up"
-        ? theme.bull
-        : theme.bear
+        ? bullRay
+        : bearRay
       : isLastBull
-        ? theme.bull
-        : theme.bear;
+        ? bullRay
+        : bearRay;
 
   // Subtle horizontal laser glow band underneath the dashed ray
   if (!fastPass && typeof ctx.createLinearGradient === "function" && plotWidth - snappedXStart > 4) {
@@ -2898,13 +2878,29 @@ export function renderFallbackCandles(
     );
 
     // Body
+    const bodyX = (centerPx - bodyPx * 0.5) / effDpr;
+    const bodyY = bodyTopPx / effDpr;
+    const bodyW = bodyPx / effDpr;
+    const bodyH = (bodyBottomPx - bodyTopPx) / effDpr;
     ctx.fillStyle = color;
-    ctx.fillRect(
-      (centerPx - bodyPx * 0.5) / effDpr,
-      bodyTopPx / effDpr,
-      bodyPx / effDpr,
-      (bodyBottomPx - bodyTopPx) / effDpr,
-    );
+    ctx.fillRect(bodyX, bodyY, bodyW, bodyH);
+
+    // Optional outline border (e.g. hollow white bull candle with crisp dark outline)
+    if ((theme.borderWidth ?? 0) > 0) {
+      const borderColor = isUp ? theme.bullBorder : theme.bearBorder;
+      if (borderColor) {
+        const strokeW = Math.max(1 / effDpr, theme.borderWidth ?? 1);
+        const inset = strokeW * 0.5;
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = strokeW;
+        ctx.strokeRect(
+          bodyX + inset,
+          bodyY + inset,
+          Math.max(0.5 / effDpr, bodyW - strokeW),
+          Math.max(0.5 / effDpr, bodyH - strokeW),
+        );
+      }
+    }
   }
 
   ctx.restore();

@@ -591,8 +591,8 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.some((t) => t.text === "PDH 150.00")).toBe(false);
   });
 
-  it("renderBoxes bounds ICT Killzone vertically to highest high and lowest low of its time window", () => {
-    const { ctx, texts, fills, paths } = createMockCtx();
+  it("renderBoxes bounds ICT Killzone vertically with a clean 1px box, no top/bottom thick rails, and centered session name", () => {
+    const { ctx, texts, fills, strokes } = createMockCtx();
     const kzBox: TradingBox = {
       id: "kz-London-1",
       top: 175,
@@ -607,32 +607,35 @@ describe("TradingView Indicator Drawings Renderer", () => {
       sessionTag: "London",
     };
 
+    beginLabelFrame();
     renderBoxes(ctx, [kzBox], baseViewport, times, 474);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
 
-    // Must contain a ribbon bar + subtle fill
+    // Subtle shaded box fill covering High–Low span
     const kzFill = fills.find((f) => f.rect && f.color === "rgba(239, 68, 68, 0.12)");
     expect(kzFill?.rect).toBeDefined();
     expect(kzFill!.rect!.h).toBeCloseTo(237, 0);
     expect(kzFill!.rect!.y).toBeCloseTo(118.5, 0);
 
-    // Top & bottom horizontal High/Low lines drawn across the window
-    const horizontalLines = paths.filter((p) => Math.abs(p.fromY - p.toY) < 1 && p.toX > p.fromX);
-    expect(horizontalLines.length).toBeGreaterThanOrEqual(2);
+    // Single thin 1px outline (strokeRect), NO thick 3px top bar or 2px bottom strip
+    expect(strokes.some((s) => s.rect != null)).toBe(true);
+    expect(fills.some((f) => f.rect && (f.rect.h === 3 || f.rect.h === 2))).toBe(false);
 
-    // Label anchored near the killzone high rather than pinned to top edge y=6
+    // Clean session name centered vertically inside the box
     const labelText = texts.find((t) => t.text === "London");
     expect(labelText).toBeDefined();
-    expect(labelText!.y).toBeGreaterThan(80);
+    expect(labelText!.y).toBeGreaterThan(200);
+    expect(labelText!.y).toBeLessThan(270);
   });
 
-  it("renderBoxes draws Killzone 50% middle line (average of High/Low) and crisp bottom boundary", () => {
-    const { ctx, texts, fills, paths, strokes } = createMockCtx();
+  it("renderBoxes omits static 50% midline and static rangeText from Killzone boxes (hover-only)", () => {
+    const { ctx, texts, fills, paths } = createMockCtx();
     const kzBox: TradingBox = {
-      id: "kz-NYAM-mid",
+      id: "kz-NYAM-clean",
       top: 175,
       bottom: 125,
-      startBarIndex: 2,
-      endBarIndex: 6,
+      startBarIndex: 1,
+      endBarIndex: 8,
       color: "rgba(16, 185, 129, 0.035)",
       borderColor: "rgba(52, 211, 153, 0.42)",
       labelColor: "#6EE7B7",
@@ -642,100 +645,24 @@ describe("TradingView Indicator Drawings Renderer", () => {
       kind: "session",
       subKind: "killzone",
       sessionTag: "NY AM",
+      rangeText: "Δ 62.56 (625.6 pts)",
+      compactRangeText: "Δ 62.56",
     };
 
     beginLabelFrame();
     renderBoxes(ctx, [kzBox], baseViewport, times, 474);
     flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
 
-    // Three horizontal lines: High (y≈118.5), exact 50% midpoint (150 -> y≈237), and Low (y≈355.5)
-    const horizontalLines = paths.filter((p) => Math.abs(p.fromY - p.toY) < 1 && p.toX > p.fromX);
-    expect(horizontalLines.length).toBeGreaterThanOrEqual(3);
-    expect(horizontalLines.some((l) => Math.abs(l.fromY - 118.5) <= 1.5)).toBe(true);
-    expect(horizontalLines.some((l) => Math.abs(l.fromY - 237) <= 1.5)).toBe(true);
-    expect(horizontalLines.some((l) => Math.abs(l.fromY - 355.5) <= 1.5)).toBe(true);
+    // No static 50% horizontal dashed line or "50%" text inside the Killzone box
+    expect(paths.some((p) => Math.abs(p.fromY - 237) <= 1.5 && Math.abs(p.fromY - p.toY) < 1)).toBe(false);
+    expect(texts.some((t) => t.text === "50%")).toBe(false);
 
-    // High/Low rails use non-attenuated solid alpha (0.78) and bottom anchor strip exists
-    expect(strokes.some((s) => typeof s.color === "string" && s.color.includes("0.78"))).toBe(true);
-    expect(fills.some((f) => f.rect && f.rect.h === 2 && Math.abs(f.rect.y - 353.5) <= 1.5)).toBe(true);
+    // No thick top/bottom bars
+    expect(fills.some((f) => f.rect && (f.rect.h === 3 || f.rect.h === 2))).toBe(false);
 
-    // Both session title and 50% middle label are rendered
+    // Shows ONLY the clean session name statically; rangeText is reserved for HUDController hover
     expect(texts.some((t) => t.text === "NY AM")).toBe(true);
-    expect(texts.some((t) => t.text === "50%")).toBe(true);
-  });
-
-  it("renderBoxes renders Killzone High-Low range label and degrades gracefully on tighter box widths", () => {
-    // 1. Wide box (bar 1..8 => ~580px): fits full range text
-    {
-      const { ctx, texts } = createMockCtx();
-      const wideKz: TradingBox = {
-        id: "kz-NYPM-wide",
-        top: 175,
-        bottom: 125,
-        startBarIndex: 1,
-        endBarIndex: 8,
-        color: "rgba(168, 85, 247, 0.035)",
-        borderColor: "rgba(192, 132, 252, 0.42)",
-        labelColor: "#D8B4FE",
-        kind: "session",
-        subKind: "killzone",
-        sessionTag: "NY PM",
-        rangeText: "Δ 62.56 (625.6 pts)",
-        compactRangeText: "Δ 62.56",
-      };
-      beginLabelFrame();
-      renderBoxes(ctx, [wideKz], baseViewport, times, 474);
-      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
-      expect(texts.some((t) => t.text === "NY PM · Δ 62.56 (625.6 pts)")).toBe(true);
-    }
-
-    // 2. Medium box (bar 2..3 => ~139px, availW ~131px): full (184px) doesn't fit, compact (112px) fits
-    {
-      const { ctx, texts } = createMockCtx();
-      const medKz: TradingBox = {
-        id: "kz-NYPM-med",
-        top: 175,
-        bottom: 125,
-        startBarIndex: 2,
-        endBarIndex: 3,
-        color: "rgba(168, 85, 247, 0.035)",
-        borderColor: "rgba(192, 132, 252, 0.42)",
-        labelColor: "#D8B4FE",
-        kind: "session",
-        subKind: "killzone",
-        sessionTag: "NY PM",
-        rangeText: "Δ 62.56 (625.6 pts)",
-        compactRangeText: "Δ 62.56",
-      };
-      beginLabelFrame();
-      renderBoxes(ctx, [medKz], baseViewport, times, 474);
-      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
-      expect(texts.some((t) => t.text === "NY PM · Δ 62.56")).toBe(true);
-    }
-
-    // 3. Narrow box (bar 2..2.2 => ~81px): falls back to sessionTag alone
-    {
-      const { ctx, texts } = createMockCtx();
-      const narrowKz: TradingBox = {
-        id: "kz-NYPM-narrow",
-        top: 175,
-        bottom: 125,
-        startBarIndex: 2,
-        endBarIndex: 2.2,
-        color: "rgba(168, 85, 247, 0.035)",
-        borderColor: "rgba(192, 132, 252, 0.42)",
-        labelColor: "#D8B4FE",
-        kind: "session",
-        subKind: "killzone",
-        sessionTag: "NY PM",
-        rangeText: "Δ 62.56 (625.6 pts)",
-        compactRangeText: "Δ 62.56",
-      };
-      beginLabelFrame();
-      renderBoxes(ctx, [narrowKz], baseViewport, times, 474);
-      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
-      expect(texts.some((t) => t.text === "NY PM")).toBe(true);
-    }
+    expect(texts.some((t) => t.text.includes("Δ 62.56"))).toBe(false);
   });
 
   it("renderBoxes highlights active OB and Breaker Blocks with left accent bar and crisp label", () => {

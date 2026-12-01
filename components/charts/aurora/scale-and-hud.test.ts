@@ -535,6 +535,7 @@ describe("ScaleRenderer & HUDController", () => {
 
   it("HUDController.render shows Killzone High-Low rangeText and 50% midpoint in hover pill", () => {
     const texts: string[] = [];
+    let strokeRectCalls = 0;
     const ctx = {
       save: () => {},
       restore: () => {},
@@ -542,7 +543,9 @@ describe("ScaleRenderer & HUDController", () => {
       moveTo: () => {},
       lineTo: () => {},
       stroke: () => {},
-      strokeRect: () => {},
+      strokeRect: () => {
+        strokeRectCalls++;
+      },
       fill: () => {},
       fillRect: () => {},
       rect: () => {},
@@ -613,6 +616,7 @@ describe("ScaleRenderer & HUDController", () => {
 
     hud.render(ctx, viewport, mockTheme, times, undefined, 0, [kzWithRange], 474);
     expect(texts).toContain("NY PM · Δ 62.56 (625.6 pts) · 50% 3556.86");
+    expect(strokeRectCalls).toBe(0);
 
     texts.length = 0;
     const kzFallback = {

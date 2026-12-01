@@ -525,11 +525,11 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
 
     pipeline.render(params);
     expect(attribCalls).toBe(8);
-    expect(uniform4fvCalls).toBe(5);
+    expect(uniform4fvCalls).toBe(7);
 
     pipeline.render(params);
     expect(attribCalls).toBe(8);
-    expect(uniform4fvCalls).toBe(5);
+    expect(uniform4fvCalls).toBe(7);
 
     listeners.get("webglcontextlost")?.({ preventDefault: () => {} } as Event);
     listeners.get("webglcontextrestored")?.({} as Event);
@@ -537,6 +537,74 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
     uniform4fvCalls = 0;
     pipeline.render(params);
     expect(attribCalls).toBe(8);
-    expect(uniform4fvCalls).toBe(5);
+    expect(uniform4fvCalls).toBe(7);
+  });
+
+  it("includes per-side candle border uniforms in fragment shader and skips renderGrid when showGrid is false", async () => {
+    expect(CANDLE_FRAGMENT_SHADER).toContain("uBullBorderColor");
+    expect(CANDLE_FRAGMENT_SHADER).toContain("uBearBorderColor");
+    expect(CANDLE_FRAGMENT_SHADER).toContain("uBorderWidth");
+
+    const { renderGrid } = await import("./primitives-renderer");
+    let strokeCalled = false;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      setLineDash: () => {},
+      stroke: () => {
+        strokeCalled = true;
+      },
+      strokeStyle: "",
+      lineWidth: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    renderGrid(
+      mockCtx,
+      {
+        logicalRange: { from: 0, to: 10 },
+        priceRange: { min: 100, max: 200 },
+        targetPriceRange: { min: 100, max: 200 },
+        dimensions: {
+          width: 800,
+          height: 500,
+          dpr: 1,
+          priceScaleWidth: 60,
+          timeScaleHeight: 24,
+          plotWidth: 740,
+          plotHeight: 476,
+        },
+        subPanes: [],
+      },
+      {
+        isDark: false,
+        background: "#ffffff",
+        surface: "#f8fafc",
+        grid: "rgba(15, 23, 42, 0.055)",
+        border: "rgba(15, 23, 42, 0.12)",
+        text: "#131722",
+        textMuted: "#64748b",
+        bull: "#ffffff",
+        bear: "#111111",
+        bullWick: "#111111",
+        bearWick: "#111111",
+        bullBorder: "#111111",
+        bearBorder: "#111111",
+        borderWidth: 1,
+        showGrid: false,
+        crosshair: "rgba(15, 23, 42, 0.35)",
+        scaleBackground: "#ffffff",
+        scaleText: "#131722",
+        badgeBg: "#e2e8f0",
+        badgeText: "#131722",
+      },
+      [120, 150, 180],
+      [{ logical: 2, text: "10:00" }],
+      476,
+    );
+
+    expect(strokeCalled).toBe(false);
   });
 });

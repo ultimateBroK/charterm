@@ -130,7 +130,7 @@ export function DeskChartFrame({
           data-testid={toolbarTestId}
           role="toolbar"
           aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
-          className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1.5 min-w-0"
+          className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-0.5 min-w-0"
         >
           {/* Left Identity & Status Group */}
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -234,7 +234,7 @@ export function DeskChartFrame({
         className={cn(
           "relative flex-1 min-h-0 divide-y-0 bg-background overflow-hidden flex flex-col",
           isFlush
-            ? "rounded-none border-0 shadow-none"
+            ? "rounded-none border-0 shadow-none group-data-[variant=plain]/frame:rounded-none group-data-[variant=plain]/frame:border-0 group-data-[variant=plain]/frame:shadow-none"
             : "rounded-t-xl border-t border-border/75",
           panelClassName,
         )}

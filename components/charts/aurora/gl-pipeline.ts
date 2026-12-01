@@ -74,6 +74,8 @@ export class AuroraGLPipeline {
     bullWick: Float32Array;
     bearWick: Float32Array;
     border: Float32Array;
+    bullBorder: Float32Array;
+    bearBorder: Float32Array;
   } | null = null;
   private lastUploadedThemeKey = "";
   private lastBoundStartIdx = -1;
@@ -224,6 +226,8 @@ export class AuroraGLPipeline {
       "uBullWickColor",
       "uBearWickColor",
       "uBorderColor",
+      "uBullBorderColor",
+      "uBearBorderColor",
       "uBorderWidth",
       "uLastIndex",
       "uIsDark",
@@ -397,9 +401,10 @@ export class AuroraGLPipeline {
       candleWidth,
       wickWidth = 1.0,
       cornerRadius = 1.5,
-      borderWidth = 0.0,
+      borderWidth,
       theme,
     } = params;
+    const resolvedBorderWidth = borderWidth ?? theme.borderWidth ?? 0.0;
 
     // Viewport configuration in physical pixels (never shrink backing store during smooth panel transitions)
     const widthPx = Math.max(1, Math.round(plotWidth * dpr));
@@ -447,7 +452,7 @@ export class AuroraGLPipeline {
     }
 
     // Theme colors (cached across frames when theme palette is unchanged)
-    const themeKey = `${theme.bull}|${theme.bear}|${theme.bullWick}|${theme.bearWick}|${theme.border}`;
+    const themeKey = `${theme.bull}|${theme.bear}|${theme.bullWick}|${theme.bearWick}|${theme.border}|${theme.bullBorder ?? ""}|${theme.bearBorder ?? ""}`;
     if (themeKey !== this.cachedThemeKey || !this.cachedThemeVecs) {
       this.cachedThemeKey = themeKey;
       this.cachedThemeVecs = {
@@ -456,6 +461,12 @@ export class AuroraGLPipeline {
         bullWick: new Float32Array(parseColorToVec4(theme.bullWick)),
         bearWick: new Float32Array(parseColorToVec4(theme.bearWick)),
         border: new Float32Array(parseColorToVec4(theme.border)),
+        bullBorder: new Float32Array(
+          theme.bullBorder ? parseColorToVec4(theme.bullBorder) : [0, 0, 0, 0],
+        ),
+        bearBorder: new Float32Array(
+          theme.bearBorder ? parseColorToVec4(theme.bearBorder) : [0, 0, 0, 0],
+        ),
       };
     }
 
@@ -467,17 +478,21 @@ export class AuroraGLPipeline {
         bullWick: bullWickVec,
         bearWick: bearWickVec,
         border: borderVec,
+        bullBorder: bullBorderVec,
+        bearBorder: bearBorderVec,
       } = this.cachedThemeVecs;
       if (this.uniforms.uBullColor) gl.uniform4fv(this.uniforms.uBullColor, bullVec);
       if (this.uniforms.uBearColor) gl.uniform4fv(this.uniforms.uBearColor, bearVec);
       if (this.uniforms.uBullWickColor) gl.uniform4fv(this.uniforms.uBullWickColor, bullWickVec);
       if (this.uniforms.uBearWickColor) gl.uniform4fv(this.uniforms.uBearWickColor, bearWickVec);
       if (this.uniforms.uBorderColor) gl.uniform4fv(this.uniforms.uBorderColor, borderVec);
+      if (this.uniforms.uBullBorderColor) gl.uniform4fv(this.uniforms.uBullBorderColor, bullBorderVec);
+      if (this.uniforms.uBearBorderColor) gl.uniform4fv(this.uniforms.uBearBorderColor, bearBorderVec);
     }
 
-    if (borderWidth !== this.lastBorderWidth) {
-      this.lastBorderWidth = borderWidth;
-      if (this.uniforms.uBorderWidth) gl.uniform1f(this.uniforms.uBorderWidth, borderWidth);
+    if (resolvedBorderWidth !== this.lastBorderWidth) {
+      this.lastBorderWidth = resolvedBorderWidth;
+      if (this.uniforms.uBorderWidth) gl.uniform1f(this.uniforms.uBorderWidth, resolvedBorderWidth);
     }
     const lastIndexVal = this.totalCandles > 0 ? this.totalCandles - 1 : -1.0;
     if (this.totalCandles !== this.lastUploadedTotalCandles) {

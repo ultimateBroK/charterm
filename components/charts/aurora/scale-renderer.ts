@@ -9,6 +9,7 @@ import {
 } from "./spatial-math";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { LABEL_FONT_FAMILY } from "./label-layer";
+import { getContrastTextColor } from "./theme";
 
 const SCALE_FONT = `500 11px ${LABEL_FONT_FAMILY}`;
 const SCALE_FONT_BOLD = `700 11px ${LABEL_FONT_FAMILY}`;
@@ -680,16 +681,18 @@ export class ScaleRenderer {
       if (y >= 0 && y <= plotHeight) {
         const iy = Math.round(y);
         const ipw = Math.round(plotWidth);
-        const badgeColor = isLastBull ? theme.bull : theme.bear;
+        const bullBadge = theme.livePriceBull ?? theme.bull;
+        const bearBadge = theme.livePriceBear ?? theme.bear;
+        const badgeColor = isLastBull ? bullBadge : bearBadge;
         const text = formatScaledPrice(lastPrice, decimals, scaleMode, basePrice);
 
         if (pulse && pulse.intensity > 0) {
           ctx.save();
           const haloColor =
             pulse.direction === "up"
-              ? theme.bull
+              ? bullBadge
               : pulse.direction === "down"
-                ? theme.bear
+                ? bearBadge
                 : badgeColor;
           ctx.shadowColor = haloColor;
           ctx.shadowBlur = Math.round(8 * pulse.intensity);
@@ -704,7 +707,7 @@ export class ScaleRenderer {
           safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
           ctx.fill();
         }
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = getContrastTextColor(badgeColor);
         ctx.font = SCALE_FONT_BOLD;
         ctx.fillText(text, ipw + 6, iy + 4);
 
