@@ -123,6 +123,7 @@ export type CleanBoxesOptions = {
   nowMs?: number;
   clarityMode?: IndicatorClarityMode;
   activePositionPrices?: number[];
+  isDark?: boolean;
 };
 
 export type ProximityScale = {
@@ -613,6 +614,7 @@ export function detectHistoricalPivotZones(
  */
 export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
   const { suite, indicators, candles } = options;
+  const isDark = options.isDark ?? true;
   const boxes: TradingBox[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -716,18 +718,37 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: resolveSmcEndTime(ob),
-        color: isMit ? "rgba(16, 185, 129, 0.03)" : "rgba(16, 185, 129, 0.065)",
-        borderColor: isMit ? "rgba(52, 211, 153, 0.32)" : "rgba(52, 211, 153, 0.68)",
+        color: isDark
+          ? isMit
+            ? "rgba(16, 185, 129, 0.03)"
+            : "rgba(16, 185, 129, 0.065)"
+          : isMit
+            ? "rgba(13, 148, 136, 0.08)"
+            : "rgba(13, 148, 136, 0.22)",
+        borderColor: isDark
+          ? isMit
+            ? "rgba(52, 211, 153, 0.32)"
+            : "rgba(52, 211, 153, 0.68)"
+          : isMit
+            ? "rgba(15, 118, 110, 0.42)"
+            : "rgba(15, 118, 110, 0.85)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "+OB (Demand)" : "+OB (Cầu)",
         compactLabel: "+OB",
-        labelColor: "#6EE7B7",
+        labelColor: isDark ? "#6EE7B7" : "#065F46",
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
         labelAlign: "bottom-left",
         midline: true,
         midlineVisibility,
         midlineLabel: "50% MT",
-        midlineColor: isMit ? "rgba(110, 231, 183, 0.35)" : "rgba(110, 231, 183, 0.65)",
+        midlineColor: isDark
+          ? isMit
+            ? "rgba(110, 231, 183, 0.35)"
+            : "rgba(110, 231, 183, 0.65)"
+          : isMit
+            ? "rgba(15, 118, 110, 0.30)"
+            : "rgba(15, 118, 110, 0.58)",
         extendRight: false,
         glassStyle: true,
         kind: "ob",
@@ -746,18 +767,37 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: ob.bottom,
         startTime: ob.startTime,
         endTime: resolveSmcEndTime(ob),
-        color: isMit ? "rgba(244, 63, 94, 0.03)" : "rgba(244, 63, 94, 0.065)",
-        borderColor: isMit ? "rgba(251, 113, 133, 0.32)" : "rgba(251, 113, 133, 0.68)",
+        color: isDark
+          ? isMit
+            ? "rgba(244, 63, 94, 0.03)"
+            : "rgba(244, 63, 94, 0.065)"
+          : isMit
+            ? "rgba(225, 29, 72, 0.08)"
+            : "rgba(225, 29, 72, 0.22)",
+        borderColor: isDark
+          ? isMit
+            ? "rgba(251, 113, 133, 0.32)"
+            : "rgba(251, 113, 133, 0.68)"
+          : isMit
+            ? "rgba(190, 18, 60, 0.42)"
+            : "rgba(190, 18, 60, 0.85)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "-OB (Supply)" : "-OB (Cung)",
         compactLabel: "-OB",
-        labelColor: "#FDA4AF",
+        labelColor: isDark ? "#FDA4AF" : "#881337",
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
         labelAlign: "top-left",
         midline: true,
         midlineVisibility,
         midlineLabel: "50% MT",
-        midlineColor: isMit ? "rgba(253, 164, 175, 0.35)" : "rgba(253, 164, 175, 0.65)",
+        midlineColor: isDark
+          ? isMit
+            ? "rgba(253, 164, 175, 0.35)"
+            : "rgba(253, 164, 175, 0.65)"
+          : isMit
+            ? "rgba(190, 18, 60, 0.30)"
+            : "rgba(190, 18, 60, 0.58)",
         extendRight: false,
         glassStyle: true,
         kind: "ob",
@@ -776,18 +816,37 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: resolveSmcEndTime(bb),
-        color: isMit ? "rgba(56, 189, 248, 0.03)" : "rgba(56, 189, 248, 0.06)",
-        borderColor: isMit ? "rgba(56, 189, 248, 0.32)" : "rgba(56, 189, 248, 0.68)",
+        color: isDark
+          ? isMit
+            ? "rgba(56, 189, 248, 0.03)"
+            : "rgba(56, 189, 248, 0.06)"
+          : isMit
+            ? "rgba(59, 130, 246, 0.07)"
+            : "rgba(59, 130, 246, 0.18)",
+        borderColor: isDark
+          ? isMit
+            ? "rgba(56, 189, 248, 0.32)"
+            : "rgba(56, 189, 248, 0.68)"
+          : isMit
+            ? "rgba(37, 99, 235, 0.38)"
+            : "rgba(37, 99, 235, 0.80)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "+BB (Support)" : "+BB (Đỡ)",
         compactLabel: "+BB",
-        labelColor: "#7DD3FC",
+        labelColor: isDark ? "#7DD3FC" : "#1E40AF",
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-left",
         midline: true,
         midlineVisibility,
         midlineLabel: "50% MT",
-        midlineColor: isMit ? "rgba(125, 211, 252, 0.35)" : "rgba(125, 211, 252, 0.65)",
+        midlineColor: isDark
+          ? isMit
+            ? "rgba(125, 211, 252, 0.35)"
+            : "rgba(125, 211, 252, 0.65)"
+          : isMit
+            ? "rgba(37, 99, 235, 0.28)"
+            : "rgba(37, 99, 235, 0.52)",
         extendRight: false,
         glassStyle: true,
         kind: "breaker",
@@ -806,18 +865,37 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         bottom: bb.bottom,
         startTime: bb.startTime,
         endTime: resolveSmcEndTime(bb),
-        color: isMit ? "rgba(245, 158, 11, 0.03)" : "rgba(245, 158, 11, 0.06)",
-        borderColor: isMit ? "rgba(251, 191, 36, 0.32)" : "rgba(251, 191, 36, 0.68)",
+        color: isDark
+          ? isMit
+            ? "rgba(245, 158, 11, 0.03)"
+            : "rgba(245, 158, 11, 0.06)"
+          : isMit
+            ? "rgba(217, 119, 6, 0.08)"
+            : "rgba(217, 119, 6, 0.20)",
+        borderColor: isDark
+          ? isMit
+            ? "rgba(251, 191, 36, 0.32)"
+            : "rgba(251, 191, 36, 0.68)"
+          : isMit
+            ? "rgba(217, 119, 6, 0.42)"
+            : "rgba(217, 119, 6, 0.85)",
         borderStyle: "dashed",
         borderWidth: isMit ? 1 : 1.25,
         label: isEn ? "-BB (Resist)" : "-BB (Cản)",
         compactLabel: "-BB",
-        labelColor: "#FCD34D",
+        labelColor: isDark ? "#FCD34D" : "#92400E",
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "bottom-left",
         midline: true,
         midlineVisibility,
         midlineLabel: "50% MT",
-        midlineColor: isMit ? "rgba(252, 211, 77, 0.35)" : "rgba(252, 211, 77, 0.65)",
+        midlineColor: isDark
+          ? isMit
+            ? "rgba(252, 211, 77, 0.35)"
+            : "rgba(252, 211, 77, 0.65)"
+          : isMit
+            ? "rgba(217, 119, 6, 0.30)"
+            : "rgba(217, 119, 6, 0.55)",
         extendRight: false,
         glassStyle: true,
         kind: "breaker",
@@ -830,22 +908,22 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
   // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
   if (indicators.kz && suite?.killzones && isKillzoneVisibleTimeframe(options.timeframe)) {
     for (const kz of suite.killzones) {
-      let col = "rgba(59, 130, 246, 0.035)";
-      let borderCol = "rgba(96, 165, 250, 0.42)";
-      let txtCol = "#93C5FD";
+      let col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.12)";
+      let borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.55)";
+      let txtCol = isDark ? "#93C5FD" : "#1D4ED8";
 
       if (kz.name === "London") {
-        col = "rgba(239, 68, 68, 0.035)";
-        borderCol = "rgba(248, 113, 113, 0.42)";
-        txtCol = "#FCA5A5";
+        col = isDark ? "rgba(239, 68, 68, 0.035)" : "rgba(239, 68, 68, 0.11)";
+        borderCol = isDark ? "rgba(248, 113, 113, 0.42)" : "rgba(220, 38, 38, 0.55)";
+        txtCol = isDark ? "#FCA5A5" : "#B91C1C";
       } else if (kz.name === "NY AM") {
-        col = "rgba(16, 185, 129, 0.035)";
-        borderCol = "rgba(52, 211, 153, 0.42)";
-        txtCol = "#6EE7B7";
+        col = isDark ? "rgba(16, 185, 129, 0.035)" : "rgba(16, 185, 129, 0.13)";
+        borderCol = isDark ? "rgba(52, 211, 153, 0.42)" : "rgba(5, 150, 105, 0.58)";
+        txtCol = isDark ? "#6EE7B7" : "#047857";
       } else if (kz.name === "NY PM") {
-        col = "rgba(168, 85, 247, 0.035)";
-        borderCol = "rgba(192, 132, 252, 0.42)";
-        txtCol = "#D8B4FE";
+        col = isDark ? "rgba(168, 85, 247, 0.035)" : "rgba(147, 51, 234, 0.11)";
+        borderCol = isDark ? "rgba(192, 132, 252, 0.42)" : "rgba(126, 34, 206, 0.52)";
+        txtCol = isDark ? "#D8B4FE" : "#6D28D9";
       }
 
       let kzProx: number | undefined;
@@ -872,6 +950,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         borderWidth: 1.25,
         label: formattedRange ? `${kz.name} · ${formattedRange.full}` : kz.name,
         labelColor: txtCol,
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-center",
         midline: true,
         midlineLabel: "50%",
@@ -1094,6 +1173,7 @@ export type CleanMarkersOptions = {
   locale?: "vi" | "en";
   clarityMode?: IndicatorClarityMode;
   activePositionPrices?: number[];
+  isDark?: boolean;
 };
 
 /**
@@ -1103,6 +1183,7 @@ export type CleanMarkersOptions = {
  */
 export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[] {
   const { indicators, liquiditySweeps, locale = "vi" } = options;
+  const isDark = options.isDark ?? true;
   const markers: TradingMarker[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -1120,7 +1201,7 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
       markers.push({
         time: ev.sweepTime,
         position: isBsl ? "aboveBar" : "belowBar",
-        color: isBsl ? "#FB7185" : "#34D399",
+        color: isDark ? (isBsl ? "#FB7185" : "#34D399") : isBsl ? "#E11D48" : "#059669",
         shape: isBsl ? "arrowDown" : "arrowUp",
         text: isBsl ? "⚡ BSL" : "⚡ SSL",
         price: ev.sweepExtreme ?? ev.level,
@@ -1135,7 +1216,7 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
       markers.push({
         time: ev.sweepTime,
         position: isBsl ? "aboveBar" : "belowBar",
-        color: "#F59E0B",
+        color: isDark ? "#F59E0B" : "#D97706",
         shape: "circle",
         text: isBsl ? "⚡ BSL..." : "⚡ SSL...",
         price: ev.sweepExtreme ?? ev.level,
@@ -1154,6 +1235,7 @@ export type CleanLinesOptions = {
   suite?: DeskIndicatorSuite;
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
+  isDark?: boolean;
 };
 
 /**
@@ -1164,6 +1246,7 @@ export type CleanLinesOptions = {
  */
 export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
   const { suite, indicators, candles } = options;
+  const isDark = options.isDark ?? true;
   const lines: TradingLine[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -1214,9 +1297,9 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
     if (suite.ema.ema89 && suite.ema.ema89.length > 0) {
       lines.push({
         key: "ema-89",
-        color: "rgba(203, 213, 225, 0.58)",
+        color: isDark ? "rgba(203, 213, 225, 0.58)" : "#EF4444",
         data: suite.ema.ema89,
-        lineWidth: 1,
+        lineWidth: isDark ? 1 : 1.5,
         lineStyle: 0,
         priceLineVisible: false,
         lastValueVisible: true,
@@ -1224,6 +1307,13 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
     }
   }
   return lines;
+}
+
+function resolvePivotColor(spec: { key: string; color: string }, isDark: boolean): string {
+  if (isDark) return spec.color;
+  if (spec.key === "P") return "#EA580C";
+  if (spec.key.startsWith("R")) return "#2563EB";
+  return "#DC2626";
 }
 
 export type CleanSegmentsOptions = {
@@ -1242,6 +1332,7 @@ export type CleanSegmentsOptions = {
   locale?: "vi" | "en";
   clarityMode?: IndicatorClarityMode;
   activePositionPrices?: number[];
+  isDark?: boolean;
 };
 
 function formatSweepSourceTag(source: LiquidityPoolSource): string {
@@ -1268,6 +1359,7 @@ function formatSweepSourceTag(source: LiquidityPoolSource): string {
 export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegment[] {
   if (!options || !options.indicators) return [];
   const { suite, pivot, indicators, candles } = options;
+  const isDark = options.isDark ?? true;
   const segments: TradingSegment[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
@@ -1366,13 +1458,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               : inGlowZone
                 ? 0.58
                 : 0.22;
+            const pivotColor = resolvePivotColor(spec, isDark);
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
               t2,
               y1: val,
               y2: val,
-              color: spec.color,
+              color: pivotColor,
               lineWidth: curProx !== undefined ? (curProx >= 0.85 ? 1.5 : 1.1) : inGlowZone ? 1.25 : 1,
               lineStyle: isCurrent ? "solid" : inGlowZone ? "dashed" : "dotted",
               opacity: finalOpacity,
@@ -1383,9 +1476,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               label: keepActiveLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
               ...(keepActiveLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
-              labelColor: spec.color,
-              labelBgColor: "rgba(19, 23, 34, 0.88)",
-              glassBorderColor: isCurrent ? "rgba(255, 255, 255, 0.12)" : undefined,
+              labelColor: pivotColor,
+              labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
+              glassBorderColor: isDark && isCurrent ? "rgba(255, 255, 255, 0.12)" : undefined,
               kind: "custom",
             });
           }
@@ -1440,13 +1533,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
                   ? 0.42
                   : 0.26;
           const keepLabel = !nearestPivotKeys || nearestPivotKeys.has(spec.key);
+          const pivotColor = resolvePivotColor(spec, isDark);
           segments.push({
             id: `pp-${periodKey}-${spec.key}`,
             t1,
             t2,
             y1: val,
             y2: val,
-            color: spec.color,
+            color: pivotColor,
             lineWidth: 1,
             lineStyle: "solid",
             opacity: keepLabel ? tierOpacity : Math.min(tierOpacity, 0.16),
@@ -1456,9 +1550,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             label: keepLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
             ...(keepLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
             labelPosition: "right",
-            labelColor: spec.color,
-            labelBgColor: "rgba(19, 23, 34, 0.88)",
-            glassBorderColor: "rgba(255, 255, 255, 0.12)",
+            labelColor: pivotColor,
+            labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
+            glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : undefined,
             kind: "custom",
           });
         }
@@ -1478,12 +1572,12 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     const endTs = startTs + candleStep * 6;
 
     const htfItems: Array<{ key: string; name: string; val: number | undefined; color: string }> = [
-      { key: "pdh", name: "PDH", val: pdh, color: "#D99B38" },
-      { key: "pdl", name: "PDL", val: pdl, color: "#D99B38" },
-      { key: "d2High", name: "2D High", val: d2High, color: "#A78BFA" },
-      { key: "d2Low", name: "2D Low", val: d2Low, color: "#A78BFA" },
-      { key: "pwh", name: "PWH", val: pwh, color: "#60A5FA" },
-      { key: "pwl", name: "PWL", val: pwl, color: "#60A5FA" },
+      { key: "pdh", name: "PDH", val: pdh, color: isDark ? "#D99B38" : "#D97706" },
+      { key: "pdl", name: "PDL", val: pdl, color: isDark ? "#D99B38" : "#D97706" },
+      { key: "d2High", name: "2D High", val: d2High, color: isDark ? "#A78BFA" : "#9333EA" },
+      { key: "d2Low", name: "2D Low", val: d2Low, color: isDark ? "#A78BFA" : "#9333EA" },
+      { key: "pwh", name: "PWH", val: pwh, color: isDark ? "#60A5FA" : "#2563EB" },
+      { key: "pwl", name: "PWL", val: pwl, color: isDark ? "#60A5FA" : "#2563EB" },
     ];
 
     for (const item of htfItems) {
@@ -1514,8 +1608,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           ...(clarityMode !== "full" ? { compactLabel: item.name } : {}),
           labelPosition: "right",
           labelColor: item.color,
-          labelBgColor: "rgba(19, 23, 34, 0.88)",
-          glassBorderColor: "rgba(255, 255, 255, 0.12)",
+          labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
+          glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : undefined,
           kind: "ray",
         });
       }
@@ -1538,7 +1632,17 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       const isBsl = pool.side === "buy_side";
       const prox = proxScale ? computePriceProximity(pool.level, pool.level, proxScale) : 0.75;
       const isHot = prox >= 0.8;
-      const color = isHot ? "#F59E0B" : isBsl ? "#FB7185" : "#2DD4BF";
+      const color = isDark
+        ? isHot
+          ? "#F59E0B"
+          : isBsl
+            ? "#FB7185"
+            : "#2DD4BF"
+        : isHot
+          ? "#D97706"
+          : isBsl
+            ? "#E11D48"
+            : "#0D9488";
       const sideTag = isBsl ? "BSL" : "SSL";
       const sourceTag = formatSweepSourceTag(pool.source);
       const compactTag =
@@ -1565,8 +1669,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         ...(clarityMode !== "full" ? { compactLabel: compactTag } : {}),
         labelPosition: "right",
         labelColor: color,
-        labelBgColor: "rgba(19, 23, 34, 0.86)",
-        glassBorderColor: isHot ? "rgba(245, 158, 11, 0.4)" : "rgba(255, 255, 255, 0.10)",
+        labelBgColor: isDark ? "rgba(19, 23, 34, 0.86)" : "rgba(255, 255, 255, 0.88)",
+        glassBorderColor: isDark
+          ? isHot
+            ? "rgba(245, 158, 11, 0.4)"
+            : "rgba(255, 255, 255, 0.10)"
+          : isHot
+            ? "rgba(217, 119, 6, 0.45)"
+            : "rgba(15, 23, 42, 0.12)",
         kind: "liquidity",
       });
     }
@@ -1580,7 +1690,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         t2: rayEndTs,
         y1: live.level,
         y2: live.level,
-        color: "#F59E0B",
+        color: isDark ? "#F59E0B" : "#D97706",
         lineWidth: 1.75,
         lineStyle: "solid",
         opacity: 0.95,
@@ -1591,9 +1701,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           ? `⚡ SWEEPING ${sideTag} — WAIT CLOSE`
           : `⚡ ĐANG QUÉT ${sideTag} — CHỜ ĐÓNG NẾN`,
         labelPosition: "right",
-        labelColor: "#FBBF24",
-        labelBgColor: "rgba(19, 23, 34, 0.94)",
-        glassBorderColor: "rgba(245, 158, 11, 0.6)",
+        labelColor: isDark ? "#FBBF24" : "#B45309",
+        labelBgColor: isDark ? "rgba(19, 23, 34, 0.94)" : "rgba(255, 251, 235, 0.94)",
+        glassBorderColor: isDark ? "rgba(245, 158, 11, 0.6)" : "rgba(217, 119, 6, 0.55)",
         kind: "liquidity",
       });
     }

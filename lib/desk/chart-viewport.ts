@@ -110,9 +110,9 @@ export function isPhoneLayoutViewport(width: number, height: number): boolean {
  * large screen keeps the 44px thumb target. A mouse desk stays at 32px.
  */
 export function dockStripPx(width: number, height: number, coarsePointer: boolean): number {
-  if (isPhoneLayoutViewport(width, height)) return 32;
+  if (isPhoneLayoutViewport(width, height)) return 28;
   if (coarsePointer) return 44;
-  return 32;
+  return 28;
 }
 
 /**

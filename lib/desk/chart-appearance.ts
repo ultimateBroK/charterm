@@ -1,0 +1,218 @@
+import {
+  getAuroraTheme,
+  getContrastRatio,
+  getHexLuminance,
+  normalizeHexColor,
+} from "@/components/charts/aurora/theme";
+import type { AuroraTheme } from "@/components/charts/aurora/types";
+
+export const CHART_APPEARANCE_PREF_KEY = "desk_chart_appearance_v1";
+
+export type ChartAppearanceTemplateId = "default" | "monochrome_paper" | "custom";
+
+export type ChartAppearanceConfig = {
+  template: ChartAppearanceTemplateId;
+  showGrid: boolean;
+  /** null = follow app light/dark theme */
+  background: string | null;
+  bullColor: string | null;
+  bearColor: string | null;
+  /** null = no outline border (borderWidth = 0) */
+  bullBorderColor: string | null;
+  bearBorderColor: string | null;
+  bullWickColor: string | null;
+  bearWickColor: string | null;
+};
+
+export const DEFAULT_CHART_APPEARANCE: ChartAppearanceConfig = {
+  template: "default",
+  showGrid: true,
+  background: null,
+  bullColor: null,
+  bearColor: null,
+  bullBorderColor: null,
+  bearBorderColor: null,
+  bullWickColor: null,
+  bearWickColor: null,
+};
+
+export type ChartAppearanceTemplateMeta = {
+  id: "default" | "monochrome_paper";
+  labelVi: string;
+  labelEn: string;
+  descVi: string;
+  descEn: string;
+  config: ChartAppearanceConfig;
+};
+
+export const CHART_APPEARANCE_TEMPLATES: Record<
+  "default" | "monochrome_paper",
+  ChartAppearanceTemplateMeta
+> = {
+  default: {
+    id: "default",
+    labelVi: "Mặc định (Hiện tại)",
+    labelEn: "Default (Current)",
+    descVi: "Nến xanh/đỏ và nền theo giao diện sáng/tối hiện tại",
+    descEn: "Current green/red candles following app dark/light theme",
+    config: { ...DEFAULT_CHART_APPEARANCE },
+  },
+  monochrome_paper: {
+    id: "monochrome_paper",
+    labelVi: "Giấy Trắng Đen",
+    labelEn: "Monochrome Paper",
+    descVi: "Nền trắng tinh, nến tăng trắng viền đen, nến giảm đen đặc",
+    descEn: "Pure white canvas, white-filled bull with black border, solid black bear",
+    config: {
+      template: "monochrome_paper",
+      showGrid: true,
+      background: "#ffffff",
+      bullColor: "#ffffff",
+      bearColor: "#111111",
+      bullBorderColor: "#111111",
+      bearBorderColor: "#111111",
+      bullWickColor: "#111111",
+      bearWickColor: "#111111",
+    },
+  },
+};
+
+function sameColor(a: string | null, b: string | null): boolean {
+  const normA = a == null ? null : normalizeHexColor(a);
+  const normB = b == null ? null : normalizeHexColor(b);
+  return normA === normB;
+}
+
+export function detectChartAppearanceTemplate(
+  config: ChartAppearanceConfig,
+): ChartAppearanceTemplateId {
+  for (const id of ["default", "monochrome_paper"] as const) {
+    const t = CHART_APPEARANCE_TEMPLATES[id].config;
+    if (
+      sameColor(config.background, t.background) &&
+      sameColor(config.bullColor, t.bullColor) &&
+      sameColor(config.bearColor, t.bearColor) &&
+      sameColor(config.bullBorderColor, t.bullBorderColor) &&
+      sameColor(config.bearBorderColor, t.bearBorderColor) &&
+      sameColor(config.bullWickColor, t.bullWickColor) &&
+      sameColor(config.bearWickColor, t.bearWickColor)
+    ) {
+      return id;
+    }
+  }
+  return "custom";
+}
+
+export function applyChartAppearanceTemplate(
+  current: ChartAppearanceConfig,
+  templateId: "default" | "monochrome_paper",
+): ChartAppearanceConfig {
+  return {
+    ...CHART_APPEARANCE_TEMPLATES[templateId].config,
+    showGrid: current.showGrid ?? true,
+  };
+}
+
+export function resolveChartTheme(
+  baseIsDark: boolean,
+  appearance?: ChartAppearanceConfig,
+): AuroraTheme {
+  const customBg = normalizeHexColor(appearance?.background);
+  const effectiveIsDark = customBg ? getHexLuminance(customBg) < 0.5 : baseIsDark;
+  const base = getAuroraTheme(effectiveIsDark);
+
+  const background = customBg ?? base.background;
+  const bull = normalizeHexColor(appearance?.bullColor) ?? base.bull;
+  const bear = normalizeHexColor(appearance?.bearColor) ?? base.bear;
+  const bullBorder = normalizeHexColor(appearance?.bullBorderColor) ?? undefined;
+  const bearBorder = normalizeHexColor(appearance?.bearBorderColor) ?? undefined;
+  const bullWick = normalizeHexColor(appearance?.bullWickColor) ?? bullBorder ?? bull;
+  const bearWick = normalizeHexColor(appearance?.bearWickColor) ?? bearBorder ?? bear;
+  const borderWidth = bullBorder || bearBorder ? 1.0 : 0.0;
+
+  const livePriceBull =
+    getContrastRatio(bull, background) < 2.2
+      ? (bullBorder ?? bullWick ?? base.text)
+      : bull;
+  const livePriceBear =
+    getContrastRatio(bear, background) < 2.2
+      ? (bearBorder ?? bearWick ?? base.text)
+      : bear;
+
+  const lightPaperChrome =
+    !effectiveIsDark && customBg
+      ? {
+          grid: "rgba(15, 23, 42, 0.055)",
+          gridCross: "rgba(15, 23, 42, 0.09)",
+          border: "rgba(15, 23, 42, 0.12)",
+          text: "#131722",
+          scaleText: "#131722",
+          crosshair: "rgba(15, 23, 42, 0.35)",
+        }
+      : {};
+
+  return {
+    ...base,
+    ...lightPaperChrome,
+    isDark: effectiveIsDark,
+    background,
+    scaleBackground: background,
+    bull,
+    bear,
+    bullWick,
+    bearWick,
+    bullBorder,
+    bearBorder,
+    borderWidth,
+    showGrid: appearance?.showGrid ?? true,
+    livePriceBull,
+    livePriceBear,
+  };
+}
+
+function getStorage(): Storage | null {
+  if (typeof window !== "undefined" && window.localStorage) {
+    return window.localStorage;
+  }
+  if (typeof localStorage !== "undefined") {
+    return localStorage;
+  }
+  return null;
+}
+
+export function loadChartAppearancePrefs(): ChartAppearanceConfig {
+  const storage = getStorage();
+  if (!storage) {
+    return { ...DEFAULT_CHART_APPEARANCE };
+  }
+  try {
+    const raw = storage.getItem(CHART_APPEARANCE_PREF_KEY);
+    if (!raw) return { ...DEFAULT_CHART_APPEARANCE };
+    const parsed = JSON.parse(raw) as Partial<ChartAppearanceConfig>;
+    const normalized: ChartAppearanceConfig = {
+      template: "default",
+      showGrid: typeof parsed.showGrid === "boolean" ? parsed.showGrid : true,
+      background: normalizeHexColor(parsed.background),
+      bullColor: normalizeHexColor(parsed.bullColor),
+      bearColor: normalizeHexColor(parsed.bearColor),
+      bullBorderColor: normalizeHexColor(parsed.bullBorderColor),
+      bearBorderColor: normalizeHexColor(parsed.bearBorderColor),
+      bullWickColor: normalizeHexColor(parsed.bullWickColor),
+      bearWickColor: normalizeHexColor(parsed.bearWickColor),
+    };
+    normalized.template = detectChartAppearanceTemplate(normalized);
+    return normalized;
+  } catch {
+    return { ...DEFAULT_CHART_APPEARANCE };
+  }
+}
+
+export function saveChartAppearancePrefs(config: ChartAppearanceConfig): void {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(CHART_APPEARANCE_PREF_KEY, JSON.stringify(config));
+  } catch {
+    // Ignore quota errors
+  }
+}

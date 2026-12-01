@@ -33,10 +33,10 @@ describe("chart viewport", () => {
     assert.equal(chartPanelMinSize(390, 844), "58%");
     assert.equal(chartPanelMinSize(852, 390), "58%");
     assert.equal(chartPanelMinSize(1440, 900), "40%");
-    assert.equal(dockStripPx(1440, 900, false), 32);
+    assert.equal(dockStripPx(1440, 900, false), 28);
     assert.equal(dockStripPx(1440, 900, true), 44);
-    assert.equal(dockStripPx(390, 844, true), 32);
-    assert.equal(dockStripPx(852, 390, true), 32);
+    assert.equal(dockStripPx(390, 844, true), 28);
+    assert.equal(dockStripPx(852, 390, true), 28);
   });
 
   it("scales right margin bars and effective visible bars across presets and breakpoints", () => {
