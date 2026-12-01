@@ -301,7 +301,7 @@ export function ArticleCallout({
   className?: string;
 }) {
   const tone = CALLOUT_TONE_MAP[variant];
-  const purpleOverride = variant === "purple" ? "[--pu-tone:var(--chart-5)]" : undefined;
+  const purpleOverride = variant === "purple" ? "[--pu-tone:oklch(0.65_0.15_295)]" : undefined;
 
   return (
     <Alert tone={tone} variant="plain" className={cn(purpleOverride, className)}>

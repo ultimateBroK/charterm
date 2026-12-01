@@ -50,6 +50,8 @@ import {
 } from "../blog-article-shell";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Card } from "@/components/panelui/card";
+import { Table } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
@@ -656,39 +658,59 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         </ArticleParagraph>
 
         {/* Comparison Table */}
-        <div className="overflow-x-auto my-5 rounded-2xl border border-border/70 shadow-sm">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/70 font-mono uppercase text-[10px] text-muted-foreground border-b border-border/70">
-              <tr>
-                <th className="p-3">Tiêu chí so sánh</th>
-                <th className="p-3 text-emerald-800 dark:text-emerald-400">Mô hình Estonia (X-Road)</th>
-                <th className="p-3 text-rose-800 dark:text-rose-400">Mô hình Siêu App VNeID (Dự án 06)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40">
-              <tr>
-                <td className="p-3 font-semibold text-foreground">Cơ quan chủ quản</td>
-                <td className="p-3 text-muted-foreground">Bộ Kinh tế & Truyền thông (Tư duy dịch vụ)</td>
-                <td className="p-3 text-muted-foreground font-semibold text-rose-700 dark:text-rose-400">Bộ Công An (Tư duy an ninh & giám sát)</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-foreground">Kiến trúc dữ liệu</td>
-                <td className="p-3 text-muted-foreground">Phi tập trung (Decentralized Silos), X-Road làm cầu nối</td>
-                <td className="p-3 text-muted-foreground">Tập trung một cục (Single Point of Failure)</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-foreground">Mã nguồn & Giám sát</td>
-                <td className="p-3 text-muted-foreground">Mã nguồn mở (NIIS quốc tế), dân kiểm tra vết truy cập</td>
-                <td className="p-3 text-muted-foreground">Hộp đen bí mật quốc gia, không có cơ chế đối soát</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-foreground">Động lực cốt lõi</td>
-                <td className="p-3 text-muted-foreground">Tiết kiệm 2% GDP chi phí giấy tờ hành chính</td>
-                <td className="p-3 text-muted-foreground">Thu gom dòng tiền kinh tế ngầm & kiểm soát xã hội</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <Card className="overflow-hidden my-5">
+          <Table framed striped density="compact">
+            <Table.Header>
+              <Table.Row>
+                <Table.Head className="font-mono uppercase text-[11px]">Tiêu chí so sánh</Table.Head>
+                <Table.Head className="font-mono uppercase text-[11px] text-success">
+                  Mô hình Estonia (X-Road)
+                </Table.Head>
+                <Table.Head className="font-mono uppercase text-[11px] text-destructive">
+                  Mô hình Siêu App VNeID (Dự án 06)
+                </Table.Head>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body className="text-xs">
+              <Table.Row>
+                <Table.Cell className="font-semibold text-foreground">Cơ quan chủ quản</Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Bộ Kinh tế &amp; Truyền thông (Tư duy dịch vụ)
+                </Table.Cell>
+                <Table.Cell className="font-semibold text-destructive">
+                  Bộ Công An (Tư duy an ninh &amp; giám sát)
+                </Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell className="font-semibold text-foreground">Kiến trúc dữ liệu</Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Phi tập trung (Decentralized Silos), X-Road làm cầu nối
+                </Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Tập trung một cục (Single Point of Failure)
+                </Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell className="font-semibold text-foreground">Mã nguồn &amp; Giám sát</Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Mã nguồn mở (NIIS quốc tế), dân kiểm tra vết truy cập
+                </Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Hộp đen bí mật quốc gia, không có cơ chế đối soát
+                </Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell className="font-semibold text-foreground">Động lực cốt lõi</Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Tiết kiệm 2% GDP chi phí giấy tờ hành chính
+                </Table.Cell>
+                <Table.Cell className="text-muted-foreground">
+                  Thu gom dòng tiền kinh tế ngầm &amp; kiểm soát xã hội
+                </Table.Cell>
+              </Table.Row>
+            </Table.Body>
+          </Table>
+        </Card>
 
         <ArticleCallout variant="danger" title="Mảnh ghép tài chính: Quyết định 2345 & Triệt tiêu kinh tế tiền mặt">
           <ArticleParagraph>

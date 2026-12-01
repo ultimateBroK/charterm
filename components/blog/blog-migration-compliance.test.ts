@@ -26,6 +26,7 @@ describe("Blog codebase migration compliance", () => {
       "@/components/ui/button",
       "@/components/ui/card",
       "@/components/ui/border-beam",
+      "@/components/ui/popover",
       "liquid-glass",
       '"/knowledge"',
     ];
@@ -42,6 +43,23 @@ describe("Blog codebase migration compliance", () => {
       }
       if (/\b(?:dark:)?border-white\/(?:\[\d*\.?\d+\]|\d+)\b/.test(src)) {
         violations.push(`${path.relative(process.cwd(), file)} contains hardcoded border-white/*`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps blog infrastructure, hub, slide deck, and diagram components free of dark-only/legacy CSS relics", () => {
+    const infraFiles = files.filter((file) => {
+      const rel = path.relative(path.join(process.cwd(), "components/blog"), file);
+      return !rel.startsWith(`articles${path.sep}`);
+    });
+    const legacyRelicPattern = /\b(?:bg-slate-9\d*|bg-zinc-9\d*|shadow-xl)\b|<input\s+type=["']range["']/;
+    const violations: string[] = [];
+    for (const file of infraFiles) {
+      const src = readFileSync(file, "utf8");
+      const match = src.match(legacyRelicPattern);
+      if (match) {
+        violations.push(`${path.relative(process.cwd(), file)} contains ${match[0]}`);
       }
     }
     expect(violations).toEqual([]);

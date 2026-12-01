@@ -355,18 +355,19 @@ export function BlogHubPage() {
               {post.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {post.tags.slice(0, 3).map((tag) => (
-                    <Button
+                    <Chip
                       key={tag}
-                      variant="outline"
-                      size="xs"
-                      onClick={() => {
-                        setActiveTag(tag);
+                      size="sm"
+                      color="primary"
+                      pressed={activeTag?.toLowerCase() === tag.toLowerCase()}
+                      onPressedChange={(pressed) => {
+                        setActiveTag(pressed ? tag : null);
                         setPage(1);
                       }}
-                      className="h-5 px-2 font-mono text-[10px]"
+                      className="font-mono text-[10px]"
                     >
                       #{tag}
-                    </Button>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -573,18 +574,19 @@ export function BlogHubPage() {
               {popularTags.map(({ tag }) => {
                 const isSelected = activeTag?.toLowerCase() === tag.toLowerCase();
                 return (
-                  <Button
+                  <Chip
                     key={tag}
-                    variant={isSelected ? "secondary" : "ghost"}
-                    size="xs"
-                    onClick={() => {
-                      setActiveTag(isSelected ? null : tag);
+                    size="sm"
+                    color="primary"
+                    pressed={isSelected}
+                    onPressedChange={(pressed) => {
+                      setActiveTag(pressed ? tag : null);
                       setPage(1);
                     }}
-                    className="h-5 px-2 font-mono text-[11px]"
+                    className="font-mono text-[11px]"
                   >
                     #{tag}
-                  </Button>
+                  </Chip>
                 );
               })}
             </div>

@@ -96,6 +96,7 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(shellSrc).toContain("@/components/panelui/rolling-number");
     expect(shellSrc).toContain("@/components/panelui/toolbar");
     expect(shellSrc).toContain("TableOfContents.Code");
+    expect(shellSrc).not.toContain("--chart-5");
     expect(shellSrc).toContain("bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12");
     expect(shellSrc).toContain('el.closest("main")');
     expect(shellSrc).not.toContain("scroller.clientHeight + 50");
@@ -190,5 +191,16 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     );
     expect(html).toContain('data-depth="0"');
     expect(html).toContain('data-depth="1"');
+  });
+
+  it("renders purple ArticleCallout cleanly without dark-mode chart-5 red leak", () => {
+    const html = renderToString(
+      <ArticleCallout variant="purple" title="Lưu ý tím">
+        Nội dung kiểm chứng.
+      </ArticleCallout>,
+    );
+    expect(html).toContain("Lưu ý tím");
+    expect(html).toContain("oklch(0.65_0.15_295)");
+    expect(html).not.toContain("--chart-5");
   });
 });

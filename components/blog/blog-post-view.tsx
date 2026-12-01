@@ -300,13 +300,15 @@ export function BlogPostView({ slug }: { slug: string }) {
                     {post.stats && post.stats.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         {post.stats.slice(0, 3).map((s, idx) => (
-                          <div
+                          <Badge
                             key={idx}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-card/85 border border-border-subtle text-micro font-mono tabular-nums backdrop-blur-sm"
+                            variant="outline"
+                            size="sm"
+                            className="font-mono tabular-nums bg-card/85 gap-1.5 backdrop-blur-sm"
                           >
-                            <span className="text-muted-foreground">{s.label}:</span>
+                            <span className="text-muted-foreground font-normal">{s.label}:</span>
                             <span className="font-semibold text-foreground">{s.value}</span>
-                          </div>
+                          </Badge>
                         ))}
                       </div>
                     )}

@@ -76,10 +76,14 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               <Badge variant={getBlogCategoryBadgeVariant(activePost.category)} size="sm" className="font-mono">
                 {activePost.categoryName}
               </Badge>
-              <span className="inline-flex items-center gap-1 text-micro font-mono tabular-nums text-foreground/85 bg-card/80 border border-border-subtle rounded-md px-2 py-0.5 backdrop-blur-sm">
+              <Badge
+                variant="outline"
+                size="sm"
+                className="font-mono tabular-nums bg-card/85 backdrop-blur-sm"
+              >
                 <ClockIcon className="size-3 text-primary" />
-                {activePost.readTime}
-              </span>
+                <span>{activePost.readTime}</span>
+              </Badge>
             </div>
 
             {posts.length > 1 && (

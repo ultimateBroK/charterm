@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { SlideDeck, SlideItem } from "./slide-deck";
+import { SlideDeck, type SlideItem } from "./slide-deck";
 
 export type SlideData = SlideItem;
 
@@ -36,8 +35,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/nguyen-sy-cuong-cover.jpg",
     imageAlt: "Biểu tượng Cán cân Tư pháp và Thể chế tại Hà Nội",
     imageCaption: "Ảnh tư liệu: Biểu tượng Cán cân Tư pháp & Thể chế Chính sách",
-    themeGradient: "from-blue-600/20 via-indigo-600/10 to-slate-900/40",
-    accentColor: "text-blue-400 border-blue-500/40",
+    accentRole: "info",
   },
   {
     id: 2,
@@ -67,8 +65,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-quoc-hoi-nsc.jpg",
     imageAlt: "Nghị trường Quốc hội Việt Nam",
     imageCaption: "Ảnh minh họa: Phiên chất vấn tại Hội trường Quốc hội Việt Nam",
-    themeGradient: "from-indigo-600/20 via-blue-600/10 to-slate-900/40",
-    accentColor: "text-indigo-400 border-indigo-500/40",
+    accentRole: "info",
   },
   {
     id: 3,
@@ -98,8 +95,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-timeline-hien-truong.jpg",
     imageAlt: "Hiện trường khám nghiệm điều tra tai nạn giao thông tại Hà Nội",
     imageCaption: "Ảnh minh họa: Khám nghiệm hiện trường vụ án & Quy trình tố tụng hình sự",
-    themeGradient: "from-amber-600/20 via-orange-600/10 to-slate-900/40",
-    accentColor: "text-amber-400 border-amber-500/40",
+    accentRole: "warning",
   },
   {
     id: 4,
@@ -134,8 +130,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/justice-tree-memorial.jpg",
     imageAlt: "Hiện trường hoa tưởng niệm Cây Công Lý tại Hà Nội",
     imageCaption: "Ảnh tư liệu: Hoa tưởng niệm & Tọa độ 'Cây Công Lý' trên bản đồ số",
-    themeGradient: "from-rose-600/20 via-pink-600/10 to-slate-900/40",
-    accentColor: "text-rose-400 border-rose-500/40",
+    accentRole: "destructive",
   },
   {
     id: 5,
@@ -165,8 +160,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-tu-phap-phap-luat.jpg",
     imageAlt: "Cán cân công lý và bộ luật tố tụng hình sự",
     imageCaption: "Ảnh minh họa: Cán cân tư pháp & Khoảng hụt giữa văn bản luật và thực thi",
-    themeGradient: "from-blue-600/20 via-cyan-600/10 to-slate-900/40",
-    accentColor: "text-cyan-400 border-cyan-500/40",
+    accentRole: "info",
   },
   {
     id: 6,
@@ -196,8 +190,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-kiem-duyet-streisand.jpg",
     imageAlt: "Mạng lưới truyền thông xã hội và luồng thông tin xuyên biên giới",
     imageCaption: "Ảnh minh họa: Luồng thông tin phi tập trung & Nghịch lý kiểm duyệt Streisand",
-    themeGradient: "from-purple-600/20 via-fuchsia-600/10 to-slate-900/40",
-    accentColor: "text-purple-400 border-purple-500/40",
+    accentRole: "primary",
   },
   {
     id: 7,
@@ -227,8 +220,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-dot-lo-to-lam.jpg",
     imageAlt: "Ngọn lửa lò chống tham nhũng và con dấu công lý",
     imageCaption: "Ảnh minh họa: Ngọn lửa 'Đốt lò' & Tính chính danh phòng chống tham nhũng",
-    themeGradient: "from-amber-600/20 via-red-600/10 to-slate-900/40",
-    accentColor: "text-amber-400 border-amber-500/40",
+    accentRole: "warning",
   },
   {
     id: 8,
@@ -258,8 +250,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-ly-cuong-china.jpg",
     imageAlt: "Tư liệu báo chí phòng xử án Trung Quốc đưa tin vụ Lý Cương năm 2010",
     imageCaption: "Ảnh tư liệu: Báo chí Trung Quốc đưa tin trực tiếp phiên tòa vụ Lý Cương (2010)",
-    themeGradient: "from-red-600/20 via-rose-600/10 to-slate-900/40",
-    accentColor: "text-red-400 border-red-500/40",
+    accentRole: "destructive",
   },
   {
     id: 9,
@@ -290,8 +281,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-3-tru-cot-the-che.jpg",
     imageAlt: "Biểu tượng 3 trụ cột thể chế pháp quyền, truyền thông và tính chính danh",
     imageCaption: "Ảnh minh họa: Ba trụ cột thể chế chịu tác động (Pháp luật - Truyền thông - Chính danh)",
-    themeGradient: "from-emerald-600/20 via-teal-600/10 to-slate-900/40",
-    accentColor: "text-emerald-400 border-emerald-500/40",
+    accentRole: "success",
   },
   {
     id: 10,
@@ -322,8 +312,7 @@ const SLIDES_DATA: SlideData[] = [
     imageSrc: "/images/blog/slide-du-phong-tuong-lai.jpg",
     imageAlt: "Bàn hoạch định chiến lược và dự báo chính sách công",
     imageCaption: "Ảnh minh họa: Ma trận kịch bản chính sách & Quản trị rủi ro truyền thông",
-    themeGradient: "from-teal-600/20 via-blue-600/10 to-slate-900/40",
-    accentColor: "text-teal-400 border-teal-500/40",
+    accentRole: "success",
   },
 ];
 

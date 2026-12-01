@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   BrainIcon,
@@ -38,11 +37,7 @@ import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
 import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
+import { Table } from "@/components/panelui/table";
 
 /* ------------------------------------------------------------------ */
 /* Table of Contents Sections                                         */
@@ -1019,63 +1014,71 @@ export function ZenPsychologyArticle() {
               </p>
 
               {/* Responsive Journal Table */}
-              <div className="overflow-x-auto rounded-2xl border border-border/80 dark:border-border/60 bg-card shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
-                <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-border/60 bg-muted/50 text-muted-foreground font-bold font-mono">
-                      <th className="p-3 whitespace-nowrap">Thời Gian</th>
-                      <th className="p-3 whitespace-nowrap">Cặp / Thị Trường</th>
-                      <th className="p-3 whitespace-nowrap">Vị Thế</th>
-                      <th className="p-3 whitespace-nowrap">Cảm Xúc (1-10)</th>
-                      <th className="p-3 whitespace-nowrap">Lý Do Vào Lệnh</th>
-                      <th className="p-3 whitespace-nowrap">Kỷ Luật SL/TP</th>
-                      <th className="p-3 min-w-[240px]">Bài Học Zen Rút Ra</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/40 text-muted-foreground">
-                    <tr className="hover:bg-muted/30 transition-colors">
-                      <td className="p-3 font-mono text-foreground font-medium whitespace-nowrap">14/08/2026 09:30</td>
-                      <td className="p-3 font-bold text-foreground">BTC/USDT</td>
-                      <td className="p-3">
-                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30 text-xs">
+              <Card className="overflow-hidden">
+                <Table framed striped density="compact">
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.Head className="font-mono whitespace-nowrap">Thời Gian</Table.Head>
+                      <Table.Head className="font-mono whitespace-nowrap">Cặp / Thị Trường</Table.Head>
+                      <Table.Head className="font-mono whitespace-nowrap">Vị Thế</Table.Head>
+                      <Table.Head className="font-mono whitespace-nowrap">Cảm Xúc (1-10)</Table.Head>
+                      <Table.Head className="font-mono whitespace-nowrap">Lý Do Vào Lệnh</Table.Head>
+                      <Table.Head className="font-mono whitespace-nowrap">Kỷ Luật SL/TP</Table.Head>
+                      <Table.Head className="font-mono min-w-[240px]">Bài Học Zen Rút Ra</Table.Head>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body className="text-xs sm:text-sm text-muted-foreground">
+                    <Table.Row>
+                      <Table.Cell className="font-mono text-foreground font-medium whitespace-nowrap">
+                        14/08/2026 09:30
+                      </Table.Cell>
+                      <Table.Cell className="font-semibold text-foreground whitespace-nowrap">
+                        BTC/USDT
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Badge variant="success" size="sm" className="font-mono">
                           BUY
                         </Badge>
-                      </td>
-                      <td className="p-3">
-                        <span className="text-amber-500 font-bold font-mono">8 / 10</span>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <span className="text-warning font-semibold font-mono">8 / 10</span>
                         <span className="text-xs block text-muted-foreground">Hồi hộp, FOMO nhẹ</span>
-                      </td>
-                      <td className="p-3">Thấy nến M5 đẩy mạnh vượt đỉnh</td>
-                      <td className="p-3">
-                        <span className="text-emerald-500 font-bold">✓ Đã cài SL</span>
-                      </td>
-                      <td className="p-3 leading-relaxed text-foreground">
+                      </Table.Cell>
+                      <Table.Cell>Thấy nến M5 đẩy mạnh vượt đỉnh</Table.Cell>
+                      <Table.Cell>
+                        <span className="text-success font-semibold whitespace-nowrap">✓ Đã cài SL</span>
+                      </Table.Cell>
+                      <Table.Cell className="leading-relaxed text-foreground">
                         Đã vội vã vào lệnh khi chưa có xác nhận ở khung H1. Lần sau cần kiên nhẫn đợi nến H1 đóng cửa hoàn toàn.
-                      </td>
-                    </tr>
-                    <tr className="hover:bg-muted/30 transition-colors">
-                      <td className="p-3 font-mono text-foreground font-medium whitespace-nowrap">14/08/2026 14:15</td>
-                      <td className="p-3 font-bold text-foreground">EUR/USD</td>
-                      <td className="p-3">
-                        <Badge variant="outline" className="bg-rose-500/10 text-rose-500 border-rose-500/30 text-xs">
+                      </Table.Cell>
+                    </Table.Row>
+                    <Table.Row>
+                      <Table.Cell className="font-mono text-foreground font-medium whitespace-nowrap">
+                        14/08/2026 14:15
+                      </Table.Cell>
+                      <Table.Cell className="font-semibold text-foreground whitespace-nowrap">
+                        EUR/USD
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Badge variant="destructive" size="sm" className="font-mono">
                           SELL
                         </Badge>
-                      </td>
-                      <td className="p-3">
-                        <span className="text-emerald-500 font-bold font-mono">2 / 10</span>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <span className="text-success font-semibold font-mono">2 / 10</span>
                         <span className="text-xs block text-muted-foreground">Bình thản, tỉnh táo</span>
-                      </td>
-                      <td className="p-3">Setup Liquidity Sweep + FVG H4</td>
-                      <td className="p-3">
-                        <span className="text-emerald-500 font-bold">✓ Cài SL 1%</span>
-                      </td>
-                      <td className="p-3 leading-relaxed text-foreground">
+                      </Table.Cell>
+                      <Table.Cell>Setup Liquidity Sweep + FVG H4</Table.Cell>
+                      <Table.Cell>
+                        <span className="text-success font-semibold whitespace-nowrap">✓ Cài SL 1%</span>
+                      </Table.Cell>
+                      <Table.Cell className="leading-relaxed text-foreground">
                         Tuân thủ 100% checklist. Khi lệnh cán TP, giữ tâm tĩnh lặng, không phấn khích quá đà.
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+                      </Table.Cell>
+                    </Table.Row>
+                  </Table.Body>
+                </Table>
+              </Card>
             </section>
           </div>
 

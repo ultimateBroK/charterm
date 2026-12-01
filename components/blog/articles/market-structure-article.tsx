@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   TrendingUpIcon,
@@ -42,11 +41,6 @@ import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
 import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
 import { MermaidDiagram } from "@/components/blog/diagrams/mermaid-diagram";
 import { LatexMath } from "@/components/blog/diagrams/latex-math";
 import { InteractiveSmcCandlestickChart } from "@/components/blog/diagrams/interactive-smc-candlestick-chart";

@@ -38,6 +38,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Card } from "@/components/panelui/card";
+import { Table } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
@@ -243,26 +244,28 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
               Bảng ma trận đối chiếu cơ chế kiểm duyệt chi tiết
             </h3>
 
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-muted/60 border-b border-border text-foreground font-semibold">
-                    <th className="p-3">Hạng mục so sánh</th>
-                    <th className="p-3">Trung Quốc (Bắc Kinh)</th>
-                    <th className="p-3">Việt Nam (Hà Nội)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+            <Card className="overflow-hidden">
+              <Table framed striped density="compact">
+                <Table.Header>
+                  <Table.Row>
+                    <Table.Head className="font-mono">Hạng mục so sánh</Table.Head>
+                    <Table.Head className="font-mono">Trung Quốc (Bắc Kinh)</Table.Head>
+                    <Table.Head className="font-mono">Việt Nam (Hà Nội)</Table.Head>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body className="text-xs">
                   {COMPARISON_DATA.map((row, i) => (
-                    <tr key={i} className="hover:bg-muted/30 transition-colors">
-                      <td className="p-3 font-semibold text-foreground/90 whitespace-nowrap">{row.aspect}</td>
-                      <td className="p-3 text-muted-foreground">{row.china}</td>
-                      <td className="p-3 text-foreground/90 font-medium">{row.vietnam}</td>
-                    </tr>
+                    <Table.Row key={i}>
+                      <Table.Cell className="font-semibold text-foreground/90 whitespace-nowrap">
+                        {row.aspect}
+                      </Table.Cell>
+                      <Table.Cell className="text-muted-foreground">{row.china}</Table.Cell>
+                      <Table.Cell className="text-foreground/90 font-medium">{row.vietnam}</Table.Cell>
+                    </Table.Row>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </Table.Body>
+              </Table>
+            </Card>
           </div>
 
           <ArticleCallout variant="warning" title="Điểm cốt lõi: Tại sao Việt Nam không làm giống hệt Trung Quốc?">
