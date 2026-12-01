@@ -68,4 +68,8 @@ yarn-error.log*
 # Intermediate uncropped Playwright captures for docs showcase
 docs/assets/raw/
 
+# Isolated worktrees & sharp-optimized blog images (regenerated via scripts/optimize-blog-images.mts)
+.worktrees/
+/public/images/blog/
+
 
