@@ -1,24 +1,28 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react";
-import { createPortal } from "react-dom";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   CheckIcon,
   ClockIcon,
   ExternalLinkIcon,
-  ImageIcon,
-  Maximize2Icon,
   Share2Icon,
-  XIcon,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { getBlogPostBySlug } from "@/lib/blog/posts-data";
-import { getBlogTheme } from "./blog-theme-config";
-import { Button } from "@/components/panelui/button";
+import { deskToast } from "@/lib/ui/toaster";
+import { getBlogCategoryBadgeVariant } from "./hub/blog-categories";
+import { BlogPostMetaContext, BlogReaderPrefsProvider } from "./blog-reader-context";
+import { Avatar } from "@/components/panelui/avatar";
 import { Badge } from "@/components/panelui/badge";
-import { cn } from "@/lib/utils";
+import { Breadcrumb } from "@/components/panelui/breadcrumb";
+import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
+import { Card } from "@/components/panelui/card";
+import { ImageViewer } from "@/components/panelui/image-viewer";
+import { NotFound } from "@/components/panelui/not-found";
+import { ScrollHeader } from "@/components/panelui/scroll-header";
+import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   "coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them": () =>
@@ -110,270 +114,264 @@ const LAZY_ARTICLES: Record<string, React.LazyExoticComponent<ComponentType>> =
 
 function ArticleSkeleton() {
   return (
-    <div className="space-y-3 py-10 max-w-4xl mx-auto">
-      <div className="h-6 w-2/3 rounded-md bg-muted/50 animate-pulse" />
-      <div className="h-4 w-full rounded-md bg-muted/35 animate-pulse" />
-      <div className="h-4 w-5/6 rounded-md bg-muted/35 animate-pulse" />
-    </div>
+    <Card className="p-6 space-y-4">
+      <div className="flex items-center gap-2 text-caption font-mono text-muted-foreground">
+        <Spinner size="sm" />
+        <span>Đang tải nội dung nghiên cứu...</span>
+      </div>
+      <div className="space-y-3">
+        <div className="h-6 w-2/3 rounded-md bg-muted/50 animate-pulse" />
+        <div className="h-4 w-full rounded-md bg-muted/35 animate-pulse" />
+        <div className="h-4 w-5/6 rounded-md bg-muted/35 animate-pulse" />
+      </div>
+    </Card>
   );
 }
 
 export function BlogPostView({ slug }: { slug: string }) {
   const post = getBlogPostBySlug(slug);
-  const theme = getBlogTheme(post?.themeColor || "blue");
   const [copied, setCopied] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
+    const root = rootRef.current;
+    if (!root) return;
+    const found = root.closest("main") as HTMLElement | null;
+    if (found) {
+      setScrollerEl(found);
+    }
   }, []);
 
   useEffect(() => {
     setIsImageOpen(false);
   }, [slug]);
 
-  useEffect(() => {
-    if (!isImageOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsImageOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isImageOpen]);
-
   const ArticleComponent = useMemo(() => LAZY_ARTICLES[slug], [slug]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(globalThis.location.href);
     setCopied(true);
+    if (post) {
+      deskToast.success("Đã sao chép liên kết bài viết", {
+        description: post.title,
+        duration: 2400,
+      });
+    }
     setTimeout(() => setCopied(false), 2000);
   };
 
   if (!post || !ArticleComponent) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
-        <h2 className="text-xl font-bold text-foreground">Không tìm thấy bài viết</h2>
-        <p className="text-sm text-muted-foreground">
-          Bài viết bạn tìm kiếm không tồn tại hoặc đã được di chuyển.
-        </p>
-        <Button render={<Link to="/blog" />}>
-          <ArrowLeftIcon className="size-4" />
-          <span>Trở về Khảo Cứu & Blog</span>
-        </Button>
+      <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 py-12">
+        <NotFound backdrop className="py-12">
+          <NotFound.Code code="404" color="primary" effect="scatter" />
+          <NotFound.Title as="h2">Không tìm thấy bài viết</NotFound.Title>
+          <NotFound.Description>
+            Bài viết bạn tìm kiếm không tồn tại hoặc đã được di chuyển.
+          </NotFound.Description>
+          <NotFound.Actions>
+            <Button render={<Link to="/blog" />}>
+              <ArrowLeftIcon className="size-4" />
+              <span>Trở về Khảo Cứu &amp; Blog</span>
+            </Button>
+          </NotFound.Actions>
+        </NotFound>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-full max-w-6xl mx-auto w-full space-y-5 pb-12">
-      {/* Compact back breadcrumb bar */}
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          variant="ghost"
-          size="xs"
-          render={<Link to="/blog" />}
-          className="text-muted-foreground hover:text-foreground -ml-2"
-        >
-          <ArrowLeftIcon className="size-3.5" />
-          <span>Khảo Cứu & Blog</span>
-        </Button>
-        <div className="flex items-center gap-1.5">
-          {post.sourceUrl && (
-            <Button
-              variant="outline"
-              size="xs"
-              render={
-                <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
-              }
-            >
-              <ExternalLinkIcon className="size-3 text-primary" />
-              <span>Bài gốc</span>
-            </Button>
-          )}
-          <Button variant="outline" size="xs" onClick={handleCopy}>
-            {copied ? (
-              <>
-                <CheckIcon className="size-3 text-bull" />
-                <span className="text-bull">Đã chép link</span>
-              </>
-            ) : (
-              <>
-                <Share2Icon className="size-3" />
-                <span>Chia sẻ</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-
-      {/* AMOLED Editorial Hero */}
-      <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5 sm:p-7">
-        <div
-          className={cn(
-            "absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent pointer-events-none",
-            theme.gradientLine,
-          )}
-        />
-
-        <div
-          className={cn(
-            "grid gap-6 items-center",
-            post.coverImage ? "lg:grid-cols-12" : "grid-cols-1",
-          )}
-        >
-          <div
-            className={cn(
-              "space-y-4 flex flex-col justify-between",
-              post.coverImage ? "lg:col-span-7" : "col-span-1",
-            )}
+    <BlogReaderPrefsProvider>
+      <BlogPostMetaContext.Provider value={{ post, scrollerEl }}>
+        <div ref={rootRef} className="relative min-h-full w-full">
+          <ImageViewer
+            open={isImageOpen}
+            onOpenChange={setIsImageOpen}
+            closeLabel="Đóng trình xem ảnh"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
-                size="sm"
-                className={cn("font-mono", theme.badgeBg, theme.badgeBorder)}
+            <ScrollHeader scrollRef={scrollerEl ?? undefined} barHeight={48} threshold={0.85}>
+            <ScrollHeader.Cover src={post.coverImage} alt="" scrim={false}>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-background/82 via-background/92 to-background backdrop-blur-xl"
+              />
+            </ScrollHeader.Cover>
+
+            <ScrollHeader.Bar surface="blur" divider>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                render={<Link to="/blog" />}
+                aria-label="Quay lại Khảo Cứu & Blog"
               >
-                {post.categoryName}
-              </Badge>
-              <span className="text-caption text-muted-foreground flex items-center gap-1 font-mono tabular-nums">
-                <ClockIcon className="size-3" />
-                {post.readTime}
-              </span>
-              <span className="text-caption text-muted-foreground font-mono tabular-nums">
-                · {post.date}
-              </span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold tracking-tight text-foreground leading-[1.22]">
-              {post.title}
-            </h1>
-
-            {post.subtitle && (
-              <div className="pl-3.5 border-l-2 border-primary/50">
-                <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed font-serif italic">
-                  {post.subtitle}
-                </p>
-              </div>
-            )}
-
-            {post.stats && post.stats.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {post.stats.slice(0, 3).map((s, idx) => (
-                  <div
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted/50 border border-border-subtle text-micro font-mono tabular-nums"
-                  >
-                    <span className="text-muted-foreground">{s.label}:</span>
-                    <span className="font-semibold text-foreground">{s.value}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-center gap-3 pt-3 border-t border-border-subtle">
-              <div className="size-9 rounded-full bg-muted flex items-center justify-center text-base border border-border-subtle shrink-0">
-                {post.author.avatar}
-              </div>
-              <div className="min-w-0">
-                <div className="text-caption font-semibold text-foreground truncate">
-                  {post.author.name}
-                </div>
-                <div className="text-micro text-muted-foreground truncate">
-                  {post.author.role}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {post.coverImage && (
-            <div className="lg:col-span-5">
-              <button
-                type="button"
-                onClick={() => setIsImageOpen(true)}
-                className="group relative block w-full cursor-pointer overflow-hidden rounded-lg border border-border bg-muted/30 aspect-[16/10] sm:aspect-[16/9] lg:aspect-[16/11] text-left"
-              >
-                <img
-                  src={post.coverImage}
-                  alt={post.title}
-                  decoding="async"
-                  className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
-                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/75 border border-border-strong text-white text-micro font-mono">
-                  <ImageIcon className="size-3 text-primary" />
-                  <span>Ảnh bìa</span>
-                </div>
-                <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 border border-border-strong text-white/90 text-micro opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Maximize2Icon className="size-3" />
-                  <span>Phóng to</span>
-                </div>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Lightbox Portal */}
-      {mounted &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <AnimatePresence>
-            {isImageOpen && post.coverImage && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setIsImageOpen(false)}
-                className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/90 cursor-zoom-out"
-              >
-                <motion.div
-                  initial={{ scale: 0.95, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.95, opacity: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="relative max-w-4xl w-full max-h-[85vh] overflow-hidden rounded-xl border border-border-strong bg-card"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setIsImageOpen(false)}
-                    className="absolute top-3 right-3 z-10 p-2 rounded-lg bg-black/80 hover:bg-black text-white border border-border-strong cursor-pointer"
-                    aria-label="Đóng ảnh"
-                  >
-                    <XIcon className="size-4" />
-                  </button>
-                  <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-black">
-                    <img
-                      src={post.coverImage}
-                      alt={post.title}
-                      className="size-full object-contain"
-                    />
-                  </div>
-                  <div className="p-3.5 bg-card border-t border-border-subtle flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="text-caption font-semibold text-foreground truncate">
-                        {post.title}
-                      </div>
-                      <div className="text-micro text-muted-foreground truncate font-mono">
-                        {post.author.name} · {post.date}
-                      </div>
-                    </div>
-                    <Button variant="outline" size="xs" onClick={() => setIsImageOpen(false)}>
-                      Đóng
+                <ArrowLeftIcon className="size-4" />
+              </Button>
+              <ScrollHeader.Title>{post.title}</ScrollHeader.Title>
+              <ScrollHeader.Actions>
+                <ButtonGroup aria-label="Tác vụ bài viết">
+                  {post.sourceUrl && (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      render={
+                        <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
+                      }
+                    >
+                      <ExternalLinkIcon className="size-3 text-primary" />
+                      <span className="hidden sm:inline">Bài gốc</span>
                     </Button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body,
-        )}
+                  )}
+                  <Button variant="outline" size="xs" onClick={handleCopy}>
+                    {copied ? (
+                      <>
+                        <CheckIcon className="size-3 text-bull" />
+                        <span className="text-bull">Đã chép</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2Icon className="size-3" />
+                        <span className="hidden sm:inline">Chia sẻ</span>
+                      </>
+                    )}
+                  </Button>
+                </ButtonGroup>
+              </ScrollHeader.Actions>
+            </ScrollHeader.Bar>
 
-      {/* Lazy-Loaded Bespoke Article Content (client-mounted to avoid SSR dynamic suspension) */}
-      <Suspense fallback={<ArticleSkeleton />}>
-        {mounted ? <ArticleComponent /> : <ArticleSkeleton />}
-      </Suspense>
-    </div>
+            <ScrollHeader.Large className="px-0 pb-7 pt-2">
+              <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-5">
+                <Breadcrumb size="sm" maxItems={3}>
+                  <Breadcrumb.List>
+                    <Breadcrumb.Item>
+                      <Breadcrumb.Link render={<Link to="/blog" />}>
+                        Khảo Cứu &amp; Blog
+                      </Breadcrumb.Link>
+                    </Breadcrumb.Item>
+                    <Breadcrumb.Item>
+                      <Breadcrumb.Link
+                        render={
+                          <Link
+                            to="/blog"
+                            search={{ category: post.category } as never}
+                          />
+                        }
+                      >
+                        {post.categoryName}
+                      </Breadcrumb.Link>
+                    </Breadcrumb.Item>
+                    <Breadcrumb.Item>
+                      <Breadcrumb.Page>{post.title}</Breadcrumb.Page>
+                    </Breadcrumb.Item>
+                  </Breadcrumb.List>
+                </Breadcrumb>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                  <div className={post.coverImage ? "lg:col-span-8 space-y-4" : "lg:col-span-12 space-y-4"}>
+                    <ScrollHeader.Description className="flex flex-wrap items-center gap-2">
+                      <Badge variant={getBlogCategoryBadgeVariant(post.category)} size="sm" className="font-mono">
+                        {post.categoryName}
+                      </Badge>
+                      <span className="inline-flex items-center gap-1 font-mono text-caption tabular-nums text-muted-foreground">
+                        <ClockIcon className="size-3 text-primary" />
+                        {post.readTime}
+                      </span>
+                      <span className="font-mono text-caption tabular-nums text-muted-foreground">
+                        · {post.date}
+                      </span>
+                    </ScrollHeader.Description>
+
+                    <ScrollHeader.Title
+                      render={<h1 />}
+                      className="text-2xl sm:text-3xl lg:text-[36px] font-bold tracking-tight leading-[1.16] text-balance"
+                    >
+                      {post.title}
+                    </ScrollHeader.Title>
+
+                    {post.subtitle && (
+                      <p className="pl-3.5 border-l-2 border-primary/60 text-sm sm:text-base text-muted-foreground leading-relaxed font-serif italic max-w-3xl text-pretty">
+                        {post.subtitle}
+                      </p>
+                    )}
+
+                    {post.stats && post.stats.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {post.stats.slice(0, 3).map((s, idx) => (
+                          <div
+                            key={idx}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-card/85 border border-border-subtle text-micro font-mono tabular-nums backdrop-blur-sm"
+                          >
+                            <span className="text-muted-foreground">{s.label}:</span>
+                            <span className="font-semibold text-foreground">{s.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar
+                          size="md"
+                          name={post.author.name}
+                          fallback={<span aria-hidden="true">{post.author.avatar}</span>}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-caption font-semibold text-foreground truncate">
+                            {post.author.name}
+                          </div>
+                          <div className="text-micro text-muted-foreground truncate">
+                            {post.author.role}
+                          </div>
+                        </div>
+                      </div>
+
+                      {post.tags.length > 0 && (
+                        <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+                          {post.tags.slice(0, 3).map((tag) => (
+                            <Badge key={tag} variant="outline" size="sm" className="font-mono bg-card/75">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {post.coverImage && (
+                    <div className="lg:col-span-4">
+                      <ImageViewer.Trigger
+                        src={post.coverImage}
+                        alt={post.title}
+                        caption={`${post.title} — ${post.author.name} · ${post.date}`}
+                        radius={12}
+                        className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-border bg-card/90 aspect-[16/10] text-left"
+                      >
+                        <img
+                          src={post.coverImage}
+                          alt={post.title}
+                          decoding="async"
+                          className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                        />
+                      </ImageViewer.Trigger>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </ScrollHeader.Large>
+
+            {/* Body Content */}
+            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-16">
+              <Suspense fallback={<ArticleSkeleton />}>
+                {mounted ? <ArticleComponent /> : <ArticleSkeleton />}
+              </Suspense>
+            </div>
+          </ScrollHeader>
+          </ImageViewer>
+        </div>
+      </BlogPostMetaContext.Provider>
+    </BlogReaderPrefsProvider>
   );
 }

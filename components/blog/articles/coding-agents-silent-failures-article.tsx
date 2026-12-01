@@ -63,6 +63,7 @@ type PipelineStep = "step-1" | "step-2" | "step-3" | "step-4";
 const PIPELINE_STEPS = {
   "step-1": {
     number: "01",
+    shortTitle: "Ràng buộc UI",
     title: "Bày tỏ ràng buộc trực quan trên UI (Visual Constraint)",
     desc: "Người dùng không cần viết code. FlowCheck mở ứng dụng và phủ lên một lớp template trực quan: 'Khi tôi thực hiện [Hành động], các thành phần này sẽ cập nhật: [Component]'. Bạn chỉ cần nhấp chuột trực tiếp vào nút bấm và ô hiển thị trên giao diện.",
     code: `// Thao tác người dùng trên giao diện:
@@ -74,6 +75,7 @@ Then these must update:
   },
   "step-2": {
     number: "02",
+    shortTitle: "Ngữ pháp hình thức",
     title: "Dịch sang ngôn ngữ hình thức (Formal Constraint Grammar)",
     desc: "FlowCheck chuyển đổi mẫu hành động trên thành một mệnh đề xác suất toán học chặt chẽ theo cấu trúc: P(event | condition) = [0, 1]. Mệnh đề này phát biểu: Xác suất sự kiện ghi dữ liệu xảy ra khi có hành động click phải bằng đúng 100%.",
     code: `// Ngôn ngữ ràng buộc hình thức của FlowCheck:
@@ -85,6 +87,7 @@ P(write(total) | action(promo_input)) = 1
   },
   "step-3": {
     number: "03",
+    shortTitle: "Biên dịch CodeQL",
     title: "Biên dịch AST thành truy vấn CodeQL (CodeQL Compilation)",
     desc: "FlowCheck phân tích cây cú pháp trừu tượng (AST) của ràng buộc và ánh xạ các thành phần giao diện thành Nguồn (Source) và Đích (Sink). Hệ thống tự động biên dịch thành 2 truy vấn tĩnh: path_exists (có đường đi) và all_paths_write (mọi nhánh rẽ đều phải ghi dữ liệu).",
     code: `// Truy vấn tĩnh CodeQL được tự động sinh:
@@ -98,6 +101,7 @@ predicate all_paths_write(DataFlow::Node source, DataFlow::Node sink) {
   },
   "step-4": {
     number: "04",
+    shortTitle: "Kiểm chứng tĩnh",
     title: "Kiểm chứng xác định & Báo lỗi chính xác dòng (Deterministic Verification)",
     desc: "Công cụ CodeQL quét toàn bộ mã nguồn của ứng dụng. Nếu có bất kỳ nhánh rẽ nào vi phạm ràng buộc (ví dụ: chỉ đổi chữ thông báo mà quên cập nhật storage), FlowCheck lập tức cảnh báo chính xác tên hàm và số dòng code bị thiếu.",
     code: `[VIOLATION DETECTED]
@@ -115,11 +119,18 @@ export function CodingAgentsSilentFailuresArticle() {
   const [promoInput, setPromoInput] = useState("SAVE20");
   const [pipelineStep, setPipelineStep] = useState<PipelineStep>("step-1");
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedSnippet, setCopiedSnippet] = useState<"demo" | "pipeline" | null>(null);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
+  };
+
+  const handleCopySnippet = (kind: "demo" | "pipeline", text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedSnippet(kind);
+    setTimeout(() => setCopiedSnippet(null), 2000);
   };
 
   const handleApplyPromo = () => {
@@ -170,26 +181,28 @@ export function CodingAgentsSilentFailuresArticle() {
 
         {/* Interactive Shopping Cart Silent Bug Demo */}
         <div className="space-y-3 my-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <ShoppingCartIcon className="size-3.5 text-purple-500" />
-              Mô Phỏng Trực Quan: Lỗi Mã Giảm Giá 'Ảo' Do AI Sinh Ra
+              <ShoppingCartIcon className="size-3.5 text-violet-400" />
+              Mô Phỏng Trực Quan: Lỗi Mã Giảm Giá &apos;Ảo&apos; Do AI Sinh Ra
             </span>
-            <Badge variant="outline" className="text-[11px] font-mono border-purple-500/30 text-purple-400">
+            <Badge variant="outline" size="sm" className="font-mono">
               Interactive Bug Demo
             </Badge>
           </div>
 
-          <Card className="p-5 sm:p-6 rounded-2xl border-border bg-card/95 shadow-md space-y-4">
+          <Card className="p-4 sm:p-6 rounded-2xl border-border bg-card/95 space-y-4">
             {/* Tab switch: Vibe code vs FlowCheck */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
-              <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-muted/60 rounded-xl">
                 <button
                   type="button"
                   onClick={() => { setActiveTab("broken"); handleReset(); }}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                    activeTab === "broken" ? "bg-rose-600 text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+                    activeTab === "broken"
+                      ? "bg-destructive text-destructive-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   Mã AI tự sinh (Bị Silent Failure)
@@ -198,83 +211,110 @@ export function CodingAgentsSilentFailuresArticle() {
                   type="button"
                   onClick={() => { setActiveTab("fixed"); handleReset(); }}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                    activeTab === "fixed" ? "bg-emerald-600 text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+                    activeTab === "fixed"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  FlowCheck Phát Hiện & Bắt Lỗi
+                  FlowCheck Phát Hiện &amp; Bắt Lỗi
                 </button>
               </div>
 
-              <Button variant="ghost" size="sm" onClick={handleReset} className="h-7 text-xs gap-1 text-muted-foreground">
+              <Button variant="ghost" size="xs" onClick={handleReset} className="gap-1 text-muted-foreground">
                 <RotateCcwIcon className="size-3" /> Đặt lại
               </Button>
             </div>
 
-            {/* Widget Interface */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-              {/* Left: Interactive Mini UI */}
-              <div className="p-4 rounded-xl bg-background/80 border border-border space-y-3">
-                <div className="flex justify-between items-center text-sm font-bold text-foreground">
-                  <span>Giỏ hàng: Áo thun Dev</span>
-                  <span className="font-mono text-purple-500 font-black text-base">$100.00</span>
-                </div>
+            {/* Top: Interactive Mini Cart UI */}
+            <div className="p-4 rounded-xl bg-background/80 border border-border-subtle space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div className="md:col-span-6 space-y-2">
+                  <div className="flex justify-between items-center text-sm font-semibold text-foreground">
+                    <span>Giỏ hàng: Áo thun Dev</span>
+                    <span className="font-mono text-primary font-bold tabular-nums text-base">
+                      {promoApplied && activeTab === "fixed" ? "$80.00" : "$100.00"}
+                    </span>
+                  </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">Nhập mã ưu đãi (Thử mã: SAVE20):</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={promoInput}
-                      onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder="Mã giảm giá..."
-                      className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-border bg-card font-mono focus:outline-hidden focus:ring-1 focus:ring-purple-500"
-                    />
-                    <Button size="sm" onClick={handleApplyPromo} className="text-xs bg-purple-600 hover:bg-purple-500 text-white">
-                      Áp dụng
-                    </Button>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground font-medium block">
+                      Nhập mã ưu đãi (Thử mã: <code className="font-mono text-foreground">SAVE20</code>):
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="Mã giảm giá..."
+                        className="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-lg border border-border bg-card font-mono focus:outline-hidden focus:ring-1 focus:ring-primary"
+                      />
+                      <Button size="sm" onClick={handleApplyPromo} className="shrink-0">
+                        Áp dụng
+                      </Button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Result Message */}
-                {promoApplied && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1.5"
-                  >
-                    <CheckCircle2Icon className="size-4 shrink-0" />
-                    <span>Discount applied! (Đã áp dụng giảm giá 20%)</span>
-                  </motion.div>
-                )}
-
-                {/* Storage & Total State Display */}
-                <div className="pt-2 border-t border-border/70 space-y-1 text-xs font-mono">
-                  <div className="flex justify-between text-muted-foreground">
+                {/* Live State & Storage Display */}
+                <div className="md:col-span-6 p-3 rounded-lg bg-card/70 border border-border-subtle space-y-1.5 text-xs font-mono">
+                  <div className="flex justify-between items-center gap-2 text-muted-foreground">
                     <span>Tổng tiền hiển thị:</span>
-                    <span className={cn("font-bold", activeTab === "broken" ? "text-rose-500" : "text-emerald-500")}>
+                    <span className={cn("font-semibold tabular-nums", activeTab === "broken" ? "text-bear" : "text-bull")}>
                       {promoApplied ? (activeTab === "broken" ? "$100.00 (BUG: Không đổi!)" : "$80.00") : "$100.00"}
                     </span>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
+                  <div className="flex justify-between items-center gap-2 text-muted-foreground">
                     <span>localStorage.cartTotal:</span>
-                    <span className={cn("font-bold", activeTab === "broken" ? "text-rose-500" : "text-emerald-500")}>
+                    <span className={cn("font-semibold tabular-nums", activeTab === "broken" ? "text-bear" : "text-bull")}>
                       {promoApplied ? (activeTab === "broken" ? "null (BUG: Chưa lưu!)" : "80") : "100"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Right: Code inspection */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-mono text-muted-foreground flex items-center justify-between">
-                  <span>Mã JavaScript do AI Agent sinh ra:</span>
-                  <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded", activeTab === "broken" ? "bg-rose-500/20 text-rose-400" : "bg-emerald-500/20 text-emerald-400")}>
+              {promoApplied && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-2.5 rounded-lg bg-bull/12 border border-bull/30 text-bull text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <CheckCircle2Icon className="size-4 shrink-0" />
+                  <span>Discount applied! (Đã áp dụng giảm giá 20%)</span>
+                </motion.div>
+              )}
+            </div>
+
+            {/* Bottom: Full-Width Code Inspector (prevents horizontal clipping) */}
+            <div className="space-y-2">
+              <div className="text-xs font-mono text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+                <span>Mã JavaScript do AI Agent sinh ra:</span>
+                <div className="flex items-center gap-2">
+                  <Badge variant={activeTab === "broken" ? "destructive" : "success"} size="sm" className="font-mono">
                     {activeTab === "broken" ? "LỖI HÀNH VI NGẦM" : "ĐÃ BẮT TRỌN LỖI"}
-                  </span>
+                  </Badge>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() =>
+                      handleCopySnippet(
+                        "demo",
+                        `function applyPromo() {\n  const code = document.getElementById('promo-input').value;\n  if (code === 'SAVE20') {\n    let tot = parseFloat(localStorage.getItem('cartTotal'));\n    tot *= 0.8;\n    document.getElementById('msg').innerText = 'Discount applied!';\n${
+                          activeTab === "broken"
+                            ? "    // BUG: Quên cập nhật #total và localStorage.setItem('cartTotal', tot);"
+                            : "    document.getElementById('total').innerText = '$' + tot.toFixed(2);\n    localStorage.setItem('cartTotal', tot);"
+                        }\n  }\n}`,
+                      )
+                    }
+                    className="gap-1 font-mono"
+                  >
+                    {copiedSnippet === "demo" ? <CheckIcon className="size-3 text-bull" /> : <CopyIcon className="size-3" />}
+                    <span>{copiedSnippet === "demo" ? "Đã chép" : "Chép"}</span>
+                  </Button>
                 </div>
-                <pre className="p-3.5 rounded-xl bg-zinc-950 text-zinc-300 text-xs font-mono overflow-x-auto border border-zinc-800 leading-relaxed max-h-56">
-                  {`function applyPromo() {
+              </div>
+              <pre className="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto border border-border leading-relaxed">
+                {`function applyPromo() {
   const code = document.getElementById('promo-input').value;
   if (code === 'SAVE20') {
     let tot = parseFloat(localStorage.getItem('cartTotal'));
@@ -289,8 +329,7 @@ ${activeTab === "broken"
     localStorage.setItem('cartTotal', tot);`}
   }
 }`}
-                </pre>
-              </div>
+              </pre>
             </div>
           </Card>
         </div>
@@ -382,20 +421,21 @@ ${activeTab === "broken"
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(["step-1", "step-2", "step-3", "step-4"] as PipelineStep[]).map((stepKey) => {
               const s = PIPELINE_STEPS[stepKey];
+              const isSelected = pipelineStep === stepKey;
               return (
                 <button
                   key={stepKey}
                   type="button"
                   onClick={() => setPipelineStep(stepKey)}
                   className={cn(
-                    "p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between",
-                    pipelineStep === stepKey
-                      ? "bg-blue-600/15 border-blue-500 text-foreground shadow-xs"
-                      : "bg-muted/40 border-border text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                    "p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between gap-1",
+                    isSelected
+                      ? "bg-info/12 border-info/50 text-foreground"
+                      : "bg-muted/35 border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
                   )}
                 >
-                  <span className="text-xs font-mono font-bold text-blue-500">{s.number}</span>
-                  <span className="text-xs font-bold truncate mt-1">{s.title.split("(")[0]}</span>
+                  <span className="text-xs font-mono font-bold text-info tabular-nums">{s.number}</span>
+                  <span className="text-xs font-semibold leading-snug line-clamp-2">{s.shortTitle}</span>
                 </button>
               );
             })}
@@ -403,16 +443,16 @@ ${activeTab === "broken"
 
           {/* Detailed Step Card */}
           <ArticleCard variant="blue" className="p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
               <div>
-                <span className="text-xs font-mono font-bold text-blue-400 uppercase">
+                <span className="text-xs font-mono font-bold text-info uppercase">
                   Bước {PIPELINE_STEPS[pipelineStep].number}
                 </span>
                 <h3 className="text-base sm:text-lg font-bold text-foreground">
                   {PIPELINE_STEPS[pipelineStep].title}
                 </h3>
               </div>
-              <Badge variant="secondary" className="text-xs font-mono bg-blue-500/20 text-blue-300">
+              <Badge variant="info" size="sm" className="font-mono">
                 {PIPELINE_STEPS[pipelineStep].tag}
               </Badge>
             </div>
@@ -422,8 +462,23 @@ ${activeTab === "broken"
             </p>
 
             <div className="space-y-1.5">
-              <div className="text-xs font-mono text-muted-foreground">Mẫu cú pháp / Mã thực thi tương ứng:</div>
-              <pre className="p-3.5 rounded-xl bg-zinc-950 text-cyan-300 text-xs font-mono overflow-x-auto border border-zinc-800 leading-relaxed">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono text-muted-foreground">
+                <span>Mẫu cú pháp / Mã thực thi tương ứng:</span>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => handleCopySnippet("pipeline", PIPELINE_STEPS[pipelineStep].code)}
+                  className="gap-1 font-mono"
+                >
+                  {copiedSnippet === "pipeline" ? (
+                    <CheckIcon className="size-3 text-bull" />
+                  ) : (
+                    <CopyIcon className="size-3" />
+                  )}
+                  <span>{copiedSnippet === "pipeline" ? "Đã chép" : "Chép"}</span>
+                </Button>
+              </div>
+              <pre className="p-3.5 rounded-xl bg-zinc-950 text-cyan-300 text-xs font-mono overflow-x-auto border border-border leading-relaxed">
                 {PIPELINE_STEPS[pipelineStep].code}
               </pre>
             </div>
@@ -456,26 +511,38 @@ ${activeTab === "broken"
         />
 
         {/* Benchmark Metric Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 my-4">
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
+          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">FlowCheck (Columbia)</div>
-            <div className="text-2xl font-black text-emerald-500">30 / 30</div>
-            <div className="text-[11px] text-emerald-600 font-bold">100% (0 False Positive)</div>
+            <div className="text-2xl font-black font-mono tabular-nums text-bull">30 / 30</div>
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div className="h-full w-full bg-bull rounded-full" />
+            </div>
+            <div className="text-[11px] font-mono text-bull font-semibold">100% (0 False Positive)</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">Claude Opus 4.7 (P3)</div>
-            <div className="text-2xl font-black text-blue-500">26 / 30</div>
-            <div className="text-[11px] text-muted-foreground">87% Tỷ lệ phát hiện</div>
+            <div className="text-2xl font-black font-mono tabular-nums text-info">26 / 30</div>
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div className="h-full w-[87%] bg-info rounded-full" />
+            </div>
+            <div className="text-[11px] font-mono text-muted-foreground">87% Tỷ lệ phát hiện</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">DeepSeek V3 (P3)</div>
-            <div className="text-2xl font-black text-amber-500">19 / 30</div>
-            <div className="text-[11px] text-muted-foreground">63% Tỷ lệ phát hiện</div>
+            <div className="text-2xl font-black font-mono tabular-nums text-warn">19 / 30</div>
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div className="h-full w-[63%] bg-warn rounded-full" />
+            </div>
+            <div className="text-[11px] font-mono text-muted-foreground">63% Tỷ lệ phát hiện</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">Gemini Pro (P3)</div>
-            <div className="text-2xl font-black text-purple-500">18 / 30</div>
-            <div className="text-[11px] text-muted-foreground">60% Tỷ lệ phát hiện</div>
+            <div className="text-2xl font-black font-mono tabular-nums text-violet-500 dark:text-violet-400">14 / 30</div>
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div className="h-full w-[47%] bg-violet-500 rounded-full" />
+            </div>
+            <div className="text-[11px] font-mono text-muted-foreground">47% Tỷ lệ phát hiện</div>
           </Card>
         </div>
       </ArticleSection>
@@ -538,41 +605,55 @@ ${activeTab === "broken"
         </ArticleParagraph>
 
         <ArticleCard variant="purple" className="p-6 space-y-4">
-          <div className="flex items-center gap-2 text-purple-400 font-mono font-bold text-sm uppercase">
+          <div className="flex items-center gap-2 text-violet-600 dark:text-violet-400 font-mono font-bold text-sm uppercase">
             <CheckCircle2Icon className="size-4" />
-            Tài Liệu Nghiên Cứu & Mã Nguồn FlowCheck
+            Tài Liệu Nghiên Cứu &amp; Mã Nguồn FlowCheck
           </div>
           <p className="text-base leading-relaxed text-foreground/90">
             Công trình nghiên cứu đầy đủ đã được công bố trên arXiv và mã nguồn hoàn chỉnh của FlowCheck được mở công khai trên GitHub của tác giả Reya Vir tại Columbia DAP Lab.
           </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <a
-              href="https://arxiv.org/abs/2608.28880"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-xs transition-colors"
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <Button
+              size="sm"
+              render={
+                <a
+                  href="https://arxiv.org/abs/2608.28880"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
             >
               <span>Đọc toàn văn Paper (arXiv: 2608.28880)</span>
               <ExternalLinkIcon className="size-3.5" />
-            </a>
-            <a
-              href="https://github.com/reyavir/flowcheck"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold border border-border transition-colors"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              render={
+                <a
+                  href="https://github.com/reyavir/flowcheck"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
             >
               <span>GitHub: reyavir/flowcheck</span>
               <ExternalLinkIcon className="size-3.5" />
-            </a>
-            <a
-              href="https://towardsdatascience.com/coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-transparent hover:bg-muted/40 text-muted-foreground text-xs font-medium transition-colors"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              render={
+                <a
+                  href="https://towardsdatascience.com/coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
             >
               <span>Bài viết gốc TDS</span>
               <ExternalLinkIcon className="size-3" />
-            </a>
+            </Button>
           </div>
         </ArticleCard>
       </ArticleSection>

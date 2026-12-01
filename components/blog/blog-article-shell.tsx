@@ -1,37 +1,49 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  ListFilterIcon,
-  SearchIcon,
-  ArrowLeftIcon,
+  AlignLeftIcon,
   ArrowUpIcon,
-  SparklesIcon,
-  QuoteIcon,
   CheckIcon,
   CopyIcon,
   Maximize2Icon,
+  Minimize2Icon,
+  QuoteIcon,
+  SearchIcon,
+  Share2Icon,
   XIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
-  RotateCcwIcon,
-  ExternalLinkIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/panelui/badge";
+import { parseReadMinutes } from "@/lib/blog/posts-data";
+import { deskToast } from "@/lib/ui/toaster";
+import { Alert, type AlertTone } from "@/components/panelui/alert";
+import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
+import { ButtonGroup } from "@/components/panelui/button-group";
+import { Card } from "@/components/panelui/card";
+import { Frame } from "@/components/panelui/frame";
+import { ImageViewer, useImageViewerContext } from "@/components/panelui/image-viewer";
+import { Input } from "@/components/panelui/input";
+import { Progress } from "@/components/panelui/progress";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { ScrollArea } from "@/components/panelui/scroll-area";
+import { Sheet } from "@/components/panelui/sheet";
+import { TableOfContents } from "@/components/panelui/table-of-contents";
+import { Toolbar } from "@/components/panelui/toolbar";
 import { BlogArticleFooter } from "./blog-article-footer";
+import { getBlogTheme } from "./blog-theme-config";
 import {
-  generateNumberedSections,
-  cleanSectionTitle,
+  useBlogPostMeta,
+  useBlogReaderPrefs,
+  type BlogReaderFont,
+  type BlogReaderSize,
+} from "./blog-reader-context";
+import {
   BlogSectionNumberContext,
+  cleanSectionTitle,
+  generateNumberedSections,
   useSectionNumber,
   type NumberingMode,
   type SectionNumberMap,
@@ -51,127 +63,23 @@ export type BlogSectionItem = {
   icon: React.ComponentType<{ className?: string }>;
   cat?: string;
   level?: number;
+  depth?: 0 | 1 | 2;
+  code?: boolean;
   badge?: string;
 };
 
-export type BlogArticleShellTheme = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
+function slugifyId(input: string): string {
+  return input
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
 
-const THEME_STYLES: Record<
-  BlogArticleShellTheme,
-  {
-    text: string;
-    bgHover: string;
-    activeBg: string;
-    border: string;
-    ring: string;
-    focusBorder: string;
-    gradientLine: string;
-    btn: string;
-    beamFrom: string;
-    beamTo: string;
-    badgeBg: string;
-    specularRim: string;
-    ambientGlow: string;
-    rule: string;
-  }
-> = {
-  blue: {
-    text: "text-blue-900 dark:text-blue-400",
-    bgHover: "hover:border-blue-500/30 hover:bg-blue-500/10",
-    activeBg: "bg-blue-100/80 dark:bg-blue-500/15 text-blue-950 dark:text-blue-300 border-blue-300 dark:border-blue-500/30 shadow-2xs font-semibold",
-    border: "border-blue-200/90 dark:border-blue-500/30",
-    ring: "ring-blue-500/25 bg-blue-100/70 text-blue-900 dark:bg-blue-500/15 dark:text-blue-400",
-    focusBorder: "focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/30",
-    gradientLine: "via-blue-500/40 dark:via-blue-400/40",
-    btn: "bg-blue-700 text-white hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 shadow-xs",
-    beamFrom: "#1d4ed8",
-    beamTo: "#2563eb",
-    badgeBg: "bg-blue-100/70 text-blue-900 border-blue-300/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/30",
-    specularRim: "via-blue-500/40 dark:via-blue-400/30",
-    ambientGlow: "bg-blue-500/10 dark:bg-blue-500/15",
-    rule: "from-blue-600 to-blue-600/20 dark:from-blue-500 dark:to-blue-500/20",
-  },
-  emerald: {
-    text: "text-emerald-900 dark:text-emerald-400",
-    bgHover: "hover:border-emerald-500/30 hover:bg-emerald-500/10",
-    activeBg: "bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30 shadow-2xs font-semibold",
-    border: "border-emerald-200/90 dark:border-emerald-500/30",
-    ring: "ring-emerald-500/25 bg-emerald-100/70 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-400",
-    focusBorder: "focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30",
-    gradientLine: "via-emerald-500/40 dark:via-emerald-400/40",
-    btn: "bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-xs",
-    beamFrom: "#047857",
-    beamTo: "#059669",
-    badgeBg: "bg-emerald-100/70 text-emerald-900 border-emerald-300/80 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30",
-    specularRim: "via-emerald-500/40 dark:via-emerald-400/30",
-    ambientGlow: "bg-emerald-500/10 dark:bg-emerald-500/15",
-    rule: "from-emerald-600 to-emerald-600/20 dark:from-emerald-500 dark:to-emerald-500/20",
-  },
-  amber: {
-    text: "text-amber-900 dark:text-amber-400",
-    bgHover: "hover:border-amber-500/30 hover:bg-amber-500/10",
-    activeBg: "bg-amber-100/80 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-500/30 shadow-2xs font-semibold",
-    border: "border-amber-200/90 dark:border-amber-500/30",
-    ring: "ring-amber-500/25 bg-amber-100/70 text-amber-900 dark:bg-amber-500/15 dark:text-amber-400",
-    focusBorder: "focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30",
-    gradientLine: "via-amber-500/40 dark:via-amber-400/40",
-    btn: "bg-amber-700 text-white hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-500 shadow-xs",
-    beamFrom: "#b45309",
-    beamTo: "#d97706",
-    badgeBg: "bg-amber-100/70 text-amber-900 border-amber-300/80 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30",
-    specularRim: "via-amber-500/40 dark:via-amber-400/30",
-    ambientGlow: "bg-amber-500/10 dark:bg-amber-500/15",
-    rule: "from-amber-600 to-amber-600/20 dark:from-amber-500 dark:to-amber-500/20",
-  },
-  red: {
-    text: "text-rose-900 dark:text-rose-400",
-    bgHover: "hover:border-rose-500/30 hover:bg-rose-500/10",
-    activeBg: "bg-rose-100/80 dark:bg-rose-500/15 text-rose-950 dark:text-rose-300 border-rose-300 dark:border-rose-500/30 shadow-2xs font-semibold",
-    border: "border-rose-200/90 dark:border-rose-500/30",
-    ring: "ring-rose-500/25 bg-rose-100/70 text-rose-900 dark:bg-rose-500/15 dark:text-rose-400",
-    focusBorder: "focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30",
-    gradientLine: "via-rose-500/40 dark:via-rose-400/40",
-    btn: "bg-rose-700 text-white hover:bg-rose-600 dark:bg-rose-600 dark:hover:bg-rose-500 shadow-xs",
-    beamFrom: "#be123c",
-    beamTo: "#e11d48",
-    badgeBg: "bg-rose-100/70 text-rose-900 border-rose-300/80 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/30",
-    specularRim: "via-rose-500/40 dark:via-rose-400/30",
-    ambientGlow: "bg-rose-500/10 dark:bg-rose-500/15",
-    rule: "from-rose-600 to-rose-600/20 dark:from-rose-500 dark:to-rose-500/20",
-  },
-  indigo: {
-    text: "text-indigo-900 dark:text-indigo-400",
-    bgHover: "hover:border-indigo-500/30 hover:bg-indigo-500/10",
-    activeBg: "bg-indigo-100/80 dark:bg-indigo-500/15 text-indigo-950 dark:text-indigo-300 border-indigo-300 dark:border-indigo-500/30 shadow-2xs font-semibold",
-    border: "border-indigo-200/90 dark:border-indigo-500/30",
-    ring: "ring-indigo-500/25 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-400",
-    focusBorder: "focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30",
-    gradientLine: "via-indigo-500/40 dark:via-indigo-400/40",
-    btn: "bg-indigo-700 text-white hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 shadow-xs",
-    beamFrom: "#4338ca",
-    beamTo: "#4f46e5",
-    badgeBg: "bg-indigo-100/70 text-indigo-900 border-indigo-300/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30",
-    specularRim: "via-indigo-500/40 dark:via-indigo-400/30",
-    ambientGlow: "bg-indigo-500/10 dark:bg-indigo-500/15",
-    rule: "from-indigo-600 to-indigo-600/20 dark:from-indigo-500 dark:to-indigo-500/20",
-  },
-  purple: {
-    text: "text-purple-900 dark:text-purple-400",
-    bgHover: "hover:border-purple-500/30 hover:bg-purple-500/10",
-    activeBg: "bg-purple-100/80 dark:bg-purple-500/15 text-purple-950 dark:text-purple-300 border-purple-300 dark:border-purple-500/30 shadow-2xs font-semibold",
-    border: "border-purple-200/90 dark:border-purple-500/30",
-    ring: "ring-purple-500/25 bg-purple-100/70 text-purple-900 dark:bg-purple-500/15 dark:text-purple-400",
-    focusBorder: "focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/30",
-    gradientLine: "via-purple-500/40 dark:via-purple-400/40",
-    btn: "bg-purple-700 text-white hover:bg-purple-600 dark:bg-purple-600 dark:hover:bg-purple-500 shadow-xs",
-    beamFrom: "#7e22ce",
-    beamTo: "#9333ea",
-    badgeBg: "bg-purple-100/70 text-purple-900 border-purple-300/80 dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/30",
-    specularRim: "via-purple-500/40 dark:via-purple-400/30",
-    ambientGlow: "bg-purple-500/10 dark:bg-purple-500/15",
-    rule: "from-purple-600 to-purple-600/20 dark:from-purple-500 dark:to-purple-500/20",
-  },
-};
+export type BlogArticleShellTheme = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
 
 interface BlogArticleShellProps {
   sections: readonly BlogSectionItem[] | BlogSectionItem[];
@@ -187,7 +95,7 @@ interface BlogArticleShellProps {
 const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
 
 /* ============================================================ */
-/* REUSABLE EDITORIAL TYPOGRAPHY & LIQUID GLASS PRIMITIVES       */
+/* PANELUI EDITORIAL PRIMITIVES                                 */
 /* ============================================================ */
 
 export function ArticleSection({
@@ -213,10 +121,9 @@ export function ArticleSection({
 }) {
   const shellTheme = React.useContext(BlogArticleThemeContext);
   const effectiveThemeColor = themeColor || shellTheme || "blue";
-  const theme = THEME_STYLES[effectiveThemeColor] || THEME_STYLES.blue;
+  const theme = getBlogTheme(effectiveThemeColor);
   const sectionNumber = useSectionNumber(id);
 
-  // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title", "1. Title")
   const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
   const displaySectionBadge = sectionBadge || sectionNumber?.badge || extractedBadge;
   const displayCategoryBadge = badge || sectionNumber?.category;
@@ -224,61 +131,88 @@ export function ArticleSection({
   const isNumericBadge = displaySectionBadge ? /^\d+(?:\.\d+)*$/.test(displaySectionBadge) : false;
 
   return (
-    <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
-      {/* Editorial Chapter Header Box with AMOLED Hairline Accent */}
-      <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5 sm:p-6 transition-colors">
-        <div
-          className={cn(
-            "absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent pointer-events-none",
-            theme.gradientLine,
-          )}
-        />
-
-        <div className="relative z-1 space-y-3">
-          {/* Kicker bar: Category badge + Chapter pill badge */}
+    <section
+      id={id}
+      className={cn(
+        "scroll-mt-20 space-y-5 border-t border-border-subtle pt-7 first:border-t-0 first:pt-0",
+        className,
+      )}
+    >
+      <header className="space-y-2">
+        {(displayCategoryBadge || (displaySectionBadge && !isNumericBadge)) && (
           <div className="flex flex-wrap items-center gap-2">
-            {displaySectionBadge && (
-              <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.8 rounded-lg text-xs font-mono font-black uppercase tracking-wider shadow-2xs border", theme.badgeBg)}>
-                {Icon && <Icon className="size-3.5 shrink-0" />}
-                {displaySectionBadge}
-              </span>
+            {displaySectionBadge && !isNumericBadge && (
+              <Badge
+                variant={theme.badgeVariant}
+                size="sm"
+                className="font-mono font-semibold uppercase tracking-wider"
+              >
+                {Icon && <Icon className="size-3 shrink-0" />}
+                <span>{displaySectionBadge}</span>
+              </Badge>
             )}
             {displayCategoryBadge && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-muted-foreground/90 dark:text-muted-foreground/70">
-                {!displaySectionBadge && Icon && <Icon className="size-3.5 shrink-0" />}
-                {displaySectionBadge && <span className="text-border/80">•</span>}
+              <span className={cn("inline-flex items-center gap-1.5 text-micro font-mono font-semibold uppercase tracking-wider", theme.text)}>
+                {Icon && (isNumericBadge || !displaySectionBadge) && (
+                  <Icon className="size-3 shrink-0" />
+                )}
                 <span>{displayCategoryBadge}</span>
               </span>
             )}
           </div>
+        )}
 
-          {/* Main Chapter Title */}
-          <h2 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-foreground tracking-tight leading-snug">
-            {isNumericBadge && (
-              <span className="mr-2 font-mono tabular-nums text-foreground/90">
-                {displaySectionBadge}.
-              </span>
-            )}
-            {cleanTitle}
-          </h2>
-
-          {/* Subtitle / Synopsis */}
-          {subtitle && (
-            <p className="text-sm leading-relaxed text-muted-foreground pt-1 max-w-3xl font-normal">
-              {subtitle}
-            </p>
+        <h2 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-foreground tracking-tight leading-snug text-balance">
+          {isNumericBadge && (
+            <span className={cn("mr-2 font-mono tabular-nums", theme.text)}>
+              {displaySectionBadge}.
+            </span>
           )}
-        </div>
-      </div>
+          {cleanTitle}
+        </h2>
 
-      {/* Main Section Content */}
-      <div className="space-y-4">
-        {children}
-      </div>
+        {subtitle && (
+          <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl font-normal text-pretty">
+            {subtitle}
+          </p>
+        )}
+      </header>
+
+      <div className="space-y-4">{children}</div>
     </section>
   );
 }
 
+const ARTICLE_CARD_VARIANTS: Record<
+  "default" | "blue" | "emerald" | "amber" | "indigo" | "purple" | "red",
+  { surface: string; bar?: string }
+> = {
+  default: { surface: "border-border bg-card" },
+  blue: {
+    surface: "border-border bg-[color-mix(in_oklab,var(--info)_4%,var(--card))]",
+    bar: "bg-info",
+  },
+  emerald: {
+    surface: "border-border bg-[color-mix(in_oklab,var(--primary)_4%,var(--card))]",
+    bar: "bg-primary",
+  },
+  amber: {
+    surface: "border-border bg-[color-mix(in_oklab,var(--warning)_4%,var(--card))]",
+    bar: "bg-warning",
+  },
+  indigo: {
+    surface: "border-border bg-[color-mix(in_oklab,var(--chart-3)_4%,var(--card))]",
+    bar: "bg-[var(--chart-3)]",
+  },
+  purple: {
+    surface: "border-border bg-[color-mix(in_oklab,oklch(0.65_0.15_295)_5%,var(--card))]",
+    bar: "bg-[oklch(0.65_0.15_295)]",
+  },
+  red: {
+    surface: "border-border bg-[color-mix(in_oklab,var(--destructive)_4%,var(--card))]",
+    bar: "bg-destructive",
+  },
+};
 
 export function ArticleCard({
   children,
@@ -289,30 +223,35 @@ export function ArticleCard({
   className?: string;
   variant?: "default" | "blue" | "emerald" | "amber" | "indigo" | "purple" | "red";
 }) {
-  const variantStyles = {
-    default: "border-border/80 dark:border-border-subtle dark:bg-black/90 shadow-2xs dark:shadow-[0_10px_36px_rgba(0,0,0,0.9)]",
-    blue: "border-blue-200/90 dark:border-blue-500/35 bg-blue-50/60 dark:bg-gradient-to-br dark:from-black dark:via-blue-950/25 dark:to-black shadow-[0_0_30px_rgba(59,130,246,0.04)] dark:shadow-[0_0_40px_rgba(59,130,246,0.1)]",
-    emerald: "border-emerald-200/90 dark:border-emerald-500/35 bg-emerald-50/60 dark:bg-gradient-to-br dark:from-black dark:via-emerald-950/25 dark:to-black shadow-[0_0_30px_rgba(16,185,129,0.04)] dark:shadow-[0_0_40px_rgba(16,185,129,0.1)]",
-    amber: "border-amber-200/90 dark:border-amber-500/35 bg-amber-50/60 dark:bg-gradient-to-br dark:from-black dark:via-amber-950/25 dark:to-black shadow-[0_0_30px_rgba(245,158,11,0.04)] dark:shadow-[0_0_40px_rgba(245,158,11,0.1)]",
-    indigo: "border-indigo-200/90 dark:border-indigo-500/35 bg-indigo-50/60 dark:bg-gradient-to-br dark:from-black dark:via-indigo-950/25 dark:to-black shadow-[0_0_30px_rgba(99,102,241,0.04)] dark:shadow-[0_0_40px_rgba(99,102,241,0.1)]",
-    purple: "border-purple-200/90 dark:border-purple-500/35 bg-purple-50/60 dark:bg-gradient-to-br dark:from-black dark:via-purple-950/25 dark:to-black shadow-[0_0_30px_rgba(168,85,247,0.04)] dark:shadow-[0_0_40px_rgba(168,85,247,0.1)]",
-    red: "border-rose-200/90 dark:border-rose-500/35 bg-rose-50/60 dark:bg-gradient-to-br dark:from-black dark:via-rose-950/25 dark:to-black shadow-[0_0_30px_rgba(239,68,68,0.04)] dark:shadow-[0_0_40px_rgba(239,68,68,0.1)]",
-  };
-
+  const styles = ARTICLE_CARD_VARIANTS[variant];
   return (
-      <div
-        className={cn(
-          "border border-border bg-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3.5 relative overflow-hidden transition-colors",
-          variantStyles[variant],
-          className
-        )}
-      >
-      {/* Specular Liquid Glass Top Rim Light */}
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 dark:via-white/25 to-transparent pointer-events-none" />
+    <Card
+      className={cn(
+        "relative overflow-hidden p-4 sm:p-6 space-y-3.5 transition-colors",
+        styles.surface,
+        variant !== "default" && "pl-5 sm:pl-7",
+        className,
+      )}
+    >
+      {styles.bar && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r-full",
+            styles.bar,
+          )}
+        />
+      )}
       {children}
-    </div>
+    </Card>
   );
 }
+
+const PARAGRAPH_SIZE_CLASS: Record<BlogReaderSize, string> = {
+  sm: "text-[14.5px] sm:text-[15px] leading-[1.76]",
+  md: "text-[15.5px] sm:text-[16.5px] leading-[1.82] sm:leading-[1.86]",
+  lg: "text-[17px] sm:text-[18px] leading-[1.88]",
+};
 
 export function ArticleParagraph({
   children,
@@ -321,12 +260,32 @@ export function ArticleParagraph({
   children: React.ReactNode;
   className?: string;
 }) {
+  const { prefs } = useBlogReaderPrefs();
   return (
-    <p className={cn("font-serif text-[15px] sm:text-[16px] leading-[1.8] sm:leading-[1.85] text-foreground/90 font-normal tracking-[0.005em]", className)}>
+    <p
+      className={cn(
+        prefs.fontFamily === "sans" ? "font-sans" : "font-serif",
+        PARAGRAPH_SIZE_CLASS[prefs.fontSize],
+        "text-foreground/90 font-normal tracking-[0.005em]",
+        className,
+      )}
+    >
       {children}
     </p>
   );
 }
+
+const CALLOUT_TONE_MAP: Record<
+  "info" | "warning" | "success" | "danger" | "purple" | "neutral",
+  AlertTone
+> = {
+  info: "info",
+  warning: "warning",
+  success: "success",
+  danger: "destructive",
+  purple: "info",
+  neutral: "neutral",
+};
 
 export function ArticleCallout({
   variant = "info",
@@ -341,44 +300,36 @@ export function ArticleCallout({
   children: React.ReactNode;
   className?: string;
 }) {
-  const variants = {
-    info: "border-blue-200/90 bg-blue-50/60 text-foreground dark:border-blue-500/35 dark:bg-gradient-to-br dark:from-black dark:via-blue-950/20 dark:to-black",
-    warning: "border-amber-200/90 bg-amber-50/60 text-foreground dark:border-amber-500/35 dark:bg-gradient-to-br dark:from-black dark:via-amber-950/20 dark:to-black",
-    success: "border-emerald-200/90 bg-emerald-50/60 text-foreground dark:border-emerald-500/35 dark:bg-gradient-to-br dark:from-black dark:via-emerald-950/20 dark:to-black",
-    danger: "border-rose-200/90 bg-rose-50/60 text-foreground dark:border-red-500/35 dark:bg-gradient-to-br dark:from-black dark:via-rose-950/20 dark:to-black",
-    purple: "border-purple-200/90 bg-purple-50/60 text-foreground dark:border-indigo-500/35 dark:bg-gradient-to-br dark:from-black dark:via-indigo-950/20 dark:to-black",
-    neutral: "border-border/80 dark:border-border-subtle dark:bg-black/90 text-foreground",
-  };
-
-  const titleColors = {
-    info: "text-blue-900 dark:text-blue-400 font-bold",
-    warning: "text-amber-900 dark:text-amber-400 font-bold",
-    success: "text-emerald-900 dark:text-emerald-400 font-bold",
-    danger: "text-rose-900 dark:text-rose-400 font-bold",
-    purple: "text-purple-900 dark:text-purple-400 font-bold",
-    neutral: "text-foreground font-bold",
-  };
+  const tone = CALLOUT_TONE_MAP[variant];
+  const purpleOverride = variant === "purple" ? "[--pu-tone:var(--chart-5)]" : undefined;
 
   return (
-    <div
-      className={cn(
-        "border border-border-subtle bg-muted/40 rounded-xl sm:rounded-2xl p-5 sm:p-6 space-y-3 relative overflow-hidden transition-colors",
-        variants[variant],
-        className
-      )}
-    >
-      {/* Specular Liquid Glass Top Rim Light */}
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none" />
+    <Alert tone={tone} variant="plain" className={cn(purpleOverride, className)}>
+      <Alert.Icon>{Icon ? <Icon /> : undefined}</Alert.Icon>
       {title && (
-        <div className={cn("flex items-center gap-2 text-base sm:text-[17px] font-bold tracking-tight", titleColors[variant])}>
-          {Icon && <Icon className="size-4.5 shrink-0" />}
-          <span>{title}</span>
-        </div>
+        <Alert.Title className="text-sm sm:text-base font-semibold tracking-tight">
+          {title}
+        </Alert.Title>
       )}
-      <div className="text-[15px] sm:text-[16px] leading-[1.75] text-foreground/90 space-y-2">{children}</div>
-    </div>
+      <Alert.Description className="text-[15px] sm:text-[16px] leading-[1.75] text-foreground/90 space-y-2">
+        {children}
+      </Alert.Description>
+    </Alert>
   );
 }
+
+const PILLAR_BADGE_MAP: Record<
+  "blue" | "indigo" | "emerald" | "amber" | "red" | "slate" | "purple",
+  BadgeVariant
+> = {
+  blue: "info",
+  indigo: "info",
+  emerald: "success",
+  amber: "warning",
+  red: "destructive",
+  slate: "secondary",
+  purple: "secondary",
+};
 
 export function ArticlePillarCard({
   pillarNumber,
@@ -393,28 +344,28 @@ export function ArticlePillarCard({
   badgeColor?: "blue" | "indigo" | "emerald" | "amber" | "red" | "slate" | "purple";
   className?: string;
 }) {
-  const badgeStyles = {
-    blue: "bg-blue-100/70 text-blue-900 border-blue-300/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/30",
-    indigo: "bg-indigo-100/70 text-indigo-900 border-indigo-300/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30",
-    emerald: "bg-emerald-100/70 text-emerald-900 border-emerald-300/80 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30",
-    amber: "bg-amber-100/70 text-amber-900 border-amber-300/80 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30",
-    red: "bg-rose-100/70 text-rose-900 border-rose-300/80 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/30",
-    slate: "bg-slate-100 text-slate-800 border-slate-300/80 dark:bg-slate-500/15 dark:text-slate-300 dark:border-slate-500/30",
-    purple: "bg-purple-100/70 text-purple-900 border-purple-300/80 dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/30",
-  };
-
+  const pillarId = `pillar-${slugifyId(String(pillarNumber))}-${slugifyId(title)}`;
   return (
-    <ArticleCard className={cn("space-y-3", className)}>
-      <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground">
-        <Badge variant="outline" className={cn("text-[11px] px-2 py-0.5 font-bold font-mono uppercase tracking-wider", badgeStyles[badgeColor])}>
-          Trụ cột {pillarNumber}
-        </Badge>
-        <h3 className="tracking-tight">{title}</h3>
-      </div>
-      <div className="text-[14px] sm:text-[15px] leading-relaxed text-foreground/85">
+    <Card
+      id={pillarId}
+      data-toc-sub={title}
+      data-toc-badge={`T${pillarNumber}`}
+      className={cn("scroll-mt-24 overflow-hidden", className)}
+    >
+      <Card.Header className="pb-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase">
+            Trụ cột {pillarNumber}
+          </Badge>
+          <Card.Title as="h3" className="text-sm sm:text-base font-semibold">
+            {title}
+          </Card.Title>
+        </div>
+      </Card.Header>
+      <Card.Content className="text-[14px] sm:text-[15px] leading-relaxed text-foreground/85 space-y-2">
         {children}
-      </div>
-    </ArticleCard>
+      </Card.Content>
+    </Card>
   );
 }
 
@@ -431,29 +382,43 @@ export function ArticleQuote({
   copied?: boolean;
   className?: string;
 }) {
+  const handleCopyClick = () => {
+    if (!onCopy) return;
+    onCopy();
+    deskToast.success("Đã sao chép trích dẫn", { duration: 2000 });
+  };
+
   return (
-    <ArticleCallout variant="warning" className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-400 font-bold text-xs sm:text-sm">
-          <QuoteIcon className="size-4 text-amber-800 dark:text-amber-400" />
+    <Frame variant="band" className={className}>
+      <Frame.Header>
+        <Frame.Title className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-warn">
+          <QuoteIcon className="size-4 text-warn shrink-0" />
           <span>{context || "Trích dẫn"}</span>
-        </div>
+        </Frame.Title>
         {onCopy && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onCopy}
-            className="h-6.5 text-[11px] sm:text-xs gap-1 text-muted-foreground hover:text-foreground cursor-pointer px-2"
-          >
-            {copied ? <CheckIcon className="size-3 text-emerald-500" /> : <CopyIcon className="size-3" />}
-            <span>{copied ? "Đã chép" : "Trích dẫn"}</span>
-          </Button>
+          <Frame.Action>
+            <Button variant="ghost" size="xs" onClick={handleCopyClick}>
+              {copied ? (
+                <>
+                  <CheckIcon className="size-3 text-bull" />
+                  <span className="text-bull">Đã chép</span>
+                </>
+              ) : (
+                <>
+                  <CopyIcon className="size-3" />
+                  <span>Trích dẫn</span>
+                </>
+              )}
+            </Button>
+          </Frame.Action>
         )}
-      </div>
-      <blockquote className="text-[14.5px] sm:text-[16px] italic text-foreground/95 border-l-2 border-amber-600 dark:border-amber-500 pl-3.5 py-1 leading-[1.7] font-serif">
-        {quote}
-      </blockquote>
-    </ArticleCallout>
+      </Frame.Header>
+      <Frame.Panel className="p-4 sm:p-5">
+        <blockquote className="text-[14.5px] sm:text-[16px] italic text-foreground/95 border-l-2 border-warning pl-3.5 py-1 leading-[1.7] font-serif">
+          {quote}
+        </blockquote>
+      </Frame.Panel>
+    </Frame>
   );
 }
 
@@ -464,7 +429,7 @@ export function ArticleImage({
   priority = false,
   className,
   containerClassName,
-  maxHeight = "max-h-[340px] sm:max-h-[380px]",
+  maxHeight = "max-h-[520px] sm:max-h-[600px]",
 }: {
   src: string;
   alt: string;
@@ -474,194 +439,77 @@ export function ArticleImage({
   containerClassName?: string;
   maxHeight?: string;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [mounted, setMounted] = useState(false);
+  const viewerCtx = useImageViewerContext();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Handle ESC key and body scroll lock when modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
+  const trigger = (
+    <ImageViewer.Trigger
+      src={src}
+      alt={alt}
+      caption={caption}
+      radius={12}
+      className={cn(
+        "group relative w-full overflow-hidden rounded-xl border border-border-subtle hover:border-border-strong transition-colors cursor-zoom-in bg-card/85 p-2 sm:p-3 flex items-center justify-center",
+        className,
+      )}
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        className={cn(
+          "w-auto max-w-full h-auto object-contain block mx-auto rounded-lg transition-transform duration-300 group-hover:scale-[1.01] dark:brightness-[0.94] dark:contrast-[1.03]",
+          maxHeight,
+        )}
+      />
+    </ImageViewer.Trigger>
+  );
 
   return (
-    <figure className={cn("my-5 sm:my-7 space-y-2 group flex flex-col items-center w-full", containerClassName)}>
-      <div
-        onClick={() => {
-          setZoom(1);
-          setIsOpen(true);
-        }}
-        className={cn(
-          "relative w-fit max-w-full overflow-hidden rounded-2xl border border-border/80 dark:border-border-strong shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in bg-white",
-          className
-        )}
-      >
-        {/* Specular rim */}
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 dark:via-white/20 to-transparent pointer-events-none z-10" />
-
-        {/* Full image hugging frame without black letterboxing */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src}
-          alt={alt}
-          loading={priority ? "eager" : "lazy"}
-          className={cn(
-            "w-auto max-w-full h-auto object-contain block rounded-2xl transition-transform duration-300 group-hover:scale-[1.015] bg-white",
-            maxHeight
-          )}
-        />
-
-        {/* Zoom hover indicator badge */}
-        <div className="absolute top-2.5 right-2.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/85 text-white/95 backdrop-blur-md border border-border-strong shadow-lg">
-            <Maximize2Icon className="size-3.5" />
-            <span>Phóng to</span>
-          </span>
-        </div>
-      </div>
-
-      {caption && (
-        <figcaption className="text-center text-xs sm:text-sm text-muted-foreground italic px-2 max-w-2xl">
-          {caption}
-        </figcaption>
+    <figure
+      className={cn(
+        "my-6 sm:my-7 space-y-2.5 flex flex-col items-center w-full",
+        containerClassName,
+      )}
+    >
+      {viewerCtx ? (
+        trigger
+      ) : (
+        <ImageViewer closeLabel="Đóng trình xem ảnh">{trigger}</ImageViewer>
       )}
 
-      {/* Lightbox Modal with AnimatePresence (Portaled to document.body) */}
-      {mounted && typeof document !== "undefined" && createPortal(
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              key="lightbox-modal"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/95 backdrop-blur-2xl p-3 sm:p-6 select-none"
-              onClick={() => setIsOpen(false)}
-            >
-              {/* Top Toolbar */}
-              <motion.div
-                initial={{ opacity: 0, y: -14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ duration: 0.2, delay: 0.04 }}
-                className="w-full max-w-6xl flex items-center justify-end z-20 gap-3 text-white/90"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                    title="Thu nhỏ"
-                  >
-                    <ZoomOutIcon className="size-4" />
-                  </button>
-                  <span className="font-mono text-xs text-white/70 min-w-[3rem] text-center">
-                    {Math.round(zoom * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                    title="Phóng to"
-                  >
-                    <ZoomInIcon className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setZoom(1)}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer text-xs font-mono"
-                    title="Đặt lại (100%)"
-                  >
-                    <RotateCcwIcon className="size-4" />
-                  </button>
-                  <a
-                    href={src}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                    title="Mở tab mới"
-                  >
-                    <ExternalLinkIcon className="size-4" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setIsOpen(false)}
-                    className="p-2 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white transition-colors cursor-pointer ml-1 sm:ml-2"
-                    title="Đóng (ESC)"
-                  >
-                    <XIcon className="size-4" />
-                  </button>
-                </div>
-              </motion.div>
-
-              {/* Main Fullsize Image Area */}
-              <div
-                className="flex-1 w-full flex items-center justify-center overflow-auto p-2 sm:p-4 cursor-default"
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) setIsOpen(false);
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <motion.img
-                  src={src}
-                  alt={alt}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: zoom }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                  style={{ transformOrigin: "center center" }}
-                  className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl select-none cursor-grab active:cursor-grabbing bg-white"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
-
-              {/* Bottom Caption Bar */}
-              {caption && (
-                <motion.div
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 14 }}
-                  transition={{ duration: 0.2, delay: 0.04 }}
-                  className="w-full max-w-4xl text-center text-xs sm:text-sm text-white/80 italic px-5 py-2.5 bg-black/70 rounded-2xl border border-border-strong backdrop-blur-xl z-20 shadow-2xl"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {caption}
-                </motion.div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
+      {caption && (
+        <figcaption className="text-center text-xs sm:text-[13px] leading-relaxed text-muted-foreground text-balance px-2 max-w-2xl">
+          {caption}
+        </figcaption>
       )}
     </figure>
   );
 }
 
+/* ============================================================ */
+/* BLOG ARTICLE SHELL                                           */
+/* ============================================================ */
 
+interface PreparedTocItem {
+  id: string;
+  badge?: string;
+  title: string;
+  rawLabel: string;
+  depth: number;
+  code?: boolean;
+  cat?: string;
+}
 
+interface DiscoveredSubItem {
+  id: string;
+  badge?: string;
+  title: string;
+}
 
 export function BlogArticleShell({
   sections: rawSections,
   themeColor = "blue",
-  topicLabel = "Nghiên cứu",
-  readTime = "12 phút",
+  readTime,
   showFooter = true,
   autoNumber = true,
   numberingMode = "auto",
@@ -675,47 +523,60 @@ export function BlogArticleShell({
     return generateNumberedSections(rawSections, numberingMode);
   }, [rawSections, autoNumber, numberingMode]);
 
+  const { post, scrollerEl: contextScrollerEl } = useBlogPostMeta();
+  const {
+    prefs,
+    setFontFamily,
+    setFontSize,
+    toggleFocusMode,
+  } = useBlogReaderPrefs();
+
   const [activeSection, setActiveSection] = useState<string>(sections[0]?.id || "");
   const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [readingProgress, setReadingProgress] = useState(0);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(contextScrollerEl);
+  const [discoveredSubs, setDiscoveredSubs] = useState<Record<string, DiscoveredSubItem[]>>({});
 
   const pageRef = useRef<HTMLDivElement>(null);
-  const scrollerRef = useRef<HTMLElement | null>(null);
-  const navRef = useRef<HTMLElement | null>(null);
-  const activeItemRef = useRef<HTMLButtonElement | null>(null);
+  const articleBodyRef = useRef<HTMLDivElement>(null);
+  const tocViewportRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLElement | null>(contextScrollerEl);
   const reduce = useReducedMotion();
-  const theme = THEME_STYLES[themeColor] || THEME_STYLES.blue;
+  const theme = getBlogTheme(themeColor);
+
+  const totalReadMins = useMemo(
+    () => parseReadMinutes(readTime || post?.readTime || "") || 10,
+    [readTime, post?.readTime],
+  );
+  const remainingMins = useMemo(
+    () =>
+      readingProgress >= 98
+        ? 0
+        : Math.max(1, Math.ceil(totalReadMins * (1 - readingProgress / 100))),
+    [totalReadMins, readingProgress],
+  );
+  const remainingLabel = remainingMins === 0 ? "Đã đọc xong" : `~${remainingMins} phút còn lại`;
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Smoothly keep the active TOC item in view inside the sidebar nav when page scrolls
   useEffect(() => {
-    if (activeItemRef.current && navRef.current) {
-      const nav = navRef.current;
-      const el = activeItemRef.current;
-      const navRect = nav.getBoundingClientRect();
-      const elRect = el.getBoundingClientRect();
-
-      if (elRect.top < navRect.top + 16 || elRect.bottom > navRect.bottom - 16) {
-        el.scrollIntoView({
-          behavior: "smooth",
-          block: "nearest",
-          inline: "nearest",
-        });
-      }
+    if (contextScrollerEl) {
+      scrollerRef.current = contextScrollerEl;
+      setScrollerEl(contextScrollerEl);
     }
-  }, [activeSection]);
+  }, [contextScrollerEl]);
 
-  // Scrollspy & container detection
+  // Resolve DeskShell <main overflow-y-auto> & track overall reading progress + back-to-top
   useEffect(() => {
     const el = pageRef.current;
     if (!el) return;
 
-    let scroller: HTMLElement | null = el.closest("main");
+    let scroller: HTMLElement | null = contextScrollerEl || el.closest("main");
     if (!scroller) {
       let cur: HTMLElement | null = el.parentElement;
       while (cur && cur !== document.body) {
@@ -732,39 +593,25 @@ export function BlogArticleShell({
     }
 
     scrollerRef.current = scroller;
+    setScrollerEl(scroller);
 
     let raf = 0;
     const update = () => {
       raf = 0;
-      const isScrollerScrolled = (scroller.scrollTop || 0) > 200 || (window.scrollY || 0) > 200;
-      setShowBackToTop(isScrollerScrolled);
+      const isScrolled = (scroller.scrollTop || 0) > 200 || (window.scrollY || 0) > 200;
+      setShowBackToTop(isScrolled);
 
-      // Check if user has scrolled to the bottom of the container or window
       const maxScroll = scroller.scrollHeight - scroller.clientHeight;
-      const isScrollerAtBottom =
-        maxScroll > 20 && scroller.scrollTop >= maxScroll - 48;
-
-      const docHeight = document.documentElement.scrollHeight;
-      const winHeight = window.innerHeight;
-      const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
-      const isWinAtBottom =
-        docHeight - winHeight > 20 && winScroll + winHeight >= docHeight - 48;
-
-      if ((isScrollerAtBottom || isWinAtBottom) && sections.length > 0) {
-        setActiveSection(sections[sections.length - 1].id);
-        return;
+      if (maxScroll > 20) {
+        const pct = Math.min(100, Math.max(0, Math.round((scroller.scrollTop / maxScroll) * 100)));
+        setReadingProgress(pct);
+      } else {
+        const docMax = document.documentElement.scrollHeight - window.innerHeight;
+        const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
+        setReadingProgress(
+          docMax > 20 ? Math.min(100, Math.max(0, Math.round((winScroll / docMax) * 100))) : 0,
+        );
       }
-
-      const viewportMid =
-        scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35;
-      let current: string = sections[0]?.id || "";
-      for (const s of sections) {
-        const node = document.getElementById(s.id);
-        if (node && node.getBoundingClientRect().top <= viewportMid) {
-          current = s.id;
-        }
-      }
-      setActiveSection(current);
     };
 
     const onScroll = () => {
@@ -781,25 +628,25 @@ export function BlogArticleShell({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [sections]);
+  }, [contextScrollerEl, sections]);
 
-  const scrollToSection = (id: string) => {
+  const scrollToSectionDirect = (id: string) => {
     const target = document.getElementById(id);
     if (!target) return;
-
+    setActiveSection(id);
     const scroller = scrollerRef.current;
     if (scroller && scroller !== document.body && scroller !== document.documentElement) {
       const scrollerRect = scroller.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      const offsetTop = targetRect.top - scrollerRect.top + scroller.scrollTop - 24;
+      const offsetTop = targetRect.top - scrollerRect.top + scroller.scrollTop - 72;
       scroller.scrollTo({
-        top: offsetTop,
+        top: Math.max(0, offsetTop),
         behavior: reduce ? "auto" : "smooth",
       });
     } else {
-      const topOffset = target.getBoundingClientRect().top + window.pageYOffset - 80;
+      const topOffset = target.getBoundingClientRect().top + window.pageYOffset - 72;
       window.scrollTo({
-        top: topOffset,
+        top: Math.max(0, topOffset),
         behavior: reduce ? "auto" : "smooth",
       });
     }
@@ -812,352 +659,457 @@ export function BlogArticleShell({
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   };
 
-  // Helper to parse hierarchical badge and title
-  const parseSectionInfo = (s: BlogSectionItem) => {
-    const { badge: extractedBadge, cleanTitle } = cleanSectionTitle(s.label);
-    const badge = s.badge || extractedBadge;
-    const title = cleanTitle || s.label;
-    const isSub = badge?.includes(".") || false;
-
-    return {
-      badge,
-      title,
-      level: s.level ?? (isSub ? 2 : 1),
-    };
+  const handleShareArticle = () => {
+    navigator.clipboard.writeText(globalThis.location.href);
+    deskToast.success("Đã sao chép liên kết bài viết", {
+      description: post?.title,
+      duration: 2400,
+    });
   };
 
-  // Filter sections for TOC sidebar search
-  const visibleSections = useMemo(() => {
-    if (!searchFilter.trim()) return sections;
-    return sections.filter((s) =>
-      s.label.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      (s.cat && s.cat.toLowerCase().includes(searchFilter.toLowerCase()))
-    );
-  }, [searchFilter, sections]);
-
-  // Group sections by category when search is empty
-  const groupedSections = useMemo(() => {
-    if (searchFilter.trim()) {
-      return [{ category: null, items: visibleSections }];
-    }
-
-    const groups: { category: string | null; items: BlogSectionItem[] }[] = [];
-    let currentCat: string | null = null;
-    let currentItems: BlogSectionItem[] = [];
-
-    for (const s of visibleSections) {
-      const cat = s.cat || null;
-      if (cat !== currentCat) {
-        if (currentItems.length > 0) {
-          groups.push({ category: currentCat, items: currentItems });
-        }
-        currentCat = cat;
-        currentItems = [s];
-      } else {
-        currentItems.push(s);
+  // Compute structured depth for PanelUI TableOfContents contour
+  const explicitMeta = useMemo(() => {
+    const map = new Map<string, { depth?: 0 | 1 | 2; level?: number; code?: boolean }>();
+    for (const s of rawSections) {
+      if (typeof s.depth === "number" || typeof s.level === "number" || s.code) {
+        map.set(s.id, { depth: s.depth, level: s.level, code: s.code });
       }
     }
-    if (currentItems.length > 0) {
-      groups.push({ category: currentCat, items: currentItems });
+    return map;
+  }, [rawSections]);
+
+  // Discover nested ArticlePillarCard sub-headings under each <section> on client mount
+  useEffect(() => {
+    const bodyEl = articleBodyRef.current;
+    if (!bodyEl) return;
+    const subNodes = bodyEl.querySelectorAll<HTMLElement>("[data-toc-sub][id]");
+    if (subNodes.length === 0) {
+      setDiscoveredSubs((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      return;
     }
 
-    return groups;
-  }, [visibleSections, searchFilter]);
+    const grouped: Record<string, DiscoveredSubItem[]> = {};
+    subNodes.forEach((node) => {
+      const parentSection = node.closest("section[id]");
+      const parentId = parentSection?.getAttribute("id");
+      const title = node.getAttribute("data-toc-sub");
+      const id = node.getAttribute("id");
+      if (!parentId || !title || !id) return;
+      if (!grouped[parentId]) grouped[parentId] = [];
+      grouped[parentId].push({
+        id,
+        badge: node.getAttribute("data-toc-badge") || undefined,
+        title,
+      });
+    });
+
+    setDiscoveredSubs(grouped);
+  }, [sections]);
+
+  // Keep active TOC item comfortably inside the desktop TOC ScrollArea viewport
+  useEffect(() => {
+    const viewport = tocViewportRef.current;
+    if (!viewport || !activeSection) return;
+    const activeItem = viewport.querySelector<HTMLElement>(
+      `[data-slot="table-of-contents-item"][data-value="${CSS.escape(activeSection)}"]`,
+    );
+    if (!activeItem) return;
+    const vpRect = viewport.getBoundingClientRect();
+    const itemRect = activeItem.getBoundingClientRect();
+    const pad = 28;
+    if (itemRect.top < vpRect.top + pad) {
+      viewport.scrollTo({
+        top: Math.max(0, viewport.scrollTop + (itemRect.top - vpRect.top) - pad),
+        behavior: reduce ? "auto" : "smooth",
+      });
+    } else if (itemRect.bottom > vpRect.bottom - pad) {
+      viewport.scrollTo({
+        top: viewport.scrollTop + (itemRect.bottom - vpRect.bottom) + pad,
+        behavior: reduce ? "auto" : "smooth",
+      });
+    }
+  }, [activeSection, reduce]);
+
+  const preparedTocItems = useMemo<PreparedTocItem[]>(() => {
+    const catTotals = new Map<string, number>();
+    for (const s of sections) {
+      if (s.cat) catTotals.set(s.cat, (catTotals.get(s.cat) ?? 0) + 1);
+    }
+
+    const q = searchFilter.trim().toLowerCase();
+    const seenCats = new Set<string>();
+    const out: PreparedTocItem[] = [];
+
+    for (const s of sections) {
+      const { badge: extractedBadge, cleanTitle } = cleanSectionTitle(s.label);
+      const badge = s.badge || extractedBadge;
+      const title = cleanTitle || s.label;
+      const meta = explicitMeta.get(s.id);
+
+      let depth = 0;
+      if (typeof meta?.depth === "number") {
+        depth = meta.depth;
+      } else if (typeof meta?.level === "number") {
+        depth = Math.min(2, Math.max(0, meta.level - 1));
+      } else if (s.cat && (catTotals.get(s.cat) ?? 0) > 1) {
+        if (seenCats.has(s.cat)) {
+          depth = 1;
+        } else {
+          seenCats.add(s.cat);
+          depth = 0;
+        }
+      } else if (badge?.includes(".")) {
+        depth = 1;
+      }
+
+      const sectionItem: PreparedTocItem = {
+        id: s.id,
+        badge,
+        title,
+        rawLabel: s.label,
+        depth,
+        code: meta?.code,
+        cat: s.cat,
+      };
+
+      const subs = discoveredSubs[s.id] ?? [];
+      const subItems: PreparedTocItem[] = subs.map((sub) => ({
+        id: sub.id,
+        badge: sub.badge,
+        title: sub.title,
+        rawLabel: sub.title,
+        depth: Math.min(2, depth + 1),
+        cat: s.cat,
+      }));
+
+      if (!q) {
+        out.push(sectionItem, ...subItems);
+      } else {
+        const sectionMatches =
+          sectionItem.rawLabel.toLowerCase().includes(q) ||
+          (sectionItem.cat && sectionItem.cat.toLowerCase().includes(q));
+        const matchingSubs = subItems.filter((sub) => sub.rawLabel.toLowerCase().includes(q));
+        if (sectionMatches) {
+          out.push(sectionItem, ...(matchingSubs.length > 0 ? matchingSubs : subItems));
+        } else if (matchingSubs.length > 0) {
+          out.push(sectionItem, ...matchingSubs);
+        }
+      }
+    }
+
+    return out;
+  }, [sections, searchFilter, explicitMeta, discoveredSubs]);
 
   const currentSection = useMemo(() => {
-    return sections.find((s) => s.id === activeSection) || sections[0];
-  }, [activeSection, sections]);
+    const direct = sections.find((s) => s.id === activeSection);
+    if (direct) return direct;
+    for (const [parentId, subs] of Object.entries(discoveredSubs)) {
+      if (subs.some((sub) => sub.id === activeSection)) {
+        return sections.find((s) => s.id === parentId) || sections[0];
+      }
+    }
+    return sections[0];
+  }, [activeSection, sections, discoveredSubs]);
 
   const currentSectionIndex = useMemo(() => {
-    const idx = sections.findIndex((s) => s.id === activeSection);
+    const idx = sections.findIndex((s) => s.id === currentSection?.id);
     return idx >= 0 ? idx + 1 : 1;
-  }, [activeSection, sections]);
+  }, [currentSection?.id, sections]);
+
+  const renderTocItemContent = (item: PreparedTocItem) =>
+    item.code ? (
+      <TableOfContents.Code className="text-xs">{item.title}</TableOfContents.Code>
+    ) : (
+      <span className="line-clamp-2 leading-snug">{item.title}</span>
+    );
+
+  const renderDesktopToc = () => (
+    <TableOfContents
+      key={`contour-${searchFilter}-${preparedTocItems.length}`}
+      root={scrollerEl}
+      observe
+      offset={140}
+      variant="contour"
+      defaultValue={sections[0]?.id}
+      onValueChange={setActiveSection}
+      aria-label="Mục lục bài viết"
+      className="ps-2.5 pe-1"
+    >
+      <TableOfContents.Title className="mb-1.5 flex items-center gap-2 text-xs font-medium normal-case tracking-normal text-muted-foreground">
+        <AlignLeftIcon className="size-3.5 shrink-0" />
+        <span>Trên trang này</span>
+      </TableOfContents.Title>
+      <TableOfContents.List>
+        {preparedTocItems.map((item) => (
+          <TableOfContents.Item key={item.id} value={item.id} depth={item.depth}>
+            <TableOfContents.Link
+              href={`#${item.id}`}
+              className={cn(
+                "block py-1.5 leading-snug min-w-0",
+                item.depth === 0 ? "text-[13px]" : "text-[12.5px]",
+              )}
+              title={item.rawLabel}
+            >
+              {renderTocItemContent(item)}
+            </TableOfContents.Link>
+          </TableOfContents.Item>
+        ))}
+      </TableOfContents.List>
+    </TableOfContents>
+  );
+
+  const renderMobileToc = (onDone: () => void) => (
+    <TableOfContents
+      value={activeSection}
+      observe={false}
+      variant="contour"
+      aria-label="Mục lục bài viết di động"
+      className="ps-2.5"
+    >
+      <TableOfContents.List>
+        {preparedTocItems.map((item) => (
+          <TableOfContents.Item key={item.id} value={item.id} depth={item.depth}>
+            <TableOfContents.Link
+              href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onDone();
+                scrollToSectionDirect(item.id);
+              }}
+              className={cn(
+                "block py-1.5 leading-snug min-w-0",
+                item.depth === 0 ? "text-[13px]" : "text-[12.5px]",
+              )}
+              title={item.rawLabel}
+            >
+              {renderTocItemContent(item)}
+            </TableOfContents.Link>
+          </TableOfContents.Item>
+        ))}
+      </TableOfContents.List>
+    </TableOfContents>
+  );
+
+  const renderReaderToolbar = (floating = false) => (
+    <Toolbar
+      variant={floating ? "floating" : "inline"}
+      size="sm"
+      aria-label="Thanh công cụ đọc bài"
+      className={cn(
+        !floating && "rounded-xl border border-border-subtle bg-card/60 px-1.5 py-1",
+      )}
+    >
+      <Toolbar.Group
+        value={prefs.fontFamily}
+        onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
+        aria-label="Kiểu chữ đọc"
+      >
+        <Toolbar.Tool value="serif" label="Phông chữ Serif (Báo chí)" className="px-2">
+          <span className="font-serif text-[11px] font-semibold">Serif</span>
+        </Toolbar.Tool>
+        <Toolbar.Tool value="sans" label="Phông chữ Sans (Hiện đại)" className="px-2">
+          <span className="font-sans text-[11px] font-semibold">Sans</span>
+        </Toolbar.Tool>
+      </Toolbar.Group>
+
+      <Toolbar.Separator />
+
+      <Toolbar.Group
+        value={prefs.fontSize}
+        onValueChange={(v) => setFontSize(v as BlogReaderSize)}
+        aria-label="Cỡ chữ đọc"
+      >
+        <Toolbar.Tool value="sm" label="Cỡ chữ nhỏ">
+          <span className="font-mono text-[10px] font-semibold">S</span>
+        </Toolbar.Tool>
+        <Toolbar.Tool value="md" label="Cỡ chữ tiêu chuẩn">
+          <span className="font-mono text-[11px] font-semibold">M</span>
+        </Toolbar.Tool>
+        <Toolbar.Tool value="lg" label="Cỡ chữ lớn">
+          <span className="font-mono text-xs font-semibold">L</span>
+        </Toolbar.Tool>
+      </Toolbar.Group>
+
+      <Toolbar.Separator />
+
+      <Toolbar.Button
+        label={prefs.focusMode ? "Hiện mục lục bên phải" : "Chế độ đọc tập trung"}
+        onClick={toggleFocusMode}
+      >
+        {prefs.focusMode ? <Minimize2Icon /> : <Maximize2Icon />}
+      </Toolbar.Button>
+
+      <Toolbar.Button label="Sao chép liên kết" onClick={handleShareArticle}>
+        <Share2Icon />
+      </Toolbar.Button>
+
+      <Toolbar.Button label="Lên đầu trang" onClick={scrollToTop}>
+        <ArrowUpIcon />
+      </Toolbar.Button>
+    </Toolbar>
+  );
 
   return (
     <BlogArticleThemeContext.Provider value={themeColor}>
       <BlogSectionNumberContext.Provider value={sectionMap}>
-        <div ref={pageRef} className="relative space-y-6 pb-6">
-          {/* 2-Column Grid Layout matching Mirror's Edge & other blogs */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left Sticky Blog TOC Sidebar (Desktop Only) — lg:col-span-2 */}
-            <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5 max-w-full">
-              <div className="border border-border bg-card rounded-xl p-3.5 space-y-3 relative overflow-hidden">
-                {/* Specular highlight */}
-                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/30 to-transparent pointer-events-none" />
-                <div className="flex items-center justify-between border-b border-border/40 dark:border-border/30 pb-2">
-                  <span className={cn("text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 font-mono", theme.text)}>
-                    <ListFilterIcon className="size-3" /> Mục lục
+        <div ref={pageRef} className="relative space-y-6 pb-8">
+          <div
+            className={cn(
+              "grid grid-cols-1 items-start gap-10 xl:gap-12",
+              !prefs.focusMode && "lg:grid-cols-[minmax(0,1fr)_240px] xl:grid-cols-[minmax(0,1fr)_260px]",
+            )}
+          >
+            {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
+            <div
+              className={cn(
+                "min-w-0 space-y-7",
+                prefs.focusMode && "max-w-3xl mx-auto w-full",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {renderReaderToolbar(prefs.focusMode)}
+                <span className="inline-flex items-center gap-1.5 text-micro font-mono tabular-nums text-muted-foreground">
+                  <span className="inline-flex items-baseline">
+                    <RollingNumber value={readingProgress} locales="en-US" />
+                    <span>%</span>
                   </span>
-                  <Badge variant="outline" className="text-[9px] font-mono px-1 py-0 border-border/50 dark:border-border/40">
-                    {sections.length}
-                  </Badge>
-                </div>
-
-                {/* Sidebar quick search */}
-                <div className="relative">
-                  <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Lọc phần..."
-                    value={searchFilter}
-                    onChange={(e) => setSearchFilter(e.target.value)}
-                    className={cn(
-                      "w-full pl-6 pr-2 py-1 text-[11px] rounded-lg border border-border/50 bg-muted/40 dark:bg-muted/30 focus:outline-none transition-colors placeholder:text-muted-foreground",
-                      theme.focusBorder
-                    )}
-                  />
-                </div>
-
-                {/* Nav links with Hierarchical Levels & Groupings */}
-                <nav
-                  ref={navRef}
-                  className="space-y-2 max-h-[calc(100vh-220px)] overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar"
-                >
-                  {groupedSections.map((group, gIdx) => (
-                    <div key={gIdx} className="space-y-1">
-                      {group.category && (
-                        <div className="pt-1.5 pb-0.5 px-1 first:pt-0">
-                          <div className="flex items-center gap-1.5 text-[9.5px] font-mono font-extrabold uppercase tracking-wider text-muted-foreground/80 dark:text-muted-foreground/70">
-                            <span className={cn("size-1.5 rounded-full shrink-0", theme.text ? "bg-amber-400/80" : "bg-primary")} />
-                            <span className="truncate">{group.category}</span>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className={cn(group.category ? "space-y-0.5 pl-1.5 border-l border-border/30 dark:border-border/20 ml-1" : "space-y-0.5")}>
-                        {group.items.map((s) => {
-                          const Icon = s.icon;
-                          const isActive = activeSection === s.id;
-                          const { badge, title, level } = parseSectionInfo(s);
-
-                          return (
-                            <button
-                              key={s.id}
-                              ref={isActive ? activeItemRef : null}
-                              onClick={() => scrollToSection(s.id)}
-                              title={s.label}
-                              className={cn(
-                                "w-full text-left flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs transition-colors duration-150 group cursor-pointer border border-transparent box-border overflow-hidden min-w-0",
-                                level === 2 && "text-[11.5px] pl-2",
-                                isActive
-                                  ? cn(theme.activeBg, "shadow-2xs")
-                                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium"
-                              )}
-                            >
-                              {badge ? (
-                                <span
-                                  className={cn(
-                                    "font-mono text-[9.5px] tabular-nums px-1 py-0.2 rounded shrink-0 font-bold transition-colors min-w-[1.25rem] text-center",
-                                    isActive
-                                      ? cn(theme.text, "bg-background/80 dark:bg-black/50 ring-1 ring-border/50")
-                                      : "bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted"
-                                  )}
-                                >
-                                  {badge}
-                                </span>
-                              ) : (
-                                Icon && (
-                                  <Icon
-                                    className={cn(
-                                      "size-3.5 shrink-0 transition-transform group-hover:scale-110",
-                                      isActive
-                                        ? theme.text
-                                        : "text-muted-foreground group-hover:text-foreground"
-                                    )}
-                                  />
-                                )
-                              )}
-                              <span className="truncate leading-tight flex-1 block min-w-0 font-medium">{title}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </nav>
+                  <span>·</span>
+                  <span>{remainingLabel}</span>
+                </span>
               </div>
 
-              {/* Sidebar Back to Top */}
-              <AnimatePresence>
-                {showBackToTop && (
-                  <motion.button
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    onClick={() => scrollToTop()}
-                    className="border border-border-subtle bg-muted/40 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[10px] font-bold font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-                  >
-                    <ArrowLeftIcon className={cn("size-3 rotate-90", theme.text)} />
-                    <span>Lên đầu trang</span>
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </aside>
+              <div ref={articleBodyRef} className="space-y-8">{children}</div>
 
-            {/* Main Article Body Container — lg:col-span-10 */}
-            <div className="lg:col-span-10 space-y-6">
-              {children}
               {showFooter && <BlogArticleFooter themeColor={themeColor} />}
             </div>
+
+            {/* Desktop Borderless Sticky Right Reading Rail (PanelUI TableOfContents contour) */}
+            {!prefs.focusMode && (
+              <aside className="hidden lg:block sticky top-[72px] self-start">
+                <ScrollArea
+                  fade
+                  viewportRef={tocViewportRef}
+                  className="max-h-[calc(100vh-128px)]"
+                >
+                  {renderDesktopToc()}
+                </ScrollArea>
+              </aside>
+            )}
           </div>
 
-          {/* Floating Bottom-Right Floating TOC Bar (Mobile & Tablet) */}
+          {/* Floating Bottom-Right TOC Trigger + PanelUI Sheet (Mobile & Tablet) */}
           {mounted &&
+            typeof document !== "undefined" &&
             createPortal(
               <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12 right-3 sm:right-6 z-40 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
-                {/* Back to Top floating circular button */}
                 <AnimatePresence>
                   {showBackToTop && (
-                    <motion.button
-                      initial={{ opacity: 0, scale: 0.8 }}
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => scrollToTop()}
-                      className={cn(
-                        "flex size-10 items-center justify-center rounded-full border bg-card/95 dark:bg-card/90 text-foreground shadow-xs hover:shadow-sm backdrop-blur-2xl transition-all cursor-pointer shrink-0",
-                        theme.border
-                      )}
-                      title="Trở về đầu trang"
-                      aria-label="Trở về đầu trang"
+                      exit={{ opacity: 0, scale: 0.85 }}
                     >
-                      <ArrowLeftIcon className="size-4 rotate-90" />
-                    </motion.button>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={scrollToTop}
+                        className="rounded-full bg-card/95 backdrop-blur-md"
+                        title="Trở về đầu trang"
+                        aria-label="Trở về đầu trang"
+                      >
+                        <ArrowUpIcon className="size-4" />
+                      </Button>
+                    </motion.div>
                   )}
                 </AnimatePresence>
 
-                {/* Dynamic Section Tracking Pill with anchored compact Popover */}
-                <Popover open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
-                  <PopoverTrigger asChild>
-                    <motion.button
-                      initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.97 }}
-                      className={cn(
-                        "group relative flex items-center gap-2 rounded-full border bg-card/95 dark:bg-card/90 p-1.5 pr-3.5 shadow-[0_2px_12px_0_rgba(0,0,0,0.04),0_1px_3px_0_rgba(0,0,0,0.02)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-2xl transition-all overflow-hidden cursor-pointer",
-                        theme.border
-                      )}
-                    >
-                      {/* Subtle specular gloss reflection line */}
-                      <div className={cn("absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent to-transparent pointer-events-none", theme.gradientLine)} />
-
-                      {/* Active section icon */}
-                      <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full ring-1", theme.ring)}>
-                        {(() => {
-                          const ActiveIcon = currentSection?.icon || SparklesIcon;
-                          return <ActiveIcon className="size-3.5" />;
-                        })()}
-                      </span>
-
-                      {/* Active section info */}
-                      <div className="flex flex-col text-left min-w-0 max-w-[130px] sm:max-w-[190px]">
-                        <span className={cn("text-[9px] font-mono font-bold uppercase tracking-wider leading-tight truncate", theme.text)}>
-                          Phần {currentSectionIndex}/{sections.length}
-                        </span>
-                        <span className="text-xs font-bold text-foreground truncate group-hover:text-foreground/90 transition-colors leading-tight">
-                          {currentSection?.label}
-                        </span>
-                      </div>
-
-                      <div className="h-3.5 w-px bg-border/50 shrink-0" />
-
-                      {/* TOC action label */}
-                      <div className={cn("flex items-center gap-1 text-[11px] font-bold shrink-0", theme.text)}>
-                        <ListFilterIcon className="size-3.5" />
-                        <span>Mục lục</span>
-                      </div>
-                    </motion.button>
-                  </PopoverTrigger>
-
-                  <PopoverContent
-                    side="top"
-                    align="end"
-                    sideOffset={10}
-                    className="w-[280px] sm:w-[320px] max-h-[380px] rounded-3xl border border-border/80 dark:border-border/50 bg-card/95 dark:bg-card/95 p-3.5 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.03)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.4)] backdrop-blur-2xl flex flex-col gap-2.5 z-50 overflow-hidden"
-                  >
-                    <div className="flex items-center justify-between border-b border-border/30 pb-2 px-1">
-                      <div className="flex items-center gap-2">
-                        <span className={cn("flex size-6 items-center justify-center rounded-full", theme.ring)}>
-                          <ListFilterIcon className="size-3.5" />
-                        </span>
-                        <span className="text-xs font-extrabold text-foreground">
-                          Mục lục bài viết
-                        </span>
-                      </div>
-                      <Badge variant="outline" className="text-[9px] font-mono rounded-full px-2 py-0 border-border/40">
-                        {sections.length} phần
-                      </Badge>
-                    </div>
-
-                    {/* Search inside Popover */}
-                    <div className="relative">
-                      <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Lọc phần..."
-                        value={searchFilter}
-                        onChange={(e) => setSearchFilter(e.target.value)}
-                        className={cn(
-                          "w-full pl-7 pr-3 py-1 text-[11px] rounded-full border border-border/50 bg-background/80 focus:outline-none transition-colors placeholder:text-muted-foreground",
-                          theme.focusBorder
-                        )}
+                <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
+                  <Sheet.Trigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full bg-card/95 backdrop-blur-md gap-2 pl-2 pr-3 max-w-[calc(100vw-5.5rem)]"
                       />
-                    </div>
+                    }
+                  >
+                    <Badge variant={theme.badgeVariant} size="sm" className="font-mono tabular-nums">
+                      {currentSectionIndex}/{sections.length}
+                    </Badge>
+                    <span className="text-xs font-medium truncate">
+                      {currentSection?.label || "Mục lục"}
+                    </span>
+                    <span className="text-micro font-mono tabular-nums text-muted-foreground shrink-0">
+                      {readingProgress}%
+                    </span>
+                  </Sheet.Trigger>
 
-                    {/* Section list with Hierarchical Layout */}
-                    <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-2 pr-0.5 custom-scrollbar max-h-[220px]">
-                      {groupedSections.map((group, gIdx) => (
-                        <div key={gIdx} className="space-y-1">
-                          {group.category && (
-                            <div className="text-[9px] font-mono font-bold uppercase text-muted-foreground/80 px-1 pt-1">
-                              {group.category}
-                            </div>
-                          )}
-                          <div className={cn(group.category ? "pl-1.5 border-l border-border/30 space-y-1" : "space-y-1")}>
-                            {group.items.map((s) => {
-                              const Icon = s.icon;
-                              const isActive = activeSection === s.id;
-                              const { badge, title } = parseSectionInfo(s);
+                  <Sheet.Content size="half">
+                    <Sheet.Header
+                      title="Mục lục bài viết"
+                      description={`${sections.length} phần · ${readingProgress}% đã đọc`}
+                    />
+                    <Sheet.Body className="space-y-3">
+                      <Progress
+                        size="xs"
+                        color={theme.panelColor}
+                        value={readingProgress}
+                        aria-label="Tiến độ đọc bài"
+                      />
 
-                              return (
-                                <button
-                                  key={s.id}
-                                  onClick={() => {
-                                    setMobileTocOpen(false);
-                                    setTimeout(() => {
-                                      scrollToSection(s.id);
-                                    }, 100);
-                                  }}
-                                  className={cn(
-                                    "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-colors text-left cursor-pointer border border-transparent box-border overflow-hidden min-w-0",
-                                    isActive
-                                      ? theme.activeBg
-                                      : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
-                                  )}
-                                >
-                                  <div className="flex items-center gap-1.5 truncate min-w-0 flex-1">
-                                    {badge ? (
-                                      <span className="font-mono text-[9px] tabular-nums px-1 py-0.2 rounded bg-background/60 font-bold shrink-0 min-w-[1.2rem] text-center">
-                                        {badge}
-                                      </span>
-                                    ) : (
-                                      <Icon className={cn("size-3.5 shrink-0", isActive ? theme.text : "text-muted-foreground")} />
-                                    )}
-                                    <span className="truncate block min-w-0">{title}</span>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <ButtonGroup aria-label="Phông chữ">
+                          <Button
+                            variant={prefs.fontFamily === "serif" ? "secondary" : "outline"}
+                            size="xs"
+                            onClick={() => setFontFamily("serif")}
+                            className="font-serif"
+                          >
+                            Serif
+                          </Button>
+                          <Button
+                            variant={prefs.fontFamily === "sans" ? "secondary" : "outline"}
+                            size="xs"
+                            onClick={() => setFontFamily("sans")}
+                            className="font-sans"
+                          >
+                            Sans
+                          </Button>
+                        </ButtonGroup>
+                      </div>
+
+                      <Input.Group size="sm">
+                        <Input.Addon>
+                          <SearchIcon className="size-3.5" />
+                        </Input.Addon>
+                        <Input
+                          value={searchFilter}
+                          onChange={(e) => setSearchFilter(e.target.value)}
+                          placeholder="Lọc phần..."
+                          aria-label="Lọc mục lục"
+                        />
+                        {searchFilter && (
+                          <Input.Addon align="end">
+                            <button
+                              type="button"
+                              onClick={() => setSearchFilter("")}
+                              aria-label="Xóa lọc mục lục"
+                              className="text-muted-foreground hover:text-foreground cursor-pointer"
+                            >
+                              <XIcon className="size-3" />
+                            </button>
+                          </Input.Addon>
+                        )}
+                      </Input.Group>
+
+                      <div className="pt-1">
+                        {renderMobileToc(() => setMobileTocOpen(false))}
+                      </div>
+                    </Sheet.Body>
+                  </Sheet.Content>
+                </Sheet>
               </div>,
-              document.body
+              document.body,
             )}
         </div>
       </BlogSectionNumberContext.Provider>

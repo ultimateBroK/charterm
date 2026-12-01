@@ -13,7 +13,9 @@ import { BookOpenIcon } from "lucide-react";
 import {
   ArticleCard,
   ArticleCallout,
+  ArticleImage,
   ArticleParagraph,
+  ArticlePillarCard,
   ArticleSection,
   BlogArticleShell,
 } from "./blog-article-shell";
@@ -48,6 +50,12 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain("Mở đầu");
     expect(html).toContain("Nội dung nghiên cứu.");
     expect(html).toContain("Chi tiết kiểm chứng.");
+    expect(html).toContain('data-slot="table-of-contents"');
+    expect(html).toContain('data-variant="contour"');
+    expect(html).toContain("Trên trang này");
+    expect(html).toContain('data-slot="toolbar"');
+    expect(html).not.toContain('role="meter"');
+    expect(html).not.toContain('data-slot="table-of-contents-code"');
   });
 
   it("renders BlogArticleShell with TanStack BlogArticleFooter under Router SSR", async () => {
@@ -76,7 +84,18 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(shellSrc).not.toContain("BorderBeam");
     expect(shellSrc).not.toContain("liquid-glass");
     expect(shellSrc).not.toContain("@/components/ui/button");
+    expect(shellSrc).not.toContain("@/components/ui/popover");
     expect(shellSrc).toContain("@/components/panelui/button");
+    expect(shellSrc).toContain("@/components/panelui/table-of-contents");
+    expect(shellSrc).toContain("@/components/panelui/frame");
+    expect(shellSrc).toContain("@/components/panelui/alert");
+    expect(shellSrc).toContain("@/components/panelui/sheet");
+    expect(shellSrc).toContain("@/components/panelui/image-viewer");
+    expect(shellSrc).toContain("@/components/panelui/progress");
+    expect(shellSrc).not.toContain("@/components/panelui/range-meter");
+    expect(shellSrc).toContain("@/components/panelui/rolling-number");
+    expect(shellSrc).toContain("@/components/panelui/toolbar");
+    expect(shellSrc).toContain("TableOfContents.Code");
     expect(shellSrc).toContain("bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12");
     expect(shellSrc).toContain('el.closest("main")');
     expect(shellSrc).not.toContain("scroller.clientHeight + 50");
@@ -92,9 +111,84 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(footerSrc).toContain('to="/blog"');
   });
 
-  it("returns deterministic AMOLED hairline theme tokens without heavy neon glow", () => {
+  it("returns deterministic AMOLED hairline theme tokens without heavy neon glow or dark-mode red chart-5 leak", () => {
     const t = getBlogTheme("blue");
     expect(t.name).toBe("blue");
     expect(t.shadowGlow).not.toContain("rgba(59,130,246,0.6)");
+
+    const purple = getBlogTheme("purple");
+    expect(purple.panelColor).toBe("primary");
+    expect(purple.text).not.toContain("--chart-5");
+    expect(purple.text).toContain("oklch(");
+    expect(purple.text).toContain("_295");
+  });
+
+  it("renders Serif/Sans toolbar labels, contour TOC standard without variant toggle, and nested depths", () => {
+    const html = renderToString(
+      <BlogArticleShell
+        themeColor="purple"
+        showFooter={false}
+        sections={[
+          { id: "s1", label: "Mở đầu rất dài cần xuống hai dòng", icon: BookOpenIcon, cat: "Hiện tượng", badge: "01", depth: 0 },
+          { id: "s1-code", label: "applyPromo", icon: BookOpenIcon, depth: 1, code: true },
+        ]}
+      >
+        <ArticleSection id="s1" title="Mở đầu rất dài cần xuống hai dòng">
+          <ArticleCard variant="purple">
+            <ArticleParagraph>Nội dung nghiên cứu.</ArticleParagraph>
+          </ArticleCard>
+          <ArticlePillarCard pillarNumber={1} title="Phân tích luồng">
+            <ArticleParagraph>Chi tiết trụ cột.</ArticleParagraph>
+          </ArticlePillarCard>
+        </ArticleSection>
+      </BlogArticleShell>,
+    );
+    expect(html).toContain("Serif");
+    expect(html).toContain("Sans");
+    expect(html).not.toContain("Mục lục đường viền");
+    expect(html).not.toContain("Mục lục thanh ray");
+    expect(html).not.toContain(">Viền<");
+    expect(html).not.toContain(">Thanh<");
+    expect(html).not.toContain("CTR");
+    expect(html).not.toContain("RAIL");
+    expect(html).toContain('data-variant="contour"');
+    expect(html).toContain('data-slot="table-of-contents-contour"');
+    expect(html).toContain('data-depth="0"');
+    expect(html).toContain('data-depth="1"');
+    expect(html).toContain('data-slot="table-of-contents-code"');
+    expect(html).toContain('data-toc-sub="Phân tích luồng"');
+    expect(html).toContain("line-clamp-2");
+    expect(html).toContain("01.");
+    expect(html).not.toContain("border-l-2");
+  });
+
+  it("renders ArticleImage using PanelUI ImageViewer.Trigger", () => {
+    const html = renderToString(
+      <ArticleImage src="/images/test.png" alt="Test chart" caption="Chart caption" />,
+    );
+    expect(html).toContain('data-slot="image-viewer-trigger"');
+    expect(html).toContain("Chart caption");
+    expect(html).not.toContain("Phóng to");
+  });
+
+  it("computes multi-level contour depths across chapter groups for TableOfContents", () => {
+    const html = renderToString(
+      <BlogArticleShell
+        themeColor="amber"
+        showFooter={false}
+        sections={[
+          { id: "c1-a", label: "Mở đầu chương 1", icon: BookOpenIcon, cat: "Chương 1: Cấu trúc" },
+          { id: "c1-b", label: "Chi tiết chương 1", icon: BookOpenIcon, cat: "Chương 1: Cấu trúc" },
+          { id: "c2-a", label: "Mở đầu chương 2", icon: BookOpenIcon, cat: "Chương 2: Thanh khoản" },
+          { id: "c2-b", label: "Chi tiết chương 2", icon: BookOpenIcon, cat: "Chương 2: Thanh khoản" },
+        ]}
+      >
+        <ArticleSection id="c1-a" title="Mở đầu chương 1">
+          <ArticleParagraph>A</ArticleParagraph>
+        </ArticleSection>
+      </BlogArticleShell>,
+    );
+    expect(html).toContain('data-depth="0"');
+    expect(html).toContain('data-depth="1"');
   });
 });

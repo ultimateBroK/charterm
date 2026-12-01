@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useState, memo } from "react";
 import { CheckIcon, CopyIcon, LayersIcon } from "lucide-react";
+import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
+import { Frame } from "@/components/panelui/frame";
+import { Spinner } from "@/components/panelui/spinner";
 import { useTheme } from "@/components/theme-provider";
 
 let mermaidThemeApplied: "light" | "dark" | null = null;
@@ -100,17 +103,13 @@ export const MermaidDiagram = memo(function MermaidDiagram({
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden space-y-3 p-4 sm:p-5">
-      {title && (
-        <div className="flex items-center justify-between border-b border-border-subtle pb-3 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/12 text-primary border border-primary/25">
-              <LayersIcon className="size-4" />
-            </span>
-            <span className="text-xs sm:text-sm font-semibold text-foreground font-mono">
-              {title}
-            </span>
-          </div>
+    <Frame variant="band">
+      <Frame.Header>
+        <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+          <LayersIcon className="size-3.5 text-primary shrink-0" />
+          <span>{title || "Sơ đồ Mermaid"}</span>
+        </Frame.Title>
+        <Frame.Action>
           <Button
             variant="ghost"
             size="xs"
@@ -129,29 +128,37 @@ export const MermaidDiagram = memo(function MermaidDiagram({
               </>
             )}
           </Button>
-        </div>
-      )}
+        </Frame.Action>
+      </Frame.Header>
 
-      {error ? (
-        <div className="p-3 rounded-lg bg-bear/10 border border-bear/30 text-bear text-xs font-mono">
-          {error}
-        </div>
-      ) : svgContent ? (
-        <div
-          className="w-full flex justify-center overflow-x-auto py-2 [&_svg]:max-w-full [&_svg]:h-auto text-foreground"
-          dangerouslySetInnerHTML={{ __html: svgContent }}
-        />
-      ) : (
-        <div className="py-8 text-center text-xs text-muted-foreground font-mono animate-pulse">
-          Đang kết xuất sơ đồ Mermaid...
-        </div>
-      )}
+      <Frame.Panel className="p-4 sm:p-5">
+        {error ? (
+          <Alert tone="destructive" variant="plain">
+            <Alert.Icon />
+            <Alert.Description className="text-xs font-mono">
+              {error}
+            </Alert.Description>
+          </Alert>
+        ) : svgContent ? (
+          <div
+            className="w-full flex justify-center overflow-x-auto py-2 [&_svg]:max-w-full [&_svg]:h-auto text-foreground"
+            dangerouslySetInnerHTML={{ __html: svgContent }}
+          />
+        ) : (
+          <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground font-mono">
+            <Spinner size="sm" />
+            <span>Đang kết xuất sơ đồ Mermaid...</span>
+          </div>
+        )}
+      </Frame.Panel>
 
       {description && (
-        <p className="text-caption text-muted-foreground leading-relaxed pt-2 border-t border-border-subtle">
-          {description}
-        </p>
+        <Frame.Footer>
+          <p className="text-caption text-muted-foreground leading-relaxed">
+            {description}
+          </p>
+        </Frame.Footer>
       )}
-    </div>
+    </Frame>
   );
 });

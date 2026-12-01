@@ -4,6 +4,7 @@ import { useEffect, useState, memo } from "react";
 import "katex/dist/katex.min.css";
 import { CheckIcon, CopyIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { Frame } from "@/components/panelui/frame";
 
 type LatexMathProps = {
   math: string;
@@ -49,17 +50,13 @@ export const LatexMath = memo(function LatexMath({
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3">
-      {title && (
-        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-md bg-warn/12 text-warn border border-warn/25">
-              <SparklesIcon className="size-3.5" />
-            </span>
-            <span className="text-xs font-semibold text-foreground font-mono">
-              {title}
-            </span>
-          </div>
+    <Frame variant="band">
+      <Frame.Header>
+        <Frame.Title className="flex items-center gap-2 text-xs font-mono font-semibold">
+          <SparklesIcon className="size-3.5 text-warn shrink-0" />
+          <span>{title || "Công thức Toán học"}</span>
+        </Frame.Title>
+        <Frame.Action>
           <Button
             variant="ghost"
             size="xs"
@@ -78,25 +75,29 @@ export const LatexMath = memo(function LatexMath({
               </>
             )}
           </Button>
-        </div>
-      )}
+        </Frame.Action>
+      </Frame.Header>
 
-      {html ? (
-        <div
-          className="w-full overflow-x-auto py-2 text-center text-sm sm:text-base font-serif text-foreground [&_.katex-display]:my-0"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      ) : (
-        <pre className="w-full overflow-x-auto py-2 text-center text-xs font-mono text-muted-foreground">
-          {math.trim()}
-        </pre>
-      )}
+      <Frame.Panel className="p-4 sm:p-5">
+        {html ? (
+          <div
+            className="w-full overflow-x-auto py-2 text-center text-sm sm:text-base font-serif text-foreground [&_.katex-display]:my-0"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        ) : (
+          <pre className="w-full overflow-x-auto py-2 text-center text-xs font-mono text-muted-foreground">
+            {math.trim()}
+          </pre>
+        )}
+      </Frame.Panel>
 
       {description && (
-        <p className="text-caption text-muted-foreground leading-relaxed pt-2 border-t border-border-subtle font-sans">
-          <strong className="text-foreground">Giải thích:</strong> {description}
-        </p>
+        <Frame.Footer>
+          <p className="text-caption text-muted-foreground leading-relaxed font-sans">
+            <strong className="text-foreground">Giải thích:</strong> {description}
+          </p>
+        </Frame.Footer>
       )}
-    </div>
+    </Frame>
   );
 });
