@@ -127,7 +127,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.35rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
+        "h-[calc(2.35rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -155,7 +155,7 @@ export function CommandBar({
               <Breadcrumb.Link
                 render={<NavAnchor to="/" />}
                 title={`${brand.name} · Terminal`}
-                className="inline-flex items-center justify-center gap-2 min-h-9 pointer-fine:min-h-7 min-w-9 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
+                className="inline-flex items-center justify-center gap-2 min-h-9 pointer-fine:min-h-6 min-w-9 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
                 <ProductLogo markClassName="size-[18px]" showName={false} />
                 <span className="font-semibold text-body tracking-tight hidden sm:inline">
@@ -168,7 +168,7 @@ export function CommandBar({
               <Breadcrumb.Item className="hidden sm:flex">
                 <Breadcrumb.Link
                   render={<NavAnchor to={currentHubInfo.rootHref} />}
-                  className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-semibold tracking-tight text-foreground"
+                  className="inline-flex items-center min-h-6 px-1 rounded-md text-caption font-semibold tracking-tight text-foreground"
                 >
                   {currentHubInfo.label}
                 </Breadcrumb.Link>
@@ -177,7 +177,7 @@ export function CommandBar({
               <Breadcrumb.Item className="hidden sm:flex">
                 <Breadcrumb.Link
                   render={<NavAnchor to="/chat" />}
-                  className="inline-flex items-center min-h-7 px-1 rounded-md text-caption font-medium tracking-tight"
+                  className="inline-flex items-center min-h-6 px-1 rounded-md text-caption font-medium tracking-tight"
                 >
                   {currentHubInfo.label}
                 </Breadcrumb.Link>
@@ -266,7 +266,7 @@ export function CommandBar({
             variant="outline"
             size="xs"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 h-9 pointer-fine:h-7 min-w-9 font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
+            className="xl:hidden gap-1 h-9 pointer-fine:h-6 min-w-9 font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
@@ -311,7 +311,7 @@ export function CommandBar({
           aria-expanded={Boolean(commandPaletteOpen)}
           aria-haspopup="dialog"
           className={cn(
-            "group hidden sm:inline-flex items-center gap-2 h-9 min-w-9 pointer-fine:h-7 pointer-fine:min-w-0 px-2 xl:px-2.5 xl:w-44 justify-between rounded-lg border text-muted-foreground touch-manipulation",
+            "group hidden sm:inline-flex items-center gap-2 h-9 min-w-9 pointer-fine:h-6 pointer-fine:min-w-0 px-2 xl:px-2.5 xl:w-44 justify-between rounded-lg border text-muted-foreground touch-manipulation",
             "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] motion-reduce:transition-none",
             commandPaletteOpen
               ? "border-primary/50 bg-primary/10 text-foreground ring-1 ring-inset ring-primary/25"

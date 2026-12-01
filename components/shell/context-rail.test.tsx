@@ -138,7 +138,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toContain("NOMINAL");
     expect(html).not.toContain("ỔN ĐỊNH");
     expect(html).not.toContain('data-slot="cockpit-vital-strip"');
-    expect(html).toContain("1.5R");
+    expect(html).toContain("12.2R");
     expect(html).toContain('data-slot="session-radar-24h"');
     expect(html).toContain("24H RADAR (VN)");
     expect(html).toContain('aria-label="Mức sử dụng ký quỹ"');

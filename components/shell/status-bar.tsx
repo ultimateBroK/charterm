@@ -197,9 +197,9 @@ export function StatusBar({
     ? Math.max(0, Math.min(100, risk.daily.bufferPercent))
     : null;
   const dailyBufferFillClass =
-    dailyBufferPct !== null && dailyBufferPct >= 60
+    risk?.daily?.status === "safe"
       ? "bg-bull"
-      : dailyBufferPct !== null && dailyBufferPct >= 30
+      : risk?.daily?.status === "warning"
         ? "bg-warn"
         : "bg-bear";
 
@@ -352,9 +352,9 @@ export function StatusBar({
               <span
                 className={cn(
                   "font-mono tabular-nums font-medium",
-                  dailyBufferPct !== null && dailyBufferPct >= 60
+                  risk.daily.status === "safe"
                     ? "text-bull"
-                    : dailyBufferPct !== null && dailyBufferPct >= 30
+                    : risk.daily.status === "warning"
                       ? "text-warn"
                       : "text-bear",
                 )}

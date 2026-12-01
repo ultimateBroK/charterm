@@ -255,10 +255,10 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         }
       }}
       className={cn(
-        "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-1.5 pr-1.5 [contain:layout_style]",
+        "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-1 pr-1 [contain:layout_style]",
         hasToggledSidebar &&
           "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-        !isSidebarCollapsed ? "w-[344px] 2xl:w-[368px]" : "w-[40px]",
+        !isSidebarCollapsed ? "w-[342px] 2xl:w-[366px]" : "w-[38px]",
       )}
     >
       {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
@@ -271,7 +271,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
         aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
         className={cn(
-          "group absolute inset-y-1.5 right-1.5 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity motion-reduce:transition-none",
+          "group absolute inset-y-1 right-1 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity motion-reduce:transition-none",
           isSidebarCollapsed
             ? "opacity-100 delay-100 duration-180"
             : "opacity-0 duration-120 pointer-events-none",
@@ -376,7 +376,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         aria-hidden={cockpitPhase === "closed" || undefined}
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
-          "absolute inset-y-1.5 left-0 z-20 w-[338px] 2xl:w-[362px] transform-gpu [contain:layout_style_paint]",
+          "absolute inset-y-1 left-0 z-20 w-[338px] 2xl:w-[362px] transform-gpu [contain:layout_style_paint]",
           cockpitPhase === "opening" &&
             "animate-[charterm-cockpit-reveal_220ms_cubic-bezier(0.32,0.72,0,1)_both] pointer-events-none motion-reduce:animate-none",
           cockpitPhase === "closing" &&
@@ -592,7 +592,7 @@ export function DeskShell({
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col bg-background",
             isTerminal
-              ? "overflow-hidden p-1.5 [contain:layout_style]"
+              ? "overflow-hidden p-1 [contain:layout_style]"
               : isChat
                 ? "overflow-hidden p-1.5"
                 : isMacro

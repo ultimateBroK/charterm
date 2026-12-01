@@ -210,7 +210,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).toContain("Limit:");
     expect(html).toContain("Floor:");
     expect(html).toContain("Daily discipline:");
-    expect(html).toContain("1.5/2R remaining");
+    expect(html).toContain("12.2R remaining");
     expect(html).toContain("No Averaging Down (Rule 8.7)");
   });
 
@@ -233,7 +233,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).toContain("Hạn mức:");
     expect(html).toContain("Sàn:");
     expect(html).toContain("Kỷ luật ngày:");
-    expect(html).toContain("Còn 1.5/2R");
+    expect(html).toContain("Còn 12.2R");
     expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
   });
 
