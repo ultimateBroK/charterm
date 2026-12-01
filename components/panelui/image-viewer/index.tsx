@@ -61,9 +61,9 @@ const PAGE_GAP = 16;
 const DEFAULT_INSET = 16;
 const DEFAULT_CORNER_RADIUS = 16;
 
-const OPEN_SPRING = { type: 'spring' as const, stiffness: 260, damping: 30, mass: 1 };
-const CLOSE_SPRING = { type: 'spring' as const, stiffness: 300, damping: 35, mass: 1 };
-const SETTLE_SPRING = { type: 'spring' as const, stiffness: 320, damping: 34, mass: 1 };
+const OPEN_SPRING = { type: 'spring' as const, stiffness: 320, damping: 34, mass: 1, restDelta: 0.003, restSpeed: 0.03 };
+const CLOSE_TRANSITION = { duration: 0.24, ease: [0.4, 0, 0.2, 1] as const };
+const SETTLE_SPRING = { type: 'spring' as const, stiffness: 340, damping: 34, mass: 1, restDelta: 0.003, restSpeed: 0.03 };
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -450,7 +450,7 @@ function ImageViewerTrigger({
         opacity: hidden ? 0 : style?.opacity,
       }}
       className={cn(
-        'relative overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'relative overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[viewer-hidden]:pointer-events-none',
         className,
       )}
       {...props}
@@ -519,7 +519,6 @@ function ViewerOverlay({
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomPercent, setZoomPercent] = useState(100);
   const [isPanning, setIsPanning] = useState(false);
-  const [chromeInteractive, setChromeInteractive] = useState(true);
   const [naturalSizes, setNaturalSizes] = useState<Record<string, Size>>({});
   const [fullLoadedIds, setFullLoadedIds] = useState<Record<string, boolean>>({});
   const [captionHeight, setCaptionHeight] = useState(0);
@@ -576,6 +575,7 @@ function ViewerOverlay({
   const stripRef = useRef<HTMLDivElement>(null);
   const activeFrameRef = useRef<HTMLDivElement>(null);
   const activePictureRef = useRef<HTMLDivElement>(null);
+  const lastFrameLayoutRef = useRef<{ node: HTMLDivElement; x: number; y: number; width: number; height: number } | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
   const prevOpenRef = useRef<boolean | null>(null);
 
@@ -669,8 +669,10 @@ function ViewerOverlay({
     if (chromeRef.current) {
       const chromeOpacity = clamp(s.chrome * settled * s.fade, 0, 1);
       chromeRef.current.style.opacity = String(chromeOpacity);
-      const nextInteractive = chromeOpacity > 0.5 && openRef.current;
-      setChromeInteractive((prev) => (prev === nextInteractive ? prev : nextInteractive));
+      if (captionRef.current) {
+        captionRef.current.style.pointerEvents =
+          chromeOpacity > 0.5 && openRef.current ? 'auto' : 'none';
+      }
     }
 
     if (stripRef.current) {
@@ -684,24 +686,69 @@ function ViewerOverlay({
       const rect = flies ? lerpRect(from, fit, s.t) : fit;
       const visualScale = s.scale * s.shrink * (flies ? 1 : lerp(0.92, 1, settled));
       const corner = flies ? lerp(s.originRadius, cornerRadius, s.t) : cornerRadius;
-
-      frame.style.left = `${rect.x}px`;
-      frame.style.top = `${rect.y}px`;
-      frame.style.width = `${Math.max(rect.width, 1)}px`;
-      frame.style.height = `${Math.max(rect.height, 1)}px`;
-      frame.style.borderRadius = `${Math.max(0, corner) / Math.max(visualScale, 0.01)}px`;
-      frame.style.opacity = String(flies ? 1 : settled);
-      frame.style.transform = `translate3d(${s.tx + s.dragX}px, ${s.ty + s.dragY}px, 0) scale(${visualScale})`;
-
       const picture = activePictureRef.current;
-      if (picture) {
-        if (hasKnownSize) {
-          const cover = coverSize(itemSize, rect);
-          picture.style.left = `${(rect.width - cover.width) / 2}px`;
-          picture.style.top = `${(rect.height - cover.height) / 2}px`;
-          picture.style.width = `${Math.max(cover.width, 1)}px`;
-          picture.style.height = `${Math.max(cover.height, 1)}px`;
+
+      if (hasKnownSize && fit.width > 0 && fit.height > 0) {
+        const prev = lastFrameLayoutRef.current;
+        if (
+          !prev ||
+          prev.node !== frame ||
+          prev.x !== fit.x ||
+          prev.y !== fit.y ||
+          prev.width !== fit.width ||
+          prev.height !== fit.height
+        ) {
+          frame.style.left = `${fit.x}px`;
+          frame.style.top = `${fit.y}px`;
+          frame.style.width = `${Math.max(fit.width, 1)}px`;
+          frame.style.height = `${Math.max(fit.height, 1)}px`;
+          if (picture) {
+            const cover = coverSize(itemSize, fit);
+            picture.style.left = `${(fit.width - cover.width) / 2}px`;
+            picture.style.top = `${(fit.height - cover.height) / 2}px`;
+            picture.style.width = `${Math.max(cover.width, 1)}px`;
+            picture.style.height = `${Math.max(cover.height, 1)}px`;
+          }
+          lastFrameLayoutRef.current = {
+            node: frame,
+            x: fit.x,
+            y: fit.y,
+            width: fit.width,
+            height: fit.height,
+          };
+        }
+
+        const flightScale = flies
+          ? Math.max(rect.width / fit.width, rect.height / fit.height, 0.01)
+          : 1;
+        const totalScale = visualScale * flightScale;
+        const flightTx = flies ? rect.x + rect.width / 2 - (fit.x + fit.width / 2) : 0;
+        const flightTy = flies ? rect.y + rect.height / 2 - (fit.y + fit.height / 2) : 0;
+        const localRadius = Math.max(0, corner) / Math.max(totalScale, 0.01);
+        const insetX = flies ? Math.max(0, (fit.width - rect.width / flightScale) / 2) : 0;
+        const insetY = flies ? Math.max(0, (fit.height - rect.height / flightScale) / 2) : 0;
+
+        frame.style.opacity = String(flies ? 1 : settled);
+        frame.style.transform = `translate3d(${s.tx + s.dragX + flightTx}px, ${s.ty + s.dragY + flightTy}px, 0) scale(${totalScale})`;
+        if (insetX > 0.25 || insetY > 0.25) {
+          frame.style.borderRadius = '0px';
+          frame.style.clipPath = `inset(${insetY}px ${insetX}px round ${localRadius}px)`;
         } else {
+          frame.style.clipPath = '';
+          frame.style.borderRadius = `${localRadius}px`;
+        }
+      } else {
+        lastFrameLayoutRef.current = null;
+        frame.style.clipPath = '';
+        frame.style.left = `${rect.x}px`;
+        frame.style.top = `${rect.y}px`;
+        frame.style.width = `${Math.max(rect.width, 1)}px`;
+        frame.style.height = `${Math.max(rect.height, 1)}px`;
+        frame.style.borderRadius = `${Math.max(0, corner) / Math.max(visualScale, 0.01)}px`;
+        frame.style.opacity = String(flies ? 1 : settled);
+        frame.style.transform = `translate3d(${s.tx + s.dragX}px, ${s.ty + s.dragY}px, 0) scale(${visualScale})`;
+
+        if (picture) {
           picture.style.left = '0px';
           picture.style.top = '0px';
           picture.style.width = `${Math.max(rect.width, 1)}px`;
@@ -942,7 +989,7 @@ function ViewerOverlay({
         return;
       }
 
-      animateChrome(0, 0.12);
+      animateChrome(0, 0.1);
 
       const startT = s.t;
       const startScale = s.scale;
@@ -953,7 +1000,7 @@ function ViewerOverlay({
       const startShrink = s.shrink;
 
       const ctrl = animate(1, 0, {
-        ...CLOSE_SPRING,
+        ...CLOSE_TRANSITION,
         onUpdate: (v) => {
           s.t = startT * v;
           s.scale = lerp(1, startScale, v);
@@ -966,6 +1013,8 @@ function ViewerOverlay({
         },
         onComplete: () => {
           if (flightAnimRef.current === ctrl) flightAnimRef.current = null;
+          s.t = 0;
+          applyFrameStylesRef.current();
           restoreFocus();
           onExited();
         },
@@ -1608,8 +1657,7 @@ function ViewerOverlay({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       className={cn(
-        'fixed inset-0 z-[100] overflow-hidden select-none touch-none outline-none',
-        open ? 'pointer-events-auto' : 'pointer-events-none',
+        'fixed inset-0 z-[100] overflow-hidden select-none touch-none outline-none pointer-events-auto',
         isZoomed ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default',
       )}
     >
@@ -1618,7 +1666,7 @@ function ViewerOverlay({
         ref={backdropRef}
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute inset-0 transition-none',
+          'pointer-events-none absolute inset-0 transition-none will-change-[opacity]',
           blur ? 'bg-black/60 backdrop-blur-2xl' : 'bg-black/80',
         )}
       />
@@ -1664,7 +1712,7 @@ function ViewerOverlay({
                       opacity: 1,
                     }
                 }
-                className="absolute overflow-hidden will-change-transform"
+                className="absolute overflow-hidden will-change-[transform,clip-path,opacity]"
               >
                 <div
                   ref={isCurrent ? activePictureRef : undefined}
@@ -1843,10 +1891,7 @@ function ViewerOverlay({
           <div
             ref={captionRef}
             data-viewer-chrome=""
-            className={cn(
-              'absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-background/85 px-4 py-3 text-center text-sm leading-relaxed text-foreground backdrop-blur-md text-balance',
-              chromeInteractive ? 'pointer-events-auto' : 'pointer-events-none',
-            )}
+            className="absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-background/85 px-4 py-3 text-center text-sm leading-relaxed text-foreground backdrop-blur-md text-balance pointer-events-auto"
           >
             {currentItem?.caption}
           </div>

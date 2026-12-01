@@ -113,6 +113,11 @@ describe("PanelUI ImageViewer geometry & SSR", () => {
     expect(src).toContain("topPad");
     expect(src).toContain("bottomPad");
     expect(src).toContain("captionRef");
+    expect(src).toContain("CLOSE_TRANSITION");
+    expect(src).toContain("lastFrameLayoutRef");
+    expect(src).toContain("clipPath");
+    expect(src).toContain("data-[viewer-hidden]:pointer-events-none");
+    expect(src).not.toContain("setChromeInteractive");
 
     const slideDeckSrc = readFileSync(
       join(process.cwd(), "components/blog/slide-deck.tsx"),
