@@ -43,7 +43,7 @@ function PostPreviewPane({ post }: { post: BlogPost }) {
             {post.title}
           </h3>
           {post.subtitle && (
-            <p className="text-xs text-muted-foreground font-serif italic line-clamp-2">
+            <p className="text-xs text-muted-foreground font-sans leading-relaxed line-clamp-2">
               {post.subtitle}
             </p>
           )}

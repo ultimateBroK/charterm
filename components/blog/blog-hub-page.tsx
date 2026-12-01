@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
-  ArrowRightIcon,
   CheckIcon,
-  ClockIcon,
   LayoutGridIcon,
   ListIcon,
   NewspaperIcon,
@@ -23,20 +21,18 @@ import {
   type BlogPostCategory,
   type BlogSortOption,
 } from "@/lib/blog/posts-data";
+import { cn } from "@/lib/utils";
 import { deskToast } from "@/lib/ui/toaster";
 import {
   BLOG_CATEGORIES,
-  getBlogCategoryBadgeVariant,
+  getBlogCategoryTextClass,
   VALID_BLOG_CATEGORIES,
 } from "./hub/blog-categories";
 import { BlogMasthead } from "./hub/blog-masthead";
 import { BlogSpotlight } from "./hub/blog-spotlight";
 import { BlogCommandSearch } from "./hub/blog-command-search";
 import { Alert } from "@/components/panelui/alert";
-import { Avatar } from "@/components/panelui/avatar";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { Card } from "@/components/panelui/card";
 import { Chip } from "@/components/panelui/chip";
 import { Frame } from "@/components/panelui/frame";
 import { Input } from "@/components/panelui/input";
@@ -187,295 +183,246 @@ export function BlogHubPage() {
   const showSpotlight =
     selectedCategory === "all" && searchQuery.trim() === "" && activeTag === null;
 
-  const renderStandardCard = (post: BlogPost) => {
+  const renderCopyAction = (post: BlogPost) => {
     const isCopied = copiedSlug === post.slug;
     return (
-      <Card
+      <Tooltip>
+        <Tooltip.Trigger
+          render={
+            <button
+              type="button"
+              onClick={(e) => handleCopyLink(post, e)}
+              aria-label={`Sao chép liên kết ${post.title}`}
+              className="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground/75 opacity-80 group-hover:opacity-100 hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer shrink-0"
+            />
+          }
+        >
+          {isCopied ? (
+            <CheckIcon className="size-3.5 text-bull" />
+          ) : (
+            <Share2Icon className="size-3.5" />
+          )}
+        </Tooltip.Trigger>
+        <Tooltip.Content>Sao chép liên kết</Tooltip.Content>
+      </Tooltip>
+    );
+  };
+
+  const renderStandardCard = (post: BlogPost) => {
+    return (
+      <article
         key={post.slug}
-        as="article"
-        className="overflow-hidden border-border hover:border-border-strong transition-colors flex flex-col"
+        className="group flex flex-col justify-between gap-3.5 pb-6 border-b border-border-subtle"
       >
-        <Link to="/blog/$slug" params={{ slug: post.slug }} className="group flex flex-col flex-1">
+        <Link
+          to="/blog/$slug"
+          params={{ slug: post.slug }}
+          className="flex flex-col gap-3 flex-1"
+        >
           {post.coverImage && (
-            <div className="relative h-44 w-full overflow-hidden bg-muted/30 border-b border-border-subtle">
+            <div className="aspect-[16/10] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20">
               <img
                 src={post.coverImage}
                 alt={post.title}
                 loading="lazy"
                 decoding="async"
-                className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.025]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-              <div className="absolute top-2.5 left-2.5">
-                <Badge
-                  variant={getBlogCategoryBadgeVariant(post.category)}
-                  size="sm"
-                  className="font-mono backdrop-blur-sm"
-                >
-                  {post.categoryName}
-                </Badge>
-              </div>
             </div>
           )}
 
-          <Card.Content className="pt-4 flex-1 flex flex-col justify-between gap-3">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-micro font-mono tabular-nums text-muted-foreground">
-                <ClockIcon className="size-3" />
-                <span>{post.readTime}</span>
-                <span>·</span>
-                <span>{post.date}</span>
-              </div>
-              <h3 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
-                {post.title}
-              </h3>
-              <p className="text-caption text-muted-foreground line-clamp-3 leading-relaxed">
-                {post.excerpt}
-              </p>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
+              <span className={cn("truncate", getBlogCategoryTextClass(post.category))}>
+                {post.categoryName}
+              </span>
+              <span className="shrink-0">{post.readTime}</span>
             </div>
 
-            {post.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1 pt-1">
-                {post.tags.slice(0, 2).map((tag) => (
-                  <Badge key={tag} variant="outline" size="sm" className="font-mono text-[10px]">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            )}
-          </Card.Content>
+            <h3 className="font-serif font-medium text-[19px] sm:text-[20px] leading-[1.28] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+              {post.title}
+            </h3>
+
+            <p className="text-[13.5px] text-muted-foreground leading-[1.62] line-clamp-3">
+              {post.excerpt}
+            </p>
+          </div>
         </Link>
 
-        <Card.Footer variant="panel" className="justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            <Avatar
-              size="xs"
-              name={post.author.name}
-              fallback={<span aria-hidden="true">{post.author.avatar}</span>}
-            />
-            <span className="text-micro font-medium text-muted-foreground truncate">
-              {post.author.name}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <Tooltip>
-              <Tooltip.Trigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={(e) => handleCopyLink(post, e)}
-                    aria-label={`Sao chép liên kết ${post.title}`}
-                  />
-                }
-              >
-                {isCopied ? (
-                  <CheckIcon className="size-3.5 text-bull" />
-                ) : (
-                  <Share2Icon className="size-3.5 text-muted-foreground" />
-                )}
-              </Tooltip.Trigger>
-              <Tooltip.Content>Sao chép liên kết</Tooltip.Content>
-            </Tooltip>
-
-            <Button
-              variant="ghost"
-              size="xs"
-              render={<Link to="/blog/$slug" params={{ slug: post.slug }} />}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <span>Đọc</span>
-              <ArrowRightIcon className="size-3" />
-            </Button>
-          </div>
-        </Card.Footer>
-      </Card>
+        <div className="flex items-center justify-between gap-2 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
+          <span className="truncate">
+            {post.author.name} · {post.date}
+          </span>
+          {renderCopyAction(post)}
+        </div>
+      </article>
     );
   };
 
   const renderLeadEditorialCard = (post: BlogPost) => {
-    const isCopied = copiedSlug === post.slug;
     return (
-      <Card
+      <article
         key={post.slug}
-        as="article"
-        className="md:col-span-2 overflow-hidden border-border hover:border-border-strong transition-colors"
+        className="group md:col-span-2 lg:col-span-3 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 pb-8 border-b border-border items-center"
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 h-full">
-          {post.coverImage && (
-            <Link
-              to="/blog/$slug"
-              params={{ slug: post.slug }}
-              className="md:col-span-6 relative min-h-[220px] overflow-hidden bg-muted/30 border-b md:border-b-0 md:border-r border-border-subtle group"
-            >
-              <img
-                src={post.coverImage}
-                alt={post.title}
-                loading="lazy"
-                decoding="async"
-                className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              />
-              <div className="absolute top-3 left-3">
-                <Badge
-                  variant={getBlogCategoryBadgeVariant(post.category)}
-                  size="sm"
-                  className="font-mono backdrop-blur-sm"
-                >
-                  {post.categoryName}
-                </Badge>
-              </div>
-            </Link>
+        {post.coverImage && (
+          <Link
+            to="/blog/$slug"
+            params={{ slug: post.slug }}
+            className="md:col-span-6 aspect-[16/10] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20"
+          >
+            <img
+              src={post.coverImage}
+              alt={post.title}
+              loading="lazy"
+              decoding="async"
+              className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+            />
+          </Link>
+        )}
+
+        <div
+          className={cn(
+            "flex flex-col justify-between gap-4",
+            post.coverImage ? "md:col-span-6" : "md:col-span-12",
           )}
+        >
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro font-mono tabular-nums text-muted-foreground">
+              <span
+                className={cn(
+                  "uppercase tracking-[0.12em] font-medium",
+                  getBlogCategoryTextClass(post.category),
+                )}
+              >
+                {post.categoryName}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{post.readTime}</span>
+              <span aria-hidden="true">·</span>
+              <span>{post.date}</span>
+            </div>
 
-          <div className={post.coverImage ? "md:col-span-6 flex flex-col justify-between" : "md:col-span-12 flex flex-col justify-between"}>
-            <Card.Content className="pt-5 space-y-3">
-              <div className="flex items-center gap-2 text-micro font-mono tabular-nums text-muted-foreground">
-                <ClockIcon className="size-3 text-primary" />
-                <span>{post.readTime}</span>
-                <span>·</span>
-                <span>{post.date}</span>
-              </div>
+            <Link to="/blog/$slug" params={{ slug: post.slug }} className="block">
+              <h3 className="font-serif font-medium text-2xl sm:text-[28px] tracking-[-0.022em] leading-[1.18] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                {post.title}
+              </h3>
+            </Link>
 
-              <Link to="/blog/$slug" params={{ slug: post.slug }} className="block group">
-                <h3 className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
-                  {post.title}
-                </h3>
-              </Link>
-
-              {post.subtitle && (
-                <p className="text-xs font-serif italic text-muted-foreground line-clamp-2">
-                  {post.subtitle}
-                </p>
-              )}
-
-              <p className="text-caption text-muted-foreground leading-relaxed line-clamp-3">
-                {post.excerpt}
+            {post.subtitle && (
+              <p className="text-[14px] text-foreground/80 leading-[1.55] line-clamp-2">
+                {post.subtitle}
               </p>
+            )}
 
-              {post.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {post.tags.slice(0, 3).map((tag) => (
-                    <Chip
+            <p className="text-[14px] text-muted-foreground leading-[1.65] line-clamp-3 max-w-[60ch]">
+              {post.excerpt}
+            </p>
+
+            {post.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {post.tags.slice(0, 3).map((tag) => {
+                  const isTagSelected = activeTag?.toLowerCase() === tag.toLowerCase();
+                  return (
+                    <button
                       key={tag}
-                      size="sm"
-                      color="primary"
-                      pressed={activeTag?.toLowerCase() === tag.toLowerCase()}
-                      onPressedChange={(pressed) => {
-                        setActiveTag(pressed ? tag : null);
+                      type="button"
+                      aria-pressed={isTagSelected}
+                      onClick={() => {
+                        setActiveTag(isTagSelected ? null : tag);
                         setPage(1);
                       }}
-                      className="font-mono text-[10px]"
+                      className={cn(
+                        "rounded-sm border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer",
+                        isTagSelected
+                          ? "border-primary text-primary bg-primary/10"
+                          : "border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong",
+                      )}
                     >
                       #{tag}
-                    </Chip>
-                  ))}
-                </div>
-              )}
-            </Card.Content>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
-            <Card.Footer variant="panel" className="justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <Avatar
-                  size="xs"
-                  name={post.author.name}
-                  fallback={<span aria-hidden="true">{post.author.avatar}</span>}
-                />
-                <span className="text-micro font-medium text-muted-foreground truncate">
-                  {post.author.name}
-                </span>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={(e) => handleCopyLink(post, e)}
-                  aria-label={`Sao chép liên kết ${post.title}`}
-                >
-                  {isCopied ? (
-                    <CheckIcon className="size-3.5 text-bull" />
-                  ) : (
-                    <Share2Icon className="size-3.5 text-muted-foreground" />
-                  )}
-                </Button>
-                <Button
-                  size="xs"
-                  render={<Link to="/blog/$slug" params={{ slug: post.slug }} />}
-                >
-                  <span>Đọc bài</span>
-                  <ArrowRightIcon className="size-3" />
-                </Button>
-              </div>
-            </Card.Footer>
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle text-micro font-mono tabular-nums text-muted-foreground">
+            <span className="truncate">
+              {post.author.name} · {post.date}
+            </span>
+            {renderCopyAction(post)}
           </div>
         </div>
-      </Card>
+      </article>
     );
   };
 
   return (
-    <div className="relative min-h-full w-full pb-16">
+    <div className="blog-typography relative min-h-full w-full pb-16">
       <BlogMasthead
         totalPosts={BLOG_POSTS.length}
         filteredCount={filteredPosts.length}
         totalReadMinutes={totalReadMinutes}
         categoryCounts={categoryCounts}
         onOpenCommand={() => setCommandOpen(true)}
+        featuredPost={bannerPosts[0]}
+        onSelectCategory={handleSelectCategory}
       />
 
       {showSpotlight && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-1">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
           <BlogSpotlight posts={bannerPosts} />
         </div>
       )}
 
-      {/* Sticky Editorial Control Dock */}
+      {/* Sticky Editorial Filter Bar */}
       <div
         ref={articlesSectionRef}
-        className="sticky top-0 z-20 mt-3 bg-background/90 backdrop-blur-md border-y border-border-subtle"
+        className="sticky top-0 z-20 mt-4 bg-background/92 backdrop-blur-md border-y border-border-subtle"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 space-y-2">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <Chip.Group
-              multiple={false}
-              value={[selectedCategory]}
-              onValueChange={(values) => {
-                const next = (values[0] as BlogPostCategory | "all") ?? "all";
-                handleSelectCategory(next);
-              }}
-              aria-label="Lọc theo chuyên mục"
-              className="flex-nowrap"
-            >
-              {BLOG_CATEGORIES.map((cat) => {
-                const Icon = cat.icon;
-                const count = categoryCounts[cat.id] ?? 0;
-                if (cat.id !== "all" && count === 0) return null;
-                return (
-                  <Chip key={cat.id} value={cat.id} size="md" color={cat.color}>
-                    <Icon className="size-3.5 me-1.5" />
-                    <span>{cat.label}</span>
-                    <span className="ms-1.5 font-mono text-micro tabular-nums opacity-75">
-                      {count}
-                    </span>
-                  </Chip>
-                );
-              })}
-            </Chip.Group>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-5 overflow-x-auto scrollbar-none border-b border-border-subtle/70">
+            {BLOG_CATEGORIES.map((cat) => {
+              const count = categoryCounts[cat.id] ?? 0;
+              if (cat.id !== "all" && count === 0) return null;
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectCategory(cat.id)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 py-2.5 text-caption whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0",
+                    isSelected
+                      ? "border-foreground text-foreground font-medium"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span>{cat.label}</span>
+                  <span className="font-mono text-micro tabular-nums opacity-65">{count}</span>
+                </button>
+              );
+            })}
 
             {activeTag && (
-              <Chip
-                size="md"
-                color="primary"
-                onRemove={() => {
-                  setActiveTag(null);
-                  setPage(1);
-                }}
-              >
-                #{activeTag}
-              </Chip>
+              <div className="shrink-0 py-1.5">
+                <Chip
+                  size="sm"
+                  color="primary"
+                  onRemove={() => {
+                    setActiveTag(null);
+                    setPage(1);
+                  }}
+                >
+                  #{activeTag}
+                </Chip>
+              </div>
             )}
           </div>
 
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 py-2.5">
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <div className="flex-1 min-w-[200px] sm:max-w-xs">
                 <Input.Group size="sm">
@@ -564,44 +511,55 @@ export function BlogHubPage() {
               </Tabs>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Popular Topic Pills */}
+      {/* Main Article Archive */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 space-y-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-micro font-mono font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Lưu trữ chuyên khảo
+            </h2>
+            <span className="text-micro font-mono tabular-nums text-muted-foreground/80">
+              {filteredPosts.length} bài viết
+            </span>
+          </div>
+
           {popularTags.length > 0 && (
-            <div className="hidden lg:flex items-center gap-1.5 flex-wrap pt-0.5">
-              <span className="text-micro font-mono uppercase tracking-wider text-muted-foreground mr-1">
-                Chủ đề nổi:
-              </span>
+            <div className="hidden lg:flex items-center gap-1.5 flex-wrap">
               {popularTags.map(({ tag }) => {
                 const isSelected = activeTag?.toLowerCase() === tag.toLowerCase();
                 return (
-                  <Chip
+                  <button
                     key={tag}
-                    size="sm"
-                    color="primary"
-                    pressed={isSelected}
-                    onPressedChange={(pressed) => {
-                      setActiveTag(pressed ? tag : null);
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setActiveTag(isSelected ? null : tag);
                       setPage(1);
                     }}
-                    className="font-mono text-[11px]"
+                    className={cn(
+                      "rounded-sm border px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-primary text-primary bg-primary/10"
+                        : "border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong",
+                    )}
                   >
                     #{tag}
-                  </Chip>
+                  </button>
                 );
               })}
             </div>
           )}
         </div>
-      </div>
 
-      {/* Main Article Collection */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {pagedPosts.length > 0 ? (
           <>
             {viewMode === "editorial" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-8">
                 {pagedPosts.map((post, idx) =>
-                  safePage === 1 && idx === 0 && pagedPosts.length >= 3
+                  !showSpotlight && safePage === 1 && idx === 0 && pagedPosts.length >= 3
                     ? renderLeadEditorialCard(post)
                     : renderStandardCard(post),
                 )}
@@ -609,7 +567,7 @@ export function BlogHubPage() {
             )}
 
             {viewMode === "grid" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-7">
                 {pagedPosts.map((post) => renderStandardCard(post))}
               </div>
             )}
@@ -625,34 +583,39 @@ export function BlogHubPage() {
                   </Frame.Action>
                 </Frame.Header>
                 <Frame.Panel>
-                  {pagedPosts.map((post) => {
+                  {pagedPosts.map((post, idx) => {
+                    const rowNumber = String((safePage - 1) * PAGE_SIZE + idx + 1).padStart(2, "0");
                     return (
                       <Frame.Row
                         key={post.slug}
                         chevron
                         render={<Link to="/blog/$slug" params={{ slug: post.slug }} />}
                       >
-                        <Frame.Media>
-                          <Avatar
-                            size="sm"
-                            name={post.author.name}
-                            fallback={<span aria-hidden="true">{post.author.avatar}</span>}
-                          />
-                        </Frame.Media>
                         <Frame.Content>
-                          <Frame.Title>{post.title}</Frame.Title>
-                          <Frame.Description>{post.excerpt}</Frame.Description>
+                          <Frame.Title className="font-serif font-medium text-[15.5px] tracking-[-0.012em]">
+                            <span className="mr-2.5 font-mono text-micro tabular-nums text-muted-foreground">
+                              {rowNumber}
+                            </span>
+                            <span>{post.title}</span>
+                          </Frame.Title>
+                          <Frame.Description className="leading-[1.55]">
+                            {post.excerpt}
+                          </Frame.Description>
                         </Frame.Content>
                         <Frame.Actions className="hidden sm:flex">
-                          <Badge
-                            variant={getBlogCategoryBadgeVariant(post.category)}
-                            size="sm"
-                            className="font-mono"
+                          <span
+                            className={cn(
+                              "text-micro font-mono",
+                              getBlogCategoryTextClass(post.category),
+                            )}
                           >
                             {post.categoryName}
-                          </Badge>
+                          </span>
                           <span className="text-micro font-mono tabular-nums text-muted-foreground">
-                            {post.readTime}
+                            {post.date}
+                          </span>
+                          <span className="text-micro font-mono tabular-nums text-muted-foreground">
+                            · {post.readTime}
                           </span>
                         </Frame.Actions>
                       </Frame.Row>
