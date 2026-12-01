@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import React from "react";
+import { renderToString } from "react-dom/server";
 import {
   escapeCurrencyDollars,
   extractAlert,
   ALERT_CONFIG,
+  SmartBlockquote,
   defaultComponents,
   type AlertType,
 } from "./markdown-text";
@@ -174,5 +176,30 @@ describe("markdown-text: defaultComponents styling & attributes", () => {
     assert.ok(element.props.className.includes("rounded-xl"));
     assert.ok(element.props.className.includes("font-mono"));
     assert.ok(!element.props.className.includes("rounded-t-none"));
+  });
+
+  it("renders SmartBlockquote alerts and quotes with calm left-border editorial styling and readable body ink", () => {
+    const alertHtml = renderToString(
+      React.createElement(
+        SmartBlockquote,
+        {},
+        React.createElement("p", {}, "[!WARNING] Rủi ro thanh khoản phiên Á."),
+      ),
+    );
+    assert.ok(alertHtml.includes("aui-md-alert"));
+    assert.ok(alertHtml.includes("border-s-2"));
+    assert.ok(alertHtml.includes("text-[var(--md-ink,var(--foreground))]"));
+    assert.ok(alertHtml.includes("Rủi ro thanh khoản phiên Á."));
+
+    const quoteHtml = renderToString(
+      React.createElement(
+        SmartBlockquote,
+        {},
+        React.createElement("p", {}, "Kỷ luật vị thế quyết định đường cong vốn."),
+      ),
+    );
+    assert.ok(quoteHtml.includes("aui-md-blockquote"));
+    assert.ok(quoteHtml.includes("border-s-2"));
+    assert.ok(quoteHtml.includes("Kỷ luật vị thế quyết định đường cong vốn."));
   });
 });

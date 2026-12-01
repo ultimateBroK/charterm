@@ -199,42 +199,42 @@ export const ALERT_CONFIG: Record<
   note: {
     icon: InfoIcon,
     title: "NOTE",
-    borderCls: "border-info/40 dark:border-info/30",
-    bgCls: "bg-info/10 dark:bg-info/25",
-    textCls: "text-info dark:text-info",
-    badgeCls: "bg-info/20 text-info dark:text-info",
+    borderCls: "border-0 border-s-2 border-info/60",
+    bgCls: "bg-info/[0.06] dark:bg-info/[0.08]",
+    textCls: "text-info",
+    badgeCls: "bg-info/15 text-info",
   },
   tip: {
     icon: LightbulbIcon,
     title: "TIP",
-    borderCls: "border-bull/40 dark:border-bull/30",
-    bgCls: "bg-bull/10 dark:bg-bull/25",
-    textCls: "text-bull dark:text-bull",
-    badgeCls: "bg-bull/20 text-bull dark:text-bull",
+    borderCls: "border-0 border-s-2 border-bull/60",
+    bgCls: "bg-bull/[0.06] dark:bg-bull/[0.08]",
+    textCls: "text-bull",
+    badgeCls: "bg-bull/15 text-bull",
   },
   important: {
     icon: AlertCircleIcon,
     title: "IMPORTANT",
-    borderCls: "border-primary/40 dark:border-primary/30",
-    bgCls: "bg-primary/10 dark:bg-primary/25",
-    textCls: "text-primary dark:text-primary",
-    badgeCls: "bg-primary/20 text-primary dark:text-primary",
+    borderCls: "border-0 border-s-2 border-primary/60",
+    bgCls: "bg-primary/[0.06] dark:bg-primary/[0.08]",
+    textCls: "text-primary",
+    badgeCls: "bg-primary/15 text-primary",
   },
   warning: {
     icon: AlertTriangleIcon,
     title: "WARNING",
-    borderCls: "border-warn/40 dark:border-warn/30",
-    bgCls: "bg-warn/10 dark:bg-warn/25",
-    textCls: "text-warn dark:text-warn",
-    badgeCls: "bg-warn/20 text-warn dark:text-warn",
+    borderCls: "border-0 border-s-2 border-warn/65",
+    bgCls: "bg-warn/[0.06] dark:bg-warn/[0.08]",
+    textCls: "text-warn",
+    badgeCls: "bg-warn/15 text-warn",
   },
   caution: {
     icon: ShieldAlertIcon,
     title: "CAUTION",
-    borderCls: "border-bear/40 dark:border-bear/30",
-    bgCls: "bg-bear/10 dark:bg-bear/25",
-    textCls: "text-bear dark:text-bear",
-    badgeCls: "bg-bear/20 text-bear dark:text-bear",
+    borderCls: "border-0 border-s-2 border-bear/65",
+    bgCls: "bg-bear/[0.06] dark:bg-bear/[0.08]",
+    textCls: "text-bear",
+    badgeCls: "bg-bear/15 text-bear",
   },
 };
 
@@ -298,30 +298,35 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
     return (
       <div
         className={cn(
-          "aui-md-alert my-3 rounded-xl border p-3.5 transition-all shadow-xs",
+          "aui-md-alert my-3.5 rounded-e-lg rounded-s-none px-4 py-3 transition-colors",
           config.borderCls,
           config.bgCls,
           className,
         )}
       >
         <div className="flex items-center gap-2 font-semibold text-xs mb-1.5 select-none">
-          <Icon className={cn("size-4 shrink-0", config.textCls)} />
-          <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide", config.badgeCls)}>
+          <Icon className={cn("size-3.5 shrink-0", config.textCls)} />
+          <span
+            className={cn(
+              "px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold uppercase tracking-[0.1em]",
+              config.badgeCls,
+            )}
+          >
             {config.title}
           </span>
         </div>
-        <div className={cn("text-xs sm:text-sm leading-relaxed", config.textCls)}>
+        <div className="text-xs sm:text-sm leading-[1.7] text-[var(--md-ink,var(--foreground))] [&>p]:my-1 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0">
           {content}
         </div>
       </div>
     );
   }
 
-  // Regular blockquote rendered as an executive glass briefing card
+  // Regular blockquote rendered as a calm left-border editorial note
   return (
     <blockquote
       className={cn(
-        "aui-md-blockquote my-3 rounded-r-xl border-s-4 border-primary/70 bg-muted/30 dark:bg-muted/15 px-4 py-3 text-foreground/90 italic shadow-2xs text-xs sm:text-sm leading-relaxed",
+        "aui-md-blockquote my-3.5 rounded-e-lg border-s-2 border-foreground/25 dark:border-primary/45 bg-muted/20 dark:bg-card/45 px-4 py-2.5 text-[var(--md-ink,var(--foreground))] italic text-xs sm:text-sm leading-[1.7]",
         className,
       )}
     >
@@ -373,17 +378,17 @@ export const MarkdownText = memo(MarkdownTextImpl);
 
 export const defaultComponents: Components = {
   h1: ({ className, children, ...props }) => (
-    <h1 className={cn("aui-md-h1 text-xl sm:text-2xl font-bold tracking-tight text-foreground mt-6 mb-3 pb-2 border-b border-border/40 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
+    <h1 className={cn("aui-md-h1 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground mt-6 mb-2.5 pb-2 border-b border-border-subtle scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h1>
   ),
   h2: ({ className, children, ...props }) => (
-    <h2 className={cn("aui-md-h2 text-lg sm:text-xl font-semibold tracking-tight text-foreground mt-5 mb-2.5 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
+    <h2 className={cn("aui-md-h2 text-lg sm:text-xl font-semibold tracking-[-0.018em] text-foreground mt-5 mb-2 scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h2>
   ),
   h3: ({ className, children, ...props }) => (
-    <h3 className={cn("aui-md-h3 text-base font-semibold tracking-tight text-foreground mt-4.5 mb-2 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
+    <h3 className={cn("aui-md-h3 text-base font-semibold tracking-[-0.012em] text-foreground mt-4.5 mb-1.5 scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h3>
   ),
@@ -403,7 +408,7 @@ export const defaultComponents: Components = {
     </h6>
   ),
   p: ({ className, children, ...props }) => (
-    <p className={cn("aui-md-p my-2.5 leading-relaxed first:mt-0 last:mb-0", className)} {...props}>
+    <p className={cn("aui-md-p my-2.5 leading-[1.72] text-[var(--md-ink,var(--foreground))] text-pretty first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </p>
   ),
@@ -430,12 +435,12 @@ export const defaultComponents: Components = {
     </SmartBlockquote>
   ),
   ul: ({ className, children, ...props }) => (
-    <ul className={cn("aui-md-ul marker:text-primary/70 my-2.5 ms-5 list-disc space-y-1 [&>li]:leading-relaxed [&_ul]:my-1 [&_ol]:my-1 [&_ul]:ms-4 [&_ol]:ms-4", className)} {...props}>
+    <ul className={cn("aui-md-ul marker:text-muted-foreground/75 my-2.5 ms-5 list-disc space-y-1.5 [&>li]:leading-[1.7] [&_ul]:my-1 [&_ol]:my-1 [&_ul]:ms-4 [&_ol]:ms-4", className)} {...props}>
       {children}
     </ul>
   ),
   ol: ({ className, children, ...props }) => (
-    <ol className={cn("aui-md-ol marker:text-primary/80 my-2.5 ms-5 list-decimal space-y-1 [&>li]:leading-relaxed [&_ul]:my-1 [&_ol]:my-1 [&_ul]:ms-4 [&_ol]:ms-4", className)} {...props}>
+    <ol className={cn("aui-md-ol marker:text-muted-foreground/85 my-2.5 ms-5 list-decimal space-y-1.5 [&>li]:leading-[1.7] [&_ul]:my-1 [&_ol]:my-1 [&_ul]:ms-4 [&_ol]:ms-4", className)} {...props}>
       {children}
     </ol>
   ),
@@ -447,7 +452,7 @@ export const defaultComponents: Components = {
       density="compact"
       framed
       striped
-      containerClassName="aui-md-table-container my-4 rounded-xl border border-border/60 bg-card/90 shadow-2xs"
+      containerClassName="aui-md-table-container my-4 rounded-xl border border-border-subtle bg-card/70"
       className={cn("aui-md-table text-xs sm:text-sm", className)}
       {...props}
     />
@@ -512,7 +517,7 @@ export const defaultComponents: Components = {
   li: ({ className, children, ...props }) => (
     <li
       className={cn(
-        "aui-md-li leading-relaxed [&:has(input[type=checkbox])]:list-none [&:has(input[type=checkbox])]:-ms-5",
+        "aui-md-li leading-[1.7] [&:has(input[type=checkbox])]:list-none [&:has(input[type=checkbox])]:-ms-5",
         className,
       )}
       {...props}
@@ -599,7 +604,7 @@ export const defaultComponents: Components = {
     return (
       <code
         className={cn(
-          !isCodeBlock && "aui-md-inline-code bg-muted/80 text-foreground dark:text-primary border border-border/40 rounded-md px-1.5 py-0.5 font-mono text-[0.85em] font-medium",
+          !isCodeBlock && "aui-md-inline-code bg-muted/75 dark:bg-foreground/[0.07] text-foreground/95 border border-border-subtle rounded-md px-1.5 py-0.5 font-mono text-[0.85em] font-medium",
           className,
         )}
         {...props}
