@@ -27,6 +27,13 @@ import {
   saveTradeOverlayPrefs,
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
+import {
+  DEFAULT_CHART_APPEARANCE,
+  loadChartAppearancePrefs,
+  resolveChartTheme,
+  saveChartAppearancePrefs,
+  type ChartAppearanceConfig,
+} from "@/lib/desk/chart-appearance";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
@@ -173,6 +180,7 @@ export function TerminalCanvas({
     setIndicators(loadIndicatorPrefs());
     setClarityMode(loadIndicatorClarityMode());
     setTradeOverlayConfig(loadTradeOverlayPrefs());
+    setChartAppearance(loadChartAppearancePrefs());
   }, []);
 
   const handleIndicatorsChange = (next: IndicatorVisibility) => {
@@ -186,13 +194,26 @@ export function TerminalCanvas({
   }, []);
 
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
-  const [chartSettingsTab, setChartSettingsTab] = useState<"feed" | "indicators" | "overlays">("feed");
+  const [chartSettingsTab, setChartSettingsTab] = useState<
+    "feed" | "indicators" | "overlays" | "appearance"
+  >("feed");
   const [tradeOverlayConfig, setTradeOverlayConfig] = useState<TradeOverlayConfig>(DEFAULT_TRADE_OVERLAY_CONFIG);
+  const [chartAppearance, setChartAppearance] = useState<ChartAppearanceConfig>(DEFAULT_CHART_APPEARANCE);
 
   const handleTradeOverlayConfigChange = useCallback((nextConfig: TradeOverlayConfig) => {
     setTradeOverlayConfig(nextConfig);
     saveTradeOverlayPrefs(nextConfig);
   }, []);
+
+  const handleChartAppearanceChange = useCallback((next: ChartAppearanceConfig) => {
+    setChartAppearance(next);
+    saveChartAppearancePrefs(next);
+  }, []);
+
+  const resolvedAuroraTheme = useMemo(
+    () => resolveChartTheme(isDark, chartAppearance),
+    [isDark, chartAppearance],
+  );
 
   const handleSymbolChange = (newSymbol: string) => {
     navigate({
@@ -219,7 +240,7 @@ export function TerminalCanvas({
   const isTogglingMaximizeRef = useRef(false);
   const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toggleCleanupRef = useRef<(() => void) | null>(null);
-  const [dockStrip, setDockStrip] = useState(32);
+  const [dockStrip, setDockStrip] = useState(28);
   const [chartMin, setChartMin] = useState<"58%" | "40%">("40%");
   const [chartVisibleBars, setChartVisibleBars] = useState(140);
   const [rightMarginPreset, setRightMarginPreset] = useState<RightMarginPreset>(
@@ -229,7 +250,7 @@ export function TerminalCanvas({
   const [chartExtraRightBars, setChartExtraRightBars] = useState(() =>
     rightMarginBarsForWidth(1440, DEFAULT_RIGHT_MARGIN_PRESET),
   );
-  const dockStripRef = useRef(32);
+  const dockStripRef = useRef(28);
 
   const handleRightMarginPresetChange = useCallback((nextPreset: RightMarginPreset) => {
     setRightMarginPreset(nextPreset);
@@ -797,7 +818,7 @@ export function TerminalCanvas({
     clarityMode,
     tradeOverlayConfig,
     locale,
-    isDark,
+    isDark: resolvedAuroraTheme.isDark,
     brokerOffsetHours: serverOffsetHours,
     isLiveBarUnclosed,
   });
@@ -1758,6 +1779,8 @@ export function TerminalCanvas({
                     barReplay.startReplay(barIndex);
                   }}
                   isDark={isDark}
+                  theme={resolvedAuroraTheme}
+                  showGrid={chartAppearance.showGrid}
                 />
                 <PerformanceHud
                   suite={seriesData?.indicators?.suite}
@@ -1852,6 +1875,8 @@ export function TerminalCanvas({
         onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
         rightMarginPreset={rightMarginPreset}
         onRightMarginPresetChange={handleRightMarginPresetChange}
+        chartAppearance={chartAppearance}
+        onChartAppearanceChange={handleChartAppearanceChange}
       />
     </div>
   );

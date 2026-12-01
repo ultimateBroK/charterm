@@ -256,7 +256,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       {/* Unified Machined Dock Header */}
       <div className="flex flex-col border-b border-border/70 shrink-0 bg-muted/45 text-xs select-none">
         <div
-          className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-9 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
+          className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-7 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
         >
           {/* Left: PanelUI Underline Tabs + Live Exposure Ribbon */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 h-full">

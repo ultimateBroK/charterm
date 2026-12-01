@@ -275,8 +275,9 @@ export function useTerminalAnnotations({
       suite: effectiveSuite,
       indicators,
       candles: indicatorCandles,
+      isDark,
     });
-  }, [effectiveSuite, indicators, indicatorCandles]);
+  }, [effectiveSuite, indicators, indicatorCandles, isDark]);
 
   const currentPrice = useMemo(() => {
     return (
@@ -377,6 +378,7 @@ export function useTerminalAnnotations({
       decimals,
       clarityMode,
       activePositionPrices,
+      isDark,
     });
   }, [
     effectiveSuite,
@@ -391,6 +393,7 @@ export function useTerminalAnnotations({
     decimals,
     clarityMode,
     activePositionPrices,
+    isDark,
   ]);
 
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -409,8 +412,9 @@ export function useTerminalAnnotations({
       liquiditySweeps,
       locale: locale as "vi" | "en",
       clarityMode,
+      isDark,
     });
-  }, [effectiveSuite, indicators, indicatorCandles, liquiditySweeps, locale, clarityMode]);
+  }, [effectiveSuite, indicators, indicatorCandles, liquiditySweeps, locale, clarityMode, isDark]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
@@ -425,6 +429,7 @@ export function useTerminalAnnotations({
       locale: locale as "vi" | "en",
       clarityMode,
       activePositionPrices,
+      isDark,
     });
   }, [
     effectiveSuite,
@@ -438,6 +443,7 @@ export function useTerminalAnnotations({
     locale,
     clarityMode,
     activePositionPrices,
+    isDark,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {

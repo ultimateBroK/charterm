@@ -30,6 +30,15 @@ import {
   DEFAULT_RIGHT_MARGIN_PRESET,
   type RightMarginPreset,
 } from "@/lib/desk/chart-viewport";
+import { useTheme } from "@/components/theme-provider";
+import { getAuroraTheme, normalizeHexColor } from "@/components/charts/aurora/theme";
+import {
+  CHART_APPEARANCE_TEMPLATES,
+  DEFAULT_CHART_APPEARANCE,
+  applyChartAppearanceTemplate,
+  detectChartAppearanceTemplate,
+  type ChartAppearanceConfig,
+} from "@/lib/desk/chart-appearance";
 import {
   SlidersHorizontalIcon,
   ActivityIcon,
@@ -50,6 +59,9 @@ import {
   CheckCircle2Icon,
   LightbulbIcon,
   NewspaperIcon,
+  PaletteIcon,
+  Grid3x3Icon,
+  RotateCcwIcon,
   XIcon,
 } from "lucide-react";
 import { renderPresetIcon, renderIndicatorIcon } from "@/components/desk/preset-icon";
@@ -57,7 +69,7 @@ import { renderPresetIcon, renderIndicatorIcon } from "@/components/desk/preset-
 export type ChartSettingsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultTab?: "feed" | "indicators" | "overlays";
+  defaultTab?: "feed" | "indicators" | "overlays" | "appearance";
   // Data Feed Settings
   dataSource: ForexDataSource;
   onDataSourceChange: (source: ForexDataSource) => void;
@@ -79,6 +91,9 @@ export type ChartSettingsDialogProps = {
   // Right Margin Preset
   rightMarginPreset?: RightMarginPreset;
   onRightMarginPresetChange?: (preset: RightMarginPreset) => void;
+  // Chart Appearance (Background, Candle Colors, Grid, Templates)
+  chartAppearance?: ChartAppearanceConfig;
+  onChartAppearanceChange?: (config: ChartAppearanceConfig) => void;
 };
 
 const INDICATOR_DETAILS: Array<{
@@ -184,11 +199,19 @@ export function ChartSettingsDialog({
   onTradeOverlayConfigChange,
   rightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
   onRightMarginPresetChange,
+  chartAppearance = DEFAULT_CHART_APPEARANCE,
+  onChartAppearanceChange,
 }: ChartSettingsDialogProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const { resolvedTheme } = useTheme();
+  const appIsDark = resolvedTheme !== "light";
+  const appBaseAurora = getAuroraTheme(appIsDark);
   const activePreset = detectPreset(indicators);
-  const [activeTab, setActiveTab] = useState<"feed" | "indicators" | "overlays">(defaultTab);
+  const activeAppearanceTemplate = detectChartAppearanceTemplate(chartAppearance);
+  const [activeTab, setActiveTab] = useState<
+    "feed" | "indicators" | "overlays" | "appearance"
+  >(defaultTab);
 
   useEffect(() => {
     if (open && defaultTab) {
@@ -246,6 +269,39 @@ export function ChartSettingsDialog({
     });
   };
 
+  const updateAppearance = (patch: Partial<ChartAppearanceConfig>) => {
+    if (!onChartAppearanceChange) return;
+    const merged: ChartAppearanceConfig = {
+      ...chartAppearance,
+      ...patch,
+    };
+    merged.template = detectChartAppearanceTemplate(merged);
+    onChartAppearanceChange(merged);
+  };
+
+  const effectiveBg =
+    normalizeHexColor(chartAppearance.background) ?? appBaseAurora.background;
+  const effectiveBullBody =
+    normalizeHexColor(chartAppearance.bullColor) ?? appBaseAurora.bull;
+  const effectiveBearBody =
+    normalizeHexColor(chartAppearance.bearColor) ?? appBaseAurora.bear;
+  const effectiveBullWick =
+    normalizeHexColor(chartAppearance.bullWickColor) ??
+    normalizeHexColor(chartAppearance.bullBorderColor) ??
+    effectiveBullBody;
+  const effectiveBearWick =
+    normalizeHexColor(chartAppearance.bearWickColor) ??
+    normalizeHexColor(chartAppearance.bearBorderColor) ??
+    effectiveBearBody;
+  const bullBorderEnabled = Boolean(normalizeHexColor(chartAppearance.bullBorderColor));
+  const bearBorderEnabled = Boolean(normalizeHexColor(chartAppearance.bearBorderColor));
+  const effectiveBullBorder =
+    normalizeHexColor(chartAppearance.bullBorderColor) ?? "#111111";
+  const effectiveBearBorder =
+    normalizeHexColor(chartAppearance.bearBorderColor) ?? "#111111";
+
+  const BG_SWATCHES = ["#ffffff", "#f8fafc", "#000000", "#0b0e14", "#131722"] as const;
+
   return (
     <Sheet side="right" open={open} onOpenChange={onOpenChange}>
       <Sheet.Content
@@ -274,10 +330,10 @@ export function ChartSettingsDialog({
               <Sheet.Title className="text-sm sm:text-base font-bold text-foreground leading-tight">
                 {isVi ? "Cấu hình biểu đồ" : "Chart Configuration"}
               </Sheet.Title>
-              <Sheet.Description className="text-[11px] text-muted-foreground mt-0.5 truncate">
+              <Sheet.Description className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
                 {isVi
-                  ? "Nguồn dữ liệu · Chỉ báo SMC · Lệnh MT5 & Tin tức"
-                  : "Data stream · SMC indicators · MT5 trades & news"}
+                  ? "Nguồn dữ liệu · Chỉ báo SMC · Lệnh MT5 · Giao diện nến"
+                  : "Data stream · SMC indicators · MT5 trades · Candle theme"}
               </Sheet.Description>
             </div>
           </div>
@@ -300,7 +356,9 @@ export function ChartSettingsDialog({
         <Tabs
           variant="underline"
           value={activeTab}
-          onValueChange={(val) => setActiveTab(val as "feed" | "indicators" | "overlays")}
+          onValueChange={(val) =>
+            setActiveTab(val as "feed" | "indicators" | "overlays" | "appearance")
+          }
           className="flex min-h-0 flex-1 flex-col w-full min-w-0 gap-0"
         >
           <div className="shrink-0 px-4 sm:px-5 border-b border-border bg-muted/30 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -325,6 +383,13 @@ export function ChartSettingsDialog({
               >
                 <CrosshairIcon className="size-3.5 shrink-0" />
                 <span>{isVi ? "Lệnh & Tin Tức" : "Trades & News"}</span>
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="appearance"
+                className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-active:text-primary"
+              >
+                <PaletteIcon className="size-3.5 shrink-0" />
+                <span>{isVi ? "Giao Diện" : "Appearance"}</span>
               </Tabs.Trigger>
             </Tabs.List>
           </div>
@@ -445,7 +510,7 @@ export function ChartSettingsDialog({
 
                 <div className="p-3 rounded-xl border border-border bg-card space-y-2.5">
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
+                    <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">Gate TradFi</div>
                       <div className="text-xs font-mono font-bold text-foreground mt-0.5 tabular-nums">
                         {chartLastPrice != null ? (
@@ -457,7 +522,7 @@ export function ChartSettingsDialog({
                         ) : "—"}
                       </div>
                     </div>
-                    <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
+                    <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">MT5 Broker</div>
                       <div className="text-xs font-mono font-bold text-foreground mt-0.5 tabular-nums">
                         {mt5LivePrice != null ? (
@@ -469,7 +534,7 @@ export function ChartSettingsDialog({
                         ) : "—"}
                       </div>
                     </div>
-                    <div className="p-2 rounded-lg bg-muted/40 border border-border/70">
+                    <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">ΔMT5</div>
                       <div className={cn("text-xs font-mono font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-bull" : "text-muted-foreground")}>
                         {chartLastPrice != null && mt5LivePrice != null ? (
@@ -501,7 +566,7 @@ export function ChartSettingsDialog({
                       <div className="text-xs font-semibold text-foreground">
                         {isVi ? "Auto Gap Healing" : "Auto Gap Healing"}
                       </div>
-                      <div className="text-[11px] text-muted-foreground truncate">
+                      <div className="text-[11px] text-muted-foreground leading-snug">
                         {isVi ? "Tự động bù nến khuyết khi quay lại tab" : "Auto-backfills missed bars on refocus"}
                       </div>
                     </div>
@@ -515,16 +580,16 @@ export function ChartSettingsDialog({
             </div>
           </Tabs.Content>
 
-          {/* TAB 2: INDICATORS & SMC (2-Column Zero-Scroll) */}
+          {/* TAB 2: INDICATORS & SMC */}
           <Tabs.Content value="indicators" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 min-w-0">
-              {/* Left Column: Presets */}
-              <div className="md:col-span-5 space-y-2 min-w-0">
+            <div className="space-y-4 min-w-0">
+              {/* Focus Presets */}
+              <div className="space-y-2 min-w-0">
                 <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                   <SparklesIcon className="size-3.5 text-primary" />
                   <span>{isVi ? "Mẫu nhanh (Presets)" : "Focus Presets"}</span>
                 </label>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {presetList.map((id) => {
                     const meta = INDICATOR_PRESETS_META[id];
                     const isSelected = activePreset === id;
@@ -535,13 +600,13 @@ export function ChartSettingsDialog({
                         size="sm"
                         onClick={() => handlePresetSelect(id)}
                         className={cn(
-                          "group w-full min-w-0 h-9 justify-between px-2.5 rounded-xl text-left font-normal",
+                          "group w-full min-w-0 h-auto min-h-9 py-2 px-3 justify-between whitespace-normal text-left rounded-xl font-normal",
                           isSelected
                             ? "bg-primary/14 border-primary/45 text-primary font-semibold hover:not-disabled:bg-primary/18"
                             : "bg-card border-border text-foreground hover:not-disabled:bg-muted/40"
                         )}
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span
                             className={cn(
                               "flex size-5 items-center justify-center rounded-md shrink-0",
@@ -550,7 +615,7 @@ export function ChartSettingsDialog({
                           >
                             {renderPresetIcon(id, "size-3")}
                           </span>
-                          <span className="text-[11px] truncate">{isVi ? (meta.labelVi || meta.label) : (meta.labelEn || meta.label)}</span>
+                          <span className="text-xs leading-snug text-left">{isVi ? (meta.labelVi || meta.label) : (meta.labelEn || meta.label)}</span>
                         </div>
                         {isSelected && <CheckIcon className="size-3 text-primary shrink-0" />}
                       </Button>
@@ -559,8 +624,8 @@ export function ChartSettingsDialog({
                 </div>
               </div>
 
-              {/* Right Column: 8 Indicators in 2-col Grid */}
-              <div className="md:col-span-7 space-y-2 min-w-0">
+              {/* Indicator Toggles */}
+              <div className="space-y-2.5 min-w-0">
                 <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                   <LayersIcon className="size-3.5 text-primary" />
                   <span>{isVi ? "Chỉ báo chi tiết" : "Indicator Toggles"}</span>
@@ -587,14 +652,14 @@ export function ChartSettingsDialog({
                     />
                   </div>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {INDICATOR_DETAILS.map((item) => {
                     const isChecked = Boolean(indicators[item.key]);
                     const itemLabel = isVi ? item.labelVi : item.labelEn;
                     return (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-2.5 py-2 transition-colors hover:bg-muted/40"
+                        className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 min-w-0 transition-colors hover:bg-muted/40"
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span
@@ -607,7 +672,7 @@ export function ChartSettingsDialog({
                           >
                             {renderIndicatorIcon(item.key, "size-3")}
                           </span>
-                          <span className="text-[12px] font-medium text-foreground truncate">
+                          <span className="text-xs font-medium text-foreground leading-snug">
                             {itemLabel}
                           </span>
                         </div>
@@ -742,21 +807,23 @@ export function ChartSettingsDialog({
                 <div className="divide-y divide-border/60 rounded-xl border border-border bg-card overflow-hidden">
                   {/* Live Positions compact row */}
                   <div className="grid grid-cols-2 divide-x divide-border/60">
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="text-[12px] font-semibold text-foreground truncate">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 min-w-0">
+                      <span className="text-xs font-semibold text-foreground leading-snug">
                         {isVi ? "Vị thế mở" : "Open Positions"}
                       </span>
                       <Switch
+                        className="shrink-0"
                         label={isVi ? "Vị thế mở" : "Open Positions"}
                         checked={tradeOverlayConfig.showPositions}
                         onCheckedChange={() => handleOverlayToggle("showPositions")}
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="text-[12px] font-semibold text-foreground truncate">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 min-w-0">
+                      <span className="text-xs font-semibold text-foreground leading-snug">
                         {isVi ? "Mức SL / TP" : "SL / TP Lines"}
                       </span>
                       <Switch
+                        className="shrink-0"
                         label={isVi ? "Mức SL / TP" : "SL / TP Lines"}
                         checked={tradeOverlayConfig.showSlTp}
                         onCheckedChange={() => handleOverlayToggle("showSlTp")}
@@ -765,11 +832,11 @@ export function ChartSettingsDialog({
                   </div>
 
                   {/* Entry Line Style */}
-                  <div className="px-3 py-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+                  <div className="px-3 py-2.5 space-y-1.5">
+                    <div className="text-xs font-semibold text-foreground">
                       {isVi ? "Đường vào" : "Entry Line"}
-                    </span>
-                    <div className="grid grid-cols-3 gap-1 w-48">
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
                       {(
                         [
                           { id: "ray", labelVi: "Tia", labelEn: "Ray" },
@@ -785,7 +852,7 @@ export function ChartSettingsDialog({
                             size="xs"
                             onClick={() => handleEntryStyleChange(style.id)}
                             className={cn(
-                              "h-7 px-1.5 rounded-md text-[11px]",
+                              "h-7 px-2 rounded-md text-[11px] justify-center",
                               selected
                                 ? "border-primary/50 bg-primary/15 text-primary font-bold"
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -799,32 +866,35 @@ export function ChartSettingsDialog({
                   </div>
 
                   {/* Closed History compact toggles */}
-                  <div className="grid grid-cols-3 divide-x divide-border/60">
-                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                      <span className="text-[11px] font-medium text-foreground truncate">
+                  <div className="divide-y divide-border/60">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <span className="text-xs font-medium text-foreground leading-snug">
                         {isVi ? "Lệnh đóng" : "History"}
                       </span>
                       <Switch
+                        className="shrink-0"
                         label={isVi ? "Lệnh đóng" : "History"}
                         checked={tradeOverlayConfig.showHistory}
                         onCheckedChange={() => handleOverlayToggle("showHistory")}
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                      <span className="text-[11px] font-medium text-foreground truncate">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <span className="text-xs font-medium text-foreground leading-snug">
                         {isVi ? "Đường nối" : "Lines"}
                       </span>
                       <Switch
+                        className="shrink-0"
                         label={isVi ? "Đường nối" : "Lines"}
                         checked={tradeOverlayConfig.showHistoryLines}
                         onCheckedChange={() => handleOverlayToggle("showHistoryLines")}
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                      <span className="text-[11px] font-medium text-foreground truncate">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <span className="text-xs font-medium text-foreground leading-snug">
                         {isVi ? "Nhãn PnL" : "PnL"}
                       </span>
                       <Switch
+                        className="shrink-0"
                         label={isVi ? "Nhãn PnL" : "PnL"}
                         checked={tradeOverlayConfig.showHistoryPnlLabel}
                         onCheckedChange={() => handleOverlayToggle("showHistoryPnlLabel")}
@@ -833,11 +903,11 @@ export function ChartSettingsDialog({
                   </div>
 
                   {/* Density */}
-                  <div className="px-3 py-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+                  <div className="px-3 py-2.5 space-y-1.5">
+                    <div className="text-xs font-semibold text-foreground">
                       {isVi ? "Mật độ" : "Density"}
-                    </span>
-                    <div className="grid grid-cols-3 gap-1 w-48">
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
                       {(
                         [
                           { id: "sleek", label: "Sleek" },
@@ -853,7 +923,7 @@ export function ChartSettingsDialog({
                             size="xs"
                             onClick={() => handleDensityChange(density.id)}
                             className={cn(
-                              "h-7 px-1.5 rounded-md text-[11px]",
+                              "h-7 px-2 rounded-md text-[11px] justify-center",
                               selected
                                 ? "border-primary/50 bg-primary/15 text-primary font-bold"
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -868,11 +938,11 @@ export function ChartSettingsDialog({
 
                   {/* Right Margin & Floating Position HUD */}
                   {onRightMarginPresetChange && (
-                    <div className="px-3 py-2 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+                    <div className="px-3 py-2.5 space-y-1.5">
+                      <div className="text-xs font-semibold text-foreground">
                         {isVi ? "Lề phải" : "Right Margin"}
-                      </span>
-                      <div className="grid grid-cols-3 gap-1 w-48">
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
                         {(
                           [
                             { id: "compact", labelVi: "Gọn 15%", labelEn: "Compact" },
@@ -888,7 +958,7 @@ export function ChartSettingsDialog({
                               size="xs"
                               onClick={() => onRightMarginPresetChange(opt.id)}
                               className={cn(
-                                "h-7 px-1.5 rounded-md text-[11px]",
+                                "h-7 px-2 rounded-md text-[11px] justify-center",
                                 selected
                                   ? "border-primary/50 bg-primary/15 text-primary font-bold"
                                   : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -903,16 +973,401 @@ export function ChartSettingsDialog({
                   )}
 
                   <div className="flex items-center justify-between gap-2 px-3 py-2">
-                    <span className="text-[11px] font-medium text-foreground truncate">
+                    <span className="text-xs font-medium text-foreground leading-snug">
                       {isVi ? "Thẻ vị thế nổi" : "Position HUD"}
                     </span>
                     <Switch
+                      className="shrink-0"
                       label={isVi ? "Thẻ vị thế nổi" : "Position HUD"}
                       checked={tradeOverlayConfig.showPositionHud}
                       onCheckedChange={() => handleOverlayToggle("showPositionHud")}
                     />
                   </div>
                 </div>
+              </div>
+            </div>
+          </Tabs.Content>
+
+          {/* TAB 4: APPEARANCE (Templates, Grid, Background, Bull/Bear Colors) */}
+          <Tabs.Content value="appearance" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
+            <div className="space-y-4 min-w-0">
+              {/* 1. Templates */}
+              <div className="space-y-2 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                    <PaletteIcon className="size-3.5 text-primary" />
+                    <span>{isVi ? "Mẫu biểu đồ" : "Chart Templates"}</span>
+                  </span>
+                  {(activeAppearanceTemplate === "custom" || !chartAppearance.showGrid) && onChartAppearanceChange && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => onChartAppearanceChange({ ...DEFAULT_CHART_APPEARANCE })}
+                      className="h-6 px-2 text-[11px] gap-1 text-muted-foreground hover:text-foreground"
+                    >
+                      <RotateCcwIcon className="size-3" />
+                      <span>{isVi ? "Đặt lại mặc định" : "Reset Default"}</span>
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(["default", "monochrome_paper"] as const).map((tplId) => {
+                    const tpl = CHART_APPEARANCE_TEMPLATES[tplId];
+                    const selected = activeAppearanceTemplate === tplId;
+                    const isMono = tplId === "monochrome_paper";
+                    const previewBg = isMono ? "#ffffff" : appBaseAurora.background;
+                    const previewGrid = isMono
+                      ? "rgba(15, 23, 42, 0.08)"
+                      : appIsDark
+                        ? "rgba(255, 255, 255, 0.07)"
+                        : "rgba(15, 23, 42, 0.08)";
+                    const previewBull = isMono ? "#ffffff" : appBaseAurora.bull;
+                    const previewBear = isMono ? "#111111" : appBaseAurora.bear;
+                    const previewStroke = isMono ? "#111111" : "none";
+
+                    return (
+                      <Button
+                        key={tplId}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!onChartAppearanceChange}
+                        onClick={() =>
+                          onChartAppearanceChange?.(
+                            applyChartAppearanceTemplate(chartAppearance, tplId),
+                          )
+                        }
+                        className={cn(
+                          "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal gap-2.5",
+                          selected
+                            ? "border-primary/50 bg-primary/10 ring-1 ring-primary/25 hover:not-disabled:bg-primary/14"
+                            : "border-border bg-card hover:not-disabled:bg-muted/40",
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2 w-full">
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-foreground leading-snug">
+                              {isVi ? tpl.labelVi : tpl.labelEn}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                              {isVi ? tpl.descVi : tpl.descEn}
+                            </p>
+                          </div>
+                          {selected && <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />}
+                        </div>
+
+                        {/* Mini Candle Preview */}
+                        <div
+                          className="w-full h-14 rounded-lg border border-border overflow-hidden"
+                          style={{ backgroundColor: previewBg }}
+                          aria-hidden="true"
+                        >
+                          <svg
+                            viewBox="0 0 220 56"
+                            preserveAspectRatio="xMidYMid slice"
+                            className="size-full block"
+                          >
+                            {[18, 38].map((y) => (
+                              <line
+                                key={`h-${y}`}
+                                x1="0"
+                                y1={y}
+                                x2="220"
+                                y2={y}
+                                stroke={previewGrid}
+                                strokeWidth="1"
+                              />
+                            ))}
+                            {[44, 88, 132, 176].map((x) => (
+                              <line
+                                key={`v-${x}`}
+                                x1={x}
+                                y1="0"
+                                x2={x}
+                                y2="56"
+                                stroke={previewGrid}
+                                strokeWidth="1"
+                              />
+                            ))}
+                            {[
+                              { x: 18, wTop: 22, wBot: 46, bTop: 27, bH: 13, up: false },
+                              { x: 35, wTop: 24, wBot: 48, bTop: 29, bH: 12, up: true },
+                              { x: 52, wTop: 18, wBot: 40, bTop: 22, bH: 11, up: true },
+                              { x: 69, wTop: 20, wBot: 43, bTop: 24, bH: 12, up: false },
+                              { x: 86, wTop: 15, wBot: 38, bTop: 19, bH: 12, up: true },
+                              { x: 103, wTop: 16, wBot: 42, bTop: 21, bH: 14, up: false },
+                              { x: 120, wTop: 13, wBot: 36, bTop: 17, bH: 13, up: true },
+                              { x: 137, wTop: 9, wBot: 29, bTop: 12, bH: 11, up: true },
+                              { x: 154, wTop: 11, wBot: 31, bTop: 14, bH: 10, up: false },
+                              { x: 171, wTop: 8, wBot: 25, bTop: 11, bH: 9, up: true },
+                            ].map((bar) => {
+                              const fill = bar.up ? previewBull : previewBear;
+                              const wick = bar.up
+                                ? isMono
+                                  ? "#111111"
+                                  : previewBull
+                                : previewBear;
+                              return (
+                                <g key={bar.x}>
+                                  <line
+                                    x1={bar.x}
+                                    y1={bar.wTop}
+                                    x2={bar.x}
+                                    y2={bar.wBot}
+                                    stroke={wick}
+                                    strokeWidth="1.2"
+                                  />
+                                  <rect
+                                    x={bar.x - 4}
+                                    y={bar.bTop}
+                                    width="8"
+                                    height={bar.bH}
+                                    fill={fill}
+                                    stroke={previewStroke}
+                                    strokeWidth="1"
+                                  />
+                                </g>
+                              );
+                            })}
+                            <line
+                              x1="175"
+                              y1="11"
+                              x2="186"
+                              y2="11"
+                              stroke={isMono ? "#111111" : previewBull}
+                              strokeWidth="1"
+                              strokeDasharray="2 2"
+                            />
+                            <rect
+                              x="186"
+                              y="6"
+                              width="30"
+                              height="10"
+                              rx="2"
+                              fill={isMono ? "#111111" : previewBull}
+                            />
+                          </svg>
+                        </div>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Grid Toggle */}
+              <div className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Grid3x3Icon className="size-4 text-primary shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Hiển thị lưới biểu đồ (Grid)" : "Show Chart Gridlines"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Bật hoặc tắt các đường kẻ ngang/dọc trên nền biểu đồ"
+                        : "Toggle horizontal price and vertical time gridlines"}
+                    </div>
+                  </div>
+                </div>
+                <Switch
+                  className="shrink-0"
+                  label={isVi ? "Hiển thị lưới biểu đồ (Grid)" : "Show Chart Gridlines"}
+                  checked={chartAppearance.showGrid}
+                  onCheckedChange={(checked) => updateAppearance({ showGrid: checked })}
+                />
+              </div>
+
+              {/* 3. Background Color */}
+              <div className="rounded-xl border border-border bg-card p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Màu nền biểu đồ" : "Chart Background"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      {chartAppearance.background
+                        ? effectiveBg.toUpperCase()
+                        : isVi
+                          ? "Đang theo giao diện ứng dụng"
+                          : "Following app light/dark theme"}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="color"
+                      aria-label={isVi ? "Chọn màu nền biểu đồ" : "Pick chart background color"}
+                      value={effectiveBg}
+                      onChange={(e) => updateAppearance({ background: e.target.value })}
+                      className="size-7 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => updateAppearance({ background: null })}
+                      className={cn(
+                        "h-7 px-2 rounded-md text-[11px]",
+                        chartAppearance.background === null
+                          ? "border-primary/50 bg-primary/15 text-primary font-bold"
+                          : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {isVi ? "Theo theme" : "Auto Theme"}
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    {isVi ? "Gợi ý nhanh:" : "Quick swatches:"}
+                  </span>
+                  {BG_SWATCHES.map((hex) => {
+                    const isActive =
+                      normalizeHexColor(chartAppearance.background) === hex;
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={`${isVi ? "Màu nền" : "Background"} ${hex}`}
+                        onClick={() => updateAppearance({ background: hex })}
+                        className={cn(
+                          "size-6 rounded-md border transition-transform hover:scale-105 cursor-pointer",
+                          isActive
+                            ? "border-primary ring-2 ring-primary/35"
+                            : "border-border-strong",
+                        )}
+                        style={{ backgroundColor: hex }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 4. Candle Colors (Bull & Bear) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {(
+                  [
+                    {
+                      side: "bull",
+                      title: isVi ? "Nến tăng (Bull)" : "Bullish Candle",
+                      body: effectiveBullBody,
+                      borderEnabled: bullBorderEnabled,
+                      border: effectiveBullBorder,
+                      wick: effectiveBullWick,
+                      bodyKey: "bullColor",
+                      borderKey: "bullBorderColor",
+                      wickKey: "bullWickColor",
+                      bodyAria: isVi ? "Màu thân nến tăng" : "Bullish body color",
+                      borderAria: isVi ? "Màu viền nến tăng" : "Bullish border color",
+                      borderSwitchLabel: isVi ? "Bật viền nến tăng" : "Enable bullish border",
+                      wickAria: isVi ? "Màu râu nến tăng" : "Bullish wick color",
+                    },
+                    {
+                      side: "bear",
+                      title: isVi ? "Nến giảm (Bear)" : "Bearish Candle",
+                      body: effectiveBearBody,
+                      borderEnabled: bearBorderEnabled,
+                      border: effectiveBearBorder,
+                      wick: effectiveBearWick,
+                      bodyKey: "bearColor",
+                      borderKey: "bearBorderColor",
+                      wickKey: "bearWickColor",
+                      bodyAria: isVi ? "Màu thân nến giảm" : "Bearish body color",
+                      borderAria: isVi ? "Màu viền nến giảm" : "Bearish border color",
+                      borderSwitchLabel: isVi ? "Bật viền nến giảm" : "Enable bearish border",
+                      wickAria: isVi ? "Màu râu nến giảm" : "Bearish wick color",
+                    },
+                  ] as const
+                ).map((candle) => (
+                  <div
+                    key={candle.side}
+                    className="rounded-xl border border-border bg-card p-3 space-y-2.5 min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground leading-snug">
+                        {candle.title}
+                      </span>
+                      <span
+                        className="size-4 rounded-sm border shrink-0"
+                        style={{
+                          backgroundColor: candle.body,
+                          borderColor: candle.borderEnabled ? candle.border : candle.body,
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {isVi ? "Thân nến" : "Body"}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[11px] text-foreground">
+                            {candle.body}
+                          </span>
+                          <input
+                            type="color"
+                            aria-label={candle.bodyAria}
+                            value={candle.body}
+                            onChange={(e) =>
+                              updateAppearance({ [candle.bodyKey]: e.target.value })
+                            }
+                            className="size-6 cursor-pointer rounded border border-border bg-transparent p-0.5"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {isVi ? "Viền nến" : "Border"}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {candle.borderEnabled && (
+                            <input
+                              type="color"
+                              aria-label={candle.borderAria}
+                              value={candle.border}
+                              onChange={(e) =>
+                                updateAppearance({ [candle.borderKey]: e.target.value })
+                              }
+                              className="size-6 cursor-pointer rounded border border-border bg-transparent p-0.5"
+                            />
+                          )}
+                          <Switch
+                            className="shrink-0"
+                            label={candle.borderSwitchLabel}
+                            checked={candle.borderEnabled}
+                            onCheckedChange={(checked) =>
+                              updateAppearance({
+                                [candle.borderKey]: checked ? candle.border : null,
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {isVi ? "Râu nến" : "Wick"}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[11px] text-foreground">
+                            {candle.wick}
+                          </span>
+                          <input
+                            type="color"
+                            aria-label={candle.wickAria}
+                            value={candle.wick}
+                            onChange={(e) =>
+                              updateAppearance({ [candle.wickKey]: e.target.value })
+                            }
+                            className="size-6 cursor-pointer rounded border border-border bg-transparent p-0.5"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </Tabs.Content>

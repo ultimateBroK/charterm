@@ -1,0 +1,104 @@
+import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
+import { DEFAULT_INDICATORS, INDICATOR_PRESETS_META } from "@/lib/desk/indicator-profiles";
+import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
+import { I18nProvider } from "@/lib/i18n";
+
+describe("ChartSettingsDialog non-truncating layout", () => {
+  it("avoids cramped side-by-side split, fixed w-48 groups, and label truncation", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),
+      "utf8",
+    );
+
+    expect(src).not.toContain("md:col-span-5");
+    expect(src).not.toContain("md:col-span-7");
+    expect(src).not.toContain("w-48");
+    expect(src).toContain("whitespace-normal");
+
+    const tab2Start = src.indexOf('<Tabs.Content value="indicators"');
+    const tab3Start = src.indexOf('<Tabs.Content value="overlays"');
+    const tab4Start = src.indexOf('<Tabs.Content value="appearance"');
+    const tab3End = src.indexOf("</Tabs.Content>", tab3Start);
+    const tab4End = src.indexOf("</Tabs.Content>", tab4Start);
+
+    const tab2Src = src.slice(tab2Start, tab3Start);
+    expect(tab2Src).not.toContain("truncate");
+
+    const tab3Src = src.slice(tab3Start, tab3End);
+    expect(tab3Src).not.toContain("grid-cols-3 divide-x");
+    expect(tab3Src).not.toContain("truncate");
+
+    const tab4Src = src.slice(tab4Start, tab4End);
+    expect(tab4Src).toContain("monochrome_paper");
+    expect(tab4Src).toContain("chartAppearance.showGrid");
+    expect(tab4Src).toContain("size-full");
+    expect(tab4Src).not.toContain("w-full h-full");
+    expect(tab4Src).not.toContain("truncate");
+  });
+
+  it("keeps outer terminal frame rounded while inner chart panel stays flush without double rounded corners", () => {
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain('isTerminal\n              ? "overflow-hidden p-1 [contain:layout_style]"');
+
+    const deskChartFrameSrc = readFileSync(
+      join(process.cwd(), "components/charts/desk-chart-frame.tsx"),
+      "utf8",
+    );
+    expect(deskChartFrameSrc).toContain("group-data-[variant=plain]/frame:rounded-none");
+
+    const terminalCanvasSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    const outerWrapperSrc = terminalCanvasSrc.slice(
+      terminalCanvasSrc.indexOf("return ("),
+      terminalCanvasSrc.indexOf("<ResizablePanelGroup"),
+    );
+    expect(outerWrapperSrc).toContain("rounded-xl border border-border");
+
+    const auroraSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora-chart.tsx"),
+      "utf8",
+    );
+    expect(auroraSrc).toContain("overflow-hidden rounded-none font-sans");
+  });
+
+  it("renders without crashing and exposes full preset metadata labels", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <ChartSettingsDialog
+          open={false}
+          onOpenChange={() => {}}
+          defaultTab="indicators"
+          dataSource="gate"
+          onDataSourceChange={() => {}}
+          isLiveConnected={true}
+          symbol="XAUUSD"
+          chartLastPrice={2650.5}
+          mt5LivePrice={2650.7}
+          brokerDeltaStr="+0.20"
+          autoRefreshSec={5}
+          onAutoRefreshSecChange={() => {}}
+          indicators={DEFAULT_INDICATORS}
+          onIndicatorsChange={() => {}}
+          clarityMode="focus"
+          onClarityModeChange={() => {}}
+          tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+          onTradeOverlayConfigChange={() => {}}
+          onRightMarginPresetChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+    expect(typeof html).toBe("string");
+    expect(INDICATOR_PRESETS_META.smc_pro.labelEn).toBe("SMC Pro Confluence");
+    expect(INDICATOR_PRESETS_META.key_levels.labelEn).toBe("Key Levels & Sessions");
+  });
+});
