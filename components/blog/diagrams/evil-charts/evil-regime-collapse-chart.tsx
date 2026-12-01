@@ -1,23 +1,29 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   LayersIcon,
   FlameIcon,
   LandmarkIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/panelui/button";
+import { Card } from "@/components/panelui/card";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Slider } from "@/components/panelui/slider";
+import { Stat } from "@/components/panelui/stat";
+import { Tabs } from "@/components/panelui/tabs";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { BlogChartFrame } from "../blog-chart-frame";
 
 type HistoricalCase = {
   [key: string]: unknown;
   country: string;
   year: string;
-  peopleDefiance: number; // Dân ngừng sợ (0 - 100)
-  militaryDefection: number; // Súng ngừng tin (0 - 100)
-  sponsorAbandon: number; // Bảo trợ buông tay (0 - 100)
+  peopleDefiance: number;
+  militaryDefection: number;
+  sponsorAbandon: number;
   outcome: string;
 };
 
@@ -59,175 +65,152 @@ const HISTORICAL_CASES: HistoricalCase[] = [
 const REGIME_CONFIG = {
   peopleDefiance: {
     label: "Dân Ngừng Sợ",
-    color: "#f43f5e",
+    color: "var(--destructive)",
   },
   militaryDefection: {
     label: "Súng Ngừng Tin",
-    color: "#f59e0b",
+    color: "var(--warning)",
   },
   sponsorAbandon: {
     label: "Cường Quốc Buông Tay",
-    color: "#3b82f6",
+    color: "var(--info)",
   },
 } satisfies ChartConfig;
 
 export function EvilRegimeCollapseChart() {
   const [activeTab, setActiveTab] = useState<"simulator" | "history">("simulator");
 
-  // Simulator Sliders (0 - 100)
-  const [economicPain, setEconomicPain] = useState<number>(75); // Bụng đói & lạm phát
-  const [treasuryHealth, setTreasuryHealth] = useState<number>(35); // Khả năng trả lương quân đội
-  const [sponsorSupport, setSponsorSupport] = useState<number>(40); // Mức độ bảo trợ quốc tế
+  const [economicPain, setEconomicPain] = useState<number>(75);
+  const [treasuryHealth, setTreasuryHealth] = useState<number>(35);
+  const [sponsorSupport, setSponsorSupport] = useState<number>(40);
 
-  // Derived Indices
-  const peopleFearLoss = Math.min(100, Math.round(economicPain * 1.15)); // Dân ngừng sợ
-  const gunDisloyalty = Math.min(100, Math.round((100 - treasuryHealth) * 0.9 + economicPain * 0.2)); // Súng ngừng tin
-  const abandonFactor = Math.min(100, 100 - sponsorSupport); // Bảo trợ buông tay
+  const peopleFearLoss = Math.min(100, Math.round(economicPain * 1.15));
+  const gunDisloyalty = Math.min(100, Math.round((100 - treasuryHealth) * 0.9 + economicPain * 0.2));
+  const abandonFactor = Math.min(100, 100 - sponsorSupport);
 
-  // Overall Regime Fragility Index (0 - 100)
   const regimeFragility = Math.min(
     100,
-    Math.round((peopleFearLoss * 0.35 + gunDisloyalty * 0.45 + abandonFactor * 0.2))
+    Math.round(peopleFearLoss * 0.35 + gunDisloyalty * 0.45 + abandonFactor * 0.2),
   );
 
   return (
-    <div className="my-6 rounded-2xl border border-rose-500/30 bg-card/95 p-4 sm:p-6 shadow-xl backdrop-blur-md">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-4 mb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-rose-500/20 text-rose-500">
-            <LayersIcon className="size-5" />
-          </div>
-          <div>
-            <h4 className="text-sm sm:text-base font-bold text-foreground font-mono">
-              Mô Hình Động Lực Học: 3 Trụ Cột Sụp Đổ Của Chế Độ Độc Tài
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              Dân Ngừng Sợ (Bụng đói) → Súng Ngừng Tin (Hết ngân khố) → Cường Quốc Buông Tay
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-[11px] font-mono text-rose-600 dark:text-rose-400 font-semibold">
-          <span className="size-1.5 rounded-full bg-rose-500" />
-          <span>XÃ HỘI HỌC CHÍNH TRỊ • ĐỘNG LỰC HỌC</span>
-        </div>
-      </div>
+    <BlogChartFrame
+      tone="destructive"
+      icon={LayersIcon}
+      title="Mô Hình Động Lực Học: 3 Trụ Cột Sụp Đổ Của Chế Độ Độc Tài"
+      description="Dân Ngừng Sợ (Bụng đói) → Súng Ngừng Tin (Hết ngân khố) → Cường Quốc Buông Tay"
+      badge="XÃ HỘI HỌC CHÍNH TRỊ • ĐỘNG LỰC HỌC"
+      footer={
+        <>
+          <span>Quy luật Lưỡng nan: Đàn áp quá mạnh tạo thánh tử đạo; đàn áp yếu dân nổi dậy</span>
+          <span className="text-destructive font-semibold">Điểm gãy cốt tử: Quân đội đổi phe</span>
+        </>
+      }
+    >
+      <Tabs
+        variant="segmented"
+        value={activeTab}
+        onValueChange={(next) => {
+          if (next) setActiveTab(next as "simulator" | "history");
+        }}
+      >
+        <Tabs.List aria-label="Chế độ phân tích sụp đổ chế độ">
+          <Tabs.Trigger value="simulator" className="text-xs font-mono">
+            <FlameIcon className="size-3.5" />
+            <span>1. Mô Phỏng 3 Chân Kiềng</span>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="history" className="text-xs font-mono">
+            <LandmarkIcon className="size-3.5" />
+            <span>2. Đối Soát Lịch Sử (Romania, Đông Âu, VNCH, Iran)</span>
+          </Tabs.Trigger>
+        </Tabs.List>
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-4">
-        <button
-          type="button"
-          onClick={() => setActiveTab("simulator")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono transition-all cursor-pointer",
-            activeTab === "simulator"
-              ? "bg-rose-600 text-white shadow-md shadow-rose-600/20"
-              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-        >
-          <FlameIcon className="size-3.5" />
-          <span>1. Mô Phỏng 3 Chân Kiềng (Interactive Simulator)</span>
-        </button>
+        <Tabs.Content value="simulator" className="space-y-4 pt-1">
+          <Card size="sm" className="border-destructive/30 bg-destructive/6 p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <Stat>
+                <Stat.Content>
+                  <Stat.Label className="text-xs font-mono uppercase text-destructive">
+                    Chỉ Số Nguy Cơ Sụp Đổ Toàn Diện (Fragility Index)
+                  </Stat.Label>
+                  <Stat.Value size="md" className="font-mono text-destructive">
+                    <RollingNumber value={regimeFragility} locales="en-US" />
+                    <Stat.Unit>%</Stat.Unit>
+                  </Stat.Value>
+                </Stat.Content>
+              </Stat>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("history")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono transition-all cursor-pointer",
-            activeTab === "history"
-              ? "bg-rose-600 text-white shadow-md shadow-rose-600/20"
-              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-        >
-          <LandmarkIcon className="size-3.5" />
-          <span>2. Đối Soát Lịch Sử (Romania, Đông Âu, VNCH, Iran)</span>
-        </button>
-      </div>
-
-      {activeTab === "simulator" ? (
-        <div className="space-y-4">
-          <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-mono font-semibold text-rose-300 uppercase">
-                Chỉ Số Nguy Cơ Sụp Đổ Toàn Diện (Fragility Index)
-              </div>
-              <div className="text-2xl sm:text-3xl font-black font-mono text-rose-500 mt-0.5">
-                {regimeFragility}%
-              </div>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setEconomicPain(75);
+                  setTreasuryHealth(35);
+                  setSponsorSupport(40);
+                }}
+                className="font-mono self-start sm:self-auto"
+              >
+                <RotateCcwIcon className="size-3" />
+                <span>Mặc định</span>
+              </Button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEconomicPain(75);
-                setTreasuryHealth(35);
-                setSponsorSupport(40);
-              }}
-              className="text-[11px] font-mono flex items-center gap-1 px-2.5 py-1 rounded bg-background/80 hover:bg-background border text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <RotateCcwIcon className="size-3" /> Mặc định
-            </button>
-          </div>
+          </Card>
 
-          {/* Sliders Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 font-mono text-xs">
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex justify-between font-bold text-foreground">
-                <span>1. Khủng Hoảng Kinh Tế:</span>
-                <span className="text-rose-500">{economicPain}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+            <Card size="sm" className="p-3.5 bg-muted/25 border-border-subtle space-y-2.5">
+              <Slider
+                variant="fill"
+                color="destructive"
+                size="sm"
+                label="1. Khủng hoảng kinh tế"
+                min={0}
+                max={100}
                 value={economicPain}
-                onChange={(e) => setEconomicPain(Number(e.target.value))}
-                className="w-full accent-rose-500"
+                onValueChange={(v) => setEconomicPain(v)}
+                format={(v) => `${v}%`}
               />
-              <div className="text-[11px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 → Mức độ Dân Ngừng Sợ: <strong className="text-foreground">{peopleFearLoss}%</strong>
-              </div>
-            </div>
+              </p>
+            </Card>
 
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex justify-between font-bold text-foreground">
-                <span>2. Ngân Khố Trả Lương:</span>
-                <span className="text-amber-500">{treasuryHealth}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
+            <Card size="sm" className="p-3.5 bg-muted/25 border-border-subtle space-y-2.5">
+              <Slider
+                variant="fill"
+                color="warning"
+                size="sm"
+                label="2. Ngân khố trả lương"
+                min={0}
+                max={100}
                 value={treasuryHealth}
-                onChange={(e) => setTreasuryHealth(Number(e.target.value))}
-                className="w-full accent-amber-500"
+                onValueChange={(v) => setTreasuryHealth(v)}
+                format={(v) => `${v}%`}
               />
-              <div className="text-[11px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 → Mức độ Súng Ngừng Tin: <strong className="text-foreground">{gunDisloyalty}%</strong>
-              </div>
-            </div>
+              </p>
+            </Card>
 
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex justify-between font-bold text-foreground">
-                <span>3. Bảo Trợ Ngoại Giao:</span>
-                <span className="text-blue-500">{sponsorSupport}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
+            <Card size="sm" className="p-3.5 bg-muted/25 border-border-subtle space-y-2.5">
+              <Slider
+                variant="fill"
+                color="info"
+                size="sm"
+                label="3. Bảo trợ ngoại giao"
+                min={0}
+                max={100}
                 value={sponsorSupport}
-                onChange={(e) => setSponsorSupport(Number(e.target.value))}
-                className="w-full accent-blue-500"
+                onValueChange={(v) => setSponsorSupport(v)}
+                format={(v) => `${v}%`}
               />
-              <div className="text-[11px] text-muted-foreground">
-                → Tỷ lệ Cường Quốc Buông Tay: <strong className="text-foreground">{abandonFactor}%</strong>
-              </div>
-            </div>
+              <p className="text-[11px] text-muted-foreground">
+                → Cường Quốc Buông Tay: <strong className="text-foreground">{abandonFactor}%</strong>
+              </p>
+            </Card>
           </div>
-        </div>
-      ) : (
-        /* History Comparison Chart */
-        <div className="space-y-4">
+        </Tabs.Content>
+
+        <Tabs.Content value="history" className="space-y-4 pt-1">
           <div className="h-[280px] w-full pt-1">
             <EvilBarChart
               data={HISTORICAL_CASES}
@@ -259,14 +242,8 @@ export function EvilRegimeCollapseChart() {
               />
             </EvilBarChart>
           </div>
-        </div>
-      )}
-
-      {/* Analytical Footnote */}
-      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono">
-        <span>Quy luật Lưỡng nan: Đàn áp quá mạnh tạo thánh tử đạo; đàn áp yếu dân nổi dậy</span>
-        <span className="text-rose-600 dark:text-rose-400 font-bold">Điểm gãy cốt tử: Quân đội đổi phe</span>
-      </div>
-    </div>
+        </Tabs.Content>
+      </Tabs>
+    </BlogChartFrame>
   );
 }

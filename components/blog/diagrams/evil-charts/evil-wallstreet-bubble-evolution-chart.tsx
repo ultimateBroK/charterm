@@ -1,17 +1,17 @@
 "use client";
 
-import React from "react";
 import { BombIcon } from "lucide-react";
 import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { BlogChartFrame } from "../blog-chart-frame";
 
 type DebtMarketComparison = {
   [key: string]: unknown;
   period: string;
   category: string;
-  subprimeCdo: number;       // Tỷ USD
-  cloPrivateCredit: number;  // Tỷ USD
-  fedRate: number;           // % Lãi suất Fed
+  subprimeCdo: number;
+  cloPrivateCredit: number;
+  fedRate: number;
   description: string;
 };
 
@@ -77,41 +77,40 @@ const MARKET_DATA: DebtMarketComparison[] = [
 const BUBBLE_CONFIG = {
   subprimeCdo: {
     label: "CDO Subprime (2008) - Tỷ USD",
-    color: "#f43f5e",
+    color: "var(--destructive)",
   },
   cloPrivateCredit: {
     label: "CLO / Leveraged Loans (2024) - Tỷ USD",
-    color: "#10b981",
+    color: "var(--success)",
   },
   fedRate: {
     label: "Lãi Suất Fed (%)",
-    color: "#ef4444",
+    color: "var(--warning)",
   },
 } satisfies ChartConfig;
 
 export function EvilWallstreetBubbleEvolutionChart() {
   return (
-    <div className="my-6 rounded-2xl border border-emerald-500/30 bg-card/90 p-5 shadow-xl backdrop-blur-md">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3 mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-            <BombIcon className="size-4" />
-          </div>
-          <div>
-            <h4 className="text-sm sm:text-base font-bold text-foreground font-mono">
-              Quy Mô Nợ Độc Hại: CDO Subprime (2003-2008) vs CLO & Private Credit (2016-2024)
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              Đơn vị: Tỷ USD (Cột) & Lãi suất Fed % (Đường) — Quả bom nợ CLO ngày nay đã lớn gấp 1.5 lần đỉnh bong bóng 2008
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-          <span className="size-1.5 rounded-full bg-emerald-500" />
-          <span>TIẾN HÓA CỖ MÁY SẢN XUẤT NỢ</span>
-        </div>
-      </div>
-
+    <BlogChartFrame
+      tone="success"
+      icon={BombIcon}
+      title="Quy Mô Nợ Độc Hại: CDO Subprime (2003-2008) vs CLO & Private Credit (2016-2024)"
+      description="Đơn vị: Tỷ USD (Cột) & Lãi suất Fed % (Đường) — Quả bom nợ CLO ngày nay đã lớn gấp 1.5 lần đỉnh bong bóng 2008"
+      badge="TIẾN HÓA CỖ MÁY SẢN XUẤT NỢ"
+      footer={
+        <>
+          <span>
+            • 2008 Subprime Peak: <strong className="text-destructive">$920 Tỷ USD</strong>
+          </span>
+          <span>
+            • 2024 CLO Market: <strong className="text-success">$1.42 Nghìn Tỷ USD</strong>
+          </span>
+          <span>
+            • Private Credit Toàn cầu: <strong className="text-warning">$1.7+ Nghìn Tỷ USD</strong>
+          </span>
+        </>
+      }
+    >
       <div className="h-[310px] w-full">
         <EvilComposedChart
           data={MARKET_DATA}
@@ -145,12 +144,6 @@ export function EvilWallstreetBubbleEvolutionChart() {
           </EvilComposedChart.Line>
         </EvilComposedChart>
       </div>
-
-      <div className="mt-3 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
-        <div>• 2008 Subprime Peak: <span className="text-rose-400 font-bold">$920 Tỷ USD</span></div>
-        <div>• 2024 CLO Market: <span className="text-emerald-400 font-bold">$1.42 Nghìn Tỷ USD</span></div>
-        <div>• Private Credit Toàn cầu: <span className="text-amber-400 font-bold">$1.7+ Nghìn Tỷ USD</span></div>
-      </div>
-    </div>
+    </BlogChartFrame>
   );
 }

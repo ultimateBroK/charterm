@@ -1,21 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  UsersIcon,
-  SearchIcon,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { UsersIcon, SearchIcon } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
+import { Card } from "@/components/panelui/card";
+import { Tabs } from "@/components/panelui/tabs";
 import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { BlogChartFrame } from "../blog-chart-frame";
 
 type PersonaMetric = {
   [key: string]: unknown;
   subject: string;
-  sheep: number;     // Cừu Ngoan
-  outlaw: number;    // Phá Luật Ngu Dốt
-  predator: number;  // Sói Mặc Vest (Kẻ Săn Mồi Thận Trọng)
+  sheep: number;
+  outlaw: number;
+  predator: number;
 };
 
 const PERSONA_RADAR_DATA: PersonaMetric[] = [
@@ -29,15 +28,15 @@ const PERSONA_RADAR_DATA: PersonaMetric[] = [
 const PERSONA_CONFIG = {
   predator: {
     label: "Sói Mặc Vest (Kẻ Săn Mồi)",
-    color: "#f59e0b",
+    color: "var(--warning)",
   },
   sheep: {
     label: "Cừu Ngoan (99% Đám Đông)",
-    color: "#10b981",
+    color: "var(--success)",
   },
   outlaw: {
     label: "Phá Luật Ngu Dốt (Cực Đoan)",
-    color: "#f43f5e",
+    color: "var(--destructive)",
   },
 } satisfies ChartConfig;
 
@@ -69,61 +68,38 @@ export function EvilPersonaRadarChart() {
   const [activeTab, setActiveTab] = useState<"radar" | "cuibono">("radar");
 
   return (
-    <div className="my-6 rounded-2xl border border-amber-500/30 bg-card/95 p-4 sm:p-6 shadow-xl backdrop-blur-md">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-4 mb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-500">
-            <UsersIcon className="size-5" />
-          </div>
-          <div>
-            <h4 className="text-sm sm:text-base font-bold text-foreground font-mono">
-              Ma Trận 3 Kiểu Nhân Vật &amp; Tư Duy &apos;Cui Bono?&apos; (Ai Thực Sự Hưởng Lợi?)
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              So sánh chiến lược sinh tồn: Cừu Ngoan vs Phá Luật vs Sói Mặc Vest (Kẻ Săn Mồi Thận Trọng)
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-600 dark:text-amber-400 font-semibold">
-          <span className="size-1.5 rounded-full bg-amber-500" />
-          <span>CHIẾN LƯỢC CÁ NHÂN • CUI BONO</span>
-        </div>
-      </div>
+    <BlogChartFrame
+      tone="warning"
+      icon={UsersIcon}
+      title="Ma Trận 3 Kiểu Nhân Vật & Tư Duy 'Cui Bono?' (Ai Thực Sự Hưởng Lợi?)"
+      description="So sánh chiến lược sinh tồn: Cừu Ngoan vs Phá Luật vs Sói Mặc Vest (Kẻ Săn Mồi Thận Trọng)"
+      badge="CHIẾN LƯỢC CÁ NHÂN • CUI BONO"
+      footer={
+        <>
+          <span>Quy tắc Vàng: Khi một chính sách &apos;vì cộng đồng&apos; ra đời, hãy luôn hỏi: Ai thu tiền phạt?</span>
+          <span className="text-warning font-semibold">Cui bono? Is fecit cui prodest</span>
+        </>
+      }
+    >
+      <Tabs
+        variant="segmented"
+        value={activeTab}
+        onValueChange={(next) => {
+          if (next) setActiveTab(next as "radar" | "cuibono");
+        }}
+      >
+        <Tabs.List aria-label="Chế độ xem ma trận nhân vật">
+          <Tabs.Trigger value="radar" className="text-xs font-mono">
+            <UsersIcon className="size-3.5" />
+            <span>1. Radar 3 Kiểu Nhân Vật</span>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="cuibono" className="text-xs font-mono">
+            <SearchIcon className="size-3.5" />
+            <span>2. Bộ Lọc &apos;Cui Bono?&apos; Thực Tế</span>
+          </Tabs.Trigger>
+        </Tabs.List>
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-4">
-        <button
-          type="button"
-          onClick={() => setActiveTab("radar")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono transition-all cursor-pointer",
-            activeTab === "radar"
-              ? "bg-amber-600 text-white shadow-md shadow-amber-600/20"
-              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-        >
-          <UsersIcon className="size-3.5" />
-          <span>1. Radar 3 Kiểu Nhân Vật (Khả Năng Sinh Tồn)</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("cuibono")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono transition-all cursor-pointer",
-            activeTab === "cuibono"
-              ? "bg-amber-600 text-white shadow-md shadow-amber-600/20"
-              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-        >
-          <SearchIcon className="size-3.5" />
-          <span>2. Ứng Dụng Bộ Lọc &apos;Cui Bono?&apos; Vào Thực Tế</span>
-        </button>
-      </div>
-
-      {activeTab === "radar" ? (
-        <div className="space-y-4">
+        <Tabs.Content value="radar" className="pt-1">
           <div className="h-[320px] w-full">
             <EvilRadarChart
               data={PERSONA_RADAR_DATA}
@@ -152,47 +128,47 @@ export function EvilPersonaRadarChart() {
               />
             </EvilRadarChart>
           </div>
-        </div>
-      ) : (
-        /* Cui Bono Table */
-        <div className="space-y-3 font-mono text-xs">
-          <div className="grid grid-cols-1 gap-3">
-            {CUI_BONO_CASES.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2.5"
-              >
-                <div className="font-bold text-sm text-foreground flex items-center justify-between gap-2 border-b border-border/40 pb-2">
-                  <span>{item.policy}</span>
-                  <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-500/30 shrink-0">
-                    Bản chất dòng tiền
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11.5px]">
-                  <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-900 dark:text-emerald-300">
-                    <strong>🐑 Góc nhìn Cừu Ngoan:</strong>
-                    <div className="mt-1 italic">{item.sheepView}</div>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-900 dark:text-rose-300">
-                    <strong>🐺 Kẻ Thực Sự Hưởng Lợi:</strong>
-                    <div className="mt-1">{item.cuiBono}</div>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-300">
-                    <strong>⏱️ Tại Sao Lại Là Lúc Này?</strong>
-                    <div className="mt-1">{item.whyNow}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        </Tabs.Content>
 
-      {/* Footer Rule */}
-      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] font-mono text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-        <span>Quy tắc Vàng: Khi một chính sách &apos;vì cộng đồng&apos; ra đời, hãy luôn hỏi: Ai thu tiền phạt?</span>
-        <span className="text-amber-600 dark:text-amber-400 font-bold">Cui bono? Is fecit cui prodest</span>
-      </div>
-    </div>
+        <Tabs.Content value="cuibono" className="pt-1 space-y-3">
+          {CUI_BONO_CASES.map((item) => (
+            <Card
+              key={item.policy}
+              size="sm"
+              className="p-4 bg-muted/20 border-border-subtle space-y-3"
+            >
+              <div className="font-semibold text-sm text-foreground font-mono flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2">
+                <span>{item.policy}</span>
+                <Badge variant="warning" size="sm" className="font-mono shrink-0">
+                  Bản chất dòng tiền
+                </Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                <Card size="sm" className="p-3 border-success/25 bg-success/5">
+                  <strong className="text-success font-mono block mb-1">
+                    🐑 Góc nhìn Cừu Ngoan:
+                  </strong>
+                  <div className="italic text-muted-foreground leading-relaxed">
+                    {item.sheepView}
+                  </div>
+                </Card>
+                <Card size="sm" className="p-3 border-destructive/25 bg-destructive/5">
+                  <strong className="text-destructive font-mono block mb-1">
+                    🐺 Kẻ Thực Sự Hưởng Lợi:
+                  </strong>
+                  <div className="text-muted-foreground leading-relaxed">{item.cuiBono}</div>
+                </Card>
+                <Card size="sm" className="p-3 border-warning/25 bg-warning/5">
+                  <strong className="text-warning font-mono block mb-1">
+                    ⏱️ Tại Sao Lại Là Lúc Này?
+                  </strong>
+                  <div className="text-muted-foreground leading-relaxed">{item.whyNow}</div>
+                </Card>
+              </div>
+            </Card>
+          ))}
+        </Tabs.Content>
+      </Tabs>
+    </BlogChartFrame>
   );
 }

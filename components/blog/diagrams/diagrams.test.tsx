@@ -3,9 +3,25 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
+import { ActivityIcon } from "lucide-react";
 import { MermaidDiagram } from "./mermaid-diagram";
 import { LatexMath } from "./latex-math";
 import { InteractiveSmcCandlestickChart } from "./interactive-smc-candlestick-chart";
+import { BlogChartFrame } from "./blog-chart-frame";
+import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
+import { EvilAdministrativeSpeedChart } from "./evil-charts/evil-administrative-speed-chart";
+import { EvilCtqScoreDistributionChart } from "./evil-charts/evil-ctq-score-distribution-chart";
+import { EvilDemocraticTransitionChart } from "./evil-charts/evil-democratic-transition-chart";
+import { EvilEnergyPieChart } from "./evil-charts/evil-energy-pie-chart";
+import { EvilFourEnginesChart } from "./evil-charts/evil-four-engines-chart";
+import { EvilPersonaRadarChart } from "./evil-charts/evil-persona-radar-chart";
+import { EvilRegimeCollapseChart } from "./evil-charts/evil-regime-collapse-chart";
+import { EvilTransitRadarChart } from "./evil-charts/evil-transit-radar-chart";
+import { EvilVinfastDebtTimelineChart } from "./evil-charts/evil-vinfast-debt-timeline-chart";
+import { EvilVinhomesFinancialChart } from "./evil-charts/evil-vinhomes-financial-chart";
+import { EvilViolenceCostChart } from "./evil-charts/evil-violence-cost-chart";
+import { EvilWallstreetBubbleEvolutionChart } from "./evil-charts/evil-wallstreet-bubble-evolution-chart";
+import { EvilWallstreetLeverageChart } from "./evil-charts/evil-wallstreet-leverage-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -59,5 +75,62 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(src).toContain(".toFixed(4)");
     expect(src).not.toContain('color="bear"');
     expect(src).not.toContain('color="warn"');
+  });
+
+  it("renders BlogChartFrame with PanelUI Frame and semantic tone", () => {
+    const html = renderToString(
+      <BlogChartFrame
+        title="Khung biểu đồ"
+        description="Mô tả ngắn"
+        icon={ActivityIcon}
+        badge="PANELUI"
+        tone="info"
+      >
+        <div>Nội dung</div>
+      </BlogChartFrame>,
+    );
+    expect(html).toContain('data-slot="frame"');
+    expect(html).toContain("Khung biểu đồ");
+    expect(html).toContain("PANELUI");
+  });
+
+  it("renders NguyenSyCuongSlidev with PanelUI Frame, Toolbar, and Progress", () => {
+    const html = renderToString(<NguyenSyCuongSlidev />);
+    expect(html).toContain('data-slot="frame"');
+    expect(html).toContain('data-slot="toolbar"');
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('data-slot="button-group"');
+    expect(html).toContain("Slidev Deck");
+    expect(html).not.toContain("bg-slate-950");
+  });
+
+  it("renders all 13 blog evil-charts with PanelUI Frame under SSR without crashing", () => {
+    const tabbedCharts = [
+      { name: "EvilCtqScoreDistributionChart", el: <EvilCtqScoreDistributionChart /> },
+      { name: "EvilRegimeCollapseChart", el: <EvilRegimeCollapseChart /> },
+      { name: "EvilViolenceCostChart", el: <EvilViolenceCostChart /> },
+      { name: "EvilAdministrativeSpeedChart", el: <EvilAdministrativeSpeedChart /> },
+      { name: "EvilDemocraticTransitionChart", el: <EvilDemocraticTransitionChart /> },
+      { name: "EvilFourEnginesChart", el: <EvilFourEnginesChart /> },
+      { name: "EvilPersonaRadarChart", el: <EvilPersonaRadarChart /> },
+    ];
+    for (const item of tabbedCharts) {
+      const html = renderToString(item.el);
+      expect(html).toContain('data-slot="frame"');
+      expect(html).toContain('data-slot="tabs"');
+    }
+
+    const staticCharts = [
+      <EvilEnergyPieChart key="energy" />,
+      <EvilTransitRadarChart key="transit" />,
+      <EvilVinfastDebtTimelineChart key="vinfast" />,
+      <EvilVinhomesFinancialChart key="vinhomes" />,
+      <EvilWallstreetBubbleEvolutionChart key="bubble" />,
+      <EvilWallstreetLeverageChart key="leverage" />,
+    ];
+    for (const el of staticCharts) {
+      const html = renderToString(el);
+      expect(html).toContain('data-slot="frame"');
+    }
   });
 });

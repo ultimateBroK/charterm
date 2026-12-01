@@ -1,14 +1,15 @@
 "use client";
 
-import React from "react";
 import { GlobeIcon } from "lucide-react";
+import { Card } from "@/components/panelui/card";
 import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { BlogChartFrame } from "../blog-chart-frame";
 
 type TransitMetric = {
   [key: string]: unknown;
   subject: string;
-  Hanoi: number;      // Thang điểm 0 - 100
+  Hanoi: number;
   Beijing: number;
   London: number;
   Paris: number;
@@ -25,45 +26,31 @@ const TRANSIT_DATA: TransitMetric[] = [
 const TRANSIT_CONFIG = {
   Hanoi: {
     label: "Hà Nội (Việt Nam)",
-    color: "#f43f5e",
+    color: "var(--destructive)",
   },
   Beijing: {
     label: "Bắc Kinh (Trung Quốc)",
-    color: "#10b981",
+    color: "var(--success)",
   },
   London: {
     label: "London (Anh)",
-    color: "#3b82f6",
+    color: "var(--info)",
   },
   Paris: {
     label: "Paris (Pháp)",
-    color: "#a855f7",
+    color: "oklch(0.65 0.15 295)",
   },
 } satisfies ChartConfig;
 
 export function EvilTransitRadarChart() {
   return (
-    <div className="my-6 rounded-2xl border border-blue-500/30 bg-card/90 p-5 shadow-xl backdrop-blur-md">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3 mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-xl bg-blue-500/20 text-blue-400">
-            <GlobeIcon className="size-4" />
-          </div>
-          <div>
-            <h4 className="text-sm sm:text-base font-bold text-foreground font-mono">
-              So Sánh Năng Lực Hạ Tầng Giao Thông: Hà Nội vs Bắc Kinh vs London vs Paris
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              Thang điểm chuẩn hóa 0 - 100 — Sự chênh lệch khổng lồ giữa cấm cưỡng chế và chuẩn bị hạ tầng
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-[11px] font-mono text-blue-600 dark:text-blue-400 font-semibold">
-          <span className="size-1.5 rounded-full bg-blue-500" />
-          <span>ĐỐI SÁNH HẠ TẦNG • ĐÔ THỊ</span>
-        </div>
-      </div>
-
+    <BlogChartFrame
+      tone="info"
+      icon={GlobeIcon}
+      title="So Sánh Năng Lực Hạ Tầng Giao Thông: Hà Nội vs Bắc Kinh vs London vs Paris"
+      description="Thang điểm chuẩn hóa 0 - 100 — Sự chênh lệch khổng lồ giữa cấm cưỡng chế và chuẩn bị hạ tầng"
+      badge="ĐỐI SÁNH HẠ TẦNG • ĐÔ THỊ"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-8 h-[320px] w-full">
           <EvilRadarChart
@@ -76,44 +63,33 @@ export function EvilTransitRadarChart() {
             <EvilRadarChart.PolarRadiusAxis domain={[0, 100]} />
             <EvilRadarChart.Legend isClickable />
             <EvilRadarChart.Tooltip />
-            <EvilRadarChart.Radar
-              dataKey="Hanoi"
-              variant="filled"
-              isClickable
-            />
-            <EvilRadarChart.Radar
-              dataKey="Beijing"
-              variant="filled"
-              isClickable
-            />
-            <EvilRadarChart.Radar
-              dataKey="London"
-              variant="filled"
-              isClickable
-            />
-            <EvilRadarChart.Radar
-              dataKey="Paris"
-              variant="filled"
-              isClickable
-            />
+            <EvilRadarChart.Radar dataKey="Hanoi" variant="filled" isClickable />
+            <EvilRadarChart.Radar dataKey="Beijing" variant="filled" isClickable />
+            <EvilRadarChart.Radar dataKey="London" variant="filled" isClickable />
+            <EvilRadarChart.Radar dataKey="Paris" variant="filled" isClickable />
           </EvilRadarChart>
         </div>
 
-        <div className="lg:col-span-4 space-y-2.5 font-mono text-xs">
-          <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10">
-            <div className="font-bold text-rose-400 mb-1">🔴 Hà Nội: &apos;Chặt Chân Trước&apos;</div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <div className="lg:col-span-4 space-y-2.5 text-xs">
+          <Card size="sm" className="p-3 border-destructive/25 bg-destructive/5 space-y-1">
+            <div className="font-semibold font-mono text-destructive">
+              🔴 Hà Nội: &apos;Chặt Chân Trước&apos;
+            </div>
+            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
               Cấm xe máy đột ngột khi tàu điện mới có 1 tuyến rìa ngoài, xe buýt không phủ được ngõ 36 phố phường, ép người dân vào xe máy điện.
             </p>
-          </div>
-          <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
-            <div className="font-bold text-emerald-400 mb-1">🟢 Bắc Kinh: 29 Tuyến Metro 880km</div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+          </Card>
+
+          <Card size="sm" className="p-3 border-success/25 bg-success/5 space-y-1">
+            <div className="font-semibold font-mono text-success">
+              🟢 Bắc Kinh: 29 Tuyến Metro 880km
+            </div>
+            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
               Xây dựng 523 nhà ga, 30.000 xe buýt điện, quy hoạch TOD xoay quanh ga tàu và mất hàng thập kỷ phân bổ biển số trước khi siết xe xăng.
             </p>
-          </div>
+          </Card>
         </div>
       </div>
-    </div>
+    </BlogChartFrame>
   );
 }
