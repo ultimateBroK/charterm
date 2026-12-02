@@ -53,6 +53,9 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain('data-slot="tabs"');
     expect(html).toContain('data-slot="select-trigger"');
     expect(html).toContain('data-slot="pagination"');
+    expect(html).toContain('data-slot="blog-hero-canopy"');
+    expect(html).toContain('aria-label="Bài tiêu điểm trước"');
+    expect(html).toContain('aria-label="Bài tiêu điểm tiếp theo"');
     expect(html).toContain('data-slot="gradient-ascii"');
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");

@@ -196,7 +196,7 @@ export function BlogHubPage() {
               type="button"
               onClick={(e) => handleCopyLink(post, e)}
               aria-label={`Sao chép liên kết ${post.title}`}
-              className="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground/75 opacity-80 group-hover:opacity-100 hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer shrink-0"
+              className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground/75 opacity-80 group-hover:opacity-100 hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer shrink-0"
             />
           }
         >
@@ -231,7 +231,7 @@ export function BlogHubPage() {
           className="flex flex-col gap-2.5 flex-1"
         >
           {post.coverImage && (
-            <div className="aspect-[16/9] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20">
               <img
                 src={post.coverImage}
                 alt={post.title}
@@ -284,7 +284,7 @@ export function BlogHubPage() {
           <Link
             to="/blog/$slug"
             params={{ slug: post.slug }}
-            className="md:col-span-4 aspect-[16/9] max-h-[192px] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20"
+            className="md:col-span-4 aspect-[16/9] max-h-[192px] w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20"
           >
             <img
               src={post.coverImage}
@@ -342,7 +342,7 @@ export function BlogHubPage() {
                         setPage(1);
                       }}
                       className={cn(
-                        "rounded-sm border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer",
+                        "rounded-lg border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer",
                         isTagSelected
                           ? "border-primary text-primary bg-primary/10"
                           : "border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong",
@@ -377,20 +377,23 @@ export function BlogHubPage() {
         onOpenCommand={() => setCommandOpen(true)}
         featuredPost={bannerPosts[0]}
         onSelectCategory={handleSelectCategory}
-      />
-
-      {showSpotlight && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-3.5 pb-1.5">
-          <BlogSpotlight posts={bannerPosts} />
-        </div>
-      )}
+      >
+        {showSpotlight && (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-8 sm:pb-10">
+            <BlogSpotlight posts={bannerPosts} />
+          </div>
+        )}
+      </BlogMasthead>
 
       {/* Slim Sticky Editorial Filter Bar */}
       <div
         ref={articlesSectionRef}
-        className="sticky top-0 z-20 mt-1.5 bg-background/92 backdrop-blur-md border-y border-border-subtle"
+        className={cn(
+          "sticky top-0 z-20 bg-background/92 backdrop-blur-md border-y border-border-subtle",
+          !showSpotlight && "mt-1.5",
+        )}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 py-1.5">
             <div className="flex items-center gap-4 overflow-x-auto scrollbar-none">
               {BLOG_CATEGORIES.map((cat) => {
@@ -522,7 +525,7 @@ export function BlogHubPage() {
       </div>
 
       {/* Main Article Archive */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 space-y-4 pb-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-3.5 space-y-4 pb-10">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
           <div className="flex items-baseline gap-2.5">
             <h2 className="text-micro font-mono font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -547,7 +550,7 @@ export function BlogHubPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "rounded-sm border px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer",
+                      "rounded-lg border px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer",
                       isSelected
                         ? "border-primary text-primary bg-primary/10"
                         : "border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong",
