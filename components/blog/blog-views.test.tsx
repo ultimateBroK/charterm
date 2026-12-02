@@ -71,6 +71,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).not.toContain('data-slot="breadcrumb-page"');
     expect(html).toContain('data-slot="scroll-header"');
     expect(html).toContain('data-slot="scroll-header-cover"');
+    expect(html).toContain('data-slot="scroll-header-large-viewport"');
     expect(html).toContain("blog-cover-atmosphere");
     expect(html).toContain("--cover-dominant");
     expect(html).toContain("lg:justify-between");
@@ -80,6 +81,8 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("FIG. 00");
     expect(html).toContain("font-serif");
     expect(html).toContain("blog-reader-surface");
+    expect(html).toContain('data-reader-focus-mode="false"');
+    expect(html).toContain("Chế độ đọc");
     expect(html).toContain("shrink-0");
   });
 

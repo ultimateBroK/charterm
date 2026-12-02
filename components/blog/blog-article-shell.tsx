@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -96,6 +96,7 @@ interface BlogArticleShellProps {
 
 const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
 const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
+const REVEAL_VIEWPORT = { once: true, amount: "some" as const, margin: "0px 0px -24px 0px" };
 
 /* ============================================================ */
 /* PANELUI EDITORIAL PRIMITIVES                                 */
@@ -145,7 +146,7 @@ export function ArticleSection({
       <motion.header
         initial={reduce ? false : { opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: "some", margin: "0px 0px -32px 0px" }}
+        viewport={REVEAL_VIEWPORT}
         transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
         className="space-y-1.5"
       >
@@ -511,7 +512,7 @@ export function ArticleQuote({
       <motion.figure
         initial={reduce ? false : { opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: "some" }}
+        viewport={REVEAL_VIEWPORT}
         transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
         className="space-y-2.5"
       >
@@ -607,7 +608,7 @@ export function ArticleImage({
       data-reading-block=""
       initial={reduce ? false : { opacity: 0, y: 16, scale: 0.985 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: "some" }}
+      viewport={REVEAL_VIEWPORT}
       transition={{ duration: 0.52, ease: EDITORIAL_EASE }}
       className={cn(
         "my-4 sm:my-5 space-y-1.5 w-full",
@@ -707,6 +708,125 @@ interface DiscoveredSubItem {
   title: string;
 }
 
+interface ReadingProgressStore {
+  get: () => number;
+  subscribe: (listener: () => void) => () => void;
+  set: (next: number) => void;
+}
+
+function createReadingProgressStore(): ReadingProgressStore {
+  let value = 0;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set: (next) => {
+      if (next === value) return;
+      value = next;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+function formatRemainingLabel(pct: number, totalReadMins: number): string {
+  const remainingMins =
+    pct >= 98 ? 0 : Math.max(1, Math.ceil(totalReadMins * (1 - pct / 100)));
+  return remainingMins === 0 ? "Đã đọc xong" : `~${remainingMins} phút còn lại`;
+}
+
+function useReadingProgressValue(store: ReadingProgressStore): number {
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+function ReadingProgressInline({
+  store,
+  totalReadMins,
+  emphasize = false,
+}: {
+  store: ReadingProgressStore;
+  totalReadMins: number;
+  emphasize?: boolean;
+}) {
+  const pct = useReadingProgressValue(store);
+  return (
+    <span className="inline-flex items-center gap-1.5 text-micro font-mono tabular-nums text-muted-foreground">
+      <span className={cn("inline-flex items-baseline", emphasize && "font-medium text-foreground")}>
+        <RollingNumber value={pct} locales="en-US" />
+        <span>%</span>
+      </span>
+      <span>·</span>
+      <span>{formatRemainingLabel(pct, totalReadMins)}</span>
+    </span>
+  );
+}
+
+function ReadingProgressRail({
+  store,
+  totalReadMins,
+}: {
+  store: ReadingProgressStore;
+  totalReadMins: number;
+}) {
+  const pct = useReadingProgressValue(store);
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
+        <span className="inline-flex items-baseline font-medium text-foreground">
+          <RollingNumber value={pct} locales="en-US" />
+          <span>%</span>
+        </span>
+        <span>{formatRemainingLabel(pct, totalReadMins)}</span>
+      </div>
+      <Progress
+        size="xs"
+        color="muted"
+        indicatorClassName="bg-[var(--cover-accent,var(--foreground))] opacity-75"
+        value={pct}
+        aria-label="Tiến độ đọc bài"
+      />
+    </>
+  );
+}
+
+function MobileTocProgress({ store }: { store: ReadingProgressStore }) {
+  const pct = useReadingProgressValue(store);
+  return (
+    <span className="text-micro font-mono tabular-nums text-muted-foreground shrink-0">
+      {pct}%
+    </span>
+  );
+}
+
+function MobileTocSheetHeader({
+  store,
+  sectionsCount,
+}: {
+  store: ReadingProgressStore;
+  sectionsCount: number;
+}) {
+  const pct = useReadingProgressValue(store);
+  return (
+    <Sheet.Header
+      title="Mục lục bài viết"
+      description={`${sectionsCount} phần · ${pct}% đã đọc`}
+    />
+  );
+}
+
+function MobileTocSheetProgress({
+  store,
+  color,
+}: {
+  store: ReadingProgressStore;
+  color: React.ComponentProps<typeof Progress>["color"];
+}) {
+  const pct = useReadingProgressValue(store);
+  return <Progress size="xs" color={color} value={pct} aria-label="Tiến độ đọc bài" />;
+}
+
 export function BlogArticleShell({
   sections: rawSections,
   themeColor = "blue",
@@ -732,14 +852,13 @@ export function BlogArticleShell({
     setFontFamily,
     setSurface,
     setParagraphFocus,
+    setFocusMode,
     toggleFocusMode,
   } = useBlogReaderPrefs();
 
   const [activeSection, setActiveSection] = useState<string>(sections[0]?.id || "");
   const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [isScrolling, setIsScrolling] = useState(false);
-  const [readingProgress, setReadingProgress] = useState(0);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(contextScrollerEl);
@@ -748,6 +867,10 @@ export function BlogArticleShell({
   const pageRef = useRef<HTMLDivElement>(null);
   const articleBodyRef = useRef<HTMLDivElement>(null);
   const tocViewportRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLElement>(null);
+  const focusProgressBarRef = useRef<HTMLDivElement>(null);
+  const readingRatioRef = useRef(0);
+  const progressStore = useMemo(() => createReadingProgressStore(), []);
   const scrollerRef = useRef<HTMLElement | null>(contextScrollerEl);
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduce = useReducedMotion();
@@ -757,14 +880,6 @@ export function BlogArticleShell({
     () => parseReadMinutes(post?.readTime || readTime || "") || 10,
     [post?.readTime, readTime],
   );
-  const remainingMins = useMemo(
-    () =>
-      readingProgress >= 98
-        ? 0
-        : Math.max(1, Math.ceil(totalReadMins * (1 - readingProgress / 100))),
-    [totalReadMins, readingProgress],
-  );
-  const remainingLabel = remainingMins === 0 ? "Đã đọc xong" : `~${remainingMins} phút còn lại`;
 
   useEffect(() => {
     setMounted(true);
@@ -805,31 +920,36 @@ export function BlogArticleShell({
     const update = () => {
       raf = 0;
       const isScrolled = (scroller.scrollTop || 0) > 200 || (window.scrollY || 0) > 200;
-      setShowBackToTop(isScrolled);
+      setShowBackToTop((prev) => (prev === isScrolled ? prev : isScrolled));
 
-      let pct = 0;
+      let ratio = 0;
       const maxScroll = scroller.scrollHeight - scroller.clientHeight;
       if (maxScroll > 20) {
-        pct = Math.min(100, Math.max(0, Math.round((scroller.scrollTop / maxScroll) * 100)));
-        setReadingProgress(pct);
+        ratio = Math.min(1, Math.max(0, scroller.scrollTop / maxScroll));
       } else {
         const docMax = document.documentElement.scrollHeight - window.innerHeight;
         const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
-        pct = docMax > 20 ? Math.min(100, Math.max(0, Math.round((winScroll / docMax) * 100))) : 0;
-        setReadingProgress(pct);
+        ratio = docMax > 20 ? Math.min(1, Math.max(0, winScroll / docMax)) : 0;
       }
+
+      readingRatioRef.current = ratio;
       if (progressBarRef?.current) {
-        progressBarRef.current.style.transform = `scaleX(${pct / 100})`;
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
       }
+      if (focusProgressBarRef.current) {
+        focusProgressBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
+
+      progressStore.set(Math.round(ratio * 100));
     };
 
     const onScroll = () => {
-      setIsScrolling(true);
+      railRef.current?.setAttribute("data-reading-scrolling", "true");
       if (scrollIdleTimerRef.current) {
         clearTimeout(scrollIdleTimerRef.current);
       }
       scrollIdleTimerRef.current = setTimeout(() => {
-        setIsScrolling(false);
+        railRef.current?.removeAttribute("data-reading-scrolling");
       }, 1400);
       if (!raf) raf = requestAnimationFrame(update);
     };
@@ -847,7 +967,29 @@ export function BlogArticleShell({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [contextScrollerEl, sections, progressBarRef]);
+  }, [contextScrollerEl, sections, progressBarRef, progressStore]);
+
+  // Escape key exits Reading Focus Mode cleanly
+  useEffect(() => {
+    if (!prefs.focusMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          target.closest('[role="dialog"], [role="menu"]'))
+      ) {
+        return;
+      }
+      setFocusMode(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [prefs.focusMode, setFocusMode]);
 
   // Keyboard (j/k) & click navigation for Paragraph Focus Mode
   useEffect(() => {
@@ -1199,28 +1341,32 @@ export function BlogArticleShell({
     </TableOfContents>
   );
 
-  const renderReaderToolbar = (floating = false) => (
+  const renderReaderToolbar = (embedded = false) => (
     <Toolbar
-      variant={floating ? "floating" : "inline"}
+      variant="inline"
       size="sm"
       aria-label="Thanh công cụ đọc bài"
       className={cn(
-        !floating && "rounded-xl border border-border-subtle bg-card/60 px-1.5 py-1",
+        "blog-reader-toolbar",
+        embedded
+          ? "border-0 bg-transparent p-0"
+          : "rounded-xl border border-border-subtle bg-card/60 px-1.5 py-1",
       )}
     >
       <Toolbar.Group
         value={prefs.fontSize}
         onValueChange={(v) => setFontSize(v as BlogReaderSize)}
         aria-label="Cỡ chữ đọc"
+        className="rounded-lg bg-foreground/[0.04] p-0.5 ring-1 ring-inset ring-border-subtle/70"
       >
         <Toolbar.Tool value="sm" label="Cỡ chữ nhỏ">
-          <span className="font-mono text-[10px] font-semibold">S</span>
+          <span className="font-sans text-[11px] font-medium leading-none">S</span>
         </Toolbar.Tool>
         <Toolbar.Tool value="md" label="Cỡ chữ tiêu chuẩn">
-          <span className="font-mono text-[11px] font-semibold">M</span>
+          <span className="font-sans text-[12px] font-medium leading-none">M</span>
         </Toolbar.Tool>
         <Toolbar.Tool value="lg" label="Cỡ chữ lớn">
-          <span className="font-mono text-xs font-semibold">L</span>
+          <span className="font-sans text-[13px] font-semibold leading-none">L</span>
         </Toolbar.Tool>
       </Toolbar.Group>
 
@@ -1265,7 +1411,7 @@ export function BlogArticleShell({
       </Menu>
 
       <Toolbar.Button
-        label={prefs.focusMode ? "Hiện mục lục bên phải" : "Chế độ đọc tập trung"}
+        label={prefs.focusMode ? "Hiện mục lục (Esc)" : "Chế độ đọc"}
         onClick={toggleFocusMode}
       >
         {prefs.focusMode ? <Minimize2Icon /> : <Maximize2Icon />}
@@ -1290,33 +1436,63 @@ export function BlogArticleShell({
           data-reader-font={prefs.fontFamily}
           data-reader-surface={prefs.surface}
           data-reader-focus-paragraphs={prefs.paragraphFocus ? "true" : "false"}
+          data-reader-focus-mode={prefs.focusMode ? "true" : "false"}
           className="blog-typography relative space-y-4 pb-6"
         >
           <div
             className={cn(
-              "grid grid-cols-1 items-start gap-10 xl:gap-12",
+              "grid grid-cols-1 items-start gap-8 xl:gap-10",
               !prefs.focusMode &&
                 "lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_288px]",
             )}
           >
             {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
-            <div className={cn("min-w-0 w-full space-y-5", prefs.focusMode && "max-w-4xl mx-auto")}>
-              <div
-                className={cn(
-                  "flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle",
-                  !prefs.focusMode && "lg:hidden",
+            <div
+              className={cn(
+                "min-w-0 w-full space-y-5 transition-[max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                prefs.focusMode && "max-w-4xl mx-auto",
+              )}
+            >
+              {!prefs.focusMode && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle lg:hidden">
+                  {renderReaderToolbar(false)}
+                  <ReadingProgressInline store={progressStore} totalReadMins={totalReadMins} />
+                </div>
+              )}
+
+              <AnimatePresence initial={false}>
+                {prefs.focusMode && (
+                  <motion.div
+                    key="focus-mode-dock"
+                    initial={reduce ? false : { opacity: 0, y: -14, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={reduce ? undefined : { opacity: 0, y: -10, scale: 0.97 }}
+                    transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
+                    className="sticky top-[62px] z-20 overflow-hidden rounded-xl border border-border/80 bg-card/88 backdrop-blur-md px-3 py-1.5 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    {renderReaderToolbar(true)}
+                    <ReadingProgressInline
+                      store={progressStore}
+                      totalReadMins={totalReadMins}
+                      emphasize
+                    />
+
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border-subtle/50"
+                    >
+                      <div
+                        ref={focusProgressBarRef}
+                        className="h-full w-full origin-left will-change-transform"
+                        style={{
+                          transform: `scaleX(${readingRatioRef.current || progressStore.get() / 100})`,
+                          backgroundColor: "var(--cover-accent, var(--foreground))",
+                        }}
+                      />
+                    </div>
+                  </motion.div>
                 )}
-              >
-                {renderReaderToolbar(prefs.focusMode)}
-                <span className="inline-flex items-center gap-1.5 text-micro font-mono tabular-nums text-muted-foreground">
-                  <span className="inline-flex items-baseline">
-                    <RollingNumber value={readingProgress} locales="en-US" />
-                    <span>%</span>
-                  </span>
-                  <span>·</span>
-                  <span>{remainingLabel}</span>
-                </span>
-              </div>
+              </AnimatePresence>
 
               <div ref={articleBodyRef} className="blog-prose space-y-6 sm:space-y-7">
                 {children}
@@ -1326,32 +1502,19 @@ export function BlogArticleShell({
             </div>
 
             {/* Desktop Sticky Right Reading Rail (Calm Controls + PanelUI TableOfContents contour) */}
-            <AnimatePresence initial={false}>
+            <AnimatePresence mode="popLayout" initial={false}>
               {!prefs.focusMode && (
                 <motion.aside
+                  ref={railRef}
                   key="desktop-toc-rail"
-                  data-reading-scrolling={isScrolling ? "true" : undefined}
-                  initial={reduce ? false : { opacity: 0, x: 16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={reduce ? undefined : { opacity: 0, x: 16 }}
-                  transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+                  initial={reduce ? false : { opacity: 0, x: 20, scale: 0.98 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={reduce ? undefined : { opacity: 0, x: 24, scale: 0.97 }}
+                  transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
                   className="blog-calm-rail hidden lg:flex lg:flex-col gap-5 sticky top-[76px] self-start transition-opacity duration-300"
                 >
                   <div className="space-y-3 pb-4 border-b border-border-subtle">
-                    <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
-                      <span className="inline-flex items-baseline font-medium text-foreground">
-                        <RollingNumber value={readingProgress} locales="en-US" />
-                        <span>%</span>
-                      </span>
-                      <span>{remainingLabel}</span>
-                    </div>
-                    <Progress
-                      size="xs"
-                      color="muted"
-                      indicatorClassName="bg-[var(--cover-accent,var(--foreground))] opacity-75"
-                      value={readingProgress}
-                      aria-label="Tiến độ đọc bài"
-                    />
+                    <ReadingProgressRail store={progressStore} totalReadMins={totalReadMins} />
                     <div>{renderReaderToolbar(false)}</div>
                   </div>
 
@@ -1409,23 +1572,13 @@ export function BlogArticleShell({
                     <span className="text-xs font-medium truncate">
                       {currentSection?.label || "Mục lục"}
                     </span>
-                    <span className="text-micro font-mono tabular-nums text-muted-foreground shrink-0">
-                      {readingProgress}%
-                    </span>
+                    <MobileTocProgress store={progressStore} />
                   </Sheet.Trigger>
 
                   <Sheet.Content size="half">
-                    <Sheet.Header
-                      title="Mục lục bài viết"
-                      description={`${sections.length} phần · ${readingProgress}% đã đọc`}
-                    />
+                    <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
                     <Sheet.Body className="space-y-3">
-                      <Progress
-                        size="xs"
-                        color={theme.panelColor}
-                        value={readingProgress}
-                        aria-label="Tiến độ đọc bài"
-                      />
+                      <MobileTocSheetProgress store={progressStore} color={theme.panelColor} />
 
                       <Input.Group size="sm">
                         <Input.Addon>

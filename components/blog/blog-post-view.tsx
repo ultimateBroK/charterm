@@ -2,12 +2,14 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeftIcon,
+  BookOpenIcon,
   CheckIcon,
   ClockIcon,
   ExternalLinkIcon,
+  Minimize2Icon,
   Share2Icon,
 } from "lucide-react";
 import { getBlogPostBySlug } from "@/lib/blog/posts-data";
@@ -154,6 +156,7 @@ function BlogPostSurface({
   children: ReactNode;
 }) {
   const { prefs } = useBlogReaderPrefs();
+  const reduce = useReducedMotion();
   return (
     <div
       ref={rootRef}
@@ -162,10 +165,50 @@ function BlogPostSurface({
       data-reader-font={prefs.fontFamily}
       data-reader-surface={prefs.surface}
       data-reader-focus-paragraphs={prefs.paragraphFocus ? "true" : "false"}
+      data-reader-focus-mode={prefs.focusMode ? "true" : "false"}
       className="blog-typography blog-cover-theme blog-reader-surface relative flex-1 shrink-0 min-h-full w-full transition-colors duration-300"
     >
+      <AnimatePresence>
+        {prefs.focusMode && (
+          <motion.div
+            key="reading-focus-vignette"
+            aria-hidden="true"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduce ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+            className="blog-focus-vignette pointer-events-none fixed inset-0 z-10"
+          />
+        )}
+      </AnimatePresence>
       {children}
     </div>
+  );
+}
+
+function FocusModeBarButton() {
+  const { prefs, toggleFocusMode } = useBlogReaderPrefs();
+  return (
+    <Button
+      variant="outline"
+      size="xs"
+      onClick={toggleFocusMode}
+      aria-pressed={prefs.focusMode}
+      aria-label={prefs.focusMode ? "Hiện mục lục" : "Bật chế độ đọc"}
+      className="bg-background/55 hover:bg-background/85 border-border/60"
+    >
+      {prefs.focusMode ? (
+        <>
+          <Minimize2Icon className="size-3 text-primary" />
+          <span className="hidden sm:inline">Hiện mục lục</span>
+        </>
+      ) : (
+        <>
+          <BookOpenIcon className="size-3 text-primary" />
+          <span className="hidden sm:inline">Chế độ đọc</span>
+        </>
+      )}
+    </Button>
   );
 }
 
@@ -310,13 +353,11 @@ export function BlogPostView({ slug }: { slug: string }) {
                     <div
                       aria-hidden={headerCollapsed || undefined}
                       className={cn(
-                        "absolute inset-0 flex items-center min-w-0",
-                        headerCollapsed ? "pointer-events-none" : "pointer-events-auto",
+                        "absolute inset-0 flex items-center min-w-0 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity",
+                        headerCollapsed
+                          ? "opacity-0 -translate-y-1 pointer-events-none"
+                          : "opacity-100 translate-y-0 pointer-events-auto",
                       )}
-                      style={{
-                        opacity:
-                          "clamp(0, calc((0.45 - var(--scroll-header-fade, 0)) / 0.45), 1)",
-                      }}
                     >
                       <Breadcrumb size="sm" maxItems={2} className="min-w-0">
                         <Breadcrumb.List className="flex-nowrap">
@@ -365,7 +406,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                         <Button
                           variant="outline"
                           size="xs"
-                          className="bg-background/35 hover:bg-background/65 border-border/60 backdrop-blur-md"
+                          className="bg-background/55 hover:bg-background/85 border-border/60"
                           render={
                             <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
                           }
@@ -374,11 +415,12 @@ export function BlogPostView({ slug }: { slug: string }) {
                           <span className="hidden sm:inline">Bài gốc</span>
                         </Button>
                       )}
+                      <FocusModeBarButton />
                       <Button
                         variant="outline"
                         size="xs"
                         onClick={handleCopy}
-                        className="bg-background/35 hover:bg-background/65 border-border/60 backdrop-blur-md"
+                        className="bg-background/55 hover:bg-background/85 border-border/60"
                       >
                         {copied ? (
                           <>
@@ -402,7 +444,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                 >
                   <div
                     ref={progressBarRef}
-                    className="h-full w-full origin-left will-change-transform transition-transform duration-100 ease-out"
+                    className="h-full w-full origin-left will-change-transform"
                     style={{ transform: "scaleX(0)", backgroundColor: "var(--cover-accent)" }}
                   />
                 </div>
@@ -528,7 +570,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         <div
                           aria-hidden="true"
-                          className="blog-cover-halo pointer-events-none absolute -inset-6 -z-10 blur-2xl transition-opacity duration-500 opacity-70 dark:opacity-85 group-hover/plate:opacity-100"
+                          className="blog-cover-halo pointer-events-none absolute -inset-8 -z-10 transition-opacity duration-500 opacity-75 dark:opacity-90 group-hover/plate:opacity-100"
                         />
                         <motion.div
                           whileHover={reduce ? undefined : { y: -3 }}

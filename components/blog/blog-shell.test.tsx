@@ -24,6 +24,7 @@ import {
 } from "./blog-article-shell";
 import { getBlogTheme } from "./blog-theme-config";
 import { DEFAULT_BLOG_READER_PREFS, sanitizeBlogReaderPrefs } from "./blog-reader-context";
+import { LARGE_EXIT, SURFACE_ARRIVE } from "@/components/panelui/scroll-header/scroll-header-math";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -160,6 +161,7 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain('data-reader-font="serif"');
     expect(html).toContain('data-reader-surface="obsidian"');
     expect(html).toContain('data-reader-focus-paragraphs="false"');
+    expect(html).toContain('data-reader-focus-mode="false"');
     expect(html).toContain("blog-calm-rail");
     expect(html).toContain("Tùy chỉnh hiển thị đọc");
     expect(html).toContain(">Aa<");
@@ -281,5 +283,11 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(css).toContain("--md-measure: 66ch;");
     expect(css).toContain(".blog-prose :not(pre) > code");
     expect(css).toContain(".editorial-code-block");
+    expect(css).toContain(".blog-focus-vignette");
+  });
+
+  it("orders ScrollHeader fade math ranges so the surface arrives before the hero fades out", () => {
+    expect(LARGE_EXIT[0]).toBeGreaterThan(0);
+    expect(SURFACE_ARRIVE[0]).toBeLessThan(LARGE_EXIT[0]);
   });
 });

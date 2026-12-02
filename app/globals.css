@@ -519,6 +519,9 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
   .blog-reader-surface {
     background-color: var(--md-surface);
+    transition:
+      background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 320ms ease;
   }
 
   .blog-typography {
@@ -549,6 +552,9 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     letter-spacing: var(--md-tracking);
     color: var(--md-ink);
     text-wrap: pretty;
+    transition:
+      font-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      line-height 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .blog-prose :where(h3) {
     font-family: var(--font-serif);
@@ -581,7 +587,7 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .blog-prose .editorial-callout,
   .blog-prose > section > header,
   .blog-prose section > div > :where(p, ul, ol) {
-    max-width: var(--md-measure);
+    max-width: none;
   }
   .blog-prose [data-slot="card"] .editorial-paragraph,
   .blog-prose [data-slot="card"] :where(p, ul, ol) {
@@ -616,13 +622,18 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     border-inline-start: 2px solid color-mix(in oklab, var(--cover-accent, var(--border-strong)) 65%, transparent);
   }
 
-  /* Calm Right Reading Rail: Monochrome Marker & Scroll Auto-Dim */
-  .blog-calm-rail [data-slot="toolbar-marker"] {
+  /* Calm Right Reading Rail & Reader Toolbar: Monochrome Marker & Scroll Auto-Dim */
+  .blog-calm-rail [data-slot="toolbar-marker"],
+  .blog-reader-toolbar [data-slot="toolbar-marker"] {
     background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
     box-shadow: inset 0 0 0 1px var(--border-strong);
   }
-  .blog-calm-rail [data-slot="toolbar-tool"][data-pressed] {
+  .blog-calm-rail [data-slot="toolbar-tool"][data-pressed],
+  .blog-reader-toolbar [data-slot="toolbar-tool"][data-pressed] {
     color: var(--foreground);
+  }
+  .blog-calm-rail {
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .blog-calm-rail[data-reading-scrolling="true"] {
     opacity: 0.45;
@@ -632,9 +643,31 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     opacity: 1;
   }
 
+  /* Reading Focus Mode Sanctuary & Ambient Vignette */
+  .blog-focus-vignette {
+    background: radial-gradient(
+      ellipse 72% 84% at 50% 45%,
+      transparent 56%,
+      color-mix(in oklab, var(--foreground) 7%, transparent) 100%
+    );
+  }
+  .dark .blog-focus-vignette {
+    background: radial-gradient(
+      ellipse 70% 82% at 50% 45%,
+      transparent 52%,
+      color-mix(in oklab, oklch(0 0 0) 54%, transparent) 100%
+    );
+  }
+  [data-reader-focus-mode="true"] .blog-cover-atmosphere {
+    opacity: 0.62;
+    transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   /* Paragraph Focus Mode */
   .blog-prose [data-reading-block] {
-    transition: opacity 200ms ease;
+    transition:
+      opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   [data-reader-focus-paragraphs="true"] .blog-prose:hover [data-reading-block]:not(:hover),
   [data-reader-focus-paragraphs="true"]
@@ -663,6 +696,7 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
       --cover-accent 640ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .blog-cover-atmosphere {
+    contain: paint;
     animation: blog-atmosphere-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
     background-image:
       radial-gradient(
@@ -738,12 +772,14 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .blog-cover-halo {
     background-image: radial-gradient(
       circle at 50% 50%,
-      color-mix(in oklab, var(--cover-dominant) 42%, transparent) 0%,
-      color-mix(in oklab, var(--cover-secondary) 18%, transparent) 48%,
-      transparent 74%
+      color-mix(in oklab, var(--cover-dominant) 38%, transparent) 0%,
+      color-mix(in oklab, var(--cover-secondary) 18%, transparent) 32%,
+      color-mix(in oklab, var(--cover-dominant) 6%, transparent) 62%,
+      transparent 100%
     );
   }
   .blog-cover-grain {
+    contain: paint;
     background-image: radial-gradient(
       color-mix(in oklab, var(--foreground) 18%, transparent) 0.75px,
       transparent 0.75px
