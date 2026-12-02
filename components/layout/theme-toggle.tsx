@@ -42,14 +42,14 @@ export function ThemeToggle({ className, iconClassName }: ThemeToggleProps = {})
     <Button
       variant="ghost"
       size="icon-sm"
-      className={cn("relative overflow-hidden text-muted-foreground", className)}
+      className={cn("relative overflow-hidden text-muted-foreground hover:text-foreground", className)}
       aria-label={isDark ? t.theme.toLight : t.theme.toDark}
       title={isDark ? t.theme.toLight : t.theme.toDark}
       onClick={(e) => setTheme(isDark ? "light" : "dark", { event: e })}
     >
       <SunIcon
         className={cn(
-          "size-4 text-muted-foreground transition-[transform,opacity] duration-200 ease-out transform-gpu",
+          "size-4 transition-[transform,opacity] duration-200 ease-out transform-gpu",
           iconClassName,
           isDark
             ? "rotate-0 scale-100 opacity-100"
@@ -58,7 +58,7 @@ export function ThemeToggle({ className, iconClassName }: ThemeToggleProps = {})
       />
       <MoonIcon
         className={cn(
-          "size-4 text-muted-foreground transition-[transform,opacity] duration-200 ease-out transform-gpu",
+          "size-4 transition-[transform,opacity] duration-200 ease-out transform-gpu",
           iconClassName,
           !isDark
             ? "rotate-0 scale-100 opacity-100"

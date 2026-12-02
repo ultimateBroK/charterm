@@ -209,8 +209,8 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
                   className={cn(
                     "relative",
                     open
-                      ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                      : "text-muted-foreground",
+                      ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong hover:not-disabled:bg-foreground/[0.16]"
+                      : "text-muted-foreground hover:text-foreground",
                     className,
                   )}
                 />
@@ -218,7 +218,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
             />
           }
         >
-          <BotIcon className={cn("size-4 shrink-0 text-primary", iconClassName)} />
+          <BotIcon className={cn("size-4 shrink-0", iconClassName)} />
         </Tooltip.Trigger>
         <Tooltip.Content side="bottom">AI Copilot Drawer (Ctrl+J)</Tooltip.Content>
       </Tooltip>

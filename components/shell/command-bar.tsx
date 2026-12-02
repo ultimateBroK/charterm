@@ -127,7 +127,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.35rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
+        "h-[calc(2.5rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2.375rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -265,12 +265,13 @@ export function CommandBar({
           <Button
             variant="outline"
             size="xs"
+            shape="pill"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 h-9 pointer-fine:h-6 min-w-9 font-semibold text-primary hover:not-disabled:text-primary touch-manipulation"
+            className="xl:hidden gap-1 h-8 pointer-fine:h-7 px-2.5 min-w-8 font-medium border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/85 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground touch-manipulation"
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
-            <ShieldCheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <ShieldCheckIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="hidden min-[400px]:inline">Cockpit</span>
           </Button>
         )}
@@ -307,15 +308,16 @@ export function CommandBar({
         <Button
           variant="outline"
           size="xs"
+          shape="pill"
           onClick={onOpenCommandPalette}
           aria-expanded={Boolean(commandPaletteOpen)}
           aria-haspopup="dialog"
           className={cn(
-            "group hidden sm:inline-flex items-center gap-2 h-9 min-w-9 pointer-fine:h-6 pointer-fine:min-w-0 px-2 xl:px-2.5 xl:w-44 justify-between rounded-lg border text-muted-foreground touch-manipulation",
+            "group hidden sm:inline-flex items-center gap-2 h-8 min-w-8 pointer-fine:h-7 pointer-fine:min-w-0 px-2.5 xl:w-44 justify-between rounded-full border backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground touch-manipulation",
             "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] motion-reduce:transition-none",
             commandPaletteOpen
-              ? "border-primary/50 bg-primary/10 text-foreground ring-1 ring-inset ring-primary/25"
-              : "border-border-subtle/85 bg-card/60 hover:border-primary/45 hover:bg-card hover:text-foreground",
+              ? "border-foreground/30 bg-foreground/[0.12] text-foreground"
+              : "border-border/80 bg-card/65 dark:bg-input/28 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground",
           )}
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
@@ -323,28 +325,28 @@ export function CommandBar({
             <SearchIcon
               className={cn(
                 "size-3.5 shrink-0 transition-[color,transform] duration-200 group-hover:scale-110",
-                commandPaletteOpen ? "text-primary" : "text-muted-foreground/80 group-hover:text-primary",
+                commandPaletteOpen ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
               )}
               aria-hidden="true"
             />
-            <span className="hidden xl:inline text-[11px] font-sans truncate text-muted-foreground/85 group-hover:text-foreground/90 transition-colors">
+            <span className="hidden xl:inline text-[11px] font-sans truncate text-muted-foreground/85 group-hover:text-foreground transition-colors">
               {isVi ? "Tìm nhanh…" : "Search…"}
             </span>
           </span>
           <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
-            <kbd className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border border-border-subtle/90 bg-muted/60 px-1 font-mono text-micro font-medium leading-none text-foreground/80 transition-colors group-hover:border-primary/35 group-hover:text-foreground">
+            <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/75 bg-foreground/[0.06] px-1 font-mono text-micro font-medium leading-none text-foreground/75 transition-colors group-hover:border-border-strong group-hover:text-foreground">
               ⌘
             </kbd>
-            <kbd className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border border-border-subtle/90 bg-muted/60 px-1 font-mono text-micro font-medium leading-none text-foreground/80 transition-colors group-hover:border-primary/35 group-hover:text-foreground">
+            <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/75 bg-foreground/[0.06] px-1 font-mono text-micro font-medium leading-none text-foreground/75 transition-colors group-hover:border-border-strong group-hover:text-foreground">
               K
             </kbd>
           </span>
         </Button>
 
         {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
-        <div className="inline-flex items-center gap-0.5 rounded-lg border border-border-subtle/80 bg-card/55 p-0.5">
+        <div className="inline-flex items-center h-8 pointer-fine:h-7 gap-0.5 rounded-full border border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] p-0.5">
           {!isChatHub && (
-            <ChatDrawer className="size-8 pointer-fine:size-6.5 rounded-md touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+            <ChatDrawer className="size-7 pointer-fine:size-6 rounded-full touch-manipulation" iconClassName="size-3.5" />
           )}
 
           {/* Quick Trading Sound Mute Toggle */}
@@ -375,8 +377,10 @@ export function CommandBar({
                   });
                 }}
                 className={cn(
-                  "inline-flex size-8 pointer-fine:size-6.5 rounded-md touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
-                  soundEnabled ? "text-primary" : "text-muted-foreground",
+                  "inline-flex size-7 pointer-fine:size-6 rounded-full touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
+                  soundEnabled
+                    ? "text-foreground/85 hover:text-foreground"
+                    : "text-muted-foreground/55 hover:text-foreground",
                 )}
                 title={
                   soundEnabled
@@ -400,15 +404,15 @@ export function CommandBar({
               >
                 <IconMorph
                   active={soundEnabled}
-                  iconOn={<Volume2Icon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
-                  iconOff={<VolumeXIcon className="size-4 pointer-fine:size-3.5" aria-hidden="true" />}
+                  iconOn={<Volume2Icon className="size-3.5" aria-hidden="true" />}
+                  iconOff={<VolumeXIcon className="size-3.5" aria-hidden="true" />}
                 />
               </Button>
             );
           })()}
 
           {/* Theme Toggle */}
-          <ThemeToggle className="size-8 pointer-fine:size-6.5 rounded-md touch-manipulation" iconClassName="size-4 pointer-fine:size-3.5" />
+          <ThemeToggle className="size-7 pointer-fine:size-6 rounded-full touch-manipulation" iconClassName="size-3.5" />
 
           {/* Settings Sheet */}
           <SettingsSheet
@@ -423,17 +427,17 @@ export function CommandBar({
                 size="icon-xs"
                 aria-expanded={Boolean(settingsOpen)}
                 className={cn(
-                  "inline-flex size-8 pointer-fine:size-6.5 rounded-md touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+                  "inline-flex size-7 pointer-fine:size-6 rounded-full touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
                   settingsOpen
-                    ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "text-muted-foreground",
+                    ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
                 title={isVi ? "Cài đặt hệ thống" : "System Settings"}
                 aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
               >
                 <Settings2Icon
                   className={cn(
-                    "size-4 pointer-fine:size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                    "size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                     settingsOpen && "rotate-90",
                   )}
                   aria-hidden="true"

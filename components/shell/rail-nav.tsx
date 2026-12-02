@@ -21,6 +21,9 @@ import { NavAnchor } from "./nav-anchor";
 export const NAV_DOCK_PINNED_KEY = "charterm:nav-dock-pinned";
 export const NAV_DOCK_PINNED_EVENT = "charterm:nav-dock-pinned-changed";
 
+const DOCK_FROSTED_SURFACE =
+  "bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[var(--btn-frosted-shadow)]";
+
 type RailNavProps = {
   onOpenSettings?: () => void;
   embedded?: boolean;
@@ -345,22 +348,20 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
         animate={
           isRevealed
             ? {
-                opacity: 1,
                 y: 0,
                 scale: 1,
               }
             : {
-                opacity: 0,
-                y: embedded ? 12 : 16,
-                scale: 0.94,
+                y: embedded ? 10 : 14,
+                scale: 0.96,
               }
         }
         transition={
           prefersReducedMotion
             ? { duration: 0 }
             : isRevealed
-              ? { type: "spring", visualDuration: 0.34, bounce: 0.14 }
-              : { type: "spring", visualDuration: 0.24, bounce: 0 }
+              ? { type: "spring", visualDuration: 0.24, bounce: 0.1 }
+              : { type: "spring", visualDuration: 0.18, bounce: 0 }
         }
         className={cn(
           "absolute flex justify-center origin-bottom",
@@ -394,7 +395,18 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             setOpenSubmenu(nextValue);
           }}
           aria-label={isVi ? "Chính" : "Primary"}
-          barClassName="h-[52px] gap-1 rounded-[24px] p-1.5 ring-1 ring-border-strong/75 shadow-lg"
+          className="isolation-auto"
+          barClassName={cn(
+            "h-[52px] gap-1 rounded-[24px] p-1.5 transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            DOCK_FROSTED_SURFACE,
+            isRevealed ? "opacity-100" : "opacity-0",
+            "group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:bg-transparent! dark:group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:bg-transparent! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:shadow-none! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:ring-0! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:backdrop-blur-none! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:backdrop-saturate-100!",
+          )}
+          positionerClassName="drop-shadow-none"
+          popupClassName={cn(
+            "rounded-[24px] bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[inset_0_1px_0_oklch(1_0_0/0.8)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.11)]",
+            isRevealed ? "opacity-100" : "opacity-0",
+          )}
         >
           <NavigationMenu.List className="m-0 p-0 gap-0.5">
             {SHELL_HUBS.map((hub, idx) => {
@@ -540,10 +552,10 @@ export function MobileBottomNav({ className }: RailNavProps) {
       aria-label={isVi ? "Di động" : "Mobile"}
       data-shell-chrome="mobile-nav"
       className={cn(
-        "md:hidden w-full shrink-0 border-t border-border-subtle bg-background pb-[env(safe-area-inset-bottom,0px)] select-none z-20",
+        "md:hidden w-full shrink-0 bg-transparent px-3 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] select-none z-20",
         className,
       )}
-      barClassName="h-10 w-full justify-between gap-0 rounded-none bg-background px-0.5 py-0.5 shadow-none ring-0"
+      barClassName="h-11 w-full justify-between gap-0.5 rounded-full border border-border/80 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] px-1 py-1 ring-0"
     >
       <NavigationMenu.List className="m-0 p-0 flex-1 min-w-0 justify-around gap-0 overflow-visible">
         {SHELL_HUBS.map((hub) => {
@@ -560,9 +572,8 @@ export function MobileBottomNav({ className }: RailNavProps) {
                 render={<NavAnchor to={hub.href} />}
                 icon={<Icon className="size-4 relative z-10" aria-hidden="true" />}
                 className={cn(
-                  "flex-col w-full min-w-0 h-9 gap-0.5 rounded-sm px-0.5 text-muted-foreground touch-manipulation",
-                  "hover:text-foreground data-active:text-primary data-active:font-bold",
-                  "data-active:after:top-0 data-active:after:bottom-auto data-active:after:h-0.5 data-active:after:w-6 data-active:after:rounded-none data-active:after:bg-primary",
+                  "flex-col w-full min-w-0 h-9 gap-0.5 rounded-full px-0.5 text-muted-foreground touch-manipulation transition-colors duration-150",
+                  "hover:text-foreground hover:bg-accent/55 dark:hover:bg-input/40 data-active:bg-primary/14 data-active:text-primary data-active:font-semibold data-active:after:hidden",
                   "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
                 )}
               >
