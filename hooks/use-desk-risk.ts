@@ -6,6 +6,7 @@ import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { calculateRiskGuard } from "@/lib/mt5/risk-calc";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useI18n } from "@/lib/i18n";
 type Mt5AccountResponse = {
   account?: Mt5AccountSummary;
@@ -25,9 +26,14 @@ export type DeskRiskState = {
  */
 export function useDeskRisk(): DeskRiskState {
   const { locale } = useI18n();
+  const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
   const { data, loading } = useDeskFetch<Mt5AccountResponse>(
     "/api/mt5/account",
-    { refreshIntervalMs: 60_000, autoRefresh: true }
+    {
+      refreshIntervalMs: isAutoRefreshEnabled ? refreshIntervalMs : 15_000,
+      autoRefresh: true,
+      staleTime: 0,
+    }
   );
 
   const { config } = useRiskGuardConfig(data?.account);

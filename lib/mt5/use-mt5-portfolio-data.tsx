@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
+import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { calculateRiskGuard, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
@@ -278,10 +279,20 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       if (apiKey) headers["x-mcp-api-key"] = apiKey;
       if (tgStr) headers["x-telegram-config"] = tgStr;
 
+      const reqStart = typeof performance !== "undefined" ? performance.now() : 0;
       const res = await fetch(url.toString(), { headers });
+      const elapsed =
+        typeof performance !== "undefined"
+          ? Math.max(0, Math.round(performance.now() - reqStart))
+          : undefined;
       const data = await res.json();
 
       if (data.success && data.account) {
+        publishMt5ConnectionSnapshot({
+          isConnected: data.connected !== false,
+          pingMs: elapsed,
+          account: data.account,
+        });
         const nextPositions = Array.isArray(data.positions) ? data.positions : [];
         const nextHistory = Array.isArray(data.history) ? data.history : [];
         setAccount((prev) => (isSameAccount(prev, data.account) ? prev : data.account));
@@ -295,6 +306,11 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         setSource((prev) => (prev === nextSource ? prev : nextSource));
         setConsecutiveErrors((prev) => (prev === 0 ? prev : 0));
       } else if (data.connected === false) {
+        publishMt5ConnectionSnapshot({
+          isConnected: false,
+          pingMs: undefined,
+          account: null,
+        });
         setConnected(false);
         setConsecutiveErrors((prev) => {
           const next = prev + 1;
@@ -303,6 +319,11 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         });
       }
     } catch {
+      publishMt5ConnectionSnapshot({
+        isConnected: false,
+        pingMs: undefined,
+        account: null,
+      });
       setConsecutiveErrors((prev) => {
         const next = prev + 1;
         if (next >= 2) setSource("disconnected");

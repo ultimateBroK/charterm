@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { DeskSessionResponse } from "@/lib/desk/types";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 
 export type State<T> = {
   data: T | null;
@@ -15,6 +16,7 @@ export type UseDeskFetchOptions = {
   refreshIntervalMs?: number;
   autoRefresh?: boolean;
   enabled?: boolean;
+  staleTime?: number;
 };
 
 export function useDeskFetch<T>(
@@ -24,23 +26,61 @@ export function useDeskFetch<T>(
   const refreshIntervalMs = options?.refreshIntervalMs;
   const autoRefresh = options?.autoRefresh ?? true;
   const isEnabled = options?.enabled ?? true;
+  const isMt5AccountUrl = Boolean(
+    url && (url === "/api/mt5/account" || url.startsWith("/api/mt5/account?")),
+  );
 
   const query = useQuery<T, Error>({
     queryKey: [url],
     queryFn: async ({ signal }) => {
       if (!url) throw new Error("No URL provided");
-      const res = await fetch(url, { signal });
-      if (!res.ok) {
-        let msg = `HTTP ${res.status}`;
-        try {
-          const json = await res.json();
-          if (json?.error) msg = json.error;
-        } catch {}
-        throw new Error(msg);
+      const start = typeof performance !== "undefined" ? performance.now() : 0;
+      try {
+        const res = await fetch(url, { signal });
+        if (!res.ok) {
+          let msg = `HTTP ${res.status}`;
+          try {
+            const json = await res.json();
+            if (json?.error) msg = json.error;
+          } catch {}
+          if (isMt5AccountUrl) {
+            publishMt5ConnectionSnapshot({
+              isConnected: false,
+              pingMs: undefined,
+              account: null,
+            });
+          }
+          throw new Error(msg);
+        }
+        const json = (await res.json()) as T & {
+          connected?: boolean;
+          account?: Mt5AccountSummary | null;
+        };
+        if (isMt5AccountUrl) {
+          const elapsed =
+            typeof performance !== "undefined"
+              ? Math.max(0, Math.round(performance.now() - start))
+              : undefined;
+          publishMt5ConnectionSnapshot({
+            isConnected: json?.connected !== false,
+            pingMs: elapsed,
+            account: json?.account ?? null,
+          });
+        }
+        return json as T;
+      } catch (err) {
+        if (isMt5AccountUrl && !(err instanceof Error && err.name === "AbortError")) {
+          publishMt5ConnectionSnapshot({
+            isConnected: false,
+            pingMs: undefined,
+            account: null,
+          });
+        }
+        throw err;
       }
-      return (await res.json()) as T;
     },
     enabled: Boolean(url) && isEnabled,
+    ...(typeof options?.staleTime === "number" ? { staleTime: options.staleTime } : {}),
     refetchInterval:
       autoRefresh && isEnabled && typeof refreshIntervalMs === "number" && refreshIntervalMs > 0
         ? refreshIntervalMs
@@ -100,6 +140,7 @@ export function useDeskSessionQuery(options?: UseDeskFetchOptions) {
 export function useMt5AccountQuery(options?: UseDeskFetchOptions) {
   return useDeskFetch<Mt5AccountResponse>("/api/mt5/account", {
     refreshIntervalMs: 5_000,
+    staleTime: 0,
     ...options,
   });
 }
