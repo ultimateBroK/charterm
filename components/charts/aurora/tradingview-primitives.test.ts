@@ -1341,4 +1341,133 @@ describe("TradingView Indicator Drawings Renderer", () => {
     const plotW = baseViewport.dimensions.plotWidth;
     expect(paths.some((p) => p.fromX === plotW - 6 && p.toX === plotW)).toBe(true);
   });
+
+  it("renderSegments selects legible prefix text color from pill background luminance regardless of theme.isDark", () => {
+    const { ctx, texts } = createMockCtx();
+    const lightTheme = getAuroraTheme(false);
+    const segments: TradingSegment[] = [
+      {
+        id: "seg-dark-pill",
+        x1: 2,
+        y1: 165,
+        x2: 9,
+        y2: 165,
+        color: "#cbd5e1",
+        lineStyle: "dashed",
+        extend: "right",
+        label: "Entry End • 3600.57",
+        labelPosition: "right",
+        labelColor: "#cbd5e1",
+        labelBgColor: "rgba(15, 23, 42, 0.84)",
+        labelLane: "position",
+        kind: "ray",
+      },
+      {
+        id: "seg-light-pill",
+        x1: 2,
+        y1: 140,
+        x2: 9,
+        y2: 140,
+        color: "#b91c1c",
+        lineStyle: "solid",
+        extend: "right",
+        label: "SL HIT • 3588.94",
+        labelPosition: "right",
+        labelColor: "#b91c1c",
+        labelBgColor: "rgba(255, 241, 242, 0.95)",
+        labelLane: "position",
+        kind: "ray",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, baseViewport, times, 474, lightTheme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    expect(texts.find((t) => t.text === "Entry End")?.color).toBe("#e2e8f0");
+    expect(texts.find((t) => t.text === "SL HIT")?.color).toBe("#1e293b");
+  });
+
+  it("places right-extended zero-width playbook position rays in the far-right position rail", () => {
+    const { ctx, texts } = createMockCtx();
+    const theme = getAuroraTheme(false);
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 15 },
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 1000,
+        plotWidth: 935,
+      },
+    };
+    const segments: TradingSegment[] = [
+      {
+        id: "playbook-exec-entry",
+        x1: 8,
+        y1: 150,
+        x2: 8,
+        y2: 150,
+        color: "rgba(100, 116, 139, 0.65)",
+        lineStyle: "dashed",
+        endpoint: "circle",
+        extend: "right",
+        label: "Entry End • 150.00",
+        labelPosition: "right",
+        labelColor: "#475569",
+        labelBgColor: "rgba(248, 250, 252, 0.94)",
+        labelLane: "position",
+        kind: "ray",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, wideMarginViewport, times, 474, theme);
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    const entryPrefix = texts.find((t) => t.text === "Entry End");
+    expect(entryPrefix).toBeDefined();
+    expect(entryPrefix!.x).toBeGreaterThan(935 - 138);
+  });
+
+  it("renderBoxes renders riskReward in light mode with dark R:R text and clears the position lane", () => {
+    const { ctx, texts } = createMockCtx();
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 15 },
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 1000,
+        plotWidth: 935,
+      },
+    };
+    const rrBox: TradingBox[] = [
+      {
+        id: "playbook-risk-reward",
+        top: 180,
+        bottom: 130,
+        startBarIndex: 5,
+        extendRight: true,
+        color: "transparent",
+        kind: "risk_reward",
+        riskReward: {
+          entry: 150,
+          target: 180,
+          stop: 135,
+          ratio: 2.0,
+        },
+      },
+    ];
+
+    beginLabelFrame();
+    renderBoxes(ctx, rrBox, wideMarginViewport, times, 474, "overlay", {
+      isDark: false,
+      reservePositionLane: true,
+    });
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    const rrLabel = texts.find((t) => t.text.includes("R:R 1:2.00"));
+    expect(rrLabel).toBeDefined();
+    expect(rrLabel!.color).toBe("#0f172a");
+    expect(rrLabel!.x).toBeLessThan(935 - 138);
+  });
 });

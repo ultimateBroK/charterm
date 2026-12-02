@@ -545,8 +545,23 @@ describe("Playbook page SSR", () => {
     expect(directLiveOverlays.levels).toHaveLength(0);
     expect(directLiveOverlays.segments.length).toBeGreaterThanOrEqual(4);
     expect(directLiveOverlays.segments.every((s) => s.labelLane === "position")).toBe(true);
+    expect(directLiveOverlays.segments.every((s) => s.extend === "right")).toBe(true);
     expect(directLiveOverlays.segments.find((s) => s.id === "playbook-exec-entry")?.endpoint).toBe("circle");
     expect(directLiveOverlays.markers.length).toBeGreaterThanOrEqual(2);
+
+    const sameBarSlOverlays = buildTrackedSignalChartOverlays(
+      {
+        ...trackedFixture.trackedSignal!,
+        entryFilledAt: lastBar.timestamp,
+        confirmedBarTime: lastBar.timestamp,
+        hitTime: new Date(lastBar.timestamp).toISOString(),
+      },
+      candles,
+      2,
+      true,
+    );
+    expect(sameBarSlOverlays.segments.length).toBe(4);
+    expect(sameBarSlOverlays.segments.every((s) => s.extend === "right" && s.labelLane === "position")).toBe(true);
 
     const lightTrackedOverlays = buildTrackedSignalChartOverlays(
       trackedFixture.trackedSignal!,
@@ -559,6 +574,7 @@ describe("Playbook page SSR", () => {
     const lightTrackedBg = lightTrackedOverlays.segments.find((s) => s.id === "playbook-exec-sl")?.labelBgColor;
     expect(lightTrackedBg).toBeDefined();
     expect(lightTrackedBg).not.toBe(darkTrackedBg);
+    expect(lightTrackedOverlays.segments.find((s) => s.id === "playbook-exec-entry")?.labelBgColor).toContain("248, 250, 252");
 
     const btOverlays = buildBacktestTradeChartOverlays(
       {

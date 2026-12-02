@@ -732,7 +732,7 @@ export function buildTrackedSignalChartOverlays(
   const endAnchor = isTerminal ? snapToCandleTimeSec(candles, tracked.hitTime) : undefined;
   const segT1 = startAnchor;
   const segT2 = Math.max(segT1, endAnchor ?? lastBarTime);
-  const segExtend: TradingSegment["extend"] = isTerminal ? "none" : "right";
+  const segExtend: TradingSegment["extend"] = "right";
 
   if ((!isTerminal || options?.showTerminalBox) && tracked.takeProfit1 > 0 && allowPrice(tracked.entryPrice)) {
     const targetForBox = tracked.status === "TP1_HIT" ? tracked.takeProfit2 : tracked.takeProfit1;
@@ -806,7 +806,7 @@ export function buildTrackedSignalChartOverlays(
       t2: segT2,
       y1: tracked.stopLoss,
       y2: tracked.stopLoss,
-      color: isDimSl ? (isDark ? "rgba(244, 63, 94, 0.42)" : "rgba(220, 38, 38, 0.45)") : palette.slLine,
+      color: isDimSl ? (isDark ? "rgba(244, 63, 94, 0.65)" : "rgba(220, 38, 38, 0.65)") : palette.slLine,
       lineWidth: slHit ? 1.4 : 1,
       lineStyle: slHit ? "solid" : "dashed",
       opacity: isDimSl ? 0.42 : 0.9,
@@ -831,7 +831,7 @@ export function buildTrackedSignalChartOverlays(
       t2: segT2,
       y1: tracked.takeProfit1,
       y2: tracked.takeProfit1,
-      color: isDimTp1 ? (isDark ? "rgba(16, 185, 129, 0.35)" : "rgba(5, 150, 105, 0.4)") : palette.tp1Line,
+      color: isDimTp1 ? (isDark ? "rgba(16, 185, 129, 0.65)" : "rgba(5, 150, 105, 0.65)") : palette.tp1Line,
       lineWidth: tracked.status === "TP1_HIT" ? 1.35 : 1,
       lineStyle: tracked.status === "TP1_HIT" ? "solid" : "dashed",
       opacity: isDimTp1 ? 0.45 : 0.9,
@@ -860,7 +860,7 @@ export function buildTrackedSignalChartOverlays(
       t2: segT2,
       y1: tracked.takeProfit2,
       y2: tracked.takeProfit2,
-      color: isDimTp2 ? (isDark ? "rgba(34, 197, 94, 0.35)" : "rgba(22, 163, 74, 0.4)") : palette.tp2Line,
+      color: isDimTp2 ? (isDark ? "rgba(34, 197, 94, 0.65)" : "rgba(22, 163, 74, 0.65)") : palette.tp2Line,
       lineWidth: tp2Hit || tracked.status === "TP1_HIT" ? 1.35 : 1,
       lineStyle: tp2Hit ? "solid" : "dashed",
       opacity: isDimTp2 ? 0.45 : 0.9,
@@ -983,6 +983,8 @@ export function buildBacktestTradeChartOverlays(
   const palette = resolvePlaybookPalette(isDark);
   const isBuy = trade.direction === "buy";
   const lastBarTime = candles[candles.length - 1]!.time;
+  const barStepSec =
+    candles.length >= 2 ? Math.max(60, lastBarTime - candles[candles.length - 2]!.time) : 300;
   const entrySec = snapToCandleTimeSec(candles, trade.entryTimestamp);
   const exitSec = snapToCandleTimeSec(candles, trade.exitTimestamp);
   const entryClock = formatClockShort(trade.entryTimestamp);
@@ -1008,7 +1010,12 @@ export function buildBacktestTradeChartOverlays(
   }
 
   const t1 = entrySec ?? candles[0]!.time;
-  const t2 = Math.max(t1, exitSec ?? lastBarTime);
+  const t2 =
+    exitSec != null
+      ? exitSec <= t1
+        ? t1 + barStepSec * 4
+        : exitSec
+      : lastBarTime;
   const extend: TradingSegment["extend"] = exitSec ? "none" : "right";
 
   segments.push({

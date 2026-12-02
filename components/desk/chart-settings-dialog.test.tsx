@@ -101,4 +101,17 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(INDICATOR_PRESETS_META.smc_pro.labelEn).toBe("SMC Pro Confluence");
     expect(INDICATOR_PRESETS_META.key_levels.labelEn).toBe("Key Levels & Sessions");
   });
+
+  it("mounts the Playbook pill inline in leftSlot with @container/chart fallback without expanding the chart alert banner", () => {
+    const terminalCanvasSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(terminalCanvasSrc).toContain(
+      "const hasChartAlertBanner = activeLiveSweeps.length > 0 || showSlWarning;",
+    );
+    expect(terminalCanvasSrc).toContain("@container/chart");
+    expect(terminalCanvasSrc).toContain('{playbookOverlayEnabled && renderPlaybookPill("inline")}');
+    expect(terminalCanvasSrc).toContain('{renderPlaybookPill("floating")}');
+  });
 });

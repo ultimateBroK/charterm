@@ -112,6 +112,45 @@ export function colorToRgba(color: string, alpha: number): string {
   colorRgbaCache.set(cacheKey, result);
   return result;
 }
+
+function isDarkSurfaceColor(color: string, fallback: boolean): boolean {
+  const trimmed = color.trim();
+  let r: number | null = null;
+  let g: number | null = null;
+  let b: number | null = null;
+  let a = 1;
+
+  if (trimmed.startsWith("#")) {
+    let hex = trimmed.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      hex = hex
+        .split("")
+        .map((c) => c + c)
+        .join("");
+    }
+    if (hex.length >= 6) {
+      r = parseInt(hex.slice(0, 2), 16);
+      g = parseInt(hex.slice(2, 4), 16);
+      b = parseInt(hex.slice(4, 6), 16);
+      if (hex.length >= 8) {
+        a = parseInt(hex.slice(6, 8), 16) / 255;
+      }
+    }
+  } else {
+    const m = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+    if (m) {
+      r = parseInt(m[1]!, 10);
+      g = parseInt(m[2]!, 10);
+      b = parseInt(m[3]!, 10);
+      if (m[4] !== undefined) a = Number(m[4]);
+    }
+  }
+
+  if (r == null || g == null || b == null || !Number.isFinite(a) || a < 0.35) {
+    return fallback;
+  }
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+}
 /**
  * Draws an arrowhead pointing from (fromX, fromY) to (toX, toY).
  */
@@ -678,14 +717,20 @@ export function renderBoxes(
         let startLogical: number | null = null;
         if (typeof b.startBarIndex === "number") startLogical = b.startBarIndex;
         else if (b.startTime != null) startLogical = timeToLogical(b.startTime, times);
-        let xLeft = startLogical != null ? logicalToScreenX(startLogical, viewport.logicalRange, plotWidth) : 0;
+        const xLeft = startLogical != null ? logicalToScreenX(startLogical, viewport.logicalRange, plotWidth) : 0;
 
         let endLogical: number | null = null;
         if (typeof b.endBarIndex === "number") endLogical = b.endBarIndex;
         else if (b.endTime != null) endLogical = timeToLogical(b.endTime, times);
-        let xRight = endLogical != null ? logicalToScreenX(endLogical, viewport.logicalRange, plotWidth) : plotWidth;
+        const xRight = b.extendRight
+          ? plotWidth
+          : endLogical != null
+            ? logicalToScreenX(endLogical, viewport.logicalRange, plotWidth)
+            : plotWidth;
 
-        const boxWidth = Math.max(20, xRight - xLeft);
+        const boxLeft = Math.max(-2, xLeft);
+        const boxRight = Math.max(boxLeft + 20, xRight);
+        const boxWidth = boxRight - boxLeft;
 
         ctx.save();
         // Target & stop vertical metrics
@@ -696,38 +741,56 @@ export function renderBoxes(
 
         if (pass !== "overlay") {
           // Target box fill (Green)
-          ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
-          ctx.fillRect(xLeft, targetMinY, boxWidth, targetH);
+          ctx.fillStyle = isDark ? "rgba(16, 185, 129, 0.08)" : "rgba(5, 150, 105, 0.11)";
+          ctx.fillRect(boxLeft, targetMinY, boxWidth, targetH);
 
           // Stop box fill (Red)
-          ctx.fillStyle = "rgba(239, 68, 68, 0.08)";
-          ctx.fillRect(xLeft, stopMinY, boxWidth, stopH);
+          ctx.fillStyle = isDark ? "rgba(239, 68, 68, 0.08)" : "rgba(220, 38, 38, 0.10)";
+          ctx.fillRect(boxLeft, stopMinY, boxWidth, stopH);
         }
 
         if (pass !== "fill") {
           // Target / stop outlines
           ctx.lineWidth = 1;
-          ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
-          ctx.strokeRect(snap(xLeft), snap(targetMinY), Math.floor(boxWidth), Math.floor(targetH));
-          ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
-          ctx.strokeRect(snap(xLeft), snap(stopMinY), Math.floor(boxWidth), Math.floor(stopH));
+          ctx.strokeStyle = isDark ? "rgba(16, 185, 129, 0.35)" : "rgba(5, 150, 105, 0.50)";
+          ctx.strokeRect(snap(boxLeft), snap(targetMinY), Math.floor(boxWidth), Math.floor(targetH));
+          ctx.strokeStyle = isDark ? "rgba(239, 68, 68, 0.35)" : "rgba(220, 38, 38, 0.48)";
+          ctx.strokeRect(snap(boxLeft), snap(stopMinY), Math.floor(boxWidth), Math.floor(stopH));
 
           // Entry line
-          ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
+          ctx.strokeStyle = isDark ? "rgba(248, 250, 252, 0.85)" : "rgba(15, 23, 42, 0.72)";
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(xLeft, snap(yEntry));
-          ctx.lineTo(xLeft + boxWidth, snap(yEntry));
+          ctx.moveTo(boxLeft, snap(yEntry));
+          ctx.lineTo(boxLeft + boxWidth, snap(yEntry));
           ctx.stroke();
 
-          // R:R label
+          // R:R label (keep clear of far-right position rail when active)
           const rrText = `R:R 1:${rr.ratio.toFixed(2)}${rr.pipsGain != null ? ` (+${rr.pipsGain.toFixed(0)}p)` : ""}`;
-          const { w: rrW } = measureFlatLabel(ctx, rrText, { dot: "#10b981" });
-          const badgeX = Math.min(plotWidth - rrW - 6, xLeft + boxWidth - rrW - 6);
-          submitFlatLabel(ctx, rrText, badgeX, yEntry - 8, LABEL_PRIORITY.riskReward, {
-            color: "#f8fafc",
-            dot: "#10b981",
-          });
+          const rrDot = isDark ? "#10b981" : "#059669";
+          const { w: rrW } = measureFlatLabel(ctx, rrText, { dot: rrDot });
+          const rightEdgeLimit =
+            options?.reservePositionLane && rightMarginPx >= RIGHT_RAIL_MIN_PX
+              ? plotWidth - POS_LANE_RESERVE_PX - 6
+              : plotWidth - 6;
+          const badgeX = Math.max(6, Math.min(rightEdgeLimit - rrW, boxLeft + boxWidth - rrW - 6));
+          const badgeY = Math.round(
+            Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, yEntry - LABEL_HEIGHT / 2)),
+          );
+          submitFlatLabel(
+            ctx,
+            rrText,
+            badgeX,
+            badgeY,
+            LABEL_PRIORITY.riskReward,
+            {
+              color: isDark ? "#f8fafc" : "#0f172a",
+              dot: rrDot,
+              background: isDark ? "rgba(10, 12, 16, 0.82)" : "rgba(255, 255, 255, 0.94)",
+              border: isDark ? "rgba(148, 163, 184, 0.30)" : "rgba(148, 163, 184, 0.48)",
+            },
+            { nudge: true, maxNudgePx: 32 },
+          );
         }
         ctx.restore();
         continue;
@@ -1934,7 +1997,11 @@ export function renderSegments(
             bx = Math.round(Math.max(marginLeftX, plotWidth - bw - 6));
           }
           placementOpts = { nudge: true, maxNudgePx: 18 };
-        } else if (useTwoColRail && isPosSeg) {
+        } else if (
+          useTwoColRail &&
+          isPosSeg &&
+          (seg.extend === "right" || seg.extend === "both" || x2 >= marginLeftX)
+        ) {
           bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(marginLeftX, lx - bw / 2)));
           placementOpts = { nudge: true, maxNudgePx: 44 };
         } else if (isPosSeg && seg.labelPosition === "right") {
@@ -1955,6 +2022,15 @@ export function renderSegments(
             ? "rgba(8, 10, 14, 0.86)"
             : seg.labelBgColor ||
               (isDark ? "rgba(8, 10, 14, 0.82)" : "rgba(248, 250, 252, 0.92)");
+        const pillIsDark = isDarkSurfaceColor(bg, isDark);
+        const prefixFill = pillIsDark ? "#e2e8f0" : "#1e293b";
+        const sepFill = pillIsDark
+          ? isDark
+            ? mutedColor
+            : "#94a3b8"
+          : isDark
+            ? "#64748b"
+            : mutedColor;
         const confluenceBoost = (seg.confluenceCount ?? 1) > 1 ? 4 : 0;
         const labelPriority = isPosSeg
           ? LABEL_PRIORITY.position
@@ -1983,9 +2059,9 @@ export function renderSegments(
           c.textBaseline = "middle";
           const textY = Math.round(by + bh / 2);
           if (segPrefix && segSuffix) {
-            c.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
+            c.fillStyle = prefixFill;
             c.fillText(segPrefix, bx + 5, textY);
-            c.fillStyle = mutedColor;
+            c.fillStyle = sepFill;
             c.fillText(segSep, Math.round(bx + 5 + wPrefix), textY);
             c.fillStyle = accent;
             c.fillText(segSuffix, Math.round(bx + 5 + wPrefix + wSep), textY);
