@@ -10,6 +10,9 @@ export type SmcBlock = {
   isBull: boolean;
   isBreaker: boolean;
   mitigated: boolean;
+  displacement?: boolean;
+  hasFvg?: boolean;
+  qualityScore?: number;
 };
 
 export type SmcOrderBlocksResult = {
@@ -156,6 +159,23 @@ function hasDuplicateSameZone(list: InternalSmcBlock[], startTime: number, top: 
   });
 }
 
+function hasBreakFvgCausal(
+  candles: SuiteBar[],
+  breakIdx: number,
+  direction: "bull" | "bear",
+  atr: number,
+): boolean {
+  const minGap = atr > 0 ? atr * 0.2 : 0;
+  for (let k = Math.max(2, breakIdx - 1); k <= breakIdx; k++) {
+    const p = candles[k - 2]!;
+    const m = candles[k - 1]!;
+    const n = candles[k]!;
+    if (direction === "bull" && m.close > m.open && n.low - p.high > minGap) return true;
+    if (direction === "bear" && m.close < m.open && p.low - n.high > minGap) return true;
+  }
+  return false;
+}
+
 function stripInternal(blocks: InternalSmcBlock[]): SmcBlock[] {
   return blocks.map(({ createdBar: _ignored, ...rest }) => rest);
 }
@@ -222,6 +242,9 @@ export function computeSmcOrderBlocks(
         ob.endTime = curTime;
         if (!ob.mitigated && c.low <= ob.mid) {
           ob.mitigated = true;
+          if (typeof ob.qualityScore === "number") {
+            ob.qualityScore = Math.max(0, ob.qualityScore - 20);
+          }
         }
       }
     }
@@ -248,6 +271,9 @@ export function computeSmcOrderBlocks(
         ob.endTime = curTime;
         if (!ob.mitigated && c.high >= ob.mid) {
           ob.mitigated = true;
+          if (typeof ob.qualityScore === "number") {
+            ob.qualityScore = Math.max(0, ob.qualityScore - 20);
+          }
         }
       }
     }
@@ -284,11 +310,13 @@ export function computeSmcOrderBlocks(
 
       let isHigh = true;
       let isLow = true;
-      for (let j = pIdx - swingLen; j <= pIdx + swingLen; j++) {
-        if (j !== pIdx) {
-          if (candles[j]!.high >= pH) isHigh = false;
-          if (candles[j]!.low <= pL) isLow = false;
-        }
+      for (let j = pIdx - swingLen; j < pIdx; j++) {
+        if (candles[j]!.high >= pH) isHigh = false;
+        if (candles[j]!.low <= pL) isLow = false;
+      }
+      for (let j = pIdx + 1; j <= pIdx + swingLen; j++) {
+        if (candles[j]!.high > pH) isHigh = false;
+        if (candles[j]!.low < pL) isLow = false;
       }
 
       if (isHigh) {
@@ -314,8 +342,21 @@ export function computeSmcOrderBlocks(
       const roundedTop = Number(top.toFixed(5));
       const roundedBot = Number(bottom.toFixed(5));
       const roundedMid = Number(mid.toFixed(5));
+      const obHeight = roundedTop - roundedBot;
+      const skipMicroOb = atr > 0 && i >= 14 && obHeight < atr * 0.15;
 
-      if (roundedTop > roundedBot && !hasDuplicateSameZone(bullObs, obStartTime, roundedTop, roundedBot)) {
+      if (!skipMicroOb && roundedTop > roundedBot && !hasDuplicateSameZone(bullObs, obStartTime, roundedTop, roundedBot)) {
+        const brkRange = c.high - c.low;
+        const brkBodyRatio = brkRange > 0 ? Math.abs(c.close - c.open) / brkRange : 0;
+        const displacement = atr > 0 ? brkRange >= atr * 1.0 && brkBodyRatio >= 0.5 : brkBodyRatio >= 0.6;
+        const hasFvg = hasBreakFvgCausal(candles, i, "bull", atr);
+        const heightAtr = atr > 0 ? obHeight / atr : 0.5;
+        const qualityScore =
+          (displacement ? 35 : 0) +
+          (hasFvg ? 30 : 0) +
+          20 +
+          (heightAtr >= 0.2 && heightAtr <= 2.0 ? 15 : 0);
+
         bullObs.push({
           top: roundedTop,
           bottom: roundedBot,
@@ -325,6 +366,9 @@ export function computeSmcOrderBlocks(
           isBull: true,
           isBreaker: false,
           mitigated: false,
+          displacement,
+          hasFvg,
+          qualityScore,
           createdBar: i,
         });
         if (bullObs.length > maxCount) bullObs.shift();
@@ -342,8 +386,21 @@ export function computeSmcOrderBlocks(
       const roundedTop = Number(top.toFixed(5));
       const roundedBot = Number(bottom.toFixed(5));
       const roundedMid = Number(mid.toFixed(5));
+      const obHeight = roundedTop - roundedBot;
+      const skipMicroOb = atr > 0 && i >= 14 && obHeight < atr * 0.15;
 
-      if (roundedTop > roundedBot && !hasDuplicateSameZone(bearObs, obStartTime, roundedTop, roundedBot)) {
+      if (!skipMicroOb && roundedTop > roundedBot && !hasDuplicateSameZone(bearObs, obStartTime, roundedTop, roundedBot)) {
+        const brkRange = c.high - c.low;
+        const brkBodyRatio = brkRange > 0 ? Math.abs(c.close - c.open) / brkRange : 0;
+        const displacement = atr > 0 ? brkRange >= atr * 1.0 && brkBodyRatio >= 0.5 : brkBodyRatio >= 0.6;
+        const hasFvg = hasBreakFvgCausal(candles, i, "bear", atr);
+        const heightAtr = atr > 0 ? obHeight / atr : 0.5;
+        const qualityScore =
+          (displacement ? 35 : 0) +
+          (hasFvg ? 30 : 0) +
+          20 +
+          (heightAtr >= 0.2 && heightAtr <= 2.0 ? 15 : 0);
+
         bearObs.push({
           top: roundedTop,
           bottom: roundedBot,
@@ -353,6 +410,9 @@ export function computeSmcOrderBlocks(
           isBull: false,
           isBreaker: false,
           mitigated: false,
+          displacement,
+          hasFvg,
+          qualityScore,
           createdBar: i,
         });
         if (bearObs.length > maxCount) bearObs.shift();

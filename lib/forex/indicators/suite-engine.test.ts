@@ -307,4 +307,34 @@ describe("Indicator Suite Engine Unit Tests", () => {
     assert.ok(mtf.conflictMessage != null && mtf.conflictMessage.length > 0);
     assert.equal(mtf.suggestedTf, "4H");
   });
+
+  it("computes VWAP, EMA 89, ICT Killzones, and MTF Dashboard over 1,500 bars within latency budget", () => {
+    const bars: SuiteBar[] = new Array(1500);
+    let price = 2500;
+    const startSec = 1710000000;
+    for (let i = 0; i < 1500; i++) {
+      const delta = Math.sin(i * 0.11) * 3 + (i % 7 === 0 ? 1.5 : -0.4);
+      const open = price;
+      const close = price + delta;
+      const high = Math.max(open, close) + 1.8;
+      const low = Math.min(open, close) - 1.6;
+      bars[i] = { time: startSec + i * 300, open, high, low, close, volume: 120 + (i % 50) };
+      price = close;
+    }
+
+    const t0 = performance.now();
+    const vwap = computeAnchoredVwap(bars, { anchor: "Daily", stdevMult: 1.5 });
+    const vwapWeekly = computeAnchoredVwap(bars, { anchor: "Weekly", stdevMult: 1.5 });
+    const ema = computeEmaPack(bars);
+    const kz = computeIctKillzones(bars, { maxSessions: 60 });
+    const mtf = computeMtfDashboard(bars, { timeframe: "m5" });
+    const elapsedMs = performance.now() - t0;
+
+    assert.equal(vwap.vwap.length, 1500);
+    assert.equal(vwapWeekly.vwap.length, 1500);
+    assert.equal(ema.ema89.length, 1500);
+    assert.ok(kz.length > 0);
+    assert.equal(mtf.timeframes.length, 10);
+    assert.ok(elapsedMs < 150, `Expected <150ms for 1,500 bars, got ${elapsedMs.toFixed(2)}ms`);
+  });
 });

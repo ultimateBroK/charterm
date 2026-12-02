@@ -169,6 +169,23 @@ describe("orderBlock opposing candle", () => {
     assert.equal(ob.status, "breaker");
     assert.equal(ob.isBreaker, true);
   });
+
+  it("keeps OB active when price dips below Mean Threshold BEFORE swing break (breakIndex+1 fix)", () => {
+    const bars: OhlcBar[] = [
+      { timestamp: 1000, open: 100, high: 104, low: 99, close: 103, volume: 100 },
+      { timestamp: 2000, open: 103, high: 110, low: 102, close: 108, volume: 100 }, // Swing high @ 110
+      { timestamp: 3000, open: 109, high: 109.5, low: 103, close: 104, volume: 100 }, // Bear OB (MT = 106.5)
+      { timestamp: 4000, open: 101, high: 106, low: 100.5, close: 102, volume: 100 }, // Pre-break bull pause closing at 102 < MT 106.5
+      { timestamp: 5000, open: 102, high: 114, low: 101.5, close: 113, volume: 220 }, // Break bar > 110
+      { timestamp: 6000, open: 113, high: 116, low: 111, close: 115, volume: 180 }, // Continues higher, never retests OB
+    ];
+    const swings = detectSwings(bars, 1);
+    const obs = detectOrderBlocks(bars, swings, { decimals: 2 });
+    const bullOb = obs.find((o) => o.direction === "bull" && o.index === 2);
+    assert.ok(bullOb, "expected bull OB at index 2 to exist");
+    assert.equal(bullOb!.status, "active");
+    assert.equal(bullOb!.isBreaker, false);
+  });
 });
 
 describe("Canonical ICT Enhancements", () => {
@@ -201,6 +218,39 @@ describe("Canonical ICT Enhancements", () => {
     assert.equal(f.ce, 104);
     assert.equal(f.mitigated, true);
     assert.equal(f.inversion, true);
+  });
+
+  it("tags wide displacement FVGs qualified=true and micro-gaps qualified=false", () => {
+    const bars: OhlcBar[] = [];
+    for (let i = 0; i < 15; i++) {
+      const baseP = 100 + i * 0.2;
+      bars.push({
+        timestamp: Date.UTC(2026, 6, 1) + i * 3600_000,
+        open: baseP,
+        high: baseP + 1.0,
+        low: baseP - 1.0,
+        close: baseP + 0.3,
+        volume: 100,
+      });
+    }
+    // Micro gap around bar 16 (prev.high = 104.2, cur range small, gap = 0.1)
+    bars.push({ timestamp: Date.UTC(2026, 6, 1) + 15 * 3600_000, open: 103.5, high: 104.2, low: 103.0, close: 104.0, volume: 100 });
+    bars.push({ timestamp: Date.UTC(2026, 6, 1) + 16 * 3600_000, open: 104.0, high: 104.8, low: 103.9, close: 104.7, volume: 100 });
+    bars.push({ timestamp: Date.UTC(2026, 6, 1) + 17 * 3600_000, open: 104.7, high: 105.2, low: 104.3, close: 105.0, volume: 100 });
+
+    // Wide displacement FVG at bar 19 (ATR ~ 2.0; midRange = 4.0 >= 0.85*ATR, gap = 1.6 >= 0.25*ATR)
+    bars.push({ timestamp: Date.UTC(2026, 6, 1) + 18 * 3600_000, open: 105.0, high: 105.5, low: 104.8, close: 105.2, volume: 100 });
+    bars.push({ timestamp: Date.UTC(2026, 6, 1) + 19 * 3600_000, open: 105.2, high: 109.2, low: 105.1, close: 108.9, volume: 250 });
+    bars.push({ timestamp: Date.UTC(2026, 6, 1) + 20 * 3600_000, open: 108.9, high: 110.0, low: 107.1, close: 109.5, volume: 150 });
+
+    const fvgs = detectFvg(bars, { decimals: 2 });
+    const micro = fvgs.find((f) => f.index === 16);
+    const wide = fvgs.find((f) => f.index === 19);
+    assert.ok(micro && wide);
+    assert.equal(micro!.qualified, false);
+    assert.equal(wide!.qualified, true);
+    // Qualified unmitigated FVG is ranked ahead of micro gap
+    assert.equal(fvgs[0]!.index, 19);
   });
 });
 

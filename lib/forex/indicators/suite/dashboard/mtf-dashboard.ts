@@ -79,57 +79,95 @@ function computeEmaSeries(
 ): Array<{ time: number; value: number }> {
   const n = values.length;
   if (n === 0) return [];
-  const res: Array<{ time: number; value: number }> = [];
+  const res = new Array<{ time: number; value: number }>(n);
   const k = 2 / (period + 1);
+  const oneMinusK = 1 - k;
   let prevEma = values[0]!;
-  res.push({ time: times[0]!, value: Number(prevEma.toFixed(5)) });
+  res[0] = { time: times[0]!, value: Math.round(prevEma * 1e5) / 1e5 };
 
   for (let i = 1; i < n; i++) {
     const curVal = values[i]!;
-    const curEma = curVal * k + prevEma * (1 - k);
+    const curEma = curVal * k + prevEma * oneMinusK;
     prevEma = curEma;
-    res.push({ time: times[i]!, value: Number(curEma.toFixed(5)) });
+    res[i] = { time: times[i]!, value: Math.round(curEma * 1e5) / 1e5 };
   }
   return res;
 }
 
 function aggregateBars(bars: SuiteBar[], periodSec: number): SuiteBar[] {
-  if (bars.length === 0 || periodSec <= 0) return [];
-  const groups = new Map<number, SuiteBar[]>();
+  const n = bars.length;
+  if (n === 0 || periodSec <= 0) return [];
 
-  for (const bar of bars) {
+  // Single-pass O(N) streaming aggregator for monotonic time-ordered bars
+  const out: SuiteBar[] = [];
+  let currentBucket = -1;
+  let currentAgg: SuiteBar | null = null;
+  let prevBucket = -Infinity;
+  let isMonotonic = true;
+
+  for (let i = 0; i < n; i++) {
+    const bar = bars[i]!;
     const t = getBarTime(bar);
     const bucket = Math.floor(t / periodSec) * periodSec;
-    const list = groups.get(bucket);
-    if (list) list.push(bar);
-    else groups.set(bucket, [bar]);
+    if (bucket < prevBucket) {
+      isMonotonic = false;
+      break;
+    }
+    prevBucket = bucket;
+
+    if (currentAgg !== null && bucket === currentBucket) {
+      if (bar.high > currentAgg.high) currentAgg.high = bar.high;
+      if (bar.low < currentAgg.low) currentAgg.low = bar.low;
+      currentAgg.close = bar.close;
+      if (typeof bar.volume === "number") {
+        currentAgg.volume = (currentAgg.volume ?? 0) + bar.volume;
+      }
+    } else {
+      currentBucket = bucket;
+      currentAgg = {
+        time: bucket,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+        volume: typeof bar.volume === "number" ? bar.volume : 0,
+      };
+      out.push(currentAgg);
+    }
   }
 
-  const out: SuiteBar[] = [];
-  const sortedBuckets = [...groups.keys()].sort((a, b) => a - b);
-  for (const bucket of sortedBuckets) {
-    const group = groups.get(bucket);
-    if (!group || group.length === 0) continue;
-    const first = group[0]!;
-    const last = group[group.length - 1]!;
-    let high = first.high;
-    let low = first.low;
-    let volume = 0;
-    for (const g of group) {
-      if (g.high > high) high = g.high;
-      if (g.low < low) low = g.low;
-      if (typeof g.volume === "number") volume += g.volume;
-    }
-    out.push({
-      time: bucket,
-      open: first.open,
-      high,
-      low,
-      close: last.close,
-      volume,
-    });
+  if (isMonotonic) {
+    return out;
   }
-  return out;
+
+  // Fallback for out-of-order bars
+  const groups = new Map<number, SuiteBar>();
+  for (let i = 0; i < n; i++) {
+    const bar = bars[i]!;
+    const t = getBarTime(bar);
+    const bucket = Math.floor(t / periodSec) * periodSec;
+    const agg = groups.get(bucket);
+    if (agg) {
+      if (bar.high > agg.high) agg.high = bar.high;
+      if (bar.low < agg.low) agg.low = bar.low;
+      agg.close = bar.close;
+      if (typeof bar.volume === "number") {
+        agg.volume = (agg.volume ?? 0) + bar.volume;
+      }
+    } else {
+      groups.set(bucket, {
+        time: bucket,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+        volume: typeof bar.volume === "number" ? bar.volume : 0,
+      });
+    }
+  }
+
+  const sortedBuckets = [...groups.keys()].sort((a, b) => a - b);
+  return sortedBuckets.map((bucket) => groups.get(bucket)!);
 }
 
 /**

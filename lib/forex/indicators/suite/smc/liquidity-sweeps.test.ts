@@ -150,4 +150,27 @@ describe("computeLiquiditySweeps", () => {
     expect(warnings[0]?.poolLevel).toBe(1990);
     expect(warnings[0]?.suggestedSafeSl).toBeLessThan(1990);
   });
+
+  it("anchors PDH/PDL liquidity pools to the actual start of the current trading day", () => {
+    const day1Start = Math.floor(Date.UTC(2026, 6, 1, 0, 0) / 1000);
+    const day2Start = Math.floor(Date.UTC(2026, 6, 2, 0, 0) / 1000);
+    const bars: SuiteBar[] = [];
+    for (let i = 0; i < 12; i++) {
+      bars.push(makeBar(day1Start + i * 3600, 2000, 2005, 1995, 2002));
+    }
+    for (let i = 0; i < 6; i++) {
+      bars.push(makeBar(day2Start + i * 3600, 2002, 2006, 1998, 2003));
+    }
+
+    const res = computeLiquiditySweeps(bars, {
+      timeframe: "h1",
+      decimals: 2,
+      htf: { pdh: 2025, pdl: 1980 },
+    });
+
+    const pdh = res.unsweptBsl.find((p) => p.source === "pdh");
+    const pdl = res.unsweptSsl.find((p) => p.source === "pdl");
+    expect(pdh?.originTime).toBe(day2Start);
+    expect(pdl?.originTime).toBe(day2Start);
+  });
 });

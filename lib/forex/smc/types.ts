@@ -30,6 +30,10 @@ export type FvgZone = {
   /** Inversion FVG: price closed through FVG, flipping polarity */
   inversion?: boolean;
   inversionIndex?: number;
+  /** ATR-normalized institutional qualification (>= 0.25 ATR gap, >= 0.85 ATR impulse, >= 0.50 body ratio) */
+  qualified?: boolean;
+  gapAtr?: number;
+  impulseAtr?: number;
   time?: string;
   timestamp?: number;
   mitigatedTime?: string;

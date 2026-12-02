@@ -1,5 +1,5 @@
 import type { SuiteBar } from "../types";
-import { getBarTime } from "../types";
+import { getBarTime, getVnDayKey } from "../types";
 import type { IctKillzone } from "../sessions/ict-killzones";
 import type { HtfLevels } from "../levels/htf-levels";
 
@@ -328,9 +328,15 @@ export function computeLiquiditySweeps(
     }
   }
 
-  // 5. Previous Day High / Low (PDH / PDL)
+  // 5. Previous Day High / Low (PDH / PDL) anchored to actual start of current trading day
   if (options?.htf) {
-    const anchorIdx = Math.max(0, n - Math.min(48, Math.floor(n / 2)));
+    const todayKey = getVnDayKey(getBarTime(candles[n - 1]!));
+    let dayStartIdx = n - 1;
+    while (dayStartIdx > 0 && getVnDayKey(getBarTime(candles[dayStartIdx - 1]!)) === todayKey) {
+      dayStartIdx--;
+    }
+    const anchorIdx =
+      dayStartIdx > 0 ? dayStartIdx : Math.max(0, n - Math.min(48, Math.floor(n / 2)));
     const anchorTime = getBarTime(candles[anchorIdx]!);
     if (typeof options.htf.pdh === "number" && Number.isFinite(options.htf.pdh)) {
       rawPools.push({

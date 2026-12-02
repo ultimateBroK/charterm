@@ -16,12 +16,13 @@ const nyFormatter = new Intl.DateTimeFormat("en-US", {
   hour12: false,
 });
 
-let cachedEpochDay = -1;
-let cachedOffsetMin = -300; // EST default (-5 hours)
+const DAY_OFFSET_CACHE_MAX = 512;
+const dayOffsetCache = new Map<number, number>();
 
 function getNyTotalMinutes(tSec: number): number {
   const epochDay = Math.floor(tSec / 86400);
-  if (epochDay !== cachedEpochDay) {
+  let offsetMin = dayOffsetCache.get(epochDay);
+  if (offsetMin === undefined) {
     const d = new Date(tSec * 1000);
     const parts = nyFormatter.formatToParts(d);
     let h = 0;
@@ -37,13 +38,16 @@ function getNyTotalMinutes(tSec: number): number {
     let diff = nyMin - utcMin;
     if (diff < -720) diff += 1440;
     if (diff > 720) diff -= 1440;
-    cachedOffsetMin = diff;
-    cachedEpochDay = epochDay;
+    offsetMin = diff;
+    if (dayOffsetCache.size >= DAY_OFFSET_CACHE_MAX) {
+      dayOffsetCache.clear();
+    }
+    dayOffsetCache.set(epochDay, offsetMin);
   }
 
   const utcDaySec = tSec % 86400;
   const utcTotalMin = Math.floor(utcDaySec / 60);
-  let nyTotalMin = utcTotalMin + cachedOffsetMin;
+  let nyTotalMin = utcTotalMin + offsetMin;
   if (nyTotalMin < 0) nyTotalMin += 1440;
   else if (nyTotalMin >= 1440) nyTotalMin -= 1440;
   return nyTotalMin;
@@ -94,13 +98,13 @@ export function computeIctKillzones(
           endTime: t,
           high: c.high,
           low: c.low,
-          range: Number((c.high - c.low).toFixed(5)),
+          range: Math.round((c.high - c.low) * 1e5) / 1e5,
         };
       } else {
         curKz.endTime = t;
         curKz.high = Math.max(curKz.high, c.high);
         curKz.low = Math.min(curKz.low, c.low);
-        curKz.range = Number((curKz.high - curKz.low).toFixed(5));
+        curKz.range = Math.round((curKz.high - curKz.low) * 1e5) / 1e5;
       }
     } else {
       if (curKz) {

@@ -44,7 +44,7 @@ export function detectOrderBlocks(
 
         const { status, isBreaker, mitigatedIndex } = resolveObStatus(
           bars,
-          obIndex,
+          i,
           "bull",
           top,
           bottom,
@@ -96,7 +96,7 @@ export function detectOrderBlocks(
 
         const { status, isBreaker, mitigatedIndex } = resolveObStatus(
           bars,
-          obIndex,
+          i,
           "bear",
           top,
           bottom,
@@ -188,10 +188,10 @@ function findOpposingCandleIndex(
 }
 
 /**
- * Resolves OB lifecycle status:
+ * Resolves OB lifecycle status starting strictly after breakIndex (`from`):
  * - "active": price hasn't retraced to the OB
  * - "mitigated": price touched the OB/MT but respected it (closed on valid side)
- * - "breaker": price closed beyond Mean Threshold (MT) with displacement, converting it into a Breaker Block
+ * - "breaker": price closed beyond Mean Threshold (MT) after the break, converting it into a Breaker Block
  * - "invalidated": price blew completely through the entire range
  */
 function resolveObStatus(
