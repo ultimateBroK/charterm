@@ -396,6 +396,10 @@ export interface NavigationMenuProps extends Omit<
   className?: string;
   /** Classes for the bar that holds the list. */
   barClassName?: string;
+  /** Classes for the popup container. */
+  popupClassName?: string;
+  /** Classes for the popup positioner wrapper. */
+  positionerClassName?: string;
 }
 
 /** The menu: the bar, and the panel its triggers open. */
@@ -410,6 +414,8 @@ function NavigationMenuRoot({
   closeDelay = 120,
   className,
   barClassName,
+  popupClassName,
+  positionerClassName,
   children,
   ...props
 }: NavigationMenuProps) {
@@ -486,7 +492,7 @@ function NavigationMenuRoot({
           <BaseNavigationMenu.Portal container={grows ? rootElement : undefined} keepMounted={grows}>
             <BaseNavigationMenu.Positioner
               data-slot="navigation-menu-positioner"
-              className={slots.positioner()}
+              className={slots.positioner({ className: positionerClassName })}
               // Grown from the bar, the popup is laid over it: same edge, same centre.
               anchor={grows ? bar : undefined}
               side={side}
@@ -497,7 +503,10 @@ function NavigationMenuRoot({
               collisionPadding={12}
               collisionAvoidance={{ side: 'none' }}
             >
-              <BaseNavigationMenu.Popup data-slot="navigation-menu-popup" className={slots.popup()}>
+              <BaseNavigationMenu.Popup
+                data-slot="navigation-menu-popup"
+                className={slots.popup({ className: popupClassName })}
+              >
                 <BaseNavigationMenu.Viewport data-slot="navigation-menu-viewport" className={slots.viewport()} />
               </BaseNavigationMenu.Popup>
             </BaseNavigationMenu.Positioner>

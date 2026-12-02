@@ -47,13 +47,15 @@ export const buttonVariants = tv({
   variants: {
     variant: {
       default:
-        'bg-primary text-primary-foreground shadow-xs inset-shadow-[0_1px_0_rgb(255_255_255/0.12)] hover:not-disabled:bg-primary/90',
-      secondary: 'bg-secondary text-secondary-foreground hover:not-disabled:bg-secondary/80',
+        'border border-primary/40 bg-primary/88 text-primary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-primary hover:not-disabled:border-primary/60',
+      secondary:
+        'border border-border/85 bg-secondary/72 text-secondary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-secondary/90 hover:not-disabled:border-border-strong dark:bg-input/32 dark:hover:not-disabled:bg-input/48',
       outline:
-        'border bg-background text-foreground shadow-xs hover:not-disabled:bg-accent hover:not-disabled:text-accent-foreground dark:bg-input/30',
-      ghost: 'text-foreground hover:not-disabled:bg-accent hover:not-disabled:text-accent-foreground',
+        'border border-border bg-card/75 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/80 hover:not-disabled:text-accent-foreground hover:not-disabled:border-border-strong dark:bg-input/30 dark:hover:not-disabled:bg-input/48',
+      ghost:
+        'text-foreground hover:not-disabled:bg-accent/70 hover:not-disabled:text-accent-foreground hover:not-disabled:backdrop-blur-md dark:hover:not-disabled:bg-input/35',
       destructive:
-        'bg-destructive text-destructive-foreground shadow-xs hover:not-disabled:bg-destructive/90 focus-visible:ring-destructive/40',
+        'border border-destructive/40 bg-destructive/88 text-destructive-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-destructive focus-visible:ring-destructive/40',
       link: 'text-foreground underline-offset-4 hover:underline',
     },
     size: {

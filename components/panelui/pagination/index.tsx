@@ -92,12 +92,20 @@ const paginationVariants = tv({
     list: 'flex min-w-0 max-w-full items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
     item: [
       'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap px-2 font-medium tabular-nums outline-none select-none',
-      'text-foreground transition-[color,background-color] duration-150 motion-reduce:transition-none',
-      'hover:bg-accent hover:text-accent-foreground',
+      'border border-transparent text-foreground transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none',
+      'hover:border-border hover:bg-accent/70 hover:text-accent-foreground hover:backdrop-blur-md dark:hover:bg-input/35',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       // A spent arrow or a disabled row keeps its place and says why it does
       // nothing, rather than vanishing and moving its neighbours.
-      'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground',
+      'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-transparent aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground',
+      '[&_svg]:pointer-events-none [&_svg]:shrink-0',
+    ],
+    nav: [
+      'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap px-2 font-medium tabular-nums outline-none select-none',
+      'border border-border-subtle/80 bg-card/65 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none',
+      'hover:border-border-strong hover:bg-accent/75 hover:text-accent-foreground dark:bg-input/25 dark:hover:bg-input/45',
+      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-border-subtle/80 aria-disabled:hover:bg-card/65 aria-disabled:hover:text-foreground',
       '[&_svg]:pointer-events-none [&_svg]:shrink-0',
     ],
     ellipsis: [
@@ -115,6 +123,7 @@ const paginationVariants = tv({
       default: {
         list: 'gap-1',
         item: 'h-9 min-w-9 rounded-lg text-sm',
+        nav: 'h-9 min-w-9 rounded-lg text-sm',
         ellipsis: 'size-9 rounded-lg',
         status: 'text-sm',
         summary: 'px-2 text-sm',
@@ -123,6 +132,7 @@ const paginationVariants = tv({
       sm: {
         list: 'gap-0.5',
         item: 'h-8 min-w-8 rounded-md px-1.5 text-xs',
+        nav: 'h-8 min-w-8 rounded-md px-1.5 text-xs',
         ellipsis: 'size-8 rounded-md',
         status: 'text-xs',
         summary: 'px-1.5 text-xs',
@@ -133,7 +143,7 @@ const paginationVariants = tv({
     current: {
       true: {
         item:
-          'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:text-primary-foreground',
+          'border border-primary/40 bg-primary/88 text-primary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:bg-primary hover:text-primary-foreground',
       },
     },
   },
@@ -505,7 +515,7 @@ function PaginationArrow({
         if (event.defaultPrevented || isDisabled) return;
         goTo(target);
       }}
-      className={slots.item({
+      className={slots.nav({
         className: cn(label && 'gap-1.5 px-3', label && size === 'sm' && 'px-2', className),
       })}
       {...props}

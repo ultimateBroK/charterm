@@ -92,15 +92,15 @@ const selectVariants = tv({
     variant: {
       default: {
         trigger:
-          'rounded-lg border border-input bg-background shadow-xs hover:bg-accent/40 data-popup-open:border-ring dark:bg-input/30',
+          'rounded-lg border border-border bg-card/75 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:bg-accent/65 hover:border-border-strong data-popup-open:border-ring dark:bg-input/30 dark:hover:bg-input/48',
       },
       ghost: {
         trigger:
-          'rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground',
+          'rounded-lg text-muted-foreground hover:bg-accent/70 hover:backdrop-blur-md hover:text-foreground data-popup-open:bg-accent/80 data-popup-open:text-foreground',
       },
       pill: {
         trigger:
-          'rounded-full border bg-background shadow-xs hover:bg-accent data-popup-open:bg-accent dark:bg-input/30',
+          'rounded-full border border-border bg-card/75 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:bg-accent/75 hover:border-border-strong data-popup-open:bg-accent/80 dark:bg-input/30 dark:hover:bg-input/48',
       },
     },
     size: {

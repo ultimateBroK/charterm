@@ -117,8 +117,7 @@ const toolbarVariants = tv({
     variant: {
       floating: {
         root: [
-          'rounded-[calc(var(--toolbar-radius)+var(--toolbar-pad))] bg-popover p-(--toolbar-pad) text-popover-foreground',
-          'shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
+          'rounded-[calc(var(--toolbar-radius)+var(--toolbar-pad))] border border-border bg-card/82 backdrop-blur-md p-(--toolbar-pad) text-popover-foreground shadow-[var(--btn-frosted-shadow)] dark:bg-input/30',
         ],
       },
       inline: {},

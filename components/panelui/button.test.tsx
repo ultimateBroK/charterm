@@ -8,6 +8,8 @@ describe("PanelUI Button", () => {
     const html = renderToString(<Button>Save</Button>);
     expect(html).toContain('data-slot="button"');
     expect(html).toContain('data-variant="default"');
+    expect(html).toContain("backdrop-blur-md");
+    expect(html).toContain("shadow-[var(--btn-frosted-shadow)]");
     expect(html).toContain("h-9");
     expect(html).toContain("rounded-lg");
     expect(html).toContain("Save");

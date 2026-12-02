@@ -147,6 +147,10 @@
   --shadow-resting:
     0 1px 2px oklch(0.2 0.02 240 / 0.06),
     0 4px 12px oklch(0.2 0.02 240 / 0.05);
+  --btn-frosted-shadow:
+    0 1px 2px oklch(0.2 0.02 240 / 0.08),
+    0 4px 12px -4px oklch(0.2 0.02 240 / 0.10),
+    inset 0 1px 0 oklch(1 0 0 / 0.8);
 
   /* Chat column + embedded tool panels (thread can override) */
   --thread-max-width: 56rem;
@@ -226,6 +230,10 @@
   --shadow-resting:
     0 1px 2px oklch(0 0 0 / 0.45),
     0 4px 14px -2px oklch(0 0 0 / 0.30);
+  --btn-frosted-shadow:
+    0 2px 10px -2px oklch(0 0 0 / 0.58),
+    0 1px 2px oklch(0 0 0 / 0.42),
+    inset 0 1px 0 oklch(1 0 0 / 0.11);
 
   --card: oklch(0.082 0.004 250);
   --card-foreground: oklch(0.96 0.004 250);
@@ -552,9 +560,6 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     letter-spacing: var(--md-tracking);
     color: var(--md-ink);
     text-wrap: pretty;
-    transition:
-      font-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      line-height 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .blog-prose :where(h3) {
     font-family: var(--font-serif);
@@ -632,14 +637,11 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .blog-reader-toolbar [data-slot="toolbar-tool"][data-pressed] {
     color: var(--foreground);
   }
-  .blog-calm-rail {
-    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  [data-reader-focus-mode="false"] .blog-calm-rail[data-reading-scrolling="true"] {
+    opacity: 0.88;
   }
-  .blog-calm-rail[data-reading-scrolling="true"] {
-    opacity: 0.45;
-  }
-  .blog-calm-rail[data-reading-scrolling="true"]:hover,
-  .blog-calm-rail[data-reading-scrolling="true"]:focus-within {
+  [data-reader-focus-mode="false"] .blog-calm-rail[data-reading-scrolling="true"]:hover,
+  [data-reader-focus-mode="false"] .blog-calm-rail[data-reading-scrolling="true"]:focus-within {
     opacity: 1;
   }
 
@@ -660,7 +662,6 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
   [data-reader-focus-mode="true"] .blog-cover-atmosphere {
     opacity: 0.62;
-    transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Paragraph Focus Mode */
@@ -698,6 +699,7 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .blog-cover-atmosphere {
     contain: paint;
     animation: blog-atmosphere-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
     background-image:
       radial-gradient(
         ellipse 72% 78% at 78% 36%,
