@@ -111,7 +111,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
   return (
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
-      className="hidden lg:flex w-[224px] shrink-0 flex-col justify-between border-r border-border bg-card/40 p-2.5"
+      className="hidden lg:flex w-[224px] shrink-0 flex-col justify-between border-r border-border bg-card/30 dark:bg-card/25 p-2.5"
     >
       <div className="space-y-1">
         {items.map((item) => {
@@ -202,7 +202,7 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
   return (
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
-      className="hidden sm:flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-card/40 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="hidden sm:flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-card/30 dark:bg-card/25 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -243,7 +243,7 @@ export function SettingsMobileDock({ items, activeDeck, onSelect }: NavProps) {
   return (
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
-      className="sm:hidden shrink-0 border-t border-border bg-card/95 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="sm:hidden shrink-0 border-t border-border bg-card/60 dark:bg-card/45 backdrop-blur-md px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="grid grid-cols-5 gap-1">
         {items.map((item) => {

@@ -36,7 +36,7 @@ export type SettingsSheetProps = {
 function SettingsSkeleton({ mode }: { mode: "drawer" | "sheet" }) {
   const { t } = useI18n();
   const skeletonBody = (
-    <div className="flex h-full min-h-0 flex-col bg-popover dark:bg-background p-4 sm:p-6 gap-4 animate-pulse">
+    <div className="flex h-full min-h-0 flex-col bg-transparent p-4 sm:p-6 gap-4 animate-pulse">
       <div className="h-10 w-56 rounded-xl bg-muted/60" />
       <div className="h-9 w-full rounded-xl bg-muted/50" />
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-[200px_1fr] gap-4">
@@ -53,9 +53,9 @@ function SettingsSkeleton({ mode }: { mode: "drawer" | "sheet" }) {
   if (mode === "sheet") {
     return (
       <Sheet.Content
-        detached={false}
+        detached={true}
         showClose={false}
-        className="h-[94dvh] max-h-[94dvh] w-full max-w-none rounded-t-[24px] p-0 overflow-hidden"
+        className="h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-[28px] p-0 overflow-hidden border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
       >
         <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
         {skeletonBody}
@@ -65,11 +65,11 @@ function SettingsSkeleton({ mode }: { mode: "drawer" | "sheet" }) {
 
   return (
     <Sheet.Content
-      detached={false}
+      detached={true}
       showClose={false}
       showGrabber={false}
       blur={false}
-      className="w-[min(95vw,440px)] sm:w-[min(90vw,780px)] lg:w-[min(86vw,960px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden border-l border-border-strong bg-popover dark:bg-background"
+      className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
     >
       <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
       {skeletonBody}

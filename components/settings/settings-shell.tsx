@@ -145,7 +145,10 @@ export function SettingsShell({
     <div
       data-testid="settings-command-deck"
       data-drawer-content={mode === "drawer" || mode === "sheet" ? "" : undefined}
-      className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-popover dark:bg-background text-foreground"
+      className={cn(
+        "flex h-full min-h-0 w-full flex-col overflow-hidden text-foreground",
+        mode === "inline" ? "bg-popover dark:bg-background" : "bg-transparent",
+      )}
     >
       {/* Mobile swipe grabber hint */}
       {showBottomGrabber && (
@@ -252,14 +255,14 @@ export function SettingsShell({
   if (mode === "drawer") {
     return (
       <Sheet.Content
-        detached={false}
+        detached={true}
         showClose={false}
         showGrabber={false}
         blur={false}
         data-settings-door="right"
         className={cn(
-          "w-[min(95vw,440px)] sm:w-[min(90vw,780px)] lg:w-[min(86vw,960px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden",
-          "border-l border-border-strong bg-popover dark:bg-background",
+          "w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden",
+          "border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]",
         )}
       >
         <span
@@ -276,12 +279,12 @@ export function SettingsShell({
   if (mode === "sheet") {
     return (
       <Sheet.Content
-        detached={false}
+        detached={true}
         showClose={false}
         showGrabber={false}
         className={cn(
-          "h-[94dvh] max-h-[94dvh] w-full max-w-none rounded-t-[24px] p-0 overflow-hidden",
-          "border-t border-border-strong bg-popover dark:bg-background",
+          "h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-[28px] p-0 overflow-hidden",
+          "border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]",
         )}
       >
         <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
@@ -298,7 +301,7 @@ export function SettingsShell({
       blur={true}
       className={cn(
         "w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] max-h-[calc(100dvh-2rem)]",
-        "p-0 rounded-[22px] overflow-hidden border border-border-strong bg-popover dark:bg-background",
+        "p-0 rounded-[24px] overflow-hidden border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]",
       )}
     >
       <Dialog.Title className="sr-only">{t.settings.title}</Dialog.Title>
