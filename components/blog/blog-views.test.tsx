@@ -16,6 +16,7 @@ import { CodingAgentsSilentFailuresArticle } from "./articles/coding-agents-sile
 import { BaTangMienTruBlhs2026Article } from "./articles/ba-tang-mien-tru-blhs-2026-article";
 import { ProprHyperliquidPropFirmArticle } from "./articles/propr-hyperliquid-prop-firm-article";
 import { Mt5PropJourneyAuditArticle } from "./articles/mt5-prop-journey-audit-article";
+import { IndicatorConfluenceGuideArticle } from "./articles/indicator-confluence-guide-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -39,7 +40,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("23 bài");
+    expect(html).toContain("24 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -62,7 +63,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("23 chuyên khảo");
+    expect(html).toContain("24 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -186,6 +187,22 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("#46105144");
     expect(html).toContain(
       "/images/blog/giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy/can-thiep-tay-va-ao-giac-kiem-soat.jpg",
+    );
+  });
+
+  it("renders IndicatorConfluenceGuideArticle cleanly under SSR with Charterm indicator suite and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/huong-dan-su-dung-va-ket-hop-chi-bao-charterm",
+      <IndicatorConfluenceGuideArticle />,
+    );
+    expect(html).toContain("EMA 89");
+    expect(html).toContain("Anchored VWAP");
+    expect(html).toContain("Order Blocks");
+    expect(html).toContain("ICT Killzones");
+    expect(html).toContain("2638.50");
+    expect(html).toContain("R:R");
+    expect(html).toContain(
+      "/images/blog/huong-dan-su-dung-va-ket-hop-chi-bao-charterm/bon-lop-hop-luu-truc-giao.jpg",
     );
   });
 });

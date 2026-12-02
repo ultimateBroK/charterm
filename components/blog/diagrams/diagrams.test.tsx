@@ -22,6 +22,9 @@ import { VinhomesFinancialChart } from "./charts/vinhomes-financial-chart";
 import { ViolenceCostChart } from "./charts/violence-cost-chart";
 import { WallStreetBubbleEvolutionChart } from "./charts/wall-street-bubble-evolution-chart";
 import { WallStreetLeverageChart } from "./charts/wall-street-leverage-chart";
+import { IndicatorConfluenceSetupChart } from "./charts/indicator-confluence-setup-chart";
+import { IndicatorLayerMatrixChart } from "./charts/indicator-layer-matrix-chart";
+import { IndicatorExpectancyCurveChart } from "./charts/indicator-expectancy-curve-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -132,5 +135,20 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
       const html = renderToString(el);
       expect(html).toContain('data-slot="frame"');
     }
+  });
+
+  it("renders indicator confluence blog charts with PanelUI Frame and CandlestickChart under SSR", () => {
+    const setupHtml = renderToString(<IndicatorConfluenceSetupChart />);
+    expect(setupHtml).toContain('data-slot="frame"');
+    expect(setupHtml).toContain("XAU/USD");
+    expect(setupHtml).toContain("2638.50");
+
+    const matrixHtml = renderToString(<IndicatorLayerMatrixChart />);
+    expect(matrixHtml).toContain('data-slot="frame"');
+    expect(matrixHtml).toContain("CONFLUENCE");
+
+    const expectancyHtml = renderToString(<IndicatorExpectancyCurveChart />);
+    expect(expectancyHtml).toContain('data-slot="frame"');
+    expect(expectancyHtml).toContain("EXPECTANCY");
   });
 });

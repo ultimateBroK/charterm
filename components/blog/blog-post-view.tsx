@@ -32,6 +32,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "huong-dan-su-dung-va-ket-hop-chi-bao-charterm": () =>
+    import("./articles/indicator-confluence-guide-article").then((m) => ({
+      default: m.IndicatorConfluenceGuideArticle,
+    })),
   "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": () =>
     import("./articles/mt5-prop-journey-audit-article").then((m) => ({
       default: m.Mt5PropJourneyAuditArticle,

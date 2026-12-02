@@ -26,6 +26,43 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "huong-dan-su-dung-va-ket-hop-chi-bao-charterm",
+    title: "Bản đồ 9 chỉ báo & Nghệ thuật Hợp lưu: Hướng dẫn minh họa cách kết hợp để kiếm tiền bền vững",
+    subtitle:
+      "Từ nguyên lý Hợp lưu Trực giao (Xu hướng × Vị trí × Dòng tiền × Thời điểm) đến 3 bộ combo thực chiến và 6 Preset biểu đồ mới trên Charterm với MTF Dashboard, EMA 89, Anchored VWAP ±1.5σ, Fibonacci Pivot, Order Blocks 50% MT, Liquidity Sweeps và ICT Killzones.",
+    excerpt:
+      "Hướng dẫn minh họa toàn diện cách sử dụng 9 chỉ báo và 6 Preset trên Charterm: tránh bẫy đa cộng tuyến khi ghép chỉ báo, thực hành tương tác trên biểu đồ XAU/USD M15 (Entry 2638.50 · R:R 1:3,0), 3 công thức kết hợp kiếm tiền theo từng trạng thái thị trường, toán học Expectancy và bộ chấm điểm A+ 9 điểm.",
+    category: "market-structure",
+    categoryName: "Chỉ báo & Chiến lược Hợp lưu",
+    themeColor: "emerald",
+    readTime: "20 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Strategy Desk",
+      avatar: "CS",
+      role: "Nghiên cứu Hệ thống Chỉ báo & Price Action",
+    },
+    coverImage: "/images/blog/huong-dan-su-dung-va-ket-hop-chi-bao-charterm/cover.jpg",
+    featured: true,
+    tags: [
+      "Chỉ báo kỹ thuật",
+      "Hợp lưu trực giao",
+      "EMA 89",
+      "Anchored VWAP",
+      "Order Blocks",
+      "Liquidity Sweep",
+      "Fibonacci Pivot",
+      "ICT Killzones",
+      "A+ Scorecard",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Kiến trúc chỉ báo", value: "9 chỉ báo · 4 lớp trực giao" },
+      { label: "Chuẩn lọc kèo", value: "A+ >= 7/9 · R:R >= 2.0:1" },
+      { label: "Số bộ chiến lược", value: "3 Combo · 6 Presets" },
+    ],
+  },
+  {
     slug: "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy",
     title: "Giải phẫu 111 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
     subtitle:
