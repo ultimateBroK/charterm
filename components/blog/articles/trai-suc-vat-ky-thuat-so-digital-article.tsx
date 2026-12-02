@@ -168,7 +168,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="mo-dau-orwell"
         title="Lời Mở Đầu: Trại Súc Vật Kỹ Thuật Số (Digital Panopticon)"
         subtitle="Từ giấc mơ số hóa toàn diện đến nguy cơ tập trung quyền lực giám sát tuyệt đối vào một điểm nút."
-        badge="Dẫn nhập"
         icon={SparklesIcon}
       >
         <ArticleCard variant="indigo">
@@ -199,7 +198,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="giai-ma-huyen-thoai"
         title="Hệ Thống Kiểm Soát Công Dân Ở Trung Quốc: Giải Mã Huyền Thoại vs Thực Tế"
         subtitle="Tách bạch huyền thoại truyền thông phương Tây về điểm số toàn dân với thực tế phân mảnh của hạ tầng tín dụng Trung Quốc."
-        badge="Phần 1"
         icon={EyeIcon}
       >
         <ArticleParagraph>
@@ -281,7 +279,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="3-mang-kiem-soat"
         title="Sự Thật Trần Trụi: 3 Mảng Kiểm Soát Ở Trung Quốc & Jack Ma Bị 'Thiến' Quyền Lực"
         subtitle="Ba trụ cột Sesame Credit, danh sách đen Laolai của Tòa án Tối cao và bài học quyền lực khi Ant Group bị siết cổ."
-        badge="Phần 2"
         icon={LayersIcon}
       >
         <ArticleParagraph>
@@ -435,7 +432,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="black-mirror-vinh-thanh"
         title="Black Mirror Ngoài Đời Thực: Thí Nghiệm Vinh Thành & Cỗ Máy Chạy Bằng Cơm"
         subtitle="Thất bại của mô hình chấm điểm đạo đức 1.000 điểm tại Vinh Thành và sự trỗi dậy của bệnh thành tích hình thức."
-        badge="Phần 3"
         icon={FlameIcon}
       >
         <ArticleParagraph>
@@ -503,7 +499,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="kien-truc-he-thong"
         title="Tham Vọng Sao Chép & Bài Toán Kiến Trúc Hệ Thống: Phân Tán vs Tập Trung"
         subtitle="Vì sao hệ thống giám sát thời gian thực toàn quốc thất bại về mặt kỹ thuật nếu gom toàn bộ dữ liệu về một máy chủ trung tâm."
-        badge="Phần 4"
         icon={CpuIcon}
       >
         <ArticleParagraph>
@@ -557,7 +552,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="bai-hoc-estonia-xroad"
         title="Kỳ Tích e-Estonia: Nền Tảng X-Road, Mật Mã SplitKey & Bẫy 'Quyền Lực Một Nửa'"
         subtitle="Đối chiếu kiến trúc phân quyền dịch vụ của Estonia với rủi ro công nghệ SplitKey khi khóa máy chủ nằm trong tay bộ máy an ninh."
-        badge="Phần 5"
         icon={ServerIcon}
       >
         <ArticleParagraph>
@@ -656,7 +650,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="sieu-ung-dung-vneid"
         title="Tham Vọng Siêu Ứng Dụng VNeID: Gom Dữ Liệu Tập Trung & Triệt Tiêu Tiền Mặt"
         subtitle="Từ sinh trắc học ngân hàng Quyết định 2345 đến lộ trình tích hợp định danh, tài chính và hồ sơ công dân vào một điểm đơn."
-        badge="Phần 6"
         icon={SmartphoneIcon}
       >
         <ArticleParagraph>
@@ -757,7 +750,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         id="phong-ve-so-ket-luan"
         title="Vậy Giờ Làm Gì? Phòng Vệ Số & Sự Phản Kháng Thụ Động"
         subtitle="Thực hành vệ sinh dữ liệu cá nhân, giảm phụ thuộc thanh toán tập trung và giữ quyền tự chủ trước hạ tầng số."
-        badge="Phần 7"
         icon={ShieldCheckIcon}
       >
         <ArticleParagraph>

@@ -54,7 +54,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "terminal-thu-tu", label: "Chiếc Terminal Thứ Tư & Tuần Trăng Mật", icon: TerminalIcon, cat: "Hiện tượng", badge: "01" },
+  { id: "terminal-thu-tu", label: "Chiếc Terminal Thứ Tư & Tuần Trăng Mật", icon: TerminalIcon, cat: "Hiện tượng" },
   { id: "hoa-don-ngam", label: "Hóa Đơn Ngầm: 'Tests Pass' ≠ 'Làm Đúng Ý'", icon: AlertTriangleIcon, cat: "Sự cố" },
   { id: "nut-that-dich-chuyen", label: "Nút Thắt Dịch Chuyển & Nợ Kiểm Chứng", icon: LayersIcon, cat: "Cấu trúc" },
   { id: "cam-bay-tam-ly", label: "Tại Sao Chiếc Terminal Thứ Tư Khó Cưỡng?", icon: BrainIcon, cat: "Tâm lý học" },

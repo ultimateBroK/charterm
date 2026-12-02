@@ -163,7 +163,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         id="mo-dau-ngu-ngon"
         title="Cái Bóng Của Người Khổng Lồ: Nhãn Dán 'Trung Quốc Thu Nhỏ' Đến Từ Đâu?"
         subtitle="Bối cảnh định kiến địa chính trị và câu hỏi cốt lõi về ranh giới giữa sao chép thể chế và biến thể địa phương."
-        badge="Dẫn nhập"
         icon={SparklesIcon}
       >
         <ArticleCard variant="red">
@@ -205,7 +204,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         id="so-sanh-kiem-duyet"
         title="Vạn Lý Hỏa Thành (Great Firewall) vs. Bức Tường Tre (Bamboo Firewall)"
         subtitle="So sánh hạ tầng kỹ thuật kiểm duyệt mạng: từ chặn tuyệt đối theo mô hình Trung Quốc sang cơ chế mềm dẻo nhưng răn đe của Việt Nam."
-        badge="Phần 1"
         icon={ShieldAlertIcon}
       >
         <ArticleCard variant="default">
@@ -287,7 +285,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         id="vung-cam-va-phap-ly"
         title="Chiếc Lồng Vô Hình: Điều 331, Điều 117 & Hiệu Ứng Gây Tê Liệt (Chilling Effect)"
         subtitle="Cách các điều khoản luật hình sự định nghĩa mở tạo ra cơ chế tự kiểm duyệt sâu bên trong từng người dùng mạng."
-        badge="Phần 2"
         icon={ScaleIcon}
       >
         <ArticleCard variant="indigo">
@@ -341,7 +338,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         id="ngu-ngon-trai-suc-vat"
         title="Chiếu Rọi Từ 'Trại Súc Vật': Ba Mảnh Ghép Của Cỗ Máy Toàn Trị"
         subtitle="Đối chiếu ngôn ngữ tuyên truyền, thao túng ký ức và bộ máy dư luận với ngụ ngôn chính trị kinh điển của George Orwell."
-        badge="Phần 3"
         icon={BookOpenIcon}
       >
         <ArticleCard variant="amber">
@@ -388,7 +384,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         id="goc-nhin-da-chieu"
         title="Việt Nam Có Thực Sự Là 'Bản Sao Hoàn Chỉnh' Của Trung Quốc?"
         subtitle="Những điểm khác biệt về quy mô thị trường, mức độ mở với nền tảng phương Tây và giới hạn tài chính của bộ máy kiểm soát."
-        badge="Phần 4"
         icon={GlobeIcon}
       >
         <ArticleCard variant="default">
@@ -441,7 +436,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         id="khao-sat-va-suy-ngam"
         title="Khảo Sát Cộng Đồng & Tuyên Ngôn Về Tự Do Ngôn Luận"
         subtitle="Tổng hợp góc nhìn đa chiều và bài học tỉnh thức về quyền lên tiếng trong không gian số."
-        badge="Kết luận"
         icon={RadioIcon}
       >
         <div className="p-4 sm:p-6 rounded-2xl border border-primary/30 bg-primary/5 space-y-4">

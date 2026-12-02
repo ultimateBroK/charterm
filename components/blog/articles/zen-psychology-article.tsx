@@ -540,7 +540,7 @@ export function ZenPsychologyArticle() {
           {/* Section: 4 Zen Principles */}
           <ArticleSection
             id="4-nguyen-ly-zen"
-            badge="Phần 2"
+            badge="Phương pháp Zen"
             title="4 Nguyên Lý Zen Ứng Dụng Trong Trading"
             subtitle="Bộ khung tứ trụ giúp định hình tâm trí vững như bàn thạch trước mọi cơn sóng biến động của thị trường."
             icon={CompassIcon}

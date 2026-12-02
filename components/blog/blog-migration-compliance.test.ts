@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { BLOG_POSTS } from "@/lib/blog/posts-data";
+import { generateNumberedSections } from "./blog-autonumber";
+import type { BlogSectionItem } from "./blog-article-shell";
 
 function walkTsx(dir: string): string[] {
   const out: string[] = [];
@@ -237,6 +239,66 @@ describe("Blog codebase migration compliance", () => {
       );
       if (matches.length > 0) {
         violations.push(`${rel} contains emoji(s): ${[...new Set(matches)].join(" ")}`);
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps section heading numbers unique and aligned with Part/Chapter eyebrow badges across all 22 articles", () => {
+    const sourceMap = getArticleSourceMap();
+    const violations: string[] = [];
+    const DummyIcon = () => null;
+
+    for (const [slug, entry] of sourceMap.entries()) {
+      const secBlockMatch = entry.allSrc.match(/const SECTIONS[\s\S]*?=\s*\[([\s\S]*?)\]\s*(?:as const)?;/);
+      if (!secBlockMatch) continue;
+
+      const items: BlogSectionItem[] = [];
+      for (const m of secBlockMatch[1].matchAll(/\{([^{}]+)\}/g)) {
+        const body = m[1];
+        const id = body.match(/id:\s*["']([^"']+)["']/)?.[1];
+        const label = body.match(/label:\s*["']([^"']+)["']/)?.[1] ?? "";
+        const cat = body.match(/cat:\s*["']([^"']+)["']/)?.[1];
+        const badge = body.match(/badge:\s*["']([^"']+)["']/)?.[1];
+        if (id) items.push({ id, label, cat, badge, icon: DummyIcon });
+      }
+
+      const { sectionMap } = generateNumberedSections(items, "auto");
+      const domBadges: Record<string, { badge?: string; sectionBadge?: string }> = {};
+      for (const m of entry.allSrc.matchAll(/<ArticleSection\b([\s\S]*?)>/g)) {
+        const attrs = m[1];
+        const id = attrs.match(/\bid=["']([^"']+)["']/)?.[1];
+        const badge = attrs.match(/\bbadge=["']([^"']+)["']/)?.[1];
+        const sectionBadge = attrs.match(/\bsectionBadge=["']([^"']+)["']/)?.[1];
+        if (id) domBadges[id] = { badge, sectionBadge };
+      }
+
+      const seenNumbers = new Map<string, string>();
+      for (const item of items) {
+        const dom = domBadges[item.id] ?? {};
+        const effectiveCat = dom.badge ?? item.cat ?? "";
+        const effectiveNum = dom.sectionBadge ?? sectionMap[item.id]?.badge ?? "";
+        const normNum = effectiveNum.replace(/^P/i, "").replace(/^0+(?=\d)/, "");
+
+        if (/^\d+(?:\.\d+)*$/.test(normNum)) {
+          const prev = seenNumbers.get(normNum);
+          if (prev) {
+            violations.push(`${slug}: duplicate section number "${effectiveNum}" on "${item.id}" (already on "${prev}")`);
+          } else {
+            seenNumbers.set(normNum, item.id);
+          }
+        }
+
+        const partMatch = effectiveCat.match(/(?:Phần|Chương|Part|Chapter)\s*(\d+)/i);
+        if (partMatch && normNum) {
+          const partNum = partMatch[1];
+          if (normNum !== partNum && !normNum.startsWith(`${partNum}.`)) {
+            violations.push(
+              `${slug}: section "${item.id}" eyebrow "${effectiveCat}" mismatches number "${effectiveNum}"`,
+            );
+          }
+        }
       }
     }
 

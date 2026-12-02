@@ -130,6 +130,12 @@ export function generateNumberedSections(
       if (s.cat) {
         categoryCounters[s.cat] = (categoryCounters[s.cat] || 0) + 1;
       }
+      if (/^\d+$/.test(assignedBadge)) {
+        const explicitNum = parseInt(assignedBadge, 10);
+        if (explicitNum >= flatCounter) {
+          flatCounter = explicitNum + 1;
+        }
+      }
     }
 
     const isNumericBadge = /^\d+(?:\.\d+)*$/.test(assignedBadge);
