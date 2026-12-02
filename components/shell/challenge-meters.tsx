@@ -450,21 +450,21 @@ export function ChallengeMeters({
 
                   <div
                     className={cn(
-                      "text-xs font-medium text-muted-foreground leading-tight",
-                      !isFunded && "font-mono tabular-nums"
+                      "font-medium text-muted-foreground leading-tight",
+                      isFunded ? "text-xs" : "text-[11px] font-mono tabular-nums whitespace-nowrap"
                     )}
                   >
                     {progressRatioLabel}
                   </div>
 
                   <div className="flex flex-col gap-1 pt-1.5 border-t border-border-subtle text-xs">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-normal truncate">
                         {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
                       </span>
                       <span
                         className={cn(
-                          "font-mono font-bold tabular-nums text-xs whitespace-nowrap",
+                          "font-mono font-bold tabular-nums text-xs whitespace-nowrap shrink-0",
                           risk.profitTarget.currentProfit < 0 ? "text-bear" : "text-bull"
                         )}
                       >
@@ -481,13 +481,13 @@ export function ChallengeMeters({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-normal truncate">
                         {isFunded ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
                       </span>
                       <span
                         className={cn(
-                          "font-bold text-xs whitespace-nowrap",
+                          "font-bold text-xs whitespace-nowrap shrink-0",
                           isFunded ? "text-bull font-semibold" : "font-mono tabular-nums text-foreground"
                         )}
                       >
@@ -606,9 +606,9 @@ export function ChallengeMeters({
               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                 {isVi ? "Khiên Ngày" : "Daily Shield"}
               </span>
-              <div className="flex items-center gap-1 text-xs mt-0.5">
-                <span className="text-muted-foreground text-[11px]">{isVi ? "Đệm:" : "Buffer:"}</span>
-                <span className="font-mono font-bold text-foreground tabular-nums">
+              <div className="flex items-center justify-center gap-1 text-xs mt-0.5 max-w-full min-w-0 whitespace-nowrap">
+                <span className="text-muted-foreground text-[11px] shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
+                <span className="font-mono font-bold text-foreground tabular-nums whitespace-nowrap shrink-0">
                   <RollingNumber
                     value={Math.abs(risk.daily.bufferRemaining)}
                     format={{
@@ -652,37 +652,41 @@ export function ChallengeMeters({
               )}
 
               <div className="text-[11px] w-full flex flex-col gap-1 pt-1.5 mt-1.5 border-t border-border-subtle">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="whitespace-nowrap">{isVi ? "Hạn mức:" : "Limit:"}</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
+                <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
+                  <span className="truncate">{isVi ? "Hạn mức:" : "Limit:"}</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
                     {fmtMoney(risk.daily.limitAmount)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="whitespace-nowrap">
+                <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
+                  <span className="truncate">
                     {isVi ? (risk.todayPnl < 0 ? "Lỗ:" : "Lãi:") : (risk.todayPnl < 0 ? "Loss:" : "Profit:")}
                   </span>
                   <span
                     className={cn(
-                      "font-mono font-semibold tabular-nums whitespace-nowrap",
+                      "font-mono font-semibold tabular-nums whitespace-nowrap shrink-0",
                       risk.todayPnl < 0 ? "text-bear" : risk.todayPnl > 0 ? "text-bull" : "text-foreground"
                     )}
                   >
                     {fmtSignedPnl(risk.todayPnl)}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-1 text-[11px] text-muted-foreground">
-                  <span className="whitespace-nowrap" title={isVi ? "Đã chốt kể từ giờ reset" : "Realized since reset"}>
-                    {isVi ? "Chốt:" : "Clsd:"}{" "}
-                    <span className={cn("font-mono tabular-nums font-medium", risk.daily.closedPnlToday < 0 ? "text-bear" : risk.daily.closedPnlToday > 0 ? "text-bull" : "text-muted-foreground")}>
-                      {fmtSignedPnl(risk.daily.closedPnlToday)}
-                    </span>
+                <div
+                  className="flex items-center justify-between gap-1 text-muted-foreground min-w-0"
+                  title={isVi ? "Đã chốt kể từ giờ reset" : "Realized since reset"}
+                >
+                  <span className="truncate">{isVi ? "Chốt:" : "Clsd:"}</span>
+                  <span className={cn("font-mono tabular-nums font-medium whitespace-nowrap shrink-0", risk.daily.closedPnlToday < 0 ? "text-bear" : risk.daily.closedPnlToday > 0 ? "text-bull" : "text-muted-foreground")}>
+                    {fmtSignedPnl(risk.daily.closedPnlToday)}
                   </span>
-                  <span className="whitespace-nowrap" title={isVi ? "Lãi/lỗ các lệnh đang mở" : "Floating PnL of open positions"}>
-                    {isVi ? "Nổi:" : "Flt:"}{" "}
-                    <span className={cn("font-mono tabular-nums font-medium", risk.daily.floatingPnlToday < 0 ? "text-bear" : risk.daily.floatingPnlToday > 0 ? "text-bull" : "text-muted-foreground")}>
-                      {fmtSignedPnl(risk.daily.floatingPnlToday)}
-                    </span>
+                </div>
+                <div
+                  className="flex items-center justify-between gap-1 text-muted-foreground min-w-0"
+                  title={isVi ? "Lãi/lỗ các lệnh đang mở" : "Floating PnL of open positions"}
+                >
+                  <span className="truncate">{isVi ? "Nổi:" : "Flt:"}</span>
+                  <span className={cn("font-mono tabular-nums font-medium whitespace-nowrap shrink-0", risk.daily.floatingPnlToday < 0 ? "text-bear" : risk.daily.floatingPnlToday > 0 ? "text-bull" : "text-muted-foreground")}>
+                    {fmtSignedPnl(risk.daily.floatingPnlToday)}
                   </span>
                 </div>
               </div>
@@ -780,9 +784,9 @@ export function ChallengeMeters({
               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                 {isVi ? "Khiên Tổng" : "Max DD Shield"}
               </span>
-              <div className="flex items-center gap-1 text-xs mt-0.5">
-                <span className="text-muted-foreground text-[11px]">{isVi ? "Đệm:" : "Buffer:"}</span>
-                <span className="font-mono font-bold text-foreground tabular-nums">
+              <div className="flex items-center justify-center gap-1 text-xs mt-0.5 max-w-full min-w-0 whitespace-nowrap">
+                <span className="text-muted-foreground text-[11px] shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
+                <span className="font-mono font-bold text-foreground tabular-nums whitespace-nowrap shrink-0">
                   <RollingNumber
                     value={Math.abs(risk.maxDrawdown.bufferRemaining)}
                     format={{
@@ -795,15 +799,15 @@ export function ChallengeMeters({
                 </span>
               </div>
               <div className="text-[11px] w-full flex flex-col gap-1 pt-1.5 mt-auto border-t border-border-subtle">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="whitespace-nowrap">Max DD:</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
+                <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
+                  <span className="truncate">Max DD:</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
                     {fmtMoney(risk.maxDrawdown.limitAmount)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="whitespace-nowrap">{isVi ? "Sàn:" : "Floor:"}</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
+                <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
+                  <span className="truncate">{isVi ? "Sàn:" : "Floor:"}</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
                     {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}
                   </span>
                 </div>

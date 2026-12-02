@@ -62,7 +62,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[calc(100%-1rem)] rounded-xl border border-warning/40 bg-popover px-2.5 sm:px-3 py-1.5 shadow-md text-xs text-popover-foreground animate-in slide-in-from-top-2 duration-150",
+        "flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[calc(100%-1rem)] rounded-xl border border-warning/40 bg-popover/72 backdrop-blur-xl backdrop-saturate-150 px-2.5 sm:px-3 py-1.5 shadow-[var(--hud-glass-shadow)] text-xs text-popover-foreground animate-in slide-in-from-top-2 duration-150",
         className,
       )}
     >

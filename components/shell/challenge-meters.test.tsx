@@ -306,4 +306,49 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("TẠM DỪNG NGÀY (Mở lại sau reset)");
     expect(html).not.toContain("KHÓA: Chạm giới hạn lỗ ngày");
   });
+
+  it("renders large $100K account metrics and multi-digit closed/floating PnL in dedicated non-wrapping rows", () => {
+    const largeAccount: Mt5AccountSummary = {
+      ...mockSafeAccount,
+      initialBalance: 100000,
+      balance: 98765.44,
+      equity: 99333.33,
+      freeMargin: 99333.33,
+      floatingProfit: 567.89,
+    };
+    const now = new Date("2026-12-01T21:10:00.000Z");
+    const history: Mt5HistoryTrade[] = [
+      {
+        ticket: 301,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 1.0,
+        openPrice: 2650,
+        closePrice: 2637.65,
+        profit: -1234.56,
+        swap: 0,
+        commission: 0,
+        openTime: "2026-12-01T14:00:00.000Z",
+        closeTime: "2026-12-01T15:00:00.000Z",
+      },
+    ];
+    const largeRisk = calculateRiskGuard(
+      largeAccount,
+      history,
+      [],
+      RISK_GUARD_PRESETS.goat_p1,
+      "vi",
+      now
+    );
+    const rawHtml = renderToString(<ChallengeMeters risk={largeRisk} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Chốt:");
+    expect(html).toContain("-$1,234.56");
+    expect(html).toContain("Nổi:");
+    expect(html).toContain("+$567.89");
+    expect(html).not.toContain("flex-wrap items-center justify-between gap-x-1");
+    expect(html).toMatch(/class="flex items-center justify-between gap-1 text-muted-foreground min-w-0"[^>]*title="Đã chốt kể từ giờ reset"/);
+    expect(html).toMatch(/class="flex items-center justify-between gap-1 text-muted-foreground min-w-0"[^>]*title="Lãi\/lỗ các lệnh đang mở"/);
+  });
 });

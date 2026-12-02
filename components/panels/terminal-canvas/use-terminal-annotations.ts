@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import type { DeskSeriesIndicators, DeskSeriesResponse, DeskSmcResponse } from "@/lib/desk";
+import type { DeskSeriesResponse, DeskSmcResponse } from "@/lib/desk";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import type {
   TradingBand,
@@ -141,80 +141,115 @@ export function useTerminalAnnotations({
 
   const decimals = seriesData?.snapshot?.decimals ?? 2;
 
-  // Backfill indicators across full scrolled-back candle history when user pans into the past
-  const effectiveSuite = useMemo(() => {
-    const baseSuite = seriesData?.indicators?.suite;
-    if (!baseSuite || indicatorCandles.length === 0) return baseSuite;
+  // Single shared SuiteBar[] conversion per indicatorCandles update (reused across EMA/VWAP/KZ/SMC/Sweeps)
+  const suiteBars: SuiteBar[] = useMemo(() => {
+    if (indicatorCandles.length === 0) return [];
+    const n = indicatorCandles.length;
+    const out = new Array<SuiteBar>(n);
+    for (let i = 0; i < n; i++) {
+      const c = indicatorCandles[i]!;
+      out[i] = {
+        time: toUnixSeconds(c.time),
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume,
+      };
+    }
+    return out;
+  }, [indicatorCandles]);
 
-    const earliestCandleSec = toUnixSeconds(indicatorCandles[0]!.time);
-    const seriesFirstRaw = seriesData?.candle?.data?.[0]?.time;
-    const seriesFirstSec =
-      typeof seriesFirstRaw === "number" ? toUnixSeconds(seriesFirstRaw) : earliestCandleSec;
-    const hasPrependedHistory = earliestCandleSec < seriesFirstSec - 60;
+  // Structural bar signature changes only on bar open/close or history prepend — never on intra-bar price ticks
+  const structuralBarSig =
+    indicatorCandles.length > 0
+      ? `${indicatorCandles.length}:${indicatorCandles[0]!.time}:${indicatorCandles[indicatorCandles.length - 2]?.time ?? 0}:${indicatorCandles[indicatorCandles.length - 1]!.time}`
+      : "0";
 
+  const latestSuiteBarsRef = useRef(suiteBars);
+  latestSuiteBarsRef.current = suiteBars;
+  const latestCandlesRef = useRef(indicatorCandles);
+  latestCandlesRef.current = indicatorCandles;
+
+  const baseSuite = seriesData?.indicators?.suite;
+  const seriesFirstRaw = seriesData?.candle?.data?.[0]?.time;
+  const earliestCandleSec =
+    indicatorCandles.length > 0 ? toUnixSeconds(indicatorCandles[0]!.time) : 0;
+  const seriesFirstSec =
+    typeof seriesFirstRaw === "number" ? toUnixSeconds(seriesFirstRaw) : earliestCandleSec;
+  const hasPrependedHistory =
+    indicatorCandles.length > 0 && earliestCandleSec < seriesFirstSec - 60;
+
+  // Split backfill memos so toggling one indicator never recomputes the others
+  const effectiveEma = useMemo(() => {
+    if (!baseSuite || suiteBars.length === 0) return baseSuite?.ema;
     const emaFirstSec = baseSuite.ema?.ema89?.[0]?.time ?? Infinity;
-    const vwapFirstSec = baseSuite.vwap?.vwap?.[0]?.time ?? Infinity;
-    const kzFirstSec = baseSuite.killzones?.[0]?.startTime ?? Infinity;
-
     const needsEma = Boolean(indicators.ema) && (hasPrependedHistory || emaFirstSec > earliestCandleSec + 60);
+    return needsEma ? computeEmaPack(suiteBars) : baseSuite.ema;
+  }, [baseSuite, suiteBars, indicators.ema, hasPrependedHistory, earliestCandleSec]);
+
+  const effectiveVwap = useMemo(() => {
+    if (!baseSuite || suiteBars.length === 0) return baseSuite?.vwap;
+    const vwapFirstSec = baseSuite.vwap?.vwap?.[0]?.time ?? Infinity;
     const needsVwap = Boolean(indicators.vwap) && (hasPrependedHistory || vwapFirstSec > earliestCandleSec + 60);
+    return needsVwap
+      ? computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 })
+      : baseSuite.vwap;
+  }, [baseSuite, suiteBars, indicators.vwap, hasPrependedHistory, earliestCandleSec]);
+
+  const effectiveKillzones = useMemo(() => {
+    if (!baseSuite || structuralBarSig === "0") return baseSuite?.killzones;
+    const kzFirstSec = baseSuite.killzones?.[0]?.startTime ?? Infinity;
     const needsKz =
       isKillzoneVisibleTimeframe(timeframe) &&
       Boolean(indicators.kz) &&
       (hasPrependedHistory || kzFirstSec > earliestCandleSec + 60);
-    const needsOb = Boolean(indicators.ob) && hasPrependedHistory;
+    return needsKz
+      ? computeIctKillzones(latestSuiteBarsRef.current, { maxSessions: 300 })
+      : baseSuite.killzones;
+  }, [baseSuite, structuralBarSig, timeframe, indicators.kz, hasPrependedHistory, earliestCandleSec]);
 
-    if (!needsEma && !needsVwap && !needsKz && !needsOb) {
+  const effectiveSmc = useMemo(() => {
+    if (!baseSuite || structuralBarSig === "0") return baseSuite?.smc;
+    const needsOb = Boolean(indicators.ob) && hasPrependedHistory;
+    return needsOb
+      ? computeSmcOrderBlocks(latestSuiteBarsRef.current, { timeframe, maxCount: 6 })
+      : baseSuite.smc;
+  }, [baseSuite, structuralBarSig, timeframe, indicators.ob, hasPrependedHistory]);
+
+  const effectiveSuite = useMemo(() => {
+    if (!baseSuite || indicatorCandles.length === 0) return baseSuite;
+    if (
+      effectiveEma === baseSuite.ema &&
+      effectiveVwap === baseSuite.vwap &&
+      effectiveKillzones === baseSuite.killzones &&
+      effectiveSmc === baseSuite.smc
+    ) {
       return baseSuite;
     }
-
-    const suiteBars: SuiteBar[] = indicatorCandles.map((c) => ({
-      time: toUnixSeconds(c.time),
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close,
-      volume: c.volume,
-    }));
-
     return {
       ...baseSuite,
-      ema: needsEma ? computeEmaPack(suiteBars) : baseSuite.ema,
-      vwap: needsVwap
-        ? computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 })
-        : baseSuite.vwap,
-      killzones: needsKz
-        ? computeIctKillzones(suiteBars, { maxSessions: 300 })
-        : baseSuite.killzones,
-      smc: needsOb
-        ? computeSmcOrderBlocks(suiteBars, { timeframe, maxCount: 6 })
-        : baseSuite.smc,
+      ema: effectiveEma ?? baseSuite.ema,
+      vwap: effectiveVwap ?? baseSuite.vwap,
+      killzones: effectiveKillzones ?? baseSuite.killzones,
+      smc: effectiveSmc ?? baseSuite.smc,
     };
-  }, [
-    seriesData?.indicators?.suite,
-    seriesData?.candle?.data,
-    indicatorCandles,
-    timeframe,
-    indicators.ema,
-    indicators.vwap,
-    indicators.kz,
-    indicators.ob,
-  ]);
+  }, [baseSuite, indicatorCandles.length, effectiveEma, effectiveVwap, effectiveKillzones, effectiveSmc]);
 
   const effectivePivot = useMemo(() => {
     const basePivot = seriesData?.indicators?.pivot;
-    if (!basePivot || !indicators.pp || indicatorCandles.length === 0) return basePivot;
+    const curCandles = latestCandlesRef.current;
+    if (!basePivot || !indicators.pp || curCandles.length === 0) return basePivot;
 
     const existingHistory = basePivot.history ?? [];
     const earliestHistSec =
       existingHistory.length > 0 ? toUnixSeconds(existingHistory[0]!.startTs) : Infinity;
-    const earliestCandleSec = toUnixSeconds(indicatorCandles[0]!.time);
 
     if (earliestCandleSec >= earliestHistSec - 60) {
       return basePivot;
     }
 
-    const ohlcBars = indicatorCandles.map((c) => ({
+    const ohlcBars = curCandles.map((c) => ({
       timestamp: toUnixSeconds(c.time) * 1000,
       open: c.open,
       high: c.high,
@@ -245,7 +280,7 @@ export function useTerminalAnnotations({
       ...basePivot,
       history: [...olderSegments, ...existingHistory],
     };
-  }, [seriesData?.indicators?.pivot, indicators.pp, indicatorCandles, timeframe, decimals]);
+  }, [seriesData?.indicators?.pivot, indicators.pp, structuralBarSig, earliestCandleSec, timeframe, decimals]);
 
   const tradeOverlays = useMemo(() => {
     return buildTradeOverlays({
@@ -298,15 +333,7 @@ export function useTerminalAnnotations({
       : Boolean(liveCandle && !liveCandle.isClosed);
 
   const liquiditySweeps: LiquiditySweepResult | null = useMemo(() => {
-    if (!indicators.liq || indicatorCandles.length < 6) return null;
-    const suiteBars: SuiteBar[] = indicatorCandles.map((c) => ({
-      time: toUnixSeconds(c.time),
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close,
-      volume: c.volume,
-    }));
+    if (!indicators.liq || suiteBars.length < 6) return null;
     const kz =
       effectiveSuite?.killzones && effectiveSuite.killzones.length > 0
         ? effectiveSuite.killzones
@@ -323,7 +350,7 @@ export function useTerminalAnnotations({
     });
   }, [
     indicators.liq,
-    indicatorCandles,
+    suiteBars,
     effectiveSuite?.killzones,
     effectiveSuite?.htf,
     timeframe,
@@ -367,6 +394,7 @@ export function useTerminalAnnotations({
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
       suite: effectiveSuite,
+      smcData,
       pivot: effectivePivot,
       candles: indicatorCandles,
       currentPrice,
@@ -382,6 +410,7 @@ export function useTerminalAnnotations({
     });
   }, [
     effectiveSuite,
+    smcData,
     effectivePivot,
     indicators,
     indicatorCandles,
@@ -455,24 +484,13 @@ export function useTerminalAnnotations({
   }, [smcData?.swings, indicators, indicatorCandles]);
 
   const chartBands: TradingBand[] = useMemo(() => {
-    const rawIndicators = seriesData?.indicators as
-      | (DeskSeriesIndicators & {
-          bb?: {
-            upper?: Array<{ time: number; value: number }>;
-            lower?: Array<{ time: number; value: number }>;
-          };
-        })
-      | undefined;
-    const bb = rawIndicators?.bb;
-    if (!bb || !bb.upper || !bb.lower) return [];
+    if (!indicators.vwap || chartLines.length === 0) return [];
     return buildCleanBands({
-      lines: [
-        { key: "bb-upper", data: bb.upper },
-        { key: "bb-lower", data: bb.lower },
-      ],
+      lines: chartLines,
       indicators,
+      isDark,
     });
-  }, [seriesData?.indicators, indicators]);
+  }, [chartLines, indicators, isDark]);
 
   const combinedLevels = useMemo(() => {
     return [...chartLevels, ...tradeOverlays.levels];

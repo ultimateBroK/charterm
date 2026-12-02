@@ -69,7 +69,6 @@ import {
   EllipsisIcon,
   PenToolIcon,
   RulerIcon,
-  ZapIcon,
   ShieldAlertIcon,
   XIcon,
 } from "lucide-react";
@@ -81,6 +80,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Toolbar } from "@/components/panelui/toolbar";
+import { appToaster } from "@/lib/ui/toaster";
 import {
   Popover,
   PopoverContent,
@@ -841,8 +841,99 @@ export function TerminalCanvas({
     ? `${activeSlWarning.ticket}:${activeSlWarning.poolLevel.toFixed(decimals)}:${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
     : null;
   const showSlWarning = Boolean(activeSlWarning && dismissedSlWarningSig !== slWarningSig);
-  const activeLiveSweeps =
-    indicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : [];
+  const activeLiveSweeps = useMemo(
+    () => (indicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : []),
+    [indicators.liq, liquiditySweeps],
+  );
+
+  const liveSweepToastsRef = useRef<
+    Map<
+      string,
+      {
+        toastId: string;
+        liveId: string;
+        sideLabel: "BSL" | "SSL";
+        levelText: string;
+        symbol: string;
+        timeframe: string;
+      }
+    >
+  >(new Map());
+  const announcedSweepKeysRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const activeMap = new Map<string, (typeof activeLiveSweeps)[number]>();
+    for (const live of activeLiveSweeps) {
+      const key = `${symbol}:${timeframe}:${live.id}:${live.sweepTime ?? 0}`;
+      activeMap.set(key, live);
+    }
+
+    for (const [key, entry] of [...liveSweepToastsRef.current.entries()]) {
+      if (activeMap.has(key)) continue;
+      liveSweepToastsRef.current.delete(key);
+      const confirmed =
+        entry.symbol === symbol &&
+        entry.timeframe === timeframe &&
+        Boolean(liquiditySweeps?.recentSweeps.some((s) => s.id === entry.liveId));
+      if (confirmed) {
+        appToaster.update(entry.toastId, {
+          title: isVi
+            ? `Đã xác nhận quét ${entry.sideLabel} @ ${entry.levelText}`
+            : `Confirmed ${entry.sideLabel} sweep @ ${entry.levelText}`,
+          description: isVi
+            ? `${symbol} ${timeframe.toUpperCase()} · Nến đã đóng rút râu`
+            : `${symbol} ${timeframe.toUpperCase()} · Candle closed with rejection`,
+          type: "success",
+          timeout: 4500,
+        });
+      } else {
+        appToaster.close(entry.toastId);
+      }
+    }
+
+    for (const [key, live] of activeMap.entries()) {
+      if (announcedSweepKeysRef.current.has(key)) continue;
+      announcedSweepKeysRef.current.add(key);
+      if (announcedSweepKeysRef.current.size > 40) {
+        const oldest = announcedSweepKeysRef.current.values().next().value;
+        if (oldest !== undefined) announcedSweepKeysRef.current.delete(oldest);
+      }
+      const sideLabel = live.side === "buy_side" ? "BSL" : "SSL";
+      const levelText = live.level.toFixed(decimals);
+      const toastId = appToaster.add({
+        title: isVi
+          ? `Đang quét ${sideLabel} @ ${levelText}`
+          : `Sweeping ${sideLabel} @ ${levelText}`,
+        description: isVi
+          ? `${symbol} ${timeframe.toUpperCase()} · Chờ đóng nến xác nhận`
+          : `${symbol} ${timeframe.toUpperCase()} · Wait for candle close`,
+        type: "warning",
+        timeout: 6500,
+        data: { effect: "timer" },
+        onClose: () => {
+          liveSweepToastsRef.current.delete(key);
+        },
+      });
+      liveSweepToastsRef.current.set(key, {
+        toastId,
+        liveId: live.id,
+        sideLabel,
+        levelText,
+        symbol,
+        timeframe,
+      });
+    }
+  }, [activeLiveSweeps, liquiditySweeps, symbol, timeframe, decimals, isVi]);
+
+  useEffect(() => {
+    const map = liveSweepToastsRef.current;
+    return () => {
+      for (const entry of map.values()) {
+        appToaster.close(entry.toastId);
+      }
+      map.clear();
+    };
+  }, []);
 
   const [playbookOverlayEnabled, setPlaybookOverlayEnabled] = useState(false);
   const [playbookOverlayLayer, setPlaybookOverlayLayer] = useState<PlaybookChartLayer>("execution");
@@ -945,7 +1036,7 @@ export function TerminalCanvas({
             ? "CHỜ"
             : "WAIT"
           : null;
-  const hasChartAlertBanner = activeLiveSweeps.length > 0 || showSlWarning;
+  const hasChartAlertBanner = showSlWarning;
   const playbookLayerLabel =
     playbookOverlayLayer === "execution"
       ? isVi
@@ -1058,6 +1149,13 @@ export function TerminalCanvas({
     </div>
   );
 
+  const showChartPositionHud =
+    tradeOverlayConfig.showPositionHud &&
+    (!tradeOverlayConfig.showPositions ||
+      tradeOverlayConfig.entryStyle === "none" ||
+      tradeOverlayConfig.density === "detailed") &&
+    currentSymbolPositions.length > 0;
+
   const effectiveChartOverlays = useMemo(() => {
     const baseBoxes = playbookOverlays ? [...chartBoxes, ...playbookOverlays.boxes] : chartBoxes;
     const baseBands = playbookOverlays ? [...chartBands, ...playbookOverlays.bands] : chartBands;
@@ -1133,6 +1231,8 @@ export function TerminalCanvas({
             isVi={isVi}
             surface="flush"
             className="h-full"
+            chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+            chartBackground={resolvedAuroraTheme.background}
             measureActive={chartActiveDrawingTool === "measure"}
             onToggleMeasure={() =>
               setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
@@ -1480,37 +1580,10 @@ export function TerminalCanvas({
                       "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-[11px] font-mono min-w-0",
                       showSlWarning
                         ? "border-bear/25 bg-bear/[0.08]"
-                        : activeLiveSweeps.length > 0
-                          ? "border-warn/25 bg-warn/[0.08]"
-                          : "border-info/20 bg-info/[0.04]"
+                        : "border-info/20 bg-info/[0.04]"
                     )}
                   >
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-                      {activeLiveSweeps.map((live) => {
-                        const sideLabel = live.side === "buy_side" ? "BSL" : "SSL";
-                        return (
-                          <Badge
-                            key={`live-sweep-pill-${live.id}`}
-                            variant="warning"
-                            size="sm"
-                            dot="pulse"
-                            className="rounded-full px-2 h-6 font-mono text-[10.5px] font-bold"
-                          >
-                            <ZapIcon className="size-3 shrink-0" />
-                            <span className="sm:hidden">
-                              {isVi
-                                ? `Quét ${sideLabel} @ ${live.level.toFixed(decimals)}`
-                                : `Sweep ${sideLabel} @ ${live.level.toFixed(decimals)}`}
-                            </span>
-                            <span className="hidden sm:inline">
-                              {isVi
-                                ? `Đang quét ${sideLabel} @ ${live.level.toFixed(decimals)} — Chờ đóng nến`
-                                : `Sweeping ${sideLabel} @ ${live.level.toFixed(decimals)} — Wait close`}
-                            </span>
-                          </Badge>
-                        );
-                      })}
-
                       {showSlWarning && activeSlWarning && (
                         <div
                           title={isVi ? activeSlWarning.reasonVi : activeSlWarning.reasonEn}
@@ -1548,11 +1621,7 @@ export function TerminalCanvas({
             }
           >
             {/* On-Chart Position HUD Overlay (bottom-left on mobile, top-right next to price scale on sm+) */}
-            {tradeOverlayConfig.showPositionHud &&
-              (!tradeOverlayConfig.showPositions ||
-                tradeOverlayConfig.entryStyle === "none" ||
-                tradeOverlayConfig.density === "detailed") &&
-              currentSymbolPositions.length > 0 && (
+            {showChartPositionHud && (
               <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];
@@ -1566,7 +1635,7 @@ export function TerminalCanvas({
                   return (
                     <div
                       key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border bg-popover/95 shadow-sm text-xs font-mono select-none"
+                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none"
                     >
                       <Badge
                         variant={isBuy ? "success" : "destructive"}
@@ -1635,7 +1704,7 @@ export function TerminalCanvas({
                   return (
                     <div className="flex flex-col gap-1">
                       {/* Summary Pill */}
-                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border bg-popover/95 shadow-sm text-xs font-mono select-none">
+                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none">
                         <Badge
                           variant="outline"
                           size="sm"
@@ -1712,7 +1781,7 @@ export function TerminalCanvas({
                             return (
                               <div
                                 key={`chart-pos-hud-${pos.ticket}`}
-                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg border border-border/80 bg-popover/95 text-[11px] font-mono select-none"
+                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-[11px] font-mono select-none"
                               >
                                 <Badge
                                   variant={isBuy ? "success" : "destructive"}
@@ -1809,6 +1878,8 @@ export function TerminalCanvas({
                   showMtfDash={indicators.mtf_dash}
                   currentTimeframe={timeframe}
                   onSelectTimeframe={handleTimeframeChange}
+                  chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                  topOffset={showChartPositionHud}
                   className=""
                 />
 

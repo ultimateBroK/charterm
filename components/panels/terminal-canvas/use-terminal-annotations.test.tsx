@@ -5,7 +5,19 @@ import {
   isIndicatorDatasetChanged,
   useTerminalAnnotations,
 } from "./use-terminal-annotations";
-import { DEFAULT_INDICATORS, PRESETS } from "@/lib/desk/indicator-profiles";
+import { DEFAULT_INDICATORS, type IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+
+const ALL_INDICATORS_ON: IndicatorVisibility = {
+  mtf_dash: true,
+  ema: true,
+  vwap: true,
+  ob: true,
+  liq: true,
+  htf: true,
+  kz: true,
+  breaks: true,
+  pp: true,
+};
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { Mt5Position } from "@/lib/mt5/types";
@@ -16,12 +28,14 @@ function AnnotationsTestConsumer({
   positions,
   symbol,
   timeframe,
+  indicators = DEFAULT_INDICATORS,
   onCapture,
 }: {
   candles: TradingCandle[];
   positions: Mt5Position[];
   symbol: string;
   timeframe: string;
+  indicators?: IndicatorVisibility;
   onCapture: (res: ReturnType<typeof useTerminalAnnotations>) => void;
 }) {
   const result = useTerminalAnnotations({
@@ -33,7 +47,7 @@ function AnnotationsTestConsumer({
     history: [],
     symbol,
     timeframe,
-    indicators: DEFAULT_INDICATORS,
+    indicators,
     tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
     locale: "vi",
     isDark: true,
@@ -233,7 +247,7 @@ describe("useTerminalAnnotations", () => {
         history: [],
         symbol: "XAUUSD",
         timeframe: "m15",
-        indicators: PRESETS.full,
+        indicators: ALL_INDICATORS_ON,
         tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
         locale: "vi",
         isDark: true,
@@ -254,6 +268,9 @@ describe("useTerminalAnnotations", () => {
 
     const vwapLine = captured!.chartLines.find((l) => l.key === "vwap");
     expect(vwapLine?.data.length).toBe(480);
+
+    expect(captured!.chartBands.length).toBe(1);
+    expect(captured!.chartBands[0]?.id).toBe("vwap-cloud");
 
     // Backfilled older killzone boxes from days 1..4
     const kzBoxes = captured!.chartBoxes.filter((b) => b.kind === "session" && b.subKind === "killzone");
@@ -306,6 +323,7 @@ describe("useTerminalAnnotations", () => {
         positions={positions}
         symbol="XAUUSD"
         timeframe="m15"
+        indicators={{ ...DEFAULT_INDICATORS, liq: true }}
         onCapture={(res) => {
           captured = res;
         }}

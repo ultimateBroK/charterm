@@ -133,4 +133,21 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     expect(html).toContain("desk-phone-sq-sm");
     expect(html).toContain("desk-phone-h-sm");
   });
+
+  it("scopes data-chart-theme and --chart-surface-bg on the inner canvas wrapper when provided", () => {
+    const html = renderToString(
+      <DeskChartFrame
+        isVi={false}
+        surface="flush"
+        chartTheme="light"
+        chartBackground="#ffffff"
+        leftSlot={<span>XAUUSD</span>}
+      >
+        <div>Light Paper Chart</div>
+      </DeskChartFrame>,
+    );
+
+    expect(html).toContain('data-chart-theme="light"');
+    expect(html).toContain("--chart-surface-bg:#ffffff");
+  });
 });

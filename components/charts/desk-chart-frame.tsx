@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   Maximize2Icon,
   Minimize2Icon,
@@ -56,6 +56,9 @@ export interface DeskChartFrameProps {
   className?: string;
   headerClassName?: string;
   panelClassName?: string;
+  /** Optional chart polarity ("light" | "dark") and background hex to scope floating chart HUD tokens. */
+  chartTheme?: "light" | "dark";
+  chartBackground?: string;
   children: ReactNode;
 }
 
@@ -90,6 +93,8 @@ export function DeskChartFrame({
   className,
   headerClassName,
   panelClassName,
+  chartTheme,
+  chartBackground,
   children,
 }: DeskChartFrameProps) {
   const isFlush = surface === "flush";
@@ -239,7 +244,11 @@ export function DeskChartFrame({
           panelClassName,
         )}
       >
-        <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          data-chart-theme={chartTheme}
+          style={chartBackground ? ({ "--chart-surface-bg": chartBackground } as CSSProperties) : undefined}
+          className="relative flex-1 min-h-0 flex flex-col"
+        >
           {children}
         </div>
         {footerSlot}

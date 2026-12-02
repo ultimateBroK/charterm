@@ -18,7 +18,6 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Spinner } from "@/components/panelui/spinner";
 import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
@@ -631,6 +630,9 @@ export const AuroraChart = memo(function AuroraChart({
   };
   const lastBgKeyRef = useRef<string>("");
   const lastBgRefsRef = useRef<{ bands: typeof bands; boxes: typeof boxes; theme: typeof theme } | null>(null);
+  const indicatorFadeAlphaRef = useRef<number>(1);
+  const indicatorFadeRafRef = useRef<number | null>(null);
+  const lastOverlaySigRef = useRef<string | null>(null);
   const lastScalesKeyRef = useRef<string>("");
   const lastScalesRefsRef = useRef<{ levels: typeof levels; panes: typeof panes; theme: typeof theme } | null>(null);
   const lastHudKeyRef = useRef<string>("");
@@ -1069,9 +1071,11 @@ export const AuroraChart = memo(function AuroraChart({
 
     // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
     // Skip expensive full-canvas clear + grid/band/box redraw on live ticks when viewport/bg inputs are unchanged
+    const overlayAlpha = indicatorFadeAlphaRef.current;
+    const quantizedOverlayAlpha = overlayAlpha < 0.999 ? Math.round(overlayAlpha * 100) : 100;
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${currentShowGrid ? 1 : 0}|${activeDrag?.id ?? ""}`;
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${currentShowGrid ? 1 : 0}|${activeDrag?.id ?? ""}|${quantizedOverlayAlpha}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -1100,14 +1104,26 @@ export const AuroraChart = memo(function AuroraChart({
             );
           }
 
+          if (overlayAlpha < 0.999) {
+            bgCtx.save();
+            bgCtx.globalAlpha = overlayAlpha;
+          }
+
           // Bands / Clouds (Linefill)
-          renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
+          renderBands(bgCtx, bands, vp, layout.times, totalPlotH, {
+            fastPass: isFastPass,
+            isDark: theme.isDark !== false,
+          });
 
           // SMC Boxes (Fill pass behind candles)
           renderBoxes(bgCtx, frameBoxes, vp, layout.times, totalPlotH, "fill", {
             fastPass: isFastPass,
             isDark: theme.isDark !== false,
           });
+
+          if (overlayAlpha < 0.999) {
+            bgCtx.restore();
+          }
 
           bgCtx.restore();
           lastBgKeyRef.current = bgKey;
@@ -1150,23 +1166,16 @@ export const AuroraChart = memo(function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
-        // Protect bottom timeline rail, bottom-right viewport controls (% Log Reset), and bottom-left legend pill
+        // Protect bottom timeline rail
         const hasMarksRail = Boolean(marks && marks.length > 0);
         if (hasMarksRail) {
           reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 28), w: plotWidth, h: 28 });
         }
-        reserveLabelRect({
-          x: Math.max(0, plotWidth - 156),
-          y: Math.max(0, totalPlotH - (hasMarksRail ? 64 : 40)),
-          w: 156,
-          h: 36,
-        });
-        reserveLabelRect({
-          x: 8,
-          y: Math.max(0, totalPlotH - (hasMarksRail ? 64 : 40)),
-          w: 240,
-          h: 30,
-        });
+
+        if (overlayAlpha < 0.999) {
+          ctx.save();
+          ctx.globalAlpha = overlayAlpha;
+        }
 
         // SMC Boxes (Overlay pass: borders, midlines, labels)
         const reservePositionLane = frameSegments.some(
@@ -1179,7 +1188,10 @@ export const AuroraChart = memo(function AuroraChart({
         });
 
         // Indicator Lines
-        renderLines(ctx, lines, vp, layout.times, totalPlotH);
+        renderLines(ctx, lines, vp, layout.times, totalPlotH, {
+          fastPass: isFastPass,
+          isDark: theme.isDark !== false,
+        });
 
         // Polylines (Zigzag swings)
         renderPolylines(ctx, polylines, vp, layout.times, totalPlotH);
@@ -1188,6 +1200,11 @@ export const AuroraChart = memo(function AuroraChart({
         renderSegments(ctx, frameSegments, vp, layout.times, totalPlotH, theme, {
           fastPass: isFastPass,
         });
+
+        if (overlayAlpha < 0.999) {
+          ctx.restore();
+        }
+
         // Live Price Line (dashed line connecting current candle to right price scale)
         const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
         const lastPrice = lastCandle ? lastCandle.close : null;
@@ -1204,12 +1221,22 @@ export const AuroraChart = memo(function AuroraChart({
           candleAnimatorRef.current.getPulse(),
           isFastPass || isLiveTickAnimating,
         );
+
+        if (overlayAlpha < 0.999) {
+          ctx.save();
+          ctx.globalAlpha = overlayAlpha;
+        }
+
         renderLevels(ctx, frameLevels, vp, theme, totalPlotH);
 
         // Markers
         renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
 
         flushLabels(ctx, plotWidth, totalPlotH);
+
+        if (overlayAlpha < 0.999) {
+          ctx.restore();
+        }
 
         // Timeline Marks Lane (Vela-style Economic News, MT5 executions, Prop resets)
         timelineMarkHitsRef.current = renderTimelineMarks(
@@ -1413,6 +1440,59 @@ export const AuroraChart = memo(function AuroraChart({
 
   const drawFrameRef = useRef(drawFrame);
   drawFrameRef.current = drawFrame;
+
+  const overlayRevealSig = useMemo(
+    () =>
+      `${effectiveBoxes.length}|${lines.map((l) => l.key).join(",")}|${effectiveSegments.length}|${bands.length}|${effectiveBoxes[0]?.id ?? ""}|${effectiveSegments[0]?.id ?? ""}`,
+    [effectiveBoxes, lines, effectiveSegments, bands],
+  );
+
+  useEffect(() => {
+    if (lastOverlaySigRef.current === null) {
+      lastOverlaySigRef.current = overlayRevealSig;
+      return;
+    }
+    if (lastOverlaySigRef.current === overlayRevealSig) return;
+    lastOverlaySigRef.current = overlayRevealSig;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (reducedMotion || typeof requestAnimationFrame === "undefined" || typeof performance === "undefined") {
+      indicatorFadeAlphaRef.current = 1;
+      drawFrameRef.current();
+      return;
+    }
+
+    if (indicatorFadeRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(indicatorFadeRafRef.current);
+    }
+
+    const startTime = performance.now();
+    const durationMs = 180;
+    indicatorFadeAlphaRef.current = 0.18;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - (1 - t) * (1 - t) * (1 - t);
+      indicatorFadeAlphaRef.current = 0.18 + 0.82 * eased;
+      drawFrameRef.current();
+      if (t < 1) {
+        indicatorFadeRafRef.current = requestAnimationFrame(step);
+      } else {
+        indicatorFadeAlphaRef.current = 1;
+        indicatorFadeRafRef.current = null;
+      }
+    };
+    indicatorFadeRafRef.current = requestAnimationFrame(step);
+
+    return () => {
+      if (indicatorFadeRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(indicatorFadeRafRef.current);
+        indicatorFadeRafRef.current = null;
+      }
+    };
+  }, [overlayRevealSig]);
 
   // Redraw chart synchronously on theme or grid change so View Transitions capture the new canvas frame immediately
   useIsomorphicLayoutEffect(() => {
@@ -4450,157 +4530,8 @@ export const AuroraChart = memo(function AuroraChart({
             <span ref={crosshairTextRef} className="truncate" />
           </div>
         </div>
-
-        {/* Smart Viewport Controls: % / Log / Auto Y-Scale / Jump to Live / Reset View (z-10) */}
-        {showScaleReset && (
-          <ButtonGroup
-            aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
-            className={cn(
-              "pointer-events-auto absolute right-[64px] sm:right-[72px] z-[10] border border-border bg-popover/95 shadow-sm",
-              marks.length > 0 ? "bottom-[56px] sm:bottom-[58px]" : "bottom-8 sm:bottom-9",
-            )}
-          >
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={effectivePriceScale.mode === "percentage"}
-              onClick={() =>
-                updatePriceScale({
-                  mode: effectivePriceScale.mode === "percentage" ? "normal" : "percentage",
-                })
-              }
-              title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
-              aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
-              className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
-            >
-              %
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={effectivePriceScale.mode === "logarithmic"}
-              onClick={() =>
-                updatePriceScale({
-                  mode: effectivePriceScale.mode === "logarithmic" ? "normal" : "logarithmic",
-                })
-              }
-              title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
-              aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
-              className="hidden sm:inline-flex h-6 px-1.5 font-mono text-[10px] touch-manipulation"
-            >
-              Log
-            </Button>
-            {effectivePriceScale.invertScale && (
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-pressed={true}
-                onClick={() => updatePriceScale({ invertScale: false })}
-                title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
-                aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
-                className="h-6 px-1.5 font-mono text-[10px] font-bold text-warn touch-manipulation"
-              >
-                Inv
-              </Button>
-            )}
-            {isManualYScale && (
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-pressed={true}
-                onClick={handleResetAutoYOnly}
-                title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-                aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-                className="h-6 px-2 font-mono text-[10px] font-semibold text-primary touch-manipulation"
-              >
-                Auto
-              </Button>
-            )}
-            {isAwayFromLive && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleJumpToLive}
-                title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
-                aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
-                className="size-10 pointer-fine:size-6 touch-manipulation"
-              >
-                <ChevronsRightIcon className="size-4 pointer-fine:size-3.5" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={handleResetScale}
-              title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
-              aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
-              className="size-10 pointer-fine:size-6 text-muted-foreground touch-manipulation"
-            >
-              <RotateCcwIcon className="size-4 pointer-fine:size-3.5" />
-            </Button>
-          </ButtonGroup>
-        )}
       </div>
 
-
-
-      {/* Bottom Indicator & Pane Pills (z-5) — hidden on narrow phones so MtfHud & candles stay unobstructed */}
-      {(() => {
-        const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
-        const pivotSegs =
-          lines.filter((l) => l.key.startsWith("pp-")).length +
-          segments.filter((s) => s.id.startsWith("pp-")).length;
-        const bbOn = lines.some((l) => l.key.startsWith("bb-"));
-        const paneLabels = Array.from(
-          new Set(panes.map((p) => p.label ?? p.id.toUpperCase())),
-        );
-        if (
-          legendLines.length === 0 &&
-          pivotSegs === 0 &&
-          !bbOn &&
-          paneLabels.length === 0
-        ) {
-          return null;
-        }
-        return (
-          <div
-            className={cn(
-              "pointer-events-none absolute left-3 z-[6] hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground px-2.5 py-1 rounded-lg bg-card/95 border border-border shadow-xs",
-              marks.length > 0 ? "bottom-[56px]" : "bottom-8",
-            )}
-          >
-            {legendLines.map((l) => (
-              <span key={l.key} className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block size-1.5 rounded-full"
-                  style={{ background: l.color }}
-                />
-                {l.key.toUpperCase()}
-              </span>
-            ))}
-            {bbOn ? (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block size-1.5 rounded-full bg-muted-foreground" />
-                BB
-              </span>
-            ) : null}
-            {pivotSegs > 0 ? (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block size-1.5 rounded-full bg-warn" />
-                Fib pivots
-              </span>
-            ) : null}
-            {paneLabels.map((label) => (
-              <Badge key={label} variant="secondary" size="sm" className="h-4 px-1.5 text-[10px] uppercase">
-                {label}
-              </Badge>
-            ))}
-            <span className="font-mono tabular-nums opacity-85 font-medium">
-              {candles.length} bars
-            </span>
-          </div>
-        );
-      })()}
       {/* Floating Timeline Mark Hover Tooltip (z-15) */}
       {hoveredMarkInfo && (() => {
         const order: Record<string, number> = { news: 0, trade: 1, prop_reset: 2, killzone: 3, custom: 4 };
@@ -5201,6 +5132,179 @@ export const AuroraChart = memo(function AuroraChart({
         </div>
       )}
       </div>
+      {(() => {
+        const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
+        const pivotSegs =
+          lines.filter((l) => l.key.startsWith("pp-")).length +
+          segments.filter((s) => s.id.startsWith("pp-")).length;
+        const bbOn = lines.some((l) => l.key.startsWith("bb-"));
+        const paneLabels = Array.from(
+          new Set(panes.map((p) => p.label ?? p.id.toUpperCase())),
+        );
+        const hasLegend =
+          legendLines.length > 0 ||
+          pivotSegs > 0 ||
+          bbOn ||
+          paneLabels.length > 0;
+        if (!showScaleReset && !hasLegend) return null;
+
+        const isPct = effectivePriceScale.mode === "percentage";
+        const isLog = effectivePriceScale.mode === "logarithmic";
+
+        return (
+          <div
+            className={cn(
+              "flex h-6 shrink-0 items-center justify-between gap-2 border-t px-2.5 font-mono text-[10px] leading-none",
+              !propTheme && "border-border bg-background text-muted-foreground",
+            )}
+            style={
+              propTheme
+                ? {
+                    backgroundColor: theme.background,
+                    borderColor: theme.grid,
+                    color: theme.textMuted,
+                  }
+                : undefined
+            }
+          >
+            {hasLegend ? (
+              <div className="hidden min-w-0 items-center gap-x-2.5 overflow-hidden whitespace-nowrap sm:flex">
+                {legendLines.map((l) => (
+                  <span key={l.key} className="inline-flex shrink-0 items-center gap-1.5">
+                    <span
+                      className="inline-block size-1.5 rounded-full"
+                      style={{ background: l.color }}
+                    />
+                    {l.key.toUpperCase()}
+                  </span>
+                ))}
+                {bbOn ? (
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    <span className="inline-block size-1.5 rounded-full bg-muted-foreground" />
+                    BB
+                  </span>
+                ) : null}
+                {pivotSegs > 0 ? (
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    <span className="inline-block size-1.5 rounded-full bg-warn" />
+                    Fib pivots
+                  </span>
+                ) : null}
+                {paneLabels.map((label) => (
+                  <Badge key={label} variant="secondary" size="sm" className="h-4 px-1.5 text-[10px] uppercase">
+                    {label}
+                  </Badge>
+                ))}
+                <span className="shrink-0 tabular-nums opacity-85 font-medium">
+                  {candles.length} bars
+                </span>
+              </div>
+            ) : null}
+
+            {showScaleReset ? (
+              <div
+                role="group"
+                aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
+                className="ml-auto flex shrink-0 items-center gap-0.5"
+              >
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isPct}
+                  onClick={() =>
+                    updatePriceScale({
+                      mode: isPct ? "normal" : "percentage",
+                    })
+                  }
+                  title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
+                  aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
+                  style={propTheme ? { color: isPct ? theme.text : theme.textMuted } : undefined}
+                  className={cn(
+                    "hidden h-5 px-1.5 font-mono text-[10px] touch-manipulation sm:inline-flex",
+                    isPct && "font-semibold",
+                    !propTheme && isPct && "text-foreground",
+                  )}
+                >
+                  %
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={isLog}
+                  onClick={() =>
+                    updatePriceScale({
+                      mode: isLog ? "normal" : "logarithmic",
+                    })
+                  }
+                  title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
+                  aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
+                  style={propTheme ? { color: isLog ? theme.text : theme.textMuted } : undefined}
+                  className={cn(
+                    "hidden h-5 px-1.5 font-mono text-[10px] touch-manipulation sm:inline-flex",
+                    isLog && "font-semibold",
+                    !propTheme && isLog && "text-foreground",
+                  )}
+                >
+                  Log
+                </Button>
+                {effectivePriceScale.invertScale && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={true}
+                    onClick={() => updatePriceScale({ invertScale: false })}
+                    title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
+                    aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
+                    className="h-5 px-1.5 font-mono text-[10px] font-bold text-warn touch-manipulation"
+                  >
+                    Inv
+                  </Button>
+                )}
+                {isManualYScale && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={true}
+                    onClick={handleResetAutoYOnly}
+                    title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+                    aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+                    className="h-5 px-1.5 font-mono text-[10px] font-semibold text-primary touch-manipulation"
+                  >
+                    Auto
+                  </Button>
+                )}
+                {isAwayFromLive && (
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={handleJumpToLive}
+                    title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
+                    aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
+                    style={propTheme ? { color: theme.textMuted } : undefined}
+                    className="size-5 p-0 touch-manipulation"
+                  >
+                    <ChevronsRightIcon className="size-3.5" />
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={handleResetScale}
+                  title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
+                  aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
+                  style={propTheme ? { color: theme.textMuted } : undefined}
+                  className={cn(
+                    "size-5 p-0 touch-manipulation",
+                    !propTheme && "text-muted-foreground",
+                  )}
+                >
+                  <RotateCcwIcon className="size-3.5" />
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        );
+      })()}
     </div>
   );
 });

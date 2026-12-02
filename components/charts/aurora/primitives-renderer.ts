@@ -562,10 +562,8 @@ export function renderBoxes(
 
       if (pass !== "overlay") {
         ctx.globalAlpha = 0.28 + 0.72 * sessionProx;
-        // Backdrop: atmospheric top/bottom curtain gradient on dark, uniform crisp tint on light
-        if (!isDark && hasPriceBounds) {
-          ctx.fillStyle = b.color || "rgba(59, 130, 246, 0.12)";
-        } else if (
+        // Backdrop: atmospheric top/bottom curtain gradient for glassStyle on both light & dark
+        if (
           !fastPass &&
           !isZoomedOut &&
           b.glassStyle &&
@@ -573,10 +571,19 @@ export function renderBoxes(
           typeof ctx.createLinearGradient === "function"
         ) {
           const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
-          grad.addColorStop(0, b.color || "rgba(56, 189, 248, 0.12)");
-          grad.addColorStop(0.5, colorToRgba(b.color || "rgba(56, 189, 248, 0.12)", 0.015));
-          grad.addColorStop(1, b.color || "rgba(56, 189, 248, 0.12)");
-          ctx.fillStyle = grad;
+          if (grad && typeof grad.addColorStop === "function") {
+            grad.addColorStop(0, b.color || "rgba(56, 189, 248, 0.12)");
+            grad.addColorStop(
+              0.5,
+              colorToRgba(b.color || "rgba(56, 189, 248, 0.12)", isDark ? 0.015 : 0.02),
+            );
+            grad.addColorStop(1, b.color || "rgba(56, 189, 248, 0.12)");
+            ctx.fillStyle = grad;
+          } else {
+            ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.12)";
+          }
+        } else if (!isDark && hasPriceBounds) {
+          ctx.fillStyle = b.color || "rgba(59, 130, 246, 0.12)";
         } else {
           ctx.fillStyle = b.glassStyle
             ? colorToRgba(b.color || "rgba(56, 189, 248, 0.12)", 0.08)
@@ -877,31 +884,51 @@ export function renderBoxes(
       ctx.save();
 
       if (pass !== "overlay") {
-        if (!isDark) {
-          // Light-canvas TradingView style: clear bounded tint matching b.color
-          ctx.globalAlpha = isMitigated ? 0.55 : 0.72 + 0.28 * prox;
-          ctx.fillStyle = b.color;
-          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
-        } else if (isBreaker) {
-          // Breaker Block: airy translucent flip channel (no solid OB gradient or diagonal hatch)
+        if (isBreaker) {
+          // Breaker Block: airy translucent flip channel on both light & dark
           ctx.globalAlpha = isMitigated ? 0.35 : 0.25 + 0.75 * prox;
-          ctx.fillStyle = colorToRgba(b.color, isMitigated ? 0.025 : 0.055);
-          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
-        } else {
-          ctx.globalAlpha = fillAlphaScale;
-          if (!fastPass && b.glassStyle && typeof ctx.createLinearGradient === "function") {
+          if (
+            !fastPass &&
+            b.glassStyle &&
+            typeof ctx.createLinearGradient === "function"
+          ) {
             const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
-            grad.addColorStop(0, isBullishZone ? colorToRgba(b.color, 0.04) : b.color);
-            grad.addColorStop(1, isBullishZone ? b.color : colorToRgba(b.color, 0.04));
-            ctx.fillStyle = grad;
+            if (grad && typeof grad.addColorStop === "function") {
+              const outerA = isMitigated ? 0.025 : isDark ? 0.065 : 0.11;
+              const innerA = isMitigated ? 0.01 : isDark ? 0.02 : 0.025;
+              grad.addColorStop(0, colorToRgba(b.color, outerA));
+              grad.addColorStop(0.5, colorToRgba(b.color, innerA));
+              grad.addColorStop(1, colorToRgba(b.color, outerA));
+              ctx.fillStyle = grad;
+            } else {
+              ctx.fillStyle = colorToRgba(b.color, isMitigated ? 0.025 : isDark ? 0.055 : 0.09);
+            }
           } else {
-            ctx.fillStyle = b.glassStyle ? colorToRgba(b.color, 0.12) : b.color;
+            ctx.fillStyle = b.glassStyle
+              ? colorToRgba(b.color, isMitigated ? 0.025 : isDark ? 0.055 : 0.09)
+              : b.color;
+          }
+          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+        } else if (b.glassStyle) {
+          ctx.globalAlpha = isDark ? fillAlphaScale : isMitigated ? 0.55 : 0.72 + 0.28 * prox;
+          if (!fastPass && typeof ctx.createLinearGradient === "function") {
+            const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
+            if (grad && typeof grad.addColorStop === "function") {
+              const nearColor = isDark ? b.color : colorToRgba(b.color, 0.17);
+              const fadeColor = colorToRgba(b.color, isDark ? 0.035 : 0.04);
+              grad.addColorStop(0, isBullishZone ? fadeColor : nearColor);
+              grad.addColorStop(1, isBullishZone ? nearColor : fadeColor);
+              ctx.fillStyle = grad;
+            } else {
+              ctx.fillStyle = colorToRgba(b.color, isDark ? 0.12 : 0.14);
+            }
+          } else {
+            ctx.fillStyle = colorToRgba(b.color, isDark ? 0.12 : 0.14);
           }
           ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
 
           // Micro diagonal hatch texture inside unmitigated glass OB zones near price (skipped during fast drag/fling pass)
           if (
-            b.glassStyle &&
             !isMitigated &&
             !options?.fastPass &&
             prox >= 0.65 &&
@@ -914,7 +941,7 @@ export function renderBoxes(
             ctx.clip();
             ctx.strokeStyle = borderColor;
             ctx.lineWidth = 1;
-            ctx.globalAlpha = 0.028 * (0.4 + 0.6 * prox);
+            ctx.globalAlpha = (isDark ? 0.028 : 0.04) * (0.4 + 0.6 * prox);
             ctx.setLineDash([]);
             const step = 9;
             const totalDiag = boxWidth + boxHeight;
@@ -926,13 +953,20 @@ export function renderBoxes(
             ctx.stroke();
             ctx.restore();
           }
+        } else {
+          // Non-glass OB: preserve flat fill
+          ctx.globalAlpha = !isDark
+            ? (isMitigated ? 0.55 : 0.72 + 0.28 * prox)
+            : fillAlphaScale;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
         }
         ctx.globalAlpha = 1;
       }
 
       if (pass !== "fill") {
-        if (!isDark) {
-          // Light canvas: crisp 4-sided frame around both OB and Breaker boxes
+        if (!isDark && !b.glassStyle) {
+          // Non-glass light canvas: preserve crisp 4-sided frame
           ctx.strokeStyle = borderColor;
           ctx.lineWidth = isHotZone ? 1.25 : 1;
           ctx.globalAlpha = isMitigated ? 0.45 : 0.75 + 0.25 * prox;
@@ -978,7 +1012,7 @@ export function renderBoxes(
             ctx.stroke();
           }
         } else if (b.glassStyle) {
-          // Glass Order Block: open-right framing (solid 3px left anchor + crisp proximal edge + quiet distal hairline)
+          // Glass Order Block: open-right framing on both light & dark (3px left anchor + crisp proximal edge + 1px specular sheen + quiet distal hairline)
           if (!isMitigated && boxWidth >= 4) {
             ctx.fillStyle = b.labelColor || borderColor;
             ctx.globalAlpha = 0.22 + 0.7 * prox;
@@ -1013,6 +1047,19 @@ export function renderBoxes(
           ctx.moveTo(xLeft, snap(proximalY));
           ctx.lineTo(xRight, snap(proximalY));
           ctx.stroke();
+
+          // 1px specular satin highlight tucked inside the active proximal edge
+          if (!fastPass && !isMitigated && boxHeight >= 8 && boxWidth >= 8) {
+            const specY = isBullishZone ? snap(proximalY + 1) : snap(proximalY - 1);
+            ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(255, 255, 255, 0.72)";
+            ctx.lineWidth = 1;
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 0.4 + 0.6 * prox;
+            ctx.beginPath();
+            ctx.moveTo(xLeft + 3, specY);
+            ctx.lineTo(xRight, specY);
+            ctx.stroke();
+          }
           ctx.setLineDash([]);
         } else {
           // Order Block: closed 4-sided frame + solid 3px left origin anchor bar + solid proximal edge
@@ -1095,8 +1142,8 @@ export function renderBoxes(
                 : (b.labelBgColor ??
                   (b.glassStyle
                     ? isDark
-                      ? "rgba(8, 10, 14, 0.8)"
-                      : "rgba(255, 255, 255, 0.82)"
+                      ? "rgba(10, 12, 16, 0.72)"
+                      : "rgba(255, 255, 255, 0.76)"
                     : undefined)),
             border:
               !isMitigated && !isDimZone && b.glassStyle
@@ -1345,6 +1392,7 @@ export function renderBands(
   viewport: ViewportState,
   times: Float64Array,
   mainPlotHeight: number,
+  options?: { fastPass?: boolean; isDark?: boolean },
 ): void {
   if (!bands || bands.length === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -1384,7 +1432,31 @@ export function renderBands(
     }
     if (upperPts.length >= 2 && lowerPts.length >= 2) {
       ctx.save();
-      ctx.fillStyle = band.color;
+      let fillStyle: string | CanvasGradient = band.color;
+      if (!options?.fastPass && typeof ctx.createLinearGradient === "function") {
+        let bandMinY = Infinity;
+        let bandMaxY = -Infinity;
+        for (const p of upperPts) {
+          if (p.y < bandMinY) bandMinY = p.y;
+          if (p.y > bandMaxY) bandMaxY = p.y;
+        }
+        for (const p of lowerPts) {
+          if (p.y < bandMinY) bandMinY = p.y;
+          if (p.y > bandMaxY) bandMaxY = p.y;
+        }
+        if (Number.isFinite(bandMinY) && Number.isFinite(bandMaxY) && bandMaxY - bandMinY > 2) {
+          const grad = ctx.createLinearGradient(0, bandMinY, 0, bandMaxY);
+          if (grad && typeof grad.addColorStop === "function") {
+            const outerA = options?.isDark === false ? 0.095 : 0.085;
+            const innerA = options?.isDark === false ? 0.018 : 0.015;
+            grad.addColorStop(0, colorToRgba(band.color, outerA));
+            grad.addColorStop(0.5, colorToRgba(band.color, innerA));
+            grad.addColorStop(1, colorToRgba(band.color, outerA));
+            fillStyle = grad;
+          }
+        }
+      }
+      ctx.fillStyle = fillStyle;
       ctx.beginPath();
       ctx.moveTo(upperPts[0]!.x, upperPts[0]!.y);
       for (let i = 1; i < upperPts.length; i++) {
@@ -2019,9 +2091,9 @@ export function renderSegments(
         const borderColor = seg.glassBorderColor;
         const bg =
           isDark && borderColor
-            ? "rgba(8, 10, 14, 0.86)"
+            ? "rgba(10, 12, 16, 0.76)"
             : seg.labelBgColor ||
-              (isDark ? "rgba(8, 10, 14, 0.82)" : "rgba(248, 250, 252, 0.92)");
+              (isDark ? "rgba(10, 12, 16, 0.74)" : "rgba(255, 255, 255, 0.78)");
         const pillIsDark = isDarkSurfaceColor(bg, isDark);
         const prefixFill = pillIsDark ? "#e2e8f0" : "#1e293b";
         const sepFill = pillIsDark
@@ -2049,6 +2121,18 @@ export function renderSegments(
             c.beginPath();
             safeRoundRect(c, bx, by, Math.ceil(bw), bh, LABEL_RADIUS);
             c.fill();
+            if (typeof c.createLinearGradient === "function") {
+              const sheenGrad = c.createLinearGradient(bx, by, bx, by + bh);
+              if (sheenGrad && typeof sheenGrad.addColorStop === "function") {
+                sheenGrad.addColorStop(
+                  0,
+                  pillIsDark ? "rgba(255, 255, 255, 0.08)" : "rgba(255, 255, 255, 0.24)",
+                );
+                sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+                c.fillStyle = sheenGrad;
+                c.fill();
+              }
+            }
             if (borderColor) {
               c.strokeStyle = borderColor;
               c.lineWidth = 1;
@@ -2103,6 +2187,7 @@ export function renderLines(
   viewport: ViewportState,
   times: Float64Array,
   mainPlotHeight: number,
+  options?: { fastPass?: boolean; isDark?: boolean },
 ): void {
   if (!lines || lines.length === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -2151,6 +2236,16 @@ export function renderLines(
       } else {
         ctx.lineTo(x, y);
       }
+    }
+
+    if (!options?.fastPass && (!line.lineStyle || line.lineStyle === 0)) {
+      ctx.save();
+      ctx.strokeStyle = colorToRgba(line.color, options?.isDark === false ? 0.11 : 0.16);
+      ctx.lineWidth = (line.lineWidth ?? 1.5) + 3.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.stroke();

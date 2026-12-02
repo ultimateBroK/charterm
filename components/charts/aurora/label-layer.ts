@@ -11,7 +11,7 @@ export const LABEL_FONT_FAMILY =
   '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 export const LABEL_FONT = `500 11px ${LABEL_FONT_FAMILY}`;
 export const LABEL_HEIGHT = 18;
-export const LABEL_RADIUS = 3;
+export const LABEL_RADIUS = 5;
 export const LABEL_PAD_X = 6;
 export const LABEL_DOT_SIZE = 3;
 
@@ -244,10 +244,28 @@ export function drawFlatLabel(
   ctx.font = style.font ?? LABEL_FONT;
   ctx.setLineDash([]);
   if (style.background !== null) {
-    ctx.fillStyle = style.background ?? "rgba(10, 12, 16, 0.78)";
+    ctx.fillStyle = style.background ?? "rgba(10, 12, 16, 0.74)";
     ctx.beginPath();
     safeRoundRect(ctx, ix, iy, w, h, LABEL_RADIUS);
     ctx.fill();
+    if (typeof ctx.createLinearGradient === "function") {
+      const sheenGrad = ctx.createLinearGradient(ix, iy, ix, iy + h);
+      if (sheenGrad && typeof sheenGrad.addColorStop === "function") {
+        const bgStr = typeof style.background === "string" ? style.background : "";
+        const isLightPlate =
+          bgStr.includes("255") ||
+          bgStr.includes("248") ||
+          bgStr.includes("241") ||
+          bgStr.includes("240");
+        sheenGrad.addColorStop(
+          0,
+          isLightPlate ? "rgba(255, 255, 255, 0.22)" : "rgba(255, 255, 255, 0.09)",
+        );
+        sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = sheenGrad;
+        ctx.fill();
+      }
+    }
     if (style.border) {
       ctx.strokeStyle = style.border;
       ctx.lineWidth = 1;
@@ -256,6 +274,15 @@ export function drawFlatLabel(
   }
   let tx = ix + LABEL_PAD_X;
   if (style.dot) {
+    if (typeof ctx.arc === "function") {
+      ctx.save();
+      ctx.fillStyle = style.dot;
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(tx + LABEL_DOT_SIZE, iy + h / 2, LABEL_DOT_SIZE + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.fillStyle = style.dot;
     ctx.beginPath();
     ctx.arc(tx + LABEL_DOT_SIZE, iy + h / 2, LABEL_DOT_SIZE, 0, Math.PI * 2);
