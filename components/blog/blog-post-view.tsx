@@ -620,7 +620,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         <div
                           aria-hidden="true"
-                          className="blog-cover-halo pointer-events-none absolute -inset-4 sm:-inset-8 -z-10 transition-opacity duration-500 opacity-75 dark:opacity-90 group-hover/plate:opacity-100"
+                          className="blog-cover-halo pointer-events-none absolute -inset-6 sm:-inset-10 -z-10 transition-opacity duration-500 opacity-75 dark:opacity-90 group-hover/plate:opacity-100"
                         />
                         <motion.div
                           whileHover={reduce ? undefined : { y: -3 }}

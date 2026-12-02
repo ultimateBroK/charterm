@@ -773,11 +773,11 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
   .blog-cover-halo {
     background-image: radial-gradient(
-      circle at 50% 50%,
+      ellipse closest-side at 50% 50%,
       color-mix(in oklab, var(--cover-dominant) 38%, transparent) 0%,
-      color-mix(in oklab, var(--cover-secondary) 18%, transparent) 32%,
-      color-mix(in oklab, var(--cover-dominant) 6%, transparent) 62%,
-      transparent 100%
+      color-mix(in oklab, var(--cover-secondary) 18%, transparent) 34%,
+      color-mix(in oklab, var(--cover-dominant) 6%, transparent) 64%,
+      transparent 94%
     );
   }
   .blog-cover-grain {
