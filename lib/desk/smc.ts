@@ -50,6 +50,9 @@ export type DeskSmcResponse = {
     ce?: number;
     mitigated: boolean;
     inversion?: boolean;
+    qualified?: boolean;
+    gapAtr?: number;
+    impulseAtr?: number;
     index?: number;
     time?: string;
     timestamp?: number;
@@ -278,6 +281,9 @@ export async function buildDeskSmc(options?: {
       ce: f.ce,
       mitigated: f.mitigated,
       inversion: f.inversion,
+      qualified: f.qualified,
+      gapAtr: f.gapAtr,
+      impulseAtr: f.impulseAtr,
       index: f.index,
       time: f.time,
       timestamp: f.timestamp,

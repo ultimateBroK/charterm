@@ -19,6 +19,7 @@ import { Switch } from "@/components/panelui/switch";
 import {
   PRESETS,
   INDICATOR_PRESETS_META,
+  INDICATOR_PRESET_ORDER,
   type IndicatorClarityMode,
   type IndicatorPresetId,
   type IndicatorVisibility,
@@ -42,17 +43,6 @@ export type ChartTemplateButtonProps = {
   openOnHover?: boolean;
   className?: string;
 };
-
-const PRESET_ORDER: IndicatorPresetId[] = [
-  "smc_blocks",
-  "smc_pro",
-  "trend_mtf",
-  "key_levels",
-  "vwap",
-  "pivots",
-  "clean",
-  "full",
-];
 
 export function ChartTemplateButton({
   indicators,
@@ -141,9 +131,9 @@ export function ChartTemplateButton({
         )}
       </div>
 
-      {/* Presets Grid (2 cols x 4 rows) */}
+      {/* Presets Grid (2 cols x 3 rows) */}
       <div className="grid grid-cols-2 gap-2">
-        {PRESET_ORDER.map((id) => {
+        {INDICATOR_PRESET_ORDER.map((id) => {
           const meta = INDICATOR_PRESETS_META[id];
           const isSelected = activePreset === id;
           return (

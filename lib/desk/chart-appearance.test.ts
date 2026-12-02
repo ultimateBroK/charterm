@@ -16,7 +16,19 @@ import {
   buildCleanLines,
   buildCleanSegments,
 } from "@/lib/desk/chart-cleaner";
-import { PRESETS } from "@/lib/desk/indicator-profiles";
+import { type IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+
+const ALL_INDICATORS_ON: IndicatorVisibility = {
+  mtf_dash: true,
+  ema: true,
+  vwap: true,
+  ob: true,
+  liq: true,
+  htf: true,
+  kz: true,
+  breaks: true,
+  pp: true,
+};
 
 describe("chart-appearance templates, theme resolution, and contrast guards", () => {
   it("resolves default template identically to base dark/light AuroraTheme", () => {
@@ -99,7 +111,7 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
     ];
     const boxes = buildCleanBoxes({
       isDark: false,
-      indicators: PRESETS.full,
+      indicators: ALL_INDICATORS_ON,
       candles,
       currentPrice: 105,
       locale: "en",
@@ -141,7 +153,7 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
 
     const lines = buildCleanLines({
       isDark: false,
-      indicators: PRESETS.full,
+      indicators: ALL_INDICATORS_ON,
       candles,
       suite: {
         ema: {
@@ -157,7 +169,7 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
 
     const segments = buildCleanSegments({
       isDark: false,
-      indicators: PRESETS.full,
+      indicators: ALL_INDICATORS_ON,
       candles,
       currentPrice: 105,
       pivot: {

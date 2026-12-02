@@ -21,22 +21,18 @@ export type IndicatorPreset = IndicatorPresetId | "custom";
 
 export function renderPresetIcon(preset: IndicatorPreset | string, className = "size-3.5"): React.ReactNode {
   switch (preset) {
-    case "smc_blocks":
-      return <BoxesIcon className={cn(className, "text-bull")} />;
-    case "smc_pro":
-      return <CompassIcon className={cn(className, "text-info")} />;
     case "trend_mtf":
       return <TrendingUpIcon className={cn(className, "text-warn")} />;
-    case "key_levels":
-      return <TargetIcon className={cn(className, "text-bear")} />;
-    case "vwap":
+    case "trend_pullback":
+      return <CrosshairIcon className={cn(className, "text-bull")} />;
+    case "sweep_reversal":
+      return <MagnetIcon className={cn(className, "text-bear")} />;
+    case "range_reversion":
       return <WavesIcon className={cn(className, "text-info")} />;
+    case "smc_pro":
+      return <CompassIcon className={cn(className, "text-primary")} />;
     case "clean":
       return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
-    case "pivots":
-      return <CrosshairIcon className={cn(className, "text-warn")} />;
-    case "full":
-      return <LayersIcon className={cn(className, "text-primary")} />;
     default:
       return <SlidersHorizontalIcon className={cn(className, "text-primary")} />;
   }

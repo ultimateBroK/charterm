@@ -98,8 +98,8 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       </I18nProvider>,
     );
     expect(typeof html).toBe("string");
-    expect(INDICATOR_PRESETS_META.smc_pro.labelEn).toBe("SMC Pro Confluence");
-    expect(INDICATOR_PRESETS_META.key_levels.labelEn).toBe("Key Levels & Sessions");
+    expect(INDICATOR_PRESETS_META.smc_pro.labelEn).toBe("A+ Pre-Trade Gate");
+    expect(INDICATOR_PRESETS_META.trend_pullback.labelEn).toBe("Combo 1 · Trend Sniper");
   });
 
   it("mounts the Playbook pill inline in leftSlot with @container/chart fallback without expanding the chart alert banner", () => {
@@ -108,8 +108,9 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       "utf8",
     );
     expect(terminalCanvasSrc).toContain(
-      "const hasChartAlertBanner = activeLiveSweeps.length > 0 || showSlWarning;",
+      "const hasChartAlertBanner = showSlWarning;",
     );
+    expect(terminalCanvasSrc).toContain("appToaster.add(");
     expect(terminalCanvasSrc).toContain("@container/chart");
     expect(terminalCanvasSrc).toContain('{playbookOverlayEnabled && renderPlaybookPill("inline")}');
     expect(terminalCanvasSrc).toContain('{renderPlaybookPill("floating")}');

@@ -1,16 +1,13 @@
 /**
  * Terminal Indicator Suite Presets for /analyze (localStorage visibility only).
- * Key Levels & Trend Pro
+ * Orthogonal 4-Layer Confluence Templates (Bias × Location × Execution × Timing):
  *
- * Focus Templates (Presets):
- * 1. trend_mtf: EMA 89 + MTF Trend Dashboard (Clean primary - uncluttered)
- * 2. vwap: Anchored VWAP + StdDev Bands
- * 3. key_levels: HTF Levels (PDH/PDL, 2D H/L, PWH/PWL) + ICT Killzones
- * 4. smc_blocks: Order Blocks (+OB/-OB) + Breaker Blocks (+BB/-BB)
- * 5. smc_pro: OB & BB + HTF Levels + Killzones + EMA 89 + Pivots + Breaks
- * 6. pivots: Pivot Points MTF (Fibonacci) + Breaks
- * 7. clean: 100% Naked Candlesticks
- * 8. full: All indicators active
+ * 1. trend_mtf: Quét Xu Hướng (EMA 89 + MTF Confluence Dashboard + Breaks)
+ * 2. trend_pullback: Combo 1 · Thuận Sóng (Default: MTF + EMA 89 + VWAP + OB + Killzones + Breaks)
+ * 3. sweep_reversal: Combo 2 · Săn Sweep (HTF Levels + OB/BB + Liquidity Sweeps + Killzones + Breaks)
+ * 4. range_reversion: Combo 3 · Biên VWAP (MTF + VWAP ±1.5σ + Fib Pivots + Liquidity Sweeps + Breaks)
+ * 5. smc_pro: Cổng A+ Hợp Lưu (MTF + EMA 89 + HTF + Pivots + OB/BB + Sweeps + Killzones + Breaks)
+ * 6. clean: Nến Trơn (100% Naked Candlesticks)
  */
 
 export type IndicatorKey =
@@ -32,13 +29,20 @@ export const IND_CLARITY_KEY = "desk:analyze:clarity:v1";
 
 export type IndicatorPresetId =
   | "trend_mtf"
-  | "vwap"
-  | "key_levels"
-  | "smc_blocks"
+  | "trend_pullback"
+  | "sweep_reversal"
+  | "range_reversion"
   | "smc_pro"
-  | "pivots"
-  | "clean"
-  | "full";
+  | "clean";
+
+export const INDICATOR_PRESET_ORDER: readonly IndicatorPresetId[] = [
+  "trend_mtf",
+  "trend_pullback",
+  "sweep_reversal",
+  "range_reversion",
+  "smc_pro",
+  "clean",
+] as const;
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
   "mtf_dash",
@@ -52,12 +56,6 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "pp",
 ];
 
-function allOn(): IndicatorVisibility {
-  return Object.fromEntries(
-    INDICATOR_KEYS.map((k) => [k, true]),
-  ) as IndicatorVisibility;
-}
-
 function allOff(): IndicatorVisibility {
   return Object.fromEntries(
     INDICATOR_KEYS.map((k) => [k, false]),
@@ -65,7 +63,7 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** 1. Xu Hướng & Đồng Thuận MTF (Mặc định sạch, không nhiễu) */
+  /** 1. Quét Xu Hướng (H4/H1 Bias Filter) */
   trend_mtf: {
     mtf_dash: true,
     ema: true,
@@ -77,45 +75,45 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     breaks: true,
     pp: false,
   },
-  /** 2. VWAP & Bands */
-  vwap: {
-    mtf_dash: false,
-    ema: false,
+  /** 2. Combo 1 · Thuận Sóng (Default 4-Layer Pullback Sniper) */
+  trend_pullback: {
+    mtf_dash: true,
+    ema: true,
     vwap: true,
-    ob: false,
+    ob: true,
     liq: false,
     htf: false,
-    kz: false,
+    kz: true,
     breaks: true,
     pp: false,
   },
-  /** 3. Key Levels & Phiên */
-  key_levels: {
+  /** 3. Combo 2 · Săn Sweep (Liquidity Sweep + Breaker Reversal) */
+  sweep_reversal: {
     mtf_dash: false,
     ema: false,
     vwap: false,
-    ob: false,
+    ob: true,
     liq: true,
     htf: true,
     kz: true,
     breaks: true,
     pp: false,
   },
-  /** 4. SMC Cấu Trúc Khối Lệnh */
-  smc_blocks: {
-    mtf_dash: false,
+  /** 4. Combo 3 · Biên VWAP (Mean-Reversion when MTF conflicts) */
+  range_reversion: {
+    mtf_dash: true,
     ema: false,
-    vwap: false,
-    ob: true,
+    vwap: true,
+    ob: false,
     liq: true,
     htf: false,
     kz: false,
     breaks: true,
-    pp: false,
+    pp: true,
   },
-  /** 5. SMC Pro (OB & BB, Liquidity Sweeps, HTF, Killzones, EMA 89, Breaks, Pivot MTF) */
+  /** 5. Cổng A+ Hợp Lưu (Pre-Trade Scorecard Gate) */
   smc_pro: {
-    mtf_dash: false,
+    mtf_dash: true,
     ema: true,
     vwap: false,
     ob: true,
@@ -125,31 +123,17 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     breaks: true,
     pp: true,
   },
-  /** 6. Điểm Xoay Pivot MTF */
-  pivots: {
-    mtf_dash: false,
-    ema: false,
-    vwap: false,
-    ob: false,
-    liq: false,
-    htf: false,
-    kz: false,
-    breaks: true,
-    pp: true,
-  },
-  /** 5. Nến Trơn */
+  /** 6. Nến Trơn (0/9 indicators) */
   clean: allOff(),
-  /** 6. Tất Cả Chỉ Báo */
-  full: allOn(),
 };
 
-/** Default Preset: SMC Khối Lệnh (Order Blocks & Breaker Blocks) */
+/** Default Preset: Combo 1 · Thuận Sóng (4-layer trend pullback confluence) */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  ...PRESETS.smc_blocks,
+  ...PRESETS.trend_pullback,
 };
 
-/** Bump to v23-pivot-points to cleanly migrate all browsers */
-export const IND_PREF_KEY = "desk:analyze:indicators:v23-pivot-points";
+/** Bump to v24-confluence-presets to cleanly migrate all browsers */
+export const IND_PREF_KEY = "desk:analyze:indicators:v24-confluence-presets";
 export const INDICATOR_PRESETS_META: Record<
   IndicatorPresetId,
   {
@@ -166,100 +150,76 @@ export const INDICATOR_PRESETS_META: Record<
   }
 > = {
   trend_mtf: {
-    label: "Xu Hướng & MTF",
+    label: "Quét Xu Hướng",
     shortLabel: "Xu Hướng",
     icon: "TrendingUp",
-    desc: "Khuyên dùng cho góc nhìn sạch: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Không nhiễu)",
-    labelVi: "Xu Hướng & MTF",
-    labelEn: "Trend & MTF",
+    desc: "Bước 1 (H4/H1): EMA 89 & Bảng đồng thuận MTF lọc nhanh mã ≥ 75% hoặc xung đột",
+    labelVi: "Quét Xu Hướng",
+    labelEn: "Trend Bias",
     shortLabelVi: "Xu Hướng",
     shortLabelEn: "Trend",
-    descVi: "Khuyên dùng cho góc nhìn sạch: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Không nhiễu)",
-    descEn: "Clean view: EMA 89 & Multi-Timeframe (MTF) Confluence Dashboard (Uncluttered)",
+    descVi: "Bước 1 (H4/H1): EMA 89 & Bảng đồng thuận MTF lọc nhanh mã ≥ 75% hoặc xung đột",
+    descEn: "Step 1 (H4/H1): EMA 89 & MTF Confluence Matrix to filter >= 75% trend alignment",
   },
-  vwap: {
-    label: "VWAP & Dải Biên",
-    shortLabel: "VWAP",
+  trend_pullback: {
+    label: "Combo 1 · Thuận Sóng",
+    shortLabel: "Thuận Sóng",
+    icon: "Crosshair",
+    desc: "Đủ 4 lớp: MTF + EMA 89 + VWAP + OB 50% MT + Killzone để bắt nhịp hồi thuận sóng",
+    labelVi: "Combo 1 · Thuận Sóng",
+    labelEn: "Combo 1 · Trend Sniper",
+    shortLabelVi: "Thuận Sóng",
+    shortLabelEn: "Trend Sniper",
+    descVi: "Đủ 4 lớp: MTF + EMA 89 + VWAP + OB 50% MT + Killzone để bắt nhịp hồi thuận sóng",
+    descEn: "4-layer confluence: MTF + EMA 89 + VWAP + OB 50% MT + Killzones for trend pullbacks",
+  },
+  sweep_reversal: {
+    label: "Combo 2 · Săn Sweep",
+    shortLabel: "Săn Sweep",
+    icon: "Magnet",
+    desc: "HTF (PDH/PDL, Asia) + Quét thanh khoản + Breaker Block trong 60p đầu London/NY",
+    labelVi: "Combo 2 · Săn Sweep",
+    labelEn: "Combo 2 · Sweep Reversal",
+    shortLabelVi: "Săn Sweep",
+    shortLabelEn: "Sweep",
+    descVi: "HTF (PDH/PDL, Asia) + Quét thanh khoản + Breaker Block trong 60p đầu London/NY",
+    descEn: "HTF levels + Liquidity Sweeps + Breaker Blocks during London & NY Killzones",
+  },
+  range_reversion: {
+    label: "Combo 3 · Biên VWAP",
+    shortLabel: "Biên VWAP",
     icon: "Waves",
-    desc: "Anchored VWAP theo phiên ngày và 2 dải biên độ lệch chuẩn",
-    labelVi: "VWAP & Dải Biên",
-    labelEn: "VWAP & Bands",
-    shortLabelVi: "VWAP",
-    shortLabelEn: "VWAP",
-    descVi: "Anchored VWAP theo phiên ngày và 2 dải biên độ lệch chuẩn",
-    descEn: "Session Anchored VWAP with standard deviation bands",
-  },
-  key_levels: {
-    label: "Key Levels & Phiên",
-    shortLabel: "Key Levels",
-    icon: "Target",
-    desc: "HTF Levels (PDH/PDL, PWH/PWL) & Phiên ICT Killzones (Á, London, NY)",
-    labelVi: "Key Levels & Phiên",
-    labelEn: "Key Levels & Sessions",
-    shortLabelVi: "Key Levels",
-    shortLabelEn: "Key Levels",
-    descVi: "HTF Levels (PDH/PDL, PWH/PWL) & Phiên ICT Killzones (Á, London, NY)",
-    descEn: "HTF Levels (PDH/PDL, PWH/PWL) & ICT Killzones (Asian, London, NY)",
-  },
-  smc_blocks: {
-    label: "SMC Khối Lệnh",
-    shortLabel: "SMC Blocks",
-    icon: "Boxes",
-    desc: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
-    labelVi: "SMC Khối Lệnh",
-    labelEn: "SMC Blocks",
-    shortLabelVi: "SMC Blocks",
-    shortLabelEn: "SMC Blocks",
-    descVi: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
-    descEn: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) with 50% Mean Threshold",
+    desc: "Trị thị trường đi ngang: MTF xung đột + VWAP ±1.5σ + Pivot R2/S2 + Sweep EQH/EQL",
+    labelVi: "Combo 3 · Biên VWAP",
+    labelEn: "Combo 3 · Range Mean-Rev",
+    shortLabelVi: "Biên VWAP",
+    shortLabelEn: "Range",
+    descVi: "Trị thị trường đi ngang: MTF xung đột + VWAP ±1.5σ + Pivot R2/S2 + Sweep EQH/EQL",
+    descEn: "Sideways regime: MTF conflict + VWAP ±1.5σ + Fib Pivots R2/S2 + Liquidity Sweeps",
   },
   smc_pro: {
-    label: "SMC Pro Tổng Hợp",
-    shortLabel: "SMC Pro",
+    label: "Cổng A+ Hợp Lưu",
+    shortLabel: "Cổng A+",
     icon: "Compass",
-    desc: "OB & BB, HTF Key Levels, Killzones, EMA 89, Vùng nghỉ & Pivot MTF",
-    labelVi: "SMC Pro Tổng Hợp",
-    labelEn: "SMC Pro Confluence",
-    shortLabelVi: "SMC Pro",
-    shortLabelEn: "SMC Pro",
-    descVi: "OB & BB, HTF Key Levels, Killzones, EMA 89, Vùng nghỉ & Pivot MTF",
-    descEn: "OB & BB, HTF Levels, Killzones, EMA 89, Market Breaks & Fibonacci Pivots",
-  },
-  pivots: {
-    label: "Điểm Xoay Pivot MTF",
-    shortLabel: "Pivot Points",
-    icon: "Target",
-    desc: "Điểm xoay Fibonacci đa khung thời gian (P, R1-R5, S1-S5) theo phiên D1/W1/M1",
-    labelVi: "Điểm Xoay Pivot MTF",
-    labelEn: "Pivot Points MTF",
-    shortLabelVi: "Pivot Points",
-    shortLabelEn: "Pivots",
-    descVi: "Điểm xoay Fibonacci đa khung thời gian (P, R1-R5, S1-S5) theo phiên D1/W1/M1",
-    descEn: "Multi-timeframe Fibonacci Pivot Points (P, R1-R5, S1-S5) across D1/W1/M1 sessions",
+    desc: "Kiểm tra nhanh 30s đủ 9 điểm A+: MTF, EMA 89, HTF, Pivot, OB/BB, Sweep & Killzones",
+    labelVi: "Cổng A+ Hợp Lưu",
+    labelEn: "A+ Pre-Trade Gate",
+    shortLabelVi: "Cổng A+",
+    shortLabelEn: "A+ Gate",
+    descVi: "Kiểm tra nhanh 30s đủ 9 điểm A+: MTF, EMA 89, HTF, Pivot, OB/BB, Sweep & Killzones",
+    descEn: "30-second A+ Scorecard check: MTF, EMA 89, HTF, Pivots, OB/BB, Sweeps & Killzones",
   },
   clean: {
     label: "Nến Trơn",
     shortLabel: "Nến Trơn",
     icon: "Sparkles",
-    desc: "Biểu đồ nến sạch 100%, không chỉ báo nào gây nhiễu nhận thức",
+    desc: "Biểu đồ nến sạch 0/9 chỉ báo để đọc cấu trúc thô và giữ kỷ luật Set & Forget",
     labelVi: "Nến Trơn",
     labelEn: "Clean Chart",
     shortLabelVi: "Nến Trơn",
     shortLabelEn: "Clean",
-    descVi: "Biểu đồ nến sạch 100%, không chỉ báo nào gây nhiễu nhận thức",
-    descEn: "100% naked candlestick chart, zero cognitive noise",
-  },
-  full: {
-    label: "Tất Cả Chỉ Báo",
-    shortLabel: "Tất Cả",
-    icon: "Layers",
-    desc: "Bật toàn bộ hệ thống chỉ báo còn lại",
-    labelVi: "Tất Cả Chỉ Báo",
-    labelEn: "All Indicators",
-    shortLabelVi: "Tất Cả",
-    shortLabelEn: "All",
-    descVi: "Bật toàn bộ hệ thống chỉ báo còn lại",
-    descEn: "Enable all available indicators",
+    descVi: "Biểu đồ nến sạch 0/9 chỉ báo để đọc cấu trúc thô và giữ kỷ luật Set & Forget",
+    descEn: "100% naked candlesticks (0/9) for raw structure reading and Set & Forget discipline",
   },
 };
 
@@ -276,16 +236,7 @@ export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
 export function detectPreset(
   value: IndicatorVisibility,
 ): IndicatorPresetId | "custom" {
-  for (const id of [
-    "trend_mtf",
-    "vwap",
-    "key_levels",
-    "smc_blocks",
-    "smc_pro",
-    "pivots",
-    "clean",
-    "full",
-  ] as const) {
+  for (const id of INDICATOR_PRESET_ORDER) {
     const p = PRESETS[id];
     if (INDICATOR_KEYS.every((k) => p[k] === value[k])) return id;
   }

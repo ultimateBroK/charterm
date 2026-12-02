@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { I18nProvider } from "@/lib/i18n";
 import {
+  MtfHud,
   mapScaleToTimeframe,
   isTimeframeActive,
+  formatMtfRatingLabel,
+  formatMtfConflictMessage,
 } from "./mtf-hud";
 
 describe("MTF HUD Helpers", () => {
@@ -39,5 +45,97 @@ describe("MTF HUD Helpers", () => {
 
     // Undefined or empty
     assert.equal(isTimeframeActive(undefined, "60", "1H"), false);
+  });
+
+  it("formatMtfRatingLabel returns localized confluence ratings for VI and EN", () => {
+    assert.equal(formatMtfRatingLabel(9, 10, true), "SIÊU TĂNG (90%)");
+    assert.equal(formatMtfRatingLabel(9, 10, false), "STRONG BULL (90%)");
+
+    assert.equal(formatMtfRatingLabel(7, 10, true), "TĂNG (70%)");
+    assert.equal(formatMtfRatingLabel(7, 10, false), "BULL (70%)");
+
+    assert.equal(formatMtfRatingLabel(5, 10, true), "PHÂN KỲ / SIDEWAY");
+    assert.equal(formatMtfRatingLabel(5, 10, false), "MIXED / RANGE");
+
+    assert.equal(formatMtfRatingLabel(3, 10, true), "GIẢM (70%)");
+    assert.equal(formatMtfRatingLabel(3, 10, false), "BEAR (70%)");
+
+    assert.equal(formatMtfRatingLabel(1, 10, true), "SIÊU GIẢM (90%)");
+    assert.equal(formatMtfRatingLabel(1, 10, false), "STRONG BEAR (90%)");
+  });
+
+  it("formatMtfConflictMessage formats localized conflict strings without leaking Vietnamese into EN", () => {
+    const enMsg = formatMtfConflictMessage({
+      isVi: false,
+      currentTimeframe: "m5",
+      activeName: "5m",
+      activeIsBull: true,
+      htfBias: "bear",
+      rawConflictMessage: "Khung 5m (Tăng) lệch pha HTF (Giảm)",
+    });
+    assert.equal(enMsg, "5m (Bull) vs HTF (Bear)");
+    assert.ok(!enMsg.includes("lệch pha"));
+    assert.ok(!enMsg.includes("Tăng"));
+
+    const enFallback = formatMtfConflictMessage({
+      isVi: false,
+      currentTimeframe: "m15",
+      rawConflictMessage: "Khung 15m (Tăng) lệch pha HTF (Giảm)",
+    });
+    assert.equal(enFallback, "M15 contradicts HTF");
+
+    const viMsg = formatMtfConflictMessage({
+      isVi: true,
+      currentTimeframe: "m5",
+      activeName: "5m",
+      activeIsBull: true,
+      htfBias: "bear",
+      rawConflictMessage: "Khung 5m (Tăng) lệch pha HTF (Giảm)",
+    });
+    assert.equal(viMsg, "Khung 5m (Tăng) lệch pha HTF (Giảm)");
+  });
+
+  it("MtfHud renders compact collapsed capsule pill with data-chart-theme under SSR", () => {
+    const html = renderToString(
+      React.createElement(
+        I18nProvider,
+        {
+          locale: "vi",
+          children: React.createElement(MtfHud, {
+            showMtfDash: true,
+            currentTimeframe: "m5",
+            chartTheme: "light",
+            suite: {
+              mtfDashboard: {
+                bullCount: 7,
+                ratingText: "TĂNG (70%)",
+                htfBias: "bear",
+                hasConflict: true,
+                timeframes: [
+                  { tf: "1", name: "1m", isBull: true },
+                  { tf: "3", name: "3m", isBull: true },
+                  { tf: "5", name: "5m", isBull: true },
+                  { tf: "15", name: "15m", isBull: true },
+                  { tf: "30", name: "30m", isBull: true },
+                  { tf: "60", name: "1H", isBull: true },
+                  { tf: "120", name: "2H", isBull: false },
+                  { tf: "240", name: "4H", isBull: true },
+                  { tf: "480", name: "8H", isBull: false },
+                  { tf: "D", name: "1D", isBull: false },
+                ],
+              },
+            } as any,
+          }),
+        },
+      ),
+    );
+
+    assert.ok(html.includes('data-chart-theme="light"'));
+    assert.ok(html.includes("rounded-[14px]"));
+    assert.ok(html.includes('aria-expanded="false"'));
+    assert.ok(!html.includes("w-auto"));
+    assert.ok(html.includes("MTF"));
+    assert.ok(html.includes("7/10"));
+    assert.ok(!html.includes("w-[272px]"));
   });
 });

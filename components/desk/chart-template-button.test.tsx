@@ -8,7 +8,7 @@ describe("ChartTemplateButton Component", () => {
   it("renders trigger button with active preset label and h-7 geometry", () => {
     const html = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.smc_blocks}
+        indicators={PRESETS.trend_pullback}
         onIndicatorsChange={() => {}}
       />
     );
@@ -19,8 +19,8 @@ describe("ChartTemplateButton Component", () => {
     expect(html).toContain("font-mono");
     expect(html).toContain("text-xs");
 
-    // SMC Blocks label & HoverCard trigger
-    expect(html).toContain("SMC Blocks");
+    // Combo 1 label & HoverCard trigger
+    expect(html).toContain("Thuận Sóng");
     expect(html).toContain("data-slot=\"hover-card-trigger\"");
   });
 
@@ -41,14 +41,22 @@ describe("ChartTemplateButton Component", () => {
     );
     expect(cleanHtml).toContain("Nến Trơn");
   });
-  it("updates label when preset is pivots or smc_pro", () => {
-    const pivotsHtml = renderToString(
+  it("updates label when preset is sweep_reversal, range_reversion, or smc_pro", () => {
+    const sweepHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.pivots}
+        indicators={PRESETS.sweep_reversal}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(pivotsHtml).toContain("Pivot Points");
+    expect(sweepHtml).toContain("Săn Sweep");
+
+    const rangeHtml = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.range_reversion}
+        onIndicatorsChange={() => {}}
+      />
+    );
+    expect(rangeHtml).toContain("Biên VWAP");
 
     const smcProHtml = renderToString(
       <ChartTemplateButton
@@ -56,7 +64,7 @@ describe("ChartTemplateButton Component", () => {
         onIndicatorsChange={() => {}}
       />
     );
-    expect(smcProHtml).toContain("SMC Pro");
+    expect(smcProHtml).toContain("Cổng A+");
   });
 
 
@@ -89,7 +97,7 @@ describe("ChartTemplateButton Component", () => {
       />
     );
 
-    expect(html).toContain("SMC Pro");
+    expect(html).toContain("Cổng A+");
     expect(html).toContain("data-slot=\"popover-trigger\"");
     expect(html).not.toContain("data-slot=\"hover-card-trigger\"");
   });
@@ -103,7 +111,7 @@ describe("ChartTemplateButton Component", () => {
         onClarityModeChange={() => {}}
       />
     );
-    expect(html).toContain("SMC Pro");
+    expect(html).toContain("Cổng A+");
     expect(html).toContain("h-7");
   });
 });

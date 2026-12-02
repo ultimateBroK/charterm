@@ -11,9 +11,14 @@ import {
   formatKillzoneRange,
   isKillzoneVisibleTimeframe,
 } from "./chart-cleaner";
-import { PRESETS } from "./indicator-profiles";
+import { PRESETS, type IndicatorVisibility } from "./indicator-profiles";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { DeskIndicatorSuite } from "./types";
+
+const OB_LIQ_VIS: IndicatorVisibility = { ...PRESETS.clean, ob: true, liq: true, breaks: true };
+const KEY_LEVELS_VIS: IndicatorVisibility = { ...PRESETS.clean, liq: true, htf: true, kz: true, breaks: true };
+const VWAP_VIS: IndicatorVisibility = { ...PRESETS.clean, vwap: true, breaks: true };
+const PIVOTS_VIS: IndicatorVisibility = { ...PRESETS.clean, pp: true, breaks: true };
 
 const sampleCandles: TradingCandle[] = [
   { time: 1710000000, open: 2150, high: 2160, low: 2145, close: 2155 },
@@ -101,7 +106,7 @@ describe("Chart Cleaner Suite", () => {
     it("returns empty levels (HTF key levels are now right rays in buildCleanSegments)", () => {
       const levels = buildCleanLevels({
         suite: mockSuiteData,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
       });
       assert.equal(levels.length, 0);
     });
@@ -120,7 +125,7 @@ describe("Chart Cleaner Suite", () => {
     it("renders SMC OB and BB boxes with 50% Mean Threshold in smc_blocks preset", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles: sampleCandles,
       });
       assert.equal(boxes.length, 2);
@@ -180,7 +185,7 @@ describe("Chart Cleaner Suite", () => {
 
       const boxes = buildCleanBoxes({
         suite: overlappingSuite,
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles: sampleCandles,
       });
 
@@ -215,7 +220,7 @@ describe("Chart Cleaner Suite", () => {
 
       const boxes = buildCleanBoxes({
         suite: denseSuite,
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles,
         currentPrice: 2158,
         atrValue: 5,
@@ -270,7 +275,7 @@ describe("Chart Cleaner Suite", () => {
 
       const boxes = buildCleanBoxes({
         suite: activePriceSuite,
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles: sampleCandles,
         currentPrice: 2170,
         atrValue: 5,
@@ -293,7 +298,7 @@ describe("Chart Cleaner Suite", () => {
     it("renders ICT Killzone box in key_levels preset", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
       });
       const kz = boxes.find((b) => b.kind === "session");
@@ -348,7 +353,7 @@ describe("Chart Cleaner Suite", () => {
       };
       const xauBoxes = buildCleanBoxes({
         suite: xauSuite,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
         symbol: "XAUUSD",
         decimals: 2,
@@ -378,7 +383,7 @@ describe("Chart Cleaner Suite", () => {
       for (const tf of ["m1", "m5", "m15", "m30"]) {
         const boxes = buildCleanBoxes({
           suite: mockSuiteData,
-          indicators: PRESETS.key_levels,
+          indicators: KEY_LEVELS_VIS,
           candles: sampleCandles,
           timeframe: tf,
         });
@@ -388,7 +393,7 @@ describe("Chart Cleaner Suite", () => {
       for (const tf of ["m45", "h1", "h4", "d1", "w1", "mn"]) {
         const boxes = buildCleanBoxes({
           suite: mockSuiteData,
-          indicators: PRESETS.key_levels,
+          indicators: KEY_LEVELS_VIS,
           candles: sampleCandles,
           timeframe: tf,
         });
@@ -700,7 +705,7 @@ describe("Chart Cleaner Suite", () => {
     it("generates HTF Right Rays (not drawing across the whole chart) in key_levels preset", () => {
       const segments = buildCleanSegments({
         suite: mockSuiteData,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
       });
       assert.ok(segments.length >= 6, `Expected at least 6 HTF ray segments, got ${segments.length}`);
@@ -767,7 +772,7 @@ describe("Chart Cleaner Suite", () => {
 
       const segments = buildCleanSegments({
         pivot: mockPivotData,
-        indicators: PRESETS.pivots,
+        indicators: PIVOTS_VIS,
         candles: sampleCandles,
         decimals: 2,
       });
@@ -852,7 +857,7 @@ describe("Chart Cleaner Suite", () => {
     it("renders VWAP and StdDev bands in vwap preset", () => {
       const lines = buildCleanLines({
         suite: mockSuiteData,
-        indicators: PRESETS.vwap,
+        indicators: VWAP_VIS,
         candles: sampleCandles,
       });
       assert.equal(lines.length, 3);
@@ -945,7 +950,7 @@ describe("Chart Cleaner Suite", () => {
     it("emits subtle glowing pivot_zone boxes in buildCleanBoxes without extra label clutter", () => {
       const boxesOn = buildCleanBoxes({
         pivot: multiDayPivot,
-        indicators: PRESETS.pivots,
+        indicators: PIVOTS_VIS,
         candles: goldCandles,
         locale: "vi",
         decimals: 2,
@@ -970,7 +975,7 @@ describe("Chart Cleaner Suite", () => {
     it("highlights historical pivot segments falling inside a confluence zone", () => {
       const segments = buildCleanSegments({
         pivot: multiDayPivot,
-        indicators: PRESETS.pivots,
+        indicators: PIVOTS_VIS,
         candles: goldCandles,
         decimals: 2,
       });
@@ -1039,7 +1044,7 @@ describe("Chart Cleaner Suite", () => {
 
       const segments = buildCleanSegments({
         suite: suiteWithFarAndNear,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: goldRangeCandles,
         currentPrice: 3734,
         atrValue: 5,
@@ -1112,7 +1117,7 @@ describe("Chart Cleaner Suite", () => {
       };
 
       const segments = buildCleanSegments({
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles: sampleCandles,
         currentPrice: 2172,
         atrValue: 6,
@@ -1130,7 +1135,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(unsweptSeg?.labelLane, "analysis");
 
       const markers = buildCleanMarkers({
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candleData: sampleCandles,
         liquiditySweeps: mockLiquiditySweeps,
         locale: "vi",
@@ -1150,7 +1155,7 @@ describe("Chart Cleaner Suite", () => {
     it("prunes distant active pivot labels when currentPrice is supplied and softens killzone fill alpha", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
       });
       const kz = boxes.find((b) => b.subKind === "killzone");
@@ -1182,7 +1187,7 @@ describe("Chart Cleaner Suite", () => {
 
       const segments = buildCleanSegments({
         pivot: mockPivot,
-        indicators: PRESETS.pivots,
+        indicators: PIVOTS_VIS,
         candles: sampleCandles,
         currentPrice: 2172,
         atrValue: 4,
@@ -1318,7 +1323,7 @@ describe("Chart Cleaner Suite", () => {
       };
 
       const focusMarkers = buildCleanMarkers({
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candleData: sampleCandles,
         liquiditySweeps: manySweeps,
         clarityMode: "focus",
@@ -1333,7 +1338,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(recentM?.priority, 80);
 
       const fullMarkers = buildCleanMarkers({
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candleData: sampleCandles,
         liquiditySweeps: manySweeps,
         clarityMode: "full",
@@ -1341,7 +1346,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(fullMarkers.length, 6);
 
       const focusSegs = buildCleanSegments({
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles: sampleCandles,
         currentPrice: 2172,
         atrValue: 6,
@@ -1354,7 +1359,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(focusTrails[0]?.opacity, 0.32);
 
       const fullSegs = buildCleanSegments({
-        indicators: PRESETS.smc_blocks,
+        indicators: OB_LIQ_VIS,
         candles: sampleCandles,
         currentPrice: 2172,
         atrValue: 6,
@@ -1407,7 +1412,7 @@ describe("Chart Cleaner Suite", () => {
 
       const focusSegs = buildCleanSegments({
         suite: mockSuiteData,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
         currentPrice: 2165,
         atrValue: 8,
@@ -1420,7 +1425,7 @@ describe("Chart Cleaner Suite", () => {
 
       const fullSegs = buildCleanSegments({
         suite: mockSuiteData,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
         currentPrice: 2165,
         atrValue: 8,
@@ -1445,7 +1450,7 @@ describe("Chart Cleaner Suite", () => {
       };
       const segs = buildCleanSegments({
         suite: denseSuite,
-        indicators: PRESETS.key_levels,
+        indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
         currentPrice: 3650,
         atrValue: 10,
@@ -1465,6 +1470,44 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(pdh && pdl);
       // PDH is near SL 3696 -> stays bright; PDL is far from activePositionPrices -> dimmed
       assert.ok((pdh!.opacity ?? 0) > (pdl!.opacity ?? 1));
+    });
+
+    it("renders qualified unmitigated FVGs (CE 50%) in smc_pro focus mode, skipping micro/overlapping FVGs", () => {
+      const fvgBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        smcData: {
+          mtf: { htfBias: "bullish", ltfBias: "bullish", confluence: "aligned_bull" },
+          fvg: [
+            // Overlaps bull OB [2148, 2154] -> should be skipped
+            { direction: "bull", top: 2153, bottom: 2149, ce: 2151, mitigated: false, qualified: true, timestamp: 1710000100000 },
+            // Qualified bull FVG below OB -> should be kept (1/side in focus)
+            { direction: "bull", top: 2142, bottom: 2137, ce: 2139.5, mitigated: false, qualified: true, timestamp: 1710000200000 },
+            // Second qualified bull FVG further away -> capped by focus mode (max 1/side)
+            { direction: "bull", top: 2128, bottom: 2123, ce: 2125.5, mitigated: false, qualified: true, timestamp: 1710000050000 },
+            // Unqualified micro FVG -> skipped
+            { direction: "bear", top: 2195, bottom: 2194, ce: 2194.5, mitigated: false, qualified: false, timestamp: 1710000300000 },
+            // Qualified bear FVG -> kept
+            { direction: "bear", top: 2212, bottom: 2206, ce: 2209, mitigated: false, qualified: true, timestamp: 1710000350000 },
+          ],
+        },
+        indicators: PRESETS.smc_pro,
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 5,
+        clarityMode: "focus",
+      });
+
+      const fvgs = fvgBoxes.filter((b) => b.kind === "fvg");
+      assert.equal(fvgs.length, 2);
+      const bullFvg = fvgs.find((b) => b.direction === "bull");
+      const bearFvg = fvgs.find((b) => b.direction === "bear");
+      assert.ok(bullFvg && bearFvg);
+      assert.equal(bullFvg!.bottom, 2137);
+      assert.equal(bullFvg!.top, 2142);
+      assert.equal(bullFvg!.midlineLabel, "CE 50%");
+      assert.equal(bullFvg!.compactLabel, "+FVG");
+      assert.equal(bearFvg!.bottom, 2206);
+      assert.equal(bearFvg!.compactLabel, "-FVG");
     });
   });
 });

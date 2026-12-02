@@ -14,6 +14,7 @@ import { AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import {
   PRESETS,
   INDICATOR_PRESETS_META,
+  INDICATOR_PRESET_ORDER,
   type IndicatorClarityMode,
   type IndicatorKey,
   type IndicatorPresetId,
@@ -219,16 +220,7 @@ export function ChartSettingsDialog({
     }
   }, [open, defaultTab]);
 
-  const presetList: IndicatorPresetId[] = [
-    "smc_blocks",
-    "smc_pro",
-    "trend_mtf",
-    "key_levels",
-    "vwap",
-    "pivots",
-    "clean",
-    "full",
-  ];
+  const presetList = INDICATOR_PRESET_ORDER;
 
   const handlePresetSelect = (presetId: IndicatorPresetId) => {
     onIndicatorsChange({ ...PRESETS[presetId] });

@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe("Indicator presets & constants", () => {
-  it("defines indicators list and default preset with pp", () => {
+  it("defines indicators list and default preset (trend_pullback)", () => {
     assert.ok(INDICATOR_KEYS.includes("mtf_dash"));
     assert.ok(INDICATOR_KEYS.includes("ema"));
     assert.ok(INDICATOR_KEYS.includes("vwap"));
@@ -60,14 +60,19 @@ describe("Indicator presets & constants", () => {
     assert.ok(!INDICATOR_KEYS.includes("of" as any));
     assert.ok(!INDICATOR_KEYS.includes("signals" as any));
 
+    assert.equal(Object.keys(PRESETS).length, 6);
+    assert.deepEqual(DEFAULT_INDICATORS, PRESETS.trend_pullback);
+    assert.equal(DEFAULT_INDICATORS.mtf_dash, true);
+    assert.equal(DEFAULT_INDICATORS.ema, true);
+    assert.equal(DEFAULT_INDICATORS.vwap, true);
     assert.equal(DEFAULT_INDICATORS.ob, true);
-    assert.equal(DEFAULT_INDICATORS.liq, true);
-    assert.equal(DEFAULT_INDICATORS.mtf_dash, false);
-    assert.equal(DEFAULT_INDICATORS.ema, false);
-    assert.equal(DEFAULT_INDICATORS.vwap, false);
+    assert.equal(DEFAULT_INDICATORS.kz, true);
+    assert.equal(DEFAULT_INDICATORS.breaks, true);
+    assert.equal(DEFAULT_INDICATORS.liq, false);
+    assert.equal(DEFAULT_INDICATORS.htf, false);
     assert.equal(DEFAULT_INDICATORS.pp, false);
 
-    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v23-pivot-points");
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v24-confluence-presets");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
         assert.equal(typeof PRESETS[id][k], "boolean");
@@ -75,63 +80,75 @@ describe("Indicator presets & constants", () => {
     }
   });
 
-  it("trend_mtf preset isolates mtf_dash and ema 89", () => {
+  it("trend_mtf preset isolates mtf_dash, ema 89, and breaks", () => {
     const p = PRESETS.trend_mtf;
     assert.equal(p.mtf_dash, true);
     assert.equal(p.ema, true);
+    assert.equal(p.breaks, true);
     assert.equal(p.vwap, false);
     assert.equal(p.ob, false);
+    assert.equal(p.liq, false);
+    assert.equal(p.htf, false);
+    assert.equal(p.kz, false);
+    assert.equal(p.pp, false);
   });
 
-  it("vwap preset isolates vwap only", () => {
-    const p = PRESETS.vwap;
+  it("trend_pullback preset enables 4-layer confluence (MTF, EMA, VWAP, OB, KZ, Breaks)", () => {
+    const p = PRESETS.trend_pullback;
+    assert.equal(p.mtf_dash, true);
+    assert.equal(p.ema, true);
     assert.equal(p.vwap, true);
-    assert.equal(p.ema, false);
-    assert.equal(p.mtf_dash, false);
+    assert.equal(p.ob, true);
+    assert.equal(p.kz, true);
+    assert.equal(p.breaks, true);
+    assert.equal(p.liq, false);
+    assert.equal(p.htf, false);
+    assert.equal(p.pp, false);
   });
 
-  it("key_levels preset isolates htf and kz", () => {
-    const p = PRESETS.key_levels;
+  it("sweep_reversal preset enables HTF, OB/BB, Liquidity, Killzones, and Breaks", () => {
+    const p = PRESETS.sweep_reversal;
     assert.equal(p.htf, true);
+    assert.equal(p.ob, true);
+    assert.equal(p.liq, true);
     assert.equal(p.kz, true);
-    assert.equal(p.ema, false);
+    assert.equal(p.breaks, true);
     assert.equal(p.mtf_dash, false);
+    assert.equal(p.ema, false);
+    assert.equal(p.vwap, false);
+    assert.equal(p.pp, false);
   });
-  it("pivots preset isolates pp and breaks", () => {
-    const p = PRESETS.pivots;
+
+  it("range_reversion preset enables MTF, VWAP, Fib Pivots, Liquidity, and Breaks", () => {
+    const p = PRESETS.range_reversion;
+    assert.equal(p.mtf_dash, true);
+    assert.equal(p.vwap, true);
     assert.equal(p.pp, true);
+    assert.equal(p.liq, true);
     assert.equal(p.breaks, true);
     assert.equal(p.ema, false);
-    assert.equal(p.mtf_dash, false);
-    assert.equal(p.vwap, false);
     assert.equal(p.ob, false);
     assert.equal(p.htf, false);
     assert.equal(p.kz, false);
   });
 
-  it("smc_pro preset enables OB, HTF, Killzones, EMA, Breaks, and Pivots while disabling MTF and VWAP", () => {
+  it("smc_pro preset enables MTF, EMA, HTF, Pivots, OB, Liquidity, Killzones, and Breaks while disabling VWAP", () => {
     const p = PRESETS.smc_pro;
-    assert.equal(p.ob, true);
-    assert.equal(p.htf, true);
-    assert.equal(p.kz, true);
+    assert.equal(p.mtf_dash, true);
     assert.equal(p.ema, true);
-    assert.equal(p.mtf_dash, false);
-    assert.equal(p.vwap, false);
-    assert.equal(p.breaks, true);
+    assert.equal(p.htf, true);
     assert.equal(p.pp, true);
+    assert.equal(p.ob, true);
+    assert.equal(p.liq, true);
+    assert.equal(p.kz, true);
+    assert.equal(p.breaks, true);
+    assert.equal(p.vwap, false);
   });
 
   it("clean preset turns off all indicators", () => {
     const p = PRESETS.clean;
     for (const k of INDICATOR_KEYS) {
       assert.equal(p[k], false);
-    }
-  });
-
-  it("full preset turns on all indicators", () => {
-    const p = PRESETS.full;
-    for (const k of INDICATOR_KEYS) {
-      assert.equal(p[k], true);
     }
   });
 });
@@ -153,13 +170,11 @@ describe("sanitizeVisibility", () => {
 describe("detectPreset", () => {
   it("detects exact preset matches", () => {
     assert.equal(detectPreset(PRESETS.trend_mtf), "trend_mtf");
-    assert.equal(detectPreset(PRESETS.vwap), "vwap");
-    assert.equal(detectPreset(PRESETS.key_levels), "key_levels");
-    assert.equal(detectPreset(PRESETS.smc_blocks), "smc_blocks");
+    assert.equal(detectPreset(PRESETS.trend_pullback), "trend_pullback");
+    assert.equal(detectPreset(PRESETS.sweep_reversal), "sweep_reversal");
+    assert.equal(detectPreset(PRESETS.range_reversion), "range_reversion");
     assert.equal(detectPreset(PRESETS.smc_pro), "smc_pro");
-    assert.equal(detectPreset(PRESETS.pivots), "pivots");
     assert.equal(detectPreset(PRESETS.clean), "clean");
-    assert.equal(detectPreset(PRESETS.full), "full");
   });
 
   it("returns custom for a non-matching visibility", () => {
@@ -173,7 +188,7 @@ describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
     delete g.window;
     delete g.localStorage;
     assert.deepEqual(loadIndicatorPrefs(), DEFAULT_INDICATORS);
-    saveIndicatorPrefs(PRESETS.full);
+    saveIndicatorPrefs(PRESETS.range_reversion);
     installBrowserEnv();
   });
 
@@ -182,8 +197,8 @@ describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
   });
 
   it("round-trips a saved visibility", () => {
-    saveIndicatorPrefs(PRESETS.vwap);
-    assert.deepEqual(loadIndicatorPrefs(), PRESETS.vwap);
+    saveIndicatorPrefs(PRESETS.range_reversion);
+    assert.deepEqual(loadIndicatorPrefs(), PRESETS.range_reversion);
   });
 
   it("recovers from corrupt storage payload", () => {

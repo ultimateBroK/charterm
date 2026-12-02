@@ -109,8 +109,26 @@ export type HistoricalPivotZone = {
   alignsWithCurrent: boolean;
 };
 
+export type CleanBoxesSmcData = {
+  fvg?: Array<{
+    direction: "bull" | "bear";
+    top: number;
+    bottom: number;
+    ce?: number;
+    mitigated: boolean;
+    qualified?: boolean;
+    timestamp?: number;
+  }>;
+  mtf?: {
+    htfBias?: string;
+    ltfBias?: string;
+    confluence?: string;
+  };
+};
+
 export type CleanBoxesOptions = {
   suite?: DeskIndicatorSuite;
+  smcData?: CleanBoxesSmcData | null;
   pivot?: CleanPivotData | null;
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
@@ -125,6 +143,44 @@ export type CleanBoxesOptions = {
   activePositionPrices?: number[];
   isDark?: boolean;
 };
+
+/**
+ * Resolves high-conviction MTF bias (`v21_mtf_ema89` / `v21_smc_pro_bias` consensus):
+ * requires LTF price vs EMA 89 and HTF bias to agree, otherwise returns "neutral".
+ */
+export function resolveSmcProBias(
+  suite?: DeskIndicatorSuite,
+  currentPrice?: number,
+  smcData?: CleanBoxesSmcData | null,
+): "bull" | "bear" | "neutral" {
+  const emaArr = suite?.ema?.ema89;
+  const lastEma = emaArr && emaArr.length > 0 ? emaArr[emaArr.length - 1]?.value : undefined;
+  const ltfEmaBull =
+    typeof currentPrice === "number" &&
+    Number.isFinite(currentPrice) &&
+    currentPrice > 0 &&
+    typeof lastEma === "number" &&
+    Number.isFinite(lastEma) &&
+    lastEma > 0
+      ? currentPrice > lastEma
+        ? true
+        : currentPrice < lastEma
+          ? false
+          : null
+      : null;
+
+  const rawHtf = suite?.mtfDashboard?.htfBias ?? smcData?.mtf?.htfBias;
+  const htfDir =
+    rawHtf === "bull" || rawHtf === "bullish"
+      ? "bull"
+      : rawHtf === "bear" || rawHtf === "bearish"
+        ? "bear"
+        : "neutral";
+
+  if (ltfEmaBull === true && htfDir === "bull") return "bull";
+  if (ltfEmaBull === false && htfDir === "bear") return "bear";
+  return "neutral";
+}
 
 export type ProximityScale = {
   currentPrice: number;
@@ -300,6 +356,9 @@ type SmcTaggedBlock = {
   endTime: number;
   mitigated: boolean;
   isBreaker: boolean;
+  qualityScore?: number;
+  displacement?: boolean;
+  hasFvg?: boolean;
 };
 
 function blocksOverlapVertically(
@@ -372,6 +431,13 @@ function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
     }
     if (a.isBreaker !== b.isBreaker) {
       return a.isBreaker ? 1 : -1;
+    }
+    if (
+      typeof a.block.qualityScore === "number" &&
+      typeof b.block.qualityScore === "number" &&
+      Math.abs(a.block.qualityScore - b.block.qualityScore) >= 25
+    ) {
+      return b.block.qualityScore - a.block.qualityScore;
     }
     if (proxScale) {
       const distDiff = distanceToPrice(a.block) - distanceToPrice(b.block);
@@ -903,6 +969,161 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         ...(proximity !== undefined ? { proximity } : {}),
       });
     });
+
+    // Qualified Fair Value Gaps (+FVG / -FVG with 50% Consequent Encroachment)
+    if (options.smcData?.fvg && options.smcData.fvg.length > 0) {
+      const smcProBias = resolveSmcProBias(suite, options.currentPrice, options.smcData);
+      const maxFvgPerSide = (options.clarityMode ?? "focus") === "full" ? 2 : 1;
+      const existingBullBlocks: SmcTaggedBlock[] = [...bullObs, ...bullBbs];
+      const existingBearBlocks: SmcTaggedBlock[] = [...bearObs, ...bearBbs];
+
+      const fvgCandidates = options.smcData.fvg
+        .filter(
+          (f) =>
+            !f.mitigated &&
+            f.qualified === true &&
+            Number.isFinite(f.top) &&
+            Number.isFinite(f.bottom) &&
+            f.top > f.bottom &&
+            typeof f.timestamp === "number" &&
+            Number.isFinite(f.timestamp),
+        )
+        .map((f) => ({
+          ...f,
+          startTime: toUnixSeconds(f.timestamp!),
+        }));
+
+      const rankAndPickFvg = (
+        list: typeof fvgCandidates,
+        existingSameSide: SmcTaggedBlock[],
+      ) => {
+        const nonOverlapping = list.filter((f) => {
+          const asBlock: SmcTaggedBlock = {
+            top: f.top,
+            bottom: f.bottom,
+            startTime: f.startTime,
+            endTime: f.startTime,
+            mitigated: false,
+            isBreaker: false,
+          };
+          return !existingSameSide.some((ex) =>
+            blocksOverlapVertically(ex, asBlock, options.atrValue),
+          );
+        });
+
+        const distToPrice = (f: { top: number; bottom: number }) => {
+          if (!(typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice))) {
+            return 0;
+          }
+          const p = options.currentPrice;
+          if (p >= f.bottom && p <= f.top) return 0;
+          return Math.min(Math.abs(p - f.top), Math.abs(p - f.bottom));
+        };
+
+        return nonOverlapping
+          .sort((a, b) => {
+            if (typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice)) {
+              const dDiff = distToPrice(a) - distToPrice(b);
+              if (Math.abs(dDiff) > 1e-9) return dDiff;
+            }
+            return b.startTime - a.startTime;
+          })
+          .slice(0, maxFvgPerSide);
+      };
+
+      const bullFvgs = rankAndPickFvg(
+        fvgCandidates.filter((f) => f.direction === "bull"),
+        existingBullBlocks,
+      );
+      const bearFvgs = rankAndPickFvg(
+        fvgCandidates.filter((f) => f.direction === "bear"),
+        existingBearBlocks,
+      );
+
+      for (const [side, items] of [
+        ["bull", bullFvgs],
+        ["bear", bearFvgs],
+      ] as const) {
+        const isBull = side === "bull";
+        items.forEach((f, idx) => {
+          const priceInZone = isBlockInPriceZone(
+            f.bottom,
+            f.top,
+            options.currentPrice,
+            lastCandle,
+          );
+          const midlineVisibility: "always" | "hover" =
+            options.clarityMode === "full" || priceInZone ? "always" : "hover";
+          let proximity = proxScale
+            ? computePriceProximity(f.bottom, f.top, proxScale)
+            : undefined;
+          if (proximity !== undefined && smcProBias !== "neutral") {
+            if (f.direction === smcProBias) {
+              proximity = Number(Math.min(1, proximity + 0.12).toFixed(3));
+            } else if ((options.clarityMode ?? "focus") !== "full" && !priceInZone) {
+              proximity = Number((proximity * 0.68).toFixed(3));
+            }
+          }
+
+          boxes.push({
+            id: `smc-fvg-${side}-${idx}`,
+            top: f.top,
+            bottom: f.bottom,
+            startTime: f.startTime,
+            endTime:
+              barStepSec > 0 ? currentChartTime + barStepSec * 12 : f.startTime + 3600,
+            color: isDark
+              ? isBull
+                ? "rgba(16, 185, 129, 0.045)"
+                : "rgba(244, 63, 94, 0.045)"
+              : isBull
+                ? "rgba(13, 148, 136, 0.14)"
+                : "rgba(225, 29, 72, 0.14)",
+            borderColor: isDark
+              ? isBull
+                ? "rgba(52, 211, 153, 0.55)"
+                : "rgba(251, 113, 133, 0.55)"
+              : isBull
+                ? "rgba(15, 118, 110, 0.68)"
+                : "rgba(190, 18, 60, 0.68)",
+            borderStyle: "dashed",
+            borderWidth: 1,
+            label: isBull
+              ? isEn
+                ? "+FVG (Imbalance)"
+                : "+FVG (Mất Cân Bằng)"
+              : isEn
+                ? "-FVG (Imbalance)"
+                : "-FVG (Mất Cân Bằng)",
+            compactLabel: isBull ? "+FVG" : "-FVG",
+            labelColor: isDark
+              ? isBull
+                ? "#6EE7B7"
+                : "#FDA4AF"
+              : isBull
+                ? "#065F46"
+                : "#881337",
+            ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
+            labelAlign: isBull ? "bottom-left" : "top-left",
+            midline: true,
+            midlineVisibility,
+            midlineLabel: "CE 50%",
+            midlineColor: isDark
+              ? isBull
+                ? "rgba(110, 231, 183, 0.50)"
+                : "rgba(253, 164, 175, 0.50)"
+              : isBull
+                ? "rgba(15, 118, 110, 0.48)"
+                : "rgba(190, 18, 60, 0.48)",
+            extendRight: false,
+            glassStyle: true,
+            kind: "fvg",
+            direction: side,
+            ...(proximity !== undefined ? { proximity } : {}),
+          });
+        });
+      }
+    }
   }
 
   // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
@@ -1260,7 +1481,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
     if (suite.vwap.vwap.length > 0) {
       lines.push({
         key: "vwap",
-        color: "#2962FF",
+        color: isDark ? "#2962FF" : "#1D4ED8",
         data: suite.vwap.vwap,
         lineWidth: 2,
         lineStyle: 0,
@@ -1271,7 +1492,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
     if (suite.vwap.upperBand.length > 0) {
       lines.push({
         key: "vwap-upper",
-        color: "rgba(41, 98, 255, 0.65)",
+        color: isDark ? "rgba(41, 98, 255, 0.65)" : "rgba(37, 99, 235, 0.58)",
         data: suite.vwap.upperBand,
         lineWidth: 1,
         lineStyle: 2, // Dashed
@@ -1282,7 +1503,7 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
     if (suite.vwap.lowerBand.length > 0) {
       lines.push({
         key: "vwap-lower",
-        color: "rgba(41, 98, 255, 0.65)",
+        color: isDark ? "rgba(41, 98, 255, 0.65)" : "rgba(37, 99, 235, 0.58)",
         data: suite.vwap.lowerBand,
         lineWidth: 1,
         lineStyle: 2, // Dashed
@@ -1552,7 +1773,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             labelPosition: "right",
             labelColor: pivotColor,
             labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
-            glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : undefined,
+            glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(15, 23, 42, 0.13)",
             kind: "custom",
           });
         }
@@ -1609,7 +1830,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           labelPosition: "right",
           labelColor: item.color,
           labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
-          glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : undefined,
+          glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(15, 23, 42, 0.13)",
           kind: "ray",
         });
       }
@@ -1721,10 +1942,10 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         t2: swept.sweepTime,
         y1: swept.level,
         y2: swept.level,
-        color: isBsl ? "#FB7185" : "#10B981",
+        color: isDark ? (isBsl ? "#FB7185" : "#10B981") : (isBsl ? "#E11D48" : "#0D9488"),
         lineWidth: 1,
         lineStyle: "dotted",
-        opacity: 0.32,
+        opacity: isDark ? 0.32 : 0.48,
         endpoint: "circle",
         kind: "liquidity",
       });
@@ -1764,10 +1985,12 @@ export type CleanBandsOptions = {
     data: Array<{ time: number; value: number }>;
   }>;
   indicators?: IndicatorVisibility;
+  isDark?: boolean;
 };
 
 export function buildCleanBands(options: CleanBandsOptions): TradingBand[] {
   const { lines } = options;
+  const isDark = options.isDark ?? true;
   if (!lines || lines.length === 0) return [];
 
   const upper = lines.find((l) => l.key.includes("vwap-upper"));
@@ -1781,7 +2004,7 @@ export function buildCleanBands(options: CleanBandsOptions): TradingBand[] {
         lowerKey: lower.key,
         upperData: upper.data,
         lowerData: lower.data,
-        color: "rgba(41, 98, 255, 0.05)",
+        color: isDark ? "rgba(41, 98, 255, 0.06)" : "rgba(37, 99, 235, 0.08)",
         kind: "bb",
       },
     ];
