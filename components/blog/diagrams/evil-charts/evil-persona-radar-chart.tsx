@@ -1,44 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { UsersIcon, SearchIcon } from "lucide-react";
+import { ClockIcon, CrosshairIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { Card } from "@/components/panelui/card";
+import { RadarChart, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
-type PersonaMetric = {
-  [key: string]: unknown;
-  subject: string;
-  sheep: number;
-  outlaw: number;
-  predator: number;
-};
-
-const PERSONA_RADAR_DATA: PersonaMetric[] = [
+const PERSONA_RADAR_DATA: RadarChartDatum[] = [
   { subject: "Khả Năng Sinh Tồn", sheep: 15, outlaw: 25, predator: 95 },
   { subject: "Tỉnh Táo Phản Biện", sheep: 5, outlaw: 20, predator: 95 },
   { subject: "Dự Trữ Nguồn Lực & Vàng", sheep: 20, outlaw: 15, predator: 90 },
   { subject: "Tuân Thủ Mù Quáng", sheep: 98, outlaw: 5, predator: 35 },
   { subject: "Rủi Ro Bị Triệt Hạ", sheep: 90, outlaw: 95, predator: 15 },
 ];
-
-const PERSONA_CONFIG = {
-  predator: {
-    label: "Sói Mặc Vest (Kẻ Săn Mồi)",
-    color: "var(--warning)",
-  },
-  sheep: {
-    label: "Cừu Ngoan (99% Đám Đông)",
-    color: "var(--success)",
-  },
-  outlaw: {
-    label: "Phá Luật Ngu Dốt (Cực Đoan)",
-    color: "var(--destructive)",
-  },
-} satisfies ChartConfig;
 
 const CUI_BONO_CASES = [
   {
@@ -99,35 +75,22 @@ export function EvilPersonaRadarChart() {
           </Tabs.Trigger>
         </Tabs.List>
 
-        <Tabs.Content value="radar" className="pt-1">
-          <div className="h-[320px] w-full">
-            <EvilRadarChart
-              data={PERSONA_RADAR_DATA}
-              config={PERSONA_CONFIG}
-              className="h-[320px] w-full"
-            >
-              <EvilRadarChart.PolarGrid />
-              <EvilRadarChart.PolarAngleAxis dataKey="subject" />
-              <EvilRadarChart.PolarRadiusAxis domain={[0, 100]} />
-              <EvilRadarChart.Legend isClickable />
-              <EvilRadarChart.Tooltip />
-              <EvilRadarChart.Radar
-                dataKey="predator"
-                variant="filled"
-                isClickable
-              />
-              <EvilRadarChart.Radar
-                dataKey="sheep"
-                variant="filled"
-                isClickable
-              />
-              <EvilRadarChart.Radar
-                dataKey="outlaw"
-                variant="filled"
-                isClickable
-              />
-            </EvilRadarChart>
-          </div>
+        <Tabs.Content value="radar" className="pt-1 flex justify-center">
+          <RadarChart
+            data={PERSONA_RADAR_DATA}
+            axisKey="subject"
+            domain={[0, 100]}
+            size={250}
+            label="Radar 3 kiểu nhân vật"
+          >
+            <RadarChart.Grid />
+            <RadarChart.Axis />
+            <RadarChart.Series dataKey="predator" name="Sói Mặc Vest (Kẻ Săn Mồi)" color="warning" />
+            <RadarChart.Series dataKey="sheep" name="Cừu Ngoan (99% Đám Đông)" color="success" />
+            <RadarChart.Series dataKey="outlaw" name="Phá Luật Ngu Dốt (Cực Đoan)" color="destructive" />
+            <RadarChart.Tooltip />
+            <RadarChart.Legend />
+          </RadarChart>
         </Tabs.Content>
 
         <Tabs.Content value="cuibono" className="pt-1 space-y-3">
@@ -145,22 +108,25 @@ export function EvilPersonaRadarChart() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
                 <Card size="sm" className="p-3 border-success/25 bg-success/5">
-                  <strong className="text-success font-mono block mb-1">
-                    🐑 Góc nhìn Cừu Ngoan:
+                  <strong className="text-success font-mono flex items-center gap-1.5 mb-1">
+                    <UsersIcon className="size-3.5 shrink-0" />
+                    <span>Góc nhìn Cừu Ngoan:</span>
                   </strong>
                   <div className="italic text-muted-foreground leading-relaxed">
                     {item.sheepView}
                   </div>
                 </Card>
                 <Card size="sm" className="p-3 border-destructive/25 bg-destructive/5">
-                  <strong className="text-destructive font-mono block mb-1">
-                    🐺 Kẻ Thực Sự Hưởng Lợi:
+                  <strong className="text-destructive font-mono flex items-center gap-1.5 mb-1">
+                    <CrosshairIcon className="size-3.5 shrink-0" />
+                    <span>Kẻ Thực Sự Hưởng Lợi:</span>
                   </strong>
                   <div className="text-muted-foreground leading-relaxed">{item.cuiBono}</div>
                 </Card>
                 <Card size="sm" className="p-3 border-warning/25 bg-warning/5">
-                  <strong className="text-warning font-mono block mb-1">
-                    ⏱️ Tại Sao Lại Là Lúc Này?
+                  <strong className="text-warning font-mono flex items-center gap-1.5 mb-1">
+                    <ClockIcon className="size-3.5 shrink-0" />
+                    <span>Tại Sao Lại Là Lúc Này?</span>
                   </strong>
                   <div className="text-muted-foreground leading-relaxed">{item.whyNow}</div>
                 </Card>

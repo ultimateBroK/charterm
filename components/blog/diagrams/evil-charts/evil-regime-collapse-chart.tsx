@@ -7,75 +7,47 @@ import {
   LandmarkIcon,
   RotateCcwIcon,
 } from "lucide-react";
+import { BarChart, type BarChartDatum } from "@/components/panelui/bar-chart";
 import { Button } from "@/components/panelui/button";
 import { Card } from "@/components/panelui/card";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Slider } from "@/components/panelui/slider";
 import { Stat } from "@/components/panelui/stat";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
-type HistoricalCase = {
-  [key: string]: unknown;
-  country: string;
-  year: string;
-  peopleDefiance: number;
-  militaryDefection: number;
-  sponsorAbandon: number;
-  outcome: string;
-};
-
-const HISTORICAL_CASES: HistoricalCase[] = [
+const HISTORICAL_CASES: BarChartDatum[] = [
   {
     country: "Romania (1989)",
-    year: "1989",
     peopleDefiance: 95,
     militaryDefection: 98,
     sponsorAbandon: 90,
-    outcome: "Quân đội quay súng sang phe nhân dân, Ceaușescu bị xử bắn sau vài ngày.",
   },
   {
     country: "Đông Âu (1989)",
-    year: "1989",
     peopleDefiance: 90,
     militaryDefection: 75,
     sponsorAbandon: 100,
-    outcome: "Gorbachev tuyên bố không can thiệp, toàn bộ khối sụp đổ như domino.",
   },
   {
     country: "VNCH (1975)",
-    year: "1975",
     peopleDefiance: 60,
     militaryDefection: 90,
     sponsorAbandon: 95,
-    outcome: "Mỹ cắt viện trợ, tướng lĩnh tháo chạy đào ngũ, 'Tháng Ba gãy súng'.",
   },
   {
     country: "Iran (1979)",
-    year: "1979",
     peopleDefiance: 95,
     militaryDefection: 80,
     sponsorAbandon: 85,
-    outcome: "Mỹ rút bảo trợ, biểu tình rầm rộ toàn quốc, chế độ quân chủ cáo chung.",
   },
 ];
 
-const REGIME_CONFIG = {
-  peopleDefiance: {
-    label: "Dân Ngừng Sợ",
-    color: "var(--destructive)",
-  },
-  militaryDefection: {
-    label: "Súng Ngừng Tin",
-    color: "var(--warning)",
-  },
-  sponsorAbandon: {
-    label: "Cường Quốc Buông Tay",
-    color: "var(--info)",
-  },
-} satisfies ChartConfig;
+const REGIME_LABELS: Record<string, string> = {
+  peopleDefiance: "Dân Ngừng Sợ",
+  militaryDefection: "Súng Ngừng Tin",
+  sponsorAbandon: "Cường Quốc Buông Tay",
+};
 
 export function EvilRegimeCollapseChart() {
   const [activeTab, setActiveTab] = useState<"simulator" | "history">("simulator");
@@ -211,37 +183,23 @@ export function EvilRegimeCollapseChart() {
         </Tabs.Content>
 
         <Tabs.Content value="history" className="space-y-4 pt-1">
-          <div className="h-[280px] w-full pt-1">
-            <EvilBarChart
-              data={HISTORICAL_CASES}
-              config={REGIME_CONFIG}
-              className="h-[280px] w-full"
-            >
-              <EvilBarChart.Grid />
-              <EvilBarChart.XAxis dataKey="country" />
-              <EvilBarChart.YAxis domain={[0, 100]} />
-              <EvilBarChart.Legend isClickable />
-              <EvilBarChart.Tooltip />
-              <EvilBarChart.Bar
-                dataKey="peopleDefiance"
-                variant="gradient"
-                radius={4}
-                isClickable
-              />
-              <EvilBarChart.Bar
-                dataKey="militaryDefection"
-                variant="gradient"
-                radius={4}
-                isClickable
-              />
-              <EvilBarChart.Bar
-                dataKey="sponsorAbandon"
-                variant="gradient"
-                radius={4}
-                isClickable
-              />
-            </EvilBarChart>
-          </div>
+          <BarChart
+            data={HISTORICAL_CASES}
+            xDataKey="country"
+            yDomain={[0, 100]}
+            height={250}
+            cornerRadius={4}
+            label="Đối soát lịch sử 3 trụ cột sụp đổ"
+          >
+            <BarChart.Grid />
+            <BarChart.Bar dataKey="peopleDefiance" color="destructive" />
+            <BarChart.Bar dataKey="militaryDefection" color="warning" />
+            <BarChart.Bar dataKey="sponsorAbandon" color="info" />
+            <BarChart.XAxis />
+            <BarChart.YAxis format={(v) => `${v}%`} />
+            <BarChart.Tooltip labels={REGIME_LABELS} formatValue={(v) => `${v}%`} />
+            <BarChart.Legend labels={REGIME_LABELS} />
+          </BarChart>
         </Tabs.Content>
       </Tabs>
     </BlogChartFrame>

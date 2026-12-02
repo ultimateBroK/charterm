@@ -2,19 +2,11 @@
 
 import { ShieldAlertIcon } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
+import { AreaChart, type AreaChartDatum } from "@/components/panelui/area-chart";
 import { Badge } from "@/components/panelui/badge";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
-type DebtTimelinePoint = {
-  [key: string]: unknown;
-  year: string;
-  accumulatedLoss: number;
-  totalDebt: number;
-};
-
-const DEBT_TIMELINE: DebtTimelinePoint[] = [
+const DEBT_TIMELINE: AreaChartDatum[] = [
   { year: "2021", accumulatedLoss: 32000, totalDebt: 85000 },
   { year: "2022", accumulatedLoss: 62000, totalDebt: 125000 },
   { year: "2023", accumulatedLoss: 121000, totalDebt: 172000 },
@@ -22,16 +14,10 @@ const DEBT_TIMELINE: DebtTimelinePoint[] = [
   { year: "Q1/2025", accumulatedLoss: 190502, totalDebt: 222400 },
 ];
 
-const DEBT_CONFIG = {
-  totalDebt: {
-    label: "Tổng Nợ Vay Vingroup (Tỷ VNĐ)",
-    color: "var(--warning)",
-  },
-  accumulatedLoss: {
-    label: "Lỗ Lũy Kế VinFast (Tỷ VNĐ)",
-    color: "var(--destructive)",
-  },
-} satisfies ChartConfig;
+const DEBT_LABELS: Record<string, string> = {
+  totalDebt: "Tổng Nợ Vay Vingroup (Tỷ VNĐ)",
+  accumulatedLoss: "Lỗ Lũy Kế VinFast (Tỷ VNĐ)",
+};
 
 export function EvilVinfastDebtTimelineChart() {
   return (
@@ -50,31 +36,23 @@ export function EvilVinfastDebtTimelineChart() {
         </>
       }
     >
-      <div className="h-[290px] w-full">
-        <EvilAreaChart
-          data={DEBT_TIMELINE}
-          config={DEBT_CONFIG}
-          className="h-[290px] w-full"
-        >
-          <EvilAreaChart.Grid />
-          <EvilAreaChart.XAxis dataKey="year" />
-          <EvilAreaChart.YAxis tickFormatter={(v) => `${(Number(v) / 1000).toFixed(0)}k tỷ`} />
-          <EvilAreaChart.Legend isClickable />
-          <EvilAreaChart.Tooltip />
-          <EvilAreaChart.Area
-            dataKey="totalDebt"
-            variant="gradient"
-            strokeVariant="solid"
-            isClickable
-          />
-          <EvilAreaChart.Area
-            dataKey="accumulatedLoss"
-            variant="gradient"
-            strokeVariant="solid"
-            isClickable
-          />
-        </EvilAreaChart>
-      </div>
+      <AreaChart
+        data={DEBT_TIMELINE}
+        xDataKey="year"
+        height={250}
+        label="Bức tường nợ và lỗ lũy kế VinFast Vingroup"
+      >
+        <AreaChart.Grid />
+        <AreaChart.Area dataKey="totalDebt" color="warning" />
+        <AreaChart.Area dataKey="accumulatedLoss" color="destructive" />
+        <AreaChart.XAxis />
+        <AreaChart.YAxis format={(v) => `${Math.round(v / 1000)}k tỷ`} />
+        <AreaChart.Tooltip
+          labels={DEBT_LABELS}
+          formatValue={(v) => `${v.toLocaleString("vi-VN")} tỷ`}
+        />
+        <AreaChart.Legend labels={DEBT_LABELS} />
+      </AreaChart>
 
       <Alert tone="warning" variant="plain">
         <Alert.Icon />

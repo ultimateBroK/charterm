@@ -1,85 +1,22 @@
 "use client";
 
 import { SkullIcon } from "lucide-react";
-import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { BarChart, type BarChartDatum } from "@/components/panelui/bar-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
-type BankLeverageData = {
-  [key: string]: unknown;
-  name: string;
-  shortName: string;
-  leverageRatio: number;
-  totalAssets: number;
-  equity: number;
-  fate: string;
-};
-
-const LEVERAGE_DATA: BankLeverageData[] = [
-  {
-    name: "Lehman Brothers",
-    shortName: "Lehman",
-    leverageRatio: 31,
-    totalAssets: 691,
-    equity: 22.5,
-    fate: "Phá sản (15/09/2008)",
-  },
-  {
-    name: "Bear Stearns",
-    shortName: "Bear Stearns",
-    leverageRatio: 33,
-    totalAssets: 395,
-    equity: 11.8,
-    fate: "Bán khẩn cấp cho JP Morgan ($2/cp)",
-  },
-  {
-    name: "Merrill Lynch",
-    shortName: "Merrill",
-    leverageRatio: 28,
-    totalAssets: 1020,
-    equity: 36.4,
-    fate: "Bán mình cho Bank of America",
-  },
-  {
-    name: "Morgan Stanley",
-    shortName: "Morgan St.",
-    leverageRatio: 33,
-    totalAssets: 1045,
-    equity: 31.7,
-    fate: "Chuyển đổi thành Bank Holding Co.",
-  },
-  {
-    name: "Citigroup",
-    shortName: "Citigroup",
-    leverageRatio: 32,
-    totalAssets: 2187,
-    equity: 68.3,
-    fate: "Nhận $45B TARP + Bảo lãnh $300B",
-  },
-  {
-    name: "Goldman Sachs",
-    shortName: "Goldman",
-    leverageRatio: 26,
-    totalAssets: 1120,
-    equity: 43.1,
-    fate: "Đổi Bank Holding + Nhận $5B Buffett",
-  },
-  {
-    name: "Chuẩn Ngân hàng An toàn",
-    shortName: "Chuẩn An Toàn",
-    leverageRatio: 10,
-    totalAssets: 200,
-    equity: 20.0,
-    fate: "Mức an toàn theo Basel",
-  },
+const LEVERAGE_DATA: BarChartDatum[] = [
+  { name: "Lehman Brothers", shortName: "Lehman", leverageRatio: 31 },
+  { name: "Bear Stearns", shortName: "Bear Stearns", leverageRatio: 33 },
+  { name: "Merrill Lynch", shortName: "Merrill", leverageRatio: 28 },
+  { name: "Morgan Stanley", shortName: "Morgan St.", leverageRatio: 33 },
+  { name: "Citigroup", shortName: "Citigroup", leverageRatio: 32 },
+  { name: "Goldman Sachs", shortName: "Goldman", leverageRatio: 26 },
+  { name: "Chuẩn Ngân hàng An toàn", shortName: "Chuẩn An Toàn", leverageRatio: 10 },
 ];
 
-const LEVERAGE_CONFIG = {
-  leverageRatio: {
-    label: "Đòn bẩy tài chính (x:1)",
-    color: "var(--destructive)",
-  },
-} satisfies ChartConfig;
+const LEVERAGE_LABELS: Record<string, string> = {
+  leverageRatio: "Đòn bẩy tài chính (x:1)",
+};
 
 export function EvilWallstreetLeverageChart() {
   return (
@@ -106,27 +43,24 @@ export function EvilWallstreetLeverageChart() {
         </div>
       }
     >
-      <div className="h-[300px] w-full">
-        <EvilBarChart
-          data={LEVERAGE_DATA}
-          config={LEVERAGE_CONFIG}
-          className="h-[300px] w-full"
-        >
-          <EvilBarChart.Grid />
-          <EvilBarChart.XAxis dataKey="shortName" />
-          <EvilBarChart.YAxis
-            domain={[0, 40]}
-            tickFormatter={(v) => `${v}:1`}
-          />
-          <EvilBarChart.Tooltip />
-          <EvilBarChart.Bar
-            dataKey="leverageRatio"
-            variant="gradient"
-            radius={6}
-            isClickable
-          />
-        </EvilBarChart>
-      </div>
+      <BarChart
+        data={LEVERAGE_DATA}
+        xDataKey="shortName"
+        yDomain={[0, 40]}
+        height={250}
+        cornerRadius={4}
+        label="Tỷ lệ đòn bẩy tài chính Phố Wall 2007-2008"
+      >
+        <BarChart.Grid />
+        <BarChart.Bar dataKey="leverageRatio" color="destructive" />
+        <BarChart.XAxis />
+        <BarChart.YAxis format={(v) => `${v}:1`} />
+        <BarChart.Tooltip
+          labels={LEVERAGE_LABELS}
+          formatValue={(v) => `${v}:1`}
+        />
+        <BarChart.Legend labels={LEVERAGE_LABELS} />
+      </BarChart>
     </BlogChartFrame>
   );
 }

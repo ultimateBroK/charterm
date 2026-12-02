@@ -8,41 +8,17 @@ import {
 } from "lucide-react";
 import { Alert, type AlertTone } from "@/components/panelui/alert";
 import { Card } from "@/components/panelui/card";
+import { RadarChart, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
-type TransitionMetric = {
-  [key: string]: unknown;
-  factor: string;
-  spain1975: number;
-  korea1987: number;
-  syria2011: number;
-};
-
-const TRANSITION_RADAR_DATA: TransitionMetric[] = [
+const TRANSITION_RADAR_DATA: RadarChartDatum[] = [
   { factor: "Tầng Lớp Trung Lưu", spain1975: 85, korea1987: 90, syria2011: 25 },
   { factor: "Rạn Nứt Nội Bộ", spain1975: 95, korea1987: 85, syria2011: 15 },
   { factor: "Quân Đội Trung Lập", spain1975: 90, korea1987: 80, syria2011: 10 },
   { factor: "Xã Hội Dân Sự", spain1975: 75, korea1987: 95, syria2011: 30 },
   { factor: "Áp Lực Quốc Tế", spain1975: 95, korea1987: 85, syria2011: 20 },
 ];
-
-const TRANSITION_CONFIG = {
-  spain1975: {
-    label: "Tây Ban Nha 1975 (Thành công)",
-    color: "var(--success)",
-  },
-  korea1987: {
-    label: "Hàn Quốc 1987 (Thành công)",
-    color: "var(--info)",
-  },
-  syria2011: {
-    label: "Syria 2011 (Thất bại / Nội chiến)",
-    color: "var(--destructive)",
-  },
-} satisfies ChartConfig;
 
 const VACUUM_SCENARIOS: {
   title: string;
@@ -105,35 +81,22 @@ export function EvilDemocraticTransitionChart() {
           </Tabs.Trigger>
         </Tabs.List>
 
-        <Tabs.Content value="radar" className="pt-1">
-          <div className="h-[320px] w-full">
-            <EvilRadarChart
-              data={TRANSITION_RADAR_DATA}
-              config={TRANSITION_CONFIG}
-              className="h-[320px] w-full"
-            >
-              <EvilRadarChart.PolarGrid />
-              <EvilRadarChart.PolarAngleAxis dataKey="factor" />
-              <EvilRadarChart.PolarRadiusAxis domain={[0, 100]} />
-              <EvilRadarChart.Legend isClickable />
-              <EvilRadarChart.Tooltip />
-              <EvilRadarChart.Radar
-                dataKey="spain1975"
-                variant="filled"
-                isClickable
-              />
-              <EvilRadarChart.Radar
-                dataKey="korea1987"
-                variant="filled"
-                isClickable
-              />
-              <EvilRadarChart.Radar
-                dataKey="syria2011"
-                variant="filled"
-                isClickable
-              />
-            </EvilRadarChart>
-          </div>
+        <Tabs.Content value="radar" className="pt-1 flex justify-center">
+          <RadarChart
+            data={TRANSITION_RADAR_DATA}
+            axisKey="factor"
+            domain={[0, 100]}
+            size={250}
+            label="5 điều kiện chuyển đổi dân chủ"
+          >
+            <RadarChart.Grid />
+            <RadarChart.Axis />
+            <RadarChart.Series dataKey="spain1975" name="Tây Ban Nha 1975 (Thành công)" color="success" />
+            <RadarChart.Series dataKey="korea1987" name="Hàn Quốc 1987 (Thành công)" color="info" />
+            <RadarChart.Series dataKey="syria2011" name="Syria 2011 (Thất bại / Nội chiến)" color="destructive" />
+            <RadarChart.Tooltip />
+            <RadarChart.Legend />
+          </RadarChart>
         </Tabs.Content>
 
         <Tabs.Content value="vacuum" className="pt-1">

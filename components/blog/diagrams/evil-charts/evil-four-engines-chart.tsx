@@ -8,62 +8,42 @@ import {
 } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
+import { BarChart, type BarChartDatum } from "@/components/panelui/bar-chart";
 import { Card } from "@/components/panelui/card";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame, BlogChartStatCard } from "../blog-chart-frame";
 
-type EngineMetric = {
-  [key: string]: unknown;
-  engine: string;
-  shortName: string;
-  goldenEra: number;
-  crisisEra: number;
-  flaw: string;
-};
-
-const ENGINES_DATA: EngineMetric[] = [
+const ENGINES_DATA: BarChartDatum[] = [
   {
     engine: "1. FDI Nhân Công Giá Rẻ",
     shortName: "FDI Giá Rẻ",
     goldenEra: 88,
     crisisEra: 32,
-    flaw: "Lương tối thiểu tăng, cạn kiệt lao động giá rẻ, dịch chuyển chuỗi cung ứng sang Ấn Độ/Indonesia.",
   },
   {
     engine: "2. Xuất Khẩu Thô & Lắp Ráp",
     shortName: "Xuất Khẩu",
     goldenEra: 92,
     crisisEra: 45,
-    flaw: "Cây gậy thuế quan của chính quyền Trump, sức ép phân tách chuỗi cung ứng tách khỏi Trung Quốc.",
   },
   {
     engine: "3. Kiều Hối Hải Ngoại",
     shortName: "Kiều Hối",
     goldenEra: 82,
     crisisEra: 38,
-    flaw: "Kinh tế toàn cầu giảm tốc, thế hệ kiều bào F2-F3 đứt gãy sợi dây liên kết với quê hương.",
   },
   {
     engine: "4. Bơm Tín Dụng & BĐS",
     shortName: "Tín Dụng BĐS",
     goldenEra: 95,
     crisisEra: 18,
-    flaw: "Đóng băng thanh khoản, trái phiếu rác lãi suất 20-30% (SCB, VTP, Tân Hoàng Minh) đe dọa bank run.",
   },
 ];
 
-const ENGINES_CONFIG = {
-  goldenEra: {
-    label: "Tăng Trưởng Nóng (2015-19)",
-    color: "var(--success)",
-  },
-  crisisEra: {
-    label: "Đứt Gãy & Cạn Kiệt (2020-26)",
-    color: "var(--destructive)",
-  },
-} satisfies ChartConfig;
+const ENGINES_LABELS: Record<string, string> = {
+  goldenEra: "Tăng Trưởng Nóng (2015-19)",
+  crisisEra: "Đứt Gãy & Cạn Kiệt (2020-26)",
+};
 
 const RESTRUCTURE_OBJECTIVES = [
   {
@@ -149,31 +129,22 @@ export function EvilFourEnginesChart() {
             />
           </div>
 
-          <div className="h-[280px] w-full pt-1">
-            <EvilBarChart
-              data={ENGINES_DATA}
-              config={ENGINES_CONFIG}
-              className="h-[280px] w-full"
-            >
-              <EvilBarChart.Grid />
-              <EvilBarChart.XAxis dataKey="shortName" />
-              <EvilBarChart.YAxis domain={[0, 100]} />
-              <EvilBarChart.Legend isClickable />
-              <EvilBarChart.Tooltip />
-              <EvilBarChart.Bar
-                dataKey="goldenEra"
-                variant="gradient"
-                radius={4}
-                isClickable
-              />
-              <EvilBarChart.Bar
-                dataKey="crisisEra"
-                variant="gradient"
-                radius={4}
-                isClickable
-              />
-            </EvilBarChart>
-          </div>
+          <BarChart
+            data={ENGINES_DATA}
+            xDataKey="shortName"
+            yDomain={[0, 100]}
+            height={250}
+            cornerRadius={4}
+            label="So sánh sức khỏe 4 động cơ kinh tế"
+          >
+            <BarChart.Grid />
+            <BarChart.Bar dataKey="goldenEra" color="success" />
+            <BarChart.Bar dataKey="crisisEra" color="destructive" texture="dots" />
+            <BarChart.XAxis />
+            <BarChart.YAxis format={(v) => `${v}`} />
+            <BarChart.Tooltip labels={ENGINES_LABELS} />
+            <BarChart.Legend labels={ENGINES_LABELS} />
+          </BarChart>
         </Tabs.Content>
 
         <Tabs.Content value="restructure" className="pt-1">

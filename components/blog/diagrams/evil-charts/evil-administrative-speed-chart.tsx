@@ -8,36 +8,17 @@ import {
   FlameIcon,
 } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
+import { RadarChart, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame, BlogChartStatCard } from "../blog-chart-frame";
 
-type SystemMetric = {
-  [key: string]: unknown;
-  attribute: string;
-  threeTier: number;
-  twoTier: number;
-};
-
-const SYSTEM_COMPARISON_DATA: SystemMetric[] = [
+const SYSTEM_COMPARISON_DATA: RadarChartDatum[] = [
   { attribute: "Tốc Độ Truyền Lệnh", threeTier: 25, twoTier: 95 },
   { attribute: "Độ Nhạy Cảm Biến Cơ Sở", threeTier: 30, twoTier: 90 },
   { attribute: "Tập Quyền & Chỉ Huy", threeTier: 40, twoTier: 98 },
   { attribute: "Bộ Đệm Giảm Chấn", threeTier: 85, twoTier: 15 },
   { attribute: "Rủi Ro Sụp Đổ Domino (F1)", threeTier: 20, twoTier: 92 },
 ];
-
-const SPEED_CONFIG = {
-  threeTier: {
-    label: "Mô hình 3 Cấp (Cũ)",
-    color: "var(--info)",
-  },
-  twoTier: {
-    label: "Mô hình 2 Cấp Siêu Tốc (Mới)",
-    color: "var(--destructive)",
-  },
-} satisfies ChartConfig;
 
 export function EvilAdministrativeSpeedChart() {
   const [activeTab, setActiveTab] = useState<"radar" | "feedback">("radar");
@@ -96,28 +77,21 @@ export function EvilAdministrativeSpeedChart() {
             />
           </div>
 
-          <div className="h-[310px] w-full">
-            <EvilRadarChart
+          <div className="flex justify-center py-1">
+            <RadarChart
               data={SYSTEM_COMPARISON_DATA}
-              config={SPEED_CONFIG}
-              className="h-[310px] w-full"
+              axisKey="attribute"
+              domain={[0, 100]}
+              size={250}
+              label="So sánh mô hình quản trị 3 cấp vs 2 cấp"
             >
-              <EvilRadarChart.PolarGrid />
-              <EvilRadarChart.PolarAngleAxis dataKey="attribute" />
-              <EvilRadarChart.PolarRadiusAxis domain={[0, 100]} />
-              <EvilRadarChart.Legend isClickable />
-              <EvilRadarChart.Tooltip />
-              <EvilRadarChart.Radar
-                dataKey="threeTier"
-                variant="filled"
-                isClickable
-              />
-              <EvilRadarChart.Radar
-                dataKey="twoTier"
-                variant="filled"
-                isClickable
-              />
-            </EvilRadarChart>
+              <RadarChart.Grid />
+              <RadarChart.Axis />
+              <RadarChart.Series dataKey="threeTier" name="Mô hình 3 Cấp (Cũ)" color="info" />
+              <RadarChart.Series dataKey="twoTier" name="Mô hình 2 Cấp Siêu Tốc (Mới)" color="destructive" />
+              <RadarChart.Tooltip />
+              <RadarChart.Legend />
+            </RadarChart>
           </div>
         </Tabs.Content>
 

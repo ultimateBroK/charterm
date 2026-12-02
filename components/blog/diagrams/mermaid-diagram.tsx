@@ -4,6 +4,7 @@ import { useEffect, useId, useState, memo } from "react";
 import { CheckIcon, CopyIcon, LayersIcon } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
+import { Canvas } from "@/components/panelui/canvas";
 import { Frame } from "@/components/panelui/frame";
 import { Spinner } from "@/components/panelui/spinner";
 import { useTheme } from "@/components/theme-provider";
@@ -39,32 +40,40 @@ export const MermaidDiagram = memo(function MermaidDiagram({
         if (mermaidThemeApplied !== targetTheme) {
           mermaid.initialize({
             startOnLoad: false,
-            theme: isLight ? "default" : "dark",
+            theme: "base",
             themeVariables: isLight
               ? {
                   darkMode: false,
-                  background: "#ffffff",
-                  primaryColor: "#d1fae5",
-                  primaryTextColor: "#0f172a",
-                  primaryBorderColor: "#059669",
-                  lineColor: "#059669",
-                  secondaryColor: "#f1f5f9",
-                  tertiaryColor: "#e2e8f0",
-                  fontFamily: "var(--font-mono), monospace",
+                  background: "transparent",
+                  primaryColor: "#ffffff",
+                  primaryTextColor: "#09090b",
+                  primaryBorderColor: "#d4d4d8",
+                  secondaryColor: "#f4f4f5",
+                  tertiaryColor: "#fafafa",
+                  lineColor: "#71717a",
+                  edgeLabelBackground: "#ffffff",
+                  clusterBkg: "rgba(9,9,11,0.02)",
+                  clusterBorder: "#e4e4e7",
+                  fontFamily: "var(--font-sans), system-ui, sans-serif",
                   fontSize: "12px",
                 }
               : {
                   darkMode: true,
-                  background: "#000000",
-                  primaryColor: "#10b981",
+                  background: "transparent",
+                  primaryColor: "#0c0c0e",
                   primaryTextColor: "#f4f4f5",
-                  primaryBorderColor: "#10b981",
-                  lineColor: "#34d399",
-                  secondaryColor: "#18181b",
-                  tertiaryColor: "#27272a",
-                  fontFamily: "var(--font-mono), monospace",
+                  primaryBorderColor: "#27272a",
+                  secondaryColor: "#141417",
+                  tertiaryColor: "#09090b",
+                  lineColor: "#71717a",
+                  edgeLabelBackground: "#09090b",
+                  clusterBkg: "rgba(255,255,255,0.02)",
+                  clusterBorder: "#27272a",
+                  fontFamily: "var(--font-sans), system-ui, sans-serif",
                   fontSize: "12px",
                 },
+            themeCSS:
+              ".node rect, .node polygon, .node circle { stroke-width: 1px; rx: 8px; ry: 8px; } .cluster rect { rx: 10px; ry: 10px; stroke-dasharray: 3 3; } .edgeLabel { font-family: var(--font-mono), monospace; font-size: 11px; }",
             securityLevel: "loose",
             suppressErrorRendering: true,
             flowchart: {
@@ -103,7 +112,7 @@ export const MermaidDiagram = memo(function MermaidDiagram({
   };
 
   return (
-    <Frame variant="band">
+    <Frame variant="band" className="my-4">
       <Frame.Header>
         <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
           <LayersIcon className="size-3.5 text-primary shrink-0" />
@@ -131,25 +140,31 @@ export const MermaidDiagram = memo(function MermaidDiagram({
         </Frame.Action>
       </Frame.Header>
 
-      <Frame.Panel className="p-4 sm:p-5">
-        {error ? (
-          <Alert tone="destructive" variant="plain">
-            <Alert.Icon />
-            <Alert.Description className="text-xs font-mono">
-              {error}
-            </Alert.Description>
-          </Alert>
-        ) : svgContent ? (
-          <div
-            className="w-full flex justify-center overflow-x-auto py-2 [&_svg]:max-w-full [&_svg]:h-auto text-foreground"
-            dangerouslySetInnerHTML={{ __html: svgContent }}
-          />
-        ) : (
-          <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground font-mono">
-            <Spinner size="sm" />
-            <span>Đang kết xuất sơ đồ Mermaid...</span>
-          </div>
-        )}
+      <Frame.Panel className="p-0 overflow-hidden">
+        <Canvas className="bg-card/40">
+          <Canvas.Pattern variant="dots" gap={16} size={0.75} strength="20%" fade="edges" />
+          <Canvas.Spotlight radius={120} />
+          <Canvas.Content className="p-3.5 sm:p-4">
+            {error ? (
+              <Alert tone="destructive" variant="plain">
+                <Alert.Icon />
+                <Alert.Description className="text-xs font-mono">
+                  {error}
+                </Alert.Description>
+              </Alert>
+            ) : svgContent ? (
+              <div
+                className="w-full flex justify-center overflow-x-auto py-1 [&_svg]:max-w-full [&_svg]:h-auto text-foreground"
+                dangerouslySetInnerHTML={{ __html: svgContent }}
+              />
+            ) : (
+              <div className="py-6 flex items-center justify-center gap-2 text-xs text-muted-foreground font-mono">
+                <Spinner size="sm" />
+                <span>Đang kết xuất sơ đồ Mermaid...</span>
+              </div>
+            )}
+          </Canvas.Content>
+        </Canvas>
       </Frame.Panel>
 
       {description && (

@@ -11,17 +11,15 @@ import {
   FileTextIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AreaChart } from "@/components/panelui/area-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Card } from "@/components/panelui/card";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Stat } from "@/components/panelui/stat";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
 type CostStage = {
-  [key: string]: unknown;
   stage: string;
   shortLabel: string;
   directViolenceCost: number;
@@ -61,20 +59,11 @@ const CONTROL_STAGES_DATA: CostStage[] = [
   },
 ];
 
-const VIOLENCE_CONFIG = {
-  directViolenceCost: {
-    label: "Chi Phí Bạo Lực Trực Tiếp (%)",
-    color: "var(--destructive)",
-  },
-  selfCensorshipRate: {
-    label: "Mức Độ Tự Kiểm Duyệt Của Cừu (%)",
-    color: "var(--success)",
-  },
-  rebellionRisk: {
-    label: "Rủi Ro Bị Bật Lại / Bạo Loạn (%)",
-    color: "var(--warning)",
-  },
-} satisfies ChartConfig;
+const VIOLENCE_LABELS: Record<string, string> = {
+  directViolenceCost: "Chi Phí Bạo Lực Trực Tiếp (%)",
+  selfCensorshipRate: "Mức Độ Tự Kiểm Duyệt Của Cừu (%)",
+  rebellionRisk: "Rủi Ro Bị Bật Lại / Bạo Loạn (%)",
+};
 
 export function EvilViolenceCostChart() {
   const [activeMode, setActiveMode] = useState<"comparison" | "mechanisms">("comparison");
@@ -115,37 +104,22 @@ export function EvilViolenceCostChart() {
         </Tabs.List>
 
         <Tabs.Content value="comparison" className="space-y-4 pt-1">
-          <div className="h-72 w-full">
-            <EvilAreaChart
-              data={CONTROL_STAGES_DATA}
-              config={VIOLENCE_CONFIG}
-              className="h-72 w-full"
-            >
-              <EvilAreaChart.Grid />
-              <EvilAreaChart.XAxis dataKey="shortLabel" />
-              <EvilAreaChart.YAxis unit="%" domain={[0, 100]} />
-              <EvilAreaChart.Legend isClickable />
-              <EvilAreaChart.Tooltip />
-              <EvilAreaChart.Area
-                dataKey="directViolenceCost"
-                variant="gradient"
-                strokeVariant="solid"
-                isClickable
-              />
-              <EvilAreaChart.Area
-                dataKey="selfCensorshipRate"
-                variant="gradient"
-                strokeVariant="solid"
-                isClickable
-              />
-              <EvilAreaChart.Area
-                dataKey="rebellionRisk"
-                variant="gradient"
-                strokeVariant="solid"
-                isClickable
-              />
-            </EvilAreaChart>
-          </div>
+          <AreaChart
+            data={CONTROL_STAGES_DATA}
+            xDataKey="shortLabel"
+            yDomain={[0, 100]}
+            height={250}
+            label="Chi phí bạo lực và mức độ tự kiểm duyệt"
+          >
+            <AreaChart.Grid />
+            <AreaChart.Area dataKey="directViolenceCost" color="destructive" />
+            <AreaChart.Area dataKey="selfCensorshipRate" color="success" />
+            <AreaChart.Area dataKey="rebellionRisk" color="warning" />
+            <AreaChart.XAxis />
+            <AreaChart.YAxis format={(v) => `${v}%`} />
+            <AreaChart.Tooltip labels={VIOLENCE_LABELS} formatValue={(v) => `${v}%`} />
+            <AreaChart.Legend labels={VIOLENCE_LABELS} />
+          </AreaChart>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
             <Card size="sm" className="p-3.5 border-destructive/25 bg-destructive/5 space-y-1">

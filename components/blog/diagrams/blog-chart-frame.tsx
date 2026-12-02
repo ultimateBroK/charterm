@@ -85,7 +85,7 @@ export function BlogChartFrame({
   const meta = BLOG_CHART_TONE_META[tone];
 
   return (
-    <Frame variant="band" className={cn("my-6", className)}>
+    <Frame variant="band" className={cn("my-4", className)}>
       <Frame.Header>
         <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
           <Icon className={cn("size-4 shrink-0", meta.iconClass)} />
@@ -105,7 +105,7 @@ export function BlogChartFrame({
         )}
       </Frame.Header>
 
-      <Frame.Panel className={cn("p-4 sm:p-5 space-y-4", panelClassName)}>
+      <Frame.Panel className={cn("p-3.5 sm:p-4 space-y-3", panelClassName)}>
         {children}
       </Frame.Panel>
 

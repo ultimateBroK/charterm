@@ -8,49 +8,29 @@ import {
   ClockIcon,
 } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
+import { BarChart, type BarChartDatum } from "@/components/panelui/bar-chart";
 import { Card } from "@/components/panelui/card";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Slider } from "@/components/panelui/slider";
 import { Tabs } from "@/components/panelui/tabs";
-import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { BlogChartFrame, BlogChartStatCard } from "../blog-chart-frame";
 
-type ScoreBin = {
-  [key: string]: unknown;
-  bin: string;
-  nationalRate: number;
-  ctqCount: number;
-  ctqRate: number;
-  socialCount: number;
-  socialRate: number;
-};
-
-const SCORE_DISTRIBUTION_DATA: ScoreBin[] = [
-  { bin: "< 5.0", nationalRate: 21.8, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
-  { bin: "5.0 - 5.75", nationalRate: 28.4, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
-  { bin: "6.0 - 6.75", nationalRate: 25.1, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
-  { bin: "7.0 - 7.75", nationalRate: 15.2, ctqCount: 3, ctqRate: 0.9, socialCount: 3, socialRate: 2.0 },
-  { bin: "8.0 - 8.75", nationalRate: 7.6, ctqCount: 26, ctqRate: 7.9, socialCount: 22, socialRate: 14.9 },
-  { bin: "9.0 - 9.4", nationalRate: 1.6, ctqCount: 82, ctqRate: 25.0, socialCount: 56, socialRate: 37.8 },
-  { bin: "9.6 - 9.8", nationalRate: 0.25, ctqCount: 70, ctqRate: 21.3, socialCount: 41, socialRate: 27.7 },
-  { bin: "10.0", nationalRate: 0.05, ctqCount: 147, ctqRate: 44.8, socialCount: 26, socialRate: 17.6 },
+const SCORE_DISTRIBUTION_DATA: BarChartDatum[] = [
+  { bin: "< 5.0", nationalRate: 21.8, ctqRate: 0, socialRate: 0 },
+  { bin: "5.0 - 5.75", nationalRate: 28.4, ctqRate: 0, socialRate: 0 },
+  { bin: "6.0 - 6.75", nationalRate: 25.1, ctqRate: 0, socialRate: 0 },
+  { bin: "7.0 - 7.75", nationalRate: 15.2, ctqRate: 0.9, socialRate: 2.0 },
+  { bin: "8.0 - 8.75", nationalRate: 7.6, ctqRate: 7.9, socialRate: 14.9 },
+  { bin: "9.0 - 9.4", nationalRate: 1.6, ctqRate: 25.0, socialRate: 37.8 },
+  { bin: "9.6 - 9.8", nationalRate: 0.25, ctqRate: 21.3, socialRate: 27.7 },
+  { bin: "10.0", nationalRate: 0.05, ctqRate: 44.8, socialRate: 17.6 },
 ];
 
-const CTQ_CONFIG = {
-  ctqRate: {
-    label: "Tỷ lệ CTQ (%)",
-    color: "var(--destructive)",
-  },
-  socialRate: {
-    label: "Khối Xã Hội CTQ (%)",
-    color: "var(--warning)",
-  },
-  nationalRate: {
-    label: "Phổ chuẩn Toàn Quốc (%)",
-    color: "var(--info)",
-  },
-} satisfies ChartConfig;
+const CTQ_LABELS: Record<string, string> = {
+  ctqRate: "Tỷ lệ CTQ (%)",
+  socialRate: "Khối Xã Hội CTQ (%)",
+  nationalRate: "Phổ chuẩn Toàn Quốc (%)",
+};
 
 export function EvilCtqScoreDistributionChart() {
   const [activeTab, setActiveTab] = useState<"overview" | "social" | "paradox">("overview");
@@ -124,33 +104,22 @@ export function EvilCtqScoreDistributionChart() {
             />
           </div>
 
-          <div className="h-[320px] w-full pt-1">
-            <EvilComposedChart
-              data={SCORE_DISTRIBUTION_DATA}
-              config={CTQ_CONFIG}
-              className="h-[320px] w-full"
-            >
-              <EvilComposedChart.Grid />
-              <EvilComposedChart.XAxis dataKey="bin" />
-              <EvilComposedChart.YAxis domain={[0, 50]} unit="%" />
-              <EvilComposedChart.Legend isClickable />
-              <EvilComposedChart.Tooltip />
-              <EvilComposedChart.Bar
-                dataKey="ctqRate"
-                variant="gradient"
-                radius={6}
-                isClickable
-              />
-              <EvilComposedChart.Line
-                dataKey="nationalRate"
-                strokeVariant="solid"
-                curveType="monotone"
-                isClickable
-              >
-                <EvilComposedChart.Dot variant="colored-border" />
-              </EvilComposedChart.Line>
-            </EvilComposedChart>
-          </div>
+          <BarChart
+            data={SCORE_DISTRIBUTION_DATA}
+            xDataKey="bin"
+            yDomain={[0, 50]}
+            height={270}
+            cornerRadius={4}
+            label="Phổ điểm Toán CTQ so với chuẩn toàn quốc"
+          >
+            <BarChart.Grid />
+            <BarChart.Bar dataKey="ctqRate" color="destructive" />
+            <BarChart.Bar dataKey="nationalRate" color="info" texture="dots" />
+            <BarChart.XAxis />
+            <BarChart.YAxis format={(v) => `${v}%`} />
+            <BarChart.Tooltip labels={CTQ_LABELS} formatValue={(v) => `${v}%`} />
+            <BarChart.Legend labels={CTQ_LABELS} />
+          </BarChart>
         </Tabs.Content>
 
         <Tabs.Content value="social" className="space-y-4 pt-1">
@@ -162,33 +131,22 @@ export function EvilCtqScoreDistributionChart() {
             </Alert.Description>
           </Alert>
 
-          <div className="h-[300px] w-full">
-            <EvilComposedChart
-              data={SCORE_DISTRIBUTION_DATA}
-              config={CTQ_CONFIG}
-              className="h-[300px] w-full"
-            >
-              <EvilComposedChart.Grid />
-              <EvilComposedChart.XAxis dataKey="bin" />
-              <EvilComposedChart.YAxis domain={[0, 45]} unit="%" />
-              <EvilComposedChart.Legend isClickable />
-              <EvilComposedChart.Tooltip />
-              <EvilComposedChart.Bar
-                dataKey="socialRate"
-                variant="gradient"
-                radius={6}
-                isClickable
-              />
-              <EvilComposedChart.Line
-                dataKey="nationalRate"
-                strokeVariant="dashed"
-                curveType="monotone"
-                isClickable
-              >
-                <EvilComposedChart.Dot variant="colored-border" />
-              </EvilComposedChart.Line>
-            </EvilComposedChart>
-          </div>
+          <BarChart
+            data={SCORE_DISTRIBUTION_DATA}
+            xDataKey="bin"
+            yDomain={[0, 45]}
+            height={260}
+            cornerRadius={4}
+            label="Phổ điểm Toán Khối Xã Hội CTQ so với toàn quốc"
+          >
+            <BarChart.Grid />
+            <BarChart.Bar dataKey="socialRate" color="warning" />
+            <BarChart.Bar dataKey="nationalRate" color="info" texture="dots" />
+            <BarChart.XAxis />
+            <BarChart.YAxis format={(v) => `${v}%`} />
+            <BarChart.Tooltip labels={CTQ_LABELS} formatValue={(v) => `${v}%`} />
+            <BarChart.Legend labels={CTQ_LABELS} />
+          </BarChart>
         </Tabs.Content>
 
         <Tabs.Content value="paradox" className="space-y-4 pt-1 font-mono text-xs">
