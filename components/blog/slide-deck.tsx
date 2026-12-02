@@ -244,7 +244,7 @@ export function SlideDeck({
 
   const handleCopyMarkdown = () => {
     if (!currentSlide) return;
-    const md = `# 📊 ${currentSlide.badge}: ${currentSlide.category}
+    const md = `# ${currentSlide.badge}: ${currentSlide.category}
 **Tiêu đề:** ${currentSlide.title}
 ${currentSlide.subtitle ? `**Phụ đề:** ${currentSlide.subtitle}\n` : ""}${
       currentSlide.presenterInfo ? `**Người trình bày / Thời gian:** ${currentSlide.presenterInfo}\n` : ""

@@ -458,10 +458,10 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .reading-prose,
   .aui-md {
     --md-font: var(--font-sans);
-    --md-size: 1.0625rem;
-    --md-lh: 1.78;
+    --md-size: 0.96875rem;
+    --md-lh: 1.56;
     --md-tracking: 0em;
-    --md-measure: 64ch;
+    --md-measure: 66ch;
     --md-ink: oklch(0.22 0.006 250);
     --md-ink-muted: oklch(0.46 0.008 250);
     --md-surface: var(--background);
@@ -475,16 +475,16 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
 
   [data-reader-size="sm"] {
-    --md-size: 0.96875rem;
-    --md-lh: 1.74;
+    --md-size: 0.90625rem;
+    --md-lh: 1.52;
   }
   [data-reader-size="md"] {
-    --md-size: 1.09375rem;
-    --md-lh: 1.8;
+    --md-size: 0.96875rem;
+    --md-lh: 1.58;
   }
   [data-reader-size="lg"] {
-    --md-size: 1.21875rem;
-    --md-lh: 1.84;
+    --md-size: 1.0625rem;
+    --md-lh: 1.64;
   }
 
   [data-reader-font="serif"] {
@@ -569,12 +569,38 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   }
   .blog-prose :where(hr) {
     border-color: var(--border-subtle);
-    margin-block: 2.5rem;
+    margin-block: 1.5rem;
   }
   .blog-prose strong,
   .blog-prose b {
     font-weight: 600;
     color: var(--foreground);
+  }
+  .blog-prose .editorial-paragraph,
+  .blog-prose .editorial-epigraph,
+  .blog-prose .editorial-callout,
+  .blog-prose > section > header,
+  .blog-prose section > div > :where(p, ul, ol) {
+    max-width: var(--md-measure);
+  }
+  .blog-prose [data-slot="card"] .editorial-paragraph,
+  .blog-prose [data-slot="card"] :where(p, ul, ol) {
+    max-width: none;
+  }
+  .blog-prose :not(pre) > code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    font-weight: 450;
+    padding: 0.12em 0.38em;
+    border-radius: 0.35rem;
+    background: color-mix(in oklab, var(--foreground) 7%, transparent);
+    border: 1px solid color-mix(in oklab, var(--foreground) 11%, transparent);
+    color: var(--foreground);
+    word-break: break-word;
+  }
+  .editorial-code-block {
+    background: color-mix(in oklab, var(--card) 92%, var(--muted));
+    border: 1px solid var(--border);
   }
 
   /* Editorial Calm: Left-Rail Callout & Unboxed Epigraph */
@@ -584,7 +610,7 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     border-inline-start-color: color-mix(in oklab, var(--pu-tone, var(--border-strong)) 68%, transparent);
     border-radius: 0 0.625rem 0.625rem 0;
     background: color-mix(in oklab, var(--pu-tone, var(--foreground)) 4.5%, transparent);
-    padding: 0.95rem 1.25rem;
+    padding: 0.7rem 1rem;
   }
   .editorial-epigraph {
     border-inline-start: 2px solid color-mix(in oklab, var(--cover-accent, var(--border-strong)) 65%, transparent);

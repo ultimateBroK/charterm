@@ -72,7 +72,6 @@ function PostPreviewPane({ post }: { post: BlogPost }) {
           <Avatar
             size="xs"
             name={post.author.name}
-            fallback={<span aria-hidden="true">{post.author.avatar}</span>}
           />
           <span className="text-micro text-muted-foreground truncate">{post.author.name}</span>
         </div>

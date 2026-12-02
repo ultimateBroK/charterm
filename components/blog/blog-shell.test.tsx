@@ -13,6 +13,7 @@ import { BookOpenIcon } from "lucide-react";
 import {
   ArticleCard,
   ArticleCallout,
+  ArticleCodeBlock,
   ArticleEpigraph,
   ArticleImage,
   ArticleParagraph,
@@ -257,5 +258,28 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(sanitizeBlogReaderPrefs({ surface: "charcoal" }).surface).toBe("obsidian");
     expect(sanitizeBlogReaderPrefs({ surface: "warm" }).surface).toBe("warm");
     expect(sanitizeBlogReaderPrefs({ v: 2, surface: "charcoal" }).surface).toBe("charcoal");
+  });
+
+  it("renders ArticleCodeBlock with semantic tokens and copy button without dark-only classes", () => {
+    const html = renderToString(
+      <ArticleCodeBlock
+        title="Dynamics Module"
+        language="python"
+        code={"def forward(x):\n    return x"}
+      />,
+    );
+    expect(html).toContain("editorial-code-block");
+    expect(html).toContain("Dynamics Module");
+    expect(html).toContain("def forward(x):");
+    expect(html).toContain("Sao chép");
+    expect(html).not.toContain("bg-zinc-950");
+    expect(html).not.toContain("bg-black");
+  });
+
+  it("defines 66ch prose measure and inline code typography in app/globals.css", () => {
+    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    expect(css).toContain("--md-measure: 66ch;");
+    expect(css).toContain(".blog-prose :not(pre) > code");
+    expect(css).toContain(".editorial-code-block");
   });
 });

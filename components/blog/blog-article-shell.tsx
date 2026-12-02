@@ -138,7 +138,7 @@ export function ArticleSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-24 space-y-5 border-t border-border-subtle/80 pt-11 sm:pt-14 first:border-t-0 first:pt-0",
+        "scroll-mt-20 space-y-3.5 border-t border-border-subtle/80 pt-6 sm:pt-7 first:border-t-0 first:pt-0",
         className,
       )}
     >
@@ -147,7 +147,7 @@ export function ArticleSection({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: "some", margin: "0px 0px -32px 0px" }}
         transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
-        className="space-y-2.5"
+        className="space-y-1.5"
       >
         {(displayCategoryBadge || (displaySectionBadge && !isNumericBadge)) && (
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
@@ -162,7 +162,7 @@ export function ArticleSection({
           </div>
         )}
 
-        <h2 className="font-serif text-[1.52em] sm:text-[1.78em] font-semibold text-foreground tracking-[-0.02em] leading-[1.2] text-balance">
+        <h2 className="font-serif text-[1.35em] sm:text-[1.52em] font-semibold text-foreground tracking-[-0.02em] leading-[1.22] text-balance">
           {isNumericBadge && (
             <span className={cn("mr-2.5 font-mono text-[0.58em] font-medium align-[0.14em] tabular-nums tracking-normal", theme.text)}>
               {displaySectionBadge}.
@@ -172,13 +172,13 @@ export function ArticleSection({
         </h2>
 
         {subtitle && (
-          <p className="font-sans text-[0.94em] leading-[1.64] tracking-[-0.004em] text-muted-foreground font-normal text-pretty">
+          <p className="font-sans text-[0.9em] leading-[1.5] tracking-[-0.004em] text-muted-foreground font-normal text-pretty">
             {subtitle}
           </p>
         )}
       </motion.header>
 
-      <div className="space-y-5">{children}</div>
+      <div className="space-y-3">{children}</div>
     </section>
   );
 }
@@ -200,8 +200,8 @@ export function ArticleSubheading({
   const theme = getBlogTheme(shellTheme || "blue");
 
   return (
-    <div id={id} className={cn("scroll-mt-24 pt-5 space-y-1.5", className)}>
-      <h3 className="font-serif text-[1.18em] sm:text-[1.28em] font-semibold text-foreground tracking-[-0.014em] leading-[1.3] text-balance">
+    <div id={id} className={cn("scroll-mt-24 pt-3 space-y-1", className)}>
+      <h3 className="font-serif text-[1.12em] sm:text-[1.2em] font-semibold text-foreground tracking-[-0.014em] leading-[1.28] text-balance">
         {badge && (
           <span className={cn("mr-2 font-mono text-[0.72em] font-medium tabular-nums tracking-normal", theme.text)}>
             {badge}
@@ -210,7 +210,7 @@ export function ArticleSubheading({
         {title}
       </h3>
       {subtitle && (
-        <p className="font-sans text-[0.88em] leading-[1.64] text-muted-foreground text-pretty">
+        <p className="font-sans text-[0.88em] leading-[1.5] text-muted-foreground text-pretty">
           {subtitle}
         </p>
       )}
@@ -263,7 +263,7 @@ export function ArticleCard({
     <Card
       data-reading-block=""
       className={cn(
-        "relative overflow-hidden rounded-xl p-5 sm:p-7 space-y-4 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
+        "relative overflow-hidden rounded-xl p-4 sm:p-5 space-y-3 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
         styles.surface,
         className,
       )}
@@ -296,7 +296,7 @@ export function ArticleParagraph({
       data-reading-block=""
       className={cn(
         "editorial-paragraph font-[family-name:var(--md-font)] text-[length:var(--md-size)] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] font-normal text-pretty [&_strong]:font-semibold [&_strong]:text-foreground",
-        lead && "text-[1.06em] text-foreground/95 leading-[1.74]",
+        lead && "text-[1.03em] text-foreground/95 leading-[1.6]",
         className,
       )}
     >
@@ -346,7 +346,7 @@ export function ArticleCallout({
           {title}
         </Alert.Title>
       )}
-      <Alert.Description className="font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
+      <Alert.Description className="font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-1.5">
         {children}
       </Alert.Description>
     </Alert>
@@ -388,7 +388,7 @@ export function ArticlePillarCard({
       data-reading-block=""
       className={cn("scroll-mt-24 overflow-hidden", className)}
     >
-      <Card.Header className="pb-3 border-b border-border-subtle">
+      <Card.Header className="pb-2.5 border-b border-border-subtle">
         <div className="space-y-1.5">
           <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase">
             Trụ cột {pillarNumber}
@@ -398,7 +398,7 @@ export function ArticlePillarCard({
           </Card.Title>
         </div>
       </Card.Header>
-      <Card.Content className="pt-3.5 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2.5">
+      <Card.Content className="pt-2.5 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
         {children}
       </Card.Content>
     </Card>
@@ -440,7 +440,7 @@ export function ArticleEpigraph({
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
-      className={cn("editorial-epigraph my-2 py-1 ps-5 sm:ps-6 space-y-3.5", className)}
+      className={cn("editorial-epigraph my-1 py-1 ps-4 sm:ps-5 space-y-2", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
         <span className="inline-flex items-center gap-2 min-w-0">
@@ -460,7 +460,7 @@ export function ArticleEpigraph({
         )}
       </div>
 
-      <blockquote className="font-serif italic text-[1.16em] sm:text-[1.26em] leading-[1.58] tracking-[-0.008em] text-foreground text-pretty">
+      <blockquote className="font-serif italic text-[1.08em] sm:text-[1.15em] leading-[1.48] tracking-[-0.008em] text-foreground text-pretty">
         {quote}
       </blockquote>
 
@@ -506,14 +506,14 @@ export function ArticleQuote({
     <Frame
       variant="plain"
       data-reading-block=""
-      className={cn("my-7 border-y border-border-subtle py-6 sm:py-7", className)}
+      className={cn("my-4 border-y border-border-subtle py-4 sm:py-4.5", className)}
     >
       <motion.figure
         initial={reduce ? false : { opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: "some" }}
         transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
-        className="space-y-4"
+        className="space-y-2.5"
       >
         <div className="flex items-start gap-3">
           <span
@@ -522,7 +522,7 @@ export function ArticleQuote({
           >
             “
           </span>
-          <blockquote className="font-serif italic text-[1.16em] sm:text-[1.28em] text-foreground leading-[1.55] tracking-[-0.01em] text-pretty pb-1">
+          <blockquote className="font-serif italic text-[1.08em] sm:text-[1.16em] text-foreground leading-[1.48] tracking-[-0.01em] text-pretty pb-1">
             {quote}
           </blockquote>
         </div>
@@ -562,7 +562,7 @@ export function ArticleImage({
   priority = false,
   className,
   containerClassName,
-  maxHeight = "max-h-[520px] sm:max-h-[600px]",
+  maxHeight = "max-h-[420px] sm:max-h-[480px]",
 }: {
   src: string;
   alt: string;
@@ -610,7 +610,7 @@ export function ArticleImage({
       viewport={{ once: true, amount: "some" }}
       transition={{ duration: 0.52, ease: EDITORIAL_EASE }}
       className={cn(
-        "my-8 sm:my-10 space-y-2.5 w-full",
+        "my-4 sm:my-5 space-y-1.5 w-full",
         containerClassName,
       )}
     >
@@ -629,6 +629,61 @@ export function ArticleImage({
         </figcaption>
       )}
     </motion.figure>
+  );
+}
+
+export function ArticleCodeBlock({
+  code,
+  title,
+  language,
+  className,
+}: {
+  code: string;
+  title?: string;
+  language?: string;
+  className?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(code);
+    }
+    setCopied(true);
+    deskToast.success("Đã sao chép mã nguồn", { duration: 2000 });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div
+      data-reading-block=""
+      className={cn(
+        "editorial-code-block rounded-xl border border-border bg-muted/35 dark:bg-card/90 overflow-hidden my-3",
+        className,
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-muted/40">
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground truncate">
+          {title || language || "CODE"}
+        </span>
+        <Button variant="ghost" size="xs" onClick={handleCopy} className="shrink-0">
+          {copied ? (
+            <>
+              <CheckIcon className="size-3 text-bull" />
+              <span className="text-bull">Đã chép</span>
+            </>
+          ) : (
+            <>
+              <CopyIcon className="size-3" />
+              <span>Sao chép</span>
+            </>
+          )}
+        </Button>
+      </div>
+      <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-[1.55] font-mono text-foreground/90">
+        <code>{code}</code>
+      </pre>
+    </div>
   );
 }
 
@@ -670,6 +725,7 @@ export function BlogArticleShell({
   }, [rawSections, autoNumber, numberingMode]);
 
   const { post, scrollerEl: contextScrollerEl, progressBarRef } = useBlogPostMeta();
+  const effectiveThemeColor = post?.themeColor || themeColor || "blue";
   const {
     prefs,
     setFontSize,
@@ -695,11 +751,11 @@ export function BlogArticleShell({
   const scrollerRef = useRef<HTMLElement | null>(contextScrollerEl);
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduce = useReducedMotion();
-  const theme = getBlogTheme(themeColor);
+  const theme = getBlogTheme(effectiveThemeColor);
 
   const totalReadMins = useMemo(
-    () => parseReadMinutes(readTime || post?.readTime || "") || 10,
-    [readTime, post?.readTime],
+    () => parseReadMinutes(post?.readTime || readTime || "") || 10,
+    [post?.readTime, readTime],
   );
   const remainingMins = useMemo(
     () =>
@@ -1226,7 +1282,7 @@ export function BlogArticleShell({
   );
 
   return (
-    <BlogArticleThemeContext.Provider value={themeColor}>
+    <BlogArticleThemeContext.Provider value={effectiveThemeColor}>
       <BlogSectionNumberContext.Provider value={sectionMap}>
         <div
           ref={pageRef}
@@ -1234,7 +1290,7 @@ export function BlogArticleShell({
           data-reader-font={prefs.fontFamily}
           data-reader-surface={prefs.surface}
           data-reader-focus-paragraphs={prefs.paragraphFocus ? "true" : "false"}
-          className="blog-typography relative space-y-6 pb-8"
+          className="blog-typography relative space-y-4 pb-6"
         >
           <div
             className={cn(
@@ -1244,7 +1300,7 @@ export function BlogArticleShell({
             )}
           >
             {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
-            <div className="min-w-0 w-full space-y-8">
+            <div className={cn("min-w-0 w-full space-y-5", prefs.focusMode && "max-w-4xl mx-auto")}>
               <div
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle",
@@ -1262,11 +1318,11 @@ export function BlogArticleShell({
                 </span>
               </div>
 
-              <div ref={articleBodyRef} className="blog-prose space-y-11 sm:space-y-14">
+              <div ref={articleBodyRef} className="blog-prose space-y-6 sm:space-y-7">
                 {children}
               </div>
 
-              {showFooter && <BlogArticleFooter themeColor={themeColor} />}
+              {showFooter && <BlogArticleFooter themeColor={effectiveThemeColor} />}
             </div>
 
             {/* Desktop Sticky Right Reading Rail (Calm Controls + PanelUI TableOfContents contour) */}
