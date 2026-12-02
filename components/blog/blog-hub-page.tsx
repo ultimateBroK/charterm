@@ -250,7 +250,7 @@ export function BlogHubPage() {
               <span className="shrink-0">{post.readTime}</span>
             </div>
 
-            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] py-0.5 tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
               {post.title}
             </h3>
 
@@ -319,7 +319,7 @@ export function BlogHubPage() {
             </div>
 
             <Link to="/blog/$slug" params={{ slug: post.slug }} className="block">
-              <h3 className="font-serif font-medium text-xl sm:text-[22px] tracking-[-0.02em] leading-[1.2] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+              <h3 className="font-serif font-medium text-xl sm:text-[22px] tracking-[-0.02em] leading-[1.24] py-0.5 text-foreground group-hover:text-primary transition-colors line-clamp-2">
                 {post.title}
               </h3>
             </Link>
@@ -379,7 +379,7 @@ export function BlogHubPage() {
         onSelectCategory={handleSelectCategory}
       >
         {showSpotlight && (
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-8 sm:pb-10">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-5 sm:pb-7">
             <BlogSpotlight posts={bannerPosts} />
           </div>
         )}

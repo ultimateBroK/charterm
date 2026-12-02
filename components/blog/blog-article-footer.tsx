@@ -131,7 +131,7 @@ export function BlogArticleFooter({
                     {prev.readTime}
                   </span>
                 </div>
-                <p className="font-serif text-[16px] sm:text-[17px] font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                <p className="font-serif text-[16px] sm:text-[17px] font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug py-0.5">
                   {prev.title}
                 </p>
               </Link>
@@ -160,7 +160,7 @@ export function BlogArticleFooter({
                     <ArrowRightIcon className="size-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
-                <p className="font-serif text-[16px] sm:text-[17px] font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                <p className="font-serif text-[16px] sm:text-[17px] font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug py-0.5">
                   {next.title}
                 </p>
               </Link>
@@ -188,7 +188,7 @@ export function BlogArticleFooter({
                 render={<Link to="/blog/$slug" params={{ slug: related.slug }} />}
               >
                 <Frame.Content className="min-w-0 flex-1">
-                  <Frame.Title className="font-serif font-semibold line-clamp-1">
+                  <Frame.Title className="font-serif font-semibold leading-[1.35] py-0.5 line-clamp-1">
                     {related.title}
                   </Frame.Title>
                   <Frame.Description className="line-clamp-1 sm:line-clamp-2 text-xs text-muted-foreground">

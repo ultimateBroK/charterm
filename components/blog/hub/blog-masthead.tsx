@@ -163,7 +163,7 @@ export function BlogMasthead({
               )}
             </div>
 
-            <h1 className="font-serif font-normal text-2xl sm:text-[28px] lg:text-[31px] tracking-[-0.025em] leading-[1.08] text-foreground text-balance">
+            <h1 className="font-serif font-normal text-2xl sm:text-[28px] lg:text-[31px] tracking-[-0.025em] leading-[1.16] py-0.5 text-foreground text-balance">
               Khảo Cứu &amp; Chuyên Đề
             </h1>
           </div>

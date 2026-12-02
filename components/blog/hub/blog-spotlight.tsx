@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -16,8 +15,6 @@ import {
   ArrowUpRightIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  PauseIcon,
-  PlayIcon,
 } from "lucide-react";
 import {
   AnimatePresence,
@@ -42,13 +39,11 @@ interface BlogSpotlightProps {
 }
 
 const AUTO_ADVANCE_MS = 9000;
-const FOLIO_PAGE_SIZE = 5;
 const STAGE_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function BlogSpotlight({ posts }: BlogSpotlightProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocusWithin, setIsFocusWithin] = useState(false);
   const shouldReduceMotion = useReducedMotion();
@@ -72,21 +67,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
   const smoothY = useSpring(pointerY, { stiffness: 160, damping: 24, mass: 0.4 });
   const plateTranslateX = useTransform(smoothX, [-0.5, 0.5], [-6, 6]);
   const plateTranslateY = useTransform(smoothY, [-0.5, 0.5], [-6, 6]);
-
-  const pageStart = Math.floor(safeIndex / FOLIO_PAGE_SIZE) * FOLIO_PAGE_SIZE;
-
-  const folioRanges = useMemo(() => {
-    const ranges: { start: number; end: number; label: string }[] = [];
-    for (let start = 0; start < posts.length; start += FOLIO_PAGE_SIZE) {
-      const end = Math.min(start + FOLIO_PAGE_SIZE, posts.length);
-      ranges.push({
-        start,
-        end,
-        label: `${String(start + 1).padStart(2, "0")}–${String(end).padStart(2, "0")}`,
-      });
-    }
-    return ranges;
-  }, [posts.length]);
 
   // Sync adaptive palette with active cover artwork & pre-warm adjacent posts
   useEffect(() => {
@@ -147,7 +127,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
 
   const isAutoRunning =
     posts.length > 1 &&
-    !isPaused &&
     !isHovered &&
     !isFocusWithin &&
     !shouldReduceMotion;
@@ -199,7 +178,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
   if (!activePost) return null;
 
   const folioNumber = String(safeIndex + 1).padStart(2, "0");
-  const totalCountLabel = String(posts.length).padStart(2, "0");
 
   const coverVars = {
     "--cover-dominant": palette.dominant,
@@ -223,149 +201,34 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
       onKeyDown={handleSectionKeyDown}
       className="blog-cover-theme relative"
     >
-      {posts.length > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={handlePrev}
-            aria-label="Bài tiêu điểm trước"
-            className="group/nav absolute top-1/2 -translate-y-1/2 left-2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border-strong/80 bg-background/88 backdrop-blur-md text-foreground/85 hover:text-foreground hover:bg-card hover:border-foreground/40 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ChevronLeftIcon className="size-5 transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            aria-label="Bài tiêu điểm tiếp theo"
-            className="group/nav absolute top-1/2 -translate-y-1/2 right-2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border-strong/80 bg-background/88 backdrop-blur-md text-foreground/85 hover:text-foreground hover:bg-card hover:border-foreground/40 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ChevronRightIcon className="size-5 transition-transform duration-200 group-hover/nav:translate-x-0.5" />
-          </button>
-        </>
-      )}
-
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card/84 backdrop-blur-md">
-        {/* Adaptive Chromatic Wash & Paper Grain */}
-        <div aria-hidden="true" className="blog-spotlight-atmosphere pointer-events-none absolute inset-0" />
-        <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />
-
-        {/* Top Archival Calibration Bar */}
-        <div className="relative z-10 flex items-center justify-between gap-3 border-b border-border-subtle px-5 sm:px-6 py-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-micro tabular-nums text-muted-foreground">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "size-2 shrink-0 rounded-full transition-colors duration-500",
-                isAutoRunning && "animate-pulse",
-              )}
-              style={{ backgroundColor: "var(--cover-accent)" }}
-            />
-            <span className="font-semibold uppercase tracking-[0.14em] text-foreground/90 shrink-0">
-              Tiêu điểm biên tập
-            </span>
-            <span aria-hidden="true" className="text-border-strong">
-              /
-            </span>
-            <span className="shrink-0">
-              <span className="font-semibold" style={{ color: "var(--cover-accent)" }}>
-                {folioNumber}
-              </span>
-              <span className="text-muted-foreground"> / {totalCountLabel}</span>
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline text-border-strong">
-              ·
-            </span>
-            <span
-              className={cn(
-                "hidden sm:inline truncate uppercase tracking-[0.1em]",
-                getBlogCategoryTextClass(activePost.category),
-              )}
+      <div className="relative">
+        {posts.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Bài tiêu điểm trước"
+              className="group/nav absolute top-1/2 -translate-y-1/2 left-2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border-strong/80 bg-background/88 backdrop-blur-md text-foreground/85 hover:text-foreground hover:bg-card hover:border-foreground/40 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {activePost.categoryName}
-            </span>
-          </div>
+              <ChevronLeftIcon className="size-5 transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Bài tiêu điểm tiếp theo"
+              className="group/nav absolute top-1/2 -translate-y-1/2 right-2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border-strong/80 bg-background/88 backdrop-blur-md text-foreground/85 hover:text-foreground hover:bg-card hover:border-foreground/40 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronRightIcon className="size-5 transition-transform duration-200 group-hover/nav:translate-x-0.5" />
+            </button>
+          </>
+        )}
 
-          {posts.length > 1 && (
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Compact Folio Range Pills */}
-              {folioRanges.length > 1 && (
-                <div className="hidden lg:flex items-center gap-1 pr-1 font-mono text-[10.5px] tabular-nums">
-                  {folioRanges.map((range) => {
-                    const isCurrentRange = range.start === pageStart;
-                    return (
-                      <button
-                        key={range.label}
-                        type="button"
-                        onClick={() => selectIndex(range.start)}
-                        aria-pressed={isCurrentRange}
-                        className={cn(
-                          "rounded-md border px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          isCurrentRange
-                            ? "border-border-strong bg-background text-foreground font-medium"
-                            : "border-transparent text-muted-foreground hover:border-border-subtle hover:text-foreground",
-                        )}
-                      >
-                        {range.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card/84 backdrop-blur-md">
+          {/* Adaptive Chromatic Wash & Paper Grain */}
+          <div aria-hidden="true" className="blog-spotlight-atmosphere pointer-events-none absolute inset-0" />
+          <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />
 
-              {/* Interactive Story Scrubber */}
-              <div
-                role="tablist"
-                aria-label="Chọn bài tiêu điểm"
-                className="hidden md:flex items-center gap-1 pr-1"
-              >
-                {posts.map((post, idx) => {
-                  const isActive = idx === safeIndex;
-                  return (
-                    <button
-                      key={post.slug}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`Xem tiêu điểm ${idx + 1}: ${post.title}`}
-                      onClick={() => selectIndex(idx)}
-                      className="group py-1 px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-                    >
-                      <span
-                        className={cn(
-                          "block h-1.5 rounded-full transition-all duration-300",
-                          isActive
-                            ? "w-7"
-                            : "w-2.5 bg-border-strong/75 group-hover:bg-foreground/45",
-                        )}
-                        style={
-                          isActive
-                            ? { backgroundColor: "var(--cover-accent)" }
-                            : undefined
-                        }
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsPaused((prev) => !prev)}
-                aria-pressed={isPaused}
-                aria-label={isPaused ? "Tiếp tục tự động chuyển bài" : "Tạm dừng tự động chuyển bài"}
-                className="inline-flex size-7 items-center justify-center rounded-lg border border-border-subtle text-muted-foreground hover:border-border-strong hover:text-foreground active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {isPaused ? (
-                  <PlayIcon className="size-3.5" />
-                ) : (
-                  <PauseIcon className="size-3.5" />
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
+          {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[440px] xl:h-[464px]">
           {/* Left 6 Cols — Framed Cover Artwork Plate */}
           <div className="lg:col-span-6 p-4 sm:p-6 lg:py-7 lg:pl-7 lg:pr-4 flex items-center lg:h-full">
@@ -484,7 +347,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             {/* Oversized Ghosted Folio Numeral */}
             <div
               aria-hidden="true"
-              className="pointer-events-none select-none absolute right-7 top-3 z-0 h-[144px] w-[180px] overflow-hidden"
+              className="pointer-events-none select-none absolute right-6 top-4 z-0 h-[168px] w-[220px]"
             >
               <AnimatePresence initial={false}>
                 <motion.span
@@ -493,7 +356,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
                   transition={{ duration: 0.28, ease: STAGE_EASE }}
-                  className="absolute right-0 top-0 block font-serif italic text-[104px] lg:text-[140px] leading-none tracking-[-0.06em]"
+                  className="absolute right-0 top-0 block pr-4 pt-1 pb-2 font-serif italic text-[96px] lg:text-[128px] leading-[1.06] tracking-[-0.04em]"
                   style={{
                     color: "color-mix(in oklab, var(--cover-accent) 13%, transparent)",
                   }}
@@ -517,7 +380,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     className="border-s-2 pl-4 sm:pl-5 space-y-2.5 transition-colors duration-500"
                     style={{ borderColor: "var(--cover-accent)" }}
                   >
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground sm:hidden">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
                       <span
                         className={cn(
                           "uppercase tracking-[0.12em] font-medium",
@@ -535,7 +398,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       params={{ slug: activePost.slug }}
                       className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
                     >
-                      <h2 className="font-serif font-medium text-2xl sm:text-[27px] lg:text-[30px] xl:text-[34px] tracking-[-0.025em] leading-[1.15] text-foreground group-hover:text-primary transition-colors line-clamp-3 text-balance">
+                      <h2 className="font-serif font-medium text-2xl sm:text-[27px] lg:text-[30px] xl:text-[34px] tracking-[-0.025em] leading-[1.2] py-0.5 text-foreground group-hover:text-primary transition-colors line-clamp-3 text-balance">
                         {activePost.title}
                       </h2>
                     </Link>
@@ -585,9 +448,47 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
-        </article>
+          </article>
+          </div>
         </div>
       </div>
+
+      {posts.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="Chọn bài tiêu điểm"
+          className="mt-4 flex flex-wrap items-center justify-center gap-1.5"
+        >
+          {posts.map((post, idx) => {
+            const isActive = idx === safeIndex;
+            return (
+              <button
+                key={post.slug}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={`Xem tiêu điểm ${idx + 1}: ${post.title}`}
+                onClick={() => selectIndex(idx)}
+                className="group py-1.5 px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full"
+              >
+                <span
+                  className={cn(
+                    "block h-1.5 rounded-full transition-all duration-300",
+                    isActive
+                      ? "w-7"
+                      : "w-1.5 bg-foreground/25 group-hover:bg-foreground/55",
+                  )}
+                  style={
+                    isActive
+                      ? { backgroundColor: "var(--cover-accent)" }
+                      : undefined
+                  }
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

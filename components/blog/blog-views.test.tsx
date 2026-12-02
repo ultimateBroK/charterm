@@ -49,7 +49,6 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("--cover-dominant");
     expect(html).toContain("PLATE 01");
     expect(html).toContain('role="tablist"');
-    expect(html).toContain("01–05");
     expect(html).toContain('data-slot="tabs"');
     expect(html).toContain('data-slot="select-trigger"');
     expect(html).toContain('data-slot="pagination"');

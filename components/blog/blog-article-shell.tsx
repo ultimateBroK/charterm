@@ -461,7 +461,7 @@ export function ArticleEpigraph({
         )}
       </div>
 
-      <blockquote className="font-serif italic text-[1.08em] sm:text-[1.15em] leading-[1.48] tracking-[-0.008em] text-foreground text-pretty">
+      <blockquote className="font-serif italic text-[1.08em] sm:text-[1.15em] leading-[1.48] tracking-[-0.008em] text-foreground text-pretty pr-1">
         {quote}
       </blockquote>
 
@@ -519,11 +519,11 @@ export function ArticleQuote({
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className={cn("font-serif text-4xl leading-none select-none opacity-45 shrink-0 -mt-1", theme.text)}
+            className={cn("font-serif text-4xl leading-[1.05] select-none opacity-45 shrink-0 pt-0.5", theme.text)}
           >
             “
           </span>
-          <blockquote className="font-serif italic text-[1.08em] sm:text-[1.16em] text-foreground leading-[1.48] tracking-[-0.01em] text-pretty pb-1">
+          <blockquote className="font-serif italic text-[1.08em] sm:text-[1.16em] text-foreground leading-[1.48] tracking-[-0.01em] text-pretty pb-1 pr-1">
             {quote}
           </blockquote>
         </div>
