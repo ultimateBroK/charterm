@@ -47,7 +47,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("Tiêu điểm biên tập");
     expect(html).toContain('data-slot="blog-spotlight"');
     expect(html).toContain("--cover-dominant");
-    expect(html).toContain("PLATE 01");
+    expect(html).not.toContain("PLATE 01");
     expect(html).toContain('role="tablist"');
     expect(html).toContain('data-slot="tabs"');
     expect(html).toContain('data-slot="select-trigger"');
@@ -56,9 +56,18 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain('aria-label="Bài tiêu điểm trước"');
     expect(html).toContain('aria-label="Bài tiêu điểm tiếp theo"');
     expect(html).toContain('data-slot="gradient-ascii"');
+    expect(html).toContain("Lưới");
+    expect(html).toContain("Danh mục");
+    expect(html).toContain("md:sticky md:top-0");
+    expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
+    expect(html).not.toContain("Tạp chí");
+    expect(html).toContain("22 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
+
+    const filteredHtml = await renderWithRouter("/blog?category=trading-psychology", <BlogHubPage />);
+    expect(filteredHtml).toContain('data-slot="blog-spotlight"');
   });
 
   it("renders BlogPostView hero metadata and PanelUI Breadcrumb for a valid slug", async () => {
@@ -80,11 +89,15 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("lg:ml-auto");
     expect(html).toContain("max-w-[1600px]");
     expect(html).not.toContain("max-w-[1080px]");
-    expect(html).toContain("FIG. 00");
+    expect(html).not.toContain("FIG. 00");
+    expect(html).not.toContain("Nhấn để phóng to");
     expect(html).toContain("font-serif");
     expect(html).toContain("blog-reader-surface");
     expect(html).toContain('data-reader-focus-mode="false"');
     expect(html).toContain("Chế độ đọc");
+    expect(html).toContain("hidden lg:inline-flex");
+    expect(html).toContain("grid-cols-2 sm:grid-cols-3");
+    expect(html).toContain("pb-24 lg:pb-12");
     expect(html).toContain("shrink-0");
   });
 

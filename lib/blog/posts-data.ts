@@ -752,20 +752,35 @@ export function getBlogPostBySlug(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((post) => post.slug === slug);
 }
 
+function foldVietnamese(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase();
+}
+
 export function filterBlogPosts(
   posts: readonly BlogPost[],
   category: BlogPostCategory | "all",
   query: string,
 ): BlogPost[] {
-  const q = query.trim().toLowerCase();
+  const trimmed = query.trim();
+  const q = trimmed.toLowerCase();
+  const qFolded = foldVietnamese(trimmed);
+  const matches = (text: string) =>
+    text.toLowerCase().includes(q) || foldVietnamese(text).includes(qFolded);
+
   return posts.filter((post) => {
     if (category !== "all" && post.category !== category) return false;
     if (!q) return true;
     return (
-      post.title.toLowerCase().includes(q) ||
-      post.subtitle.toLowerCase().includes(q) ||
-      post.excerpt.toLowerCase().includes(q) ||
-      post.tags.some((tag) => tag.toLowerCase().includes(q))
+      matches(post.title) ||
+      matches(post.subtitle) ||
+      matches(post.excerpt) ||
+      matches(post.author.name) ||
+      matches(post.categoryName) ||
+      post.tags.some(matches)
     );
   });
 }

@@ -617,13 +617,13 @@ export function ZenPsychologyArticle() {
           >
 
               {/* RAIN Step Selector */}
-              <div className="grid grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
                 {RAIN_STEPS.map((step, idx) => (
                   <button
                     key={step.letter}
                     onClick={() => setActiveRainTab(idx)}
                     className={cn(
-                      "p-3 rounded-xl border text-center transition-all cursor-pointer",
+                      "p-2 sm:p-3 rounded-xl border text-center transition-all cursor-pointer",
                       activeRainTab === idx
                         ? `${step.color} border-current shadow-xs font-bold`
                         : "bg-card border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/60"

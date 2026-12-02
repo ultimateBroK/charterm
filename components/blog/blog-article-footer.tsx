@@ -55,7 +55,7 @@ export function BlogArticleFooter({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: "some" }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("pt-10 mt-14 border-t border-border-subtle space-y-8", className)}
+      className={cn("pt-8 mt-10 sm:pt-10 sm:mt-14 border-t border-border-subtle space-y-6 sm:space-y-8", className)}
     >
       <div className="flex items-center justify-center">
         <span
@@ -82,12 +82,12 @@ export function BlogArticleFooter({
             </p>
           </div>
 
-          <ButtonGroup aria-label="Điều hướng cuối bài" className="shrink-0">
-            <Button variant="outline" size="sm" onClick={handleScrollToTop}>
+          <ButtonGroup aria-label="Điều hướng cuối bài" className="w-full sm:w-auto shrink-0">
+            <Button variant="outline" size="sm" onClick={handleScrollToTop} className="flex-1 sm:flex-initial justify-center">
               <ArrowUpIcon className="size-3.5" />
               <span>Đầu trang</span>
             </Button>
-            <Button size="sm" onClick={() => navigate({ to: "/blog" })}>
+            <Button size="sm" onClick={() => navigate({ to: "/blog" })} className="flex-1 sm:flex-initial justify-center">
               <ArrowLeftIcon className="size-3.5" />
               <span>Trở về Blog</span>
             </Button>
@@ -148,7 +148,7 @@ export function BlogArticleFooter({
               <Link
                 to="/blog/$slug"
                 params={{ slug: next.slug }}
-                className="group flex flex-col justify-between h-full p-4 sm:p-5 gap-2.5 text-right"
+                className="group flex flex-col justify-between h-full p-4 sm:p-5 gap-2.5 sm:text-right"
               >
                 <div className="flex items-center justify-between gap-2 text-micro font-mono uppercase tracking-wider text-muted-foreground">
                   <span className="inline-flex items-center gap-1 tabular-nums">
@@ -188,12 +188,17 @@ export function BlogArticleFooter({
                 render={<Link to="/blog/$slug" params={{ slug: related.slug }} />}
               >
                 <Frame.Content className="min-w-0 flex-1">
-                  <Frame.Title className="font-serif font-semibold leading-[1.35] py-0.5 line-clamp-1">
+                  <Frame.Title className="font-serif font-semibold leading-[1.35] py-0.5 line-clamp-2 sm:line-clamp-1">
                     {related.title}
                   </Frame.Title>
                   <Frame.Description className="line-clamp-1 sm:line-clamp-2 text-xs text-muted-foreground">
                     {related.excerpt}
                   </Frame.Description>
+                  <div className="flex sm:hidden items-center gap-1.5 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
+                    <span className="truncate">{related.categoryName}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0">{related.readTime}</span>
+                  </div>
                 </Frame.Content>
                 <Frame.Actions className="hidden sm:flex shrink-0 items-center gap-2">
                   <Badge

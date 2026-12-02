@@ -103,7 +103,10 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(shellSrc).toContain("@/components/panelui/toolbar");
     expect(shellSrc).toContain("TableOfContents.Code");
     expect(shellSrc).not.toContain("--chart-5");
-    expect(shellSrc).toContain("bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12");
+    expect(shellSrc).toContain("bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12");
+    expect(shellSrc).toContain('data-slot="mobile-reader-dock"');
+    expect(shellSrc).not.toContain("pb-4 border-b border-border-subtle lg:hidden");
+    expect(shellSrc).toContain('aria-label="Tùy chỉnh hiển thị đọc"');
     expect(shellSrc).toContain('el.closest("main")');
     expect(shellSrc).not.toContain("scroller.clientHeight + 50");
 
@@ -163,6 +166,9 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain('data-reader-focus-paragraphs="false"');
     expect(html).toContain('data-reader-focus-mode="false"');
     expect(html).toContain("blog-calm-rail");
+    expect(html).toContain("lg:transition-transform");
+    expect(html).not.toContain("transition-[max-width]");
+    expect(html).toContain('data-slot="focus-mode-dock"');
     expect(html).toContain("Tùy chỉnh hiển thị đọc");
     expect(html).toContain(">Aa<");
     expect(html).toContain("Cỡ chữ nhỏ");

@@ -31,12 +31,29 @@ describe("lib/blog/posts-data", () => {
     expect(getBlogPostBySlug("non-existent-slug")).toBeUndefined();
   });
 
-  it("filters by category and case-insensitive search query across title/subtitle/tags", () => {
+  it("filters by category and case-insensitive search query across title/subtitle/tags/author/category/unaccented", () => {
     const tech = filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "");
     expect(tech.length).toBe(6);
 
     const worldModels = filterBlogPosts(BLOG_POSTS, "all", "yann lecun");
     expect(worldModels.some((p) => p.slug === "a-beginners-guide-to-world-models")).toBe(true);
+
+    const byAuthorMauro = filterBlogPosts(BLOG_POSTS, "all", "Mauro Di Pietro");
+    expect(byAuthorMauro.length).toBeGreaterThan(0);
+
+    const byAuthorStephanie = filterBlogPosts(BLOG_POSTS, "all", "Stephanie Kirmer");
+    expect(
+      byAuthorStephanie.some((p) => p.slug === "understanding-anti-ai-public-opinion"),
+    ).toBe(true);
+
+    const byCategoryName = filterBlogPosts(BLOG_POSTS, "all", "tâm lý giao dịch");
+    expect(byCategoryName.some((p) => p.category === "trading-psychology")).toBe(true);
+
+    const unaccentedCensorship = filterBlogPosts(BLOG_POSTS, "all", "kiem duyet");
+    expect(unaccentedCensorship.length).toBeGreaterThan(0);
+
+    const unaccentedCriminalLaw = filterBlogPosts(BLOG_POSTS, "all", "luat hinh su");
+    expect(unaccentedCriminalLaw.length).toBeGreaterThan(0);
 
     const empty = filterBlogPosts(BLOG_POSTS, "market-structure", "zzz-no-match");
     expect(empty).toEqual([]);

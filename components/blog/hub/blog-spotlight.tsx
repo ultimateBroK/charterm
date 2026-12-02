@@ -208,7 +208,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               type="button"
               onClick={handlePrev}
               aria-label="Bài tiêu điểm trước"
-              className="group/nav absolute top-1/2 -translate-y-1/2 left-2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border-strong/80 bg-background/88 backdrop-blur-md text-foreground/85 hover:text-foreground hover:bg-card hover:border-foreground/40 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/nav absolute -bottom-12 left-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronLeftIcon className="size-5 transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
             </button>
@@ -216,7 +216,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               type="button"
               onClick={handleNext}
               aria-label="Bài tiêu điểm tiếp theo"
-              className="group/nav absolute top-1/2 -translate-y-1/2 right-2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border-strong/80 bg-background/88 backdrop-blur-md text-foreground/85 hover:text-foreground hover:bg-card hover:border-foreground/40 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/nav absolute -bottom-12 right-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRightIcon className="size-5 transition-transform duration-200 group-hover/nav:translate-x-0.5" />
             </button>
@@ -229,14 +229,14 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />
 
           {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[440px] xl:h-[464px]">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[460px] xl:h-[488px]">
           {/* Left 6 Cols — Framed Cover Artwork Plate */}
-          <div className="lg:col-span-6 p-4 sm:p-6 lg:py-7 lg:pl-7 lg:pr-4 flex items-center lg:h-full">
+          <div className="lg:col-span-6 p-3 sm:p-6 lg:py-7 lg:pl-7 lg:pr-4 flex items-center lg:h-full">
             <div
               ref={plateRef}
               onMouseMove={handlePlatePointerMove}
               onMouseLeave={handlePlatePointerLeave}
-              className="blog-cover-plate-shadow relative aspect-[16/10] lg:aspect-auto lg:h-full w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20"
+              className="blog-cover-plate-shadow relative aspect-[16/9] sm:aspect-[16/10] lg:aspect-auto lg:h-full w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20"
             >
               <AnimatePresence initial={false}>
                 <motion.div
@@ -276,17 +276,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/55 via-transparent to-transparent opacity-80"
                       />
-
-                      {/* Anchored Bottom-Left Archival Plate Stamp */}
-                      <div className="pointer-events-none absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background/88 backdrop-blur-md px-2.5 py-1 font-mono text-[11px] tabular-nums text-foreground/90">
-                        <span className="font-semibold tracking-[0.12em]">
-                          PLATE {folioNumber}
-                        </span>
-                        <span aria-hidden="true" className="text-border-strong">
-                          ·
-                        </span>
-                        <span>{activePost.readTime}</span>
-                      </div>
 
                       {/* Anchored Top-Right Open Cue */}
                       <div
@@ -343,11 +332,11 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           </div>
 
           {/* Right 6 Cols — Editorial Headline, Excerpt, Stats & CTA */}
-          <article className="lg:col-span-6 relative p-5 sm:px-7 sm:py-6 lg:py-7 lg:pl-6 lg:pr-8 flex flex-col justify-between gap-4 lg:h-full overflow-hidden">
+          <article className="lg:col-span-6 relative px-4 pt-1 pb-4 sm:px-7 sm:py-6 lg:py-6 lg:pl-6 lg:pr-8 flex flex-col justify-between gap-3 lg:h-full overflow-hidden">
             {/* Oversized Ghosted Folio Numeral */}
             <div
               aria-hidden="true"
-              className="pointer-events-none select-none absolute right-6 top-4 z-0 h-[168px] w-[220px]"
+              className="hidden sm:block pointer-events-none select-none absolute right-6 top-4 z-0 h-[168px] w-[220px]"
             >
               <AnimatePresence initial={false}>
                 <motion.span
@@ -366,72 +355,74 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               </AnimatePresence>
             </div>
 
-            <div className="relative z-10 flex-1 min-h-[250px] sm:min-h-[270px] lg:min-h-0 overflow-hidden">
-              <AnimatePresence initial={false}>
+            <div className="relative z-10 flex-1 min-h-0 lg:overflow-hidden">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`copy-${activePost.slug}`}
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28, ease: STAGE_EASE }}
-                  className="absolute inset-0 flex flex-col justify-center space-y-3.5"
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2, ease: STAGE_EASE }}
+                  className="relative lg:absolute lg:inset-0 flex flex-col"
                 >
-                  <div
-                    className="border-s-2 pl-4 sm:pl-5 space-y-2.5 transition-colors duration-500"
-                    style={{ borderColor: "var(--cover-accent)" }}
-                  >
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
-                      <span
-                        className={cn(
-                          "uppercase tracking-[0.12em] font-medium",
-                          getBlogCategoryTextClass(activePost.category),
-                        )}
+                  <div className="my-auto space-y-2.5 sm:space-y-3 py-1">
+                    <div
+                      className="border-s-2 pl-3 sm:pl-5 space-y-2 transition-colors duration-500"
+                      style={{ borderColor: "var(--cover-accent)" }}
+                    >
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
+                        <span
+                          className={cn(
+                            "uppercase tracking-[0.12em] font-medium",
+                            getBlogCategoryTextClass(activePost.category),
+                          )}
+                        >
+                          {activePost.categoryName}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{activePost.readTime}</span>
+                      </div>
+
+                      <Link
+                        to="/blog/$slug"
+                        params={{ slug: activePost.slug }}
+                        className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
                       >
-                        {activePost.categoryName}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{activePost.readTime}</span>
+                        <h2 className="font-serif font-medium text-xl sm:text-[25px] lg:text-[28px] xl:text-[31px] tracking-[-0.025em] leading-[1.2] py-0.5 text-foreground group-hover:text-primary transition-colors line-clamp-3 text-balance">
+                          {activePost.title}
+                        </h2>
+                      </Link>
+
+                      <p className="text-[13.5px] sm:text-[14.5px] text-muted-foreground leading-[1.55] line-clamp-2 xl:line-clamp-3 max-w-[58ch] text-pretty">
+                        {activePost.excerpt}
+                      </p>
                     </div>
 
-                    <Link
-                      to="/blog/$slug"
-                      params={{ slug: activePost.slug }}
-                      className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-                    >
-                      <h2 className="font-serif font-medium text-2xl sm:text-[27px] lg:text-[30px] xl:text-[34px] tracking-[-0.025em] leading-[1.2] py-0.5 text-foreground group-hover:text-primary transition-colors line-clamp-3 text-balance">
-                        {activePost.title}
-                      </h2>
-                    </Link>
-
-                    <p className="text-[14px] sm:text-[15px] text-muted-foreground leading-[1.58] line-clamp-3 max-w-[58ch] text-pretty">
-                      {activePost.excerpt}
-                    </p>
+                    {activePost.stats && activePost.stats.length > 0 && (
+                      <dl className="flex flex-wrap items-stretch gap-1.5 pt-0.5 font-mono text-[11px] tabular-nums">
+                        {activePost.stats.slice(0, 3).map((stat, idx) => (
+                          <div
+                            key={idx}
+                            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-background/55 px-2.5 py-1"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="size-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: "var(--cover-accent)" }}
+                            />
+                            <dt className="text-muted-foreground shrink-0">{stat.label}:</dt>
+                            <dd className="text-foreground font-medium truncate">{stat.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
                   </div>
-
-                  {activePost.stats && activePost.stats.length > 0 && (
-                    <dl className="flex flex-wrap items-stretch gap-2 pt-0.5 font-mono text-[11px] tabular-nums">
-                      {activePost.stats.slice(0, 3).map((stat, idx) => (
-                        <div
-                          key={idx}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background/55 px-2.5 py-1"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="size-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: "var(--cover-accent)" }}
-                          />
-                          <dt className="text-muted-foreground">{stat.label}:</dt>
-                          <dd className="text-foreground font-medium">{stat.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
                 </motion.div>
               </AnimatePresence>
             </div>
 
             {/* Bottom Colophon Row */}
-            <div className="relative z-10 flex items-center justify-between gap-3 pt-4 border-t border-border-subtle shrink-0">
+            <div className="relative z-10 flex items-center justify-between gap-3 pt-3 border-t border-border-subtle shrink-0">
             <div className="min-w-0 text-micro font-mono tabular-nums text-muted-foreground truncate">
               <span className="font-sans font-medium text-[13px] text-foreground">
                 {activePost.author.name}
@@ -442,7 +433,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             <Link
               to="/blog/$slug"
               params={{ slug: activePost.slug }}
-              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-foreground px-5 py-2.5 text-[13.5px] font-medium text-background hover:opacity-90 active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-input/35 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-[13px] sm:text-[13.5px] font-medium text-foreground hover:bg-accent/85 dark:hover:bg-input/52 hover:border-foreground/35 active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Đọc chuyên đề</span>
               <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -457,7 +448,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
         <div
           role="tablist"
           aria-label="Chọn bài tiêu điểm"
-          className="mt-4 flex flex-wrap items-center justify-center gap-1.5"
+          className="mt-3 min-h-9 px-11 sm:mt-4 sm:min-h-0 sm:px-0 flex flex-wrap items-center justify-center gap-1.5"
         >
           {posts.map((post, idx) => {
             const isActive = idx === safeIndex;

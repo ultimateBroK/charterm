@@ -199,9 +199,15 @@ export function ArticleSubheading({
 }) {
   const shellTheme = React.useContext(BlogArticleThemeContext);
   const theme = getBlogTheme(shellTheme || "blue");
+  const subId = id || `sub-${slugifyId(badge ? `${badge}-${title}` : title)}`;
 
   return (
-    <div id={id} className={cn("scroll-mt-24 pt-3 space-y-1", className)}>
+    <div
+      id={subId}
+      data-toc-sub={title}
+      data-toc-badge={badge}
+      className={cn("scroll-mt-24 pt-3 space-y-1", className)}
+    >
       <h3 className="font-serif text-[1.12em] sm:text-[1.2em] font-semibold text-foreground tracking-[-0.014em] leading-[1.28] text-balance">
         {badge && (
           <span className={cn("mr-2 font-mono text-[0.72em] font-medium tabular-nums tracking-normal", theme.text)}>
@@ -264,7 +270,7 @@ export function ArticleCard({
     <Card
       data-reading-block=""
       className={cn(
-        "relative overflow-hidden rounded-xl p-4 sm:p-5 space-y-3 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
+        "relative overflow-hidden rounded-xl p-3.5 sm:p-5 space-y-3 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
         styles.surface,
         className,
       )}
@@ -441,7 +447,7 @@ export function ArticleEpigraph({
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
-      className={cn("editorial-epigraph my-1 py-1 ps-4 sm:ps-5 space-y-2", className)}
+      className={cn("editorial-epigraph my-1 py-1 ps-3.5 sm:ps-5 space-y-2", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
         <span className="inline-flex items-center gap-2 min-w-0">
@@ -461,7 +467,7 @@ export function ArticleEpigraph({
         )}
       </div>
 
-      <blockquote className="font-serif italic text-[1.08em] sm:text-[1.15em] leading-[1.48] tracking-[-0.008em] text-foreground text-pretty pr-1">
+      <blockquote className="font-serif italic text-[1.02em] sm:text-[1.15em] leading-[1.48] tracking-[-0.008em] text-foreground text-pretty pr-1">
         {quote}
       </blockquote>
 
@@ -516,10 +522,10 @@ export function ArticleQuote({
         transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
         className="space-y-2.5"
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2 sm:gap-3">
           <span
             aria-hidden="true"
-            className={cn("font-serif text-4xl leading-[1.05] select-none opacity-45 shrink-0 pt-0.5", theme.text)}
+            className={cn("font-serif text-3xl sm:text-4xl leading-[1.05] select-none opacity-45 shrink-0 pt-0.5", theme.text)}
           >
             “
           </span>
@@ -563,7 +569,7 @@ export function ArticleImage({
   priority = false,
   className,
   containerClassName,
-  maxHeight = "max-h-[420px] sm:max-h-[480px]",
+  maxHeight = "max-h-[340px] sm:max-h-[480px]",
 }: {
   src: string;
   alt: string;
@@ -663,7 +669,7 @@ export function ArticleCodeBlock({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-muted/40">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border-subtle bg-muted/40">
         <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground truncate">
           {title || language || "CODE"}
         </span>
@@ -681,7 +687,7 @@ export function ArticleCodeBlock({
           )}
         </Button>
       </div>
-      <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-[1.55] font-mono text-foreground/90">
+      <pre className="overflow-x-auto p-3 sm:p-3.5 text-[12px] sm:text-[12.5px] leading-[1.55] font-mono text-foreground/90">
         <code>{code}</code>
       </pre>
     </div>
@@ -1127,6 +1133,8 @@ export function BlogArticleShell({
       return;
     }
 
+    const topIds = new Set(sections.map((s) => s.id));
+    const seenSubIds = new Set<string>();
     const grouped: Record<string, DiscoveredSubItem[]> = {};
     subNodes.forEach((node) => {
       const parentSection = node.closest("section[id]");
@@ -1134,6 +1142,8 @@ export function BlogArticleShell({
       const title = node.getAttribute("data-toc-sub");
       const id = node.getAttribute("id");
       if (!parentId || !title || !id) return;
+      if (topIds.has(id) || seenSubIds.has(id)) return;
+      seenSubIds.add(id);
       if (!grouped[parentId]) grouped[parentId] = [];
       grouped[parentId].push({
         id,
@@ -1259,19 +1269,7 @@ export function BlogArticleShell({
     if (item.code) {
       return <TableOfContents.Code className="text-xs">{item.title}</TableOfContents.Code>;
     }
-    const isNumericBadge = item.badge ? /^\d+(?:\.\d+)*$/.test(item.badge) : false;
-    if (isNumericBadge && item.badge) {
-      const displayNum = item.badge.includes(".") ? item.badge : item.badge.padStart(2, "0");
-      return (
-        <span className="inline-flex items-baseline gap-1.5 min-w-0">
-          <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground/60 shrink-0">
-            {displayNum}
-          </span>
-          <span className="line-clamp-2 leading-snug">{item.title}</span>
-        </span>
-      );
-    }
-    return <span className="line-clamp-2 leading-snug">{item.title}</span>;
+    return <span className="line-clamp-2 leading-[1.42]">{item.title}</span>;
   };
 
   const renderDesktopToc = () => (
@@ -1284,21 +1282,18 @@ export function BlogArticleShell({
       defaultValue={sections[0]?.id}
       onValueChange={setActiveSection}
       aria-label="Mục lục bài viết"
-      className="ps-2.5 pe-1"
+      className="ps-1 pe-1"
     >
-      <TableOfContents.Title className="mb-1.5 flex items-center gap-2 text-xs font-medium normal-case tracking-normal text-muted-foreground">
-        <AlignLeftIcon className="size-3.5 shrink-0" />
+      <TableOfContents.Title className="mb-2 flex items-center gap-2.5 text-[13px] font-medium normal-case tracking-normal text-muted-foreground">
+        <AlignLeftIcon className="size-4 shrink-0 text-muted-foreground/85" />
         <span>Trên trang này</span>
       </TableOfContents.Title>
-      <TableOfContents.List>
+      <TableOfContents.List className="ms-2">
         {preparedTocItems.map((item) => (
           <TableOfContents.Item key={item.id} value={item.id} depth={item.depth}>
             <TableOfContents.Link
               href={`#${item.id}`}
-              className={cn(
-                "block py-1.5 leading-snug min-w-0",
-                item.depth === 0 ? "text-[13px]" : "text-[12.5px]",
-              )}
+              className="block py-1.5 font-sans text-[13px] leading-[1.42] min-w-0"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1315,9 +1310,9 @@ export function BlogArticleShell({
       observe={false}
       variant="contour"
       aria-label="Mục lục bài viết di động"
-      className="ps-2.5"
+      className="ps-1 pe-1"
     >
-      <TableOfContents.List>
+      <TableOfContents.List className="ms-2">
         {preparedTocItems.map((item) => (
           <TableOfContents.Item key={item.id} value={item.id} depth={item.depth}>
             <TableOfContents.Link
@@ -1327,10 +1322,7 @@ export function BlogArticleShell({
                 onDone();
                 scrollToSectionDirect(item.id);
               }}
-              className={cn(
-                "block py-1.5 leading-snug min-w-0",
-                item.depth === 0 ? "text-[13px]" : "text-[12.5px]",
-              )}
+              className="block py-2 font-sans text-[13.5px] leading-[1.42] min-w-0"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1437,63 +1429,20 @@ export function BlogArticleShell({
           data-reader-surface={prefs.surface}
           data-reader-focus-paragraphs={prefs.paragraphFocus ? "true" : "false"}
           data-reader-focus-mode={prefs.focusMode ? "true" : "false"}
-          className="blog-typography relative space-y-4 pb-6"
+          className="blog-typography relative space-y-4 pb-8 lg:pb-6"
         >
           <div
-            className={cn(
-              "grid grid-cols-1 items-start gap-8 xl:gap-10",
-              !prefs.focusMode &&
-                "lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_288px]",
-            )}
+            className="grid grid-cols-1 items-start gap-8 xl:gap-10 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_288px] overflow-x-clip"
           >
             {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
             <div
               className={cn(
-                "min-w-0 w-full space-y-5 transition-[max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                prefs.focusMode && "max-w-4xl mx-auto",
+                "relative z-10 min-w-0 w-full space-y-5 lg:transition-transform lg:duration-300 lg:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                prefs.focusMode
+                  ? "lg:translate-x-[146px] xl:translate-x-[164px]"
+                  : "lg:translate-x-0",
               )}
             >
-              {!prefs.focusMode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle lg:hidden">
-                  {renderReaderToolbar(false)}
-                  <ReadingProgressInline store={progressStore} totalReadMins={totalReadMins} />
-                </div>
-              )}
-
-              <AnimatePresence initial={false}>
-                {prefs.focusMode && (
-                  <motion.div
-                    key="focus-mode-dock"
-                    initial={reduce ? false : { opacity: 0, y: -14, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={reduce ? undefined : { opacity: 0, y: -10, scale: 0.97 }}
-                    transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
-                    className="sticky top-[62px] z-20 overflow-hidden rounded-xl border border-border/80 bg-card/88 backdrop-blur-md px-3 py-1.5 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    {renderReaderToolbar(true)}
-                    <ReadingProgressInline
-                      store={progressStore}
-                      totalReadMins={totalReadMins}
-                      emphasize
-                    />
-
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border-subtle/50"
-                    >
-                      <div
-                        ref={focusProgressBarRef}
-                        className="h-full w-full origin-left will-change-transform"
-                        style={{
-                          transform: `scaleX(${readingRatioRef.current || progressStore.get() / 100})`,
-                          backgroundColor: "var(--cover-accent, var(--foreground))",
-                        }}
-                      />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
               <div ref={articleBodyRef} className="blog-prose space-y-6 sm:space-y-7">
                 {children}
               </div>
@@ -1502,51 +1451,202 @@ export function BlogArticleShell({
             </div>
 
             {/* Desktop Sticky Right Reading Rail (Calm Controls + PanelUI TableOfContents contour) */}
-            <AnimatePresence mode="popLayout" initial={false}>
-              {!prefs.focusMode && (
-                <motion.aside
-                  ref={railRef}
-                  key="desktop-toc-rail"
-                  initial={reduce ? false : { opacity: 0, x: 20, scale: 0.98 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={reduce ? undefined : { opacity: 0, x: 24, scale: 0.97 }}
-                  transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
-                  className="blog-calm-rail hidden lg:flex lg:flex-col gap-5 sticky top-[76px] self-start transition-opacity duration-300"
-                >
-                  <div className="space-y-3 pb-4 border-b border-border-subtle">
-                    <ReadingProgressRail store={progressStore} totalReadMins={totalReadMins} />
-                    <div>{renderReaderToolbar(false)}</div>
-                  </div>
-
-                  <ScrollArea
-                    fade
-                    viewportRef={tocViewportRef}
-                    className="max-h-[calc(100vh-240px)]"
-                  >
-                    {renderDesktopToc()}
-                  </ScrollArea>
-                </motion.aside>
+            <aside
+              ref={railRef}
+              aria-hidden={prefs.focusMode || undefined}
+              className={cn(
+                "blog-calm-rail hidden lg:flex lg:flex-col gap-5 sticky top-[76px] self-start z-0 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                prefs.focusMode
+                  ? "opacity-0 translate-x-5 pointer-events-none invisible select-none"
+                  : "opacity-100 translate-x-0 visible delay-75",
               )}
-            </AnimatePresence>
+            >
+              <div className="space-y-3 pb-4 border-b border-border-subtle">
+                <ReadingProgressRail store={progressStore} totalReadMins={totalReadMins} />
+                <div>{renderReaderToolbar(false)}</div>
+              </div>
+
+              <ScrollArea
+                fade
+                viewportRef={tocViewportRef}
+                className="max-h-[calc(100vh-240px)]"
+              >
+                {renderDesktopToc()}
+              </ScrollArea>
+            </aside>
           </div>
 
-          {/* Floating Bottom-Right TOC Trigger + PanelUI Sheet (Mobile & Tablet) */}
+          {/* Zero-reflow Floating Focus Mode Dock (Desktop) */}
+          <div
+            aria-hidden={!prefs.focusMode || undefined}
+            className="hidden lg:flex justify-center sticky bottom-4 z-30 h-0 overflow-visible items-end pointer-events-none"
+          >
+            <div
+              data-slot="focus-mode-dock"
+              className={cn(
+                "relative overflow-hidden rounded-full border border-border/80 bg-card/88 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3.5 py-1.5 flex items-center gap-3 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                prefs.focusMode
+                  ? "opacity-100 translate-y-0 visible pointer-events-auto"
+                  : "opacity-0 translate-y-3 invisible pointer-events-none",
+              )}
+            >
+              {renderReaderToolbar(true)}
+              <span aria-hidden="true" className="h-3.5 w-px bg-border/70 shrink-0" />
+              <ReadingProgressInline
+                store={progressStore}
+                totalReadMins={totalReadMins}
+                emphasize
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] bg-border-subtle/40 rounded-full overflow-hidden"
+              >
+                <div
+                  ref={focusProgressBarRef}
+                  className="h-full w-full origin-left will-change-transform"
+                  style={{
+                    transform: `scaleX(${readingRatioRef.current || progressStore.get() / 100})`,
+                    backgroundColor: "var(--cover-accent, var(--foreground))",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Unified Floating Mobile Reader Dock (TOC Sheet + Aa Preferences + Back to Top) */}
           {mounted &&
             typeof document !== "undefined" &&
             createPortal(
-              <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-22 md:bottom-12 right-3 sm:right-6 z-40 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
+              <div className="lg:hidden fixed inset-x-3 sm:inset-x-auto sm:right-6 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12 z-40 flex items-center justify-center sm:justify-end gap-2 pointer-events-none">
+                <div
+                  data-slot="mobile-reader-dock"
+                  className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 w-full sm:w-auto sm:max-w-[420px] min-w-0"
+                >
+                  <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
+                    <Sheet.Trigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Mở mục lục bài viết"
+                          className="flex-1 min-w-0 h-9 rounded-full px-2.5 inline-flex items-center gap-2 text-left hover:bg-accent/65 dark:hover:bg-input/45 active:scale-[0.99] transition-colors cursor-pointer"
+                        />
+                      }
+                    >
+                      <Badge variant={theme.badgeVariant} size="sm" className="font-mono tabular-nums shrink-0 px-1.5">
+                        {currentSectionIndex}/{sections.length}
+                      </Badge>
+                      <span className="text-xs font-medium text-foreground truncate flex-1 min-w-0">
+                        {cleanSectionTitle(currentSection?.label || "Mục lục").cleanTitle ||
+                          currentSection?.label ||
+                          "Mục lục"}
+                      </span>
+                      <MobileTocProgress store={progressStore} />
+                    </Sheet.Trigger>
+
+                    <Sheet.Content size="half">
+                      <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
+                      <Sheet.Body className="space-y-3">
+                        <MobileTocSheetProgress store={progressStore} color={theme.panelColor} />
+
+                        <Input.Group size="sm">
+                          <Input.Addon>
+                            <SearchIcon className="size-3.5" />
+                          </Input.Addon>
+                          <Input
+                            value={searchFilter}
+                            onChange={(e) => setSearchFilter(e.target.value)}
+                            placeholder="Lọc phần..."
+                            aria-label="Lọc mục lục"
+                          />
+                          {searchFilter && (
+                            <Input.Addon align="end">
+                              <button
+                                type="button"
+                                onClick={() => setSearchFilter("")}
+                                aria-label="Xóa lọc mục lục"
+                                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                              >
+                                <XIcon className="size-3" />
+                              </button>
+                            </Input.Addon>
+                          )}
+                        </Input.Group>
+
+                        <div className="pt-1">
+                          {renderMobileToc(() => setMobileTocOpen(false))}
+                        </div>
+                      </Sheet.Body>
+                    </Sheet.Content>
+                  </Sheet>
+
+                  <span aria-hidden="true" className="h-4 w-px bg-border/70 shrink-0" />
+
+                  <Menu>
+                    <Menu.Trigger
+                      aria-label="Tùy chỉnh hiển thị đọc"
+                      className="size-9 rounded-full inline-flex items-center justify-center shrink-0 hover:bg-accent/65 dark:hover:bg-input/45 active:scale-95 text-foreground/85 hover:text-foreground transition-colors cursor-pointer"
+                    >
+                      <span className="font-serif text-[13px] font-semibold leading-none">Aa</span>
+                    </Menu.Trigger>
+                    <Menu.Content side="top" align="end" sideOffset={10}>
+                      <Menu.Group>
+                        <Menu.GroupLabel>Cỡ chữ</Menu.GroupLabel>
+                        <Menu.RadioGroup
+                          value={prefs.fontSize}
+                          onValueChange={(v) => setFontSize(v as BlogReaderSize)}
+                        >
+                          <Menu.RadioItem value="sm">Nhỏ</Menu.RadioItem>
+                          <Menu.RadioItem value="md">Tiêu chuẩn</Menu.RadioItem>
+                          <Menu.RadioItem value="lg">Lớn</Menu.RadioItem>
+                        </Menu.RadioGroup>
+                      </Menu.Group>
+                      <Menu.Separator />
+                      <Menu.Group>
+                        <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
+                        <Menu.RadioGroup
+                          value={prefs.fontFamily}
+                          onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
+                        >
+                          <Menu.RadioItem value="serif">Serif · Source Serif 4</Menu.RadioItem>
+                          <Menu.RadioItem value="sans">Sans · Inter</Menu.RadioItem>
+                        </Menu.RadioGroup>
+                      </Menu.Group>
+                      <Menu.Separator />
+                      <Menu.Group>
+                        <Menu.GroupLabel>Bề mặt đọc</Menu.GroupLabel>
+                        <Menu.RadioGroup
+                          value={prefs.surface}
+                          onValueChange={(v) => setSurface(v as BlogReaderSurface)}
+                        >
+                          <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
+                          <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
+                          <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
+                        </Menu.RadioGroup>
+                      </Menu.Group>
+                      <Menu.Separator />
+                      <Menu.CheckboxItem
+                        checked={prefs.paragraphFocus}
+                        onCheckedChange={setParagraphFocus}
+                      >
+                        <span>Tập trung đoạn</span>
+                      </Menu.CheckboxItem>
+                    </Menu.Content>
+                  </Menu>
+                </div>
+
                 <AnimatePresence>
                   {showBackToTop && (
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.85 }}
+                      initial={reduce ? false : { opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
+                      exit={reduce ? undefined : { opacity: 0, scale: 0.85 }}
+                      className="pointer-events-auto shrink-0"
                     >
                       <Button
                         variant="outline"
-                        size="icon-sm"
+                        size="icon"
                         onClick={scrollToTop}
-                        className="rounded-full bg-card/95 backdrop-blur-md"
+                        className="size-11 rounded-full border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/48"
                         title="Trở về đầu trang"
                         aria-label="Trở về đầu trang"
                       >
@@ -1555,61 +1655,6 @@ export function BlogArticleShell({
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
-                  <Sheet.Trigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full bg-card/95 backdrop-blur-md gap-2 pl-2 pr-3 max-w-[calc(100vw-5.5rem)]"
-                      />
-                    }
-                  >
-                    <Badge variant={theme.badgeVariant} size="sm" className="font-mono tabular-nums">
-                      {currentSectionIndex}/{sections.length}
-                    </Badge>
-                    <span className="text-xs font-medium truncate">
-                      {currentSection?.label || "Mục lục"}
-                    </span>
-                    <MobileTocProgress store={progressStore} />
-                  </Sheet.Trigger>
-
-                  <Sheet.Content size="half">
-                    <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
-                    <Sheet.Body className="space-y-3">
-                      <MobileTocSheetProgress store={progressStore} color={theme.panelColor} />
-
-                      <Input.Group size="sm">
-                        <Input.Addon>
-                          <SearchIcon className="size-3.5" />
-                        </Input.Addon>
-                        <Input
-                          value={searchFilter}
-                          onChange={(e) => setSearchFilter(e.target.value)}
-                          placeholder="Lọc phần..."
-                          aria-label="Lọc mục lục"
-                        />
-                        {searchFilter && (
-                          <Input.Addon align="end">
-                            <button
-                              type="button"
-                              onClick={() => setSearchFilter("")}
-                              aria-label="Xóa lọc mục lục"
-                              className="text-muted-foreground hover:text-foreground cursor-pointer"
-                            >
-                              <XIcon className="size-3" />
-                            </button>
-                          </Input.Addon>
-                        )}
-                      </Input.Group>
-
-                      <div className="pt-1">
-                        {renderMobileToc(() => setMobileTocOpen(false))}
-                      </div>
-                    </Sheet.Body>
-                  </Sheet.Content>
-                </Sheet>
               </div>,
               document.body,
             )}

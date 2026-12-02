@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeftIcon,
   BookOpenIcon,
@@ -25,7 +25,6 @@ import { BlogPostMetaContext, BlogReaderPrefsProvider, useBlogReaderPrefs } from
 import { Avatar } from "@/components/panelui/avatar";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { ImageViewer } from "@/components/panelui/image-viewer";
 import { NotFound } from "@/components/panelui/not-found";
@@ -156,7 +155,6 @@ function BlogPostSurface({
   children: ReactNode;
 }) {
   const { prefs } = useBlogReaderPrefs();
-  const reduce = useReducedMotion();
   return (
     <div
       ref={rootRef}
@@ -168,23 +166,20 @@ function BlogPostSurface({
       data-reader-focus-mode={prefs.focusMode ? "true" : "false"}
       className="blog-typography blog-cover-theme blog-reader-surface relative flex-1 shrink-0 min-h-full w-full transition-colors duration-300"
     >
-      <AnimatePresence>
-        {prefs.focusMode && (
-          <motion.div
-            key="reading-focus-vignette"
-            aria-hidden="true"
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reduce ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
-            className="blog-focus-vignette pointer-events-none fixed inset-0 z-10"
-          />
+      <div
+        aria-hidden="true"
+        className={cn(
+          "blog-focus-vignette pointer-events-none fixed inset-0 z-10 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          prefs.focusMode ? "opacity-100" : "opacity-0",
         )}
-      </AnimatePresence>
+      />
       {children}
     </div>
   );
 }
+
+const TOPBAR_PILL_CLASS =
+  "size-8 p-0 justify-center sm:size-auto sm:h-7 sm:gap-1.5 sm:px-2.5 text-xs font-medium border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/85 hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:border-border-strong hover:not-disabled:text-foreground";
 
 function FocusModeBarButton() {
   const { prefs, toggleFocusMode } = useBlogReaderPrefs();
@@ -192,19 +187,25 @@ function FocusModeBarButton() {
     <Button
       variant="outline"
       size="xs"
+      shape="pill"
       onClick={toggleFocusMode}
       aria-pressed={prefs.focusMode}
       aria-label={prefs.focusMode ? "Hiện mục lục" : "Bật chế độ đọc"}
-      className="bg-background/55 hover:bg-background/85 border-border/60"
+      className={cn(
+        "hidden lg:inline-flex",
+        TOPBAR_PILL_CLASS,
+        prefs.focusMode &&
+          "border-foreground/30 bg-foreground/[0.12] dark:bg-foreground/[0.14] text-foreground hover:not-disabled:bg-foreground/[0.18]",
+      )}
     >
       {prefs.focusMode ? (
         <>
-          <Minimize2Icon className="size-3 text-primary" />
+          <Minimize2Icon className="size-3.5 text-foreground" />
           <span className="hidden sm:inline">Hiện mục lục</span>
         </>
       ) : (
         <>
-          <BookOpenIcon className="size-3 text-primary" />
+          <BookOpenIcon className="size-3.5 text-muted-foreground" />
           <span className="hidden sm:inline">Chế độ đọc</span>
         </>
       )}
@@ -331,16 +332,17 @@ export function BlogPostView({ slug }: { slug: string }) {
                 />
               </ScrollHeader.Cover>
 
-              <ScrollHeader.Bar surface="blur" divider className="px-5 sm:px-8 lg:px-12 xl:px-16">
-                <div className="relative z-10 w-full max-w-[1600px] mx-auto flex items-center gap-3 min-w-0">
+              <ScrollHeader.Bar surface="blur" divider className="px-4 sm:px-6 lg:px-12 xl:px-16">
+                <div className="relative z-10 w-full max-w-[1600px] mx-auto flex items-center gap-2 sm:gap-3 min-w-0">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="icon-xs"
+                    shape="pill"
                     render={<Link to="/blog" />}
                     aria-label="Quay lại Khảo Cứu & Blog"
-                    className="shrink-0 text-muted-foreground hover:text-foreground"
+                    className="shrink-0 size-8 sm:size-7 border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:border-border-strong hover:not-disabled:text-foreground"
                   >
-                    <ArrowLeftIcon className="size-4" />
+                    <ArrowLeftIcon className="size-3.5" />
                   </Button>
 
                   <span aria-hidden="true" className="h-4 w-px bg-border/60 shrink-0" />
@@ -363,7 +365,8 @@ export function BlogPostView({ slug }: { slug: string }) {
                         <Breadcrumb.List className="flex-nowrap">
                           <Breadcrumb.Item className="shrink-0">
                             <Breadcrumb.Link render={<Link to="/blog" />}>
-                              Khảo Cứu &amp; Blog
+                              <span className="sm:hidden">Blog</span>
+                              <span className="hidden sm:inline">Khảo Cứu &amp; Blog</span>
                             </Breadcrumb.Link>
                           </Breadcrumb.Item>
                           <Breadcrumb.Item className="min-w-0">
@@ -401,17 +404,18 @@ export function BlogPostView({ slug }: { slug: string }) {
                       className="hidden md:block h-4 w-px bg-border/60 mr-0.5 shrink-0"
                     />
 
-                    <ButtonGroup aria-label="Tác vụ bài viết">
+                    <div role="group" aria-label="Tác vụ bài viết" className="inline-flex items-center gap-1.5 shrink-0">
                       {post.sourceUrl && (
                         <Button
                           variant="outline"
                           size="xs"
-                          className="bg-background/55 hover:bg-background/85 border-border/60"
+                          shape="pill"
+                          className={TOPBAR_PILL_CLASS}
                           render={
                             <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
                           }
                         >
-                          <ExternalLinkIcon className="size-3 text-primary" />
+                          <ExternalLinkIcon className="size-3.5 text-muted-foreground" />
                           <span className="hidden sm:inline">Bài gốc</span>
                         </Button>
                       )}
@@ -419,22 +423,27 @@ export function BlogPostView({ slug }: { slug: string }) {
                       <Button
                         variant="outline"
                         size="xs"
+                        shape="pill"
                         onClick={handleCopy}
-                        className="bg-background/55 hover:bg-background/85 border-border/60"
+                        aria-label={copied ? "Đã sao chép liên kết" : "Chia sẻ bài viết"}
+                        className={cn(
+                          TOPBAR_PILL_CLASS,
+                          copied && "border-bull/45 bg-bull/12 text-bull hover:not-disabled:bg-bull/18 hover:not-disabled:text-bull",
+                        )}
                       >
                         {copied ? (
                           <>
-                            <CheckIcon className="size-3 text-bull" />
-                            <span className="text-bull">Đã chép</span>
+                            <CheckIcon className="size-3.5 text-bull" />
+                            <span className="hidden sm:inline text-bull">Đã chép</span>
                           </>
                         ) : (
                           <>
-                            <Share2Icon className="size-3" />
+                            <Share2Icon className="size-3.5 text-muted-foreground" />
                             <span className="hidden sm:inline">Chia sẻ</span>
                           </>
                         )}
                       </Button>
-                    </ButtonGroup>
+                    </div>
                   </ScrollHeader.Actions>
                 </div>
 
@@ -450,12 +459,12 @@ export function BlogPostView({ slug }: { slug: string }) {
                 </div>
               </ScrollHeader.Bar>
 
-              <ScrollHeader.Large className="px-0 pt-4 sm:pt-5 pb-5 sm:pb-6">
-                <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
+              <ScrollHeader.Large className="px-0 pt-3 sm:pt-5 pb-4 sm:pb-6">
+                <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
                   {/* Edge-Pushed Editorial Split: Title Left Edge <-> Cover Plate Right Edge */}
                   <div
                     className={cn(
-                      "flex flex-col gap-6 lg:gap-10 xl:gap-14",
+                      "flex flex-col gap-4 sm:gap-6 lg:gap-10 xl:gap-14",
                       post.coverImage
                         ? "lg:flex-row lg:items-center lg:justify-between"
                         : "items-start text-left max-w-3xl",
@@ -486,7 +495,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                           },
                         }}
                       >
-                        <ScrollHeader.Description className="inline-flex flex-wrap items-center gap-2 text-micro font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                        <ScrollHeader.Description className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-micro font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground">
                           <span
                             aria-hidden="true"
                             className="size-1.5 rounded-full shrink-0"
@@ -494,6 +503,8 @@ export function BlogPostView({ slug }: { slug: string }) {
                           />
                           <span>{post.categoryName}</span>
                           <span className="md:hidden inline-flex items-center gap-1.5 text-muted-foreground/80">
+                            <span aria-hidden="true">·</span>
+                            <span>{post.date}</span>
                             <span aria-hidden="true">·</span>
                             <span>{post.readTime}</span>
                           </span>
@@ -512,7 +523,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         <ScrollHeader.Title
                           render={<h1 />}
-                          className="font-serif font-semibold text-[26px] sm:text-[32px] lg:text-[36px] xl:text-[40px] tracking-[-0.025em] leading-[1.14] text-foreground text-balance pb-0.5"
+                          className="font-serif font-semibold text-[24px] sm:text-[32px] lg:text-[36px] xl:text-[40px] tracking-[-0.025em] leading-[1.18] sm:leading-[1.14] text-foreground text-balance pb-0.5"
                         >
                           {post.title}
                         </ScrollHeader.Title>
@@ -528,7 +539,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                               transition: { duration: 0.48, ease: EDITORIAL_EASE },
                             },
                           }}
-                          className="font-sans text-[14.5px] sm:text-[15.5px] text-foreground/78 leading-[1.55] tracking-[-0.01em] max-w-2xl font-normal text-pretty"
+                          className="font-sans text-[14px] sm:text-[15.5px] text-foreground/78 leading-[1.52] sm:leading-[1.55] tracking-[-0.01em] max-w-2xl font-normal text-pretty"
                         >
                           {post.subtitle}
                         </motion.p>
@@ -566,11 +577,11 @@ export function BlogPostView({ slug }: { slug: string }) {
                         initial={reduce ? false : { opacity: 0, x: 26, scale: 0.965 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         transition={{ duration: 0.64, delay: 0.1, ease: EDITORIAL_EASE }}
-                        className="group/plate relative w-full lg:w-[44%] xl:w-[540px] xl:max-w-[44%] lg:ml-auto shrink-0 space-y-2.5"
+                        className="group/plate relative w-full lg:w-[44%] xl:w-[540px] xl:max-w-[44%] lg:ml-auto shrink-0"
                       >
                         <div
                           aria-hidden="true"
-                          className="blog-cover-halo pointer-events-none absolute -inset-8 -z-10 transition-opacity duration-500 opacity-75 dark:opacity-90 group-hover/plate:opacity-100"
+                          className="blog-cover-halo pointer-events-none absolute -inset-4 sm:-inset-8 -z-10 transition-opacity duration-500 opacity-75 dark:opacity-90 group-hover/plate:opacity-100"
                         />
                         <motion.div
                           whileHover={reduce ? undefined : { y: -3 }}
@@ -581,7 +592,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                             alt={post.title}
                             caption={`${post.title} — ${post.author.name} · ${post.date}`}
                             radius={16}
-                            className="blog-cover-plate-shadow group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border/70 bg-card/50 aspect-[16/10] lg:aspect-[4/3] text-left"
+                            className="blog-cover-plate-shadow group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border/70 bg-card/50 aspect-[16/9] sm:aspect-[16/10] lg:aspect-[4/3] text-left"
                           >
                             <img
                               src={post.coverImage}
@@ -595,40 +606,45 @@ export function BlogPostView({ slug }: { slug: string }) {
                             />
                           </ImageViewer.Trigger>
                         </motion.div>
-                        <figcaption className="flex items-center justify-between gap-2 text-[10.5px] font-mono uppercase tracking-[0.14em] text-muted-foreground/85 px-0.5">
-                          <span>FIG. 00 · COVER PLATE</span>
-                          <span className="hidden sm:inline">Nhấn để phóng to</span>
-                        </figcaption>
                       </motion.figure>
                     )}
                   </div>
 
                   {/* Integrated Dossier Strip */}
-                  {post.stats && post.stats.length > 0 && (
-                    <motion.div
-                      key={`hero-dossier-${slug}`}
-                      initial={reduce ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.48, delay: 0.22, ease: EDITORIAL_EASE }}
-                      className="mt-5 sm:mt-6 pt-3.5 border-t border-border/50 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-border/50"
-                    >
-                      {post.stats.slice(0, 3).map((s, idx) => (
-                        <div key={idx} className="sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left">
-                          <div className="text-[10.5px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                            {s.label}
+                  {post.stats && post.stats.length > 0 && (() => {
+                    const stats = post.stats.slice(0, 3);
+                    return (
+                      <motion.div
+                        key={`hero-dossier-${slug}`}
+                        initial={reduce ? false : { opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.48, delay: 0.22, ease: EDITORIAL_EASE }}
+                        className="mt-4 sm:mt-6 pt-3 sm:pt-3.5 border-t border-border/50 grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-0 sm:divide-x sm:divide-border/50"
+                      >
+                        {stats.map((s, idx) => (
+                          <div
+                            key={idx}
+                            className={cn(
+                              "rounded-xl border border-border/55 bg-card/45 px-3 py-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:py-0 sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left",
+                              stats.length === 3 && idx === 2 && "col-span-2 sm:col-span-1",
+                            )}
+                          >
+                            <div className="text-[10px] sm:text-[10.5px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.14em] text-muted-foreground">
+                              {s.label}
+                            </div>
+                            <div className="mt-0.5 sm:mt-1 text-[13px] sm:text-[13.5px] font-medium text-foreground tabular-nums leading-snug">
+                              {s.value}
+                            </div>
                           </div>
-                          <div className="mt-1 text-[13.5px] font-medium text-foreground tabular-nums">
-                            {s.value}
-                          </div>
-                        </div>
-                      ))}
-                    </motion.div>
-                  )}
+                        ))}
+                      </motion.div>
+                    );
+                  })()}
                 </div>
               </ScrollHeader.Large>
 
               {/* Body Content */}
-              <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pt-5 sm:pt-6 pb-12">
+              <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 pt-4 sm:pt-6 pb-24 lg:pb-12">
                 <Suspense fallback={<ArticleSkeleton />}>
                   {mounted ? (
                     <motion.div

@@ -558,10 +558,16 @@ export function ProprHyperliquidPropFirmArticle() {
             Điểm khác biệt lớn nhất giúp Propr tạo được sức hút nhanh trong năm 2026 là bảng <strong>Transparency Dashboard</strong> cập nhật liên tục doanh thu, số tiền chi trả, tỷ lệ đậu, độ tuổi tài khoản, tỷ lệ A-Book/B-Book và số dư ví onchain. Tổng hợp dữ liệu trực tiếp ngày <strong>02/12/2026</strong> cho thấy quy mô vận hành của quỹ sau hơn 7 tháng hoạt động:
           </ArticleParagraph>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {KPI_CARDS.map((item) => (
-              <Card key={item.value} className="p-4 flex flex-col justify-between gap-2 bg-card/80">
-                <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+            {KPI_CARDS.map((item, idx) => (
+              <Card
+                key={item.value}
+                className={cn(
+                  "p-3 sm:p-4 flex flex-col justify-between gap-2 bg-card/80",
+                  idx === KPI_CARDS.length - 1 && "col-span-2 sm:col-span-1",
+                )}
+              >
+                <div className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
                   {item.value}
                 </div>
                 <div className="text-xs leading-snug text-muted-foreground">{item.label}</div>
@@ -668,39 +674,39 @@ export function ProprHyperliquidPropFirmArticle() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Phí 1 lần</div>
-                <div className="font-mono text-lg font-bold text-foreground mt-1 tabular-nums">
+                <div className="font-mono text-base sm:text-lg font-bold text-foreground mt-1 tabular-nums">
                   {formatUsd(fee)}
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Mục tiêu</div>
-                <div className="font-mono text-lg font-bold text-bull mt-1 tabular-nums">
+                <div className="font-mono text-base sm:text-lg font-bold text-bull mt-1 tabular-nums">
                   {plan.step1Pct ? `${plan.step1Pct}% → ${plan.targetPct}%` : `+${formatUsd(targetUsd)} (${plan.targetPct}%)`}
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Max Daily Loss</div>
-                <div className="font-mono text-lg font-bold text-warn mt-1 tabular-nums">
+                <div className="font-mono text-base sm:text-lg font-bold text-warn mt-1 tabular-nums">
                   −{formatUsd(dailyLossUsd)} ({plan.dailyPct}%)
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Max Drawdown</div>
-                <div className="font-mono text-lg font-bold text-bear mt-1 tabular-nums">
+                <div className="font-mono text-base sm:text-lg font-bold text-bear mt-1 tabular-nums">
                   −{formatUsd(maxDdUsd)} ({plan.drawdownPct}%)
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Sàn Equity đầu</div>
-                <div className="font-mono text-lg font-bold text-foreground mt-1 tabular-nums">
+                <div className="font-mono text-base sm:text-lg font-bold text-foreground mt-1 tabular-nums">
                   {formatUsd(initialFloorUsd)}
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Kiểu Drawdown</div>
-                <div className="font-mono text-sm font-bold text-foreground mt-1.5 uppercase">
+                <div className="font-mono text-xs sm:text-sm font-bold text-foreground mt-1.5 uppercase">
                   {plan.drawdownMode === "static" ? "Static (Cố định)" : "Trailing (HWM)"}
                 </div>
               </div>

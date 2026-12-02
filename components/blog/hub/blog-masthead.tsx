@@ -46,7 +46,6 @@ export function BlogMasthead({
   totalReadMinutes,
   categoryCounts,
   onOpenCommand,
-  onSelectCategory,
   children,
 }: BlogMastheadProps) {
   const { resolvedTheme } = useTheme();
@@ -138,9 +137,9 @@ export function BlogMasthead({
           </>
         )}
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 py-3.5 sm:py-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 py-3 sm:py-4">
           {/* Left: Compact Eyebrow Metadata + Serif Title */}
-          <div className="space-y-0.5 min-w-0">
+          <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
               <span className="uppercase tracking-[0.16em] font-medium text-foreground/90">
                 Charterm Monographs
@@ -153,7 +152,8 @@ export function BlogMasthead({
               <span>{activeCategories.length} chuyên mục</span>
               <span aria-hidden="true">·</span>
               <span>
-                {totalReadMinutes} phút (~{approxHours}h đọc)
+                {totalReadMinutes} phút
+                <span className="hidden sm:inline"> (~{approxHours}h đọc)</span>
               </span>
               {filteredCount !== totalPosts && (
                 <>
@@ -163,63 +163,40 @@ export function BlogMasthead({
               )}
             </div>
 
-            <h1 className="font-serif font-normal text-2xl sm:text-[28px] lg:text-[31px] tracking-[-0.025em] leading-[1.16] py-0.5 text-foreground text-balance">
-              Khảo Cứu &amp; Chuyên Đề
-            </h1>
-          </div>
-
-          {/* Right: 1-Line Editorial Scope + Quick Category Links + Command Search */}
-          <div className="flex flex-col lg:items-end gap-1.5 shrink-0">
-            <p className="hidden xl:block text-xs text-foreground/75 whitespace-nowrap text-right">
-              Chuyên khảo thị trường, tâm lý, AI &amp; thể chế.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-              {activeCategories.length > 0 && (
-                <nav
-                  aria-label="Đi nhanh tới chuyên mục"
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro font-mono tabular-nums"
-                >
-                  {activeCategories.map((cat) => {
-                    const count = categoryCounts[cat.id] ?? 0;
-                    if (onSelectCategory) {
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => onSelectCategory(cat.id)}
-                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                        >
-                          <span>{cat.shortLabel}</span>
-                          <span className="text-foreground/70">{count}</span>
-                        </button>
-                      );
-                    }
-                    return (
-                      <span
-                        key={cat.id}
-                        className="inline-flex items-center gap-1 text-muted-foreground"
-                      >
-                        <span>{cat.shortLabel}</span>
-                        <span className="text-foreground/70">{count}</span>
-                      </span>
-                    );
-                  })}
-                </nav>
-              )}
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="font-serif font-normal text-[22px] sm:text-[28px] lg:text-[31px] tracking-[-0.025em] leading-[1.16] py-0.5 text-foreground text-balance">
+                Khảo Cứu &amp; Chuyên Đề
+              </h1>
 
               <button
                 type="button"
                 onClick={onOpenCommand}
-                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/75 backdrop-blur-md px-2.5 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-card hover:border-border-strong transition-colors cursor-pointer"
+                aria-label="Tìm nhanh chuyên đề"
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer shrink-0"
               >
-                <SearchIcon className="size-3 text-primary" />
-                <span>Tìm nhanh</span>
-                <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
-                  /
-                </kbd>
+                <SearchIcon className="size-3.5 text-primary" />
+                <span>Tìm</span>
               </button>
             </div>
+          </div>
+
+          {/* Right: 1-Line Editorial Scope + Command Search */}
+          <div className="hidden lg:flex flex-col lg:items-end gap-1.5 shrink-0">
+            <p className="hidden xl:block text-xs text-foreground/75 whitespace-nowrap text-right">
+              Chuyên khảo thị trường, tâm lý, AI &amp; thể chế.
+            </p>
+
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer"
+            >
+              <SearchIcon className="size-3 text-primary" />
+              <span>Tìm nhanh</span>
+              <kbd className="hidden sm:inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
+                /
+              </kbd>
+            </button>
           </div>
         </div>
       </div>

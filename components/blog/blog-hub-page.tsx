@@ -7,7 +7,7 @@ import {
   CheckIcon,
   LayoutGridIcon,
   ListIcon,
-  NewspaperIcon,
+  RotateCcwIcon,
   SearchIcon,
   Share2Icon,
   XIcon,
@@ -42,7 +42,7 @@ import { Select } from "@/components/panelui/select";
 import { Tabs } from "@/components/panelui/tabs";
 import { Tooltip } from "@/components/panelui/tooltip";
 
-type HubViewMode = "editorial" | "grid" | "index";
+type HubViewMode = "grid" | "index";
 
 const PAGE_SIZE = 9;
 const HUB_EASE = [0.22, 1, 0.36, 1] as const;
@@ -72,7 +72,7 @@ export function BlogHubPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<BlogSortOption>("featured");
-  const [viewMode, setViewMode] = useState<HubViewMode>("editorial");
+  const [viewMode, setViewMode] = useState<HubViewMode>("grid");
   const [page, setPage] = useState(1);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -117,7 +117,15 @@ export function BlogHubPage() {
     [],
   );
 
-  const popularTags = useMemo(() => getPopularBlogTags(BLOG_POSTS, 8), []);
+  const categoryPosts = useMemo(
+    () =>
+      selectedCategory === "all"
+        ? BLOG_POSTS
+        : BLOG_POSTS.filter((p) => p.category === selectedCategory),
+    [selectedCategory],
+  );
+
+  const popularTags = useMemo(() => getPopularBlogTags(categoryPosts, 5), [categoryPosts]);
 
   const bannerPosts = useMemo(() => {
     const featured = BLOG_POSTS.filter((p) => p.featured);
@@ -140,21 +148,40 @@ export function BlogHubPage() {
     return filteredPosts.slice(start, start + PAGE_SIZE);
   }, [filteredPosts, safePage]);
 
-  const scrollToCollection = useCallback(() => {
-    if (!articlesSectionRef.current || typeof document === "undefined") return;
-    const mainEl = document.querySelector("main");
-    if (mainEl && mainEl.scrollHeight > mainEl.clientHeight) {
-      const mainRect = mainEl.getBoundingClientRect();
-      const targetRect = articlesSectionRef.current.getBoundingClientRect();
-      const top = mainEl.scrollTop + (targetRect.top - mainRect.top) - 8;
-      mainEl.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-    }
+  const scrollToCollection = useCallback((options?: { onlyIfOutOfView?: boolean }) => {
+    if (typeof document === "undefined" || typeof requestAnimationFrame === "undefined") return;
+    requestAnimationFrame(() => {
+      if (!articlesSectionRef.current) return;
+      const mainEl = document.querySelector("main");
+      if (mainEl && mainEl.scrollHeight > mainEl.clientHeight) {
+        const mainRect = mainEl.getBoundingClientRect();
+        const targetRect = articlesSectionRef.current.getBoundingClientRect();
+        if (options?.onlyIfOutOfView) {
+          const isInComfortZone =
+            targetRect.top >= mainRect.top - 4 &&
+            targetRect.top <= mainRect.top + mainEl.clientHeight * 0.55;
+          if (isInComfortZone) return;
+        }
+        const top = mainEl.scrollTop + (targetRect.top - mainRect.top) - 8;
+        mainEl.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      }
+    });
   }, []);
 
   const handleSelectCategory = (catId: BlogPostCategory | "all") => {
     setSelectedCategory(catId);
+    if (activeTag) {
+      const targetPool =
+        catId === "all" ? BLOG_POSTS : BLOG_POSTS.filter((p) => p.category === catId);
+      const tagExistsInTarget = targetPool.some((p) =>
+        p.tags.some((t) => t.toLowerCase() === activeTag.toLowerCase()),
+      );
+      if (!tagExistsInTarget) {
+        setActiveTag(null);
+      }
+    }
     setPage(1);
-    scrollToCollection();
+    scrollToCollection({ onlyIfOutOfView: true });
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -170,6 +197,12 @@ export function BlogHubPage() {
     setPage(1);
   };
 
+  const hasActiveFilters =
+    selectedCategory !== "all" ||
+    searchQuery.trim() !== "" ||
+    activeTag !== null ||
+    sortBy !== "featured";
+
   const handleCopyLink = (post: BlogPost, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -183,9 +216,6 @@ export function BlogHubPage() {
     setTimeout(() => setCopiedSlug(null), 2000);
   };
 
-  const showSpotlight =
-    selectedCategory === "all" && searchQuery.trim() === "" && activeTag === null;
-
   const renderCopyAction = (post: BlogPost) => {
     const isCopied = copiedSlug === post.slug;
     return (
@@ -196,7 +226,7 @@ export function BlogHubPage() {
               type="button"
               onClick={(e) => handleCopyLink(post, e)}
               aria-label={`Sao chép liên kết ${post.title}`}
-              className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground/75 opacity-80 group-hover:opacity-100 hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer shrink-0"
+              className="inline-flex size-8 sm:size-7 items-center justify-center rounded-md text-muted-foreground/75 opacity-80 group-hover:opacity-100 hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer shrink-0"
             />
           }
         >
@@ -270,103 +300,6 @@ export function BlogHubPage() {
     );
   };
 
-  const renderLeadEditorialCard = (post: BlogPost) => {
-    return (
-      <motion.article
-        key={post.slug}
-        initial={reduce ? false : { opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: "some" }}
-        transition={{ duration: 0.4, ease: HUB_EASE }}
-        className="group md:col-span-2 lg:col-span-3 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 pb-4 border-b border-border items-center"
-      >
-        {post.coverImage && (
-          <Link
-            to="/blog/$slug"
-            params={{ slug: post.slug }}
-            className="md:col-span-4 aspect-[16/9] max-h-[192px] w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20"
-          >
-            <img
-              src={post.coverImage}
-              alt={post.title}
-              loading="lazy"
-              decoding="async"
-              className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-            />
-          </Link>
-        )}
-
-        <div
-          className={cn(
-            "flex flex-col justify-between gap-3",
-            post.coverImage ? "md:col-span-8" : "md:col-span-12",
-          )}
-        >
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro font-mono tabular-nums text-muted-foreground">
-              <span
-                className={cn(
-                  "uppercase tracking-[0.12em] font-medium",
-                  getBlogCategoryTextClass(post.category),
-                )}
-              >
-                {post.categoryName}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{post.readTime}</span>
-              <span aria-hidden="true">·</span>
-              <span>{post.date}</span>
-            </div>
-
-            <Link to="/blog/$slug" params={{ slug: post.slug }} className="block">
-              <h3 className="font-serif font-medium text-xl sm:text-[22px] tracking-[-0.02em] leading-[1.24] py-0.5 text-foreground group-hover:text-primary transition-colors line-clamp-2">
-                {post.title}
-              </h3>
-            </Link>
-
-            <p className="text-[13.5px] text-muted-foreground leading-[1.58] line-clamp-2 max-w-[66ch]">
-              {post.excerpt}
-            </p>
-
-            {post.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {post.tags.slice(0, 3).map((tag) => {
-                  const isTagSelected = activeTag?.toLowerCase() === tag.toLowerCase();
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      aria-pressed={isTagSelected}
-                      onClick={() => {
-                        setActiveTag(isTagSelected ? null : tag);
-                        setPage(1);
-                      }}
-                      className={cn(
-                        "rounded-lg border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer",
-                        isTagSelected
-                          ? "border-primary text-primary bg-primary/10"
-                          : "border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong",
-                      )}
-                    >
-                      #{tag}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle text-micro font-mono tabular-nums text-muted-foreground">
-            <span className="truncate">
-              {post.author.name} · {post.date}
-            </span>
-            {renderCopyAction(post)}
-          </div>
-        </div>
-      </motion.article>
-    );
-  };
-
   return (
     <div className="blog-typography relative min-h-full w-full bg-background pb-16">
       <BlogMasthead
@@ -378,24 +311,19 @@ export function BlogHubPage() {
         featuredPost={bannerPosts[0]}
         onSelectCategory={handleSelectCategory}
       >
-        {showSpotlight && (
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-5 sm:pb-7">
-            <BlogSpotlight posts={bannerPosts} />
-          </div>
-        )}
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-2 sm:pt-5 lg:pt-7 pb-4 sm:pb-7">
+          <BlogSpotlight posts={bannerPosts} />
+        </div>
       </BlogMasthead>
 
       {/* Slim Sticky Editorial Filter Bar */}
       <div
         ref={articlesSectionRef}
-        className={cn(
-          "sticky top-0 z-20 bg-background/92 backdrop-blur-md border-y border-border-subtle",
-          !showSpotlight && "mt-1.5",
-        )}
+        className="md:sticky md:top-0 z-20 bg-background/92 backdrop-blur-md border-y border-border-subtle"
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 py-1.5">
-            <div className="flex items-center gap-4 overflow-x-auto scrollbar-none">
+            <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-4 overflow-x-auto scrollbar-none">
               {BLOG_CATEGORIES.map((cat) => {
                 const count = categoryCounts[cat.id] ?? 0;
                 if (cat.id !== "all" && count === 0) return null;
@@ -407,7 +335,7 @@ export function BlogHubPage() {
                     aria-pressed={isSelected}
                     onClick={() => handleSelectCategory(cat.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 py-2 text-caption whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0",
+                      "inline-flex items-center gap-1.5 py-2.5 sm:py-2 text-caption whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0",
                       isSelected
                         ? "border-foreground text-foreground font-medium"
                         : "border-transparent text-muted-foreground hover:text-foreground",
@@ -418,25 +346,10 @@ export function BlogHubPage() {
                   </button>
                 );
               })}
-
-              {activeTag && (
-                <div className="shrink-0 py-1">
-                  <Chip
-                    size="sm"
-                    color="primary"
-                    onRemove={() => {
-                      setActiveTag(null);
-                      setPage(1);
-                    }}
-                  >
-                    #{activeTag}
-                  </Chip>
-                </div>
-              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2 shrink-0">
-              <div className="w-full sm:w-48 xl:w-52">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between xl:justify-end gap-2 shrink-0 pb-1 sm:pb-0">
+              <div className="w-full sm:w-52 lg:w-56">
                 <Input.Group size="sm">
                   <Input.Addon>
                     <SearchIcon className="size-3.5" />
@@ -447,7 +360,7 @@ export function BlogHubPage() {
                       setSearchQuery(e.target.value);
                       setPage(1);
                     }}
-                    placeholder="Lọc tiêu đề, thẻ, tác giả..."
+                    placeholder="Tìm tiêu đề, tác giả, thẻ..."
                     aria-label="Tìm kiếm bài viết"
                   />
                   {searchQuery && (
@@ -468,57 +381,54 @@ export function BlogHubPage() {
                 </Input.Group>
               </div>
 
-              <div className="w-32 sm:w-36 shrink-0">
-                <Select
-                  items={SORT_OPTIONS}
-                  value={sortBy}
+              <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
+                <div className="flex-1 sm:flex-initial sm:w-36 shrink-0">
+                  <Select
+                    items={SORT_OPTIONS}
+                    value={sortBy}
+                    onValueChange={(next) => {
+                      if (next) {
+                        setSortBy(next as BlogSortOption);
+                        setPage(1);
+                      }
+                    }}
+                  >
+                    <Select.Trigger size="sm" aria-label="Sắp xếp bài viết">
+                      <Select.Value placeholder="Sắp xếp" />
+                    </Select.Trigger>
+                    <Select.Content>
+                      {SORT_OPTIONS.map((opt) => (
+                        <Select.Item
+                          key={opt.value}
+                          value={opt.value}
+                          description={opt.description}
+                        >
+                          {opt.label}
+                        </Select.Item>
+                      ))}
+                    </Select.Content>
+                  </Select>
+                </div>
+
+                <Tabs
+                  variant="segmented"
+                  value={viewMode}
                   onValueChange={(next) => {
-                    if (next) {
-                      setSortBy(next as BlogSortOption);
-                      setPage(1);
-                    }
+                    if (next) setViewMode(next as HubViewMode);
                   }}
                 >
-                  <Select.Trigger size="sm" aria-label="Sắp xếp bài viết">
-                    <Select.Value placeholder="Sắp xếp" />
-                  </Select.Trigger>
-                  <Select.Content>
-                    {SORT_OPTIONS.map((opt) => (
-                      <Select.Item
-                        key={opt.value}
-                        value={opt.value}
-                        description={opt.description}
-                      >
-                        {opt.label}
-                      </Select.Item>
-                    ))}
-                  </Select.Content>
-                </Select>
+                  <Tabs.List aria-label="Chế độ hiển thị bài viết">
+                    <Tabs.Trigger value="grid">
+                      <LayoutGridIcon className="size-3.5" />
+                      <span>Lưới</span>
+                    </Tabs.Trigger>
+                    <Tabs.Trigger value="index">
+                      <ListIcon className="size-3.5" />
+                      <span>Danh mục</span>
+                    </Tabs.Trigger>
+                  </Tabs.List>
+                </Tabs>
               </div>
-
-              <Tabs
-                variant="segmented"
-                value={viewMode}
-                onValueChange={(next) => {
-                  if (next) setViewMode(next as HubViewMode);
-                }}
-              >
-                <Tabs.List aria-label="Chế độ hiển thị bài viết">
-                  <Tabs.Trigger value="editorial">
-                    <NewspaperIcon className="size-3.5" />
-                    <span>Tạp chí</span>
-                  </Tabs.Trigger>
-                  <Tabs.Trigger value="grid">
-                    <LayoutGridIcon className="size-3.5" />
-                    <span>Lưới</span>
-                  </Tabs.Trigger>
-                  <Tabs.Trigger value="index">
-                    <ListIcon className="size-3.5" />
-                    <span>Danh mục</span>
-                    <Tabs.Badge>{filteredPosts.length}</Tabs.Badge>
-                  </Tabs.Trigger>
-                </Tabs.List>
-              </Tabs>
             </div>
           </div>
         </div>
@@ -526,18 +436,41 @@ export function BlogHubPage() {
 
       {/* Main Article Archive */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-3.5 space-y-4 pb-10">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
-          <div className="flex items-baseline gap-2.5">
-            <h2 className="text-micro font-mono font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Lưu trữ chuyên khảo
-            </h2>
-            <span className="text-micro font-mono tabular-nums text-muted-foreground/80">
-              {filteredPosts.length} bài viết
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-micro font-mono tabular-nums text-muted-foreground">
+              {hasActiveFilters
+                ? `${filteredPosts.length} / ${BLOG_POSTS.length} chuyên khảo`
+                : `${BLOG_POSTS.length} chuyên khảo`}
             </span>
+
+            {activeTag && (
+              <Chip
+                size="sm"
+                color="primary"
+                onRemove={() => {
+                  setActiveTag(null);
+                  setPage(1);
+                }}
+              >
+                #{activeTag}
+              </Chip>
+            )}
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              >
+                <RotateCcwIcon className="size-3" />
+                <span>Đặt lại</span>
+              </button>
+            )}
           </div>
 
           {popularTags.length > 0 && (
-            <div className="hidden lg:flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full py-0.5">
               {popularTags.map(({ tag }) => {
                 const isSelected = activeTag?.toLowerCase() === tag.toLowerCase();
                 return (
@@ -550,10 +483,10 @@ export function BlogHubPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "rounded-lg border px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer",
+                      "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11px] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] transition-colors cursor-pointer",
                       isSelected
-                        ? "border-primary text-primary bg-primary/10"
-                        : "border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong",
+                        ? "border-primary text-primary bg-primary/12"
+                        : "border-border bg-card/65 dark:bg-input/25 text-muted-foreground hover:text-foreground hover:bg-accent/75 dark:hover:bg-input/45 hover:border-border-strong",
                     )}
                   >
                     #{tag}
@@ -567,23 +500,13 @@ export function BlogHubPage() {
         {pagedPosts.length > 0 ? (
           <>
             <motion.div
-              key={`${viewMode}-${selectedCategory}-${safePage}`}
+              key={`${viewMode}-${selectedCategory}-${activeTag ?? ""}-${sortBy}-${safePage}`}
               initial={reduce ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.28, ease: HUB_EASE }}
             >
-              {viewMode === "editorial" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-                  {pagedPosts.map((post, idx) =>
-                    !showSpotlight && safePage === 1 && idx === 0 && pagedPosts.length >= 3
-                      ? renderLeadEditorialCard(post)
-                      : renderStandardCard(post, idx),
-                  )}
-                </div>
-              )}
-
               {viewMode === "grid" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
                   {pagedPosts.map((post, idx) => renderStandardCard(post, idx))}
                 </div>
               )}
@@ -617,6 +540,15 @@ export function BlogHubPage() {
                             <Frame.Description className="leading-[1.55]">
                               {post.excerpt}
                             </Frame.Description>
+                            <div className="flex sm:hidden flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
+                              <span className={getBlogCategoryTextClass(post.category)}>
+                                {post.categoryName}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{post.date}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{post.readTime}</span>
+                            </div>
                           </Frame.Content>
                           <Frame.Actions className="hidden sm:flex">
                             <span
